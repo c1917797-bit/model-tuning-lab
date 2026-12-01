@@ -21,3 +21,13 @@ G1 的第二、三树步中，单 rank 的证据重读与消费耗时 159.98–1
 
 - `EXECUTION_BOLE_PHYSICAL03_FIRST_8_TOKEN_REQUEST_20261201.json`，SHA-256 `4f4f1ee303c6e90eba4f588550c729c9886d4d488cd387fbeac0dd6f22fa1bef`。
 - `EXECUTION_BOLE_TP4_03_SHORT8_TERMINAL_21_FRAME_CHECKS_20261201.json`，SHA-256 `45ab854c8e6f1cbf997a02650f0bf4216d096807220b600606a4a09bf69206f5`。
+
+### 留存真帧修复与后继状态
+
+客户端保留的 SSE 回执同样显示，第一个请求以 HTTP 200 和 DONE 收尾，8 个 token 与四个 rank 各自的退出回执逐项相同。第二个请求收到 3 个 token，此后未收到 DONE。
+
+在同一镜像中，使用首个请求 rank 0 的完整留存帧做无设备对照。原读取路径耗时 97.568 秒，仅更换证据读取路径后耗时 80.012 秒，缩短 18.0%。64 层逐元素数值报告和 128 项状态摘要均与真实 NPU 原件逐项相同。该帧是首帧，实测不涵盖跨帧比较。该改动用于缩短数值校验，整模型推理收益仍未测。
+
+修复已接入物理 0–3 的新短程模板，原生准备及逆变核验通过，477 个角色中有 5 个涉及读取、输出路径或其绑定。新输出拟使用本任务已有的 `/cache` 工作区，共用 Docker 文件系统的输出及 Docker 余量合计准入为 49 GiB。准备阶段未创建输出目录或占卡。原模板仍限定 5,400 秒，另一次 3 小时验证需单独授权。窗口总截止保持不变。
+
+本阶段主机回执为 `EXECUTION_BOLE_RETAINED_FRAME_READER_AND_HTTP_JOIN_20261201.json`，SHA-256 `e6610bdcfd8dcc377bf31f0f92f2072a54f35aca49c830b87a70a04631d9b252`。
