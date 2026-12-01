@@ -1,3 +1,7 @@
+# 当前交接 · 2026-12-01
+
+[DeltaLog 真机状态误差和 BOLE 四卡队列](workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DUAL_NATIVE_STATE_RESULT_20261201.md)。窗口截止于 12 月 2 日 14:32:18 UTC。实时执行以主机窗口最新 EXECUTION 回执为准。
+
 # Current dual-paper checkpoint — November 24, physical 4–7
 
 Read the [current DeltaLog and BOLE handoff](workstreams/qwen36-damp-ascend-20261006/dual_resume_20261124T075410Z/HANDOFF.md) and its latest EXECUTION record by actual modification time. The approved window ends at 2026-11-26 07:54:10 UTC. MAIN may schedule physical 4–7 after fresh admission checks. Preserve physical 0–3 and external workloads.
