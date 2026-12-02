@@ -1,3 +1,12 @@
+# 东莞迁移接续 · 2026-12-02
+
+本分支从 `6124711ba9d4ace84ec70fe8e934a28d2927e7b9` 接续。目标 `yyp` 的逻辑 0–3 对应物理 2–5。只复用本轮批准时段内的调度，接手时重新核对卡占用、进程身份和截止时间。
+
+- 固定的运行栈为原镜像 (vLLM / vLLM-Ascend 0.23.0，CANN 9.1) 和逐分片验证的 Qwen3.6-27B BF16。原生 AR 在该目标运行栈完成同进程双请求 (32,768 输入 / 8 输出 / C1 / TP4)。两次 HTTP 完整结束，独立 SSE 校验及四个 rank 的调度完成与进程退出核对通过。
+- BOLE 在真模型的第一个 decode 帧上用四个 rank 独立检查输出和末态，使用一个真实根节点和两个空分支。模型输出仍走原生，两个请求的 token ID 与原生短程逐项一致。完整树分支、真实提交和整模性能待验证。
+- DeltaLog 已用合成 B1、64 token 证明 FP32 分块候选的输出和状态在原阈值内。原 N16 保留失败。64-token 模型请求已完成，首版挂钩无数值回执，下一轮需确认 worker 加载模型后的实际入口及输入几何。
+- 证据根为工作区同级的 `execution-20261202T131927Z/`。原生和旁路运行分别见 `native-ar-tp4-short8.AzGVBWsE/` 与 `bole-delta-live-tp4-short8.VlJ3AnER/`。两轮的 HTTP、rank 和清理回执保留在各自目录，性能与精度阶段沿用冻结协议。诊断方法见[真机数值与入口定位](skills/paper-to-ascend/references/numerical-and-entry-triage.md)。
+
 # 当前交接 · 2026-12-01
 
 [DeltaLog 真机状态误差和 BOLE 四卡队列](workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DUAL_NATIVE_STATE_RESULT_20261201.md)。窗口截止于 12 月 2 日 14:32:18 UTC。实时执行以主机窗口最新 EXECUTION 回执为准。
