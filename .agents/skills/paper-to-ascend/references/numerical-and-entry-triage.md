@@ -32,6 +32,8 @@
 
 - 旧栈与候选可能用不同解码步消化同一 token。排查选中次候选后出现的首个后继分歧时，以 token ID 与绝对位置关联两个路径的缓存、hidden 和原始评分。整段输出判据和实际续接判据各自保留。
 
+- 缓存上限、运行分配和首次真 prefill 的临时工作空间分别留证。东莞 v0.30.0 的原生 MTP 在 0.90 容纳实际 30 并发，0.95 扩容后 dummy 通过，真 16K prefill 仍触发原生 FIA/FLA OOM。缩短单次 prefill 调度允许保留完整 32K 负载，正式配对须重新绑定共同的缓存和 chunk 参数。
+
 ## 用真机结果校准判断
 
 - **DeltaLog** 在一个 decode 帧的 1,536 个位置都达到了 BF16 最近可表示值。最优误差比仍为 0.00307437，高于冻结上限 0.00303。这解释了该帧的输出失败。FP32 末态仍需单独定位。[数值下界与原判据](../../../workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DELTA_BF16_OUTPUT_FLOOR_AND_BOLE_TP4_03_START_20261201.md)
