@@ -3,9 +3,10 @@
 本分支从 `6124711ba9d4ace84ec70fe8e934a28d2927e7b9` 接续。目标 `yyp` 的逻辑 0–3 对应物理 2–5。只复用本轮批准时段内的调度，接手时重新核对卡占用、进程身份和截止时间。
 
 - 固定的运行栈为原镜像 (vLLM / vLLM-Ascend 0.23.0，CANN 9.1) 和逐分片验证的 Qwen3.6-27B BF16。原生 AR 在该目标运行栈完成同进程双请求 (32,768 输入 / 8 输出 / C1 / TP4)。两次 HTTP 完整结束，独立 SSE 校验及四个 rank 的调度完成与进程退出核对通过。
-- BOLE 先对首个真实 decode 根节点和两个空分支做旁路。随后在真实 MTP 三位置链上，四个 rank 的输出和三个状态槽均通过独立 FP64 检查。分页注意力 8 例、卷积 12 例也通过原判据。短程 HTTP 仍由原生路径生成，下一步是候选实际写回、完整同父树和整模性能。
+- BOLE 在真实 MTP 三位置链上，从首帧旁路推进到实际接管。物理 2–5 的四个 rank 各接管 288 次，两个 32K → 8 请求完整完成，token ID 与原生 MTP2 一致，首帧独立 FP64 与实际写回逐位核对均通过。分页注意力 8 例、卷积 12 例与原通用 GDN 72 例通过各自判据。下一步核对链式长程与完整同父树，整模正式性能尚待测试。
 - DeltaLog 两次 64-token 真实 prefill 的请求及操作数哈希一致。FP32 递推候选四个 rank 的末态通过，两个 rank 的 BF16 输出下界 0.00369600、0.00319191 均超过 0.00303。较快的分块候选还在两个真实 rank 的末态超差。保持 BF16 返回和原判据时，保留失败。
 - 证据根为工作区同级的 `execution-20261202T131927Z/`。原生与首帧旁路见 `native-ar-tp4-short8.AzGVBWsE/` 和 `bole-delta-live-tp4-short8.VlJ3AnER/`。三位置链与 BF16 下界见 `bole-chain-delta-floor-v4-tp4-short8.CNetDEuM/`。HTTP、rank 和清理回执保留在各自目录，性能与精度阶段沿用冻结协议。诊断方法见[真机数值与入口定位](skills/paper-to-ascend/references/numerical-and-entry-triage.md)。
+- 接管回执为 `bole-chain3-active-v2-tp4-short8.v4QbmOBQ/INDEPENDENT_ACTIVE_CHAIN.json`，SHA-256 `526d4a133883cfd771d83235e8a611aa60bd7bfc35bd4b2188972f9636b7f141`。
 
 # 当前交接 · 2026-12-01
 
