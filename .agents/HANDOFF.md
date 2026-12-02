@@ -11,6 +11,8 @@
 
 用户已修订性能验收为 `Qwen/Qwen3.8-27B` BF16、32,768 输入、512 输出、32 并发、关闭 profiling。协议在 `execution-20261202T131927Z/QWEN38_PERF_ACCEPTANCE_20261202.json`，模型换代后重新绑定两组运行。需要分别验证客户端并发、实际批处理与缓存容量，以及候选在相同请求上的算法接管。Qwen3.6 本轮结果作为正确性与迁移证据。
 
+用户随后将验证栈切到 vLLM/vLLM-Ascend **v0.30.0 正式版**。按官方 A2 镜像建立独立运行环境。目标机现有 HDK 25.5.0，官方验证组合使用 HDK 26.2.RC1，先记录实际运行库并完成单卡兼容性检查。用原生 GDN prefill、MTP、调度及 `vllm bench serve` 建立 Qwen3.8 的新基线，先证明上游覆盖的能力，再定位论文独有的接入差量。[官方安装与兼容矩阵](https://docs.vllm.ai/projects/ascend/en/v0.30.0/getting_started/installation.html) · [Qwen3.8-27B 官方部署配方](https://docs.vllm.ai/projects/ascend/en/v0.30.0/tutorials/models/Qwen3.8-27B.html)
+
 # 当前交接 · 2026-12-01
 
 [DeltaLog 真机状态误差和 BOLE 四卡队列](workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DUAL_NATIVE_STATE_RESULT_20261201.md)。窗口截止于 12 月 2 日 14:32:18 UTC。实时执行以主机窗口最新 EXECUTION 回执为准。
