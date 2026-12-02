@@ -7,6 +7,9 @@
 - DeltaLog 两次 64-token 真实 prefill 的请求及操作数哈希一致。FP32 递推候选四个 rank 的末态通过，两个 rank 的 BF16 输出下界 0.00369600、0.00319191 均超过 0.00303。较快的分块候选还在两个真实 rank 的末态超差。保持 BF16 返回和原判据时，保留失败。
 - 证据根为工作区同级的 `execution-20261202T131927Z/`。原生与首帧旁路见 `native-ar-tp4-short8.AzGVBWsE/` 和 `bole-delta-live-tp4-short8.VlJ3AnER/`。三位置链与 BF16 下界见 `bole-chain-delta-floor-v4-tp4-short8.CNetDEuM/`。HTTP、rank 和清理回执保留在各自目录，性能与精度阶段沿用冻结协议。诊断方法见[真机数值与入口定位](skills/paper-to-ascend/references/numerical-and-entry-triage.md)。
 - 接管回执为 `bole-chain3-active-v2-tp4-short8.v4QbmOBQ/INDEPENDENT_ACTIVE_CHAIN.json`，SHA-256 `526d4a133883cfd771d83235e8a611aa60bd7bfc35bd4b2188972f9636b7f141`。
+- 160-token 链式附加诊断首请求到 91 token 后中止。rank 0 第 35 调度步的 FP32 输出和三个状态均达标，单个 BF16 值与先舍入的 FP64 参考相差 1 ULP，写回前停止。保留该诊断的原失败。BOLE 原验收分别检查未舍入 FP32 和实际 BF16 转换，后继按各自口径记录。
+
+用户已修订性能验收为 `Qwen/Qwen3.8-27B` BF16、32,768 输入、512 输出、32 并发、关闭 profiling。协议在 `execution-20261202T131927Z/QWEN38_PERF_ACCEPTANCE_20261202.json`，模型换代后重新绑定两组运行。需要分别验证客户端并发、实际批处理与缓存容量，以及候选在相同请求上的算法接管。Qwen3.6 本轮结果作为正确性与迁移证据。
 
 # 当前交接 · 2026-12-01
 
