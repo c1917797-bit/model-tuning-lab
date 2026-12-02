@@ -526,3 +526,5 @@ not require retraining unless retraining is explicitly in scope.
 ## Bound source versus guest-entry readiness
 
 A bound source or pure-control PASS does not advance the actual guest software-entry gate. When source/preflight reconstruction, typed evidence views, or dynamic imports disagree with real guest execution, use [Guest-entry evidence closure](references/guest-entry-evidence-closure.md) to classify the first missing contract and choose the next action. Keep the existing attribution, matched-control, and authorization rules; this reference records execution gaps rather than a new universal gate set.
+
+When an Ascend paper port stalls at a numerical gate, a guest file open, or device admission, use [Numerical and entry triage](references/numerical-and-entry-triage.md). It shows how to select the next discriminating check and what each outcome establishes.

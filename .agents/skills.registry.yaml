@@ -116,6 +116,7 @@ skills:
       - reuse vllm-ascend or ops-transformer operators before custom Ascend kernels
       - close a time-boxed paper probe without promoting it to an end-to-end result
       - freeze a paper experiment and audit mechanism correctness or scoped conclusions
+      - diagnose a numerical floor, guest read failure, or device contention in a paper port
     scope:
       - AGENTS.md
       - docs/**
