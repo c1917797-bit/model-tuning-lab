@@ -15,7 +15,7 @@
 
 物理 2–5 的授权截止于 2026-12-04 13:19:27 UTC。MAIN 独占锁调度 TP4，短单卡走同一全组共享锁和各自的物理卡独占锁。两单卡可在不重叠时同跑。只有能回答新问题的短实验占设备，TP4 在入口就绪后优先。实际互斥检查见证据根的 `dispatch-cpu-proof.Ngw5Eqhi/`。网关断开时可在同 boot 的其他连接只读查看已绑定的进程和证据路径，原执行终态确认后再调度。
 
-Qwen3.8-27B revision `6e218df9` 的 18 个 BF16 权重分片已通过 SHA 和全部 1,199 个 tensor 头检查。v0.30.0 官方 A2 镜像已在独立目录解包并通过 CPU 预检。目标机现有 HDK 25.5.0，官方验证组合使用 HDK 26.2.RC1。短验通过后，v0.30.0 在物理卡 2 用实际 HDK 25.5.0 和 CANN 9.2.1 完成原生 BF16 matmul 精确读回，确认实际加载 ACL、HAL、HCCL 和 TorchNPU 库。随后启动原生 TP4 C32 准入 `yyp/ma/0098`。继续用原生 GDN prefill、MTP、调度及 `vllm bench serve` 建立 Qwen3.8 基线，定位论文机制的实际差量。[官方安装与兼容矩阵](https://docs.vllm.ai/projects/ascend/en/v0.30.0/getting_started/installation.html) · [Qwen3.8-27B 官方部署配方](https://docs.vllm.ai/projects/ascend/en/v0.30.0/tutorials/models/Qwen3.8-27B.html)
+Qwen3.8-27B revision `6e218df9` 的 18 个 BF16 权重分片已通过 SHA 和全部 1,199 个 tensor 头检查。v0.30.0 官方 A2 镜像已在独立目录解包并通过 CPU 预检。目标机现有 HDK 25.5.0，官方验证组合使用 HDK 26.2.RC1。短验通过后，v0.30.0 在物理卡 2 用实际 HDK 25.5.0 和 CANN 9.2.1 完成原生 BF16 matmul 精确读回，确认实际加载 ACL、HAL、HCCL 和 TorchNPU 库。原生 TP4 C32 准入 `yyp/ma/0098` 已通过。32 个请求均完成 32,768 输入与 512 输出，478 个实际 BS32 纯解码步且零抢占。预热配置复用按 896-token 实际块对齐后命中的 16,128 个公共 token。原生准入输出 87.2619 token/s，平均 TTFT 47.6507 秒、TPOT 267.679 毫秒，均来自开启原生逐步日志的准入轮。独立回执见 `qwen38-v030-native-c32-independent.odgI0N3N/NATIVE_ADMISSION.json`。同父分支 F65 与新版原生 FLA 在物理卡 2 的算子对照 `yyp/ma/00e3` 通过，两个兄弟从同一根状态分开验证。随后启动 Qwen3.8 真实首层观测 `yyp/ma/00ed`。继续用原生 GDN prefill、MTP、调度及 `vllm bench serve` 建立 Qwen3.8 基线，定位论文机制的实际差量。[官方安装与兼容矩阵](https://docs.vllm.ai/projects/ascend/en/v0.30.0/getting_started/installation.html) · [Qwen3.8-27B 官方部署配方](https://docs.vllm.ai/projects/ascend/en/v0.30.0/tutorials/models/Qwen3.8-27B.html)
 
 # 当前交接 · 2026-12-01
 
