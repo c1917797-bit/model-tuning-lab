@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 V4 影子、连续发布和配对已闭环。影子逐项通过原七项判据，16 个实际 rank 帧节省 79.38 MB 重复传输，融合精确回退中位 82.71 ms。连续发布 20,608 个实际判据值、三份写回状态和 34 条 SSE 通过。回执 `dispatch-K2-V4-full-live-compact-publication.jFOndD3w/INDEPENDENT.json` SHA `c2e3876c2635995b23cfffa240365fe4c43bf2ed4bc018694b18adbb65b939c2`。
+
+K2 V4 与相同配置的原生 MTP2 在 Qwen3.8-27B BF16、vLLM/Ascend 0.30.0、TP4 物理 2–5、32K/512/BS32 下配对。吞吐 108.0068→100.6274 token/s（−6.83%），TTFT 52.8511→52.9942 s（+0.27%），TPOT 148.8862→168.2820 ms（+13.03%），E2E 128.9321→138.9865 s（+7.80%）。`dispatch-K2-V4-compact-matched-real-diagnostic.estYoqbH/INDEPENDENT.json` SHA `9ec7543ce0bf6142db91f98faf7c4f007d42de2dc42c8721fc94af3422792444`。限定首层满批链式替换诊断，仍有净退化。按冻结原生轨迹，该范围内即使 23 个可接管步整步归零，相对同配置 MTP1 的理想吞吐增益也只有 9.68%。工件 `v030-twig-accepted-state-aclgraph-component.7rMBYhdc/V4_OPPORTUNITY_AND_TWIG_PORT.json` SHA `46433d1b1b7a2f8ac89ed5acd82d61022a6abd1ea273eca467ddadc7b1f7b03d`。
+
+BOLE 论文修订版更名 Twig（https://arxiv.org/abs/2608.01651v2）。恢复此前 v6 同父分支的真 C1 全层通过证据，双 160 共 320 个在 HTTP 上与原生一致的 tokens，30,336 个实际 GDN 调用由候选完成。新增 `v030-twig-c1-selected-path.tT5Rz1B8`，候选前向只向写回事务保留因子，原有全节点 FP64 校验在固定阶段逐份临时运行，实际提交在采样后仅物化根与选中子节点。掩码 CPU 和源审计通过，排队 `dispatch-Twig-factor-selected-path-C1-true-tree-dual160.qMjLGtu1`。同一 F65 设备 ABI 的验证/提交双 ACL Graph 单卡探针已封存并排队 `dispatch-Twig-factor-accepted-path-ACLGraph-single.8iLkng4J`，用动态父拓扑、已选节点和槽位变化比较 eager 与重放。此阶段保留原数值门槛，性能待实际 NPU 及整模型配对。
+
+原生自适应窄批 K3 同模型在 `dispatch-native-K3-actual-adaptive-narrow-cohort-strict.lduZPdSS`，原固定 prompt 角色在尾批激活前已结束，保留失败。下一条真实质量探针 `dispatch-K2-C1-actual-GSM8K-stock-quality-shadow.VxPeIotJ` 的两题保持正常 EOS 与 2048 上限。调度队列保持物理 2–5 单次 TP4 所有权并在 TP4 清理后让单卡探针进入。授权截至 2026-12-04 13:19:27Z。
+
 K2 V3 同配置真机诊断配对复核完成。两臂分别 34 条完整 SSE，原生 MTP2 与 BOLE V3 吞吐 102.5371→97.1817 token/s，TTFT 53.0315→52.9867 s，TPOT 154.2395→174.6667 ms，平均 E2E 131.8480→142.2415 s。变化 −5.22%、−0.08%、+13.24%、+7.88%。V3 候选满批步中位约 509 ms，较上一版约 812 ms 下降，使用各自配对轨迹。新独立 `v030-k2-v3-actual-pair-reader-recovery.aajqfwOj/INDEPENDENT.json`，SHA `4ac332b8c98fff6f2ea7e3678377af1c803c0aaef6ebbd9ddb1e7168e99522fe`。首次读取在镜像解释器中执行了另一个按协议自启动同镜像解释器的读取器，外层恢复宿主 Python 后实际两臂证据完全通过；保持首次失败结果。
 
 窄批原生 K3 实测独立复核通过。原生 qwidth=4 接受 4 后，同主槽恢复 qwidth=3，四 rank 各 96 个精确卷积和时序状态平面，3 额外页释放，34 原始响应和 23 个实际满批 K2 步完整。证据 `qwen38-v030-native-k3-fixed-narrow-live-proof.c5pm0O4Z/model-run/NATIVE_FIXED_K3_RESULT.json`，SHA `c27e232233f1dbc7a5a108437cb8d0bede3a11f292942d90cd4fa6ea5db665e1`。实际测量期窄批两到三请求后续 owner `dispatch-native-K3-actual-measured-narrow-cohort.ymdX6v68`。当前证据用于正确性。
