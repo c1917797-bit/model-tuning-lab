@@ -1,0 +1,65 @@
+schema: model-tuning-experiment/v1
+id: exp-20261203-bole-acceptance-opportunity-and-guard-cost
+status: running
+decision: pending
+hypothesis: "Improve the chosen BOLE critical path only after proving how many original native steps the real proposal can eliminate."
+objective: "Reduce BOLE's incremental latency on the frozen Qwen3.8 workload and identify a real speculation-depth benefit before widening the recurrent hook."
+owner: "MAIN on yyp/ma"
+git:
+  branch: work/qwen36-yyp-maintainer-resume-20261202
+  base_commit: "f25fe2e5f12e17e407cc9521400d9f3521078987"
+environment:
+  model_revision: "Qwen/Qwen3.8-27B, frozen revision 6e218df9"
+  framework_versions: {vllm: "0.30.0", vllm_ascend: "0.30.0"}
+  dtype_or_quantization: "BF16 with FP32 SSM state"
+  hardware_topology: {target: "yyp/ma", physical_npu: [2, 3, 4, 5], tensor_parallel: 4}
+  authorization_end_utc: "2026-12-04T13:19:27Z"
+protocol:
+  workload: {input_tokens: 32768, output_tokens: 512, concurrency: 32, profiling: false}
+  primary_metric: "Aggregate measured SSE output tokens per second against fresh released MTP1."
+  secondary_metrics: [mean_TTFT, mean_TPOT, mean_E2E]
+  numerical_gates: "Original FP64 outputs, updates, prefixes, terminals, native BF16 output, native FP32 state and candidate/BF16 parity."
+  comparisons:
+    - "The node-major FP64 edit preserves incumbent K1 proposal/sampling and hybrid native gating. The rich qualifier records original versus new FP64 full-plane bits on every armed request. The timed arm uses the same source and original seven gates."
+    - "A two-token MTP proposal is a separate native control. Give stock MTP2 its own measurement and compare future BOLE K2 against the same-depth incumbent to isolate the BOLE delta."
+    - "The HYPIC reference establishes actual hook binding, enough opportunity and clean matched timing as the transferable method. The tested BOLE mechanism operates on recurrent decode rather than prefix reuse."
+  stage_admission: "Distinct single-card jobs use workstream priority admission. TP4 obtains the group exclusively, with bounded backfill and native ownership receipts."
+  acceptance: "One descriptive screen precedes formal pairs. Preserve independent output/state checks and the separate 10 percent throughput, TTFT and TPOT targets."
+results:
+  same_parent_opportunity:
+    actual_pure_steps: 185
+    top1_accepted: 5842
+    top1_rejected: 78
+    observable_candidate_extra_tokens: 48
+    observed_tokens: 11762
+    fixed_trajectory_extra_percent: 0.408094
+    replay: "v030-bole-real-sibling-coverage-audit.VNVcQqXd/TREE_COVERAGE.json"
+    replay_sha256: "d3871d3ae0644d2cda4e9f4aef22e222fb981f1dd03e981dfb93d5b6c05373cf"
+  resident_F65_device:
+    synthetic: true
+    matching_B1_B32: true
+    split_B32_device_median_ms: 6.96594
+    fused_B32_device_median_ms: 3.34162
+    replay: "02c4 v030-bole-f65-resident-fused-first-screen.physical-4.QKbUOU5g/F65_RESIDENT_FUSED.json"
+    replay_sha256: "3271300b17ef49ad88c4e9b1f2a7fb26391bdb0ceea4372b39505ee84b4f104f"
+  stock_proof_reuse:
+    synthetic: true
+    actual_A2_native_gates_match: 96
+    old_guard_wall_ms: 217.47623
+    reuse_guard_wall_ms: 182.60257
+    replay: "02c1 v030-bole-stock-donor-reuse-hw-control.physical-5.6Rl6FCg8/DONOR_REUSE.json"
+    replay_sha256: "c8038c727e196956d372f8b9da9ba97aa44035b5f1d91545a77a6032a6e9e405"
+  node_major_TP4: {operation: "02eb", status: running}
+  independent_DeltaLog:
+    operation: "0303"
+    CPU_BF16_impossible_steps: {B1: 45, B16: 122, per_batch_steps: 160}
+    threshold: 0.00303
+    independent_SHA256: "cd7f65dbda771f826cdf768b10ec5498485bc8cdf4353a995f5184ad28af0b15"
+artifacts:
+  - "0315 K2 width-three native-versus-BOLE component"
+  - "031c synchronization and pinned D2H overlap component"
+  - "031d separately timed native MTP2 opportunity control"
+next_loop: "Use the actual K2 acceptance distribution and measured per-step cost to decide deeper-chain support. Close K1 live numerical proof and use its qualified source for a matched same-stack screen."
+rollback:
+  command: "Reuse released vLLM-Ascend MTP1 on the preserved native owner."
+  verified: true
