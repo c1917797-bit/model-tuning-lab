@@ -77,6 +77,28 @@ results:
     mixed_extra_coordinate_jobs: 16
     mixed_alternate_states_materialized_after_change: 0
     scope: "Actual synthetic B32, four candidate FP64 gates only. Original stock proof admission remains separate."
+  reused_stock_donor_matched_screen:
+    scope: "One actual AB pair, same released profile, layer-0 K1. This path remains an experiment."
+    exact_native_gate_rows: 71040
+    original_qualified_replay: "03fa v030-bole-reused-stock-donor-independent.BRFJwEvG/INDEPENDENT.json"
+    reopened_timing: "v030-bole-stock-reuse-timing-recovered-independent.R5Uo77JI/INDEPENDENT.json"
+    reopened_timing_sha256: "296da35c7218367d951af658b52a5346099001f22249c18829a307d7d0bf3600"
+    paired_control_MTP1: {output_tokens_per_second: 107.933326, TTFT_s: 49.326165, TPOT_ms: 182.722543, E2E_s: 142.697586}
+    reused_donor_BOLE: {output_tokens_per_second: 66.696281, TTFT_s: 49.412332, TPOT_ms: 360.328548, E2E_s: 233.540427}
+    paired_effect_percent: {output_tokens_per_second: -38.206036, TTFT: 0.174689, TPOT: 97.199832, E2E: 63.661092}
+    actual_prior_vs_reused_mean_extra_coordinates: [471.79, 5681.16]
+    decision: "Reject this K1 guard for performance. Continue using the prior node-major 71.34 t/s candidate as BOLE control."
+  compact_native_three:
+    evidence: "v030-bole-compact-native-three-real-v3.physical-4.OtoekvlZ/F65_NATIVE_THREE.json"
+    evidence_sha256: "ae9d0123e18db9b44c45d26cd0064e00119ffd93e8541324521e1763303571cc"
+    synth_B32_actual_NPU_gates_equal: true
+    median_old_dense_host_ms: 1668.725764
+    median_compact_ms: 308.868940
+    exact_stock_mirror_coordinates: 5360
+    exact_fp64_coordinates: 1096
+    stock_FP64_state_fringe_coordinates: 0
+    compact_fringe_preimage_bytes: 561152
+    scope: "Synthetic B32, old dense host baseline with OMP2, standalone compact native three. Live all-seven integration remains a separate experiment."
   native_MTP2_capacity_controls:
     094_8064: {operation: "031d", complete_measured_requests: 32, pure_bs32_width96: 0, preemptions: 1, output_tokens_per_second_diagnostic: 92.329161}
     094_4096: {operation: "037f", complete_measured_requests: 32, pure_bs32_width96: 0, output_tokens_per_second_diagnostic: 100.247530}
