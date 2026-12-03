@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 联合守卫在真实首层自然 BS32 上复核 16 个 rank 帧。节点主序保留四项 FP64 及五项原生参考中间量的全部字节，四次批量 D2H 复算 2,048 个候选判据不变，稀疏状态回传复算 1,536 个原生判据不变。边界 FP32 状态字节 250,255,872→8,273,920，原生三道判据观测中位 333.652→278.189 ms，原生回写，34 路完整。独立 `dispatch-K2-bundled-exact-proof-shadow.eqq2cRtc/INDEPENDENT.json`，SHA `7db7802876dab0131575e65d4f8ff65a7df8ebacea07c6fc7638cd9234d16372`。快版接管及随后诊断分别由 `dispatch-K2-faster-real-active-qualification.GjEmHjUB` 和 `dispatch-K2-faster-diagnostic-pair.z7BMygSk` 耐久日志驱动。
+
+原生按阶段调度 V3 在 2–5 卡闭合 34 条实际流，逐请求复核混合 K1、纯解码 K2 及后续真实验证前缀，无抢占，纯 32×96 观察 71 步。回执 `dispatch-native-mtp-phase-awareness-v3.wx7Monfv/INDEPENDENT.json`，SHA `4bcf8532a8dc8252483eca8279c0261c365720edade33491b08447bcdf3f2832`。二者入口及队列独立，配对效益另以同栈、同模型和同输入核算。
+
+K1 联合紧凑校验在 4 个实际满批步读回 3,584 个判据无差异且 34 条流闭合。原生完成实际状态写回。真实帧仍需完整备选状态，实卡单卡稀疏终态在所有对照逐位一致，1,024 行由 1.895→0.444 ms，5,809 行由 1.907→1.946 ms。阈值 1,024 以下的真实接入独立排队 `dispatch-K1-sparse-alternate-real-shadow.yg388xDZ`。K2 宽度 25/31 的原生稀疏镜像在物理 3 单卡的合成参考通过，扩大真实整模范围仍先完成热路径修复。
+
 K2 首层连续接管配对在物理 2–5 完成。两臂各 34 个完整 SSE，23 个真 32×96 帧相同。候选实际写回 1,956 行，252 行原生回退，21 步两种路由并存。相同 0.95/4096 原生 MTP2 与 BOLE K2 的吞吐 107.6413→94.1150 token/s，TTFT 52.942→53.027 s，TPOT 150.615→190.789 ms，平均 E2E 129.906→150.520 s。满批纯解码中位 218.64→936.33 ms，23 步累计差 19.191 s，原始测量窗总差 21.876 s。两臂原件和独立结果见 `dispatch-K2-pair-exclusive.MYQz5ZKm/INDEPENDENT.json`，SHA `0b4eac86253aedde00cb4978a575b774dc4a09a4e6f1333b37d215637e7b1d0f`。当前先降门槛计算和搬运开销，幅宽扩展挂在已验收的快路径后。
 
 两轮原生 MTP2 每请求 512 token 完全一致 1/32，与同轮 BOLE K2 配对完全一致 4/32。最早分歧都在第 18 个 token，原生重复的前缀中位 496，同轮配对中位 495。此对照用于理解实际轨迹变化，逐帧数值与文本任务保持各自原验收。独立 `v030-native-mtp2-cross-run-drift-independent.tc6XcHCT/INDEPENDENT.json`。
