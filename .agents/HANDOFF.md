@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+连续 V6 正式配对 `01a9` 四组 AB、BA、AB、BA 全部完成，实际八个服务均退出 0。Qwen3.8-27B BF16，vLLM/vLLM-Ascend 0.30.0，TP4 物理 2–5，32,768 输入、512 输出、BS32、profiling 关闭，原生 MTP1 与首层持续替换用相同通用配置。四组配对变化的几何平均为吞吐 −56.6222%、TTFT +0.1770%、TPOT +211.0098%、单请求 E2E +138.4767%。四组原生和候选均值分别为 107.5767→46.7028 output token/s、49.2670→49.3542 秒、183.7913→572.3339 毫秒、143.1846→341.8171 秒。吞吐增幅及两项时延降幅均未达到 10%。独立 SSE 复核 `v030-c32-v6-final-formal-results.l11tZN4b/INDEPENDENT.json`，SHA `7e7fbd8d90165bece0014758768d8b06e1c9399ec2c6c490cc257ae8bdaaf953`。聚合 `SUMMARY.json`，SHA `f385dff5b8e4ec2c623721163f4556027a026e27e02feedcbb1c53aa1731a41c`。
+
+四组纯 32 请求 / 64 token 步累计额外耗时 182.29–214.54 秒，整批 SSE 增量 185.25–213.95 秒。第一组纯步累计 42.406→256.942 秒。源代码在每 rank 每个活跃步将一份前态、三个终态及原生门控的第二份前态以 FP32 传至主机，约 120 MiB，再做 FP64 判定。热路径复核 `v030-c32-v6-final-formal-results.l11tZN4b/PURE_STEPS.json`，SHA `1c3453c0c3d5b61f403303b36f025752d4c6e9b8edcda6f774ad6137f0fb0725`。正式模式已关闭逐步诊断写盘，仍保留全部实际准入与事务检查。跨新进程的 token 一致性另按原生自对照背景解释。
+
+后继设备内判定的原始 A2 中间值采集已实卡通过 `01fa`。C1 两种槽位和 B32 的原 F65 verify/三终态输出逐位相同，两块 V tile 的中间值一致，48 个实际设备行的独立 FP64 原四项均由区间参考覆盖。采证库 SHA `1704914883963af8f173c60d269daf5bd54ad248c44a29fd253587cdaccbc133`，单卡回执 `v030-f65-a2-tap-real-arithmetic.physical-2.635LLmFw/F65_TAPS.json`，SHA `3870eb9ae88b90c4b4ee5764cc51d9d768786245d50920e3ef8f9173b2c121d3`。设备侧完整七项判定、全层 BS32 和新性能结果待接续。前态快照共享及混合区间优化为独立 CPU 原型。当前物理 2–5 均显示无运行进程。
+
 TP4 V6 首层 BS32 真接管 `0164` 已退出 0 并释放物理 2–5。独立复核确认实际 185 个连续 32 请求 / 64 token 的纯 MTP1 解码步。每 rank 的 11,028 个候选 token 行跳过原生 GDN 递推，占 93.14%。812 个回退 token 行使用原生缩批。175 步实测混合回退，10 步原生递推零调用。七项原门槛、各 rank 实际投票、候选两槽逐位写回、回退实际参数，以及 34 路完整 SSE 和采样偏移均通过。独立回执 `v030-c32-v6-continuous-active-actual-independent.xzkxr6lg/INDEPENDENT.json`，SHA `95cff32dfa823d3449f16b6ae0656bb226c9b21a783229f4ccdb0e4c79197741`。准入 `QUALIFICATION.json`，SHA `515349458a1b9f4866ac6820b7907afc4e5fbe81a6bd2abee408a9e13ba60de5`。该 B32 证据限于首层纯 K1。全 48 层 GDN 的真接管证据见此前 C1 V6。
 
 修复后的三项全行原生门控预演独立通过 `015a`。真实四帧 × 四 rank × 32 请求 × 三项判定全部一致，四个自然步有 30、31、30、32 个可接管请求。32 路冻结长程完整结束。回执 `v030-c32-stock-gate-masks-v2-actual-independent.VOHgpTwk/INDEPENDENT.json`，SHA `53b6607e9497e6d32291eb02028aa7b60dc4e5e5cc0e9687fea3a70a535ad96c`。
