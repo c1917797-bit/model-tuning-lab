@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 紧凑 V3 的真实整模影子通过。自然 32×96 四步、16 个 rank 帧、3,584 项掩码与原判据全同，原生唯一写入，34 条流结束。提前以原生 BF16 与供体舍入区间判定，使独立 FP64 坐标从 228,563 个降至 51,953 个，减少 77.27%。精确回退中位 126.82 ms，组合设备校验中位 52.64 ms。独立 `dispatch-K2-combined-early-BF16-real-stock-shadow.lK7DZahd/INDEPENDENT.json`，SHA `8cd67c759b2450c9c1f68d49a2390036166ecba7d9d224b0eeb188dc4bb7f1ab`。真实 V3 连续发布资格 `dispatch-K2-V3-full-live-compact-publication.1Sctr8j6`。
+
+合并 40 核分配和逐头准备后的设备内核在同卡 B32 诊断 71.56→52.50 ms。扩大 UB 范数没有收益。另行复用原生逐头区间 52.08→45.97 ms，逐位门槛及五组同卡配对通过。V3 当前整模被绑定到已完成真实影子的 52 ms 版，46 ms 版另需真实输入证据再启用。
+
+K1 V4 实机影子保持原判定，16 个稀疏调用共返回 5,753 行备选终态，零稠密物化。原生镜像使用 33 个私有槽，未复制整块带页间隔的活跃状态。回执 `dispatch-K1-private-mirror-compact-live-v4.EoIXaGYI/INDEPENDENT.json`，SHA `f091a6f88cdf97f5a7d8e29c12303d0d7a209f9cc394f27469455f612d63ce00`。两次不同实机影子的原紧凑组件中位 203.10 ms 与新 211.39 ms，独立备选终态每帧中位 2.35→1.05 ms，费用和整模验收分开。
+
+原生 K3 实机只读接入对齐 34 路 SSE、13,968 个 rank 采样关联、23 个 32×96 K2 步。测量中有 1,768 个窄批次请求行满足结构资格，实际 K3 草稿与状态写入均为 0。回执 `qwen38-v030-native-k3-structural-eligibility-live.Q3lrmDeD/model-run/K3_ELIGIBILITY_SHADOW.json`，SHA `b4fef29b3eef9e94377d7c30128ce4effcc5f4966dcbfe568a80e2e3d3790ae5`。K3 正确路线用附加页租约与归一化收尾保持实际原生 K2 满批约束。
+
 首轮真模型 K2 紧凑七门影子在自然 32×96 帧失败。代码对发布版分页状态调用整缓存 contiguous，分配 726 MiB，实际最少仅余约 416 MiB。原生一步路径按策略完成并关闭真实流。新 V2 只复用本帧真实 32 前态，镜像使用正本地槽，候选终态使用已校验的零基本地槽，精确回退每次最多 4,096 行。新的真实验证 `dispatch-K2-private-compact-seven-live-v2.mKUKwlTb`。K1 稀疏终态 v2 在真实 16 帧逐项过线，全部因分页视图检查回退到原生稠密，证据 `dispatch-K1-sparse-alternate-real-shadow-reordered.4y6FO3aZ/INDEPENDENT.json`。V4 用同一已加入的 33 槽做原生镜像，物理 4 的 224 行实机对照全部逐位一致，整模 `dispatch-K1-private-mirror-compact-live-v4.EoIXaGYI`。
 
 分核固定浮点顺序的单卡 B32 诊断中位 110.48→71.19 ms，逐头预计算 111.48→81.00 ms，BF16 预取 108.78→110.43 ms。全部原 trace 数值及边界判定逐位不变。独立 `v030-f65-k2-compact-seven-ab-results-independent-v2.XYcpKmbs/INDEPENDENT.json`，SHA `f098a7af19bd55c9a50fb202f5b5dadfe2e12400a4fc99464910e503c0bc3c10`。保留前两项合并，配对仍取同一物理卡及同一逐头输入，对照 40 核分配版本。物理 2/3/4/5 的三组 A2 与原生 K3 状态复制生命周期有 22 秒实际重合，四作业均 0。
