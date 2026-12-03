@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+TP4 V6 首层 BS32 真接管 `0164` 已退出 0 并释放物理 2–5。独立复核确认实际 185 个连续 32 请求 / 64 token 的纯 MTP1 解码步。每 rank 的 11,028 个候选 token 行跳过原生 GDN 递推，占 93.14%。812 个回退 token 行使用原生缩批。175 步实测混合回退，10 步原生递推零调用。七项原门槛、各 rank 实际投票、候选两槽逐位写回、回退实际参数，以及 34 路完整 SSE 和采样偏移均通过。独立回执 `v030-c32-v6-continuous-active-actual-independent.xzkxr6lg/INDEPENDENT.json`，SHA `95cff32dfa823d3449f16b6ae0656bb226c9b21a783229f4ccdb0e4c79197741`。准入 `QUALIFICATION.json`，SHA `515349458a1b9f4866ac6820b7907afc4e5fbe81a6bd2abee408a9e13ba60de5`。该 B32 证据限于首层纯 K1。全 48 层 GDN 的真接管证据见此前 C1 V6。
+
+修复后的三项全行原生门控预演独立通过 `015a`。真实四帧 × 四 rank × 32 请求 × 三项判定全部一致，四个自然步有 30、31、30、32 个可接管请求。32 路冻结长程完整结束。回执 `v030-c32-stock-gate-masks-v2-actual-independent.VOHgpTwk/INDEPENDENT.json`，SHA `53b6607e9497e6d32291eb02028aa7b60dc4e5e5cc0e9687fea3a70a535ad96c`。
+
+新鲜连续 V6 与同版本原生 MTP1 正式配对 `01a9` 已启动。根目录 `qwen38-v030-v6-actual-mtp1-ab-20261203T141018Z-722906`，四组顺序 AB、BA、AB、BA。两臂共用 OMP/MKL 8 线程。独立 CPU 控制中原算术 2/4/8/12 线程结果逐位一致，8 线程的区间计算中位数为 347 ms，2 线程为 671 ms。CPU 回执 `v030-native-bound-cpu-thread-study.pDNSg5bQ/CPU_THREADS.json`，SHA `9b6db4123e296d27f99ed1ba4e4a6263c1dcc883f8af88a5b93018e89f0d5ad3`。资格与正式共享同一接管源、七项判定和事务，计时关闭逐步诊断写盘，保留实际按请求计数。四卡由 MAIN 串行独占。终态先核八个 owner 与独立 raw SSE，再报告吞吐、TTFT、TPOT、E2E 的配对变化。
+
 SGLang 的 BOLE 论文初版报告 NVIDIA A100 和 GB10 上的端到端集成。修订版将方案改名 Twig，保留并行树递推、接受路径状态重建和整批验证预算。论文引用的 SGLang v0.5.12 给出框架来源，作者补丁和提交仍待核实。[BOLE 实验](https://arxiv.org/html/2608.01651v1#S6) · [Twig 修订版](https://arxiv.org/html/2608.01651v2)
 
 首层四卡稀疏原生镜像在四个自然 BS32 步、16 份 rank 帧中覆盖 7 个原门槛失败坐标及 48 个通过控制。110 个 BF16 输出和 14,080 个 FP32 状态值逐位匹配原生。独立回执 `v030-c32-sparse-observed-mirror-independent.HyUfXsiY/INDEPENDENT.json`，SHA `a5d9f05f4bd1a211364d8bd60d8cd787f90dc30743a9344f18a49cc640f137fb`。物理 2 上另对比原生整批与 21 组缩批，所有选择输出、两槽写回和未选槽均逐位一致。回执 `v030-stock-subset-b32-native-bitwise.physical-2.I4I6g1Th/NATIVE_SUBSET.json`，SHA `c44cc0766232f8f3e0dc4270a946c7094d1dc8fe2c0fcd517a51c81e9f83c668`。
