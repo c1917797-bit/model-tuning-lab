@@ -1,7 +1,7 @@
 schema: model-tuning-experiment/v1
 id: exp-20261203-bole-online-proof-cost
-status: planned
-decision: pending
+status: completed
+decision: improved_prior_bole_rejected_for_native_performance_target
 hypothesis: "Sharing the real predecessor and using compressed/refined native intervals and a fused exact FP64 predicate reduces host data movement and memory sweeps in a pure BS32 decode step."
 objective: "Keep real layer-0 BOLE replacement and original numerical gates while recovering model-serving performance."
 owner: "MAIN on yyp/ma"
@@ -31,10 +31,26 @@ results:
     reference: "v030-c32-v6-final-formal-results.l11tZN4b/INDEPENDENT.json"
     independent_sha256: "7e7fbd8d90165bece0014758768d8b06e1c9399ec2c6c490cc257ae8bdaaf953"
     prior_guard_relative_stock_throughput_percent: -56.6222221
-  candidate: {}
+  candidate:
+    scope: "Layer-0 pure BS32 K1 continuous GDN replacement with shared predecessor, hybrid stock interval and fused original FP64 gates."
+    correctness: {actual_pure_steps: 185, ranks: 4, bit_exact_original_candidate_gate_decisions: 94720, complete_measured_requests: 32, no_stock_token_rows_per_rank: 11044, fallback_token_rows_per_rank: 796}
+    paired_screen: {order: AB, pairs: 1, formal_acceptance: false, cross_process_exact_token_streams_of_32: 24}
+    stock_MTP1: {output_tokens_per_second: 106.824234, TTFT_s: 49.312955, TPOT_ms: 182.386201, E2E_s: 142.512477}
+    repaired_BOLE: {output_tokens_per_second: 64.785942, TTFT_s: 49.345367, TPOT_ms: 376.376480, E2E_s: 241.673946}
+    relative_to_same_pair_stock_percent: {output_tokens_per_second: -39.352767, TTFT: 0.065727, TPOT: 106.362366, E2E: 69.580903}
+    relative_to_prior_four_candidate_arm_mean_percent: {output_tokens_per_second: 38.719567, TTFT: -0.017837, TPOT: -34.238308, E2E: -29.297282}
+    pure_step_median_ms: {old_candidate_four_arm_medians: 1283.96, repaired_BOLE: 745.80, current_stock: 211.01}
+    limitations: "Old versus repaired is historical. New versus stock has one paired screen. All-layer BS32 and task quality are outside this run."
+  device_components:
+    A2_conditional_UB: {synthetic_B32_rows: 49152, matching_exact_row_decisions: 49152, certified_all_four_without_fallback: 36864, scalar_event_ms: 512.54, UB_event_ms: 418.96, connected_to_candidate: false}
+    recurrent_headroom_ms: {synthetic_B32_native: 0.226580, BOLE_verify: 1.437020, BOLE_verify_and_three_commits: 6.833020}
 artifacts:
-  - "qwen38-v030-bole-c32-hybrid-shared-stock-audit.CeB37rjO/model-run"
-next_loop: "Independently qualify fused/ordinary numerical parity on true full 32K/512/BS32, then run one new matched stock screening pair; prepare device-side arithmetic independently."
+  - "026a v030-c32-v6-continuous-fused-hybrid-active-actual-independent.B8XQ31ks/INDEPENDENT.json SHA-256 38129c2642dc766b818b5fbf62d47b0f05515404c83f95d92050d3d1b09dd327"
+  - "0287 v030-bole-repair-final-independent.F9bD6UWs/INDEPENDENT.json SHA-256 c3a0a8b958628a99de1c78554a14fececf9b8ef6eabf4486e11a917575d594fb"
+  - "0287 v030-bole-repair-final-independent.F9bD6UWs/REPAIR_RESULT.json SHA-256 f430881342c42af12e6852bbcf97ba7534b0112d8309eec91224b6dbfbc43be4"
+  - "027d v030-f65-a2-ub-cond-differential.physical-2.abKFZd7D/F65_CONDITION_UB.json SHA-256 ea93255bf9cd488e7539a48b7bc1eab0106bfe9c30a444315457f4ddc88ce3b9"
+  - "027e v030-bole-stock-recurrent-headroom.physical-4.M91DKG4L/HEADROOM.json SHA-256 deb86308bc09676dd420d6a12d58ab6f87d358bdb97e5a4b5f08f8f874a7d754"
+next_loop: "Isolate the total cost of recurrent verification, proof and selected-slot publication. Require same-row gate equality and substantially lower synthetic BS32 cost before a new whole-model screen."
 rollback:
   command: "Use the existing released MTP1 owner with no BOLE plugin, preserve run seals and original candidate."
   verified: true
