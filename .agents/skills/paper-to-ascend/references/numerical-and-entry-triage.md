@@ -38,6 +38,9 @@
 
 ## 用真机结果校准判断
 
+- MTP1 的真实并发 32 可在一个纯解码步调度 64 个 token。独立读取原生迭代，分别核对请求数和 token 数，保留只接受一请求一 token 的 AR 检查回执。
+- 批量的原数值检查失配时，可按请求逐项应用相同门槛，取得所有 rank 的一致票才发布该请求在真实状态表中的槽。回退请求保留原生状态和输出。独立验证应复算每行判定、核对写入集合，并把采样 token 对齐到真实 HTTP 输出偏移。
+
 - **DeltaLog** 在一个 decode 帧的 1,536 个位置都达到了 BF16 最近可表示值。最优误差比仍为 0.00307437，高于冻结上限 0.00303。这解释了该帧的输出失败。FP32 末态仍需单独定位。[数值下界与原判据](../../../workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DELTA_BF16_OUTPUT_FLOOR_AND_BOLE_TP4_03_START_20261201.md)
 - **BOLE** 在 32K 输入的四卡运行中完成首请求 8 个 token，第二请求仅收到 3 个。21 份逐帧报告通过，双请求整体验证未完成。留存首帧的校验从 97.568 秒降至 80.012 秒，64 层结果和 128 项状态摘要一致。这次测量只覆盖证据读取与校验。[请求、超时与同帧对照](../../../workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_BOLE_TP4_FIRST_REQUEST_AND_SHARED_CLOCK_20261201.md)
 - **BOLE 后继入口** 补齐 16 个漏挂文件后，原生产软件检查 25/25 通过。外部计算进程在取得项目锁后进入物理 0 卡，该轮在创建设备容器前退出，新增输出为 0 个 token。下一次应复核设备占用，保留已通过的软件检查证据。[挂载修复](../../../workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_BOLE_10800_GUEST_READSET_REPAIR_20261201.md) · [设备竞争与释放](../../../workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_BOLE_SHORT8_PRECREATE_COMPETITION_20261201.md)
