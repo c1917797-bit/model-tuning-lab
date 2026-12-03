@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 快版真实连续接管通过。23 个满批步每 rank 由候选写回 1,980 行，原生回退 228 行。写回读验及真实采样到 SSE 对应均通过，34 路完整。独立 `dispatch-K2-faster-real-active-qualification.GjEmHjUB/INDEPENDENT.json`，SHA `0c6b3867a80c5b39206c92cd8125176bbc9eba4d5d01fdcaf9da90cb4ad4a3a4`。
+
+K2 快版同配置原生 MTP2 配对实际完成。两臂 34 路原始 SSE、23 个真 32×96 帧、零抢占。候选定时入口每 rank 使用新实现写回 1,926 行，原生回退 282 行。吞吐 105.8847→93.2724 token/s，TTFT 53.072→52.893 s，TPOT 153.486→189.571 ms，平均 E2E 131.503→149.764 s。纯满批中位 212.01→812.01 ms，整模原始测量窗差 20.923 s。独立 `dispatch-K2-faster-diagnostic-pair.z7BMygSk/INDEPENDENT.json`，SHA `239e890c06e40f61a8b0834a83e622189d2b36cc0a5a217a3ee1842fb8c804d2`。七门槛保持，超过原生的性能验收尚未通过。
+
+物理 4 的合成真实设备对照通过 K2 一次扫描的紧凑七判据。原 F65 taps 与三处精准终态逐位一致，原生宽度三证据绑定，注入输出错误拒绝。单卡 BS32 组件中位 111.428 ms。证据 `qwen38-v030-bole-k2-fused-compact-seven-real.physical-4.EpBXLjxb/F65_K2_COMPACT_SEVEN.json`，SHA `42c8ebdc3cf9b055317d7f1c440a944b7cb43454deaf12e3e086da1c64910139`。以真实帧检验精确回退并拆开设备扫描耗时，再进入实际接管。
+
+K1 稀疏备选态和 6400 原生充填预算已重排至 `dispatch-K1-sparse-alternate-real-shadow-reordered.4y6FO3aZ` 与 `dispatch-native-mtp2-6400-ttft-control-reordered.WnphSEMI`。旧 waiting spool 含 `SUPERSEDED_BY_SHORT_K2_PROBE`，曾在设备准入前退出。仅新 spool 追踪实际运行。
+
 K2 联合守卫在真实首层自然 BS32 上复核 16 个 rank 帧。节点主序保留四项 FP64 及五项原生参考中间量的全部字节，四次批量 D2H 复算 2,048 个候选判据不变，稀疏状态回传复算 1,536 个原生判据不变。边界 FP32 状态字节 250,255,872→8,273,920，原生三道判据观测中位 333.652→278.189 ms，原生回写，34 路完整。独立 `dispatch-K2-bundled-exact-proof-shadow.eqq2cRtc/INDEPENDENT.json`，SHA `7db7802876dab0131575e65d4f8ff65a7df8ebacea07c6fc7638cd9234d16372`。快版接管及随后诊断分别由 `dispatch-K2-faster-real-active-qualification.GjEmHjUB` 和 `dispatch-K2-faster-diagnostic-pair.z7BMygSk` 耐久日志驱动。
 
 原生按阶段调度 V3 在 2–5 卡闭合 34 条实际流，逐请求复核混合 K1、纯解码 K2 及后续真实验证前缀，无抢占，纯 32×96 观察 71 步。回执 `dispatch-native-mtp-phase-awareness-v3.wx7Monfv/INDEPENDENT.json`，SHA `4bcf8532a8dc8252483eca8279c0261c365720edade33491b08447bcdf3f2832`。二者入口及队列独立，配对效益另以同栈、同模型和同输入核算。
