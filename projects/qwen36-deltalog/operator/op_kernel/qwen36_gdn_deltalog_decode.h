@@ -68,6 +68,7 @@ public:
 
         pipe_->InitBuffer(qInQueue_, 1, HEAD_DIM * sizeof(bfloat16_t));
         pipe_->InitBuffer(kInQueue_, 1, HEAD_DIM * sizeof(bfloat16_t));
+        pipe_->InitBuffer(kLogOutQueue_, 1, HEAD_DIM * sizeof(bfloat16_t));
         pipe_->InitBuffer(vInQueue_, 1, V_STEP * sizeof(bfloat16_t));
         pipe_->InitBuffer(betaInQueue_, 1, 16 * sizeof(bfloat16_t));
         pipe_->InitBuffer(stateInQueue_, 1, V_STEP * HEAD_DIM * sizeof(float));
@@ -283,8 +284,15 @@ private:
         kInQueue_.EnQue<bfloat16_t>(local);
         local = kInQueue_.DeQue<bfloat16_t>();
         DataCopyParams outParams{1, HEAD_DIM * sizeof(bfloat16_t), 0, 0};
-        DataCopyPad(kLogGm_[targetOffset], local, outParams);
+        // Keep the original BF16 representation and give the outgoing DMA
+        // its own VECOUT lifetime before the input queue can be reused.
+        LocalTensor<bfloat16_t> outgoing = kLogOutQueue_.AllocTensor<bfloat16_t>();
+        DataCopy(outgoing.ReinterpretCast<uint16_t>(), local.ReinterpretCast<uint16_t>(), HEAD_DIM);
         kInQueue_.FreeTensor(local);
+        kLogOutQueue_.EnQue<bfloat16_t>(outgoing);
+        outgoing = kLogOutQueue_.DeQue<bfloat16_t>();
+        DataCopyPad(kLogGm_[targetOffset], outgoing, outParams);
+        kLogOutQueue_.FreeTensor(outgoing);
     }
 
     __aicore__ inline void ProcessTask(uint32_t token, uint32_t head)
@@ -398,6 +406,7 @@ private:
     TQue<QuePosition::VECIN, 1> vInQueue_;
     TQue<QuePosition::VECIN, 1> betaInQueue_;
     TQue<QuePosition::VECIN, 1> stateInQueue_;
+    TQue<QuePosition::VECOUT, 1> kLogOutQueue_;
     TQue<QuePosition::VECOUT, 1> stateOutQueue_;
     TQue<QuePosition::VECOUT, 1> uOutQueue_;
     TQue<QuePosition::VECOUT, 1> outQueue_;

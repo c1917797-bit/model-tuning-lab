@@ -92,7 +92,15 @@ results:
     B16_original_repeated_failed_state_steps: 159
     B16_VECOUT_failed_state_steps: 0
     B16_original_repeated_excess_output_failures: 32
-    interpretation: "Reproduced original intermittent state failure. VECOUT B matched first stable A. Original output gate still failing at the independent BF16 floor. Direct K history attribution requires queued capture."
+    direct_K_stress: "03c8 v030-deltalog-cap7-K-persistence-stress.physical-2.H3zwk8b7"
+    direct_K_stress_independent: "03ec v030-deltalog-K-persistence-stress-final-independent-v2.5pOJh5HZ/INDEPENDENT.json"
+    direct_K_stress_sha256: "396f285231f2a3ed3ec49012c1d0ec39eb9353f4d05402f53c4d3d2ba2c2bf7f"
+    vecout_queued_replicas: 2
+    vecout_queued_steps_per_replica: 160
+    vecout_queued_all_states_pass: true
+    original_K_corruption_both_queued_and_observed: true
+    whole_frozen_output_gate_pass: false
+    interpretation: "In both observer modes original corrupted newly appended K. The exact-byte dedicated VECOUT repair removed K corruption and passed all state gates in the queued replicas. Original output constraint remains frozen and its independent BF16 lower bound still fails."
 artifacts:
   - "0315 K2 width-three native-versus-BOLE component"
   - "031c synchronization and pinned D2H overlap component"
