@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 V3 同配置真机诊断配对复核完成。两臂分别 34 条完整 SSE，原生 MTP2 与 BOLE V3 吞吐 102.5371→97.1817 token/s，TTFT 53.0315→52.9867 s，TPOT 154.2395→174.6667 ms，平均 E2E 131.8480→142.2415 s。变化 −5.22%、−0.08%、+13.24%、+7.88%。V3 候选满批步中位约 509 ms，较上一版约 812 ms 下降，使用各自配对轨迹。新独立 `v030-k2-v3-actual-pair-reader-recovery.aajqfwOj/INDEPENDENT.json`，SHA `4ac332b8c98fff6f2ea7e3678377af1c803c0aaef6ebbd9ddb1e7168e99522fe`。首次读取在镜像解释器中执行了另一个按协议自启动同镜像解释器的读取器，外层恢复宿主 Python 后实际两臂证据完全通过；保持首次失败结果。
+
+窄批原生 K3 实测独立复核通过。原生 qwidth=4 接受 4 后，同主槽恢复 qwidth=3，四 rank 各 96 个精确卷积和时序状态平面，3 额外页释放，34 原始响应和 23 个实际满批 K2 步完整。证据 `qwen38-v030-native-k3-fixed-narrow-live-proof.c5pm0O4Z/model-run/NATIVE_FIXED_K3_RESULT.json`，SHA `c27e232233f1dbc7a5a108437cb8d0bede3a11f292942d90cd4fa6ea5db665e1`。实际测量期窄批两到三请求后续 owner `dispatch-native-K3-actual-measured-narrow-cohort.ymdX6v68`。当前证据用于正确性。
+
+CPU 融合 FP64 回退 V4 的实际真帧影子已入队 `dispatch-K2-V4-fused-bounded-direct-real-stock-shadow.VIdp0SZd`。仍要求原七项判据逐项一致和原生一次写入。绑定已实卡逐位通过的 46 ms 证书，并复用主机头部 q/k/beta，整模独立时间等待新 owner。
+
 K2 V3 真实连续发布通过，同 0.95/4096 入口、自然满批 27 步。每 rank 候选写回 2,325 个 token 行，原生子集 267 个；24,192 个实际 rank gate 值、三份终态、保持原生的 sampler 和 34 条完整 SSE 均由实际回执复核。首版独立读回在宿主 Python 3.11 中序列化 AST，偏离了 worker Python 3.12.16 的 AST 形式。保留首版 FAIL，使用目标镜像解释器从同一原件复核通过。新回执 `v030-k2-compact-v3-active-reader-recovery.2Ffub42l/INDEPENDENT.json`，SHA `045679e32508224e2c187711d5e4c8cda93c03c77adb4b0ae7ed3efa3f13758b`。
 
 V3 的 52 ms 设备校验、提前 BF16 精确判定和私有小前态在 `v030-k2-compact-v3-timed-pair-v2.nKhJ4RlH` 进入相同输入和原生 MTP2 配对诊断。计时端沿用原紧凑计量，只在候选子进程设置并消耗真实 V3 验证回执，沿用原生入口与 profiler 关闭条件。完整配对取得后再报告损益。当前实卡单因素 46 ms 版与量纲变化分开保留。
