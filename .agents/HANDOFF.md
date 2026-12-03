@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+三节点 Twig 前向保留因子、采样后沿已接受路径回写的全层 C1 验证通过。物理 2–5 同进程两请求各 160 token，与独立原生 SSE 逐一一致。两请求各 79 步、632 个实际 rank 帧、30,336 个实际候选 GDN 调用且 armed 原生递推计数为零。真机本轨迹均选主分支。回执 `dispatch-Twig-factor-selected-path-C1-true-tree-dual160-retry.d6Nw0V3x/INDEPENDENT.json` SHA `74b4e69e25c6f2fd35bc4dc9ebc4e6cdb607ffed9fc974848ff00cd67bce97d2`。独立读取器覆盖原数值、状态与退役。真实次分支源束复现后继 `dispatch-Twig-selected-factor-real-alternate-C1-sealed.Jw849pYi` 保留实际旧 64 token 尾部失配反例。
+
+四节点闭式验证和仅选中状态提交的物理 2 B1、物理 3 B8、物理 4 B32 都通过 FP64 及错父节点控制。每核/算子诊断的中位分别 0.341、1.168、3.845 ms，跨批量没有同形状吞吐结论。B32 单选中全尺寸临时 25,165,824 B，四全尺寸等效 100,663,296 B。`dispatch-Twig-four-node-depth2-selected-state.fm3ocKNz` 保存三份结果；B8 具备拟实际拓扑 [-1,0,1,0] 的回执 SHA `0f9b60eaeca13deb78b7d0df8bf1ec7f05006717b15fc39ac87dc2d4735b2f5b`、B32 `3d54e84f6558cef2d1078f749ccc9e3d3a81f92ecbc0f738f3fcf54a8a31c1ad`。原生 MTP2 两级主链保留，旁支只有匹配实际根采样才选。实测同轨迹拒绝主节点次数给出 V4 BS32 满批上界 +0.1367% token（`v030-twig-real-score-budget-replay.q8pZc4z7/TWIG_K2_PRIMARY_REJECT_BOUNDS.json`）。四节点 B1 全层和 40 核分片诊断 `dispatch-Twig-four-node-A2-stripe-and-true-C1.fAf1qULk` 等前案。
+
+GSM8K、MMLU 原生 MTP2 与 V4 实际 C1 发布闭合正常 EOS 小样本配对。GSM8K 原生与候选各 2/2，损失 0 pp、相对 0%。MMLU 著录两题各 0/2，双方四个响应均未满足冻结的首行 A–D 格式规则，绝对差 0 pp、相对比例无定义。两卷证据 `dispatch-Bole-C1-GSM8K-MMLU-clean-host-shadow-and-active.4OQVM5MG/SMOKE.json` SHA `5646f6ac5aa9e47da4b7af6e46788afbb3b0a769ba0a7dce7335f88d3ae1e392`。保留冻结评分语义，此样本不签署 full。
+
+当前实际 C1 K2 released-worker 核对采样后私有 ACL Graph 提交 `dispatch-Twig-native-C1-A2-selected-commit-observer.jSMHInla`。四卡引擎调度独占。原生 K3 待结束通知回归 `dispatch-native-K3-adaptive-after-stock-lifecycle-flush.c4hCXBB8` 后接同输入原生分层 GDN、FA 事件计量 `dispatch-native-MTP2-full-layer-stock-GDN-FA-actual-budget.83LTC4vD`。物理 5 的页式 FIA/LSE 无复制路径首次 ABI/控制失败，保留 `dispatch-Twig-paged-prefix-LSE-B1-A2-phys5.zf3FRDeR` 与实际回执，后续按首错判定。
+
 物理 2 的 BOLE 双 ACL Graph 组件在 B8 实测通过。三个迭代改动树拓扑、已选节点和不同前态槽位。校验因子、已选提交、原四项 FP64 以及未动原状态和未选目的地都通过。该形状的选中状态暂存 6,291,456 字节，相对三分支 18,874,368 字节，组件重放与 eager 配对中位 0.80262、0.85423 毫秒。证据 `twig-selected-path-aclgraph.physical-2.RnLpYGr9/TWIG_SPLIT_GRAPH.json` SHA `94c9cf85b68fedcf4277b1f6927069f4909495ad23a06922700021bb7e409470`。整模单层 released-worker 原生时序观察 `dispatch-Twig-native-C1-A2-selected-commit-observer.jSMHInla`，真实全层选中提交 owner `dispatch-Twig-factor-selected-path-C1-true-tree-dual160-retry.d6Nw0V3x` 执行中。首次全层入口缺精度证据的相对路径，保留首次失败，已恢复同字节历史 FIA 源文件。
 
 真树三节点根加两个兄弟可验证机制，每步最多两枚目标输出。实际原生 MTP2 平均输出约为 2.71 枚（正常候选长度分母来自同配置真实引擎）。生产版本扩大到至少深两层同时保留一个旁支，避免以少接受 token 换取表面核耗时。新四节点 AscendC 精确库 `v030-twig-tree4-depth2-f65.QQZkRl4s` 已离线重建，依次核对独立 FP64 与错父节点控制。物理 2/3/4 的 B1/B8/B32 单卡由 MAIN 等待当前 TP4 出清后并行 `dispatch-Twig-four-node-depth2-selected-state.fm3ocKNz`，未扩大实际整模调度的树宽。
