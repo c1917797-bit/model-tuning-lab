@@ -104,6 +104,31 @@ results:
     094_4096: {operation: "037f", complete_measured_requests: 32, pure_bs32_width96: 0, output_tokens_per_second_diagnostic: 100.247530}
     095_4096: {operation: "03bc", complete_measured_requests: 32, pure_bs32_width96: 23, preemptions: 0, output_tokens_per_second_diagnostic: 106.137405}
     scope: "Only stock MTP2. Profiles differ from the main 0.94/8064 MTP1 benchmark."
+  matched_actual_K2_activation_diagnostic:
+    independent: "dispatch-K2-pair-exclusive.MYQz5ZKm/INDEPENDENT.json"
+    independent_sha256: "0b4eac86253aedde00cb4978a575b774dc4a09a4e6f1333b37d215637e7b1d0f"
+    scope: "Layer-0 only. Qwen3.8 27B, same v0.30.0 and .95/4096 native MTP2 control, 32K/512/BS32, one diagnostic pair."
+    raw_streams_per_arm: 34
+    actual_commit_token_rows_per_rank: 1956
+    stock_recurrence_fallback_token_rows_per_rank: 252
+    mixed_candidate_stock_steps: 21
+    native_output_tokens_per_second: 107.641254
+    candidate_output_tokens_per_second: 94.114965
+    relative_percent: {output_throughput: -12.5661, mean_TTFT: 0.1602, mean_TPOT: 26.6734, mean_E2E: 15.8682}
+    pure_full_width_ticks_per_arm: 23
+    native_pure_step_median_ms: 218.64
+    candidate_pure_step_median_ms: 936.33
+    pure_step_sum_difference_s: 19.19103
+    raw_wall_difference_s: 21.87566
+    published_native_repeat_wire: "v030-native-mtp2-cross-run-drift-independent.tc6XcHCT/INDEPENDENT.json"
+  native_MTP3_same_profile:
+    independent: "v030-native-mtp3-actual-independent-v2.fpKt2jtj/INDEPENDENT.json"
+    independent_sha256: "4905bdcac37be8bc993efcf869907ff650e68b527717b106b8cce14a95f6d56d"
+    actual_peak_generation_requests: 28
+    actual_bs32_full_width_ticks: 0
+    accepted_third_position_tokens: 3682
+    measured_offered_third_acceptance_percent: [72.810, 73.244]
+    preserve_stock_cache_index_contract: "v030-k3-reserve-alias-cpu.dx5Uf6ZR/CPU_COUNTEREXAMPLE.json"
   independent_DeltaLog:
     operation: "0303"
     CPU_BF16_impossible_steps: {B1: 45, B16: 122, per_batch_steps: 160}
@@ -127,7 +152,7 @@ artifacts:
   - "0315 K2 width-three native-versus-BOLE component"
   - "031c synchronization and pinned D2H overlap component"
   - "031d separately timed native MTP2 opportunity control"
-next_loop: "Use the actual K2 acceptance distribution and measured per-step cost to decide deeper-chain support. Close K1 live numerical proof and use its qualified source for a matched same-stack screen."
+next_loop: "Reduce the cost of the seven guards before widening active K2. Reopen live K1 compact stock and candidate guard parity, and independently qualify K2 reference and state-fringe reductions. Require a cheaper all-seven path before measuring broader scope."
 rollback:
   command: "Reuse released vLLM-Ascend MTP1 on the preserved native owner."
   verified: true

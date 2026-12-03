@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 首层连续接管配对在物理 2–5 完成。两臂各 34 个完整 SSE，23 个真 32×96 帧相同。候选实际写回 1,956 行，252 行原生回退，21 步两种路由并存。相同 0.95/4096 原生 MTP2 与 BOLE K2 的吞吐 107.6413→94.1150 token/s，TTFT 52.942→53.027 s，TPOT 150.615→190.789 ms，平均 E2E 129.906→150.520 s。满批纯解码中位 218.64→936.33 ms，23 步累计差 19.191 s，原始测量窗总差 21.876 s。两臂原件和独立结果见 `dispatch-K2-pair-exclusive.MYQz5ZKm/INDEPENDENT.json`，SHA `0b4eac86253aedde00cb4978a575b774dc4a09a4e6f1333b37d215637e7b1d0f`。当前先降门槛计算和搬运开销，幅宽扩展挂在已验收的快路径后。
+
+两轮原生 MTP2 每请求 512 token 完全一致 1/32，与同轮 BOLE K2 配对完全一致 4/32。最早分歧都在第 18 个 token，原生重复的前缀中位 496，同轮配对中位 495。此对照用于理解实际轨迹变化，逐帧数值与文本任务保持各自原验收。独立 `v030-native-mtp2-cross-run-drift-independent.tc6XcHCT/INDEPENDENT.json`。
+
+原生 K3 实测第三位置接收 3,682 个 token，按真实提出第三草稿的机会估计接收率 72.81%–73.24%。纯解码峰值 28，未出现 32×128。相同上限和输入下，调低原生保留槽的 CPU 精确对照会跨请求写状态或遗漏被接收的终态。两份独立回执 `v030-native-mtp3-actual-independent-v2.fpKt2jtj/INDEPENDENT.json` 和 `v030-k3-reserve-alias-cpu.dx5Uf6ZR/CPU_COUNTEREXAMPLE.json`。原生按阶段调度 V2 在真实服务启动时发现发布包装器，V3 已核对发布的 BalanceScheduler 和上游 Scheduler，先核实实际 K1 混合、K2 纯解码及草稿前缀承接。
+
 BOLE K1 复用版两臂各完成全量 SSE 且原生 owner 均退出 0。外层打印收尾时旧网关管道断开，原始原件保留。CPU 独立重放只从原件重建索引，回执 `v030-bole-stock-reuse-timing-recovered-independent.R5Uo77JI/INDEPENDENT.json`。吞吐同轮原生 107.9333 与候选 66.6963 token/s，候选相对之前 71.3400 的历史结果回退。真实精确复算均值由 472 增至 5,681 坐标。该变体完成原数值资格，性能拒绝，优先使用此前节点主序候选当后续 K1 对照。设备侧三项原生判据在 A2 合成 B32 逐位重现，紧凑路径仅回传 561,152 字节前态，第一个真实模型接入实验仍需全七项判定。
 
 网关重连后，新的主调度 wrapper 把日志写到目标机唯一 dispatch 目录。根据 boot ID、原进程启动时刻和现有 owner 核实运行，保留已经封存的设备及 HTTP 结果。K2 真实接管通过前置判据后实际开始 `qwen38-v030-bole-real-k2-continuous-first-layer-recovered.vv7xDo0o`，路径见 `dispatch-K2-active-recovery.VUWi1jgr`。实际独立通过才启动同深度性能诊断。后继原生 K3 机会验证保留相同 32 路冻结负载和 0.95/4096 预算，独立记录第三位置的接受率和真实 batch。
