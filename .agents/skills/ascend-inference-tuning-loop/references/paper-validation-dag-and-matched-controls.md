@@ -57,19 +57,19 @@ not silently inherited from stale automation text.
    report which of these it actually checks.
 3. **Paired full-model performance:** identical stack, exact input, concurrency,
    common optimizations and measurement boundaries, with only the declared
-   paper delta. Force1024 output tokens in both arms. Profiling and correctness
-   observers are OFF for formal timing. Report throughput, TTFT and TPOT
-   separately; a promising screen requires three formal pairs before claiming
-   the >=10% target. A kernel ratio, incomplete requests or one unequal arm
-   cannot substitute for E2E.
-4. **Final task accuracy:** same frozen LongBench-v2/GSM8K inputs, prompts and
-   scorers; thinking OFF, max output2048, normal EOS. Apply the latest explicit
-   user-approved task limit recorded in the experiment, never a tensor limit.
-   For this current Qwen3.6 portfolio the latest allowance is loss <=1%;
-   separately report absolute percentage-point loss and relative-percent loss.
-   Until its unit is narrowed explicitly, require both <=1 conservatively for
-   each task. Zero baseline or uncertainty requires an explicit interpretation,
-   not division by zero or a fabricated pass.
+   paper delta. Force the output length recorded in the active experiment in
+   both arms. For incremental speedup, keep incumbent optimizations in the
+   baseline and candidate. Turn off profiling and correctness observers for
+   formal timing. Preserve required runtime guards. Report throughput, TTFT,
+   TPOT and E2E at the frozen measurement boundary. Use the approved number
+   of complete pairs and thresholds. A kernel ratio, incomplete requests or
+   one unequal arm cannot substitute for E2E.
+4. **Final task accuracy:** use the task set, immutable inputs, prompts,
+   scorers and generation policy recorded in the active experiment. When its
+   task policy specifies thinking off, an output cap and normal EOS, bind those
+   exact settings in both arms. Apply the latest explicit user-approved loss
+   limit. Report absolute percentage-point loss and relative-percent loss
+   separately, and follow the frozen rule for zero baselines.
 5. **Scoped conclusions:** environment/integration failure means not yet
    effectively validated; failure against a validated independent numerical
    reference means the current implementation does not meet that gate.
