@@ -49,12 +49,50 @@ results:
     reuse_guard_wall_ms: 182.60257
     replay: "02c1 v030-bole-stock-donor-reuse-hw-control.physical-5.6Rl6FCg8/DONOR_REUSE.json"
     replay_sha256: "c8038c727e196956d372f8b9da9ba97aa44035b5f1d91545a77a6032a6e9e405"
-  node_major_TP4: {operation: "02eb", status: running}
+  node_major_TP4:
+    operation: "02eb"
+    verified_replay: "0324 v030-bole-node-major-final-independent.T4MRPbpL/INDEPENDENT.json"
+    verified_replay_sha256: "bed72e7f661af53b2a224b520c63815f8f98963ef803e95725dc47ab371e7dfd"
+    actual_pure_steps: 185
+    exact_full_fp64_planes: 2960
+    complete_wire_streams: 34
+    timing_replay: "0397 v030-bole-node-major-timing-independent-v2.agMhnoeo/INDEPENDENT.json"
+    timing_replay_sha256: "eb3575732276947ce445035bd12765f437b6a991f1a5d11621e9eb8b9c365d2a"
+    control_MTP1: {output_tokens_per_second: 110.022186, TTFT_s: 49.268179, TPOT_ms: 179.299957, E2E_s: 140.890773}
+    node_major_BOLE: {output_tokens_per_second: 71.340041, TTFT_s: 49.372933, TPOT_ms: 334.757694, E2E_s: 220.434374}
+    relative_to_same_arm_percent: {output_tokens_per_second: -35.158495, TTFT: 0.212620, TPOT: 86.702607, E2E: 56.457637}
+    relative_to_previous_candidate_historical_percent: {output_tokens_per_second: 10.116545, TTFT: 0.055863, TPOT: -11.057754, E2E: -8.788524}
+    pure_step_median_ms: {prior_BOLE: 745.80, current_BOLE: 628.90, same_pair_stock: 205.84}
+    attribution: "Pure steps contributed 96.86% of measured batch wall overhead. One AB diagnostic pair, layer0 only."
+  compact_F65_on_device:
+    evidence: "037c v030-bole-compact-implicit-terminal-real.physical-4.aDGzwmlw/F65_IMPLICIT.json"
+    evidence_sha256: "dffdb95f288e320088d3acc04b632d110ae7c1dd7c7e8b8f2fdf09465a200d66"
+    nominal_B32_rows: 49152
+    certified_mixed_B32_before_fringe: 49136
+    old_scalar_A2_ms_approx: 513
+    compact_A2_ms_approx: 30
+    whole_request_fallback_replaced_in: "03b3 v030-bole-compact-sparse-u-real.physical-4.6ZB5SrU0/F65_SPARSE_U.json"
+    paired_mixed_whole_fallback_wall_ms: [149.3311, 137.7114]
+    paired_mixed_sparse_U_wall_ms: [38.0909, 37.2825]
+    mixed_extra_coordinate_jobs: 16
+    mixed_alternate_states_materialized_after_change: 0
+    scope: "Actual synthetic B32, four candidate FP64 gates only. Original stock proof admission remains separate."
+  native_MTP2_capacity_controls:
+    094_8064: {operation: "031d", complete_measured_requests: 32, pure_bs32_width96: 0, preemptions: 1, output_tokens_per_second_diagnostic: 92.329161}
+    094_4096: {operation: "037f", complete_measured_requests: 32, pure_bs32_width96: 0, output_tokens_per_second_diagnostic: 100.247530}
+    095_4096: {operation: "03bc", complete_measured_requests: 32, pure_bs32_width96: 23, preemptions: 0, output_tokens_per_second_diagnostic: 106.137405}
+    scope: "Only stock MTP2. Profiles differ from the main 0.94/8064 MTP1 benchmark."
   independent_DeltaLog:
     operation: "0303"
     CPU_BF16_impossible_steps: {B1: 45, B16: 122, per_batch_steps: 160}
     threshold: 0.00303
     independent_SHA256: "cd7f65dbda771f826cdf768b10ec5498485bc8cdf4353a995f5184ad28af0b15"
+    vecout_ABA_replay: "03cb v030-deltalog-minimal-aba-independent.Yxul4Gwv/INDEPENDENT.json"
+    vecout_ABA_replay_sha256: "934fd41377cf10e425ae9af0046d453ec525f24393b5e7d5cdbab8696da6f466"
+    B16_original_repeated_failed_state_steps: 159
+    B16_VECOUT_failed_state_steps: 0
+    B16_original_repeated_excess_output_failures: 32
+    interpretation: "Reproduced original intermittent state failure. VECOUT B matched first stable A. Original output gate still failing at the independent BF16 floor. Direct K history attribution requires queued capture."
 artifacts:
   - "0315 K2 width-three native-versus-BOLE component"
   - "031c synchronization and pinned D2H overlap component"
