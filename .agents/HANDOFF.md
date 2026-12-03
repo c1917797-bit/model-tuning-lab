@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+物理 2 的 BOLE 双 ACL Graph 组件在 B8 实测通过。三个迭代改动树拓扑、已选节点和不同前态槽位。校验因子、已选提交、原四项 FP64 以及未动原状态和未选目的地都通过。该形状的选中状态暂存 6,291,456 字节，相对三分支 18,874,368 字节，组件重放与 eager 配对中位 0.80262、0.85423 毫秒。证据 `twig-selected-path-aclgraph.physical-2.RnLpYGr9/TWIG_SPLIT_GRAPH.json` SHA `94c9cf85b68fedcf4277b1f6927069f4909495ad23a06922700021bb7e409470`。整模单层 released-worker 原生时序观察 `dispatch-Twig-native-C1-A2-selected-commit-observer.jSMHInla`，真实全层选中提交 owner `dispatch-Twig-factor-selected-path-C1-true-tree-dual160-retry.d6Nw0V3x` 执行中。首次全层入口缺精度证据的相对路径，保留首次失败，已恢复同字节历史 FIA 源文件。
+
+真树三节点根加两个兄弟可验证机制，每步最多两枚目标输出。实际原生 MTP2 平均输出约为 2.71 枚（正常候选长度分母来自同配置真实引擎）。生产版本扩大到至少深两层同时保留一个旁支，避免以少接受 token 换取表面核耗时。新四节点 AscendC 精确库 `v030-twig-tree4-depth2-f65.QQZkRl4s` 已离线重建，依次核对独立 FP64 与错父节点控制。物理 2/3/4 的 B1/B8/B32 单卡由 MAIN 等待当前 TP4 出清后并行 `dispatch-Twig-four-node-depth2-selected-state.fm3ocKNz`，未扩大实际整模调度的树宽。
+
+四条实测原始 SSE 臂做等输入逐 token 关联。V4 配对 32 条测量序列完整相同 2 条，而两次相同配置的原生 MTP2 完整相同 3 条，首次差异的中位零基位置分别 496.5 与 496。四个臂均有 34 条完整 SSE。当前观测同时包含原生自身尾部变动，七门连续写回复核与跨请求长程逐 token 对照都须保留。证据 `v030-v3-v4-cross-arm-output-divergence.1KcnXf1e/INDEPENDENT.json` SHA `28e3fe040adff2ec43dba9030d38648bd14cb9d1f5392cc7283cff9acf2d10d9`。
+
+自适应窄批 K3 第 712 步准入选中 3 请求但旧原生结束通知仍待交给 worker，改调度输出后原校验抛错，31 条流完整，3 条尾批在 484、465、499 token 中止，无 K3 worker 下发。新入口 `v030-native-k3-adaptive-lifecycle-gate.mgjiol8O` CPU 验证先用原生 K2 交付结束/抢占，再按原条件准入。质量入口首轮在 Python 包装器中继承错误 PYTHONHOME，已核验四个原入口从干净宿主启动后进入同镜像 3.12，GSM8K、MMLU 原生影子和后继验证排队 `dispatch-Bole-C1-GSM8K-MMLU-clean-host-shadow-and-active.4OQVM5MG`。仍等待真实分数。
+
 K2 V4 影子、连续发布和配对已闭环。影子逐项通过原七项判据，16 个实际 rank 帧节省 79.38 MB 重复传输，融合精确回退中位 82.71 ms。连续发布 20,608 个实际判据值、三份写回状态和 34 条 SSE 通过。回执 `dispatch-K2-V4-full-live-compact-publication.jFOndD3w/INDEPENDENT.json` SHA `c2e3876c2635995b23cfffa240365fe4c43bf2ed4bc018694b18adbb65b939c2`。
 
 K2 V4 与相同配置的原生 MTP2 在 Qwen3.8-27B BF16、vLLM/Ascend 0.30.0、TP4 物理 2–5、32K/512/BS32 下配对。吞吐 108.0068→100.6274 token/s（−6.83%），TTFT 52.8511→52.9942 s（+0.27%），TPOT 148.8862→168.2820 ms（+13.03%），E2E 128.9321→138.9865 s（+7.80%）。`dispatch-K2-V4-compact-matched-real-diagnostic.estYoqbH/INDEPENDENT.json` SHA `9ec7543ce0bf6142db91f98faf7c4f007d42de2dc42c8721fc94af3422792444`。限定首层满批链式替换诊断，仍有净退化。按冻结原生轨迹，该范围内即使 23 个可接管步整步归零，相对同配置 MTP1 的理想吞吐增益也只有 9.68%。工件 `v030-twig-accepted-state-aclgraph-component.7rMBYhdc/V4_OPPORTUNITY_AND_TWIG_PORT.json` SHA `46433d1b1b7a2f8ac89ed5acd82d61022a6abd1ea273eca467ddadc7b1f7b03d`。
