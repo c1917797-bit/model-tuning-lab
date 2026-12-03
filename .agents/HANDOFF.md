@@ -1,5 +1,9 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+正式验收执行号 `00aa` 已退出 0。一轮诊断与三轮正式配对均完成原始 SSE、实际 BS32、四 rank 接管和资源清理复核。实际 32K → 512、TP4、0.94 / 8,064、profiling 关闭。三轮相对于原生 AR 的吞吐分别 +25.3195%、+21.7589%、+20.3195%，平均 TPOT 分别 −31.7396%、−29.8711%、−28.5819%，平均 TTFT 分别 +6.5387%、+6.4764%、+6.6504%。吞吐和 TPOT 达到 10% 门槛，TTFT 未达标。正式回执 `qwen38-v030-c32-main-paired-series-dec03-mx78t40q/FORMAL_READBACK.json`，SHA `7e33ceac5248057081a0dae70f49d6370c1066bb794d146f893d7bfd924f8773`。独立回执 `v030-c32-matched-series-actual-independence.O35QxIZ7/INDEPENDENT.json`。
+
+候选的正式激活覆盖每轮一次首层 GDN、三轮分别 31/32/29 个请求。同配置原生 MTP1 补测 `0100` 为 107.5461 output token/s、平均 TTFT 49.2846 秒、TPOT 178.7814 毫秒。三轮候选吞吐相对于该对照分别 −0.69%、−1.81%、−6.49%。独立消融回执 `qwen38-c32-native-mtp1-attribution-3-round-raw.AZ6hclVo/SUMMARY.json`，SHA `7118ac0efca7a72ef904a3527fcf81a1a41f020d195427985571560998948a4f`。各臂原生 SSE 已保留，跨轮输出有变化。最后一个自有进程组已退出，物理 2–5 均显示无运行进程。
+
 0.94 显存比例及 8,064-token 预填充分块完成真实 C32。原生 MTP1 留下 187 个实际 32 请求 / 64 token 的纯解码步。独立复核保留旧 AR-only 检查的非零退出，并确认 32 个 32K → 512 请求完整。V6 的四 rank FP64 算术通过。首帧原生 BF16 两个 rank 各有一点超过一 ULP 口径，另有一个候选与原生对照点超限。见 `v030-c32-shadow-v5-recovered-review.N5bU3bRB/INDEPENDENT.json`。V3 对每个请求保留全部原判据，取得四 rank 一致通过才发布该行，其他行沿原生输出及状态。实机 V3 的一个首层 GDN 步有 32/32 个请求通过，四 rank 各发布 64 个槽，真实采样 token 均与原始 SSE 对应偏移一致，185 个实际 BS32，清理完成。独立回执与准入证据在 `v030-c32-active-row-v3-real-independent.jTsEwdEO/`。同参数的原生 AR raw 诊断为 85.7271 output token/s、平均 TTFT 46.2664 秒、TPOT 269.4408 毫秒，441 个实际 BS32 且零抢占。正式配对已用同一 raw SSE 定义启动，执行号 `00aa`，主入口回执目录 `qwen38-v030-c32-main-paired-series-dec03-mx78t40q/`。
 
 2026-12-03 恢复 yyp 同一启动实例。AWMCP 重连后旧执行号 `0353` 的查询索引缺失，目标机原目录保留了退出码 0 和进程组清理回执。独立判定重新读取两路 SSE、真实 rank 回执和原生对照，确认两次 Qwen3.8 32K → 160 均逐 token 一致。每请求 79 个实际全层主候选步，合计 632 份 rank 帧，8 份原生退休回执和一次额外退休 barrier。独立回执 `v030-full-c1-v5-dual160-actual-join.d3NmQgb7/INDEPENDENT.json`，SHA `d4bad8f995b85cf8f3f564dea80bd141530d53518997cf467cd5a4a350da3fa8`。核对物理 2–5 空闲后，开始 0.94 / 8,064 的 C32 旁路验证。
