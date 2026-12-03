@@ -1,5 +1,7 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+补做同配置 MTP1 增量归因 `0131`。四组新鲜配对按 AB、BA、AB、BA 串行，A 为原生 MTP1，B 为相同配置加现有 V3 首层防护。历史单次原生 MTP1 作为旁证。四组配对比的几何平均为吞吐 −1.918%、平均 TTFT +0.165%、TPOT +1.947%、单请求 E2E +1.330%，探索性 95% 区间均跨零。四组吞吐均下降，范围 −4.118% 至 −0.069%。TTFT、TPOT、E2E 的单组变化均有正有负。候选接管步仍执行原生 GDN，并增加候选计算、校验、投票和写回。四组首次真实纯 BS32 的接管步观察耗时增加 1.957 至 2.990 秒。独立回执 `v030-c32-mtp1-ab-actual-independent.siYW9Lag/INDEPENDENT.json`，SHA `ecd8e0f9d213969157b32186029aae0aab059daa0e8c14d49392a5a65b15da7a`。阶段回执 `qwen38-v030-mtp1-ab-phase-independent-actual.54VZo5GX/ALL_PAIRS.json`。最后一组退出 0，物理 2–5 均显示无运行进程。
+
 正式验收执行号 `00aa` 已退出 0。一轮诊断与三轮正式配对均完成原始 SSE、实际 BS32、四 rank 接管和资源清理复核。实际 32K → 512、TP4、0.94 / 8,064、profiling 关闭。三轮相对于原生 AR 的吞吐分别 +25.3195%、+21.7589%、+20.3195%，平均 TPOT 分别 −31.7396%、−29.8711%、−28.5819%，平均 TTFT 分别 +6.5387%、+6.4764%、+6.6504%。吞吐和 TPOT 达到 10% 门槛，TTFT 未达标。正式回执 `qwen38-v030-c32-main-paired-series-dec03-mx78t40q/FORMAL_READBACK.json`，SHA `7e33ceac5248057081a0dae70f49d6370c1066bb794d146f893d7bfd924f8773`。独立回执 `v030-c32-matched-series-actual-independence.O35QxIZ7/INDEPENDENT.json`。
 
 候选的正式激活覆盖每轮一次首层 GDN、三轮分别 31/32/29 个请求。同配置原生 MTP1 补测 `0100` 为 107.5461 output token/s、平均 TTFT 49.2846 秒、TPOT 178.7814 毫秒。三轮候选吞吐相对于该对照分别 −0.69%、−1.81%、−6.49%。独立消融回执 `qwen38-c32-native-mtp1-attribution-3-round-raw.AZ6hclVo/SUMMARY.json`，SHA `7118ac0efca7a72ef904a3527fcf81a1a41f020d195427985571560998948a4f`。各臂原生 SSE 已保留，跨轮输出有变化。最后一个自有进程组已退出，物理 2–5 均显示无运行进程。
