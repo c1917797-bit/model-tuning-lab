@@ -1,0 +1,41 @@
+schema: model-tuning-experiment/v1
+id: exp-20261203-bole-online-proof-cost
+status: planned
+decision: pending
+hypothesis: "Sharing the real predecessor and using compressed/refined native intervals and a fused exact FP64 predicate reduces host data movement and memory sweeps in a pure BS32 decode step."
+objective: "Keep real layer-0 BOLE replacement and original numerical gates while recovering model-serving performance."
+owner: "MAIN on yyp/ma"
+git:
+  branch: work/qwen36-yyp-maintainer-resume-20261202
+  base_commit: "9724de1f48f1e40966fcd0df9e9df796a8f90aed"
+environment:
+  model_revision: "Qwen/Qwen3.8-27B, frozen revision 6e218df9"
+  dtype_or_quantization: "BF16 with FP32 SSM state"
+  framework_versions: {vllm: "0.30.0", vllm_ascend: "0.30.0"}
+  hardware_topology: {target: "yyp/ma", physical_npu: [2, 3, 4, 5], tensor_parallel: 4}
+  runtime_topology: {omp_threads: 8, mkl_threads: 8, cache_utilization: 0.94, prefill_chunk: 8064}
+protocol:
+  primary_metric: "Aggregate measured SSE output tokens per second against fresh released MTP1."
+  workload: {input_tokens: 32768, output_tokens: 512, concurrency: 32, profiling: false}
+  correctness_guardrails:
+    - "Four candidate FP64 and three original native predicates, exact full-row agreement before admission."
+    - "Only agreed rows publish, actual native subset covers remaining rows, selected slots preserve original byte checks and rollback."
+    - "A completed true active qualification reopens raw ordered SSE and per-rank route, vote, state-write and fallback evidence."
+  acceptance_thresholds:
+    - "Report paired throughput effect, TTFT, TPOT and E2E, with separate 10% throughput increase and TTFT/TPOT decrease checks."
+    - "One fresh paired screen is descriptive. Confirm a plausible acceptance result with the frozen counterbalanced repetitions."
+  abort_conditions: ["Original gate parity departure", "Unproved resource ownership", "Partial SSE", "Current physical lease expiry"]
+  warmup: "Unchanged raw benchmark warmup and cache policy, two warmup requests."
+results:
+  baseline:
+    reference: "v030-c32-v6-final-formal-results.l11tZN4b/INDEPENDENT.json"
+    independent_sha256: "7e7fbd8d90165bece0014758768d8b06e1c9399ec2c6c490cc257ae8bdaaf953"
+    prior_guard_relative_stock_throughput_percent: -56.6222221
+  candidate: {}
+artifacts:
+  - "qwen38-v030-bole-c32-hybrid-shared-stock-audit.CeB37rjO/model-run"
+next_loop: "Independently qualify fused/ordinary numerical parity on true full 32K/512/BS32, then run one new matched stock screening pair; prepare device-side arithmetic independently."
+rollback:
+  command: "Use the existing released MTP1 owner with no BOLE plugin, preserve run seals and original candidate."
+  verified: true
+
