@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+K2 V3 真实连续发布通过，同 0.95/4096 入口、自然满批 27 步。每 rank 候选写回 2,325 个 token 行，原生子集 267 个；24,192 个实际 rank gate 值、三份终态、保持原生的 sampler 和 34 条完整 SSE 均由实际回执复核。首版独立读回在宿主 Python 3.11 中序列化 AST，偏离了 worker Python 3.12.16 的 AST 形式。保留首版 FAIL，使用目标镜像解释器从同一原件复核通过。新回执 `v030-k2-compact-v3-active-reader-recovery.2Ffub42l/INDEPENDENT.json`，SHA `045679e32508224e2c187711d5e4c8cda93c03c77adb4b0ae7ed3efa3f13758b`。
+
+V3 的 52 ms 设备校验、提前 BF16 精确判定和私有小前态在 `v030-k2-compact-v3-timed-pair-v2.nKhJ4RlH` 进入相同输入和原生 MTP2 配对诊断。计时端沿用原紧凑计量，只在候选子进程设置并消耗真实 V3 验证回执，沿用原生入口与 profiler 关闭条件。完整配对取得后再报告损益。当前实卡单因素 46 ms 版与量纲变化分开保留。
+
+固定窄批原生 K3 实机 owner `dispatch-native-K3-fixed-live-narrow-lease-proof.ubez79h5`。已观测同主槽正式验证四位置并实际接受 4，三组额外页留存至下一步，K2 三位置继续且归一化接受计数从 1 起，四 rank 归还确认。全 34 条流与真实满批 K2 回执闭合后才定性。
+
 K2 紧凑 V3 的真实整模影子通过。自然 32×96 四步、16 个 rank 帧、3,584 项掩码与原判据全同，原生唯一写入，34 条流结束。提前以原生 BF16 与供体舍入区间判定，使独立 FP64 坐标从 228,563 个降至 51,953 个，减少 77.27%。精确回退中位 126.82 ms，组合设备校验中位 52.64 ms。独立 `dispatch-K2-combined-early-BF16-real-stock-shadow.lK7DZahd/INDEPENDENT.json`，SHA `8cd67c759b2450c9c1f68d49a2390036166ecba7d9d224b0eeb188dc4bb7f1ab`。真实 V3 连续发布资格 `dispatch-K2-V3-full-live-compact-publication.1Sctr8j6`。
 
 合并 40 核分配和逐头准备后的设备内核在同卡 B32 诊断 71.56→52.50 ms。扩大 UB 范数没有收益。另行复用原生逐头区间 52.08→45.97 ms，逐位门槛及五组同卡配对通过。V3 当前整模被绑定到已完成真实影子的 52 ms 版，46 ms 版另需真实输入证据再启用。
