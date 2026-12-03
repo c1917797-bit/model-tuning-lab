@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+首轮真模型 K2 紧凑七门影子在自然 32×96 帧失败。代码对发布版分页状态调用整缓存 contiguous，分配 726 MiB，实际最少仅余约 416 MiB。原生一步路径按策略完成并关闭真实流。新 V2 只复用本帧真实 32 前态，镜像使用正本地槽，候选终态使用已校验的零基本地槽，精确回退每次最多 4,096 行。新的真实验证 `dispatch-K2-private-compact-seven-live-v2.mKUKwlTb`。K1 稀疏终态 v2 在真实 16 帧逐项过线，全部因分页视图检查回退到原生稠密，证据 `dispatch-K1-sparse-alternate-real-shadow-reordered.4y6FO3aZ/INDEPENDENT.json`。V4 用同一已加入的 33 槽做原生镜像，物理 4 的 224 行实机对照全部逐位一致，整模 `dispatch-K1-private-mirror-compact-live-v4.EoIXaGYI`。
+
+分核固定浮点顺序的单卡 B32 诊断中位 110.48→71.19 ms，逐头预计算 111.48→81.00 ms，BF16 预取 108.78→110.43 ms。全部原 trace 数值及边界判定逐位不变。独立 `v030-f65-k2-compact-seven-ab-results-independent-v2.XYcpKmbs/INDEPENDENT.json`，SHA `f098a7af19bd55c9a50fb202f5b5dadfe2e12400a4fc99464910e503c0bc3c10`。保留前两项合并，配对仍取同一物理卡及同一逐头输入，对照 40 核分配版本。物理 2/3/4/5 的三组 A2 与原生 K3 状态复制生命周期有 22 秒实际重合，四作业均 0。
+
+stock MTP2 的 .95/6400 有 70 个真满批步和 1 次抢占。保持 6400 和其余相同参数、显存利用率 .955 后实测 13.66 GiB KV，34 流，86 个满批步，零抢占。相对历史 .95/4096 诊断吞吐 +6.29%、TTFT −4.64%、TPOT +3.71%、E2E +0.28%。收尾 `qwen38-v030-native-mtp2-0955-6400-headroom.oTnpRotC/model-run/NATIVE_RAW_ARM_RESULT.json`，SHA `0d8dd386fa78ef5fa28349a511b4cade9bb690791f7ec1763df36853596f3295`。该改动属于原生配置对照。原生 K3 物理 4 的 FP32/BF16 原位与迁移复制通过 `qwen38-v030-native-k3-copy-real-physical4.physical-4.YQ7fKZOB/DEVICE_CONTROL.json`，在实际整模改变缓存槽之前仍需接入归还回执及当前有效验证宽度。
+
 K2 快版真实连续接管通过。23 个满批步每 rank 由候选写回 1,980 行，原生回退 228 行。写回读验及真实采样到 SSE 对应均通过，34 路完整。独立 `dispatch-K2-faster-real-active-qualification.GjEmHjUB/INDEPENDENT.json`，SHA `0c6b3867a80c5b39206c92cd8125176bbc9eba4d5d01fdcaf9da90cb4ad4a3a4`。
 
 K2 快版同配置原生 MTP2 配对实际完成。两臂 34 路原始 SSE、23 个真 32×96 帧、零抢占。候选定时入口每 rank 使用新实现写回 1,926 行，原生回退 282 行。吞吐 105.8847→93.2724 token/s，TTFT 53.072→52.893 s，TPOT 153.486→189.571 ms，平均 E2E 131.503→149.764 s。纯满批中位 212.01→812.01 ms，整模原始测量窗差 20.923 s。独立 `dispatch-K2-faster-diagnostic-pair.z7BMygSk/INDEPENDENT.json`，SHA `239e890c06e40f61a8b0834a83e622189d2b36cc0a5a217a3ee1842fb8c804d2`。七门槛保持，超过原生的性能验收尚未通过。
