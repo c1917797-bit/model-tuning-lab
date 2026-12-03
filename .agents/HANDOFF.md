@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-03
 
+SGLang 的 BOLE 论文初版报告 NVIDIA A100 和 GB10 上的端到端集成。修订版将方案改名 Twig，保留并行树递推、接受路径状态重建和整批验证预算。论文引用的 SGLang v0.5.12 给出框架来源，作者补丁和提交仍待核实。[BOLE 实验](https://arxiv.org/html/2608.01651v1#S6) · [Twig 修订版](https://arxiv.org/html/2608.01651v2)
+
+首层四卡稀疏原生镜像在四个自然 BS32 步、16 份 rank 帧中覆盖 7 个原门槛失败坐标及 48 个通过控制。110 个 BF16 输出和 14,080 个 FP32 状态值逐位匹配原生。独立回执 `v030-c32-sparse-observed-mirror-independent.HyUfXsiY/INDEPENDENT.json`，SHA `a5d9f05f4bd1a211364d8bd60d8cd787f90dc30743a9344f18a49cc640f137fb`。物理 2 上另对比原生整批与 21 组缩批，所有选择输出、两槽写回和未选槽均逐位一致。回执 `v030-stock-subset-b32-native-bitwise.physical-2.I4I6g1Th/NATIVE_SUBSET.json`，SHA `c44cc0766232f8f3e0dc4270a946c7094d1dc8fe2c0fcd517a51c81e9f83c668`。
+
+完整逐请求三项原生门控预演 `00d7` 在首次真 BS32 调用时因私有镜像要求连续布局而中止，零数值判定完成。保留独立失败 `v030-c32-stock-gate-masks-actual-negative.ishDBBYm/INDEPENDENT.json`，SHA `adeb1f2bc454357f64fe7de310a25c73dd79653f5396924293347bb66c2f2bf7`。后继按当前 accepted 位置复制真实前态至连续私有缓存并显式绑定坐标表。物理 2 的故障复现控制通过，三项逐请求判定匹配，错误前驱拒绝，925 个附加坐标使用实际设备稀疏复算。回执 `v030-stock-bound-compact-smoke-v2.physical-2.jyp9IJNT/COMPACT_SMOKE.json`，SHA `896b9d19a980a1c34f69cdc95a68157aa39b172de1efac928fee46260ae520f8`。TP4 实际模型重验 `0125`，目录 `qwen38-v030-bole-c32-stock-gate-masks-audit-v2.Dv0WiyGJ/model-run`。
+
+同一冻结输入的四次原生 MTP1 原始 SSE 两两对照，仅 13–23/32 个请求的 512-token 序列逐位相同。旧 V3 与原生的对应范围为 17–22/32。回执 `v030-historical-mtp1-wire-drift-independent.XS56Tkoh/INDEPENDENT.json`，SHA `4559cc4ff1c52c3a6695936e33df70b6e0479a1ee489138a90433b92bed73a42`。跨进程逐 token 差异需要配对原生背景。各次实际采样到 SSE 的对应、候选原数值门槛和真实写回继续逐项验收。
+
 12 月 3 日用户继续推进真正的 GDN 递推替换。V5 `0353` 的独立源码复核确认实际 C1 armed GDN 已走候选数学。后继 V6 `002c` 将该路径切至实际 B32 已使用的 F65 V6 设备算子，并在已安装原生递推入口增加正反调用计数。两条 32K → 160 的原始 SSE 均逐 token 对齐原生，四个 rank 各每请求 79 个树步骤、每步 48 层，总计 30,336 次候选 GDN 层实际执行和零次 armed 原生递推。两条请求均通过原 FP64/FA 判据、208 个写入位置/步/rank 和原生退休复核。独立回执 `v030-c1-v6-real-replacement-independent.rsWmN2Ew/INDEPENDENT.json`，SHA `5e9b510e7fb8a35b6e76a4293ece7ca0373ea6de50a460cf87b57b75bd39773d`。实际目录 `qwen38-v030-bole-c1-dual160-v6-replacement.syKyUKgB/`。该证据限于 C1。B32 仍需同配置原生数值等价或可信门控，实际持续接管后再对 v0.30 原生 MTP1 做吞吐、TTFT、TPOT、E2E 配对。
 
 补做同配置 MTP1 增量归因 `0131`。四组新鲜配对按 AB、BA、AB、BA 串行，A 为原生 MTP1，B 为相同配置加现有 V3 首层防护。历史单次原生 MTP1 作为旁证。四组配对比的几何平均为吞吐 −1.918%、平均 TTFT +0.165%、TPOT +1.947%、单请求 E2E +1.330%，探索性 95% 区间均跨零。四组吞吐均下降，范围 −4.118% 至 −0.069%。TTFT、TPOT、E2E 的单组变化均有正有负。候选接管步仍执行原生 GDN，并增加候选计算、校验、投票和写回。四组首次真实纯 BS32 的接管步观察耗时增加 1.957 至 2.990 秒。独立回执 `v030-c32-mtp1-ab-actual-independent.siYW9Lag/INDEPENDENT.json`，SHA `ecd8e0f9d213969157b32186029aae0aab059daa0e8c14d49392a5a65b15da7a`。阶段回执 `qwen38-v030-mtp1-ab-phase-independent-actual.54VZo5GX/ALL_PAIRS.json`。最后一组退出 0，物理 2–5 均显示无运行进程。
