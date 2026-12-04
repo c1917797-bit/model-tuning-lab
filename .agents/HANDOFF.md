@@ -24,6 +24,14 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 4 日 23:35 UTC
+
+**L20 实际分块行对照。** 当前固定顺序 q4 的 34 条完整 token 流逐位复现原 q4。将 rank 2、逻辑位置 32805 的同一 BF16 输入行复制到全部位置后，M64 的行 32–63 和 M96 的行 48–79 复现历史 q2 的 B 投影，其余行复现历史 q4 的 B 投影。A 投影全部一致。14 个稀疏邻行对照和另一分配的对齐视图均维持各行原结果。FP64 最近舍入检查在该坐标复现 q4 的 B 投影。原严格跨宽度逐 token 门槛仍适用。独立回执 `dispatch-Twig-Q4-L20-rank2-BA-row-layout.O0j2z1qi/BA_ROW_LAYOUT_INDEPENDENT.json`（SHA-256 `55849c92c694352ae5cb3e70b8a823aedbed018fe7a539fbce9460e10cc7d3a7`）。
+
+**纯 B26 草稿来源真机。** 全部 34 条流完成，候选连续接管 0 步，独立验收退出码 2。当前实际收到了五帧带四 rank 签名的原生真实草稿，其中 dynamic 813–815 各有完整 26 行深度三。真实来源分支没有收到全零草稿行。本轮在 compact 818 触发原剩余输出或页边界门槛，819 缺当前普通 FA 前瞻所有权，820 到达剩余输出或上下文边缘。负回执 `twig-narrow-b26-real-draft-origin.Al60Hmzi/model-run/B26_RICH_DOUBLE_INDEPENDENT.json`（`91277f130f5160ab3538c3459612fbbb2006b9fbeb64c14a9e1676c031a5d4ea`）。对固定 32K/512 的三处模型运行边界继续核对整批 drafter fit。两个已有尾部观测的原生目标最大位置加宽度为 33279，原生全批 fit 再加 3 后超过 33280，四 rank 均停在提议器调用之前。独立回执 `v030-fixed-length-draft-shrink-origin-readback.RB4d6zF4/INDEPENDENT.json`（`58bbbd49cb0cf07bc711077afd8a7dde9ef945a414789989e5f6d58c050572aa`）。
+
+**KV938 选中态 SHA 去重。** 480 秒入口的完整客户子进程因外层时限停止，保留结果 `twig-V9-piecewise-kv938-work-firstframe-selected-alias.dXe64Yki/model-run/NATIVE_RAW_ARM_RESULT.json`（`22f8edf8fa3cc1a020b26788f63890bc1ebea498fae8fd89522159a653a5cdf6`）。沿用已完成历史运行的 900 秒预算后，34 条流、十步保护帧、四次单 K2 后 Work 重入均有真实证据。两个重复采样 token 映射导致旧式排空读证无法唯一关联，保留负回执 `twig-V9-piecewise-kv938-work-firstframe-selected-alias-retry900.IZCUolaB/model-run/KV938_FIRSTFRAME_SELECTED_ALIAS_INDEPENDENT.json`（`23febe527ee4021311dc2aa15e19a3054358a03a7f5af65fa441c72379bda22e`）。用签名时钟和实际逐请求输出偏移恢复同运行独立交接，80 次选中态 SHA 复用节省 1.875 GiB 逻辑重复回读，另有 2,560 行原 FP64 及 320 次原终态别名。整模诊断为 102.06 tok/s。多轮 K2 条件和原跨 EAGER 逐 token 对照尚未通过，正式 MTP1 配对仍为 0/3。恢复回执 `v030-twig-KV938-selected-alias-signed-drain-readback.JuaR66HL/KV938_SELECTED_SIGNED_DRAIN_INDEPENDENT.json`（`4fab0f242fe9ba599aa60ee091ff2664e238c3396ebb2f73717f192965c37281`）。
+
 ### 12 月 4 日收敛回执
 
 **Twig L20 同输入行对照。** 当前固定顺序 q4 完成 34 条流，所有原始 token 序列与原 q4 逐位一致。rank 2 的 L20 在逻辑位置 32805 用同一 BF16 输入行和同一已加载权重。在行 57，M64 与 M96 均复现历史 q2 的 B 投影。固定 M96，行 57 与行 86 的投影不同，行 86 复现原 q4。该位置的因果对照确认了行放置影响。继续分离分块位置、同块邻行和存储对齐，保持跨宽度逐 token 门槛。独立回执 `dispatch-Twig-Q4-L20-rank2-matched-BA-shape.mOLafs7O/BA_MATCHED_SHAPE_INDEPENDENT.json`（SHA-256 `e086d10ded007b6f0bf42d0811731eab37c6784e9c7dffde066c7efc3853fdbc`）。
