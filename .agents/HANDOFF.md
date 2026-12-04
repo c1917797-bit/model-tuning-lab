@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+四 rank 一次性回收缓存实机确认，实际驱动空闲各增加约 847 MB，活跃分配值不变。四卡重新达到原 475,066,368 B 门槛，合计两次相邻宽四序列共四个活动步。回收耗时 62–66 ms/rank。该轮整模诊断为 98.478 tok/s，增加覆盖的同时吞吐未超过此前两步诊断。保留回收为关闭的诊断开关，优先减小活动步原生重复计算。回执 `dispatch-Twig-B32-cache-reclaim-once-after-native-drain.wKN7tz3V/CACHE_DIAGNOSTIC.json`（c49e6105…）。五次真实纯 BS32 作用域中，各请求首 token 均早于首次候选接管，回执 `v030-twig-B32-TTFT-activation-order.AyGMTuds/INDEPENDENT.json`（f9837e1f…）。
+
+L0 失效复测保留逐行子判据。rank 3 两行的候选和原生 BF16 逐位相同，二者的 BF16 参考检查同时失败，其余原始子判据通过。四 rank 仍各执行前向 0 次、采样后 1 次原生，当前行未发布且原 owner 已清理。本次清楚识别为共同输出判据，早期 rank 1 的联合拒绝仍有独立证据。回执 `dispatch-Twig-B32-L0-lossless-per-row-gate.CgsfJLOQ/DEFERRED_L0_INDEPENDENT.json`（2e4f21f2…）。下一阶段按行执行原验收与原生回退，保留全部当前输出与原生 BF16 的逐位检查。
+
+混合 B8 拿掉每 rank 576 MiB 的主机日志，使用 6 MiB 可复用设备快照，现场原数值、状态隔离、真实下一步 K2 和 34 条流均通过。回执 `dispatch-Twig-B8-bounded-three-GDN-groups-piecewise.5ByHSpAZ/INDEPENDENT.json`（a37de9fb…）。八个普通受保护层依次完成设备驻留影子和实际省掉重放。后一轮四 rank 共 32 次单原生前向，八层重复原生回放为 0，原四层直接候选原判据仍保持。回执 `dispatch-Twig-B8-omit-eight-original-replays-piecewise.kgYHTglw/INDEPENDENT.json`（063d3f6a…）。丰富核验耗时仍高，未计入性能。双缓冲证据单卡原路径 150.422 ms，新路径 150.446 ms，未获得收益。
+
+物理 4 单卡混合宽度组件实机通过。24 个宽四与 8 个原生宽三的联合执行，在角色连续、交错及两种前序采纳模式下，与分离原生执行的 BF16 输出、FP32 多终态、已选状态、补集与 K2 接续匹配。测试用同机留存输入和明确标明的合成第四位置，暂无整模收益结论。回执 `twig-all-spec-b24-b8-native-fixed-v3.physical-4.rJfgNA9i/TWIG_ALL_SPEC_B24_B8_NATIVE.json`（ba20baa0…）。保留此前拼接入口的失败回执。
+
 BS32 合并状态核验实机通过两步连续宽四和原生续步。每 rank 每步保留原来 288 项元数据检查，按视图缩为 13 次首读及 1 次批量核对。实际归一化调用 48→3。48 层完整 FP32/BF16 写后核对保持，相关主机读回 48→25。新鲜原生 MTP1 与候选吞吐 104.462→101.192 tok/s（−3.13%）。TTFT +4.66%，TPOT −7.12%，E2E −2.76%，独立回读真实采纳第三稿 60 次，两 arm 零抢占。回执 `v030-twig-B32-exact-scoped-pair-reopen.yIyF5BKV/JOINED_FRESH_PAIRED_ACTUAL.json`（b5125653…）。
 
 延迟分配前向未使用的每层 24 MiB 临时目标后，带调度和 HBM 诊断的另一轮两步通过，吞吐 102.405 tok/s，为诊断口径。13 个纯 BS32 提案中两步实际接管，9 个先在页边界或剩余输出检查被拦截，另两个实际触及 HBM 门槛。四 rank 排空后同时恢复同等活跃占用，分配器保留量各增加 287,309,824 B，后续驱动可用量比 475,066,368 B 工作区留量少约 35–100 MB。回执 `dispatch-Twig-B32-deferred-target-eligibility-hbm.ri956NqB/INDEPENDENT.json`（0fe3e31b…）。区分工作区已经释放和驱动可用量恢复。后继一次性回收诊断保持原门槛，单独记录回收及同步开销。
