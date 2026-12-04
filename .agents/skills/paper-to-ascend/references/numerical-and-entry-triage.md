@@ -168,3 +168,28 @@ Use phase clocks to prioritize costly recomputation and synchronization before
 expanding an expensive candidate to more steps. Reuse identical runtime knobs
 across a whole-model comparison, preserve unmodified correctness gates, and
 report each latency measure alongside the observed throughput.
+
+
+### 固定容量、读回解释器与首个前向分歧
+
+- 同一轮共享私有工作区的多次接管，分别记录连续步、排空、真实再接管和
+  原 FP64 覆盖。重入时用当前全部 rank 的请求集合、采样、缓存归属和
+  排空回执连接不同序号。对于 FA 逻辑页门槛，保存实际跨页请求数及其偏移。
+  两条跨页请求不能满足恰好一条的资格条件，已有正确性与完整传输证据
+  仍按实际已执行的规模留存。
+- 同一请求的宽度对照先固定真实 token 行、位置和前态，再逐层收集所选
+  行的输出边界，按四 rank 报告首个不同层及前一层哈希。只在观测的模型
+  前向范围内定位。给不同宽度补同一坐标的原生对照后，再判定递推和所有权。
+- 重用原形状的图候选时，核对实际加载的张量持有区与计划的 KV 块数。
+  用原生分配前的实际预算及每个 rank 的准入前可用字节解释容量否决。
+  固定块数的候选和对照采用同一发布版参数。完整 SSE、零抢占、原数值门槛
+  和跨模式逐 token 对照都要分别记录实际结果。
+- 当父读回器使用服务镜像的 Python，而子读回器调用系统 Python 时，先
+  在设备屏蔽的条件下复现原继承环境和干净环境。系统解释器缺失
+  `encodings` 时，给独立纯 CPU 子进程清除镜像的
+  `PYTHONHOME`、`PYTHONPATH`、`LD_LIBRARY_PATH`，以原始输出和原检查函数
+  在新的独占证据路径重跑。保留旧失败。恢复解释器后还要按同一冻结输入、
+  真机输出和逐 token 门槛完成跨模式对照，不能从分配器、FP64 或图选中
+  态的子项通过推导整轮通过。
+
+真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

@@ -495,3 +495,53 @@ Cutoff2026-11-15T03:21:17.480Z; old windows and original start are immutable.
 Prioritize independent physical1-3, preserve4-7 and all external workloads;
 physical0/TP4 needs fresh admission. No new model/performance/accuracy PASS.
 CANNBot routing and validation-cost lessons are linked from the tuning skill.
+
+
+## 2026-12-04 Twig exact-resume evidence
+
+在 yyp 物理 2–5 上复核 Qwen3.8-27B BF16、vLLM/Ascend 0.30.0、TP4，
+冻结负载为 32K 输入、512 输出、并发 32。以下回执均相对于本轮执行根
+`yyp-dynamic-48h-20261204T132413Z.qOJ3MWZz`。
+
+- **真实连续四步和排空后复用。** 首段连续四个宽四接管步通过。后续四次
+  四 rank 一致重入的 dynamic 序号为 699、702、706、709，实际各段长度
+  为 [4, 1, 2, 1, 2]。原 FP64 覆盖 2,560 个 rank/层/请求记录，原生
+  K2 排空和 34 条完整 SSE 通过。回执
+  `twig-V9-eager-postdrain-workspace-reuse.wKINwov0/model-run/WORK_REUSE_CLOCK_JOIN_INDEPENDENT.json`
+  （SHA-256 `3c83f294d81acbdce3c8df9a1b346ecb23b486697338b75d45bc534e04aeee84`）
+  与同目录 `FOUR_ADJACENT_INDEPENDENT.json`
+  （`167d5b519adf2b8fa505db6675010708fb527b0f63f5851e88a6764e4a949e03`）。
+- **内部 FA 逻辑页跨越负例。** 独立分支只通过前三步，保留 768 个原
+  FP64 记录和 34 条完整 SSE。第四步有两条自然跨页请求，逻辑页内偏移
+  分别为 126 和 127，原恰好一条跨页请求的条件未满足，因此第四步未激活。
+  回执 `twig-V9-fourth-internal-logical-FA-subpage.6nksc7Qp/model-run/FOURTH_SUBPAGE_INDEPENDENT.json`
+  （`dcab500ae1371ee2266b8ab83bfa88b19a03759b52a9eefa9377255b5efb08f7`）。
+- **原生宽二与宽四的首个可见分歧。** 请求 28 输出偏移 39 的同一根位置
+  上，两路均使用原生递推。四个 rank 上记录的输入与 L0–L19 边界一致，
+  第一个不同边界均为 L20 输出。只保留选中行的哈希。以独立逐位对照定位
+  差异边界，后续还需同一输入形状和前态证据才能归因到某个算子。回执
+  `dispatch-Twig-Q2-Q4-late-forward-boundary-pair.bywbGnfF/PAIR_INDEPENDENT.json`
+  （`10d76bdd4ab8048f3ec432ddc801fd06d09cdb4a39595540d68a28aa546539e9`）。
+- **固定 944 块 PIECEWISE 真实接管与原严格逐 token 验收。** 该轮完成两步
+  宽四接管，四 rank 共 8 个图选中态通过当前原生和原 FP64 门槛，原生
+  排空、分配器归一化、34 条完整 SSE 和零抢占均独立通过。原读回器从镜像
+  Python 启动系统 Python 时继承运行时变量，子进程因找不到
+  `encodings` 退出。用干净系统 Python 在新文件中重开相同原始记录后，
+  分配器复核返回 0。整轮仍未达到原跨模式逐 token 条件。对基础 EAGER，
+  32 条测量序列有 10 条完全相同，首个差异为请求 13 偏移 125。对同架构
+  捕获选中态的 EAGER，32 条中有 16 条完全相同，首个差异为请求 12
+  偏移 39。两组各自的两条热身序列均相同。旧否决与恢复后的真实否决
+  均保留，同容量原生配对和正式吞吐验收待条件满足后执行。回执位于
+  `twig-V9-piecewise-captured-selected-KV944-v2.XQ22c9db/model-run/`。
+  原 `FIXED_KV944_INDEPENDENT.json`
+  （`4f21a70d5bddb8cfc8166777455c109733a6ac8dc4b8224c6b86548081f0e8f2`），
+  恢复 `KV944_V2_CLEAN_RECOVERY_V2_FIXED_KV944_INDEPENDENT.json`
+  （`9e70695c58fa33b08b4b1e7bd32ebe7df2251d4d13dd0fe618bd7b7d921e75f4`）。
+  恢复时原始整模传输回执逐字节重建，SHA-256
+  `ac27aa8e1b2f2ae3f392f478f1a9ab6f4693f160fc5fc986c51beec104916742`。
+  解释器因果对照及恢复清单在
+  `v030-twig-KV944-v2-clean-reader-recovery.4ZoBWtT3/SHA256SUMS`
+  （`992ea2eb9666131527b0c878ec24c4510b6d729758404f517b09d2f74c1c2e8e`）。
+
+本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
+性能配对与全部任务准确率仍按冻结协议独立验收。
