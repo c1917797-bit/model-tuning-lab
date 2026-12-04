@@ -129,3 +129,12 @@ validate finiteness. Record local votes and independently intersect them by
 request and layer across ranks for coverage. A successful timing witness does
 not replace the original independently gated numerical run or normal-EOS
 quality coverage.
+
+For throughput-first work, compare delivered tokens over actual elapsed time.
+When using accepted tokens per decode step for sensitivity analysis, derive
+the counts from the sampler and verify their request identities on the wire.
+Compare against an adjacent native step cohort and label scope and geometry.
+Use phase clocks to prioritize costly recomputation and synchronization before
+expanding an expensive candidate to more steps. Reuse identical runtime knobs
+across a whole-model comparison, preserve unmodified correctness gates, and
+report each latency measure alongside the observed throughput.

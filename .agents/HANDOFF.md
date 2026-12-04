@@ -1,5 +1,9 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+当前优先提高 32K/512/BS32 的整模输出吞吐。实际发布版原生 MTP1 为 102.762 tok/s；同配置宽四两步候选原逐层字节核对为 97.711 tok/s（−4.92%），合并为一次四 rank 核对后为 99.813 tok/s（−2.87%）。后一候选 TTFT +4.49%、TPOT −6.21%、E2E −2.27%。各运行闭合 34 条 SSE。两次候选分别接管 8、6 步，仍是作用域诊断。独立配对及阶段回执 `twig-released-MTP1-and-collective-cost.pfpT3tRS/INDEPENDENT.json`（f5d7a9dd…）。
+
+合并核对的宽四活跃步中位数 620.87 ms，同服务邻近原生 K2 宽三 217.54 ms。活跃步进入采样前 326.08 ms，采样与内部状态写回 288.51 ms，随后 RPC 5.79 ms。实测最后活跃步与紧邻原生接续合计分别交付 379 和 284 个 token。以相邻原生时延作敏感性参照，宽四步约需到 290 ms 才吞吐持平。优先省掉全宽原生重复计算及同步，然后重新决定扩大覆盖。归因回执 `twig-batched-byte-device-cost-attribution.PMqxEymr/ATTRIBUTION.json`（6ae24924…）。同上限 33288 另有 L0 两步零原生影子并完整 512 token 一致的实际正确性证据 `dispatch-Twig-cap33288-L0-two-step-zero-native-shadow.wbqZvFuJ/INDEPENDENT.json`（46ea9326…）。
+
 真实 TP4 BS32 连续两步的 48 层 CCE 回执 `dispatch-Twig-B32-two-adjacent-width4-all48-exact-candidate.pOpEf1L7/INDEPENDENT.json`（58e53c401b7093e9c837f701cb9cc58e4d69c7603cdd5262c96b656e66bab513）。每步 6144 项原门槛检查，两步 48/48 层均实际接受第四位置，分别 1372 和 1296 个层×请求组合提交了候选第四位置。四 rank 选中态复绑，原生 K2 准确续步，34 条原始 SSE 闭合，无额外全局槽位。该证据仍属两步正确性，整轮计时、净收益与长程质量各自验收。
 
 原生 K2 的实际混合调度回执 `dispatch-Twig-mixed-original-native-K2-shadow-real-v2.EdZAGRmn/INDEPENDENT.json`（70f16417…）。147/147 个混合步出现满足当前结构检查的原生草稿行，所有 rank 核对原生槽位，34 条 SSE 闭合。混合候选须保留非入选推测请求和实际预填充的原生布局、结果与槽位，独立检查下一步读取选中状态。当前宽四纯解码候选和混合专用检查彼此独立。
