@@ -12,6 +12,18 @@
 
 **DeltaLog 单流整图。** vLLM/Ascend 0.30.0 在物理 3 对 B8 的物化、原生回退、保留状态及候选重入完成一次整图捕获。捕获返回的三组对象保持存活，两次都在同一显式流回放。两次回放的三阶段六类状态张量及三个 BF16 输出缓冲区均与 EAGER 逐位一致。FP32 对独立 FP64 的最大归一化误差为 9.8114e-8，最大相对 L2 为 4.7016e-8，均通过原 7.92e-7 状态门槛。BF16 逐位相等只覆盖图重放一致性，其独立 FP64 输出验收仍保留原 0.00303 上限和历史下界失败。owner 与 verifier 退出码均为 0，物理 3 已释放。独立回执 `dispatch-DeltaLog-graph-selected-fallback-one-stream.GeZpoYrz/INDEPENDENT.json`（`edf003394ec7d30dd154c35a3b838de946e09b448aa6e742199802d9b22807ab`），结果 `deltalog-graph-selected-fallback-one-stream.physical-3.KXOdKzQE/selected-native-seam/RESULT.json`（`1da6e4f57d5eb52e8806be2adae305119b053d536a747a3adb2f0ab5868b88a4`）。
 
+### 12 月 4 日续跑真机回执
+
+以下回执均位于上述 yyp 目录。运行内正确性与隔离诊断仍按各自范围验收。正式整模同配置配对需达到吞吐提升 ≥15%，再执行任务准确率，沿用原独立数值、状态与逐 token 门槛。
+
+**Twig 原生宽二与宽四的 L20 输入边界。** 固定顺序的两个实际 TP4 arm 重现四 rank 的 L19 和 L20 边界及原始采样结论。当前行的 L20 输入、QKV 与 B/A 投影、卷积输出、递归 QKV 和 G/beta 在四 rank 逐位相同。首个已记录的差异是 rank 2 的 L20 FP32 递归种子 `[12,128,128]`，随后该 rank 的递归输出分歧。两个 arm 读各自真实历史槽位，前序接受数及种子来源有别。继续用实际 L20 rank 2 前缀逐步读交接与写入，随后需要同一历史状态的对照来区分历史累积和宽度本身。独立回执 `dispatch-Twig-Q2-Q4-layer20-gdn-seams-pair.4FqLovfz/PAIR_INDEPENDENT.json`（SHA-256 `5988ba1a6020f5a247b70069b4a995376c0d073fd6d01d3d8fafc8cb83e36dbb`），前缀调度 `dispatch-Twig-Q2-Q4-L20-rank2-prefix-pair.cyFzvq0e/`。
+
+**Twig EAGER 独立 FP64 快读回与原生终态别名。** 快读回及其历史对照均实际观测 10 个受保护帧，采样区间中位数为 3318.889→2226.358 ms，整模诊断为 75.93→80.42 tok/s。四 rank 操作数完整对应的跨次帧数为 0，两次诊断各自保留原门槛，正式吞吐未验收。独立回执 `v030-twig-fast-FP64-diagnostic-readback.OMz3h2u6/INDEPENDENT.json`（`d6fb18c491042d124e023b14f55e75836516adf4afc286e718d380227a5fb4c6`）。后继实际运行证实 320 个设备端原生终态相等且有限，复用同一读回消除了 7.5 GiB 重复主机传输。原独立 FP64 覆盖 2,560 行，34 条流完整、零抢占，EAGER 整模诊断为 82.21 tok/s。独立回执 `twig-V9-work-accept3-exact-fast-FP64-alias-live.zzAvMdvX/model-run/TERMINAL_ALIAS_LIVE_INDEPENDENT.json`（`f6962990ed9e16b207a25055f08bb456d8ddaa9bd6aa13d5983a357b154b78b6`）。
+
+**Twig PIECEWISE KV940 与 KV938 的 Work 保留边界。** 两轮均实测三次全 rank 宽四图、34 条完整流与零抢占。KV940 第一次尝试再次接管在 compact 序号 698 被 rank 0 拒绝，空闲 HBM 为 269,185,024 B，较 279,943,384 B 的实占 Work 下限少 10,758,360 B。其余三 rank 已领取的 Work 取消，原生路径继续。独立回执 `twig-V9-piecewise-kv940-work-accept3.CyEQXkGr/model-run/KV940_GRAPH_WORK_ACCEPT3_INDEPENDENT.json`（`1d8bbb74b7e1c0e05c8b136dfb20f571d48b061540d016423bb7f4718040a075`）。KV938 的四 rank 首个同批次原生 K2 已通过，rank 0 在后续实际纯解码接管点（compact 700）为 289,456,128 B，高于持有 Work 的 279,943,384 B 下限。当前 Work 租约只覆盖一次原生 K2，其存活期已在后续候选重新准入前结束，该步按新分配的 517,009,408 B 门槛拒绝。四 rank 完整 Work 重入仍待通过。独立回执 `twig-V9-piecewise-kv938-work-accept3.0zodBzbA/model-run/KV938_GRAPH_WORK_ACCEPT3_INDEPENDENT.json`（`36f7c4150da5eac73b8571632f6f83d8187cf0a2b959c0fcab56518751766293`）及同目录 `WORK_REUSE_CLOCK_JOIN_INDEPENDENT.json`（`1d3aa4f6a8d3aa25ed29d123068a93e843f2589e4acc12cb20d6afb51d47a08c`）。
+
+**Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
+
 连续原生 scratch 版 EAGER 真机过关。两个真实 L0 接管步的 8 个 rank 帧使用图选中结果，省去 8 次 eager 选中提交与 192 MiB 选中态主机回读。所有原 FP64、原生状态、原输出回读与当前原生调用均通过。独立回执 `twig-V9-eager-L0-captured-selected-assembly-v2.AuUSrlRA/model-run/L0_CAPTURED_SELECTED_INDEPENDENT.json`（458ba102…）。
 
 后续 PIECEWISE 组合完成了原生发布图和融合预热，但新增私有图在进入真实 `capture_begin` 时触发 PyTorch inference tensor 上下文检查。没有进入客户请求阶段。对归属已验证的失败进程组执行清理后，下一组前向差异真机对照接续启动。保留组合失败回执 `twig-V9-piecewise-captured-selected-dense-native.xz9VrcK6/model-run/PIECEWISE_CAPTURED_SELECTED_INDEPENDENT.json`（b48f049f…）及同目录清理回执。修复在安装的 torch-npu 图入口验证捕获前后上下文，后继真机启动与准入回执见上。
