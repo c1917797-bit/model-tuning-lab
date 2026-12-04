@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+L0 连续两次 K3 交付真实 CCE BF16，四 rank 两次的四个终态与同帧原生逐位一致。首步选中态证实进入第二步，第二步与原生 K2 回读一致。独立验收 `dispatch-Twig-L0-exact-protected-two-step-live.EdCpQ3LL/INDEPENDENT.json`（584b4c4d…）仍为失败，两次候选轨迹只有最后两个 token 510、511 不同，172 个 SSE 分块边界全部相同。同服务两次原生 K3 严格对照通过，A/B/冻结三条 512 序列逐一相同，四 rank 每次 96 个状态平面及三租页关闭。可复用的独立证据 `v030-twig-k3-same-serving-stock-independent-recovery.lPpfQz88/INDEPENDENT.json`（0923c387…）；旧复核器只因内存元组与持久数组比较失败，按原完整数据值重开。零 CCE 的等归属原生控制用来分离状态落点与递推。
+
+侧枝 28173→11 的真实四 rank 对齐显示旧因子与原生 L0 BF16 逐位相同，逻辑位置和 L0 起始前态对齐。原生影子重建实际用于子节点的 FP32 终态，旧因子的 FP32 父状态存在差异。使用相同操作数时各自的原生卷积结果对分组方式保持逐位一致，实际缓存归属与回读一致。真实回执 `dispatch-Twig-side-L0-predecessor-alternate-exact-v2.blUMJKBr/INDEPENDENT.json`（9b0dd6a6…）；下一次独立干预只换选中 FP32 父态，保留原 BF16 和门槛。
+
+BS32 真机单卡的原生私有保护路径保持 BF16、全部 FP32 终态、无效授权保护及后继 K2 逐位相同。物理 2 上，同轮原生四宽单次递推 0.30364 ms，旧保护重放 1.89699 ms，直接搬运 CCE 加克隆输入 0.96052 ms，保留原有效输入对象 0.70002 ms。最后一组仅验证默认流的实际张量完全未改，整模图的别名和生命周期另验。回执 `twig-K3-fused-scratch-owned-input-repeat-B32.physical-2.kb5uI2Gw/TWIG_FUSED_NATIVE_SCRATCH.json`（7ed57911…）。组件保留 25 真行与明确标注的补齐输入。
+
+B32 真实 worker V2 的首次启动在健康检查前被确切来源闸门阻止，实际 Ascend 平衡调度包装在主进程加载前已生效。已保留退出回执。后继预检通过实际发布版 EngineCoreProc 多进程子入口加载并验证确切包裹顺序，前置禁用 balance 模式，DP1 使用原生基础调度。真实 worker 后继验收独立进行。
+
 L0 实际零私有原生递归回放独立通过。源请求四 rank 的七种实际输入与前态哈希、原生 BF16 和四个 FP32 状态全部等同于新请求中的候选。四 rank 选中态写入真实 canonical 槽，后继原生 K2 读回，活动 512 个 token 与对照逐一相同，34 条原始 SSE 闭合。实际见证 `dispatch-Twig-L0-native-witness-eight-observations.G9l97ogI/INDEPENDENT.json`（e1699f61…），零私有原生调用实跑 `dispatch-Twig-L0-exact-witness-stock-free-replay.Ee6rH9Ka/INDEPENDENT.json`（ae4bfc8b…）。范围为实际单个 K3 步的 L0，源输入见证、独立数值和四 rank 所有权同时通过。
 
 BS32 调度入口在 23 个满批次实测了 736 条真实第三草稿。四 rank 在无状态授权时完整回落 K2，34 条 SSE 闭合。紧张批次原共享页池有 16 个空闲 ID，原生同队列第四位置需要另外 96 个。读回 `dispatch-Twig-B32-real-MTP3-draft-veto-over-K2.IpPtPgqf/INDEPENDENT.json`（bd45c8fb…）和 `twig-B32-real-MTP3-K2-reclaimed-ID-reader.2kZdhW2Z/INDEPENDENT.json`（5367e7d3…）。在已接受最初两个草稿的 703 个请求帧里，同一原生 K2 的 bonus token 与第三草稿哈希匹配 684 个。该条件只对应这 23 步的 K2 输出，宽四的正式接受率待独立实测。回执 `twig-B32-real-MTP3-K2-target-third-opportunity.9CetWHlN/INDEPENDENT.json`（b1a3cd18…）。

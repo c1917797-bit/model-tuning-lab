@@ -89,3 +89,11 @@ returns. If a shallower native replay is used to estimate whether a deeper
 draft would match its bonus token, label the result as a shallower-path proxy.
 Measure the actual deeper target, accepted IDs, and state retirement before
 using the result in a whole-model comparison.
+
+If an ordinary module-import preflight and the real service disagree on which
+released scheduler executes, reopen the exact serving child entry and apply
+the platform import order in a device-masked spawned process. Pin each active
+wrapper and verify it delegates at the intended scheduler boundary. A reader
+for persisted JSON may normalize language-specific array representations before
+comparing the complete values. Preserve the original reader failure and reopen
+the exact same raw files when no new device evidence is needed.
