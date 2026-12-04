@@ -2,6 +2,10 @@
 
 ### 续跑接续点
 
+连续原生 scratch 版 EAGER 真机过关。两个真实 L0 接管步的 8 个 rank 帧使用图选中结果，省去 8 次 eager 选中提交与 192 MiB 选中态主机回读。所有原 FP64、原生状态、原输出回读与当前原生调用均通过。独立回执 `twig-V9-eager-L0-captured-selected-assembly-v2.AuUSrlRA/model-run/L0_CAPTURED_SELECTED_INDEPENDENT.json`（458ba102…）。
+
+后续 PIECEWISE 组合完成了原生发布图和融合预热，但新增私有图在进入真实 `capture_begin` 时触发 PyTorch inference tensor 上下文检查。没有进入客户请求阶段。对归属已验证的失败进程组执行清理后，下一组前向差异真机对照接续启动。保留组合失败回执 `twig-V9-piecewise-captured-selected-dense-native.xz9VrcK6/model-run/PIECEWISE_CAPTURED_SELECTED_INDEPENDENT.json`（b48f049f…）及同目录清理回执。单独修复已用安装的 torch-npu 图入口复现并验证捕获前后上下文，实际运行排队在前向对照与四步连续接管修复之后。
+
 真实 q2 与原生 q4 固定顺序的 request-28 输出偏移 39 前缀一致。四 rank 观测到进入拒绝采样前的 argmax 已分歧。q2 前两项 23.375、23.25，q4 为 25.625、19.375，其各自采样与对应 argmax 一致，两个完整 HTTP arm 和原判定通过。回执 `dispatch-Twig-Q2-Q4-first-processed-logit-pair-retry.SSMS2r7x/PAIR_INDEPENDENT.json`（470b76d2…）。首个分歧层待按实际输入行、位置、历史状态和输出定位。
 
 运行内 q3 草稿预算的独立证据覆盖 40 帧。两帧在四 rank 均先因一个请求的三组缓存块增量退回深度 1，该请求也恰好跨 896-token 物理页。回执 `v030-twig-q3-first-denial-live-recovered.w0QWec3n/INDEPENDENT.json`（207876ac…）。保留跨页原判据。普通 q2 去拷贝 V2 的 7 个 rank 帧，688,128 个 BF16 输出及 88,080,384 个 FP32 终态字逐位等同原生。两帧的两条 rank 记录各有 2 个原生与候选共同超出 FP64 参考的 1 ULP，另一次因保守显存门槛未执行。回执 `v030-twig-q2-L0-v2-strict-negative-readback.9uo9B3Dg/INDEPENDENT.json`（4687ef1c…）。
