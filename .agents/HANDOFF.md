@@ -2,6 +2,12 @@
 
 ### 续跑接续点
 
+真实 q2 与原生 q4 固定顺序的 request-28 输出偏移 39 前缀一致。四 rank 观测到进入拒绝采样前的 argmax 已分歧。q2 前两项 23.375、23.25，q4 为 25.625、19.375，其各自采样与对应 argmax 一致，两个完整 HTTP arm 和原判定通过。回执 `dispatch-Twig-Q2-Q4-first-processed-logit-pair-retry.SSMS2r7x/PAIR_INDEPENDENT.json`（470b76d2…）。首个分歧层待按实际输入行、位置、历史状态和输出定位。
+
+运行内 q3 草稿预算的独立证据覆盖 40 帧。两帧在四 rank 均先因一个请求的三组缓存块增量退回深度 1，该请求也恰好跨 896-token 物理页。回执 `v030-twig-q3-first-denial-live-recovered.w0QWec3n/INDEPENDENT.json`（207876ac…）。保留跨页原判据。普通 q2 去拷贝 V2 的 7 个 rank 帧，688,128 个 BF16 输出及 88,080,384 个 FP32 终态字逐位等同原生。两帧的两条 rank 记录各有 2 个原生与候选共同超出 FP64 参考的 1 ULP，另一次因保守显存门槛未执行。回执 `v030-twig-q2-L0-v2-strict-negative-readback.9uo9B3Dg/INDEPENDENT.json`（4687ef1c…）。
+
+L0 图选中组装的首轮被原生私有 scratch 布局门槛拒绝，四 rank 均在发布前退出。原生运算临时状态是连续布局，捕获图的持有区与模型缓存使用带填充步长。首次独立回执 `twig-V9-eager-L0-captured-selected-assembly.5Y9mr1q2/model-run/DEFERRED_L0_INDEPENDENT.json`（ae984dc1…）。已按真实分配角色修正并通过屏蔽安装验证，独立真机重试运行中。最多四步连续接管首次真机完成一帧 128 token，第二步旧图 epoch 判定拒绝，回执 `twig-V9-eager-four-adjacent-protected.ykumJKml/model-run/FOUR_ADJACENT_INDEPENDENT.json`（9dd05b53…）。保留近邻状态、真实原生和逐 token 门槛，后继修复其 scope 连接。
+
 设备图先经 L0 私有影子通过，再在两次真实受保护帧、四个 rank 上成为实际 BF16 与因子的生产者，每步省掉一次候选 eager 校验计算。仍由当前真实原生递归一次提供全部 FP32 状态、独立 FP64 和回退检查；整模 34 条流通过运行内复核。影子与活跃回执分别为 `twig-V9-eager-L0-private-device-graph-shadow.RkzimUyI/model-run/L0_PRIVATE_GRAPH_SHADOW_INDEPENDENT.json`（b7e31039…）和 `twig-V9-eager-L0-active-private-graph-verify.uaxYa2gj/model-run/L0_ACTIVE_GRAPH_INDEPENDENT.json`（28cd9dda…）。本轮只完成 L0 路由资格。
 
 最新预热 PIECEWISE 的 19 个归位步合计 4.180 秒，两个保护步及排空合计 8.182 秒。四次真实 B32 宽三前驱请求深度 3，四 rank 均在同一个缓存批次组合检查中回退至深度 1。耗时与各步签名的回执为 `v030-twig-V9-prewarmed-actual-phase-diagnostic.QQM7Nij4/INDEPENDENT.json`（1c64f947…）。采样分数观测首轮在完整模型初始化的源码摘要检查提前停止。修正模组指纹中的一位后，两个同镜像设备屏蔽入口均通过，保留首轮原始错误。
