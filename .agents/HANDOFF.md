@@ -2,6 +2,14 @@
 
 ### 续跑接续点
 
+原生宽四对照重试完成 34 条流与 17,408 个 token。原生交付 L0/L1 与候选宽四的全部输出一致。首个固定请求分歧在 request-28 输出偏移 39，两条宽四路径的该步前缀、调度顺序和真实草稿相同，且与原生宽二出现同一差异。独立回执 `v030-twig-exact-controlled-q4-native-vs-cce.Mf3EYHrV/actual-triad-recovered.TwUuB7Ee/NATIVE_Q4_STOCK_CCE_FIRST_COORDINATE_RECOVERED.json`（6a54ab3f…）。补原生采样前实际 logits 的观察可进一步定位差异。
+
+预热 PIECEWISE 达到 112.266 tok/s。四 rank 19 帧融合全部使用已预热组件，34 条流、原数值与状态在本次运行内闭合。自然入队跨模式的计时请求 10/32 完全一致，谓词保持失败。相对原生 126.992 tok/s，诊断吞吐 −11.60%、TTFT +1.69%、TPOT +19.44%、平均 E2E +11.79%。独立回执 `twig-V9-piecewise-integrated-fused-prewarm.BHvxBTc9/model-run/PIECEWISE_FUSED_PREWARM_INDEPENDENT.json`（27e4e90b…），启动回执同目录 `PRECLIENT_FUSED_STARTUP_INDEPENDENT.json`（4f1e3fb2…）。
+
+物理 4 的 q2 独立初始索引真实组件保留 BF16 与两步 FP32 全量字节。真输入 B25 的设备耗时 0.568→0.206 ms，墙钟 0.662→0.914 ms。B32 证据包含 7 个复用输入。下一步先在纯 q2 的实际 L0 证明影子路由能避开额外逐层同步。组件回执 `dispatch-Twig-Q2-explicit-temporal-seed.CXIeRbHH/INDEPENDENT.json`（b00fbf1c…）。
+
+DeltaLog 图诊断在 EAGER 前置阶段的自定义 decode kernel 报 507035，捕获与回放次数均为零，物理 3 正常释放。保留回执 `dispatch-DeltaLog-graph-selected-fallback-seam.LCDBKeKA/INDEPENDENT.json`（d98edb09…）。下一轮用有标记的流边界区分缓冲区生命周期与操作本身。
+
 Qwen3.8-27B BF16、vLLM/Ascend 0.30.0、yyp 物理 2–5 的动态 V9 扩展 EAGER 已闭合。四 rank 15 个真实融合归位帧覆盖 28–32 行，其中 8 帧为新增尺寸。34 条 SSE 的 17,408 个 token 与同进程采样记录一致，原保护层与规范状态判定通过。91.532 tok/s 为本轮诊断。独立回执 `twig-V9-eager-integrated-fused-expanded.O3PLI3qj/model-run/FUSED_V9_EXPANDED_ORIGINAL_SCOPE_INDEPENDENT.json`（124b4656…）。
 
 同一模型此前的固定入队 EAGER/PIECEWISE 各自通过运行内复核，跨模式逐 token 仍有 7/32 条计时请求出现分歧。旧自然 PIECEWISE 诊断的原生/候选吞吐为 126.992/103.881 tok/s。正式三轮继续要求原数值、状态及长程门槛闭合。纯原生宽四对照首次在预热耗尽有效窗口，保留回执 `dispatch-Twig-V9-EAGER-controlled-HTTP-native-q4.XjbFm7UX/Q4_DEADLINE_NEGATIVE_INDEPENDENT.json`（a0f893f9…），同源重试使用 1320 秒阶段额度。生成归位预热在原四 rank Worker 启动后执行，当前实际 EAGER 证明和屏蔽安装回放已通过，待正式图路径长程复核。
