@@ -1,5 +1,9 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+当前通过的真实八请求混合批次保留 1 条预填充以及 18 条原生旁路，8 条 L0 候选中 7 条接受第四位置，34 条原始 SSE 闭合。首跑 37 个真实提案在写入前全部被 820 MiB 设备显存门槛拒绝。将 rich 资格路径的 576 MiB/rank 回滚快照放入同机主机内存后通过四 rank 原数值、状态与接续判定。回执 `dispatch-Twig-dense-mixed-eight-host-journal.KHZF2iJQ/INDEPENDENT.json`（1b34a615…）。使用该帧的四份本机真实输入，每卡 12 次配对的 L0 设备中位耗时从 0.418–0.432 ms 降为 0.204–0.210 ms。整模的直接选中状态回放随后独立通过。本次帧每 rank 执行一次采样前原生核对，采样后原生递归调用为零。组件回执 `twig-B8-real-input-four-rank-component-ab-readback.OF9KnOZT/INDEPENDENT.json`（107fc58c…），整模正确性回执 `dispatch-Twig-B8-direct-L0-current-one-native-witness.vXWQmuch/DENSE_DIRECT_L0_CURRENT_INDEPENDENT.json`（6b4b7858…）。整模配对吞吐另行验收。
+
+发布版原生 MTP1 调整共有容量至 6400 和 0.955，102.762→109.094 tok/s，实测 +6.16%。这项性能记为运行时配置收益。候选与同配置原生对照一并测试。回执 `dispatch-Native-MTP1-6400-0955-common-throughput.Pw47flRG/INDEPENDENT.json`（a93cbbd8…）。生成算子使用实际运行镜像内 Triton Ascend 3.6.0.post2 与 CANN 9.2.1，在独立缓存中针对 Ascend910B4 编译。整模数值主链保持已验证的 CCE 实现，新的字节校验和卷积状态准备算子以独立真机配对为准。
+
 当前优先提高 32K/512/BS32 的整模输出吞吐。实际发布版原生 MTP1 为 102.762 tok/s；同配置宽四两步候选原逐层字节核对为 97.711 tok/s（−4.92%），合并为一次四 rank 核对后为 99.813 tok/s（−2.87%）。后一候选 TTFT +4.49%、TPOT −6.21%、E2E −2.27%。各运行闭合 34 条 SSE。两次候选分别接管 8、6 步，仍是作用域诊断。独立配对及阶段回执 `twig-released-MTP1-and-collective-cost.pfpT3tRS/INDEPENDENT.json`（f5d7a9dd…）。
 
 合并核对的宽四活跃步中位数 620.87 ms，同服务邻近原生 K2 宽三 217.54 ms。活跃步进入采样前 326.08 ms，采样与内部状态写回 288.51 ms，随后 RPC 5.79 ms。实测最后活跃步与紧邻原生接续合计分别交付 379 和 284 个 token。以相邻原生时延作敏感性参照，宽四步约需到 290 ms 才吞吐持平。优先省掉全宽原生重复计算及同步，然后重新决定扩大覆盖。归因回执 `twig-batched-byte-device-cost-attribution.PMqxEymr/ATTRIBUTION.json`（6ae24924…）。同上限 33288 另有 L0 两步零原生影子并完整 512 token 一致的实际正确性证据 `dispatch-Twig-cap33288-L0-two-step-zero-native-shadow.wbqZvFuJ/INDEPENDENT.json`（46ea9326…）。

@@ -77,6 +77,22 @@ for the new/old/new causal control and original-consumer requirements.
   not grant a device lease. Use the existing scheduling reference rather than
   adding a second scheduler.
 
+## Generated operators on the serving image
+
+A host compiler can differ from the serving image compiler. Bind the actual
+DSL package, compiler build, target SoC and isolated artifact cache before
+generation and benchmarking. Offline compilation produces candidate binaries.
+Reopen their identities on the admitted device and test the original caller's
+strides, ownership, dtypes and byte behavior. For exact-bit gates, include
+signed zero, nonfinite data and non-aligned tails. A fused check must preserve
+the frozen numerical predicate and the original publication boundary.
+
+Measure the generated operation with the same inputs and selected states on
+the same physical device. Retain generated binaries, alternated timing results
+and the exact source reference beside the report. Advance to model dispatch
+after checking the released call site and retention/rollback lifetimes. Keep
+the device-kernel timing separate from whole-model output throughput.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain
