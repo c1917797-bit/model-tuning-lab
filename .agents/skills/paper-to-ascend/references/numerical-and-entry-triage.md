@@ -97,3 +97,10 @@ wrapper and verify it delegates at the intended scheduler boundary. A reader
 for persisted JSON may normalize language-specific array representations before
 comparing the complete values. Preserve the original reader failure and reopen
 the exact same raw files when no new device evidence is needed.
+
+For a batched speculative state owner, report the actual forward width,
+separately qualify each request with the unchanged all-rank numerical gate,
+and join the admitted request IDs to the real sampler acceptance and selected
+physical states. Reopen the subsequent native drain and the full raw responses,
+including requests that used the protected original path. Preserve the observed
+candidate coverage and exact service scope before any paired timing.

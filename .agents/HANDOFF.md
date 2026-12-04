@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+Qwen3.8-27B BF16 在 yyp 物理 2–5 的真实 BS32 宽四先以原生保护路径通过，128 个模型位置、30 个请求实际接受四 token，四 rank 选中态与原生 K2 立即续步，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-real-one-width4-protected-native-worker-v3.03PxU2Ho/INDEPENDENT.json`（8490e619…）。同一入口随后接入实际候选 L0，32 个请求中 29 通过原逐请求、逐 rank 门槛，3 走原生保护。27 个已通过候选的请求实际接受四 token 并发布候选时序态，接续原生 K2 读回，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-real-one-width4-L0-exact-candidate.haeOR93f/INDEPENDENT.json`（75cc997c…）和独立轨迹 9fb58eb9…。单步、单层启动覆盖已验证，连续接管及正式计时仍单独验收。
+
+两份实际原生 K2 与上述原生保护 K3 的三份整批原始结果使用相同冻结输入。27 条请求具有三方逐一相同的活跃步前缀，在实际宽四和紧邻的 K2 样本窗口内全部保持相同。独立跨进程对照 `twig-B32-real-one-width4-full-wire-attribution.LqWWHIj7/INDEPENDENT.json`（8986666d…）同时记录原生 K2 对照之间的后段差异，维持独立长程验收。
+
+B1 双步 CCE、私有原生写入 canonical、私有原生写回四个原物理槽，三个实际长程 512 序列逐一相同，并共同在 510、511 处偏离同服务稳定原生。原槽对照 `dispatch-Twig-L0-two-step-private-native-stock-slots.OkCnD8g9/INDEPENDENT.json`（97bf3c52…），原始四槽和 96 个归一化平面已在真机核对。同输入的发布版 live 与私有 native 对照，下一步直接测量。
+
 L0 连续两次 K3 交付真实 CCE BF16，四 rank 两次的四个终态与同帧原生逐位一致。首步选中态证实进入第二步，第二步与原生 K2 回读一致。独立验收 `dispatch-Twig-L0-exact-protected-two-step-live.EdCpQ3LL/INDEPENDENT.json`（584b4c4d…）仍为失败，两次候选轨迹只有最后两个 token 510、511 不同，172 个 SSE 分块边界全部相同。同服务两次原生 K3 严格对照通过，A/B/冻结三条 512 序列逐一相同，四 rank 每次 96 个状态平面及三租页关闭。可复用的独立证据 `v030-twig-k3-same-serving-stock-independent-recovery.lPpfQz88/INDEPENDENT.json`（0923c387…）；旧复核器只因内存元组与持久数组比较失败，按原完整数据值重开。零 CCE 的等归属原生控制用来分离状态落点与递推。
 
 侧枝 28173→11 的真实四 rank 对齐显示旧因子与原生 L0 BF16 逐位相同，逻辑位置和 L0 起始前态对齐。原生影子重建实际用于子节点的 FP32 终态，旧因子的 FP32 父状态存在差异。使用相同操作数时各自的原生卷积结果对分组方式保持逐位一致，实际缓存归属与回读一致。真实回执 `dispatch-Twig-side-L0-predecessor-alternate-exact-v2.blUMJKBr/INDEPENDENT.json`（9b0dd6a6…）；下一次独立干预只换选中 FP32 父态，保留原 BF16 和门槛。
