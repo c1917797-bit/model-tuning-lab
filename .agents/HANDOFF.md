@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+真实 B8 已通过相邻两步持有状态的验收。调度步 491→492 上为同一组 8 条请求，中间无需 K2；其后一次原生 K2 正确读取了第二步写入。每次状态交接四 rank 合计核对 1,536 项 BF16 卷积及 1,536 项 FP32 时序状态，34 条原始 SSE 闭合。回执 `dispatch-Twig-B8-adjacent-four-current-v2.zyakd3Qs/INDEPENDENT.json`（c8e5c4d9…）及独立复核 `v030-twig-real-adjacent-B8-corroboration.RQaw1CyN/INDEPENDENT.json`（4a93eef4…）。三个 GDN 组各按自己的真实物理槽位读取 48 层生成后缀，单独通过 1,536 项原生 K2 字节对照。回执 `dispatch-Twig-B8-all48-generated-three-GDN-groups.SnDoUNNZ/INDEPENDENT.json`（3b344fa5…）。
+
+真实 BS32 卷积后缀影子通过两步宽四，四 rank×两步的 8 次真实跨流等待均完成。48 层原快照与生成后缀逐位一致，原生写回、一次排空及 34 路 SSE 完整。原始无事件版在采样的全局设备流处退出，证据保留。修复版回执 `dispatch-Twig-B32-retained-chunked-causal-stock-shadow-event-v2.Wwz8y7fz/INDEPENDENT.json`（693de316…），独立复核 `v030-twig-real-B32-causal-stream-corroboration.UKHTJWo4/readback.eNj7xvqn/INDEPENDENT.json`（deb8c982…）。真实 BS32 布局组件的后缀打包耗时 121.167→0.900 ms，包含前向快照 122.292→7.651 ms。组件回执 `dispatch-Twig-generated-suffix-B32-and-B8-reuse-singles.NOoTJds4/B32_SUFFIX_AB.json`（e6fb25e7…）。
+
+原生三稿的同配置单轮诊断完整闭合，纯解码峰值 28，吞吐 104.995 tok/s。回执 `v030-native-MTP3-unexpected-prewarmed-fallback-diagnostic.J5BwPiZv/NATIVE_MTP3_DIAGNOSTIC.json`（3e2f2143…）。按资格生成第三稿的整模诊断中，四 rank 最后一个累计刻度 640 次调用里有 620 次直接生成两稿，另有 20 次保留三稿。真实接管六步，整轮 99.657 tok/s。狭义指标相对历史同配原生 MTP1 为吞吐 −3.02%、TTFT +3.20%、TPOT −5.06%、E2E −2.02%。统计包含启动预热和至最后检查点的实际提议。回执 `v030-twig-eligible-Draft-K3-actual-diagnostic-independent.0HU7ez9O/actual-readback.MgYKUHgo/INDEPENDENT.json`（508d3963…）。整轮吞吐尚需进一步改进，正式配对仍独立完成。
+
 最新实际 TP4 混合 B8 在 L0、L1、L2、L16 四层通过，29 个层×请求组合提交了候选选中态，26 个实际接受第四 token。每 rank、每层保留 1 次采样前原生验证，采样后原生递归为 0。全部 34 条 SSE 闭合。回执 `dispatch-Twig-B8-direct-four-current-one-native.EGcx89Dr/DENSE_DIRECT_FOUR_CURRENT_INDEPENDENT.json`（10769718…）。四层独立回读覆盖 128 个 rank×层×请求的 BF16 输出以及 512 个 FP32 终态，候选与原生逐位相同。三条原判据拒绝由两者共有的 BF16 舍入造成，仍按原 gate 回退。
 
 生成的 L0 卷积后缀打包已在真实 TP4 的原提交路径执行，四 rank×8 行逐位一致且下一原生 K2 读回通过。实际原始 34 条流闭合，18 条原生旁路完整。整模正确性回执 `dispatch-Twig-B8-L0-generated-causal-suffix-shadow.XEhQMEJ8/INDEPENDENT.json`（a5370b79…）。真实 B8 日志布局的 48 层同卡组件 A/B 由 44.879 ms 降为 0.121 ms，单独记录描述符与分配耗时。回执 `dispatch-Twig-B8-48-layer-generated-conv-pack-ab.c7nHAWw7/DENSE_SUFFIX_AB.json`（7b75af5d…），本组用合成数值，原对照已具备稠密快照。

@@ -122,6 +122,21 @@ drift to compiler mode. Record first divergent output positions and released
 scheduler shape under identical frozen requests. If a candidate runs on only
 one score-bearing quality item, list the activated case in the report.
 
+Bind each model layer to the live physical slot group that owns it. Logical
+request IDs and generations may be shared across groups with different slot
+numbers. Carry per-layer owner and state receipts through the next real
+native reader. Synchronous scheduling can still use a separate device stream
+for post-sampler publication. Record on the actual producing stream and wait
+on the actual consuming stream before rebinding the current owner.
+
+Keep the worker manifest in its JSON round-trip form when checking exact
+runtime binding. For code generated from a source copied to a fresh absolute
+path, compare actual device binary bytes, effective JIT specialization and
+target. When the TTIR differs solely in location annotations, normalize only
+the two exact pinned source paths inside the location strings and verify
+the remaining bytes. Bind both raw artifact references and the normalized
+digest. Confirm the rank startup receipts before offering measured requests.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain
