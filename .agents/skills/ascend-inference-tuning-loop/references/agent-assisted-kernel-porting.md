@@ -147,6 +147,22 @@ measurement and disaggregate rejected admissions by exact rank resource
 reason. Prioritize a shorter critical path before widening coverage. Use
 fresh matched baseline arms for whole-model net benefit.
 
+On resource denial, record device free bytes, allocator live and reserved
+bytes at the first successful reservation, after selected-state closure, after
+the native drain, and on the next proposal. Count scheduler structural
+rejections separately from actual worker reservations. An inactive cache
+estimate can explain missing driver headroom, but grant only after observing
+actual free bytes at the original reservation boundary. Report synchronization
+and rewarming cost for any diagnostic cache recovery.
+
+When moving native numerical comparison after sampling, audit the released
+runner, engine, and scheduler call order. Verify that every original per-row
+criterion is checked before the in-scope state publication and before exposing
+the current sampled output. Record independent per-rank failure predicates.
+Speculative FA or worker-local writes can require retiring the isolated owner
+after a failed gate. Record that failure separately from passing numerical
+acceptance, and retain actual before/after original callback counts.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain

@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+BS32 合并状态核验实机通过两步连续宽四和原生续步。每 rank 每步保留原来 288 项元数据检查，按视图缩为 13 次首读及 1 次批量核对。实际归一化调用 48→3。48 层完整 FP32/BF16 写后核对保持，相关主机读回 48→25。新鲜原生 MTP1 与候选吞吐 104.462→101.192 tok/s（−3.13%）。TTFT +4.66%，TPOT −7.12%，E2E −2.76%，独立回读真实采纳第三稿 60 次，两 arm 零抢占。回执 `v030-twig-B32-exact-scoped-pair-reopen.yIyF5BKV/JOINED_FRESH_PAIRED_ACTUAL.json`（b5125653…）。
+
+延迟分配前向未使用的每层 24 MiB 临时目标后，带调度和 HBM 诊断的另一轮两步通过，吞吐 102.405 tok/s，为诊断口径。13 个纯 BS32 提案中两步实际接管，9 个先在页边界或剩余输出检查被拦截，另两个实际触及 HBM 门槛。四 rank 排空后同时恢复同等活跃占用，分配器保留量各增加 287,309,824 B，后续驱动可用量比 475,066,368 B 工作区留量少约 35–100 MB。回执 `dispatch-Twig-B32-deferred-target-eligibility-hbm.ri956NqB/INDEPENDENT.json`（0fe3e31b…）。区分工作区已经释放和驱动可用量恢复。后继一次性回收诊断保持原门槛，单独记录回收及同步开销。
+
+L0 两步资格试验首个宽四帧实际做到四 rank 前向原生递归 0 次、采样后各 1 次。候选与同帧原生 BF16 输出逐位一致，rank 1 的原 FP64/所有终态联合判据仍拒绝。失败保护在首个 GDN 规范写回之前拦截当前 HTTP 采样并回收隔离进程。FA 与 worker 局部动作已经在隔离 owner 内投机执行。回执 `dispatch-Twig-B32-two-step-current-L0-deferred-native.qev9TSbJ/DEFERRED_L0_INDEPENDENT_RECOVERED.json`（1c9c28de…）。需要把联合数值拒绝拆成每行的子判据诊断。原限制原样保留。
+
+DeltaLog 在物理 3 单卡的 Qwen3.8 真实相邻 B8 L0 帧通过 7 次满日志合并、六个缓冲区的迁槽以及非空槽位的清空重置。独立复核了 24 项带原 FP64 参考的状态判定，零状态失败。三组各有 3/8 处真实 BF16 不可表示误差超过原阈值，没有新增输出失败。回执 `v030-deltalog-adjacent-state-slot-reset-real-single-readback.OT02Sehk/INDEPENDENT.json`（72dfb510…）。整模 BF16 输出与原 N16 失败结论保持。
+
 四 rank 实际预热通过后，BS32 生成卷积后缀成为两步连续宽四的实际发布输入。旧后缀重算为零，每步 48 层和 24 个分组完成原生规范化写回与回读。两步共 3,072 个层×请求通过四 rank 共同字节门槛，34 条原始 SSE 闭合。诊断吞吐 99.163 tok/s。现有持久证据为 `dispatch-Twig-B32-ttir-bound-prewarmed-causal-suffix-timing.4wXe4SS1/INDEPENDENT.json`（a726fc0c…）。运行时导入修复与实际预热分开验收。此前回退的两个编译产物二进制和元数据完全一致，TTIR 仅 47 个准确来源的路径标注变化，复核 `v030-twig-prewarmed-ttir-gated-original-k2-diagnostic.FBIcJRfl/actual-readback-v4.IVDnyo26/NATIVE_K2_FALLBACK.json`（2cb71e5b…）。
 
 紧接候选的新鲜同配置原生 MTP1 为 104.462 tok/s，候选 99.163，变化 −5.07%。TTFT 为 51.683→54.252 s（+4.97%），TPOT 172.087→161.105 ms（−6.38%），E2E 139.620→136.577 s（−2.18%）。四 rank 独立原始帧复核确认候选只在两次接管实际采纳第三稿，共 64 次，MTP1 此位置为零。两 arm 零抢占，仍为单轮诊断。回执 `v030-twig-ttir-B32-fresh-MTP1-pair-third-join.5j4tQ8Js/PAIRED_ACTUAL.json`（937db858…）。
