@@ -1,4 +1,10 @@
-# 东莞迁移接续 · 2026-12-02 至 2026-12-03
+# 东莞迁移接续 · 2026-12-02 至 2026-12-04
+
+四节点树在 yyp 物理 2–5 的主路径长程复核通过。两条 160-token SSE 逐一比对原生，实测 106 次接受主孙节点、20,352 次候选 GDN 替代、同进程四次普通原生解码迭代，四 rank 退场通过。独立 `dispatch-Twig-four-node-C1-all-layer-positive-native-control.dQD7CByH/INDEPENDENT.json` SHA `53c9f05b2bb4f17e243df65e3a3d749699e3ef93b0e1913ae7efd0b80a4a8776`。本轮没有接受侧枝。真实侧枝共识运行中，5 层一致通过分页核、11 层一致使用原 FP16，所有发布判据通过，64 token 返回完整，第 14 个 token 仍是原生 271、候选 430。两次不同 FA 实现的实际候选输出 64/64 相同。独立 `v030-twig-alternate-fa-consensus-actual-independent.SN8WB70X/INDEPENDENT.json` SHA `4d3240eb4b39bf4c52ed72312391f43f8b9a88cfcb9b4ab564b17b978153e50d`。以 token 1697 的绝对位置 32780 关联原生 bonus 与候选后继 target 打分。
+
+同卡同前态的实机组件对照，实际 B25 的原生三节点均值取样中位 0.224 ms、旧 Twig N4 私有路径 0.417 ms。B32 由 25 个真输入和明确标记的 7 条补齐输入组成，分别为 0.252、0.528 ms，两臂独立原数值通过。独立 `twig4-native-K2-N4-genuine-B25-B32.physical-2.XsQ1wP9T/TWIG_GENUINE_K2_N4_AB.json` SHA `65d3f4b00252b42675df11dac0baabdbbbfe157a595c66892be8cd6c79edbbe0`。A2 原布局组件合并全 V128、稀疏祖先、原生 Broadcast、选中页直接提交后，验证设备中位 0.439→0.387 ms，私有提交加复制 1.030 ms，设备图内原地提交 0.086 ms。四个终止态与原提交逐位相等，变动选中节点及错页、重复页、不合法索引控制通过。图内设备时间和 Python 墙钟分别保留，旧与新这两组有限比较均不签署整模。组件回执 `twig4-selected-resident-combined-B32.physical-4.Ez110sTf/TWIG_SELECTED_RESIDENT.json` SHA `f5e36e81fa061916edea83ee8ec7f496dff4a0583b8483a9d2be07cddecc837a`。
+
+实际混合 B25 第一层影子观测，候选独立原 FP64 四项均通过，原七项门槛全 rank 一致通过 21/25。四个请求的失败限于邻近零附近的 BF16 逐 ULP 比对。保留原规则和全部原写入，独立 `v030-bole-mixed-output-bit-attribution.scEB1PTS/ATTRIBUTION.json` SHA `6e05db3e1d5452a601acc3add3c176fe9b10714031831cc880b294ed1015ef3c`。HumanEval 同宿主隔离评分，/0、/1 原生和候选均 2/2，损失 0 pp、相对 0%，保持原 EOS 与 3 秒限。独立 `dispatch-HumanEval-frozen-two-case-local-isolated.UBEuXiT4/HUMANEVAL_ACTUAL.json` SHA `6b796591d6bcb9a0d4d855d1389117be888e88350708a5e93392677fe59e0ef2`。全量质量和三轮正式整模配对仍待完成。
 
 实际原生 0.30 全模分层事件通过，34 条原始 SSE 均闭合。四个 32×96 纯解码步的 48 层原生 GDN 递推 7.716 ms、16 层 FA 22.367 ms、目标前向 219.223 ms（rank 帧中位）。把原生递推假设为零后，按四 rank 最大值计算每步前向缩短的中位 3.472%。两条实际混合 B1 样本为 1.191/632.314 ms、0.188%。`dispatch-native-MTP2-full-layer-stock-GDN-FA-actual-budget.83LTC4vD/INDEPENDENT.json` SHA `1905daace2bf3284600287cec121ba3dd14e898f50849394725c2a2706e2af4d`。后续优先实测因子状态页回收及额外接受 token 能否减少整模轮数。
 
