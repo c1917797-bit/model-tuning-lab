@@ -108,6 +108,20 @@ its B32 FP32 path took roughly 46% longer than the old predicate. Keep the
 released check for this measured geometry. Use independent actual serving
 receipts to accept integration or estimate model benefit.
 
+For a multi-layer packing kernel, bind the original layer stride and padded
+storage. Compare against the old hot-site helper with its already available
+snapshots, a prepared native control, and the generated kernel on the same
+stream. Record snapshot, descriptor and allocation costs separately from the
+measured kernel. Publish through the original transaction and reopen the first
+downstream native state read. The 48-layer B8 device component result on yyp
+used the serving layout with synthetic values. The separate one-layer TP4
+result provided the actual model's input and downstream state read.
+
+Measure independent native repeats before attributing cross-process token
+drift to compiler mode. Record first divergent output positions and released
+scheduler shape under identical frozen requests. If a candidate runs on only
+one score-bearing quality item, list the activated case in the report.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain

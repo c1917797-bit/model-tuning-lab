@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+最新实际 TP4 混合 B8 在 L0、L1、L2、L16 四层通过，29 个层×请求组合提交了候选选中态，26 个实际接受第四 token。每 rank、每层保留 1 次采样前原生验证，采样后原生递归为 0。全部 34 条 SSE 闭合。回执 `dispatch-Twig-B8-direct-four-current-one-native.EGcx89Dr/DENSE_DIRECT_FOUR_CURRENT_INDEPENDENT.json`（10769718…）。四层独立回读覆盖 128 个 rank×层×请求的 BF16 输出以及 512 个 FP32 终态，候选与原生逐位相同。三条原判据拒绝由两者共有的 BF16 舍入造成，仍按原 gate 回退。
+
+生成的 L0 卷积后缀打包已在真实 TP4 的原提交路径执行，四 rank×8 行逐位一致且下一原生 K2 读回通过。实际原始 34 条流闭合，18 条原生旁路完整。整模正确性回执 `dispatch-Twig-B8-L0-generated-causal-suffix-shadow.XEhQMEJ8/INDEPENDENT.json`（a5370b79…）。真实 B8 日志布局的 48 层同卡组件 A/B 由 44.879 ms 降为 0.121 ms，单独记录描述符与分配耗时。回执 `dispatch-Twig-B8-48-layer-generated-conv-pack-ab.c7nHAWw7/DENSE_SUFFIX_AB.json`（7b75af5d…），本组用合成数值，原对照已具备稠密快照。
+
+两次同配置原生 eager 的原始流独立复核也有 10/32 条计时请求发生 token 差异。较早 eager 与 PIECEWISE 为 8/32，两个 warmup 始终逐一一致。此结果表明原生独立运行已有输出漂移，图模式的单因素原因继续用同输入串行对照定位。回执 `v030-native-MTP1-eager-PIECEWISE-frozen-wire-drift-independent.b9wEHSth/INDEPENDENT.json`（2056f999…）。
+
+正常 EOS 首波独立任务对照已给分，GSM8K 2/2→2/2，HumanEval 2/2→2/2，MMLU 0/2→0/2 且相对下降未定义。六条计分请求中仅 GSM8K 的 test0000 有实际候选接管；这些结果为分值流程诊断。评分复用两个已闭合的真实 TP4 服务输出，修复了旧 `Path.open` 的 `opener` 调用，未重跑模型。回执 `v030-current-short-six-case-MTP1-smoke-pair.bPFaCEkP/DIAGNOSTIC_COMPONENT_PAIR.json`（d62ddb3a…）及 `v030-current-short-HumanEval-two-case-smoke.BxX0VNsP/HUMANEVAL_DIAGNOSTIC.json`（4bf0b027…）。
+
 当前通过的真实八请求混合批次保留 1 条预填充以及 18 条原生旁路，8 条 L0 候选中 7 条接受第四位置，34 条原始 SSE 闭合。首跑 37 个真实提案在写入前全部被 820 MiB 设备显存门槛拒绝。将 rich 资格路径的 576 MiB/rank 回滚快照放入同机主机内存后通过四 rank 原数值、状态与接续判定。回执 `dispatch-Twig-dense-mixed-eight-host-journal.KHZF2iJQ/INDEPENDENT.json`（1b34a615…）。使用该帧的四份本机真实输入，每卡 12 次配对的 L0 设备中位耗时从 0.418–0.432 ms 降为 0.204–0.210 ms。整模的直接选中状态回放随后独立通过。本次帧每 rank 执行一次采样前原生核对，采样后原生递归调用为零。组件回执 `twig-B8-real-input-four-rank-component-ab-readback.OF9KnOZT/INDEPENDENT.json`（107fc58c…），整模正确性回执 `dispatch-Twig-B8-direct-L0-current-one-native-witness.vXWQmuch/DENSE_DIRECT_L0_CURRENT_INDEPENDENT.json`（6b4b7858…）。整模配对吞吐另行验收。
 
 发布版原生 MTP1 调整共有容量至 6400 和 0.955，102.762→109.094 tok/s，实测 +6.16%。这项性能记为运行时配置收益。候选与同配置原生对照一并测试。回执 `dispatch-Native-MTP1-6400-0955-common-throughput.Pw47flRG/INDEPENDENT.json`（a93cbbd8…）。生成算子使用实际运行镜像内 Triton Ascend 3.6.0.post2 与 CANN 9.2.1，在独立缓存中针对 Ascend910B4 编译。整模数值主链保持已验证的 CCE 实现，新的字节校验和卷积状态准备算子以独立真机配对为准。
