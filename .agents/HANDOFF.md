@@ -4,6 +4,10 @@
 
 发布版原生 MTP1 调整共有容量至 6400 和 0.955，102.762→109.094 tok/s，实测 +6.16%。这项性能记为运行时配置收益。候选与同配置原生对照一并测试。回执 `dispatch-Native-MTP1-6400-0955-common-throughput.Pw47flRG/INDEPENDENT.json`（a93cbbd8…）。生成算子使用实际运行镜像内 Triton Ascend 3.6.0.post2 与 CANN 9.2.1，在独立缓存中针对 Ascend910B4 编译。整模数值主链保持已验证的 CCE 实现，新的字节校验和卷积状态准备算子以独立真机配对为准。
 
+实际单卡生成算子回执已读回。物理 3 的卷积后缀打包保留相同 BF16 布局，并在 B1、B8、B32 的 18 组测试中逐位通过。固定 masked/256 版本的 B8 设备中位耗时 1.011→0.120 ms，B32 为 2.410→0.121 ms。原对照包含旧准备步骤，输入采用真实布局及合成值。真实调用点需要独立的候选输出缓冲区，逐位通过同帧写回准备和回滚校验后才计入候选。物理 2 的生成比较算子和原字节校验结果相同，B32 FP32 路径实测慢约 46%，保留原算子。回执分别为 `twig-triton-A2-conv-suffix-pack-ab.physical-3.lgbFesM7/SUFFIX_AB.json`（345ad57c…）和 `twig-triton-A2-fused-exact-finite-ab.physical-2.doZrBI38/TRITON_EXACT_A2_AB.json`（d5d13fa7…）。
+
+原生 MTP1 PIECEWISE 四 rank 实际完成捕获，34 条原始 SSE 均闭合。诊断吞吐 124.810 tok/s，eager 为 102.762 tok/s。10 条请求的完整 token 序列发生偏差，保持原判定并排除这次图模式诊断的性能验收资格。独立回执 `dispatch-Native-MTP1-PIECEWISE-common-throughput-v2.Ip4dmZDf/INDEPENDENT_GRAPH.json`（0954d66f…）。正常 EOS 短输入实跑另通过一条 L0 候选的四 rank 数值与原生宽三状态接续，保留真实预填充与 27 条其他原生请求。该行在选中步继续存活。首波完成及状态回执 `dispatch-Twig-mixed-normal-EOS-short-exact.0x3cva8i/SHORT_EOS_RANKS_INDEPENDENT.json`（59871dd0…）。选中步 EOS 退役仍待真机证据，正式质量继续独立执行。
+
 当前优先提高 32K/512/BS32 的整模输出吞吐。实际发布版原生 MTP1 为 102.762 tok/s；同配置宽四两步候选原逐层字节核对为 97.711 tok/s（−4.92%），合并为一次四 rank 核对后为 99.813 tok/s（−2.87%）。后一候选 TTFT +4.49%、TPOT −6.21%、E2E −2.27%。各运行闭合 34 条 SSE。两次候选分别接管 8、6 步，仍是作用域诊断。独立配对及阶段回执 `twig-released-MTP1-and-collective-cost.pfpT3tRS/INDEPENDENT.json`（f5d7a9dd…）。
 
 合并核对的宽四活跃步中位数 620.87 ms，同服务邻近原生 K2 宽三 217.54 ms。活跃步进入采样前 326.08 ms，采样与内部状态写回 288.51 ms，随后 RPC 5.79 ms。实测最后活跃步与紧邻原生接续合计分别交付 379 和 284 个 token。以相邻原生时延作敏感性参照，宽四步约需到 290 ms 才吞吐持平。优先省掉全宽原生重复计算及同步，然后重新决定扩大覆盖。归因回执 `twig-batched-byte-device-cost-attribution.PMqxEymr/ATTRIBUTION.json`（6ae24924…）。同上限 33288 另有 L0 两步零原生影子并完整 512 token 一致的实际正确性证据 `dispatch-Twig-cap33288-L0-two-step-zero-native-shadow.wbqZvFuJ/INDEPENDENT.json`（46ea9326…）。

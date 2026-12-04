@@ -93,6 +93,21 @@ and the exact source reference beside the report. Advance to model dispatch
 after checking the released call site and retention/rollback lifetimes. Keep
 the device-kernel timing separate from whole-model output throughput.
 
+Read the exact operation at the integration point before projecting gains. The
+released caller may already hold a dense snapshot, while a standalone baseline
+also materializes it. Pin complete operand geometry, offset, storage backing,
+accepted depth and destination owner. When views share a rollback slab, keep
+generated output in separate backing storage and publish only through the
+existing multi-layer transaction.
+
+In the 2026-12-04 exact-image 910B4 run, generated Triton-Ascend suffix packing
+passed all 18 component cases. The masked/256 B32 device median went from
+2.410 ms to 0.121 ms against the standalone helper, using synthetic data with
+the real layout. An exact finite/byte predicate also passed on device, and
+its B32 FP32 path took roughly 46% longer than the old predicate. Keep the
+released check for this measured geometry. Use independent actual serving
+receipts to accept integration or estimate model benefit.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain
