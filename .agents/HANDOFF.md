@@ -24,11 +24,19 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 4 日 23:50 UTC
+
+**纯 B8 当前真机。** 34 条流完整，owner 退出码 0，独立验收退出码 2。dynamic 913 收到八行带真实来源证明的原生深度三草稿。原剩余或页内门槛阻止了首次候选发布，当前连续接管 0 步。整模诊断为 99.02 tok/s。回执 `twig-narrow-b8-real-draft-origin.OmRZpDvi/model-run/B8_RICH_DOUBLE_INDEPENDENT.json`（SHA-256 `822b450ad15b87e022ab50ea6ab007b57ad191bc496549f4988acb3e28ca7f6f`）。
+
+**原生批不变 BA 单卡。** 物理 3 直接运行已安装的 Ascend `linear_batch_invariant`，未启用全局模式。三组固定合成输入各自比较 M64、M96、M128，共 864 个输入行。候选 A/B 均跨行及跨形状逐位一致，并与合成测试中的原生输出及独立 FP64 最近 BF16 一致。预热后典型设备时间约为候选 0.27 ms、原生 0.11 ms。真实 L20 行及原生 MTP1 完整逐 token 对照仍待验证。独立回执 `dispatch-Twig-released-batch-invariant-BA.Z0aNkxc5/INDEPENDENT.json`（`a0a6469cc8c7a46bdc77d45ea4c78383e04ac5acc28482bf14a0b6b9713828f4`）。
+
+**共用上下文余量原生几何。** 实际 Qwen3.8-27B 加载后确认有效目标与 drafter 上限 33284，四 rank 物理 FA 页均为 896 tokens，KV 容量为 628,401 tokens。固定 32K/512 外部并发 32 的 34 条流全部完成、零抢占。13 个实际固定长度的批量收缩点在新上限下满足长度条件，未观察到带四 rank 签名的较宽 donor。当前原生几何对照的配置深度为三。B26 候选已由同一 MAIN 系列接续，正式 MTP1 配对仍待正确性资格。独立回执 `dispatch-Twig-B26-common-headroom-stock.QOEOeMMB/INDEPENDENT_GEOMETRY.json`（`6fbe000f34a83ba97a79844e588a77ef40f55c630043eaf7a86e03ace755785f`），系列句柄 `queue-Twig-B26-common-headroom-pair.Zm8JjJXu/`。
+
 ### 续跑回执 · 12 月 4 日 23:35 UTC
 
 **L20 实际分块行对照。** 当前固定顺序 q4 的 34 条完整 token 流逐位复现原 q4。将 rank 2、逻辑位置 32805 的同一 BF16 输入行复制到全部位置后，M64 的行 32–63 和 M96 的行 48–79 复现历史 q2 的 B 投影，其余行复现历史 q4 的 B 投影。A 投影全部一致。14 个稀疏邻行对照和另一分配的对齐视图均维持各行原结果。FP64 最近舍入检查在该坐标复现 q4 的 B 投影。原严格跨宽度逐 token 门槛仍适用。独立回执 `dispatch-Twig-Q4-L20-rank2-BA-row-layout.O0j2z1qi/BA_ROW_LAYOUT_INDEPENDENT.json`（SHA-256 `55849c92c694352ae5cb3e70b8a823aedbed018fe7a539fbce9460e10cc7d3a7`）。
 
-**纯 B26 草稿来源真机。** 全部 34 条流完成，候选连续接管 0 步，独立验收退出码 2。当前实际收到了五帧带四 rank 签名的原生真实草稿，其中 dynamic 813–815 各有完整 26 行深度三。真实来源分支没有收到全零草稿行。本轮在 compact 818 触发原剩余输出或页边界门槛，819 缺当前普通 FA 前瞻所有权，820 到达剩余输出或上下文边缘。负回执 `twig-narrow-b26-real-draft-origin.Al60Hmzi/model-run/B26_RICH_DOUBLE_INDEPENDENT.json`（`91277f130f5160ab3538c3459612fbbb2006b9fbeb64c14a9e1676c031a5d4ea`）。对固定 32K/512 的三处模型运行边界继续核对整批 drafter fit。两个已有尾部观测的原生目标最大位置加宽度为 33279，原生全批 fit 再加 3 后超过 33280，四 rank 均停在提议器调用之前。独立回执 `v030-fixed-length-draft-shrink-origin-readback.RB4d6zF4/INDEPENDENT.json`（`58bbbd49cb0cf07bc711077afd8a7dde9ef945a414789989e5f6d58c050572aa`）。
+**纯 B26 草稿来源真机。** 全部 34 条流完成，候选连续接管 0 步，独立验收退出码 2。当前实际收到了五帧带四 rank 签名的原生真实草稿，其中 dynamic 813–815 各有完整 26 行深度三。真实来源分支没有收到全零草稿行。本轮在 compact 818 触发原剩余输出或页边界门槛，819 缺当前普通 FA 前瞻所有权，820 到达剩余输出或上下文边缘。负回执 `twig-narrow-b26-real-draft-origin.Al60Hmzi/model-run/B26_RICH_DOUBLE_INDEPENDENT.json`（`91277f130f5160ab3538c3459612fbbb2006b9fbeb64c14a9e1676c031a5d4ea`）。对固定 32K/512 的请求终止边界继续核对整批 drafter fit。两个已有尾部观测的原生目标最大位置加宽度为 33279，原生全批 fit 再加 3 后超过 33280，四 rank 均停在提议器调用之前。独立回执 `v030-fixed-length-draft-shrink-origin-readback.RB4d6zF4/INDEPENDENT.json`（`58bbbd49cb0cf07bc711077afd8a7dde9ef945a414789989e5f6d58c050572aa`）。
 
 **KV938 选中态 SHA 去重。** 480 秒入口的完整客户子进程因外层时限停止，保留结果 `twig-V9-piecewise-kv938-work-firstframe-selected-alias.dXe64Yki/model-run/NATIVE_RAW_ARM_RESULT.json`（`22f8edf8fa3cc1a020b26788f63890bc1ebea498fae8fd89522159a653a5cdf6`）。沿用已完成历史运行的 900 秒预算后，34 条流、十步保护帧、四次单 K2 后 Work 重入均有真实证据。两个重复采样 token 映射导致旧式排空读证无法唯一关联，保留负回执 `twig-V9-piecewise-kv938-work-firstframe-selected-alias-retry900.IZCUolaB/model-run/KV938_FIRSTFRAME_SELECTED_ALIAS_INDEPENDENT.json`（`23febe527ee4021311dc2aa15e19a3054358a03a7f5af65fa441c72379bda22e`）。用签名时钟和实际逐请求输出偏移恢复同运行独立交接，80 次选中态 SHA 复用节省 1.875 GiB 逻辑重复回读，另有 2,560 行原 FP64 及 320 次原终态别名。整模诊断为 102.06 tok/s。多轮 K2 条件和原跨 EAGER 逐 token 对照尚未通过，正式 MTP1 配对仍为 0/3。恢复回执 `v030-twig-KV938-selected-alias-signed-drain-readback.JuaR66HL/KV938_SELECTED_SIGNED_DRAIN_INDEPENDENT.json`（`4fab0f242fe9ba599aa60ee091ff2664e238c3396ebb2f73717f192965c37281`）。
 
