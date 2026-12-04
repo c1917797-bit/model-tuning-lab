@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+L0 实际零私有原生递归回放独立通过。源请求四 rank 的七种实际输入与前态哈希、原生 BF16 和四个 FP32 状态全部等同于新请求中的候选。四 rank 选中态写入真实 canonical 槽，后继原生 K2 读回，活动 512 个 token 与对照逐一相同，34 条原始 SSE 闭合。实际见证 `dispatch-Twig-L0-native-witness-eight-observations.G9l97ogI/INDEPENDENT.json`（e1699f61…），零私有原生调用实跑 `dispatch-Twig-L0-exact-witness-stock-free-replay.Ee6rH9Ka/INDEPENDENT.json`（ae4bfc8b…）。范围为实际单个 K3 步的 L0，源输入见证、独立数值和四 rank 所有权同时通过。
+
+BS32 调度入口在 23 个满批次实测了 736 条真实第三草稿。四 rank 在无状态授权时完整回落 K2，34 条 SSE 闭合。紧张批次原共享页池有 16 个空闲 ID，原生同队列第四位置需要另外 96 个。读回 `dispatch-Twig-B32-real-MTP3-draft-veto-over-K2.IpPtPgqf/INDEPENDENT.json`（bd45c8fb…）和 `twig-B32-real-MTP3-K2-reclaimed-ID-reader.2kZdhW2Z/INDEPENDENT.json`（5367e7d3…）。在已接受最初两个草稿的 703 个请求帧里，同一原生 K2 的 bonus token 与第三草稿哈希匹配 684 个。该条件只对应这 23 步的 K2 输出，宽四的正式接受率待独立实测。回执 `twig-B32-real-MTP3-K2-target-third-opportunity.9CetWHlN/INDEPENDENT.json`（b1a3cd18…）。
+
+V128 私有热终态版本在同卡等宽组件实测通过。0、25、50、75、100% 命中下候选设备中位分别为 0.22642、0.22218、0.21575、0.20693、0.19480 ms。全命中原生为 0.22978 ms，旧缓冲提交为 0.24908 ms。独立物理 2 回执 `twig-K3-hot-terminal-graph-B32.physical-2.n4pYBJst/TWIG_HOT_TERMINAL_GRAPH_AB.json`（40547aad…）；25 条真行和 7 条标记补齐，原数值、15 项无效授权和实际设备图通过，仍属单组件。热终态每层每 rank 需保留 24 MiB 到采样后，部署须按最紧 rank 的真实显存及原生回退成本核配额。
+
 全 48 层实际 K3 同帧核对覆盖四 rank 共 192 层帧。候选 BF16 与原生逐位一致，四个 FP32 终态也全部逐位一致。40 个 GDN 层获准使用候选 BF16。其余 8 个层各有一个 rank 的单元素同时触发原生与候选的原独立 BF16 一 ULP 闸门，涉及 rank0 的 34、41、48、56 层，rank1 的 8、58 层，rank2 的 36 层和 rank3 的 40 层。全组状态提交按协议否决，192 个原生终态恢复，34 条原始 SSE 闭合且活动 512 个 token 逐一对齐。连续两步入口保留该否决证据并在真实模型启动前停止。
 
 精确来源和真机回执保留在 `dispatch-Twig-K3-live-all48-exact-native-order-output.04JpF4ex/INDEPENDENT.json`（f56d333bf5a1ab8fed8931ce9f24eb32c99c0c1af45b92950f5fb967c90cba80）。原门槛保持。后续无原生见证接管从原门槛已过且可绑定相同输入的层开始，八个失败层继续走原生。

@@ -80,3 +80,12 @@ native handling for the failing scope, and verify the actual accepted-state
 handoff before a long-run comparison. Keep a cohort-wide restore or veto
 receipt when an all-rank transaction declined publication. A successful restore
 verifies the fallback and leaves the candidate qualification pending.
+
+For a speculative recurrent-state optimization, measure width, selected-depth
+frequency, and resident workspace separately. Compare the same-width kernels
+using the same operands, randomized selection and balanced orders. Keep all
+simultaneously live terminal images in the capacity budget until the sampler
+returns. If a shallower native replay is used to estimate whether a deeper
+draft would match its bonus token, label the result as a shallower-path proxy.
+Measure the actual deeper target, accepted IDs, and state retirement before
+using the result in a whole-model comparison.
