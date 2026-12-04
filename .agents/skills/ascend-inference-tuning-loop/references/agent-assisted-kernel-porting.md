@@ -137,6 +137,16 @@ the two exact pinned source paths inside the location strings and verify
 the remaining bytes. Bind both raw artifact references and the normalized
 digest. Confirm the rank startup receipts before offering measured requests.
 
+For a serving rewrite, join each actual activated scheduler iteration to the
+raw sampled output and both types of state publication. Compare the completed
+tokens per iteration and elapsed time with same-residency native steps.
+Separate total forward, sampling and worker settlement, and common-mode
+runtime changes. The active break-even is native iteration time scaled by
+the measured output-token ratio. Record the active fraction of the full
+measurement and disaggregate rejected admissions by exact rank resource
+reason. Prioritize a shorter critical path before widening coverage. Use
+fresh matched baseline arms for whole-model net benefit.
+
 ## Evidence-backed successes and remaining limits
 
 Evidence was re-read on chicaihong01 on 2026-11-13; the following runs remain

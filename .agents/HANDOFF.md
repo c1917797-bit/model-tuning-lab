@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+四 rank 实际预热通过后，BS32 生成卷积后缀成为两步连续宽四的实际发布输入。旧后缀重算为零，每步 48 层和 24 个分组完成原生规范化写回与回读。两步共 3,072 个层×请求通过四 rank 共同字节门槛，34 条原始 SSE 闭合。诊断吞吐 99.163 tok/s。现有持久证据为 `dispatch-Twig-B32-ttir-bound-prewarmed-causal-suffix-timing.4wXe4SS1/INDEPENDENT.json`（a726fc0c…）。运行时导入修复与实际预热分开验收。此前回退的两个编译产物二进制和元数据完全一致，TTIR 仅 47 个准确来源的路径标注变化，复核 `v030-twig-prewarmed-ttir-gated-original-k2-diagnostic.FBIcJRfl/actual-readback-v4.IVDnyo26/NATIVE_K2_FALLBACK.json`（2cb71e5b…）。
+
+紧接候选的新鲜同配置原生 MTP1 为 104.462 tok/s，候选 99.163，变化 −5.07%。TTFT 为 51.683→54.252 s（+4.97%），TPOT 172.087→161.105 ms（−6.38%），E2E 139.620→136.577 s（−2.18%）。四 rank 独立原始帧复核确认候选只在两次接管实际采纳第三稿，共 64 次，MTP1 此位置为零。两 arm 零抢占，仍为单轮诊断。回执 `v030-twig-ttir-B32-fresh-MTP1-pair-third-join.5j4tQ8Js/PAIRED_ACTUAL.json`（937db858…）。
+
+与同形状旧分组诊断相比，两个活动步的采样及内部收尾分别缩短约 128、120 ms，前向仍需 428、354 ms。两个活动步实际分别输出 128 token，邻近 15 个同服务 BS32 原生 K2 步中位数 232.29 ms，下一原生步输出 96 token。按观测产出比估算，活动步约需到 310 ms 才持平。活动步只占轮内引擎时间 0.73%，混合时段占 60.80%。后续两个宽四提案有齐全候选 token，因四个 rank 的实际工作区空间不足而未提交。估算与候选时序证据不同于整轮配对净收益。先削减前向重复原生见证，再扩作用域，保留每个 rank 的旧数值验收。
+
+B8 共用 PIECEWISE 真实验证通过。四 rank 运行图捕获，已记录 245 次普通原生图路由，其中 23 次为实际 BS32 宽三。候选与排空两步走 eager。三组 GDN 原生 K2 卷积回读共 1,536 项，34 条原始 SSE 闭合。回执 `dispatch-Twig-B8-all48-three-GDN-groups-piecewise.Ot7pyHDe/INDEPENDENT.json`（a18c895b…）。候选真实时序递推覆盖四层 GDN，此轮未计图性能或 BS32 候选正确性。
+
 真实 B8 已通过相邻两步持有状态的验收。调度步 491→492 上为同一组 8 条请求，中间无需 K2；其后一次原生 K2 正确读取了第二步写入。每次状态交接四 rank 合计核对 1,536 项 BF16 卷积及 1,536 项 FP32 时序状态，34 条原始 SSE 闭合。回执 `dispatch-Twig-B8-adjacent-four-current-v2.zyakd3Qs/INDEPENDENT.json`（c8e5c4d9…）及独立复核 `v030-twig-real-adjacent-B8-corroboration.RQaw1CyN/INDEPENDENT.json`（4a93eef4…）。三个 GDN 组各按自己的真实物理槽位读取 48 层生成后缀，单独通过 1,536 项原生 K2 字节对照。回执 `dispatch-Twig-B8-all48-generated-three-GDN-groups.SnDoUNNZ/INDEPENDENT.json`（3b344fa5…）。
 
 真实 BS32 卷积后缀影子通过两步宽四，四 rank×两步的 8 次真实跨流等待均完成。48 层原快照与生成后缀逐位一致，原生写回、一次排空及 34 路 SSE 完整。原始无事件版在采样的全局设备流处退出，证据保留。修复版回执 `dispatch-Twig-B32-retained-chunked-causal-stock-shadow-event-v2.Wwz8y7fz/INDEPENDENT.json`（693de316…），独立复核 `v030-twig-real-B32-causal-stream-corroboration.UKHTJWo4/readback.eNj7xvqn/INDEPENDENT.json`（deb8c982…）。真实 BS32 布局组件的后缀打包耗时 121.167→0.900 ms，包含前向快照 122.292→7.651 ms。组件回执 `dispatch-Twig-generated-suffix-B32-and-B8-reuse-singles.NOoTJds4/B32_SUFFIX_AB.json`（e6fb25e7…）。
