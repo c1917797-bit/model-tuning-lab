@@ -24,6 +24,14 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 12 月 4 日收敛回执
+
+**Twig L20 同输入行对照。** 当前固定顺序 q4 完成 34 条流，所有原始 token 序列与原 q4 逐位一致。rank 2 的 L20 在逻辑位置 32805 用同一 BF16 输入行和同一已加载权重。在行 57，M64 与 M96 均复现历史 q2 的 B 投影。固定 M96，行 57 与行 86 的投影不同，行 86 复现原 q4。该位置的因果对照确认了行放置影响。继续分离分块位置、同块邻行和存储对齐，保持跨宽度逐 token 门槛。独立回执 `dispatch-Twig-Q4-L20-rank2-matched-BA-shape.mOLafs7O/BA_MATCHED_SHAPE_INDEPENDENT.json`（SHA-256 `e086d10ded007b6f0bf42d0811731eab37c6784e9c7dffde066c7efc3853fdbc`）。
+
+**Twig 当前纯 B26。** 真机完成 34 条流，owner 退出码 0，独立退出码 2，候选连续接管 0 步。整模诊断为 103.77 tok/s。11 个不同的前端准入点记录缺失或不兼容的第三个真实草稿。dynamic 801、802、803、805、807 的四 rank 实际运行原生深度二提议器，形状为 26×2，旧全零过滤每次只保留两行。dynamic 799–809 的同一组 24 个请求每次原生采样都返回两个 token ID 0。dynamic 809 确认在进入提议器前停止，入口收到 26 行深度三零占位。下一轮通过当前 worker 真实提议与跳过分支、同一草稿张量回读及请求世代证明草稿来源。当前回执 `twig-narrow-b26-rich-double-current.xVmtKwp7/model-run/B26_RICH_DOUBLE_INDEPENDENT.json`（`46c67723d1eed13d9619f05f5c9ae4f8ae24f0857af2c4b8f96c442d86b2a343`），来源复核 `v030-twig-B26-genuine-zero-frontier-readback.ZIzCmAwR/INDEPENDENT.json`（`1973686786bfd37ed5d67ac24758635895082cc8baeae9b597d0e0a14e068788`）。
+
+**Twig KV938 快读回与终态别名。** 34 条流完整、零抢占，十步宽四覆盖 2,560 行原独立 FP64。九步在四 rank 实际捕获图，其中四步与 Work 重入同帧。320 个设备端原生终态节点通过有限及逐位一致检查，实际省去 7.5 GiB 重复主机回读。整模诊断为 101.96 tok/s，原 EAGER 逐 token 对照仍有分歧。正式三轮配对完成 0 轮。独立回执 `twig-V9-piecewise-kv938-work-fast-FP64-alias-diagnostic.sadewh07/model-run/KV938_FIRSTFRAME_ALIAS_DIAGNOSTIC_INDEPENDENT.json`（`6bb42bda722c1efcaee5a03aa77365904095ebb66a321e084deff979d508d37d`）。后继逐层选中态 SHA 去重已在目标镜像通过设备屏蔽的真实启动，四卡回执见 `dispatch-Twig-V9-PIECEWISE-KV938-firstframe-selected-alias.CUARGdUS/`。
+
 ### L20 投影、窄批接管与图模式 Work 的后续回执
 
 **L20 实际前缀与 B 投影。** 首次前缀独立读取因 JSON 列表与 SSE 元组的表示差异退出。保留失败 `dispatch-Twig-Q2-Q4-L20-rank2-prefix-pair.cyFzvq0e/L20_TEMPORAL_PREFIX_INDEPENDENT.json`（SHA-256 `4a290d3458da02767f5b4e211fc36fe876a3539945eb87b6327022ea4f791135`）。只统一容器表示后重开原始回执，改动单个 token 摘要的反例仍被拒绝。39 个实际位置的首次分歧在 rank 2、L20 的 32805。原生采样前缀、上一位置 FP32 终态和当前 q/k/v/g 相同，只有 β 分歧。32806 的当前操作数重新一致，此时读入种子已分歧。恢复回执 `v030-twig-L20-prefix-exact-representation-readback.p7mpikXt/INDEPENDENT_RECOVERED.json`（`1c6da0287072557b834d68b02a8bdb6f273a1b901eaca3f94ba6fa6a2361337a`）。随后真机配对确认 32805 的 L19 输出、L20 hidden/residual、RMSNorm 输出和 B/A 投影入口 BF16 行逐位一致，实际打包 `M=64` 与 `M=96` 的 B 投影结果首次分歧，原门控输入 b 和输出 β 随之分歧。两个 arm 使用的局部查询行分别为 1 和 2。矩阵形状和放置位置的作用待独立控制。投影回执 `dispatch-Twig-Q2-Q4-L20-rank2-beta-seam-pair.ENuhkZgj/L20_BETA_SEAM_INDEPENDENT.json`（`11610372b99d05e88da6a2a52a0ee21fbdc29a813728c30582d5c946101e2f0f`）。
