@@ -2,6 +2,12 @@
 
 ### 续跑接续点
 
+设备图先经 L0 私有影子通过，再在两次真实受保护帧、四个 rank 上成为实际 BF16 与因子的生产者，每步省掉一次候选 eager 校验计算。仍由当前真实原生递归一次提供全部 FP32 状态、独立 FP64 和回退检查；整模 34 条流通过运行内复核。影子与活跃回执分别为 `twig-V9-eager-L0-private-device-graph-shadow.RkzimUyI/model-run/L0_PRIVATE_GRAPH_SHADOW_INDEPENDENT.json`（b7e31039…）和 `twig-V9-eager-L0-active-private-graph-verify.uaxYa2gj/model-run/L0_ACTIVE_GRAPH_INDEPENDENT.json`（28cd9dda…）。本轮只完成 L0 路由资格。
+
+最新预热 PIECEWISE 的 19 个归位步合计 4.180 秒，两个保护步及排空合计 8.182 秒。四次真实 B32 宽三前驱请求深度 3，四 rank 均在同一个缓存批次组合检查中回退至深度 1。耗时与各步签名的回执为 `v030-twig-V9-prewarmed-actual-phase-diagnostic.QQM7Nij4/INDEPENDENT.json`（1c64f947…）。采样分数观测首轮在完整模型初始化的源码摘要检查提前停止。修正模组指纹中的一位后，两个同镜像设备屏蔽入口均通过，保留首轮原始错误。
+
+DeltaLog 修复输出对象生命周期后，通过物理 3 单流整链图，捕获一次并完整回放两轮。两轮的初始物化、原生续步和 Delta 重入状态及 BF16 输出逐位与 EAGER 一致。原整模 BF16 输出判定继续沿用历史结果。分段与单图回执分别为 `dispatch-DeltaLog-graph-selected-fallback-segments.TuL0Tmck/INDEPENDENT.json`（1872a83a…）及 `dispatch-DeltaLog-graph-selected-fallback-one-stream.GeZpoYrz/INDEPENDENT.json`（edf00339…）。
+
 原生宽四对照重试完成 34 条流与 17,408 个 token。原生交付 L0/L1 与候选宽四的全部输出一致。首个固定请求分歧在 request-28 输出偏移 39，两条宽四路径的该步前缀、调度顺序和真实草稿相同，且与原生宽二出现同一差异。独立回执 `v030-twig-exact-controlled-q4-native-vs-cce.Mf3EYHrV/actual-triad-recovered.TwUuB7Ee/NATIVE_Q4_STOCK_CCE_FIRST_COORDINATE_RECOVERED.json`（6a54ab3f…）。补原生采样前实际 logits 的观察可进一步定位差异。
 
 预热 PIECEWISE 达到 112.266 tok/s。四 rank 19 帧融合全部使用已预热组件，34 条流、原数值与状态在本次运行内闭合。自然入队跨模式的计时请求 10/32 完全一致，谓词保持失败。相对原生 126.992 tok/s，诊断吞吐 −11.60%、TTFT +1.69%、TPOT +19.44%、平均 E2E +11.79%。独立回执 `twig-V9-piecewise-integrated-fused-prewarm.BHvxBTc9/model-run/PIECEWISE_FUSED_PREWARM_INDEPENDENT.json`（27e4e90b…），启动回执同目录 `PRECLIENT_FUSED_STARTUP_INDEPENDENT.json`（4f1e3fb2…）。
