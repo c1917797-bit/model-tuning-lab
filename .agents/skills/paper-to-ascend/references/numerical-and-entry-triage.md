@@ -104,3 +104,10 @@ and join the admitted request IDs to the real sampler acceptance and selected
 physical states. Reopen the subsequent native drain and the full raw responses,
 including requests that used the protected original path. Preserve the observed
 candidate coverage and exact service scope before any paired timing.
+
+At a tail-only token divergence, reopen actual target query width, draft count,
+drafter fit and target logits at the first differing output. Keep requested
+tokens fixed when testing a serving context-cap change. Compare a same-serving
+native control at each cap, record which sampled block emitted the tail, and
+preserve the original fixed-cap verdict separately. A same-cap successful
+candidate uses the original numerical gates for its declared execution scope.

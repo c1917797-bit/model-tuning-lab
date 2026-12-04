@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+真实 BS32 连续两步的 L0 CCE 已独立通过。两步各 29 条通过原门槛、各 26 条真实接受第四位置并选中候选状态，四 rank 复核前步归属与最终 K2 续步，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-two-adjacent-width4-L0-exact-candidate.gJNbjVwD/INDEPENDENT.json`（7e5184cb…）。扩层的单步回执 `dispatch-Twig-B32-exact-candidate-all48-layers.bJz0iINs/INDEPENDENT.json`（830ec74d…）完整覆盖 48/48 层实际接受四 token 的候选提交。1536 个层×请求组合中 1388 通过原门槛、148 走原生保护。真实动态 B31、外层并发仍为 32 的四层样本也独立通过，回执 `dispatch-Twig-dynamic-pure-B16to31-four-layer-candidate.mJTqJSHY/INDEPENDENT.json`（9d123fc7…）。
+
+请求输入与输出始终为 32768/512。在固定上限 33280 的同服务原生与私有原生对照中，实际 510 宽二且草稿器越界，511 宽一；两臂首个不同输出发生在 510 且其采样前分数已不同。把同服务两臂共同上限设为 33288 后，实际 510 宽三、草稿器有余量，并同一次发出两个尾 token，两臂完整 512 token 相同。跨上限独立证据 `dispatch-Twig-tail-cap-wide-33288-live-private.n34Ah4Xj/CAP_CROSS_COMPARE.json`（1aa93956…）。在该相同 33288 配置下，真实 CCE L0 两步候选与同服务原生及两份早先同上限对照逐一匹配完整 512，并通过原数值、状态与 K2 回读。回执 `dispatch-Twig-cap33288-L0-two-step-exact-CCE-pair.YFlc9Pt6/INDEPENDENT.json`（6d937a3d…）。原 33280 长程失败保留，正式计时仍按两臂同配置执行。
+
+侧枝 L0 状态和 L2 BF16 校正后，L3 实际原生与候选 Q、完整逻辑 KV 前缀及可见后缀全四 rank 逐位相同，首个差异来自原生 TND 与分页 BNSD 的输出。L3 单因素改用同已发布 TND，根宽二、选中子宽一，四 rank 通过原 FP64/FP32 门槛，原模型输出返回 271，全部 64 token 与原生分组逐一相同。独立归因 `dispatch-Twig-side-L3-FA-residual-native-alternate-pair.eujaHwuW/INDEPENDENT.json`（c31c27e2…），实际修复 `dispatch-Twig-side-L3-released-TND-exact-output.zEI6baet/INDEPENDENT.json`（a42a8026…）。
+
 Qwen3.8-27B BF16 在 yyp 物理 2–5 的真实 BS32 宽四先以原生保护路径通过，128 个模型位置、30 个请求实际接受四 token，四 rank 选中态与原生 K2 立即续步，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-real-one-width4-protected-native-worker-v3.03PxU2Ho/INDEPENDENT.json`（8490e619…）。同一入口随后接入实际候选 L0，32 个请求中 29 通过原逐请求、逐 rank 门槛，3 走原生保护。27 个已通过候选的请求实际接受四 token 并发布候选时序态，接续原生 K2 读回，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-real-one-width4-L0-exact-candidate.haeOR93f/INDEPENDENT.json`（75cc997c…）和独立轨迹 9fb58eb9…。单步、单层启动覆盖已验证，连续接管及正式计时仍单独验收。
 
 两份实际原生 K2 与上述原生保护 K3 的三份整批原始结果使用相同冻结输入。27 条请求具有三方逐一相同的活跃步前缀，在实际宽四和紧邻的 K2 样本窗口内全部保持相同。独立跨进程对照 `twig-B32-real-one-width4-full-wire-attribution.LqWWHIj7/INDEPENDENT.json`（8986666d…）同时记录原生 K2 对照之间的后段差异，维持独立长程验收。
