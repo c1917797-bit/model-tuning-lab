@@ -111,3 +111,21 @@ tokens fixed when testing a serving context-cap change. Compare a same-serving
 native control at each cap, record which sampled block emitted the tail, and
 preserve the original fixed-cap verdict separately. A same-cap successful
 candidate uses the original numerical gates for its declared execution scope.
+
+## Mixed batches and timing witnesses
+
+For mixed prefill and decode, derive candidate eligibility from the installed
+scheduler's actual order, prompt frontier, and physical state tables. Bind the
+unmodified prefill and nonselected decode rows through their original write
+destinations and sampled outputs. Reopen the accepted candidate's following
+native state read before permitting wider mixed activation. Measure time spent
+in each eligible batch shape against the whole run before interpreting any
+isolated kernel speedup.
+
+When a timed path checks exact equality to original bytes on each rank, account
+for native reference work, copies, synchronization, and rank reduction. If
+rank-local byte equality permits a local fallback, preserve signed zero and
+validate finiteness. Record local votes and independently intersect them by
+request and layer across ranks for coverage. A successful timing witness does
+not replace the original independently gated numerical run or normal-EOS
+quality coverage.

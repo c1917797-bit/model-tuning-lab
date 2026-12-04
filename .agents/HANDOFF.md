@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+真实 TP4 BS32 连续两步的 48 层 CCE 回执 `dispatch-Twig-B32-two-adjacent-width4-all48-exact-candidate.pOpEf1L7/INDEPENDENT.json`（58e53c401b7093e9c837f701cb9cc58e4d69c7603cdd5262c96b656e66bab513）。每步 6144 项原门槛检查，两步 48/48 层均实际接受第四位置，分别 1372 和 1296 个层×请求组合提交了候选第四位置。四 rank 选中态复绑，原生 K2 准确续步，34 条原始 SSE 闭合，无额外全局槽位。该证据仍属两步正确性，整轮计时、净收益与长程质量各自验收。
+
+原生 K2 的实际混合调度回执 `dispatch-Twig-mixed-original-native-K2-shadow-real-v2.EdZAGRmn/INDEPENDENT.json`（70f16417…）。147/147 个混合步出现满足当前结构检查的原生草稿行，所有 rank 核对原生槽位，34 条 SSE 闭合。混合候选须保留非入选推测请求和实际预填充的原生布局、结果与槽位，独立检查下一步读取选中状态。当前宽四纯解码候选和混合专用检查彼此独立。
+
+原生正常 EOS C32 校准第一波 32 条全部结束，11,338 tokens / 217.79 秒。第二波 31/32 条正常结束，保留原 300 秒客户端超时。独立报告 `qwen38-v030-quality-full-ready.ERGCUUjW/native-short-c32-calibration.2DmgjIX3/native-short-c32-partial-readback.FcGuAgtm/SALVAGED_NATIVE_SHORT_C32.json`（9f825b27…）。质量门槛仍冻结，固定长输入和忽略 EOS 的性能入口无法给正常 EOS 的短任务候选评分，需要实际短输入与正常 EOS 的入选和状态读回。
+
 真实 BS32 连续两步的 L0 CCE 已独立通过。两步各 29 条通过原门槛、各 26 条真实接受第四位置并选中候选状态，四 rank 复核前步归属与最终 K2 续步，34 条原始 SSE 闭合。回执 `dispatch-Twig-B32-two-adjacent-width4-L0-exact-candidate.gJNbjVwD/INDEPENDENT.json`（7e5184cb…）。扩层的单步回执 `dispatch-Twig-B32-exact-candidate-all48-layers.bJz0iINs/INDEPENDENT.json`（830ec74d…）完整覆盖 48/48 层实际接受四 token 的候选提交。1536 个层×请求组合中 1388 通过原门槛、148 走原生保护。真实动态 B31、外层并发仍为 32 的四层样本也独立通过，回执 `dispatch-Twig-dynamic-pure-B16to31-four-layer-candidate.mJTqJSHY/INDEPENDENT.json`（9d123fc7…）。
 
 请求输入与输出始终为 32768/512。在固定上限 33280 的同服务原生与私有原生对照中，实际 510 宽二且草稿器越界，511 宽一；两臂首个不同输出发生在 510 且其采样前分数已不同。把同服务两臂共同上限设为 33288 后，实际 510 宽三、草稿器有余量，并同一次发出两个尾 token，两臂完整 512 token 相同。跨上限独立证据 `dispatch-Twig-tail-cap-wide-33288-live-private.n34Ah4Xj/CAP_CROSS_COMPARE.json`（1aa93956…）。在该相同 33288 配置下，真实 CCE L0 两步候选与同服务原生及两份早先同上限对照逐一匹配完整 512，并通过原数值、状态与 K2 回读。回执 `dispatch-Twig-cap33288-L0-two-step-exact-CCE-pair.YFlc9Pt6/INDEPENDENT.json`（6d937a3d…）。原 33280 长程失败保留，正式计时仍按两臂同配置执行。
