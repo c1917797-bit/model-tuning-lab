@@ -1,5 +1,13 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+### 续跑接续点
+
+Qwen3.8-27B BF16、vLLM/Ascend 0.30.0、yyp 物理 2–5 的动态 V9 扩展 EAGER 已闭合。四 rank 15 个真实融合归位帧覆盖 28–32 行，其中 8 帧为新增尺寸。34 条 SSE 的 17,408 个 token 与同进程采样记录一致，原保护层与规范状态判定通过。91.532 tok/s 为本轮诊断。独立回执 `twig-V9-eager-integrated-fused-expanded.O3PLI3qj/model-run/FUSED_V9_EXPANDED_ORIGINAL_SCOPE_INDEPENDENT.json`（124b4656…）。
+
+同一模型此前的固定入队 EAGER/PIECEWISE 各自通过运行内复核，跨模式逐 token 仍有 7/32 条计时请求出现分歧。旧自然 PIECEWISE 诊断的原生/候选吞吐为 126.992/103.881 tok/s。正式三轮继续要求原数值、状态及长程门槛闭合。纯原生宽四对照首次在预热耗尽有效窗口，保留回执 `dispatch-Twig-V9-EAGER-controlled-HTTP-native-q4.XjbFm7UX/Q4_DEADLINE_NEGATIVE_INDEPENDENT.json`（a0f893f9…），同源重试使用 1320 秒阶段额度。生成归位预热在原四 rank Worker 启动后执行，当前实际 EAGER 证明和屏蔽安装回放已通过，待正式图路径长程复核。
+
+DeltaLog 在物理 3 通过真实 B8 部分退回原生并重入，四个选中槽位先物化 FP32，再由原生算子推进一步。六步最大状态误差 9.8114e-8，原门槛 7.92e-7，未选状态逐字节一致。独立回执 `dispatch-DeltaLog-selected-fallback-seam.Xt5TlLCL/INDEPENDENT.json`（9737c9f7…）。此前 BF16 导致的整模数值判定仍失败。
+
 四 rank 一次性回收缓存实机确认，实际驱动空闲各增加约 847 MB，活跃分配值不变。四卡重新达到原 475,066,368 B 门槛，合计两次相邻宽四序列共四个活动步。回收耗时 62–66 ms/rank。该轮整模诊断为 98.478 tok/s，增加覆盖的同时吞吐未超过此前两步诊断。保留回收为关闭的诊断开关，优先减小活动步原生重复计算。回执 `dispatch-Twig-B32-cache-reclaim-once-after-native-drain.wKN7tz3V/CACHE_DIAGNOSTIC.json`（c49e6105…）。五次真实纯 BS32 作用域中，各请求首 token 均早于首次候选接管，回执 `v030-twig-B32-TTFT-activation-order.AyGMTuds/INDEPENDENT.json`（f9837e1f…）。
 
 L0 失效复测保留逐行子判据。rank 3 两行的候选和原生 BF16 逐位相同，二者的 BF16 参考检查同时失败，其余原始子判据通过。四 rank 仍各执行前向 0 次、采样后 1 次原生，当前行未发布且原 owner 已清理。本次清楚识别为共同输出判据，早期 rank 1 的联合拒绝仍有独立证据。回执 `dispatch-Twig-B32-L0-lossless-per-row-gate.CgsfJLOQ/DEFERRED_L0_INDEPENDENT.json`（2e4f21f2…）。下一阶段按行执行原验收与原生回退，保留全部当前输出与原生 BF16 的逐位检查。
