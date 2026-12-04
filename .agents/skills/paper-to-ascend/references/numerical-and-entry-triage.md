@@ -70,3 +70,13 @@
 ## 接续练习
 
 从一次算子失败回执找出首个超差边界，写下下一条实际命令、两种可能结果分别支持什么归因、需要保存的证据和何时释放设备。复盘时检查下一次接手的人能否找到同一输入、实现和判定器，以及能否据此重跑或决定跳过重复实验。
+
+When both the native output and the bitwise-identical candidate fail an existing
+independent BF16 gate on the same captured frame, store the signed native and
+candidate verdicts, the terminal-state verdict, and the rank/layer scope. Record
+the first failing element and its closest representable BF16 values when the
+capture permits it. Use the already-qualified scope for any replacement, keep
+native handling for the failing scope, and verify the actual accepted-state
+handoff before a long-run comparison. Keep a cohort-wide restore or veto
+receipt when an all-rank transaction declined publication. A successful restore
+verifies the fallback and leaves the candidate qualification pending.

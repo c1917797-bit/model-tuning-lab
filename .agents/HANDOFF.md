@@ -1,5 +1,11 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+全 48 层实际 K3 同帧核对覆盖四 rank 共 192 层帧。候选 BF16 与原生逐位一致，四个 FP32 终态也全部逐位一致。40 个 GDN 层获准使用候选 BF16。其余 8 个层各有一个 rank 的单元素同时触发原生与候选的原独立 BF16 一 ULP 闸门，涉及 rank0 的 34、41、48、56 层，rank1 的 8、58 层，rank2 的 36 层和 rank3 的 40 层。全组状态提交按协议否决，192 个原生终态恢复，34 条原始 SSE 闭合且活动 512 个 token 逐一对齐。连续两步入口保留该否决证据并在真实模型启动前停止。
+
+精确来源和真机回执保留在 `dispatch-Twig-K3-live-all48-exact-native-order-output.04JpF4ex/INDEPENDENT.json`（f56d333bf5a1ab8fed8931ce9f24eb32c99c0c1af45b92950f5fb967c90cba80）。原门槛保持。后续无原生见证接管从原门槛已过且可绑定相同输入的层开始，八个失败层继续走原生。
+
+BS32 同卡原生四宽图的成对设备中位为 0.223270 ms，Twig V128 缓冲输出并直接提交为 0.233910 ms。样本有 25 条目标机真输入及 7 条标记补齐，四个终态、BF16 与原生逐位一致，15 项无效授权均保护所有槽位。回执 `twig-K3-native-order-v128-buffered-graph-B32.physical-2.2wCY7lDb/TWIG_K3_BUFFERED_DIRECT_GRAPH_NATIVE_AB.json`（149f6b219e88654ab7765cb23838b8f67ec8ea0443efe8ef72372bae5f9c9f1d）。同宽算子差为 +0.010640 ms，整体仍需实际 BS32 所有权、每次前向接受长度和对照 MTP1 的配对实测。
+
 K3 主链保留发布版 CANN 的 FP32 运算顺序。验证读取一个原生布局前态，保留各节点紧凑更新因子，按已选路径重放并提交。B1、B25、BS32 实卡同输入比较的 BF16 输出和四个 FP32 状态全部逐位等于原生，原独立 FP64 及错父节点控制通过。BS32 的 25 条真实前三节点数据保留来源，7 条补齐输入和第四节点均作夹具标记。原生四节点设备中位 0.29827 ms，候选验证加私有选中重放 0.29771 ms。证据 `twig-K3-native-order-chain-B32.physical-2.TCB2DxJE/TWIG_NATIVE_WIDTH4_AB.json` SHA `b2c295c1067c42ede3eb0d2a54cac6e3f024a23fed0777543c774f6c98513845`。BS32 同卡的 V128 设备图直接授权写回、15 项拒绝控制通过。相同四节点图设备中位原生 0.22857 ms，候选 0.24887 ms，配对差 0.02047 ms。证据 `twig-K3-native-order-v128-direct-graph-B32.physical-2.M4QTsCij/TWIG_K3_DIRECT_GRAPH_NATIVE_AB.json` SHA `fc6e69fa4abab083743a5612593fc62b8408d7c2267ea17b3b0747af8cf787e3`。缓存容量目标仍须整模实测。
 
 精确顺序算子已在实际 K3 B1 的第一层生成模型消费的 BF16。四个 rank 的输出和四个 FP32 终态与同帧原生诊断逐位相同，选中状态写入实际页，后继 K2 读回，完整活跃 512 序列对两份独立历史回执一致，34 条原始 SSE 均闭合。证据 `dispatch-Twig-K3-live-L0-exact-native-order-output.vjYrf0RR/INDEPENDENT.json` SHA `be2bbf2206c8c28291340bdd5b22fe66273344852bf017abd556c494df8d158f`。原先两步状态诊断的逐位写回链完整，活跃序列只在零基 510、511 不同，保留 `dispatch-Twig-K3-live-two-step-canonical-L0-selected.49jhdF1H/INDEPENDENT.json` 的严格失败。第 0 层诊断仍计算私有原生对照，下一步是 48 层实际替换、连续请求与整模同配置计时。
