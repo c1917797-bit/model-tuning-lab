@@ -134,6 +134,14 @@ native control at each cap, record which sampled block emitted the tail, and
 preserve the original fixed-cap verdict separately. A same-cap successful
 candidate uses the original numerical gates for its declared execution scope.
 
+### 连续接管、图启动与单流重放
+
+- 连续接管的多套序号分别从原执行记录取证。用请求集合、逐请求真实采样和原生排空回执关联调度器时钟与候选时钟。第四步在 rank 准备前被拦截时，用第三步真实接受深度和当前 FA 逻辑页内偏移还原拒绝条件，另核对物理页所有权和原生排空。已经完成的前三步仍逐项通过原独立 FP64、四 rank 状态及逐 token 传输判据。
+- 图捕获启动后继续核对真实候选准入、实际调用与提交。记录触发 HBM 保留门槛的 rank、尝试和取消次数，以及独立候选数值覆盖。候选接管为零时，完整 SSE 和吞吐只记录原生路径诊断。冻结协议要求的正式同配置配对吞吐提升达到 15% 后，再运行任务准确率。按实际批次逐阶段计算可优化时间预算。
+- 验证物化、原生回退和重入的整图时，捕获返回对象保活，复用同一显式流及固定缓冲区。对每次回放比较选中及未选状态、各阶段输入输出和缓冲区身份，并逐位比对 EAGER。用独立 FP64 继续判断 FP32 状态。BF16 的 EAGER 一致性和对独立 FP64 的原输出门槛各自判定。
+
+这三例的真机回执与完整摘要见 [2026-12-04 维护交接](../../../HANDOFF.md#续跑接续点)。
+
 ## Mixed batches and timing witnesses
 
 For mixed prefill and decode, derive candidate eligibility from the installed
