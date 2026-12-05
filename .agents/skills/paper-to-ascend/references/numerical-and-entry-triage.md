@@ -185,6 +185,14 @@ across a whole-model comparison, preserve unmodified correctness gates, and
 report each latency measure alongside the observed throughput.
 
 
+For a passive graph timing probe, reproduce the installed forwarding wrappers
+in the device-hidden fixture. Bind the live replay to the original caller,
+compiled partition, current entry, and actual stream. Verify intervening
+wrappers by source and their forwarded callable. Compare captured input
+addresses, typed arguments, and output storage lifetimes separately before
+admitting an alternate graph. A dormant graph can lack a reusable typed view
+while timings of the current original call remain readable.
+
 ### 固定容量、读回解释器与首个前向分歧
 
 - 同一轮共享私有工作区的多次接管，分别记录连续步、排空、真实再接管和
