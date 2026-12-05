@@ -822,6 +822,19 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   SHA-256 `0a703ca7bb93bf5b57c1098e083ccceaae10afdc631a5c56650ef3e585d4eb1d`，
   同目录 `WARM_AOT_INDEPENDENT.json`
   SHA-256 `61333f676467e34fed636f45f6ba12fb06c4d3328b60913d92917280dea6036b`。
+- **保护帧读回合并负结果。** 四 rank 共 40 条实际回执均合并 17 次主机
+  同步边界，原始 10 个保护事件与 34 条同臂原始输出保持一致，原 FP64、
+  状态和分配器判定通过。受保护采样总耗时 10.288→10.732 s，整模吞吐
+  108.380→107.533 tok/s。回执
+  `twig-B32-protected-group-readback-fusion.5Kg3vwho/model-run/GROUP_READBACK_FUSION_INDEPENDENT.json`
+  SHA-256 `cff24e7e11c744f3c67c528e724b9e545bf45e77d4953f131c6fc8d6853e4e5a`。
+- **当前帧索引缓存只激活前向。** 40 条实际回执均为前向构建 3 次、复用
+  45 次，采样结算的相关字段均为零。原分配器和数值读取通过，新增全路径
+  安装判定保留否决。实际 `adjacent_four_scope` 已经渲染并包装活体结算
+  函数，`full_metrics_runtime` 捕获的是当前函数，`inspect.unwrap` 指向
+  更深处的旧实现。实际前向局部变体的整模诊断为 107.239 tok/s。回执
+  `twig-B32-protected-index-cache.xyHaCs7a/model-run/CURRENT_SLOT_INDEX_CACHE_INDEPENDENT.json`
+  SHA-256 `27ec3a9a13a88fb6bea3c0567d29216358610bfb3d7e25d471e18c0e28dec2ff`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
