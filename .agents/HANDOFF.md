@@ -900,6 +900,20 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   入口和已有同机编译产物。冷跑回执
   `twig-B32-one-arena-indexed-terminal.wpuzo8EL/model-run/INDEXED_TERMINAL_INDEPENDENT.json`
   SHA-256 `5a2dc52134c7688230fe8a3f47568e9b50c84beb6d63f67af8dc057cb1176565`。
+- **单缓冲区索引发布整模自然热复测。** 同一签名推理入口复跑，保留首个
+  完整保护事件。三个内核、三个分组元数据和三个启动器的哈希、大小与修改
+  时间均保持，首个保护步采样 10.447→1.176 s。原数值、分配器、十个保护
+  事件及 34 条同臂响应逐 token 一致。热跑吞吐 106.923 tok/s，低于同协议
+  原 BOLE 108.380 tok/s 约 1.345%。回执
+  `twig-B32-one-arena-indexed-warm-repeat.hUqpsLzM/model-run/INDEXED_TERMINAL_INDEPENDENT.json`
+  SHA-256 `3a2ec8f8ce1a22d2bde4307001eb7110b989a82e0042d1e4810c06450dd76b5f`。
+- **跨层接受态重构的实现断点。** 当前保护步实测仍包含 48 个逐层原生
+  选中状态回放。论文使用同一接受路径描述在一次设备启动中提交多个 GDN
+  层的因子化状态。SGLang 公开引用版本的对应入口从中间状态缓存中按最终
+  接受索引散写。论文描述的作者集成与该引用版本各有具体源码或文献依据。
+  现有回放和原 FP64/状态/FA/卷积验收保持，待用真实当前因子验证跨层候选。
+  [Twig 第 IV-D 节](https://arxiv.org/html/2608.01651v2#S4.SS4)及
+  [SGLang release/v0.5.12 状态写入](https://github.com/sgl-project/sglang/blob/release/v0.5.12/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py)。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
