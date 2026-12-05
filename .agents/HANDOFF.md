@@ -24,6 +24,14 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 5 日 01:31 UTC
+
+**结构性 K3 双槽、实际原生 MTP1。** 调度与提议器真机全程限制原生深度一，未执行 BOLE，物理 KV938、静态配置 K3、每个 GDN 组双槽。两次测量的步数与总执行 token 为 404 与 548,864，均实际 BS32，34 条流完整、零抢占。相对真正配置 K1 的原生 128.68 tok/s，本次为 120.58 tok/s（−6.30%），TTFT 52.60 s、TPOT 144.30 ms、E2E 126.34 s。32 条正式计时请求中的 19 条和两条预热与真正 K1 原生完整逐 token 一致。当前追踪和物理结构均可能影响时延。首轮启动判定错误地期待 K1 配置深度，修正为验证真实配置深度三与四 rank 正内存捕获回执，实际 K1 单独依靠四个 rank 的调度和提议证据。零宽或大于一的提议均未计入原生 K1。独立回执 `native-structural-K3-slots2-effective-K1-KV938-startup-v2.muXEojo4/model-run/NATIVE_STRUCTURAL_K3_EFFECTIVE_K1_KV938_INDEPENDENT.json`（SHA-256 `1070f6d9e81697ec01df8f0a11e728f6b391a6c0d34ddff3d81dfc6d38d008d4`）。
+
+**B24 真机第二次接管准备与撤销。** 第一次 B24 真实发布 23 行 CCE、1 行原生回退。原 D1 四 rank 与随后 dynamic 690 的新鲜原生 B32 K2 桥接均通过。依据当前真实采样、草稿、分配和各 rank HBM 门槛，四 rank 完成独立的第二候选准备与撤销，原生前沿不变、34 条流完整。第二次前向、状态发布和 D2 尚待验证。独立回执 `dispatch-Twig-B24-detached-C2-prepare-cancel.ruLpVH3B/INDEPENDENT.json`（`72e63c272965fc9fb00d66fa6b7b3f19411e2d499d33b7d3e10066d8b6039196`）。
+
+**L19/L20 四请求只读对照。** 默认 q2 的实际四 rank 覆盖全部 21 个已接受观测位置，原 34 条完整 token 流逐位复现。q4 对照已接续，待据真实输入和递归状态定位另外四个分歧。回执 `dispatch-Twig-multi-role-L20-holdout-q2.humUosO0/ARM_INDEPENDENT.json`（`942d4cf0ebbcd7b4ea56f7ba67486cb89318f1c5618109a5b0b1c8fa97aa516f`）。
+
 ### 续跑回执 · 12 月 5 日 01:04 UTC
 
 **L20 反向因果与全 34 条核对。** q4 真机只替换实际相同输入的 rank 2、L20 B 投影的 12 个值，取由默认 q2 对应行计算得到的值。目标请求与未干预默认 q2 在输出偏移 39 的前两项分数、argmax、实际 token 和完整 512 token 都一致。其余 33 条完整输出均与原 q4 相同。相对默认 q2 的完整流一致性从 23/34 到 24/34，尚有 10 条分歧，最早为请求 17 的零基输出偏移 177。默认只读 q2 和实际独立未植入 q2 的 34 条流完全一致。反向回执 `dispatch-Twig-reverse-q4-default-q2-L20-BA.wSZlTA5d/Q4_REVERSE_DEFAULT_Q2_BA_INDEPENDENT.json`（SHA-256 `bcaf18f4fd92a49d715361f043cff8edae31999dc49671b1c25a0045b08e8a33`），全批复核 `v030-twig-reverse-q4-all-34-default-q2-raw-parity.bzUV6vID/exact-role-wire-CPU.6n270hi8/INDEPENDENT.json`（`f4cff1206b1c9b9073b70ac50969b842192e4523ad19caab694ad8e15806063b`）。
