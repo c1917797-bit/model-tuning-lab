@@ -1,5 +1,32 @@
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
+### 2026-12-05 真机续跑回执
+
+回执仍位于 yyp 的 `yyp-dynamic-48h-20261204T132413Z.qOJ3MWZz`。本节模型为
+Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输出、并发 32。
+
+- **自然入队的排空后接续。** 新运行完成 34 条完整 SSE，独立 FP64 和状态校验
+  通过。四 rank 通过 D1 序号 692、696、700、703、707 后各一次强制原生 K2
+  接续。上次失败发生在第六次 D1 序号 710 之后，最新轨迹在 710 运行纯解码
+  K2，未触发第六次接续。原始失败保留，本轮仍未判定拒绝字段。
+  诊断吞吐 105.2864 tok/s，均值 TTFT 52.595 s、TPOT 178.462 ms、E2E
+  143.789 s。回执 `twig-natural-postdrain-veto-probe.uw1bDEev/model-run/KV938_FULL_METRICS_INDEPENDENT.json`
+  SHA-256 `04274c04364ffc433fb9f5b18cd308de7787e1de5f290cd2c75153c02f8c7119`。
+- **两段宽二与宽四真帧对照。** rank 2 的 L20 对齐 30 个请求的输出历史。
+  其中 13 行同时满足逐位初态、两段 B/A 输入及中间态等条件。
+  证据 `v030-twig-L20-two-M64-30-role-exact-event-join-CPU.RHLn2XUP/PAIR.json`
+  SHA-256 `a492200f066c8acb370ca1bacd92c5c807fc84a5d76ea28b282f8ccdf1e06a53`。
+  按行记录资格与实际范围，整批拆分待新的独立证据。
+- **request-28 原生边界。** 旧原生观察器因未设置的 `route` 字段在序号
+  158、159 写回执时失败。原生同臂 34/34 完整输出仍通过。修复后先写入再清除
+  待观测偏移，设备屏蔽回归覆盖两个实际分支。新真机 TP4 原生 MTP1 再次达到
+  34/34，并取得 rank 2、L20 输出偏移 38、39 的边界收据，对应逻辑位置 32805、
+  32806。回执 `dispatch-v030-ordered-native-K1-r28-L20-emitter-repair.sNwGd5MR/INDEPENDENT.json`
+  SHA-256 `b6e6f2ab60c73fba9899ea4490c62cb3d263be80b0dd0a9947956ddee694ff32`。
+  当前待与冻结 BOLE 原 arm 的相同位置真帧进行对照。
+
+已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
+
 ### 续跑接续点
 
 下列四项新回执位于 yyp 的 `/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/yyp-dynamic-48h-20261204T132413Z.qOJ3MWZz`，路径相对此目录。
