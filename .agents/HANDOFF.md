@@ -1106,5 +1106,23 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `twig-B32-L2-L4-width4-qualified-raw-view.zTvX8efS/model-run/TERMINAL4_DEVICE_ELISION_INDEPENDENT.json`
   SHA-256 `7fa35d8975b1bdd610f225954940890eae658858145504150abfd6fb8c7133b2`。
 
+- **复用采样前状态读回的整模结果。** 全四帧四个 rank 各省去一次真实
+  采样中状态读回。每 rank 的采样检查局部 1.854–2.037 ms 降为
+  0.415–0.494 ms，准备迁移至前向增加 1.737–1.915 ms，原采样前
+  合并读回 0.700–0.756 ms。只增加 136 B 整数元数据。原 10 个保护
+  步、34 条同臂响应和实际状态均通过，跨原生模式逐 token 否决保留。
+  整模诊断 106.967 tok/s。范围保持有限，现有局部计时不支持扩大。
+  回执 `twig-B32-L2-L4-borrowed-forward-seed-status.1XvLjSfR/model-run/TERMINAL4_DEVICE_ELISION_INDEPENDENT.json`
+  SHA-256 `ba74b140c84e78e61a3b38b1bc794316b1033854b87046f227dfb16a82951d76`。
+- **Q4 的首个 N128 分区在真实 TP4 中实际回放。** 修复前的实机注册
+  表回读确认原返回为七项 list，保留原 Tensor 存储别名及标量契约。
+  四 rank 实际仅回放第一段，外层仍为 NONE。原 L0 GDN 消费相同已捕获
+  的四个地址，其余 64 段、原回调、状态门槛和 34 条同臂响应通过。
+  相比历史相同编译控制的诊断，首个保护步 1740.58→1661.39 ms，
+  前向至采样 470.780→467.477 ms。整模单次诊断 105.845 tok/s，
+  跨原生模式逐 token 否决保留。首段实际回放与全链加速分别评估。
+  回放回执 `twig-Q4-single-released-P0-seven-list-ABI.0GgO3tVW/model-run/ACTIVE_PREFIX_INDEPENDENT.json`
+  SHA-256 `76a6db7db699d52bb9d8d7262d4ef2fd19609fe860077e12fa84e577cbeeb511`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
