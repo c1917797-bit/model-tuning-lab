@@ -882,6 +882,24 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   路径原本使用的额外一列，保持原生 MTP1 的既有行为。回执
   `v030-literal-MTP1-tail-pack-no-delta-CPU.T2VACMAr/INDEPENDENT.json`
   SHA-256 `4427fbd8f41b0bfa4b950cc2d40f27b44a60e7ac6f04d43ab5dce1d2118ba95c`。
+- **B64 同一公开容量的实机旁路存储。** 四个 rank 的真实初始化均确认 MTP
+  区域以同一相对区间处于普通共享缓存尾部。原只读判定误将 34 条响应的已签名
+  列表读作整数计数，保留其否决。只读重开所有角色的 SSE 字节、原有判据
+  和四份布局回执后通过。后继实际分配每 rank 增加 4,587,520 B，原公开
+  938 页、普通视图和终态检查保持，五个尾页独立、未发布。私有前向与实际
+  选槽待验证。布局重开
+  `v030-B64-tail-census-current-34-wire-schema-CPU.dXUlTc92/INDEPENDENT.json`
+  SHA-256 `9ab6d9822f57fbb5e3e32097c517bbbcee04f4af7e7e55d14115a4cf634f3a5e`，
+  实际分配 `dispatch-BOLE-B64-warm-side-storage-only.yptNr5fU/INDEPENDENT.json`
+  SHA-256 `13bcc850c5feff5d8875ef5e8864bd72810e3fb7b60f1b472394dc981827b751`。
+- **单缓冲区索引发布整模冷跑。** 四 rank 各在同十个保护事件覆盖原 23 个
+  成熟奇数层，FP64、原签章、FP32/BF16 读回、分配器和 34 条同臂响应通过。
+  吞吐 108.380→103.222 tok/s，首个保护步采样 1.137→10.447 s，随后九步
+  采样 9.150→9.245 s。首次保护步内实际生成三个新 Triton 设备内核和三个
+  主机启动器，CCE 库此前已加载。保留首个事件与整模结果，热复测走同一已签名
+  入口和已有同机编译产物。冷跑回执
+  `twig-B32-one-arena-indexed-terminal.wpuzo8EL/model-run/INDEXED_TERMINAL_INDEPENDENT.json`
+  SHA-256 `5a2dc52134c7688230fe8a3f47568e9b50c84beb6d63f67af8dc057cb1176565`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
