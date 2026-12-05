@@ -861,6 +861,20 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   显存下降 31,437,568 B。后续实验需改善主机提交路径后再验证整模。
   回执 `dispatch-BOLE-indexed-one-arena-component.CU3I3lJ0/INDEPENDENT.json`
   SHA-256 `fde9d6a5efa58512c431738ddd2203abbc630b729a07cee838505c867031ebfc`。
+- **多坐标 L20 原生双路只读配对。** 冻结原生 K1 和原生 Q3 各有 34 条
+  同臂原始输出一致。计划七个坐标中得到四个真实双路交点。R28 的隐藏状态、
+  权重、QKV 和 A 相同。R13、R22、R23 在投影前的隐藏状态已不同，这三个
+  坐标不符合活体同输入的 B 重算条件。回执
+  `queue-R28-passive-BA-released-Qwen-class-dual.vGE8qAFv/PAIR_INDEPENDENT.json`
+  SHA-256 `705516be122fb58d1472c2afe0566b2d3dc1a72fc49d925229a76561142faa83`。
+- **单缓冲区组件计时复测。** 直接调用的早期原型在真实 Triton
+  `src.attrs` 校验处拒绝，原失败保留。使用已合格的原始 JIT 路径重跑，
+  预热时只记录编译签名和属性，计时前恢复原函数。字节与故障阻断均通过，
+  发布校验返回中位耗时 3.135→3.025 ms，NPU 事件 3.139→3.037 ms，
+  峰值已分配显存下降 31,437,568 B。事件结束等待约 0.640→1.955 ms，
+  该等待位于同一答复的原发布校验之后。回执
+  `dispatch-BOLE-indexed-original-jit-timing.j0LXXuYC/INDEPENDENT.json`
+  SHA-256 `68b129143fcd0998695a38d870e1b2caea576e83e279c5a2142ee6e326d9678a`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
