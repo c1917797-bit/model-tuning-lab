@@ -923,5 +923,25 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `v030-best-BOLE-observed-15-percent-phase-bound-CPU.hhD4FW33/INDEPENDENT.json`
   SHA-256 `32a168c630e2ee6faffae2d8be016f039c6355ccf82c8d59ba5008defaf5513a`。
 
+- **两层接受态重构实机组件。** 物理 3 号 Ascend 910B4，重开原 TP4 作业
+  rank 0 的 B8 实际 L2/L16 因子和选择记录，八行均接受四步。保留逐步
+  运算顺序的合并 CCE 一次启动。与两次原 CCE 启动相比，七组顺序交替
+  计时的设备中位数 47.488→40.259 μs，减少 15.224%，主机中位数
+  49.325→42.074 μs。16 个状态均达到原位判据，15 行可选候选，原 L2
+  一行仍走原生回退。直接重排论文收缩式的 64 个归档样本均过原 FP64
+  阈值，逐位原生 FP32 匹配为 0/64。该实机结果覆盖单卡两层私有组件，
+  待真实 B32 L2/L4 与原发布帧连接。独立回执
+  `v030-two-layer-selected-exact-B8-component-readback-CPU.F7DzaHei/INDEPENDENT.json`
+  SHA-256 `feae8053760f5ae94b3728e73b52b687f9f6d69ba8b314b92cd648a302c57f52`。
+- **B64 当前同所有者的完整输入及页租约。** 四个 rank 在序号 686 保留
+  同一真实第二步 B64 子图的完整输入。主机租约绑定未公开的五个旁路页。
+  原生返回与引用释放通过。四个 rank 均在写入位置与注意力读取长度的
+  相等式处拒绝私有准备。原生 proposer 依据实际写入位置、块表构造槽位，
+  FIA 读取自身的序列长度来源。需要在同一真实所有者下分别证明两个字段
+  的来源、原读取范围和所有权。保留该否决，未执行私有前向、第三列或
+  私有发布。回执
+  `dispatch-BOLE-B64-private-second-shadow-current-preparation.JmMzQjOD/INDEPENDENT.json`
+  SHA-256 `8791ae2b8794febd5402e22892833567404cfe3900192f03a09092e4705051d0`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
