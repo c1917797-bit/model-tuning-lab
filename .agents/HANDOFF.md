@@ -36,6 +36,10 @@
 
 **结构性 K3 双槽、实际原生 MTP1。** 调度与提议器真机全程限制原生深度一，未执行 BOLE，物理 KV938、静态配置 K3、每个 GDN 组双槽。两次测量的步数与总执行 token 为 404 与 548,864，均实际 BS32，34 条流完整、零抢占。相对真正配置 K1 的原生 128.68 tok/s，本次为 120.58 tok/s（−6.30%），TTFT 52.60 s、TPOT 144.30 ms、E2E 126.34 s。32 条正式计时请求中的 19 条和两条预热与真正 K1 原生完整逐 token 一致。当前追踪和物理结构均可能影响时延。首轮启动判定错误地期待 K1 配置深度，修正为验证真实配置深度三与四 rank 正内存捕获回执，实际 K1 单独依靠四个 rank 的调度和提议证据。零宽或大于一的提议均未计入原生 K1。独立回执 `native-structural-K3-slots2-effective-K1-KV938-startup-v2.muXEojo4/model-run/NATIVE_STRUCTURAL_K3_EFFECTIVE_K1_KV938_INDEPENDENT.json`（SHA-256 `1070f6d9e81697ec01df8f0a11e728f6b391a6c0d34ddff3d81dfc6d38d008d4`）。
 
+**B24 真机两次接管、两次排空。** 第一次 23 行 CCE、1 行原生回退，D1 排空后从真实 B32 原生草稿桥接到第二次接管。第二次 22 行 CCE、2 行原生回退，22 个候选行均实际接受第四个 token，四 rank 完成状态发布及 D2 原生排空。两轮采用原第 0 层逐行 FP64、BF16、原生回退、采样及状态判据。34 条 SSE 各输出 512，owner 和独立验收均退出 0。回执 `dispatch-Twig-B24-two-original-epochs.e4kTDHeg/INDEPENDENT.json`（SHA-256 `fdf48a3996d6e62529965c1c95383cd688f5e2656502fc46817e86db361eaaea`）。
+
+**B24 真机两次接管的整模逐 token 对照仍失败。** 同一冻结的 34 条输入和测试角色，相对默认 EAGER 原生 MTP1 与此前只完成第二次准备/撤销的 B24，完整匹配的都是两条预热和 0/32 条计时请求。首个不同输出位置在第二次接管前的请求分别有 3 条和 9 条。局部状态证据不能归因整模 token 差异，也不启动正式配对。独立回执 `v030-twig-B24-two-episodes-raw-parity-CPU.X415AxDw/INDEPENDENT.json`（`f2098dcccba10f2854a94148838e2b4b357d0c8a35e23637204652ff25a71198`）。
+
 **B24 真机第二次接管准备与撤销。** 第一次 B24 真实发布 23 行 CCE、1 行原生回退。原 D1 四 rank 与随后 dynamic 690 的新鲜原生 B32 K2 桥接均通过。依据当前真实采样、草稿、分配和各 rank HBM 门槛，四 rank 完成独立的第二候选准备与撤销，原生前沿不变、34 条流完整。第二次前向、状态发布和 D2 尚待验证。独立回执 `dispatch-Twig-B24-detached-C2-prepare-cancel.ruLpVH3B/INDEPENDENT.json`（`72e63c272965fc9fb00d66fa6b7b3f19411e2d499d33b7d3e10066d8b6039196`）。
 
 **L19/L20 四请求只读对照。** 默认 q2 的实际四 rank 覆盖全部 21 个已接受观测位置，原 34 条完整 token 流逐位复现。q4 对照已接续，待据真实输入和递归状态定位另外四个分歧。回执 `dispatch-Twig-multi-role-L20-holdout-q2.humUosO0/ARM_INDEPENDENT.json`（`942d4cf0ebbcd7b4ea56f7ba67486cb89318f1c5618109a5b0b1c8fa97aa516f`）。
