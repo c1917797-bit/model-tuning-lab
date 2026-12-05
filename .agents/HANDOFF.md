@@ -1352,5 +1352,14 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   独立回执 SHA-256 `099c4f411cb0278a960e7777e2178ecfe33acf082aab478b771f271ff43efecd`。
   [官方接口](https://gitcode.com/cann/ops-transformer/blob/master/attention/fused_infer_attention_score/docs/aclnnFusedInferAttentionScoreV4.md)。
 
+- **两帧 Q4 分段设备时钟。** 初版观测器在真机误判 AOT 的直接
+  调用者，三段全部拒绝。屏蔽设备回归重放已签名的两层真实包装，
+  修复后四 rank 的 689/690 均取得实际三次草稿时钟，保留原
+  34 路同臂原始输出。后两次完整草稿合计 6.010–6.654 ms，两次
+  前后图段合计 2.085–3.839 ms。N32 前段输入地址可对应，但其
+  输出与当前 N128 输出重叠。尾段地址不对应，整段都缺少可复核的
+  捕获标量或类型输入。已有图没有可安全直接复用的接入口。
+  独立回执 SHA-256 `beaaf5408f431b843313898b87a0ff2246a772accb606606640f3aaf58ba655a`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
