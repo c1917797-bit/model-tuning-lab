@@ -23,7 +23,28 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   34/34，并取得 rank 2、L20 输出偏移 38、39 的边界收据，对应逻辑位置 32805、
   32806。回执 `dispatch-v030-ordered-native-K1-r28-L20-emitter-repair.sNwGd5MR/INDEPENDENT.json`
   SHA-256 `b6e6f2ab60c73fba9899ea4490c62cb3d263be80b0dd0a9947956ddee694ff32`。
-  当前待与冻结 BOLE 原 arm 的相同位置真帧进行对照。
+  冻结 BOLE 同臂复核和对应位置真帧均通过。在偏移 39 的 rank 2、L20，
+  QKV、B/A、g 与 beta 逐位一致，FP32 递推种子和首个终态已分歧。BOLE
+  紧邻的原生宽三帧从偏移 36 接受三枚 token，后继读取的槽 398 符合现有选槽规则。
+  现有回执缺前一帧写入该槽的状态摘要，仍需区分上游数值差异与同槽交接差异。
+  对照 `queue-BOLE-full-R28-after-parity.cExEsPT0/PAIR_INDEPENDENT.json`
+  SHA-256 `a6c6634f280a7640796dd756da0a5b1956708dd9ebc716804fc3b6178decc2d2`。
+- **整模关键路径诊断。** 省略后续 46 层只用于相等检查的 CCE 计算后，
+  同 BOLE 34/34 逐 token 一致。受保护前向中位数 378.05→342.10 ms，
+  采样区间中位数 1017.74→1109.47 ms，吞吐 108.3804→108.2277 tok/s。
+  以冻结角色恢复正证 `v030-twig-original-native-parity-only-46-live-role-join-CPU.K9pmdg01/RECOVERED.json`
+  SHA-256 `fc478e76edf8a14f7cdc6a0749dd10817b5bd78be577eb4a0cc7ce4b85b04335`。
+  单步编译分区复用在四 rank 分别命中 65 个预热分区，外层仍为 NONE，
+  原 48 个 GDN 层回调保持。34/34 同臂逐 token 一致，该步前向
+  445.987→470.780 ms。`twig-B32Q4-one-compiled-under-NONE.Nsd5oQrG/model-run/COMPILED_NONE_SAME_ARM_INDEPENDENT.json`
+  SHA-256 `6fc18b05c1d215587dd189f6a934d6aae376a4a913be3c58a58d06953e152c7e`。
+- **普通尾段草稿修复。** 实际恢复 55 步原生草稿，原 FP64 和状态校验
+  通过。诊断吞吐 108.3804→109.9169 tok/s（+1.418%），TTFT +0.298%、
+  TPOT −1.020%、E2E −0.521%。同 BOLE 28/34 条完全相同，与原生 MTP1
+  24/32 条测量序列完全相同，首个差异仍是 `request-28` 的偏移 39。
+  整模仍低于两次同序原生诊断均值 12.896%，跨模式原始逐 token 否决保留。
+  回执 `twig-ordered-tail-fit-effective-mtp1.3fkz8QUW/model-run/ORDERED_TAIL_FIT_INDEPENDENT.json`
+  SHA-256 `b555bba86f0fad03b70b714b74261731c73f2607b31a18f41fdbdefcd69d6393`。
 
 已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
 
