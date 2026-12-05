@@ -1141,5 +1141,30 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `twig-Q4-original-P2-passive-with-active-P0.RZOjpOJY/model-run/P2_AFTER_ACTIVE_P0_INDEPENDENT.json`
   SHA-256 `866ff170b48e34d1adba6329d443ec8d6aee4ee9e8632f25fbc510ba3f5dee7a`。
 
+- **Q4 的两段实际回放保持原 BOLE 同臂。** P0 与 P2 在原外层
+  NONE 下分别在四个 rank 执行。P2 两次 TP 集合通信由同一准入决策
+  覆盖，原 L1 消费图输出地址。原状态和 34 条同臂响应通过。
+  首保护步前向在相邻被动 P2 对照中为 529.318→461.332 ms，在较早
+  只回放 P0 的整模中为 467.477→461.332 ms。整模单次 108.264 tok/s，
+  TTFT 53.396 s、TPOT 171.006 ms、E2E 140.780 s。跨原生仍为正式
+  请求 20/32 和预热 2/2 逐 token 一致，保留否决。
+  回执 `twig-Q4-released-P0-P2-local-two-segment.nFI4SS6i/model-run/ACTIVE_P2_AFTER_P0_INDEPENDENT.json`
+  SHA-256 `2133bc9d4473943107d66965a08921d74c6b211b0d19d651def4ebf8f0c6afd0`。
+- **B64 首个 FIA 边界已实际收窄。** 四个 rank 唯一的实际调用指令
+  分别记录原 Q 和实际 BF16 返回，34 条原输出完整保留。物理 3 对
+  真实 rank1 使用同一实际 Q 和可读 KV 内容，在两种顺序比较 6566
+  原块、6601 原块、6601 迁移块三组。全部逐位等于原返回，范围是原
+  默认 FIA 与这个观测形状。独立三组对照 SHA-256
+  `159d8628147ba0d8b1ccd8b7b7e8e0d563ef1bd1c8f43cad9e5f52c2afefeee7`，
+  四卡原边界 SHA-256
+  `4f39ef4e238444228cc333f759d019df9f7edf910ec61c3c294a5eab4a6ac990`。
+  下一步核对真实私有整模第一个层内分歧发生在 Q 还是 FIA 调用后。
+- **公共原生 Q/K 归一化组件实际通过。** 物理 3 的四种实际输入尺寸
+  全部 Q/K/V 逐位通过，去掉两个输入复制后该组件中位数
+  0.437–0.442→0.305–0.309 ms。覆盖原生 K2 的候选属于公共优化。
+  整模效果待测，保持与 BOLE 接管增量分开。
+  回执 `qwen38-ordinary-Q2-flat-qk-norm.physical-3.PC76aqAo/INDEPENDENT.json`
+  SHA-256 `51d4146f77176ba0e3b0e08eba75936039daf2056861975df20d8c7387156dac`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
