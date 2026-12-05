@@ -63,9 +63,10 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   回执 `twig-ordered-tail-recurrent-view.6cTxF76V/model-run/ORDERED_TAIL_RECURRENT_INDEPENDENT.json`
   SHA-256 `20ef7d72a97c995595b7c856a484fea35b56f71ab80f8c4f53fa92e8bbe4bae7`。
 
-- **尾段窄递推与草稿修复配对。** 同存储视图校验修正后，四 rank 实际
-  接管 171 步，原 FP64/状态判定通过，同 BOLE 34/34 完整输出逐 token 一致。
-  吞吐 110.3245 tok/s。与草稿修复组合后，实际接管 146 步并恢复 55 步草稿，
+- **尾段索引打包与草稿修复配对。** 同存储视图校验修正后，四 rank 中
+  171 步实际把尾段递推索引从三列打包为两列，计算继续使用原生 GDN。
+  原 FP64/状态判定通过，同 BOLE 34/34 完整输出逐 token 一致。
+  吞吐 110.3245 tok/s。与草稿修复组合后，146 步使用紧凑索引并恢复 55 步草稿，
   34/34 与仅修复草稿的 BOLE 相同，吞吐 109.8227 tok/s。与原生 K1 的
   严格对照仍为 24/32 条测量序列一致。单独窄递推吞吐较高。
   单独回执 `twig-ordered-tail-recurrent-view-alias.jAvS6XiW/model-run/ORDERED_TAIL_RECURRENT_INDEPENDENT.json`
@@ -875,6 +876,12 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   该等待位于同一答复的原发布校验之后。回执
   `dispatch-BOLE-indexed-original-jit-timing.j0LXXuYC/INDEPENDENT.json`
   SHA-256 `68b129143fcd0998695a38d870e1b2caea576e83e279c5a2142ee6e326d9678a`。
+- **尾段索引打包的可迁移范围。** 原生 MTP1 四 rank 的三组 GDN 建造器
+  已使用两列连续索引，原生路径直接展开。设备屏蔽的原始展开函数在
+  496 种 B1–31 子组形状下核对索引顺序。该诊断收益依赖 BOLE 宽度三
+  路径原本使用的额外一列，保持原生 MTP1 的既有行为。回执
+  `v030-literal-MTP1-tail-pack-no-delta-CPU.T2VACMAr/INDEPENDENT.json`
+  SHA-256 `4427fbd8f41b0bfa4b950cc2d40f27b44a60e7ac6f04d43ab5dce1d2118ba95c`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
