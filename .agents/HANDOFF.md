@@ -24,6 +24,12 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 5 日 00:41 UTC
+
+**同 KV938 原生 MTP1 诊断。** 原生 PIECEWISE 0.30.0 的四 rank 使用实际同模型、KV938、32K/512、外部 BS32，原始 34 条流各返回 512、零抢占。原生吞吐 128.68 tok/s，TTFT 51.73 s，TPOT 132.39 ms，E2E 119.38 s。当前同容量 BOLE 诊断为 105.87 tok/s、52.50 s、178.38 ms、143.65 s，变化 −17.72%、+1.48%、+34.74%、+20.33%。参照这次原生读回，吞吐 +15% 对应约 147.98 tok/s。当前版本的严格跨模式正确性仍待通过，正式 MTP1 配对和任务准确率尚未执行。回执 `native-stock-mtp1-piecewise-KV938-diagnostic.GS7OWRx3/model-run/NATIVE_MTP1_KV938_INDEPENDENT.json`（SHA-256 `13d9924ad12a1bfae2588355596365b2aa9f0ac95a543ed27bc9b2cde8e35568`），诊断对比 `v030-twig-same-KV938-native-versus-current-diagnostic.H2xYxvHL/INDEPENDENT_COMPARISON.json`（`a08618137579df7506d66e9a1cb08aed7e2d38f0bd39b0fb7b7265977a77efa4`）。
+
+**首次分歧的 q2 单臂因果对照。** 真机只替换请求 28 在 rank 2、L20、逻辑输入位置 32805 的 12 个 B 投影值。其余调用及准备前状态原生。干预后的该位置递推终态和下一输入种子与归档 q4 逐位一致。首次分叉的输出偏移 39 上四 rank 实际处理结果一致，前两项分数与 q4 一致。该请求完整 512 token 与归档 q4 相同，和未经干预的 q2 从原偏移 39 分开。当前 34 条流全部结束且与真实 rank 采样匹配。因果结论适用于目标请求和观测坐标，归档 q4 只有前两项分数。正式对照保持默认 MTP1。独立回执 `dispatch-Twig-treated-q2-L20-rank2-BA.Tg9YTNn1/Q2_COMMON_BA_CAUSAL_INDEPENDENT.json`（`5ba863845456c8863037d293f705f5e27e5030053b38b72a73630d352e5369ac`）。
+
 ### 续跑回执 · 12 月 5 日 00:24 UTC
 
 **KV938 完整原指标的 CPU 比较优化。** 实际模型调用了 12,800 次先前已逐位验证的原完整指标计算，保留 10,240 次原 BF16、向量和回退计算。独立复核保持原 FP64、四 rank 状态、图、Work 和原生排空判据。整模诊断为 105.87 tok/s，TTFT 52.50 s，TPOT 178.38 ms，E2E 143.65 s，历史同范围去重诊断为 102.06 tok/s。原跨 EAGER 逐 token 仍有分歧，正式对照需保持原门槛。独立回执 `twig-V9-piecewise-kv938-work-original-full-metrics.YXtWDfSd/model-run/KV938_FULL_METRICS_INDEPENDENT.json`（SHA-256 `411489dcca6319ea8ffe4b99d23fc638625ece215f783c370683bbfdbc70302b`）。
