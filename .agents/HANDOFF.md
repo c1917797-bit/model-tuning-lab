@@ -1124,5 +1124,22 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回放回执 `twig-Q4-single-released-P0-seven-list-ABI.0GgO3tVW/model-run/ACTIVE_PREFIX_INDEPENDENT.json`
   SHA-256 `76a6db7db699d52bb9d8d7262d4ef2fd19609fe860077e12fa84e577cbeeb511`。
 
+- **直读比较的单卡精确收益不足以扩大。** 物理 3 实测直接读取原
+  FP32 和 BF16 缓冲，逐位覆盖 12,582,912 个 int32 和 983,040 个
+  int16，保留原始 scatter、签章和最终读回边界，负例通过。完整组
+  中位数由 1.751905 ms 降到 1.671985 ms，下降 4.562%。按最新实际
+  10 个保护步假设全部 23 个成熟组复制这项收益，整轮只省约 18.4 ms。
+  当前原生普通解码不经过该发布组。停止扩大这项单点修改。
+  回执 `twig-B32-direct-mature-check.physical-3.GyfFMRlo/INDEPENDENT.json`
+  SHA-256 `16fa3219a2dca03a9e7d970967e22f351047687a2e67d2d108534d0e59c75437`。
+- **Q4 的第二个编译分区完成实际注册与地址核对。** 首段仍在四个 rank
+  实际回放。原 L0 GDN 执行后，第二段在原 PIECEWISE 注册入口发现
+  同一图、池、描述及 list ABI。第二段按原编译执行，两次原 TP HCCL
+  保留，原 L1 消费同四个地址。原 BOLE 34 条同臂响应通过。
+  跨原生 raw 门槛仍否决。第二段实际回放留待四 rank 在 HCCL 前共同
+  准入的下一次验证。
+  回执 `twig-Q4-original-P2-passive-with-active-P0.RZOjpOJY/model-run/P2_AFTER_ACTIVE_P0_INDEPENDENT.json`
+  SHA-256 `866ff170b48e34d1adba6329d443ec8d6aee4ee9e8632f25fbc510ba3f5dee7a`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
