@@ -193,6 +193,12 @@ addresses, typed arguments, and output storage lifetimes separately before
 admitting an alternate graph. A dormant graph can lack a reusable typed view
 while timings of the current original call remain readable.
 
+When mixing queued Torch operations and direct ACL kernel submissions, verify
+when the current stream accessor drains host submissions. A cached raw
+handle can let a direct launch overtake a pending fill or timing event.
+Check actual launch status and writes against finite sentinels. Report
+device intervals and host time to completion for the same matched calls.
+
 ### 固定容量、读回解释器与首个前向分歧
 
 - 同一轮共享私有工作区的多次接管，分别记录连续步、排空、真实再接管和
