@@ -26,6 +26,14 @@
 
 ### 续跑回执 · 12 月 5 日 01:31 UTC
 
+**实测工作量给出的纯解码覆盖上限。** 同 KV938 原生总耗时 127.33 s，纯解码 26.28 s。保持其他阶段及其时钟不变，吞吐 +15% 要求纯解码降至 9.67 s。即使把 BS32 纯解码的 10.46 s 全部消除，整模上限也为 +8.95%。只允许 B16–32 加速时，该段需要减少 88.71% 耗时。按实测轨迹预算解释，扩展中小批纯解码和降低原生路径开销都有必要。回执 `v030-twig-native-phase-envelope-CPU.lJkfCu81/INDEPENDENT.json`（SHA-256 `e4c347bc16fbab31fd3a30549a7cc55a10e72ad7bba957260f86aae732a935b2`）。
+
+**结构性 GDN 当前 q2 的 CPU 正向和真机观测负例。** 发布版对齐 block table 依据实际保留量生成两列或三列。真实 K1 预期两列，结构 K3/实际 K1 仍保留三列。CPU 用发布版原通用索引路径复核，严格均匀 q2 且当前合法时，前两列等于原 gather 输出，覆盖 B1/2/8/24/31/32 和 17 个退回条件。真机只读探针将主模型和 drafter 的同号层误合并，在首个实际纯 B32 停止，原探针负回执保留。当前没有真机索引提速结论。CPU 回执 `v030-native-K3-effective-K1-GDN-q2-three-to-two-cpu.aJvPKgGF/MASKED_GDN_Q2_INDEX_EXACT.json`（`c11cf371c866c9d0cbcb03b5ac3cb2f8e05feef693f290cb9dec0e65ede01616`）。
+
+**真实四请求晚期观测及采集上限。** q4 同臂归档的 34 条流均逐 token 相同。三帧各三个逻辑位置的 BA 观测超过 192 KiB 旧采集上限，完整新判据保留否决。独立部分读回在四个请求最早观测位置都看到四 rank 递归种子已不同，BA 记录完整的位置则在 L19 和 BA 输入都已经不同。后续前移到真实排布首次改变的原生第 154/155 步，检查同请求位置与前态。回执 `v030-twig-multi-role-L20-actual-partial-readback.z56qPNdI/sealed-partial-CPU.y39WX5Tx/INDEPENDENT.json`（`afc7be44b4770752c7a10409eecf7a2f8ca531e0078d1b3276f0096166458b21`）。
+
+**原判据 CPU 叶子的 NEON 对照。** 保留的 128 份 FP32 原生终态和 32 份 FP64 错父对照与原 Torch 及当前标量实现完整结果相同，峰值逐位一致。15 个异常/回退用例及 393,216 个浮点相对边界对照通过。OMP2 同时段标量到 NEON 中位耗时分别为 148.20→119.56 ms 和 49.48→36.68 ms。真机整模收益待验证。回执 `v030-twig-terminal-metrics-neon-cpu.PgzGOnv5/OMP2_NEON_INDEPENDENT.json`（`26ddc29e57a87ad4a0d1840686dcbc58ed1386b19c1c1041606254c42d7793a7`）。
+
 **结构性 K3 双槽、实际原生 MTP1。** 调度与提议器真机全程限制原生深度一，未执行 BOLE，物理 KV938、静态配置 K3、每个 GDN 组双槽。两次测量的步数与总执行 token 为 404 与 548,864，均实际 BS32，34 条流完整、零抢占。相对真正配置 K1 的原生 128.68 tok/s，本次为 120.58 tok/s（−6.30%），TTFT 52.60 s、TPOT 144.30 ms、E2E 126.34 s。32 条正式计时请求中的 19 条和两条预热与真正 K1 原生完整逐 token 一致。当前追踪和物理结构均可能影响时延。首轮启动判定错误地期待 K1 配置深度，修正为验证真实配置深度三与四 rank 正内存捕获回执，实际 K1 单独依靠四个 rank 的调度和提议证据。零宽或大于一的提议均未计入原生 K1。独立回执 `native-structural-K3-slots2-effective-K1-KV938-startup-v2.muXEojo4/model-run/NATIVE_STRUCTURAL_K3_EFFECTIVE_K1_KV938_INDEPENDENT.json`（SHA-256 `1070f6d9e81697ec01df8f0a11e728f6b391a6c0d34ddff3d81dfc6d38d008d4`）。
 
 **B24 真机第二次接管准备与撤销。** 第一次 B24 真实发布 23 行 CCE、1 行原生回退。原 D1 四 rank 与随后 dynamic 690 的新鲜原生 B32 K2 桥接均通过。依据当前真实采样、草稿、分配和各 rank HBM 门槛，四 rank 完成独立的第二候选准备与撤销，原生前沿不变、34 条流完整。第二次前向、状态发布和 D2 尚待验证。独立回执 `dispatch-Twig-B24-detached-C2-prepare-cancel.ruLpVH3B/INDEPENDENT.json`（`72e63c272965fc9fb00d66fa6b7b3f19411e2d499d33b7d3e10066d8b6039196`）。
