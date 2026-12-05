@@ -1328,14 +1328,29 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   投影比较，每 rank 的 18,513,920 个 BF16 字全相同。在相同归约
   输入下，原生全形状重复归约有 3,090,600 个差异字，分段串行归约
   与首次原生有 6,342,886 个差异字，四 rank 结果一致。异步和性能
-  环节均未执行。需先核对组件的通信配置与实际服务。
-  独立回执 SHA-256 `b29ac0b8a33e0cb21ce4200e86c143fbbbd5cf4819e7df2fa5fcd793d0260f0b`。
+  环节均未执行。初次组件漏接了服务 Worker 的 HCCL 组选项。
+  按实际 Worker 选项复测，原生全量归约同地址同步重复仍有
+  2,608,118 个差异字，不同地址重复有 3,092,384 个差异字，归约
+  前逐位一致。真实两类混合批次的八份设备时间线也确认是非图回放
+  HCCL。组件使用真实权重和构造激活，真实服务未保存该归约的原始
+  操作数和结果。关闭该组合。两次独立回执 SHA-256 为
+  `b29ac0b8a33e0cb21ce4200e86c143fbbbd5cf4819e7df2fa5fcd793d0260f0b`、
+  `4f98ff2ee988a8a47403fa069a3bd8f20dc4547fa0555182df8a410dca85b563`。
+  时间线核对为 `20644eb6073498ef6911466184940bf9e9cf2ccdfd7dff41dfc5e10087005365`。
 - **DeltaLog 接入覆盖核对。** 冻结原生和当前 BOLE 两臂各有
   147 个混合步骤，均含 Q2 解码，两臂各自唯一的纯 Q1/B1 位于结尾。
   当前选择性刷写没有连续命中范围。把原生 FP32 选槽转置并入读写，
   在真实 48 层设备时间线外推的理想上限约为每轮 0.196 秒。
   保留原 N16 和 BF16 输出判据。
   独立回执 SHA-256 `0d7abf388691f8f922295406cc853ad90cd70178c26bb1d4d21aa286d422c937`。
+
+- **共享注意力前缀的真实页。** 四 rank 的原生 Q2 草稿中，每个
+  请求的前 126 个物理页相同，对应 16,128 个位置，且分成五段
+  连续页；尾段互不复用。当前 FIA 的共享前缀 ABI 排斥分页组合。
+  CPU 反例表明已舍入的两段 BF16 输出和 LSE 不能恢复原单次
+  BF16 计算结果。没有为该组合提交设备工作。
+  独立回执 SHA-256 `099c4f411cb0278a960e7777e2178ecfe33acf082aab478b771f271ff43efecd`。
+  [官方接口](https://gitcode.com/cann/ops-transformer/blob/master/attention/fused_infer_attention_score/docs/aclnnFusedInferAttentionScoreV4.md)。
 
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
