@@ -788,5 +788,26 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `v030-twig-KV944-v2-clean-reader-recovery.4ZoBWtT3/SHA256SUMS`
   （`992ea2eb9666131527b0c878ec24c4510b6d729758404f517b09d2f74c1c2e8e`）。
 
+
+### 2026-12-05 投影归因与吞吐预算
+
+- **原生 K1 与 Q3 的首个实际 B 投影分叉。** 两路各自与冻结同臂逐 token
+  对照为 34/34。rank 2 的 L20 在请求 28 逻辑位置 32805 上读到相同的活体
+  hidden、权重、QKV 与 A。Q3 的 M96 原始 B 与原生 K1 的 M64 结果分歧。
+  用当前 Q3 的同一活体 hidden 与权重在独立 M64 scratch 重算，逐字节复现
+  原生 K1 B，未改变原始 B。独立回执
+  `queue-R28-passive-BA-released-Qwen-class-dual.P5cQTqkL/PAIR_INDEPENDENT.json`
+  SHA-256 `3aa24e46261039f01d78786c008ae10f54dd4adbaa4984543ab62d386335d8da`。
+  单行因果验证的首轮因系统 Python 的 site 启动过早导入 Torch，在模型启动前退出。
+  原失败保留，延后导入的派生入口通过无设备系统启动和原安装 Worker 链验证。
+- **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
+  原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
+  97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
+  94.519 s、10.923 s、16.828 s。保持其他阶段固定，假设候选的满批纯解码
+  耗时为零，仍比 15% 对应的整模时间多 10.361 s。该预算用于选实验，
+  正式配对仍为 0/3。回执
+  `v030-best-BOLE-observed-15-percent-phase-bound-CPU.hhD4FW33/INDEPENDENT.json`
+  SHA-256 `32a168c630e2ee6faffae2d8be016f039c6355ccf82c8d59ba5008defaf5513a`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
