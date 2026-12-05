@@ -84,6 +84,22 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   回执 `queue-BOLE-passive-Q2-after-tail-view.zj6oYtEf/INDEPENDENT.json`
   SHA-256 `c05d826280feb5774565bcde99aa328db19eb5292e7abfc5a902a5451b5d38f0`。
 
+- **Q2 续推与物理页。** 序号 686 的四 rank 在真实 PIECEWISE 运行观测到
+  草稿 FA 的第 0 组，缓存两侧的形状为 `[6566,128,1,256]`，896-token
+  物理页包含 7 个原生 128-token 块。938 页中有 23 个非活跃页（包含
+  可驱逐的前缀），无哈希的非活跃页为 0。四 rank 的第二步 Python 事件各发生
+  一次，首版采集器只接受 NONE，未记录真实 PIECEWISE 续推局部变量。当前未
+  预留页或生成第三枚草稿。
+  回执 `dispatch-BOLE-fixed-Q2-passive-COW-census.kw68Hj5I/INDEPENDENT.json`
+  SHA-256 `390968dd466b4a5d9fa569ceddd2ba4566428f11bb019e9cac9108213cfefa75`。
+- **DeltaLog 单组件实测。** 物理 3 对 160 步按原顺序交替配对，候选与原
+  写回路径逐位相同。预热后的 152 步中，原实现与候选的调度总耗时为
+  393.117→344.518 ms（−12.36%），原写回相关设备流区间为
+  132.735→77.907 ms（−41.31%）。纯原生对照仍有 4 步 FP32 状态超线。
+  100 步达到 BF16 最佳可表示精度后仍超原输出阈值。原否决保留。
+  回执 `dispatch-DeltaLog-160-stock-run-latency.DTwbK9P1/INDEPENDENT.json`
+  SHA-256 `9dca187a9f6554b62a785918cecb9a57d00f0b2bdae24c31bef40f6b966a85b0`。
+
 已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
 
 ### 续跑接续点

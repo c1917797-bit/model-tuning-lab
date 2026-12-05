@@ -247,4 +247,9 @@ report each latency measure alongside the observed throughput.
   `sys.meta_path` 查找器时，测试父查找器再次访问实时列表的重入路径。
   外层标准库进程与模型 Worker 分别加载各自所需依赖，并保留旧失败回执。
 
+- 草稿扩宽分别验证真实接受事件、续推张量生命周期和缓存分配权限。
+  只读容量日志应区分非活跃页、无哈希页、允许驱逐的前缀页和实际预留页，
+  并记录物理页与 FA 后端子块的映射。图回放可能绕过 Python 续推局部变量，
+  在实际观测到续推状态及正向所有权前保持原始发布。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
