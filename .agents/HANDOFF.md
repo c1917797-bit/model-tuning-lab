@@ -1371,5 +1371,12 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `8ea3c32b1b16ae8921a31242e4106ce3559c0c0406d92d7593b66cbde347cdb8`、
   `ddb391b5fd356249c2339e422eba02add7bbb8c08e6114cd5ae45024fd8e2553`。
 
+- **同帧零拷贝单查询 IFA。** 在真实交错 KV 上按双倍页号
+  保持原页地址。CANN V4 工作区查询通过，请求 23,213,056 B。
+  原生整帧同样逐位重现。连续 BSH 视图的单查询解码与原生解码
+  比较，同样的 49,152 个 BF16 字中有 327 个差异。未执行混合
+  候选或计时。独立回执 SHA-256
+  `76cf9e1add8c377bfa2c8bd46baeb14ad441287df7b50f7337246a7bafc8a64a`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
