@@ -1052,5 +1052,24 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `twig-B32-L2-L4-terminal4-group-lifetime-shadow.OYQTUZB5/model-run/TERMINAL4_GROUP_LIFETIME_INDEPENDENT.json`
   SHA-256 `2d6b95cb3bf1cbf263867cb6a7dd8a1187ffe075a4ba3b3f8c00e45aad8307c4`。
 
+- **B32 实际跳过两层原生重放。** 在全 32 行均接受四步的首个保护帧，
+  四个 rank 的 L2/L4 均直接使用第一次原生递推的第四步设备终态。
+  实际省掉 8 次采样后原生递推，目标数据没有往返 CPU。真实第一轮
+  递推和选中状态签章、原 FP32/BF16 分组写回与读回验证保持，混合
+  帧按原生重放。10 个保护步、5 次排空和 34 条同臂响应均通过。
+  每 rank 的设备拷贝及原签章检查墙时 1.714–1.831 ms，主机保留阶段
+  调用 2.463–2.724 ms。整模诊断 107.793 tok/s，仍低于原 BOLE
+  108.380 tok/s。现有跨原生 MTP1 的严格否决保留。下一项先消除
+  新增设备拷贝开销并保留原判据，之后计量实际接管收益。
+  回执 `twig-B32-L2-L4-width4-device-elision.UWBVakMw/model-run/TERMINAL4_DEVICE_ELISION_INDEPENDENT.json`
+  SHA-256 `443efddea4de2a40c735ed20983dc6a6287cc2cabf77fed914b8875d256f5b7a`。
+- **Q4 单个 N128 前缀的真实现有图资格。** 四个 rank 在同一保护帧
+  核对一个已捕获的原生段、五项 token 或权重地址及视图、L0 首个
+  GDN 的四项实际入口张量。48 层原保护回调及 34 条同臂输出保持。
+  只读核对通过。仍需独立验证当前图回放、首个原回调消费以及全组
+  结果。地址回执
+  `twig-Q4-released-prefix-ACL-positional-bind.f7DBf7Dw/model-run/PREFIX_POINTER_INDEPENDENT.json`
+  SHA-256 `e27de86327502af53e1b9d4877b8d71d867f96ac754f2f2f92cc92d8476dfee5`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
