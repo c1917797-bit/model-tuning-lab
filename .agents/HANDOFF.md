@@ -998,5 +998,29 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   SHA-256 `cf2cfd41e6b76bc4e73f3a02ada08b724c422db43c22fb2fe9f30ff297995a00`。
   核对自有进程组及启动标识后结束该失败启动，MAIN 退出 3 并释放物理卡。
 
+- **B32 两层首遍状态保留的实机局部正证与容量否决。** 首个保护步四 rank
+  共 256 个宽四逐位状态一致。八个 rank/层设备事件中，原第二遍递推加
+  选取中位 0.86921 ms，首遍状态选取中位 0.17629 ms。原第二遍均实际
+  执行。诊断的私有 228,065,344 B 缓冲留下额外已预留内存，rank 0
+  下一次只余 143,872,000 B，低于原续步 159,383,552 B 约束。
+  第二步和之后新提议均被拒绝，原生排空完成。原 BOLE 仅 25/34 原始
+  序列一致，整模验收不通过。下一项用单个 24 MiB 临时缓冲验证第四步
+  终态，保留原续步约束。局部同帧回执
+  `v030-B32-L2-L4-first-native-effective-stage-frame-and-capacity-CPU.Emz5nZOl/INDEPENDENT.json`
+  SHA-256 `03c87468dc6b3ba7445b9559408b490fd6b0fa586f6c87e9e23709cda542a585`。
+- **B64 完成四 rank 的本机真实前态封存。** 同一实际代际得到完整 B64
+  输入、FIA 使用的元数据、原始 MTP 缓存前态以及原操作后的选中结果。
+  原 BOLE 34 条输出逐条一致。数据仅保存在目标机本次所有者目录。
+  独立通过本 4-rank 采集与引用校验，未用其执行私有回放或评定整模
+  峰值。回执
+  `dispatch-BOLE-B64-private-second-local-prestate.HRH2Jrr2/CAPTURE_INDEPENDENT.json`
+  SHA-256 `d14fd9d3dbe40ab18e1cfad7d88d946c02d389a54ef0c63259c35889536c1dbc`。
+- **原生 MTP1 的 4864-token 公共调度诊断。** 真实初始容量四 rank 均
+  测得 950 页，通过原 949 页余量并分配固定 938 页，PIECEWISE 就绪及
+  四项准备请求通过。实测 cohort 在原 4096 配置比较处拒绝，32 项已
+  收到、0 项进入原队列，未获得性能结果。必要的诊断接入需用同一签名
+  标量核对 live cohort 守卫，保留原加队列顺序、模型、容量及数值门槛。
+  失败所有者 `native-MTP1-4864-stock-PIECEWISE-KV938.WRTrkVNu`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
