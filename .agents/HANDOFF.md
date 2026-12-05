@@ -1166,5 +1166,21 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `qwen38-ordinary-Q2-flat-qk-norm.physical-3.PC76aqAo/INDEPENDENT.json`
   SHA-256 `51d4146f77176ba0e3b0e08eba75936039daf2056861975df20d8c7387156dac`。
 
+- **公共原生 Q/K 归一化的四卡同窗口对照。** Qwen3.8 27B 按
+  32K/512/BS32 实测， 34 条输出逐 token 一致，所有服务端迭代几何相同。
+  128.5585 对 127.4535 tok/s（+0.867%），TTFT −0.023%，
+  TPOT −1.034%，E2E −0.594%。同栈历史对照的 +1.973% 记录为诊断。
+  该项与 BOLE 接管净收益分开。
+  同窗口回执 SHA-256 `a0ade5b4de255dde05e0c98448c89df206de1a1d70c8f89699f779fe1434a146`。
+- **混合预填充的 V-only 单卡停止扩大。** 物理 3 的真实数值和
+  原 Stable-ABI 通过，整层中位数 1.553055→1.57352 ms。
+  独立回执 SHA-256 `835c1ae3fa6b1aa35cdf9cb5d3f05b5524da8cb0021b9aa87510dac23131110c`。
+- **B64 私有回放逐位否决仍有效。** 独立四卡原块和迁移块均完成。
+  两组的真实第一个有效 Q 与原 FIA 返回逐位等于服务内原生见证，
+  保留原 K、V 写入证明。两个整模末隐藏仍分别有 87,621 和 86,943
+  个 BF16 字不同。该结果排除所见 FIA 边界，下一处核对实际编译
+  拼接点的门控、FIA 目标视图及残差。原比特门槛保持。
+  回执 SHA-256 `3a4fe20758fdc011278a6d39cdad1e27581c453df1acb1312df21173d1b618ed`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
