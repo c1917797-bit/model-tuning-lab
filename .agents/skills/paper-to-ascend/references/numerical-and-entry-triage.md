@@ -300,4 +300,9 @@ report each latency measure alongside the observed throughput.
   核对本作业的 boot ID、进程开始时钟和父子关系，再释放已失败的自有
   进程组。后继调度以 MAIN 实际退出与资源回执为准。
 
+- 旁路数值对照同时检查原生状态张量的所有权和释放时点。比较后只保留
+  必需的标量、状态码或已取得的证据，在原分组边界释放张量引用。额外
+  工作区应统计真实可用显存前后差，并复核之后至少一个原生接管及排空
+  周期。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

@@ -1022,5 +1022,26 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   标量核对 live cohort 守卫，保留原加队列顺序、模型、容量及数值门槛。
   失败所有者 `native-MTP1-4864-stock-PIECEWISE-KV938.WRTrkVNu`。
 
+- **4864-token 原生公共调度的实机完整对照。** 校验同一签名标量在原
+  AsyncLLM 入队之前被实际采用。32 项测量各输出 512 token，出现 86 个
+  真实 mixed 步超过 4096 context token。对照测量的实际 context 总量
+  均为 532,480。mixed 计时 94.519→91.518 s，步数 147→118。
+  相比封存的原生 4096 对照，吞吐 126.071→129.877 tok/s（+3.019%），
+  TTFT −2.380%、TPOT −1.135%、E2E −1.674%。与该对照只有 19/32
+  测量序列加 2/2 预热序列逐 token 一致，保留否决。原附加配置的完整
+  字典比较也记录否决，实机字典中包括编译器注入的原生编译配置。以上
+  为公共调度诊断。首个比较器的隔离 Python 参数隐藏了其同目录导入，
+  使用原脚本模式只读恢复了同一实际作业，未重新上卡。
+  回执 `v030-native-4864-live-cohort-corrected-reader-CPU.1Gjb9Hf1/BUDGET_PAIR_INDEPENDENT.json`
+  SHA-256 `8fc59d8e62618bae8db557f93779f517f5244617caf52ba778ad6392c5e6b62f`。
+- **B32 第四步终态独立缓冲的局部正证与续接否决。** 两个实际观测帧
+  覆盖全四及混合接受，504 个有效深度四的 FP32 状态逐位一致，ACL
+  临时页由原设备 fence 后归还。诊断持有每组原生选中 Torch 张量直至
+  全部层结束，改变原分配器生命周期。rank 0 下次接管少 10,680,536 B，
+  只运行 3/10 个保护步、原 BOLE 仅 22/34 条一致。改版在组内比对，
+  参照张量沿原组边界释放。保持原容量闸门及独立逐位验收。
+  回执 `v030-twig-terminal4-isolated-lifetime-veto-CPU.R86e5JTd/INDEPENDENT.json`
+  SHA-256 `5a18cff9e2ef9e35e7b727afdab83b81f4a6b356bd2b657a5167affaa353ed6d`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
