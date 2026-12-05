@@ -24,6 +24,14 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 5 日 00:24 UTC
+
+**KV938 完整原指标的 CPU 比较优化。** 实际模型调用了 12,800 次先前已逐位验证的原完整指标计算，保留 10,240 次原 BF16、向量和回退计算。独立复核保持原 FP64、四 rank 状态、图、Work 和原生排空判据。整模诊断为 105.87 tok/s，TTFT 52.50 s，TPOT 178.38 ms，E2E 143.65 s，历史同范围去重诊断为 102.06 tok/s。原跨 EAGER 逐 token 仍有分歧，正式对照需保持原门槛。独立回执 `twig-V9-piecewise-kv938-work-original-full-metrics.YXtWDfSd/model-run/KV938_FULL_METRICS_INDEPENDENT.json`（SHA-256 `411489dcca6319ea8ffe4b99d23fc638625ece215f783c370683bbfdbc70302b`）。
+
+**原生批不变投影的真实 L20 行。** 用真实 ND 权重和前述 rank 2、逻辑位置 32805 的 BF16 行，已发布的批不变投影在 M64、M96、M128 的 288 个位置产生逐位相同的 B/A 与 FP64 最近 BF16。在原真实 M96 装包中当前行结果与原 q4 一致。历史默认 q2 在该行的 B 结果仍有差别。原模型返回的 q4 共 34 条完整 token 流逐位复现，下一项因果验证只需要处理默认 q2 的实际该位置。独立回执 `dispatch-Twig-Q4-L20-rank2-BA-released-anchor.gKPE7RmU/BA_RELEASED_REAL_INDEPENDENT.json`（`711b430e5c64e5f90d03c8fa0d0c47e59b3c15197a9c4aef871817065f20969e`）。
+
+**逐请求单卡分流及原生回退。** 物理 3 的严格 all31 合成验证被宽四的第 8 行 BF16 门槛拒绝。候选与原生在该坐标逐位相同，四个 FP32 终态通过，错误位置是零起算 node 0、head 8、列 110，离最近 BF16 差六个可表示序位。原报表把联合判定误用于单独 q2 字段，CPU 恢复确认原生 q2 卷积、递归、FP64 和真实对齐均通过。恢复回执 `v030-twig-B31-plus-one-fp64-veto-readback.LZ2lnGf7/INDEPENDENT.json`（`e0234e8a6bc28bbeddccc46013b9c0cb4f376b8aada5a4719b2ee955963e6040`）。改用原有逐行准入逻辑的后继实际运行，30 行发布候选四宽状态，失败的一行沿用已经分配的原生 q4，独立原生 q2 继续通过。旧联合失败与回退行的 BF16 失败继续保留。独立回执 `dispatch-Twig-B31-plus-one-q2-rich-mask.MpYu2Bnb/INDEPENDENT.json`（`0de11a3034e8906387eb834d86d45767cf99147a59b4822e66c12127c26fc59c`）。四 rank 真实缓存分配、递推、长程和原生排空仍待联合验证。
+
 ### 续跑回执 · 12 月 5 日 00:04 UTC
 
 **共用上下文余量双臂。** 33,284 上限的 stock 和 B26 实际加载同一模型、相同物理 FA 页与 628,401 KV tokens，两组各 34 条流、零抢占。候选观察到 dynamic 780→781 的 32→31 收缩边界。原生目标最大位置加宽度为 33,279，四 rank 真实完成深度三提议。原上下文 33,280 会拦下这一整批提议。B26 自身的三个深度三来源帧为 dynamic 810–812，仍受原剩余或页内门槛约束，连续接管 0 步。原强判定器要求输出写在已关闭的实际 owner 目录，初始派发目录外的读取失败保留，使用同一工具和原判据写入 owner 目录的独立结果为负。整模 104.66 tok/s 属于本次诊断。双臂几何回执 `queue-Twig-B26-common-headroom-pair.Zm8JjJXu/PAIR_GEOMETRY.json`（SHA-256 `53440e1d49d523177c315af82f1e1c73769cb73fd472485da0aaa4638e94f061`），派发读证负回执 `dispatch-Twig-B26-common-headroom-b26.m3LkWj3W/ORIGINAL_B26_INDEPENDENT.json`（`8f0382e10ed8579f27f9b86a52894115b677db32d175802538bb98315527cb5d`），恢复后严格负结果 `twig-b26-headroom-b26.eq6TYUC6/model-run/ORIGINAL_B26_HEADROOM_OWNER_LOCAL_INDEPENDENT.json`（`0440a990c257e6f0308470779b3d4f28c321aa32944cd595a6d3c71c5ebb905a`）。
