@@ -964,5 +964,22 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `dispatch-BOLE-B64-private-second-split-sequence-coordinates.MOjbutWF/INDEPENDENT.json`
   SHA-256 `a8b875662036fef4b89d2dec4d3d39858b7479ebb679a7806d860b1cb3fe2ebc`。
 
+- **B32 实际接受态两层合并旁路。** Qwen3.8-27B、TP4 的首个实际受保护
+  BS32 步四个 rank 各以同一原采样描述核对 L2/L4，各层 32 行均接受四步。
+  256 个选中 FP32 状态与原生重放逐位一致，有限值和原发布状态校验保持。
+  每 rank 48 MiB 私有输出，量到合并设备事件 0.308–0.337 ms。原 BOLE
+  的 34 条响应逐 token 一致，跨模式严格否决保留。候选未写回公开状态，
+  原生重放移除次数为 0。整模诊断 109.084 tok/s。可在原路径保留首轮
+  递推的两层终态，与现有第二轮重放同帧核对后，再考虑实际移除。
+  回执 `twig-B32-two-mature-accepted-factor-pair.VRHPorn8/model-run/ACCEPTED_FACTOR_PAIR_INDEPENDENT.json`
+  SHA-256 `14796e2189d283bda26b1157aea942a08de36c6f1d56cc4a772c8349b9dac91d`。
+- **DeltaLog 原 ABI 复核。** vLLM-Ascend 0.30 的 GDN 激活在归一化和
+  投影前写入 BF16，递推缓存单独传递。已有物理 3 单卡的 FP32 状态优化
+  保持 160 步逐位一致，写回从 560 降到 210。原 B1 的 1,536 个值均已
+  是相对参考的最近 BF16，最低误差 0.0030743712 仍超过 0.00303。
+  现有 ABI 的状态优化无法改变这一输出下界。保留原 B1 和 N16 阴性。
+  回执 `v030-deltalog-same-ABI-output-floor-selected-state-CPU.wfkGmhE7/INDEPENDENT.json`
+  SHA-256 `488fa1204e13d7e0e95cd710f605c4e37e745de9d6f4135c6638e5e11199c8e0`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
