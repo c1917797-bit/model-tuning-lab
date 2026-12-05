@@ -1230,5 +1230,14 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   单独计价。保留现有验收，暂无整模收益依据。
   回执 SHA-256 `749d86497b92682fa02e5807d104be4b0fde2a03593a014005303bd47efe4d9c`。
 
+- **B64 最终 MTP 编译分段的真实隔离模式对照。** 四卡使用同一
+  已加载分段、五组实际 BF16 权重、32 行真实有效操作数和单独清零
+  的诊断填充。在同一 Worker 完成 CAPTURE、PIECEWISE_REPLAY 和
+  NONE。只读主机快照保留回放结果，额外执行未触及服务缓存。
+  每 rank 的 163,840 个 BF16 中 83,496 个不同，首个差异为
+  row0 word2，最大绝对差 0.5。原始 34 路输出保留。这支持隔离
+  形状下的模式差异，现有严格原生整模验收保持。
+  回执 SHA-256 `33697a20ef9cc20505b92eddcfd1ea03371ca02b620b0647c4b8b240563f34a5`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
