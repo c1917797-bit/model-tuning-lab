@@ -835,6 +835,32 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   更深处的旧实现。实际前向局部变体的整模诊断为 107.239 tok/s。回执
   `twig-B32-protected-index-cache.xyHaCs7a/model-run/CURRENT_SLOT_INDEX_CACHE_INDEPENDENT.json`
   SHA-256 `27ec3a9a13a88fb6bea3c0567d29216358610bfb3d7e25d471e18c0e28dec2ff`。
+- **结算复用的实际性能负结果。** 接受数描述符复用与修正后的结算索引复用
+  均覆盖 10 个保护事件，34 条原始同臂响应逐 token 一致，原 FP64/状态/分配器
+  判定通过。相同原 BOLE 诊断吞吐为 108.380 tok/s，两项分别测得
+  107.976 和 107.278 tok/s。回执
+  `twig-B32-protected-accepted-descriptor.LnTAjVEr/model-run/ACCEPTED_DESCRIPTOR_REUSE_INDEPENDENT.json`
+  SHA-256 `086e7ab75597c54e99d545dc13932fcc49e616b4170251e335aea3067cb1592f`，
+  `twig-B32-protected-settlement-index-cache.5A2TWCob/model-run/SETTLEMENT_SLOT_INDEX_CACHE_INDEPENDENT.json`
+  SHA-256 `5faace6d8b6e4fcc8539405e6f335d65f29d1b6d912b4df33b87e49ec3c91042`。
+- **Q2 同一进程的实时编译入口与页资格。** 四个 rank 在序号 686 保留的
+  当前引用上核对两个原生 B64 callable。BlockPool 有 23 个非活跃可驱逐
+  前缀页，无无哈希页，未证明后续前缀使用不存在。未持有私有页、未驱逐
+  前缀、未运行私有前向。回执
+  `dispatch-BOLE-B64-live-provider-and-held-native-pages.eupWNzEV/INDEPENDENT.json`
+  SHA-256 `4fab91c1d8d5853a093dc8dfa076a5824c114f235e8bd97db38968baf65cb899`。
+- **原生 MTP1 FlashComm1。** 固定请求与混合阶段几何一致。吞吐
+  126.071→129.692 tok/s，混合阶段 94.519→93.076 s。四 rank 运行角色
+  与缓存布局检查通过，32 条测量序列仅 19 条逐 token 匹配关闭时的原生
+  对照，2 条预热一致，保留严格否决。从独立原生公共优化取得的指标不计入
+  BOLE。回执 `queue-native-MTP1-FlashComm1-enabled.HiNFYwxV/INDEPENDENT.json`
+  SHA-256 `1c63b8625b393c58eda8a651e36dd70b2002bb979341bcec713848205e83f020`。
+- **单缓冲区索引发布组件。** 物理 3 号卡上 B32 混合接受深度的原始
+  FP32/BF16 发布字节与故障阻断通过。4 组配对的 NPU 事件中位数
+  3.196→3.075 ms，主机墙时中位数 3.410→4.092 ms，Torch 峰值已分配
+  显存下降 31,437,568 B。后续实验需改善主机提交路径后再验证整模。
+  回执 `dispatch-BOLE-indexed-one-arena-component.CU3I3lJ0/INDEPENDENT.json`
+  SHA-256 `fde9d6a5efa58512c431738ddd2203abbc630b729a07cee838505c867031ebfc`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
