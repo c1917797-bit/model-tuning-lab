@@ -100,6 +100,35 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   回执 `dispatch-DeltaLog-160-stock-run-latency.DTwbK9P1/INDEPENDENT.json`
   SHA-256 `9dca187a9f6554b62a785918cecb9a57d00f0b2bdae24c31bef40f6b966a85b0`。
 
+- **原生 Q2 续推真机读回。** 序号 686 的四 rank 各在原第二步 Python
+  循环中读到一次 PIECEWISE 非捕获续推。各 rank 的 hidden 为 BF16
+  `[32,5120]`，position 为 int32 `[3,32]`，第二枚草稿 ID 为 int64
+  `[32]`。原生发布结束后，三组局部对象的弱引用在四 rank 均失效。执行存储
+  生命周期尚未证实。匹配的 drafter 组有 23 个非活跃页，均有哈希。未取得私有
+  页租约或产生第三枚草稿。独立回执
+  `dispatch-BOLE-fixed-Q2-direct-piecewise-continuation.fv5QHic1/INDEPENDENT.json`
+  SHA-256 `5928c33281d896e344603d406821e8c0a962c64024bde129fe3a9ea6bd2e56eb`。
+- **R28 前 BA 观测的原生前向流。** 旧原生 K1 实际回执确认同一 rank 2、L20、
+  PIECEWISE、目标角色及实际 capture 为 false，唯一否决是观测点与
+  `global_stream()` 不同。同一 owner 的原生 rank2 和 34 条完整输出通过。
+  前向观测现以释放版 `_model_forward` 的确切 runner、上下文、线程、逻辑
+  设备和入口当前流为归属，先核对实际 capture 和流，再读取张量。原采样与
+  状态更新的 `global_stream()` 判据继续适用。旧否决
+  `r28-passive-BA-canonical-query-true_k1.GoyzOQPs/model-run/R28-PRE-BA-LIVE-RANK2.json`
+  SHA-256 `eb310c192cbd49b9a40f4ec091aaf449db294e76e0332ba7d074911b86df33f1`。
+  新入口通过设备屏蔽验证，回执
+  `v030-R28-L20-passive-pre-BA-forward-stream.fkJRYr7F/PASSIVE_FORWARD_OWNED_STREAM_BOUNDARY.json`
+  SHA-256 `6dab51328d6eae709e38b96d3bbcaa42907a90c68f299dc6ce77422135e2be0d`。
+  新真机双路已排队，当前无配对结果，句柄
+  `queue-R28-passive-BA-released-Qwen-class-dual.P5cQTqkL/`。
+- **独立 AOT 暖启动。** 四 rank 回放已封存的历史冷启动图。同一配置下，固定
+  本地请求的原始输出一致，启动至健康检查的文件回执墙钟为
+  250.284→146.152 s，原生引擎初始化日志为 97.68→44.46 s。四 rank 仍缺
+  暖启动尝试时钟，保留原冷启动否决。这些数值描述本次启动诊断，AOT 净贡献
+  和服务吞吐尚未验收。独立回执
+  `aot-gated-backbone-warm-only.ohHsibVb/aot-fresh-boot-pair/WARM_ONLY_INDEPENDENT.json`
+  SHA-256 `37f5ee9582fe04554f085d551a8ef4305e3af0be7ad83d9d6f0ba225ea5aacb1`。
+
 已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
 
 ### 续跑接续点

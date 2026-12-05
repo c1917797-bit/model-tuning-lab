@@ -252,4 +252,13 @@ report each latency measure alongside the observed throughput.
   并记录物理页与 FA 后端子块的映射。图回放可能绕过 Python 续推局部变量，
   在实际观测到续推状态及正向所有权前保持原始发布。
 
+- 在 PIECEWISE 模型前向插入只读观测时，以同一真实 `_model_forward`
+  的 runner、上下文、线程、rank 逻辑设备和入口当前流证明归属。随后验证
+  当地原生 capture 查询为 false，核对张量设备后再取数。保存每个不符谓词。
+  `global_stream()` 仍用于原采样与状态更新的原有判据。
+- 只读续推回执逐 rank 记录第二步的真实张量元数据、原生发布和弱引用释放。
+  弱引用释放证实 Python 对象生命周期。后续执行还需独立证明存储保活、同
+  世代可写缓存权限和真实发布；将有哈希的非活跃页与已取得的私有页租约
+  分别记录。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
