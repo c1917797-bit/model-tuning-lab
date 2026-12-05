@@ -1071,5 +1071,29 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `twig-Q4-released-prefix-ACL-positional-bind.f7DBf7Dw/model-run/PREFIX_POINTER_INDEPENDENT.json`
   SHA-256 `e27de86327502af53e1b9d4877b8d71d867f96ac754f2f2f92cc92d8476dfee5`。
 
+- **B32 四步终态零拷贝单卡正证。** 在物理 3 号卡，两块 24 MiB ACL
+  状态的借用视图与原 CCE 输出缓冲持有相同的真实 NCHW 格式和连续
+  布局。整数视图地址保持，由 ACL 所有者在原设备同步后统一释放。
+  原分组 FP32/BF16 写回读回逐位一致，检查 12,582,912 个 FP32 元素。
+  同卡原拷贝与借用视图保留相同检查，组件耗时中位数
+  0.855925→0.363295 ms（−57.555%）。真机整模接入和吞吐增益待验。
+  回执 `twig-width4-raw-view-layout.physical-3.4L9Mcpct/INDEPENDENT.json`
+  SHA-256 `611804feb7d8021af6f75d21e228e6f99eac56c9f69edbd480396819ba678a8c`。
+- **B64 恢复原逻辑映射与私有重映射的同所有者对照。** 四个 rank 使用
+  真实前态和同一原生 AOT 键，分别还原原逻辑位置/6566 tiles 与旁路
+  位置/6601 tiles。每个 rank 的实际 8,192 个 K 与 8,192 个 V
+  BF16 元素在两臂均与原生写入逐位一致。两臂隐态分别有
+  87,067/163,840 与 87,530/163,840 元素不同，保留严格否决。
+  整体差异在原逻辑映射上也存在。隔离实测的分配器增量与物理快照
+  按原报告保留，执行精度和整模峰值仍待证明。
+  回执 `v030-B64-address-map-pair-corrected-reader-CPU.QkAUm6zj/DETACHED_ADDRESS_MAP_PAIR_INDEPENDENT.json`
+  SHA-256 `7b10480044e80242929917270d30be9cf35f1ac0f4c0df1e1bc89ef67194c5f9`。
+- **Q4 单段 P0 实际试验阻断。** 修复宿主隔离模式的同目录导入后，四个
+  rank 确认当前 65 个预热编译分区。在本次同进程中未通过一个完整
+  相符捕获项的独立闸门，未调用实际图回放。保留原始前向、10 个保护步、
+  状态判定及跨原生模式读回。回执
+  `twig-Q4-single-released-P0-host-bound-replay.PXSN7lEq/model-run/ACTIVE_PREFIX_INDEPENDENT.json`
+  SHA-256 `978f808bdbcc219d3a95f43f1423533e8e300d2fb9e5de0c0a7303aee60dfc19`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

@@ -305,4 +305,8 @@ report each latency measure alongside the observed throughput.
   工作区应统计真实可用显存前后差，并复核之后至少一个原生接管及排空
   周期。
 
+- 外部设备分配的张量视图在真实设备记录原缓冲与借用视图的各项谓词。
+  分别验证格式归一化、大小、步长、地址、位视图以及分配器所有权。在
+  原设备同步结束后证明借用引用已销毁，再由原所有者释放设备内存。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
