@@ -1095,5 +1095,16 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `twig-Q4-single-released-P0-host-bound-replay.PXSN7lEq/model-run/ACTIVE_PREFIX_INDEPENDENT.json`
   SHA-256 `978f808bdbcc219d3a95f43f1423533e8e300d2fb9e5de0c0a7303aee60dfc19`。
 
+- **B32 两层零拷贝整模接入通过。** 首个全四保护帧四 rank 实际省掉
+  8 次原生采样后递推和 201,326,592 B 设备内拷贝，使用已有 ACL
+  状态的组内非持有视图。实际 FP32/BF16 发布读回、原 10 个保护步、
+  5 次原生排空、短接受原生回退及原 BOLE 34 条响应逐 token 一致。
+  现有原生 MTP1 跨模式否决保留。借用视图及原签章检查墙时
+  1.854–2.037 ms/rank，原拷贝路径诊断为 1.714–1.831 ms/rank。
+  整模诊断 106.884 tok/s，未得到吞吐提升。计划分别计量原采样前
+  签章检查和原采样内等待，避免将组件配对收益用于整模结论。
+  回执 `twig-B32-L2-L4-width4-qualified-raw-view.zTvX8efS/model-run/TERMINAL4_DEVICE_ELISION_INDEPENDENT.json`
+  SHA-256 `7fa35d8975b1bdd610f225954940890eae658858145504150abfd6fb8c7133b2`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
