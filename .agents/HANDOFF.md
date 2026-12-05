@@ -943,5 +943,15 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `dispatch-BOLE-B64-private-second-shadow-current-preparation.JmMzQjOD/INDEPENDENT.json`
   SHA-256 `8791ae2b8794febd5402e22892833567404cfe3900192f03a09092e4705051d0`。
 
+- **草稿效率与纯解码吞吐预算。** 固定端点计数显示，原生 MTP1 接受
+  8,102/8,220 个草稿（98.564%），既有 BOLE 接受 8,630/9,585 个。
+  按框架定义，计入基础输出后每次带草稿验证的平均产出 1.986→2.121。
+  两臂均实际输出 16,384 token。该组原生墙时 129.959 s，纯解码
+  27.751 s。在其余墙时固定的情景中，全部纯解码时间减半给出
+  116.084 s 和 11.953% 的吞吐变化，距离 15% 对应墙时仍差 3.076 s。
+  计算用于确定接管和单步成本预算。原生及候选的正式配对另行验收。
+  回执 `v030-frozen-acceptance-and-pure-speed-ceiling-CPU.WShAobiw/INDEPENDENT.json`
+  SHA-256 `465aa7ecee4c8b1b31caf140505d5497266a2d34202753ea4fe6fdf97fa9f741`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

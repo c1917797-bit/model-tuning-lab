@@ -291,4 +291,8 @@ report each latency measure alongside the observed throughput.
   读取窗口。两个字段来自不同 ABI 时保留原值和序列含义，逐范围校验
   重映射后的读写页及适用工作区预算。
 
+- 用同一请求边界的草稿轮次、草稿 token、接受 token 与实际输出 token
+  核对接管收益。调度迭代日志中的 token 统计来自已调度数量，预测每个
+  接管阶段的单位成本要使用实际采样和墙钟，并计入扩宽桥接和收尾步骤。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
