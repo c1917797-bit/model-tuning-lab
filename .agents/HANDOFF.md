@@ -26,7 +26,11 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   冻结 BOLE 同臂复核和对应位置真帧均通过。在偏移 39 的 rank 2、L20，
   QKV、B/A、g 与 beta 逐位一致，FP32 递推种子和首个终态已分歧。BOLE
   紧邻的原生宽三帧从偏移 36 接受三枚 token，后继读取的槽 398 符合现有选槽规则。
-  现有回执缺前一帧写入该槽的状态摘要，仍需区分上游数值差异与同槽交接差异。
+  真机补证确认了前一帧终态、采样后该槽内容、准备读回及保护帧消费逐位一致。
+  两路最后共同的 FP32 状态位于偏移 37 之后。偏移 38 在同一起始 FP32 状态、
+  QKV、A 和 g 下，原生宽三的 B 与 beta 已分歧。冻结原生 K1 的这个位置是
+  逻辑位置 32805。回执 `dispatch-v030-full-BOLE-r28-Q3-predecessor.rItaB0fM/INDEPENDENT.json`
+  SHA-256 `abb57eeb7d45df0072fece3f339db031fb4ccbe87eabd41f56ada70aabf18372`，
   对照 `queue-BOLE-full-R28-after-parity.cExEsPT0/PAIR_INDEPENDENT.json`
   SHA-256 `a6c6634f280a7640796dd756da0a5b1956708dd9ebc716804fc3b6178decc2d2`。
 - **整模关键路径诊断。** 省略后续 46 层只用于相等检查的 CCE 计算后，
@@ -45,6 +49,19 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   整模仍低于两次同序原生诊断均值 12.896%，跨模式原始逐 token 否决保留。
   回执 `twig-ordered-tail-fit-effective-mtp1.3fkz8QUW/model-run/ORDERED_TAIL_FIT_INDEPENDENT.json`
   SHA-256 `b555bba86f0fad03b70b714b74261731c73f2607b31a18f41fdbdefcd69d6393`。
+
+- **保护帧 CPU 报告并行。** 维持逐节点的原始设备取数与提交顺序，四 rank
+  共记录 40 个帧收据和覆盖两层的 400 次 CPU 校验分派，回退 0 次。同 BOLE 34/34
+  完整输出逐 token 一致，原 FP64/状态判定通过。相同实际接受集合下，受保护采样
+  区间中位数 1017.74→881.32 ms，整模诊断吞吐 108.3804→108.5942 tok/s。
+  与原生 MTP1 的严格序列仍为 20/32 条测量序列一致。
+  回执 `twig-ordered-FP64-parallel-report.zt8EN7sf/model-run/PARALLEL_CPU_REPORT_ROWS_INDEPENDENT.json`
+  SHA-256 `790348d6ead9f794de938e591dba94c7cc3dceaead00c401c4a9c1f1d2e8d399`。
+- **尾段窄递推覆盖否决。** 首次整模运行通过原 FP64/状态，四 rank 接管
+  回执数为 0。原安装栈为卷积的接受数建立了新 Tensor 视图，首版误以对象身份
+  判定该视图。保留原否决，后继需在实际建造器验证视图的物理范围及索引等价。
+  回执 `twig-ordered-tail-recurrent-view.6cTxF76V/model-run/ORDERED_TAIL_RECURRENT_INDEPENDENT.json`
+  SHA-256 `20ef7d72a97c995595b7c856a484fea35b56f71ab80f8c4f53fa92e8bbe4bae7`。
 
 已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
 
