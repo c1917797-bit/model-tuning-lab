@@ -1043,5 +1043,14 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `v030-twig-terminal4-isolated-lifetime-veto-CPU.R86e5JTd/INDEPENDENT.json`
   SHA-256 `5a18cff9e2ef9e35e7b727afdab83b81f4a6b356bd2b657a5167affaa353ed6d`。
 
+- **B32 第四步终态组内旁路完整通过。** 新所有者在原分组发布前核对
+  当前原生等价的 FP32 视图，无跨组 Torch 状态引用。实际 TP4 保持 10 个
+  保护步、5 次原生排空、原有写回及 34 条同臂响应逐 token 一致。两帧
+  分别验证全四接受和混合接受。跨模式逐 token 否决仍保留。本轮移除原生
+  重放次数为 0。后续只对确证全 32 行均接受四步的帧试用设备内终态写回，
+  任一短接受整帧沿用原生重放。回执
+  `twig-B32-L2-L4-terminal4-group-lifetime-shadow.OYQTUZB5/model-run/TERMINAL4_GROUP_LIFETIME_INDEPENDENT.json`
+  SHA-256 `2d6b95cb3bf1cbf263867cb6a7dd8a1187ffe075a4ba3b3f8c00e45aad8307c4`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
