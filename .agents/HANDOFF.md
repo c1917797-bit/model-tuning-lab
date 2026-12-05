@@ -63,6 +63,27 @@ Qwen3.8-27B BF16，vLLM/Ascend 0.30.0，物理 2–5 TP4，32K 输入、512 输�
   回执 `twig-ordered-tail-recurrent-view.6cTxF76V/model-run/ORDERED_TAIL_RECURRENT_INDEPENDENT.json`
   SHA-256 `20ef7d72a97c995595b7c856a484fea35b56f71ab80f8c4f53fa92e8bbe4bae7`。
 
+- **尾段窄递推与草稿修复配对。** 同存储视图校验修正后，四 rank 实际
+  接管 171 步，原 FP64/状态判定通过，同 BOLE 34/34 完整输出逐 token 一致。
+  吞吐 110.3245 tok/s。与草稿修复组合后，实际接管 146 步并恢复 55 步草稿，
+  34/34 与仅修复草稿的 BOLE 相同，吞吐 109.8227 tok/s。与原生 K1 的
+  严格对照仍为 24/32 条测量序列一致。单独窄递推吞吐较高。
+  单独回执 `twig-ordered-tail-recurrent-view-alias.jAvS6XiW/model-run/ORDERED_TAIL_RECURRENT_INDEPENDENT.json`
+  SHA-256 `edcd5b06632765efe5fe0f00f5e0af5b779a500d9554496663a263d04c40c223`。
+  组合回执 `twig-ordered-tail-fit-and-recurrent-view.RAHw9NGy/model-run/ORDERED_TAIL_COMBINED_INDEPENDENT.json`
+  SHA-256 `105ffabd7ed1af0727cb9f3f98a6b5999811a7e30072c53ae71cad65e01f30c1`。
+- **L0 FP64 预计算。** 40 个 rank 帧均命中。与四线程报告版本相比，保护步
+  前向至结算中位数 1293.09→1234.15 ms，整模吞吐 108.5942→108.5700 tok/s。
+  原始判据通过，同 BOLE 34/34 一致。回执
+  `twig-L0-immutable-reference-prefetch.duxLgRk9/model-run/L0_IMMUTABLE_REFERENCE_PREFETCH_INDEPENDENT.json`
+  SHA-256 `d28972b6b682c8dae687feb71d69e83cd6038ea3c7c599a2e3df21ca690fa662`。
+- **原生 Q2 状态发布。** 序号 686 的四 rank 在真实草稿取回前都通过原
+  align 事件的非阻塞查询，观测到同世代槽位发布和两枚原生草稿，调度器收到
+  原对象里的草稿。无额外事件或等待。第三枚草稿需使用可隔离的原生缓存写入，
+  待在获准的同一真实物理 arena 验证私有页租约与四 rank 提交。
+  回执 `queue-BOLE-passive-Q2-after-tail-view.zj6oYtEf/INDEPENDENT.json`
+  SHA-256 `c05d826280feb5774565bcde99aa328db19eb5292e7abfc5a902a5451b5d38f0`。
+
 已验证的正式吞吐配对为 0/3。达到相同模型和负载吞吐提升 15% 后再执行任务准确率。
 
 ### 续跑接续点

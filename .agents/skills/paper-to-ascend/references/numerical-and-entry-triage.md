@@ -242,4 +242,9 @@ report each latency measure alongside the observed throughput.
   单独收集原指标计数，按行连接后再合并。真机复核各 rank 的实际任务数、
   原数值门槛和同臂逐 token 对照，并分别记录局部耗时与整模耗时。
 
+- 遇到启动故障，先在同一系统 Python 参数下运行实际外层的无设备计划，
+  再在推理镜像内用真实 Worker 导入链和原启动钩子验证。叠加
+  `sys.meta_path` 查找器时，测试父查找器再次访问实时列表的重入路径。
+  外层标准库进程与模型 Worker 分别加载各自所需依赖，并保留旧失败回执。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
