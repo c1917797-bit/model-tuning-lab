@@ -1297,5 +1297,14 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   评分并保留原 K/V 写入流程。
   独立回执 SHA-256 `5e9de5d2147aa2a54a35df0e8b3935ca48316cc14a6155d869d3a0fde9f442b6`。
 
+- **BOLE 四卡真实替换单次 FIA 得分。** 原生第二次前向的选中调用
+  每 rank 实际执行一次显式工作区 FIA，默认得分调用计数是零。普通
+  首次前向、原生 K/V 写入和后续图的目的缓冲区均按实际入口核对。
+  全部 49,152 个 BF16 字每 rank 逐位通过，同模式原生的 34 路
+  各 512 token 与当前整模输出完全一致。实际显式得分 3.48–3.74 ms，
+  私有图块搬运 3.41–3.64 ms，含同帧验收诊断在每 rank 49.68–54.68 ms。
+  当前证明限定在该次得分，跨原生模式的严格结论仍未通过。
+  独立回执 SHA-256 `bd465edc0bd683bfed2b07998dd3060aee2defd5fea2a4dfda2bfb8b9c3580d1`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
