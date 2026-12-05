@@ -953,5 +953,16 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `v030-frozen-acceptance-and-pure-speed-ceiling-CPU.WShAobiw/INDEPENDENT.json`
   SHA-256 `465aa7ecee4c8b1b31caf140505d5497266a2d34202753ea4fe6fdf97fa9f741`。
 
+- **B64 写入坐标与 FIA 读取坐标分别校验。** 同一活体作业序号 686 的
+  32 行中，31 行未拒绝草稿，1 行拒绝一个。GPU 写入位置与已纠正的
+  设备长度对应。FIA 继续使用原读取长度，并独立检查访问搜索范围中的
+  128-token 块和 896-token 公开页归属。四个 rank 各保留了 64 行模型
+  输入，实机通过 32 槽准备和原发布引用释放。最小实测可用显存
+  652,771,328 B，每 rank 已知快照与元数据 722,824 B。
+  非捕获峰值显存证明缺失，保留执行否决。原同臂 34 条输出逐 token
+  一致，跨模式严格否决保留。回执
+  `dispatch-BOLE-B64-private-second-split-sequence-coordinates.MOjbutWF/INDEPENDENT.json`
+  SHA-256 `a8b875662036fef4b89d2dec4d3d39858b7479ebb679a7806d860b1cb3fe2ebc`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
