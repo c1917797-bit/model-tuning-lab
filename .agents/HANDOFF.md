@@ -24,6 +24,12 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 5 日 01:04 UTC
+
+**L20 反向因果与全 34 条核对。** q4 真机只替换实际相同输入的 rank 2、L20 B 投影的 12 个值，取由默认 q2 对应行计算得到的值。目标请求与未干预默认 q2 在输出偏移 39 的前两项分数、argmax、实际 token 和完整 512 token 都一致。其余 33 条完整输出均与原 q4 相同。相对默认 q2 的完整流一致性从 23/34 到 24/34，尚有 10 条分歧，最早为请求 17 的零基输出偏移 177。默认只读 q2 和实际独立未植入 q2 的 34 条流完全一致。反向回执 `dispatch-Twig-reverse-q4-default-q2-L20-BA.wSZlTA5d/Q4_REVERSE_DEFAULT_Q2_BA_INDEPENDENT.json`（SHA-256 `bcaf18f4fd92a49d715361f043cff8edae31999dc49671b1c25a0045b08e8a33`），全批复核 `v030-twig-reverse-q4-all-34-default-q2-raw-parity.bzUV6vID/exact-role-wire-CPU.6n270hi8/INDEPENDENT.json`（`f4cff1206b1c9b9073b70ac50969b842192e4523ad19caab694ad8e15806063b`）。
+
+**B24 真机原生交接和普通 B32 桥接。** 第一次确实发布 22 行 CCE，2 行原生回退，保留原始真机数值和四 rank。原生 D1 在 dynamic 689 全部归位，随后同一 32 请求固定世代在 690 的普通原生 K2 目标中，证明真实原生提议器产出深度三的草稿。34 条流完整、零抢占。初次独立验证从 JSON 回读后把 GDN 层号作为字符串重新排序，导致四个已签名原始 drain 摘要比较失败。核对独立四 rank 原始 worker 记录后，只恢复原有整数层号序，原始摘要、世代、采样、动态图和源码条件全部通过。第二次接管尚未准备。原负回执 `dispatch-Twig-B24-typed-ordinary-bridge-only.mKVLDoUu/INDEPENDENT.json`（`07098177c5bc1d5958a6f9b60ce0c8d7d527b544238b2e843fd7e542d1ed1f7b`），恢复 `v030-twig-B24-actual-bridge-JSON-type-recovered.EhhmpyS3/INDEPENDENT_RECOVERED.json`（`45b2a4f73d07c5df55205c3a887c25493eb0da0d232bde06e2d372297069fff3`）。
+
 ### 续跑回执 · 12 月 5 日 00:41 UTC
 
 **同 KV938 原生 MTP1 诊断。** 原生 PIECEWISE 0.30.0 的四 rank 使用实际同模型、KV938、32K/512、外部 BS32，原始 34 条流各返回 512、零抢占。原生吞吐 128.68 tok/s，TTFT 51.73 s，TPOT 132.39 ms，E2E 119.38 s。当前同容量 BOLE 诊断为 105.87 tok/s、52.50 s、178.38 ms、143.65 s，变化 −17.72%、+1.48%、+34.74%、+20.33%。参照这次原生读回，吞吐 +15% 对应约 147.98 tok/s。当前版本的严格跨模式正确性仍待通过，正式 MTP1 配对和任务准确率尚未执行。回执 `native-stock-mtp1-piecewise-KV938-diagnostic.GS7OWRx3/model-run/NATIVE_MTP1_KV938_INDEPENDENT.json`（SHA-256 `13d9924ad12a1bfae2588355596365b2aa9f0ac95a543ed27bc9b2cde8e35568`），诊断对比 `v030-twig-same-KV938-native-versus-current-diagnostic.H2xYxvHL/INDEPENDENT_COMPARISON.json`（`a08618137579df7506d66e9a1cb08aed7e2d38f0bd39b0fb7b7265977a77efa4`）。
