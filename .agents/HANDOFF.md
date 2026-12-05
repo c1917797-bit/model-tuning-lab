@@ -1201,5 +1201,13 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   保留旧读取器否决。回执 SHA-256
   `b32b0001da72e6a45b0a012160e180573df93a3a36c63ff2d93610dbbc76a273`。
 
+- **原生 MTP1 混合设备时间线通过。** 两种实际 3584 上下文形状分别
+  与 B16、B24 解码混合，取得八份 CANN 9.2.1 设备跟踪。同配置无
+  profiling 原生对照的正式 32 路和预热 2 路全部逐 token 一致。
+  按 rank 的形状区间并集，设备跨度约 649–671 ms，GEMM 252–259 ms，
+  HCCL 148–171 ms，FIA 77–84 ms，GDN 52–54 ms，未占用约 19–21 ms。
+  算子家族可能重叠。采集开销和 CPU 离线导出都保留独立记录。
+  回执 SHA-256 `9b04ce87567bf30d4d2a72cfb0021587be7ad1a9432103ab1ef5ac0cdfa199b2`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
