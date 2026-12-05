@@ -1209,5 +1209,13 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   算子家族可能重叠。采集开销和 CPU 离线导出都保留独立记录。
   回执 SHA-256 `9b04ce87567bf30d4d2a72cfb0021587be7ad1a9432103ab1ef5ac0cdfa199b2`。
 
+- **纯解码按实际接受 token 查读。** 原 BOLE 10 个受保护 Q4 步
+  输出 1,269 个实际接受 token，前向至采样 3.010 ms/token，
+  采样与回放 8.107 ms/token，结算 0.058 ms/token。本地引擎
+  合计 11.188 ms/token。相同 TP4、KV938 和负载的原生满批 Q2
+  有 108 步，按逐步接受量可证边界为 1.554–3.109 ms/token。
+  保留原 20/32 和 2/2 的跨模式逐 token 否决。独立回执 SHA-256
+  `3b4a8420fadc8b62d702f16fa3a9143f9c6aaee1f33f8fc8f20199ba3c5cb498`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
