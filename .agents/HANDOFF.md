@@ -36,6 +36,10 @@
 
 **NEON 真机整模诊断。** 同 KV938、32K/512/BS32 的 NEON 轮保留原判据，实际 12 个保护步、6 次原生排空、34 条完整流、零抢占。15,360 次走 NEON 精确完整指标，12,288 次沿用原 BF16 和回退指标。吞吐 103.00 tok/s，TTFT 52.84 s、TPOT 186.47 ms、E2E 148.13 s。此前标量轮实际 10 个保护步。保护采样阶段中位 1452.08→1377.49 ms，总量 14.63→16.63 s。外部测试负载相同，接管轨迹不同，整模差值不能归因 NEON 叶子。严格跨模式逐 token 仍失败。诊断 `twig-original-full-metrics-neon-kv938.rLzVwoMV/model-run/KV938_FULL_METRICS_INDEPENDENT.json`（`6a961de1e41cdc959102f225280475870c951522b9b1f6026e4a93fdf3e3e139`），两轮内部覆盖核对 `v030-twig-neon-scalar-actual-coverage-CPU.Ic6bdhLy/INDEPENDENT.json`（`649192a22743fad54f1ee1fd15c4cf5be473c0d5e40f38c9e7bf0334ffe7d9a6`）。
 
+**真实混合预填充的原生 q2 子批。** 同源结构 K3 实际 K1 真机探针在解码 B1、B8、B16、B24、B31 的混合步分别获得四 rank 一致的原生 48 层索引、独立解码/预填充槽位及实际草稿口径。原始整模 34×512 与零抢占均通过。首次独立读回把真实预填充行条件误用于只读负例，收尾四个纯解码步正确记录了拒绝，没有改动原张量。在新读回中按实际发布版调度时钟核对全部 20 份正回执和 16 份负回执后通过。激活和性能待下一轮。回执 `v030-native-K3-mixed-q2-recurrent-projection.kk46wckv/ACTUAL_MIXED_RECOVERED.json`（SHA-256 `0355218e01ed16e602b5b7ac488b538956bbd4355920ac152b6e8d3973d1668a`）。
+
+**四请求首次排布变化通过真机对照。** 原先 q4 被 HBM 保留门槛否决，两个实际新原生宽四阶段在移除探针 NPU 临时聚合后通过。q2、q4 均完整逐 token 复现各自 34 条归档，并保留原始状态、FP64 和真实采样条件。在第 154→155 步的首个观测排布变化，四个请求的四 rank 已证实同一真实前态和输入。L19/L20 所记录的 BA、QKV、递推种子和末态均相等。晚期观测已出现更早的输入分歧，后续定位继续沿真实前态连接。回执 `queue-Twig-first-layout-q4-host-snapshots.cXwbmjU2/PAIR_INDEPENDENT.json`（`1a415777d85e22d492b9aed3b7838cacaf0a056f14175f05c1be01cad39035c9`）。
+
 **结构性 GDN 当前 q2 的 CPU 正向和真机观测负例。** 发布版对齐 block table 依据实际保留量生成两列或三列。真实 K1 预期两列，结构 K3/实际 K1 仍保留三列。CPU 用发布版原通用索引路径复核，严格均匀 q2 且当前合法时，前两列等于原 gather 输出，覆盖 B1/2/8/24/31/32 和 17 个退回条件。真机只读探针将主模型和 drafter 的同号层误合并，在首个实际纯 B32 停止，原探针负回执保留。当前没有真机索引提速结论。CPU 回执 `v030-native-K3-effective-K1-GDN-q2-three-to-two-cpu.aJvPKgGF/MASKED_GDN_Q2_INDEX_EXACT.json`（`c11cf371c866c9d0cbcb03b5ac3cb2f8e05feef693f290cb9dec0e65ede01616`）。
 
 **真实四请求晚期观测及采集上限。** q4 同臂归档的 34 条流均逐 token 相同。三帧各三个逻辑位置的 BA 观测超过 192 KiB 旧采集上限，完整新判据保留否决。独立部分读回在四个请求最早观测位置都看到四 rank 递归种子已不同，BA 记录完整的位置则在 L19 和 BA 输入都已经不同。后续前移到真实排布首次改变的原生第 154/155 步，检查同请求位置与前态。回执 `v030-twig-multi-role-L20-actual-partial-readback.z56qPNdI/sealed-partial-CPU.y39WX5Tx/INDEPENDENT.json`（`afc7be44b4770752c7a10409eecf7a2f8ca531e0078d1b3276f0096166458b21`）。
