@@ -30,6 +30,8 @@
 
 **DeltaLog 真实权重派生输入 160 步。** 物理 3 对同一槽位、同一世代、连续原生 q1 的合法复用，将实际状态物化从 560 降至 210 次，35 步省去整组物化。两条路径的输出、状态和全部 12 个未分配槽位逐位一致，换槽与重置均经过真实物化。候选和旧路径的 FP32 状态最大归一化误差均为 4.446181e−7，符合 7.92e−7。纯原生控制的 FP32 最大为 8.198217e−7，4 步超限。100 个有原生行的步骤在最近 BF16 可表示值下已超过 0.00303，上界观测为 0.00372082。保留原始数值否决和 N16 失败。回执 `dispatch-DeltaLog-160-stock-run-elision.RN5nJ5jg/INDEPENDENT.json`（SHA-256 `8a3ef7c5b2a24dcce05a07b1785439e893dd659931350be2e91ed2649335a53d`）。
 
+**固定 HTTP 入队下原生 K1 复现全部 token。** 两轮同模型、同已安装 vLLM/Ascend 0.30.0、同容量 KV938、32K/512/BS32。在第一次真实发布版 Core 调度前，按冻结角色顺序积满 32 个等待请求，并核对准确的 prompt 摘要及原运行队列为空。两轮真实全长收据通过，前缀预热相同，32 条计时请求与两条预热的 512 个 token 全部一致。采用此入口进行因果正确性诊断，正式吞吐仍使用冻结的性能协议。回执 `queue-native-ordered-http-correctness.OiNzAWAT/ORDERED_HTTP_NATIVE_PAIR.json`（SHA-256 `5f3930e04a266383b77753df921229fba6c193f4037b08e3e9054bb38ba77ab3`）。
+
 **真正原生 K1 的实时 GDN 索引及逐 token 重复性。** 四个 rank 在纯 BS32 确认三个 GDN 组各 16 层使用 [32,2]。按发布版分支条件走直接重排。原生整模两轮的负载均为相同 KV938、32K/512/BS32，各自 34 条流完整、零抢占，两轮仅 20/32 条计时请求和 2/2 条预热全长一致。两轮均采用原生 MTP1。固定原生同模式的真实入队顺序与状态后，再做索引候选的归因对照。回执 `v030-native-K1-provider-reproducibility-CPU.SS2xHpE1/INDEPENDENT.json`（`bd8b422de5ca9756160272027f2e4b9d600d3eeb2ced17a41db6f108a177b19c`）。
 
 **结构 K3 实际 K1 的两列 GDN 索引真机诊断。** 同源 shadow 和 projected 两轮均 34 条各 512、零抢占、原 rank 形状和各自 owner 验收通过。108 个同序号 BS32 步的中位耗时从 115.345→96.785 ms，逐步配对中位差 −18.245 ms。整模吞吐 +1.525%，TTFT +0.130%，TPOT −3.203%，E2E −1.800%。完整逐 token 对照为 19/32 计时请求，另两条预热一致。较早未修改结构对照和这次 shadow 本身只有 17/32 计时请求一致。实际首次投影在 seq685，两轮聚合几何首次不同在 seq793，现有收据没有请求级投影前沿，无法归因原始流差异。真机对照 `queue-native-structural-q2-direct-AB-authority.8ay2p4iw/INDEPENDENT.json`（SHA-256 `5a7440bf5bf5b581bca4198bae19a9bcc4e8a04a87d1327cdd8c30950f25a397`），三方读回 `v030-native-K3-q2-triangulated-raw-and-geometry.pJCSw9IN/INDEPENDENT.json`（`f2c8a7e7af417ff5695bdd3bba82350f74eba31dd5ee3550a96946a46462e594`）。
@@ -38,7 +40,7 @@
 
 **真实混合预填充的原生 q2 子批。** 同源结构 K3 实际 K1 真机探针在解码 B1、B8、B16、B24、B31 的混合步分别获得四 rank 一致的原生 48 层索引、独立解码/预填充槽位及实际草稿口径。原始整模 34×512 与零抢占均通过。首次独立读回把真实预填充行条件误用于只读负例，收尾四个纯解码步正确记录了拒绝，没有改动原张量。在新读回中按实际发布版调度时钟核对全部 20 份正回执和 16 份负回执后通过。激活和性能待下一轮。回执 `v030-native-K3-mixed-q2-recurrent-projection.kk46wckv/ACTUAL_MIXED_RECOVERED.json`（SHA-256 `0355218e01ed16e602b5b7ac488b538956bbd4355920ac152b6e8d3973d1668a`）。
 
-**四请求首次排布变化通过真机对照。** 原先 q4 被 HBM 保留门槛否决，两个实际新原生宽四阶段在移除探针 NPU 临时聚合后通过。q2、q4 均完整逐 token 复现各自 34 条归档，并保留原始状态、FP64 和真实采样条件。在第 154→155 步的首个观测排布变化，四个请求的四 rank 已证实同一真实前态和输入。L19/L20 所记录的 BA、QKV、递推种子和末态均相等。晚期观测已出现更早的输入分歧，后续定位继续沿真实前态连接。回执 `queue-Twig-first-layout-q4-host-snapshots.cXwbmjU2/PAIR_INDEPENDENT.json`（`1a415777d85e22d492b9aed3b7838cacaf0a056f14175f05c1be01cad39035c9`）。
+**四请求首次排布变化通过真机对照。** 原先 q4 被 HBM 保留门槛否决，同一轮的两个实际原生宽四步在移除探针 NPU 临时聚合后通过。q2、q4 均完整逐 token 复现各自 34 条归档，并保留原始状态、FP64 和真实采样条件。在第 154→155 步的首个观测排布变化，四个请求的四 rank 已证实同一真实前态和输入。L19/L20 所记录的 BA、QKV、递推种子和末态均相等。晚期观测已出现更早的输入分歧，后续定位继续沿真实前态连接。回执 `queue-Twig-first-layout-q4-host-snapshots.cXwbmjU2/PAIR_INDEPENDENT.json`（`1a415777d85e22d492b9aed3b7838cacaf0a056f14175f05c1be01cad39035c9`）。
 
 **结构性 GDN 当前 q2 的 CPU 正向和真机观测负例。** 发布版对齐 block table 依据实际保留量生成两列或三列。真实 K1 预期两列，结构 K3/实际 K1 仍保留三列。CPU 用发布版原通用索引路径复核，严格均匀 q2 且当前合法时，前两列等于原 gather 输出，覆盖 B1/2/8/24/31/32 和 17 个退回条件。真机只读探针将主模型和 drafter 的同号层误合并，在首个实际纯 B32 停止，原探针负回执保留。当前没有真机索引提速结论。CPU 回执 `v030-native-K3-effective-K1-GDN-q2-three-to-two-cpu.aJvPKgGF/MASKED_GDN_Q2_INDEX_EXACT.json`（`c11cf371c866c9d0cbcb03b5ac3cb2f8e05feef693f290cb9dec0e65ede01616`）。
 
