@@ -24,6 +24,14 @@
 
 **Twig 当前 B31 四层接续。** 新入口已封存，设备屏蔽的安装、B31→原生 K2 类型交接与独立读取均完成。仍需在外部 TP4/32K/512/BS32 的自然运行中观测真实纯 B31，保留混合原生 MTP1 和 B32 原路由，复核四层、四 rank 数值、状态、采样及原始流。入口封存 `v030-twig-B31-four-layer-current-main-owner.Dh4HzfQC/READY_SHA256SUMS`（`abafd195c1e6e05cfdf986af6afc25dda8177f3ed7d4b29945241ddbe7d6e9f4`）。
 
+### 续跑回执 · 12 月 5 日 00:04 UTC
+
+**共用上下文余量双臂。** 33,284 上限的 stock 和 B26 实际加载同一模型、相同物理 FA 页与 628,401 KV tokens，两组各 34 条流、零抢占。候选观察到 dynamic 780→781 的 32→31 收缩边界。原生目标最大位置加宽度为 33,279，四 rank 真实完成深度三提议。原上下文 33,280 会拦下这一整批提议。B26 自身的三个深度三来源帧为 dynamic 810–812，仍受原剩余或页内门槛约束，连续接管 0 步。原强判定器要求输出写在已关闭的实际 owner 目录，初始派发目录外的读取失败保留，使用同一工具和原判据写入 owner 目录的独立结果为负。整模 104.66 tok/s 属于本次诊断。双臂几何回执 `queue-Twig-B26-common-headroom-pair.Zm8JjJXu/PAIR_GEOMETRY.json`（SHA-256 `53440e1d49d523177c315af82f1e1c73769cb73fd472485da0aaa4638e94f061`），派发读证负回执 `dispatch-Twig-B26-common-headroom-b26.m3LkWj3W/ORIGINAL_B26_INDEPENDENT.json`（`8f0382e10ed8579f27f9b86a52894115b677db32d175802538bb98315527cb5d`），恢复后严格负结果 `twig-b26-headroom-b26.eq6TYUC6/model-run/ORIGINAL_B26_HEADROOM_OWNER_LOCAL_INDEPENDENT.json`（`0440a990c257e6f0308470779b3d4f28c321aa32944cd595a6d3c71c5ebb905a`）。
+
+**KV938 两帧采样分段。** 四 rank 两帧原运行范围独立通过。引擎采样 2,192.21 和 2,066.39 ms。各帧最慢的 rank 0 两层终态及错误父节点比较合计 971.26 和 950.82 ms，写真机状态并原位置回读的主机区间为 67.39 和 54.61 ms。原 FP64、四 rank 状态、图和选中态去重范围维持，原跨 EAGER 与逐 token 门槛仍失败。诊断不插入设备同步，区间包括原排队工作，保持正式性能未验收。独立回执 `twig-V9-piecewise-kv938-two-frame-sampler-phase.bNUbtkU1/model-run/KV938_SAMPLER_PHASE_INDEPENDENT.json`（`8e0458e91b4a46bf647dd117a66c81ed1c8db5e94f2ab11cf95a94a801e05ac4`）。
+
+**按行拆分纯解码。** 现有原生三槽扁平索引在混合 q2/q4 上会读到其他请求的槽位。安装栈设备屏蔽的 CPU 诊断验证了 q2 原生成员与私有 q4 成员按组投影、带槽位角色的 126 个位置原序回拼，以及按行接受数处理。原强判定继续应用于每个选中行。真实队列、缓存写入、四 rank 路由、长程、原生排空和正式性能资格仍待验证。CPU 回执 `v030-twig-B31-plus-one-q2-CPU-owner.Fk2wajKL/CPU_PARTITION_DTYPE.json`（`f6db5736d56c8928b8840bcc1f82382c1be621cf48de5302a108942112f5d88f`）。
+
 ### 续跑回执 · 12 月 4 日 23:50 UTC
 
 **纯 B8 当前真机。** 34 条流完整，owner 退出码 0，独立验收退出码 2。dynamic 913 收到八行带真实来源证明的原生深度三草稿。原剩余或页内门槛阻止了首次候选发布，当前连续接管 0 步。整模诊断为 99.02 tok/s。回执 `twig-narrow-b8-real-draft-origin.OmRZpDvi/model-run/B8_RICH_DOUBLE_INDEPENDENT.json`（SHA-256 `822b450ad15b87e022ab50ea6ab007b57ad191bc496549f4988acb3e28ca7f6f`）。
