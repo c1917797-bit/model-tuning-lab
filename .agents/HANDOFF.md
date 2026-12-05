@@ -800,6 +800,28 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   SHA-256 `3aa24e46261039f01d78786c008ae10f54dd4adbaa4984543ab62d386335d8da`。
   单行因果验证的首轮因系统 Python 的 site 启动过早导入 Torch，在模型启动前退出。
   原失败保留，延后导入的派生入口通过无设备系统启动和原安装 Worker 链验证。
+- **单行干预与保留的严格否决。** 升到真实 Worker 后再加载 Torch，实机通过
+  rank 2、L20 原生路径，只替换请求 28 的 packed B 行 86。来源为当前
+  hidden 和权重的 M64 行 57。A、QKV、原始 B 和 95 个同批行保持逐位相同。
+  该步 FP32 终态与 K1 逐位相同，原生准备状态也匹配真实已选槽。请求 28
+  与原生的首个不同输出从偏移 39 延后到 145，其他 33 条与未干预 BOLE
+  相同，完整匹配原生的仍为 22/34。后继保护帧从 4 枚接受变为 1 枚，
+  原现场观察器按固定 4 枚接受条件否决。保留原否决
+  `twig-r28-lazy-worker-single-b.TMXZkEsl/model-run/R28-SINGLE-B-INDEPENDENT.json`
+  SHA-256 `6d6650529368111abff2a7b2546d0fb31e1db6b2bf316924f67994530595c250`，
+  另存基于当前传输、真实接受数及状态的只读复核
+  `v030-R28-single-B-preserved-veto-readback-CPU.so2tPxfI/INDEPENDENT.json`
+  SHA-256 `90d423e93def6cca81ee27a4e7229e96e4e58fe5695af1144e63c31edd396cdc`。
+- **Q2 真实 B64 续推及自有 AOT。** 四 rank 在原生发布后保留并退休了强引用。
+  模型实际 B64、因果查询 32、mRoPE 位置 (3×64)，无 MM 输入。后继实际暖
+  启动匹配原 Q2 的完整编译环境，独立复核主干和 MTP 草稿头的原有缓存命中，
+  34 条同臂原始输出逐 token 一致。四 rank 观测到两个原生 PIECEWISE ACL
+  已有图回放，FA 仅有 32 个长度 1 的实际写槽。私有地址下的 NONE 编译路径、
+  私有页租约与第三个 token 仍分别待验证。回执
+  `dispatch-BOLE-fixed-Q2-B64-MTP-provider-FA.h1yLGTun/INDEPENDENT.json`
+  SHA-256 `0a703ca7bb93bf5b57c1098e083ccceaae10afdc631a5c56650ef3e585d4eb1d`，
+  同目录 `WARM_AOT_INDEPENDENT.json`
+  SHA-256 `61333f676467e34fed636f45f6ba12fb06c4d3328b60913d92917280dea6036b`。
 - **整模关键路径的 15% 吞吐预算。** 固定 32 个测量请求各 512 token。历史
   原生锚点实测 129.959 s，尾段窄递推候选 148.507 s。该候选的混合阶段
   97.535 s，满批纯解码 25.138 s，缩批尾段 18.202 s。原生对应阶段用时
