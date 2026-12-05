@@ -981,5 +981,22 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   回执 `v030-deltalog-same-ABI-output-floor-selected-state-CPU.wfkGmhE7/INDEPENDENT.json`
   SHA-256 `488fa1204e13d7e0e95cd710f605c4e37e745de9d6f4135c6638e5e11199c8e0`。
 
+- **B64 FIA 单卡显存组件。** 物理 3 号卡上用同一 B64/32 个有效查询的
+  受控输入，对照已发布的直接调用与显式工作区调用，BF16 输出逐位一致。
+  CANN 返回最大工作区有效载荷 222,543,872 B。查询阶段的 PyTorch
+  增量预留峰值 224,395,264 B，直接调用 81,788,928 B。显式工作区
+  已分配后，执行阶段的 PyTorch 增量预留峰值为 0。该组件独立计量
+  FIA，整模还需编译图、CANN 非分配器内存及 HCCL 证据。
+  回执 `queue-BOLE-B64-FIA-workspace-physical3.awd3VuUW/INDEPENDENT.json`
+  SHA-256 `355aa845bc9bcf35ad2d1692690ba9eacdaca8407633265d8a77d28907533b2d`。
+- **原生 MTP1 的 6400-token 公共调度诊断。** 真实 PIECEWISE 启动
+  在 KV 分配前被旧 4096 配置检查拒绝。rank 0 同时记录 13.71 GiB
+  可用 KV，按四舍五入上界 13.715 GiB 和实际每页 15,597,568 B，
+  至多 944 页，低于原 949 页余量门槛。未取得 6400 整模速度。
+  第一错误回执
+  `native-MTP1-6400-stock-PIECEWISE-KV938.oZ2N22Mi/model-run/FIXED-KV938-PREALLOC.json`
+  SHA-256 `cf2cfd41e6b76bc4e73f3a02ada08b724c422db43c22fb2fe9f30ff297995a00`。
+  核对自有进程组及启动标识后结束该失败启动，MAIN 退出 3 并释放物理卡。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

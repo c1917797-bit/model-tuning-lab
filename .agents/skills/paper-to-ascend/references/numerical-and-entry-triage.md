@@ -295,4 +295,9 @@ report each latency measure alongside the observed throughput.
   核对接管收益。调度迭代日志中的 token 统计来自已调度数量，预测每个
   接管阶段的单位成本要使用实际采样和墙钟，并计入扩宽桥接和收尾步骤。
 
+- 修改调度预算时，先读取真实启动记录的可用 KV 以及每页字节，按日志
+  显示精度核算上界与已冻结的容量余量。容量否决后保留首份启动错误，
+  核对本作业的 boot ID、进程开始时钟和父子关系，再释放已失败的自有
+  进程组。后继调度以 MAIN 实际退出与资源回执为准。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
