@@ -1268,5 +1268,25 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   该数据用于当前形状的准入资源计算，四卡现场工作区上界另证。
   独立回执 SHA-256 `d6e2f1a91df7384c4964653f32c28217b0c6194d5f941940c3e0fc266e17b048`。
 
+- **B64 四卡当前帧工作区查询通过。** 在原生 [0] 之后、内联 FIA
+  之前，四个 rank 各查询得到 79,692,800 B。当前投影图块与原调用
+  后的实际槽位证明一致，原有 34 条同臂响应保留。查询未分配注意力
+  工作区，原输出未使用候选分数。独立回执 SHA-256
+  `30dd2a82f196fea6e1272e9bfeea2b63fb960d62a303beca1aa17358a04d25f8`。
+- **上游 RecoverSSM 的复用范围。** 发布后合入的 Ascend 验证
+  算子在目标 910B4 工具链离线编译通过。默认的 align BV32 和 none
+  BV64 提交配置超过片上容量，align BV8 能编译但会将该批量的程序
+  数从 1,536 增至 6,144。原算子用已舍入 BF16 β，上游验证器用
+  FP32 sigmoid，不能沿用原逐位门槛。未切换运行版本。
+  独立回执 SHA-256 `034f09c7207a957f1e5cb5bf6584de0c9bef691b84f183d6db2b733991453582`。
+  [官方算子](https://github.com/vllm-project/vllm-ascend/pull/21568)。
+  [官方框架](https://github.com/vllm-project/vllm-ascend/pull/22045)。
+- 真实 KV938 的逻辑 Mamba 块为 896 token，32 次生成期边界触达均
+  由现有原生 width2/3 路径处理。当前 320 个 BOLE Q4 行未触达。
+  若延迟提交，上一轮待恢复状态需在原生缓存对齐拷贝、混合预填充
+  和槽位复用之前恢复。独立回执 SHA-256
+  `9c199d85821114066492f4488b169388868efcbcf3906efcf617f4a3492f27b5`。
+  [上游前缀缓存提案](https://github.com/vllm-project/vllm/issues/71747)。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
