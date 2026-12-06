@@ -2053,5 +2053,34 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `bb3abe84b7bae5d8f0d2af1333bd6b1f4b6d8c5262e1a3449012796413b7e079`。
   后续宽度优化等漂移定位与重新通过原门槛。
 
+- **BOLE 首次交付后的显存上限。** 同配置首个标记内的缓存释放使
+  原媒体上的物理余量达标，候选首帧 BF16 在模型中消费。原采样之后
+  的 selected 写前内存投票未通过，所有 rank 在原对齐前停止，
+  本轮零选态写回和完整整模净性能。owner
+  `BOLE-K1-FULL-P64-once-release-idle-cache-L0-C32.X1HwYzaA`，
+  退出码 3。旧回执未持久化各 rank 该阶段的上限分量。
+  已在原生 FULL tick695 提前释放，再用原生 tick698–700 重测：
+  raw34 通过，三个检查点的实际最小余量高出原准入线
+  249572736 B，原 L0 issue 至草稿结束的 reserved 增量为 0，
+  物理变化最大约 6 MiB。早释放同配置原生诊断 134.5702 tok/s。
+  回执 `00ce10f60af35ec56a059bd90edd25e6956558c63485fddf8a42fb6a26ef3fbd`。
+  下一 BOLE 保持相同位置及原上限，持久写前的 actual guard 数值。
+
+- **双层 BOLE 真机首次前向。** 原生采样 API 之前，L0 BF16 已消费，
+  L4 的 typed live 范围检查否决，全部 rank fail-stop，零 canonical
+  selected 写，完整输出未闭合。独立回执
+  `e8856c6f764e0c6ad1feaf20103b8593b2f12ef2534693de54aa1622dd0305a7`。
+  现有旧 L0 范围证据只授权其原 offset 与物理活跃范围。L4 下轮
+  记录具体冲突归属及活跃字节范围。
+
+- **DeltaLog B 一次生成完整状态带。** 单卡原真 A→B，104448
+  个 U/gamma 字和 6291456 个选中 FP32 字与原生逐位，原回退通过。
+  B 生产器设备中位 0.314720→0.160230 ms，主机完成
+  0.371020→0.215625 ms，回执
+  `d0d0e7aeeb386b62f9dabf589f943ce45addce4f4192b468972ce3863579641d`。
+  首次组件因把 ACL 指针当 PyTorch 逻辑流 ID 被拒，回执
+  `6a364cbaca6d64adb8faf62cc4726ff49a7ea5183644ac58412031ba1050b01f`。
+  四卡 A/B/原生 C 仍须同 owner 长程、真实采样和原门槛。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
