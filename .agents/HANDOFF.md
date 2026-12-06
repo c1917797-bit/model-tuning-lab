@@ -1459,5 +1459,19 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `queue-BOLE-L0-original-UG-selected-writer.durlgvp5/INDEPENDENT.json`
   SHA-256 `a8a1f655c449e4172905d3990c20deaace62e9f42bf25a6de599d2fd2499480d`。
 
+
+- **四 rank 真机 L0 选态发布。** 在 worker 序号 693，四 rank 各比较
+  6,291,456 个选中 FP32，复用原载体进入原表决和提交。原本地
+  放行数为 32、31、30、32，真实交集 29 路由载体发布，3 路沿用
+  原生状态。各 rank 当前预热及写入的设备端点与 Torch 峰值无增长。
+  原 FP64、状态发布和 34 路同 BOLE 流通过。初读证将全班次通过误作
+  条件，保留其否决；复读在原逐 rank 掩码下独立重验载体和最终状态。
+  复读 SHA-256 `b84098194fe96b6bbdde482b72d463cc1c252f0f2700a28a6eab8d5ceb5a13b5`。
+  相同实际首帧位置、草稿、全部接受深度和投票的独立阶段比较，四 rank
+  的选态组装 78.7962–84.0482→21.1685–22.3048 ms，约降 73%。
+  为两个独立 owner 的同位置阶段诊断。阶段回执 SHA-256
+  `aca5fc4977e53390fe94aaea3a73a73818379e463065369b34acc257df83b068`。
+  与原生 MTP1 的严格逐 token 结论仍保留原否决。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
