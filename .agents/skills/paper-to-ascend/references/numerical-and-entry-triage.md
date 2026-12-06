@@ -560,4 +560,11 @@ device intervals and host time to completion for the same matched calls.
   因固定的旧租约拒绝，保留原结果，再以新目录重读同一
   作业。模型、输出和资源的原断言保持。
 
+- 延迟分歧观察器以发布版实际调度对象覆盖可空字段，验证
+  诊断异常时原 forward、sample 和 draft 各只执行一次。
+  有观察配对通过后，用同一真实目标、入口、输入和租约
+  重跑不含观察器的候选。逐帧 clone、设备读回和 stream
+  等待都可能改变时序。保留原分歧以及有观察、无观察各自
+  的全量输出，待定位能独立重现的最小差别。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

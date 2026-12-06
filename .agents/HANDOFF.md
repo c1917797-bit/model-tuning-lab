@@ -2605,5 +2605,24 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   BF16 和 FP64 资格测试新的 695/696，697/698 留原生核对。
   E689 原数值否决仍有效。原始整模诊断不作为三轮正式对比。
 
+- **695/696 真机影子通过并进入实际写回。** 同一台 yyp 的原生 A/B、
+  C/D 窗口通过原 FP32、BF16 和 FP64 判定。B 的两层候选状态
+  均覆盖 32 路并与原生逐字一致。所有 34 个请求的输出一致。
+  影子读证 `c4f14e3c5f23175a2c4e482218ca2b31311588084faa31fbd8ad2b4dc8553f5d`。
+  实际严格写回的同一 MAIN 作业
+  `BOLE-DeltaLog-Q2-live-late-695-696-strict-C32.KPiEjz5n` 已开始，
+  终态与独立写回证明待取。
+
+- **第 490 个 token 的有观察配对通过。** 首个观察器在原生
+  SchedulerOutput 的 `kv_cache_block_copies=None` 处失败。
+  使用实际发布版构造器覆盖 None、空列表和非空列表后，
+  对照严格 R5 和轻量 R6 各通过真实 34 路。R22 的零基
+  488/489 同前缀、调度形状、草稿、全四秩 L0 关键张量和
+  rank 0 采样前 LM head/logits 按字节一致。配对回执
+  `ed6df6101fb946704938f7bda6e49392a4d2a008d86b525d6ef7664937251f72`。
+  观察路径包含设备读回和同步，原 R6 晚期否决保留。
+  同源 R6 无观察队列 `queue-R22-unobserved-exact-r6.LXik6N2w`
+  已接在当前严格写回作业后，定位结论以其实际回执接续。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
