@@ -670,4 +670,16 @@ device intervals and host time to completion for the same matched calls.
   执行计划固定的候选及臂顺序保持。已真实完成的测量
   先用同一独立读取器复核已有数据。
 
+- 每帧目标宽度与模型配置的最大草稿宽度分别校验。
+  Mamba 的 Conv 状态前缀按配置分配，使用实际原
+  reshape 的同层 raw 起点、伴随 Conv 和状态视图的
+  相对偏移。围绕只读因果检查逐项保留 guard 结果，
+  避免将不同合法偏移误判为状态分歧。
+
+- 引擎的物理页通过装机真实 BlockTable 映射到同一
+  worker 当前逻辑槽。混合大小的 FA 分块要核对完整
+  逻辑向量。原采样、草稿生成、实际草稿入队及下一步
+  目标验证分别签收。第一草稿对照通过后，仍在下一目标
+  前重新核对当前原请求对象、页和相同位置状态。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
