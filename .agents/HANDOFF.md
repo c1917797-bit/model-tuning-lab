@@ -2106,5 +2106,15 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   使用四个实际权重、合成激活及不含集合通信的单卡组件。首轮少了发行
   worker 的内部格式开关而未到计时，回执 `9c8933bf…`。
 
+- **BOLE 真实两层连续两步首过。** `49QdU3ZF` 四 rank 实际完成
+  L0/L4 两层接管与原采样的选态写回，后继原生实际消费，两层 FP32
+  逐位、原 FP64 和 34 路完整输出均通过。C 保持真实原生。复核
+  在同一已释放 owner 先补原生/ordered 标准读证，再依据实际写入方
+  的 `original_same_group_current_owners` 字段映射生成新独立判定。
+  错误的旧回执 `da689fbc…`（缺原生独立回执）和
+  `89a72fe4…`（字段名）保留。最终同 owner 独立通过
+  `9e334724db2bd92571ed90f4bc5c27bc5145e7a15c43957551f60cc0bde66010`。
+  此次使用原 PIECEWISE 诊断 owner，原始性能配对采用相同实际路由后计算。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

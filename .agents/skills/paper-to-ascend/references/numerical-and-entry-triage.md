@@ -427,4 +427,8 @@ device intervals and host time to completion for the same matched calls.
   实际采样接受、原写回与下一次原生读取。保留前置私有计算次数、
   同一真实流和端到端配对结果。
 
+- 独立读证的引用顺序与字段名跟实际生产者对齐。物理 owner 已退出
+  且原日志齐全时，先跑原生和协议的标准独立判定，再对原 owner 的
+  候选阶段取证。新输出独立落盘，记录读取入口和纠正前后的回执。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
