@@ -548,4 +548,10 @@ device intervals and host time to completion for the same matched calls.
   准确的首个请求/位置、相同原生重复以及实际调度形状。
   已签独立同参考的另一非相邻帧不能代替当前的后继。
 
+- 窗口尾部先读同一 boot 的实际单调钟、入口限时方式和
+  清理预留，再与近期启动和测量总时长比较。操作者与目标
+  主机的墙钟可能不同。若 owner 被中止，以原 PID、启动
+  戳、文件句柄和当前卡进程复核终态，仅结束本次已绑定的
+  遗留进程并在新路径保留释放回执。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
