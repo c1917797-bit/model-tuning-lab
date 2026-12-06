@@ -708,4 +708,9 @@ device intervals and host time to completion for the same matched calls.
   的种子和原采样。跨宽度逐位置配对 token、状态及
   卷积历史，分别留存原 FP64、连续接管及整模计时的结果。
 
+- 合并同一修改边界的多个摘要读回时，保留各自的
+  原域顺序、原排除范围及故障反例。按真机页数和
+  源码核算的省读量只用于解释机制。性能判断以同
+  遥测、同调度形状和全量 RAW 对照的整模计时为准。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
