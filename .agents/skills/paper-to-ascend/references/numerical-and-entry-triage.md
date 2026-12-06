@@ -456,4 +456,10 @@ device intervals and host time to completion for the same matched calls.
   解码 hot path。按实际相邻帧统计校验缩短和整模 token/s。局部
   校验减少的时间只能计入所验证的范围，正式整模另行配对。
 
+- 用同一原生对照的已签计时日志划分混合预填充和各批次纯解码，
+  再用测量前后的真实草稿及输出计数算覆盖预算。如果仅在一个批次
+  可达的全部时间比挑战目标还低，扩大可用图模式、有效验收宽度或
+  实测候选范围。在 ACL FULL 中确认候选是否进入捕获后的设备图，
+  图注册完成或首次 Python 捕获执行不能证明后续服务重放已接管。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
