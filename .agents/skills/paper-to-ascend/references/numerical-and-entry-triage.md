@@ -737,4 +737,10 @@ device intervals and host time to completion for the same matched calls.
   和全程 RAW 对照证明。已经执行的第二草稿可能写
   原 drafter KV，仅截断返回 ID 无法证明可安全回退。
 
+- 同镜像复用多个代的候选时，绑定实际加载的模块
+  文件、独立命名空间和函数 ABI。预检调用真实
+  Worker 返回后的注册入口，覆盖旧同名模块已加载
+  的情况。移除 copy 前独立检查其带来的算子注册，
+  在实际相应后继调用验证原 DSO 和权限仍有效。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
