@@ -579,4 +579,10 @@ device intervals and host time to completion for the same matched calls.
   以已绑定的存储与地址布局减少试验临时分配，并重跑原数值门槛、
   物理显存下限和已有累计峰值上限。
 
+- 同一引擎加载两套阶段 Policy 时，从当前经验证 scope
+  绑定运行域。检查角色、设备、capture 和任务队列各个
+  谓词并分别留证，以免一个复合错误掩盖具体否决原因。
+  只在保持其他原始秩、图形、容量证明的前提下，将日志读取器与
+  已签新协议的观测布尔值对齐。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
