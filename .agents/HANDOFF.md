@@ -1704,5 +1704,30 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   原生比较。异步回执 SHA-256
   `e69a868cd8f21c1d537ead7aeef288189f0ac211236f042569313ab8ea797046`。
 
+
+- **BOLE 同宽 Q2 首次候选 owner 的原生回退。** 真机只在同组
+  worker 长历史表看到候选状态槽重复，四 rank 以
+  `both writable slots are absent from all other current request tables`
+  退出资格，原生全程继续。刻意没有候选发射或选态写回。owner 0、
+  原生 34 独立 0，严格候选回执仍拒绝。真实原生回退汇总
+  `5523c5e7b340b585c36e32f15c85b34f17f3f94bd72c6949d28b50db36876129`。
+  原 Mamba manager 将释放的 master 历史列替换为空，普通 cached
+  request worker 只附加新块，旧 worker 表可存在历史标识。后继
+  按原 32 请求在实际 provider 消费的两个槽和 master 物理写权判定。
+  保留完整旧表和重复计数，冻结首帧两种接受深度的 align 范围。
+
+- **DeltaLog 双 token 批量归约真机通过。** 同一真实物理 3、相同原
+  B32/T64 输入，唯一算术微调是按同一组顺序把独立行的 Add 和归约
+  合为 V64 repeat。原 BF16 和两深度 FP32 门槛、原/旧/新逐位和
+  cap7 非空/拒绝场景均通过。
+  六对设备 stock 0.24403→0.15396 ms，配对 −36.675%，6/6；
+  旧 candidate 0.33735→0.15396 ms，配对 −54.751%，6/6。
+  Host stock 0.29947→0.33072 ms，配对 +14.285%，3/6，保持真实
+  同步端负值。两版本实际复用同一 Torch FIFO，三轮新版 host−device
+  约 51–57 µs，另三轮 285–385 µs，未定位到具体时刻。下一测把
+  原生发布与候选前向加紧凑选态追加配对，另外记录实际 submit、event
+  与 wait。真机 SHA-256
+  `564edacaa3d91bd82f50dfad4df9886a971aa46f931945d7d93e5a82fd69f94b`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
