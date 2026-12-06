@@ -2969,8 +2969,8 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 
 - **单卡 DeltaLog FIFO 真配对通过。** 原位 guard、
   702–704 的 FP32/BF16、原 705 续接及 37,184,128 B
-  峰值门槛不变。只在 warm 验证时读已分配连续 backing，
-  修复旧 strided holder 读回触发的容量否决。三帧设备段
+  峰值门槛不变。warm 验证读取已分配连续 backing 后
+  门槛通过。旧否决未留实际超额量。三帧设备段
   FIFO 0.6372 ms、物化原调用 0.8309 ms、原生 0.5725 ms。
   六序位配对中位，FIFO 较物化 −22.95%、较原生
   +10.70%，保留两臂真实窗口同输入，不计整模收益。
