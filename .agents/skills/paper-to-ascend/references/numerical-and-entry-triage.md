@@ -528,4 +528,9 @@ device intervals and host time to completion for the same matched calls.
   结束事件独立重算，并同时检查按块配对方向及各臂中位。
   恢复输入和读证在事件外，主机完成钟单列。
 
+- 设备隐藏的成功用例应执行实际成功回调和原回执构建。
+  需要隔离设备或路径时仅替换已证明相同语义的设备输入、
+  独占写入目的地或末端 I/O。记录运行期字段冲突、禁用后
+  的下一步未发射状态，以及修复后新 owner 的正式原门槛。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
