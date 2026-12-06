@@ -1940,5 +1940,27 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   token 的跨臂否决。旧真实读证
   `c153a8501fa78f1dc3f46d9025bf7957e1b67da3bdc44c2d942e8bd467ee52a1`。
 
+
+- **R22 更正后真晚界配对。** 原生/V64 四 rank 各记录这次
+  Engine 894、B11/T22、SSE 输出 [488,490) 的实际原采样。
+  相同 prefix 488，rank0 target/bonus 的原隐藏状态、原 logits、
+  处理后的 target logits 与实际输出均逐位一致，原 34 路均
+  通过。当前 bonus top2 margin 0.125，target 1.75。之前
+  V64/affine 的历史 raw 否决另留，当前配对未复现差异。真
+  机独立回执
+  `1e5cd91845818f9a41db2e77a0c7be9bd61c683edb7f701d9634232b1d6619c9`。
+
+- **真 L4 原生两帧与候选范围拒绝。** 实际原生 L0+A/B 的
+  原 34 路通过，L4 A 写回至 B 的四 rank 128 个角色状态摘要
+  与 rank0 6,291,456 个 FP32 字一致。L4 A 数值通过，
+  B 的 98,304 个 BF16 输出中，一个深度 1 近零值越原门槛，
+  两帧 FP32 两深度均通过。现有数值和布局保留否决，真机
+  回执 `a561971f8e81a351948d0723f463f7b5f0b3398656282f5a21f4832ff711cc31`，
+  独立真原始数据复算
+  `ba34c7e1e8d75548f9ac85a7489c76e4066d62237c991a2f610c01ce915cedad`。
+  实际 L0/L4 同 backing、原格式2相邻两个938行视图，步距
+  229376 FP32，偏移 5120/215159808。另验证了两层状态和
+  卷积的各写域不相交，此范围证据用于后续已过数值的实际帧。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
