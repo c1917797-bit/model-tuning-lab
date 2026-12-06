@@ -771,4 +771,11 @@ device intervals and host time to completion for the same matched calls.
   序列对调度敏感。若要确定同一算术根因，仍需
   各臂的原始中间态、采样行和元数据。
 
+- 物理运行和原始输出已完整时，若 reader 拒绝
+  配置表现形式，按装机源码精确重建实际有效
+  默认值并逐值比较，保留原坏回执和新读证来源。
+  原始状态、调度及输出判据继续执行。在共用
+  预填充路径压缩重复输入搬运时，原生比较及
+  BOLE/Delta 候选使用相同的共用优化配置。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
