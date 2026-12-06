@@ -622,4 +622,16 @@ device intervals and host time to completion for the same matched calls.
   两套原门槛的相邻阶段纳入候选。并行单卡实验由 MAIN
   分别指定卡号和预算，TP4 在真实释放标记后取得整组。
 
+- 发布版同步调度的 `sched_step_seq` 可以合法保持为零。
+  用实际 `SchedulerOutput` 对象、入参、原 update 与
+  被观测调用的单调序号作证。若原生执行器只等待一个 rank，
+  保留原 update 时钟并在 owner 退出后验齐同一帧四秩
+  独立回执。用真实采样和请求终态限定补读窗口。
+
+- 延长活动范围前，发行 ABI、核函数或较早正例只能提供
+  能力证据。每个副作用点都要核对当前角色的最新独立
+  接受深度，包括已经在上层验过的 append 和最终发布。
+  只读影子通过后由当前 scope 授权真实发布；遇到冻结
+  的原生数值否决，先用同一物理槽完成真实退场验证。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
