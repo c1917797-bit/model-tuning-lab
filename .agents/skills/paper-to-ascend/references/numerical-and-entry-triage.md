@@ -431,4 +431,9 @@ device intervals and host time to completion for the same matched calls.
   且原日志齐全时，先跑原生和协议的标准独立判定，再对原 owner 的
   候选阶段取证。新输出独立落盘，记录读取入口和纠正前后的回执。
 
+- 同一流的批量状态回读在 worker 内分别计初始缓冲标记、FIFO 递交、
+  设备完成和原逐行摘要。跨流由真实事件建立消费时点。同一个锁页
+  缓冲做并行摘要时，全部读取工作结束后再交回缓冲。逐行摘要按原
+  顺序与原物理角色绑定，组件吞吐和整模时钟都保留独立回读。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

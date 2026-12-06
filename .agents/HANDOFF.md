@@ -2148,5 +2148,23 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   首次新 A 回执将 completion tail 当成总区间，首帧原 validator
   已保留 actual veto。修复仅改总区间起点，保留原数值与选态门槛。
 
+- **BOLE 真实两处 FIFO。** 两步四卡实际 16 组回读、原 FP64、
+  选中状态、原生 C 和 34 路均通过。单轮同路原生 134.57025 tok/s，
+  候选 134.27889 tok/s（−0.2165%），TTFT +0.0290%，
+  TPOT +0.5122%，E2E +0.3013%。实际读回中位的 selected
+  总耗时 24.517 ms，标记 1.549 ms、事件 2.909 ms、
+  SHA 20.051 ms。next 总耗时 25.030 ms，标记 2.087 ms、
+  事件 2.160 ms、SHA 20.081 ms。线上阶段合计高于已存旧读回。
+  保留语义，下一试验核逐行 SHA 的 CPU 并行是否有收益。双读证
+  `d0f2682f7465f7aa78f6dbd5c37d11a58b8fff9da144abf239ee0ca24f03c5f5`，
+  整模同路诊断
+  `a076d091dc6dc3e10ec64a1002385206e0c403bea5e3aaab2244b244968b8a52`。
+
+- **逐行 SHA 并行 CPU 读证。** 真 A/B FP32 原 32 行和原摘要
+  在原镜像、设备隐藏下完全相同。4 线程按帧及双顺序单进程
+  配对省 9.131–12.889 ms。整模仍须量同 rank 线程池及四
+  rank 并发的真实等待、资源和 34 路。
+  CPU 回执 `bce1cf25fcf7e6d7a6ab3567ecb440f6b4f58aa4b6fdfead4df7e14a7d83d905`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
