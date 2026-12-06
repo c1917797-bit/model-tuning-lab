@@ -644,4 +644,10 @@ device intervals and host time to completion for the same matched calls.
   和完整请求输出，随后用关闭观测的双臂量取吞吐。辅助
   观察失败从其实际 owner 的数值和时序分开记录。
 
+- 因果探针跨越目标 token 后若没有捕获，将真实 scheduler
+  的未补齐行数、padding、图模式、此前的采样分支和失败
+  守卫一并保留。历史窗口、当期 scheduler 和实际 forward
+  衔接分别核对。清理当前采样对象时保留这些记录，否则
+  漏捕只定位到观察器而无法定位模型。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
