@@ -440,4 +440,12 @@ device intervals and host time to completion for the same matched calls.
   重建 owner 配置时，从该 owner 已签入口重新核对外部参考哈希，并
   把一致的参数传给原判据。重开同一整模时保留首次 reader 终态。
 
+- 对同一实际前向中重复读取的 FP32 状态，可复用刚取得的现场结果。
+  必须分别通过各自原始判据，并核同一模型调用、当前流及事件、真实
+  storage、顺序及槽位。在任何设备写入或跨调用后，按对应阶段的新
+  实际状态再次核对。可复用和回退均记录实测范围。
+- 新独立读证的路径和字段用与当前封存一致的真实旧 owner 样例复核。
+  实机结束后，从原位保留的 native/worker/sampler 回执重建；字段
+  别名在独立读证一侧校准，新旧判定单独留存。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
