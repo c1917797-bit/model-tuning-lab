@@ -3129,5 +3129,18 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   物理结果可直接签收。独立回执
   `fd5928f7e033714df56e527f8551f0d29b7000907c949b5e5e5b13d372e5e59d`。
 
+- **R13 实际层间对照缩小范围。** 两个新四卡 owner
+  分别复现既定 34 条同臂原始输出、相同原生 logits
+  与采样结果。位置 33094 的原生 target 行 26、bonus
+  行 27 都在实际 64 个 Q2 输入的模型前向中。
+  rank 0 的 L0 QKV/B/A、原始两种前态来源、
+  归一化 Q/K/V、g、beta 和原 BF16 递推输出逐位
+  相等。最先观测到的不同为 L1 QKV 和 B，后续
+  L3/7/15/31/63 的 FA 输入已经不同。仍需核查
+  rank 1–3 的 L0、L0 norm/output/TP/MLP 到 L1
+  投影输出，才可定位确切算子。当前只读观察保留
+  BOLE 原有完整输出和数值否决。
+  `bf054693d1fb005a6711ffe0a23d6c187c19b2c41b02fd47cfd7614f24eae2ad`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
