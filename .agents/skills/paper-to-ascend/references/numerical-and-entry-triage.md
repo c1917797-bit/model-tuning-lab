@@ -436,4 +436,8 @@ device intervals and host time to completion for the same matched calls.
   缓冲做并行摘要时，全部读取工作结束后再交回缓冲。逐行摘要按原
   顺序与原物理角色绑定，组件吞吐和整模时钟都保留独立回读。
 
+- 实际子进程和离线读证分别检查所需的显式参数、环境和引用。离线
+  重建 owner 配置时，从该 owner 已签入口重新核对外部参考哈希，并
+  把一致的参数传给原判据。重开同一整模时保留首次 reader 终态。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
