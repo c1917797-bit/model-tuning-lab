@@ -3037,8 +3037,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 
 - **BOLE 单次 Q3 长程真实否决。** 同配置原生 A 的
   32K/512/BS32 全程逐 token 一致。B 在真实 699–701
-  步完成原生 Q2、单次 Q3 接管、原生 Q2 恢复。Q3 的
-  94 枚及紧接 Q2 的 64 枚实际发出 token 在同逻辑位置
+  步完成原生 Q2、BOLE 调度的单次原生 Q3、原生 Q2
+  恢复。GDN 递推仍由装机原生算子完成。Q3 的 94 枚
+  及紧接 Q2 的 64 枚实际发出 token 在同逻辑位置
   等于 A。两 warm、32 条主请求均完整终结并释放四卡；
   整体只 5/34 条逐 token 等于 A，BOLE 原数值失败，
   Delta 原数值通过。独立回执
