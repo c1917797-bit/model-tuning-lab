@@ -2054,7 +2054,7 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   后续宽度优化等漂移定位与重新通过原门槛。
 
 - **BOLE 首次交付后的显存上限。** 同配置首个标记内的缓存释放使
-  原媒体上的物理余量达标，候选首帧 BF16 在模型中消费。原采样之后
+  当前设备的物理余量达标，候选首帧 BF16 在模型中消费。原采样之后
   的 selected 写前内存投票未通过，所有 rank 在原对齐前停止，
   本轮零选态写回和完整整模净性能。owner
   `BOLE-K1-FULL-P64-once-release-idle-cache-L0-C32.X1HwYzaA`，
@@ -2080,7 +2080,11 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `d0d0e7aeeb386b62f9dabf589f943ce45addce4f4192b468972ce3863579641d`。
   首次组件因把 ACL 指针当 PyTorch 逻辑流 ID 被拒，回执
   `6a364cbaca6d64adb8faf62cc4726ff49a7ea5183644ac58412031ba1050b01f`。
-  四卡 A/B/原生 C 仍须同 owner 长程、真实采样和原门槛。
+  四卡实际 A 原生、B 单融合完整带、C 原生独立通过。真实 B 四 rank
+  前向与原采样一致，前向阶段已移除旧 B 重复生产和 U 拷贝，选态逐位，
+  C 实际读原 FP32，原 FP64 及 34 路完整输出均通过。A 保留私有因子
+  计算。诊断回执
+  `c1fa8cffb49ca451385c9b3f548c429b7e6b312d869d9cd883a0680eb9835134`。
 
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

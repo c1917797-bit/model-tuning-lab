@@ -422,4 +422,9 @@ device intervals and host time to completion for the same matched calls.
   设备和捕获状态，保留实际失败的启动回执。对正确的流内依赖
   独立完成读证。
 
+- 候选一次生成选态消费的状态带时，用真机原始操作数逐字复核全部
+  逻辑和填充字段，记录原生产者调用次数。组件验证后的整模核对
+  实际采样接受、原写回与下一次原生读取。保留前置私有计算次数、
+  同一真实流和端到端配对结果。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
