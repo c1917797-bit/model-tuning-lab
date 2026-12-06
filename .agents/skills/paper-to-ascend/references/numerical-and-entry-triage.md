@@ -448,4 +448,12 @@ device intervals and host time to completion for the same matched calls.
   实机结束后，从原位保留的 native/worker/sampler 回执重建；字段
   别名在独立读证一侧校准，新旧判定单独留存。
 
+- 若原生递推生产和全局采样运行在不同实际流，按原 lane 对齐和
+  持有产物，在实际拥有该次采样的流中等待生产事件，再追加时间日志。
+  必须核对生产事件、采样归属和下一原生步真实读取的 FP32 状态，
+  并保留首次跨流失败回执及修复后的独立判定。
+- 独立真机门槛通过后，用同图模式、同窗口和完整请求的原生对照测
+  解码 hot path。按实际相邻帧统计校验缩短和整模 token/s。局部
+  校验减少的时间只能计入所验证的范围，正式整模另行配对。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
