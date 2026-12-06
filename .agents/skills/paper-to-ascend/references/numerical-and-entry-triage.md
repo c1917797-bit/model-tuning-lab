@@ -476,4 +476,11 @@ device intervals and host time to completion for the same matched calls.
   绑定该真实通过回执，并在实际新 owner 汇报每步快查范围和回退。
   前一帧保留旧途径计时的整轮不可作纯候选吞吐。
 
+- CPU 独立重放发现正常值附近逐位差异时，对同一真实材料确认
+  乘加收缩、每个中间值精度与舍入。保留首次数值否决，再用独立
+  实现打印每 rank 两深度和真实选态精确结果，保持原哈希门槛。
+- FULL 图资源按相同原生 owner 的实际 reserved、图池和首请求
+  测量。私有持久张量很小仍可能引入较大的图工作区。设备隐藏
+  启动只证源绑定，数值、真实回放和首请求资源均需真机确认。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
