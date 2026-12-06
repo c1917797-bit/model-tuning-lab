@@ -702,4 +702,10 @@ device intervals and host time to completion for the same matched calls.
   分支的调用绑定测试。原 Frame、设备事件和方法的
   名称各自保留可核验的绑定，真机短测仍独立验收算术。
 
+- 草稿扩宽的引擎准入按原在途计数的真实写边界
+  读取。调度更新前检验旧计数，更新后检验同请求
+  对象的原宽度增量及同输出对象，再等实际 worker
+  的种子和原采样。跨宽度逐位置配对 token、状态及
+  卷积历史，分别留存原 FP64、连续接管及整模计时的结果。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
