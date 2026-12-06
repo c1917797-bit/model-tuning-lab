@@ -1418,5 +1418,15 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   设备反例回执 SHA-256
   `b89f48b0347fa2bee319720d688f8683c6c9c30f8df493848c73cd0e97cdbdf3`。
 
+
+- **2026-12-06 首次真实 L0 BF16 前向接管。** 首个获准 B32/Q4
+  为 worker 序号 693。四 rank 逐位核对当帧候选和 CCE 的 BF16 输出，
+  通过原路由的集体投票后，真实已安装 GDN 消费候选张量。各 rank 的
+  32 路选态对照、原发布字节、原 FP64/状态/分配器判据和 34 路同 BOLE
+  流均通过。现有 CCE 见证、原生采样回放和提交均在本轮执行。
+  真机独立回执 `twig-native-tape-active-L0-delivery.BARKHpkg/model-run/NATIVE_TAPE_L0_FORWARD_DELIVERY_INDEPENDENT.json`
+  SHA-256 `cedc3f05d2e3f7d62555ebcda3826ab36e4511af2547f98327a5ef40969d148f`。
+  原生 MTP1 跨模式严格回执仍为 3。仅验证单层单帧路径，性能未获正式配对。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
