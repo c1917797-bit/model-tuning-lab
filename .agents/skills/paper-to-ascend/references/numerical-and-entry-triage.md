@@ -533,4 +533,13 @@ device intervals and host time to completion for the same matched calls.
   独占写入目的地或末端 I/O。记录运行期字段冲突、禁用后
   的下一步未发射状态，以及修复后新 owner 的正式原门槛。
 
+- 多 rank 候选入口由原调度事件提供共同身份。设备当前输入
+  可能因 rank 发生资格差异。仅有本 rank 的失败时，提前
+  返回原生路径会与其他 rank 的集合通信分叉。验证所有
+  rank 同一入口资格、候选撤销和普通帧无额外协商。
+- 复用原状态物理页时以当前安装源划定同页的实际合法写入。
+  已签时序允许 Conv 首槽在 B 更新后，要用 B 写入前的实际
+  快照再次保护未选中、未写入的字节。分别测试允许的首槽
+  Conv、禁止的其他 Conv 槽、FP32 状态和填充范围。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
