@@ -1447,5 +1447,17 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   实际吞吐需要计入相同选态消费和回放。独立回执 SHA-256
   `dc3b1980cecde2d36149a90da2db20fed3351289d064d2b30ee5cd084852729c`。
 
+
+- **复用已捕获的 CCE 续写因子。** 物理 5 的正例使用同一真实 L0
+  B32/Q4 初态，两臂都执行原 CCE 前向。对照臂另外生成 tape，
+  候选臂直接读取该 CCE 的 FP32 U 与原 g，按原选态回放相同的
+  48 元素 Exp 取逐步因子。U、BF16、选态 FP32 及原数值门槛通过，
+  两路独立原生参考的反例也被检出。复用原载体，设备中位
+  0.77286→0.54954 ms，六轮均较快，配对中位 −28.86%。
+  同步完成时钟只赢三轮，配对中位 +20.06%。当前仅为组件，整模
+  仍需真实选中状态发布。独立回执
+  `queue-BOLE-L0-original-UG-selected-writer.durlgvp5/INDEPENDENT.json`
+  SHA-256 `a8a1f655c449e4172905d3990c20deaace62e9f42bf25a6de599d2fd2499480d`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
