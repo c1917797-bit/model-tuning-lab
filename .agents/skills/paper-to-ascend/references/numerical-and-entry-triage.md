@@ -567,4 +567,16 @@ device intervals and host time to completion for the same matched calls.
   等待都可能改变时序。保留原分歧以及有观察、无观察各自
   的全量输出，待定位能独立重现的最小差别。
 
+- `plan_only` 或 Disabled Policy 的目标镜像验证只能覆盖
+  安装与导入。重用冻结窗口或复制候选源码后脱卡运行真实启用态
+  的构造入口，复查绑定绝对路径、冻结证明、各 frame 角色和实际
+  生产路径依赖。过往的 A/B 凭据不能代替当前 frame 的物理影子，
+  即使源码和逻辑路径相同。
+
+- 用于确认私有状态的 CPU/NPU 搬运也计入本作用域 HBM。
+  数值检查先过而资源上限拒绝时，分别保留真实数值阶段与资源
+  采样，包含起始和当前 free、reserved/current 及原生峰值。
+  以已绑定的存储与地址布局减少试验临时分配，并重跑原数值门槛、
+  物理显存下限和已有累计峰值上限。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
