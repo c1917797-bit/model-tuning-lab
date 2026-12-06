@@ -1494,5 +1494,28 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   待真实 stock Q2 输入及状态验算。制品清单 SHA-256
   `5bbeff3d4d1b4adfea74599637f8610faedb3b3832aa317790ccaee87702f180`。
 
+
+- **原生混合 GDN 真实布局和成对合并。** 修正版从实际 Qwen 模型
+  L0 收到 147 个 `NONE` 混合步，均为 spec 行在前的连续布局。
+  测量窗另有 29 个 `PIECEWISE` 边界记录，留在原路径。真实代表形状
+  T3584+B16、T3584+B24 的 5,554,176 和 5,578,752 个 BF16 字
+  逐位通过。各七轮 AB/BA 中位分别 0.45430→0.09940 ms 和
+  0.44992→0.09458 ms，原生长程及 34 路输出通过。回执
+  `native-K1-mixed-and-pure-Q2-C32.ZfGjjTW2/model-run/MIXED_GDN_CENSUS_INDEPENDENT.json`
+  SHA-256 `b80994af8098f5c51ca01007e09cd99cc5c2b1b6bdcd09b6cada1c1d9763665a`。
+  同轮纯 Q2 四 rank 确实到达目标调用，但原始张量 ABI 检查拒绝，
+  未写 RAW。独立否决 SHA-256
+  `afe8a47570950ed27579f1b9ecbf9d51a8070a0f3d3cb1ca443f5727d416527e`。
+
+- **连续首帧通过与续帧准入回退。** 帧 693 的实际四 rank 选态及
+  原发布通过，原有暂存区已释放。帧 694 在候选检查前沿用原生路径。
+  四 rank 实际续帧可用显存为 334,352,384、396,324,864、
+  398,659,584、396,812,288 B，原续帧门槛为 159,383,552 B。
+  原扩展错读首帧凭据。保留双帧否决 SHA-256
+  `bde94682fb7fe69d2fb6b15fdf05c296145f24fe69728d23c89e35c254e52125`。
+  修正版验证当前帧类型、原续帧预留、真实前态和两次暂存区边界，
+  CPU 真实回执回归 SHA-256
+  `7e07143a16aef9e34ea628a12755540989af38bd1a42937043f6d6eefe22f7dc`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
