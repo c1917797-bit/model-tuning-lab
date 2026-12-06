@@ -542,4 +542,10 @@ device intervals and host time to completion for the same matched calls.
   快照再次保护未选中、未写入的字节。分别测试允许的首槽
   Conv、禁止的其他 Conv 槽、FP32 状态和填充范围。
 
+- 同一请求完整返回与跨臂逐 token 相同均需独立验收。
+  加速最终校验时保持新的长程输出完整性验收和原数值阈值。
+  若局部数据摘要通过而长程结果不同，保留原始失败并核对
+  准确的首个请求/位置、相同原生重复以及实际调度形状。
+  已签独立同参考的另一非相邻帧不能代替当前的后继。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
