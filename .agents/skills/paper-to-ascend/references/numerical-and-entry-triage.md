@@ -713,4 +713,14 @@ device intervals and host time to completion for the same matched calls.
   源码核算的省读量只用于解释机制。性能判断以同
   遥测、同调度形状和全量 RAW 对照的整模计时为准。
 
+- 独立原数值读取应从已终结的 owner 和单独的原
+  token/state 对照签收开始，不依赖只有数值读取返回
+  后才落盘的总结果。结构读取问题另签恢复，旧失败
+  与原数值胜负都保留。
+
+- 跨两套冻结 BF16 门槛的失败，先按实际逐元素
+  最近可表示值和原分母核算表示下界，同时计算
+  允许 BF16 值的交集。近邻已超原限的帧保留否决，
+  不把某个角色或固定位置的历史标记当在线准入。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
