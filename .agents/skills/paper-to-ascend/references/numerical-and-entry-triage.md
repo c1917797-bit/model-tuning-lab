@@ -756,4 +756,13 @@ device intervals and host time to completion for the same matched calls.
   照旧。把计算开销、NPU 实际实现和长程输出各自
   独立验证。按历史越界位置挑选的启发式不能作准入。
 
+- 原始长程采样有相同逻辑 token 和位置时，同时记录
+  目标还是 bonus 及实际打包行。若两臂各自重放全程
+  保持而原始 LM 输入已分歧，后继使用同一原采样锚点
+  到装机 GDN/FA 边界。每个副本观察动作只消费真实
+  同设备切分行，先由原生调度提交，再对照早于 LM 的
+  源头。两种路径的 L0 初值区分已接受槽和同一步首个
+  深度写回。同步多个角色之前，用实际 accepted、位置、
+  状态数组和四秩 owner 证明。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
