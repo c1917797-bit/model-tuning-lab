@@ -554,4 +554,10 @@ device intervals and host time to completion for the same matched calls.
   戳、文件句柄和当前卡进程复核终态，仅结束本次已绑定的
   遗留进程并在新路径保留释放回执。
 
+- 窗口续期后保持旧租约、运行源码和旧读证的签名不变。
+  以新 lease 摘要绑定同一设备组、实际 owner 进程和原生
+  传输投影；入口和独立读证均验证该新绑定。若原读证只
+  因固定的旧租约拒绝，保留原结果，再以新目录重读同一
+  作业。模型、输出和资源的原断言保持。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
