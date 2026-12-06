@@ -730,4 +730,11 @@ device intervals and host time to completion for the same matched calls.
   对照超宽、角色归属错误及原生生命周期不相等时
   保留否决，不能省掉当前数据或以旧触发记录作替代。
 
+- 将分配的最大草稿宽度、真实当前提案宽度及退场
+  zero placeholder 分开绑定。按当前有效宽度验证
+  实际 drafter 余量，从提案前选择安全 K1。用四秩
+  producer 来源、真实 scheduler 接收、随后验证宽度
+  和全程 RAW 对照证明。已经执行的第二草稿可能写
+  原 drafter KV，仅截断返回 ID 无法证明可安全回退。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

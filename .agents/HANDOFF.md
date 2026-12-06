@@ -3000,5 +3000,18 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   只据首 warm 真实 SSE 另签局部结果，
   `5015419819cf21c430a35ab701be53abc635c030ad9aa2bc311427d61aebdf01`。
 
+- **配置 maxK2 的原生 K1 长程前置已通过。** 旧真实
+  32K/512/BS32 运行两 warm 和 32 主请求均终结，
+  零抢占。原 native 退场后有 33 次真实双列入队并
+  在下一步进入 Q3，主请求仅 17 路逐 token 同原 K1。
+  R22 在同旧偏移 489 首次分歧。旧回执保留，
+  `dcddd33e344801d45cd07411888a54124c1f5f674699b67d3ddddaf4466730c0`。
+  按当前有效 K 测试装机 drafter 余量，并让
+  原 zero placeholder 使用相同当前宽度。真机复测
+  四秩都核验 940 个原 proposal 为一列，实际
+  33279 配置宽度2不足、有效宽度1可执行，无 skip、
+  无抢占、原 RAW34 全相等。此为无候选前置，
+  `074952656a63621dd142fce5409c58d111f2cddfbdacef6043bbb7c77d92fa08`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
