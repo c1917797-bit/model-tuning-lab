@@ -765,4 +765,10 @@ device intervals and host time to completion for the same matched calls.
   深度写回。同步多个角色之前，用实际 accepted、位置、
   状态数组和四秩 owner 证明。
 
+- 出现 token 分歧时，可用完全原生的调度变体做最小
+  对照，分别复验完整 SSE、原生基线同臂及输入位置。
+  多个变体触发相同的首个输出分歧，只能证明该
+  序列对调度敏感。若要确定同一算术根因，仍需
+  各臂的原始中间态、采样行和元数据。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
