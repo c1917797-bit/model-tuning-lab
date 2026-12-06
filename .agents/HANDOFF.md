@@ -1473,5 +1473,26 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   `aca5fc4977e53390fe94aaea3a73a73818379e463065369b34acc257df83b068`。
   与原生 MTP1 的严格逐 token 结论仍保留原否决。
 
+
+- **四 rank 直接消费原 CCE U/g。** 同一首个 B32/Q4 L0 序号 693，
+  四 rank 各比较 6,291,456 个选中 FP32，29 路经原共同表决随原提交
+  发布，3 路按原规则用原生状态。观察确认未提交第二次前向、未分配
+  tape。原数值、状态与 34 路同 BOLE 流通过，原跨 MTP1 逐 token
+  否决保留。首帧组装 21.08–25.01 ms，现有 tape 版 21.17–22.30 ms，
+  各为单帧诊断。独立回执
+  `twig-native-live-L0-selected-original-UG.9HybucRX/model-run/NATIVE_UG_L0_CARRIER_INDEPENDENT.json`
+  SHA-256 `428e3becbc6493d3dcdab034f6d49b31f9052a5a5ff2db42299b2f188547f280`。
+
+- **原生混合布局的实际绑定否决。** 同一 TP4 负载的原生长程及 34 路
+  逐 token 通过，混合布局观察文件没有产生。实际发布 Worker 会把
+  Ascend donor 的方法绑定到另一个 Qwen GDN 模型类，原观察器在绑定后
+  只改了 donor。原否决 SHA-256
+  `d14fabc167620fd1f85df7fdc65a67ec172652923156af5a35c4ad1c2c326006`。
+  同轮已验证 108 个纯 BS32、T64 的原生 Q2 步。后继在实际
+  Worker 模型对象和真实 context 中同时验明混合观察与 Q2 捕获；
+  Q2 专用 CCE 及队列在设备屏蔽的精确镜像中已完成编译和加载，
+  待真实 stock Q2 输入及状态验算。制品清单 SHA-256
+  `5bbeff3d4d1b4adfea74599637f8610faedb3b3832aa317790ccaee87702f180`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
