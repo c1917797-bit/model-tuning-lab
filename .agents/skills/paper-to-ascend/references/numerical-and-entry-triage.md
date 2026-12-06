@@ -471,4 +471,9 @@ device intervals and host time to completion for the same matched calls.
   引擎迭代，并划分原 draft、选态传输与写回。把未分段的剩余时间
   留给实际边界计时，避免将全部回归计入最快或最容易改的算子。
 
+- 同时证等价与性能时，先保留一真实帧，比较每 rank、层和阶段的
+  完整原结果，另取紧邻真步观察专门化。后续无双重核查的配对要
+  绑定该真实通过回执，并在实际新 owner 汇报每步快查范围和回退。
+  前一帧保留旧途径计时的整轮不可作纯候选吞吐。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
