@@ -1517,5 +1517,22 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   CPU 真实回执回归 SHA-256
   `7e07143a16aef9e34ea628a12755540989af38bd1a42937043f6d6eefe22f7dc`。
 
+
+- **原门槛下的连续两帧真机发布。** 匹配原续帧准备回执后，实际
+  693、694 两帧均由四 rank 的原 CCE U/g 选态。每帧每 rank
+  比较 6,291,456 个 FP32 字，每帧原共同 29 路发布、3 路回退。
+  独立读证验证 694 从 693 真实已提交字节取状态、首帧暂存区已释放，
+  沿用同进程同流的第一次预热。现有 FP64、状态和 34 路同 BOLE 流
+  通过。原跨原生 MTP1 的逐 token 否决仍为 3。回执
+  `twig-native-live-L0-selected-original-UG-two-adjacent-memory-role.PR8bDzzL/model-run/NATIVE_UG2_L0_CARRIER_INDEPENDENT.json`
+  SHA-256 `7264bad6d4fd8a1e9550c887f68609486f9e8658b0e66e970968e12b3f529d2f`。
+
+- **原生纯 Q2 长度向量修复。** 原递推接收 33 项 `[0]+[2]*32`，
+  对应卷积位置仍为累计的 `[0,2,…,64]`。按发布 builder 与 CCE
+  逐行解析修正真实钩子及专用组件，保留先前真机 ABI 否决。
+  Q2 成功捕获仍需同负载实际四 rank、原 34 路与两深度原 FP64。
+  对齐模式下如第一深度触及缓存跨块，原路径可能要求两个深度。
+  与当前接受数结合，由原调度的槽表与对齐状态区分普通和此边界。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
