@@ -361,4 +361,12 @@ device intervals and host time to completion for the same matched calls.
   分别记录总视图的合法重叠、当帧实际重叠和拒绝原因。只把候选实际拥有
   的页及其合法边界纳入状态写回后的完整性检查。
 
+
+- 当共享组仍有逻辑表条目相交时，沿原 cache manager 的回收与原
+  元数据构造核对作用域。最终按同一真实 `ForwardContext` 和原算子
+  消费的扁平槽及接受深度判定，保留历史表和当前实际范围两份证据。
+- 启动掩码验证最终执行的解释器、选项和模块来源。区分 Python
+  隔离模式对脚本目录及镜像启动器注入路径的影响。修复入口时保留同一
+  已签实现、判据和实际独立路径，并留下首次启动的终态。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。

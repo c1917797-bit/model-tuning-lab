@@ -1683,5 +1683,26 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   真机首次导入因 exact-image Python `-I` 忽略启动器提供的
   路径而失败，重试只换 `-B`，不改 DSO 或冻结输入和门槛。
 
+
+- **原生同宽 Q2 三层生命周期真机确权。** 实际原生 L0 前取得同一
+  ForwardContext 中 L1/L2 的原 `spec_state_indices_tensor`，
+  两层后续原生 provider 各按原参数执行一次，真实扁平 64 槽和前一步
+  接受深度在四 rank 与前置表一致。L1、L2 的历史表分别仍有 8 交集，
+  真实当前各 0。原 MTP 真实页、原采样至 align 之前的全 32 项、
+  当前 rank 0 的 FP64、四 rank 当前六输入和两深度、原 34 路逐位
+  符合。owner 及独立均 0，独立真机回执 SHA-256
+  `3b45ec96ef42da8ea1e63a38d21573715641bb5e67ec41cb0d8443793c95d652`。
+  此回执可给首次候选真 L0 替换提供依据，仍需新 owner 核当帧范围、
+  真候选前向、实际采样选态与下一帧原生读回。
+
+- **官方原生异步 MTP1 独立真机诊断。** 同 4096、KV938、PIECEWISE、
+  Qwen3.8-27B BF16 TP4 32K/512/BS32。在实际 Popen 只改异步标志，
+  真实四 rank 原 worker 和原 align、34 个 HTTP 均完整。相比历史
+  冻结同步，吞吐 126.0706→130.2993 tok/s（+3.354%），TTFT、
+  TPOT、E2E −3.077%、−3.962%、−3.579%。但其中 4 个正式请求的
+  token 序列偏离，两预热完全匹配，跨臂独立验收 3，继续使用同步
+  原生比较。异步回执 SHA-256
+  `e69a868cd8f21c1d537ead7aeef288189f0ac211236f042569313ab8ea797046`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。
