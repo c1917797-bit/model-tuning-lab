@@ -1635,5 +1635,21 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   分相读回 `9a3b2a6cfb6d145849c7cddd30e904a8631391da40c80550e43289d9c50f9ef9`。
   保留原生 MTP1 的协议比较，并用同一公共组合给 BOLE 单独的增量读数。
 
+
+- **原生同宽 Q2 四 rank 角色参考及缓存生命周期拒绝。** 实际 owner
+  退出 0，独立数值参考取到 4×32 个角色的归一化 Q/K/V、g、beta、
+  FP32 种子、BF16 输出和两个原生 FP32 终态指纹。原 rank 0 FP64
+  与原 34 路逐 token 通过。原生采样至 align 之前的确认覆盖四 rank，
+  当前和前一步的接受都是 31 条深度 2 和 1 条深度 1，两个可能接受
+  深度均无 align checkpoint、copy 或 reset。草稿阶段的全视图范围
+  检查拒绝，独立退出 3，原生参考保留。真机回执 SHA-256
+  `ae314df99a3901e3b01e4aed81d7b1e1f5b5ed49edf82b88dd6a74453dec3f7f`。
+  实际日志选用 LBNHC。已发布 `v1/core/kv_cache_utils.py` 和
+  `v1/kv_cache_interface.py` 规定不同组以同地址解释预留容量，
+  `kv_cache_coordinator.py` 各组共用一个 BlockPool，同一物理块
+  ID 仅有一组当期所有权。下次真机需读取组实际表的有效前缀及原
+  MTP forward 使用的元数据，处理内核子块/物理页映射，证明当前读写
+  物理页与候选 64 个当期原生页分离。原生命周期拒绝保留。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收的断点。三轮同配置
 性能配对与全部任务准确率仍按冻结协议独立验收。

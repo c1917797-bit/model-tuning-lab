@@ -354,4 +354,11 @@ device intervals and host time to completion for the same matched calls.
   全 rank 的同帧同意、原状态所有者与完整长程独立判定。若仍运行原生
   对照和写回，只计为输出接管证据，原生前向去除及候选选态写回各有实际验收。
 
+
+- 淘汰共享缓存的别名风险时，先确认实际后端布局、真实 BlockPool
+  归属及被消费的元数据。在共享物理容量的布局中，用当前有效块表前缀和
+  原 attention 实际读写窗口计算物理区间，核对内核子块到物理块的映射。
+  分别记录总视图的合法重叠、当帧实际重叠和拒绝原因。只把候选实际拥有
+  的页及其合法边界纳入状态写回后的完整性检查。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
