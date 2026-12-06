@@ -499,4 +499,10 @@ device intervals and host time to completion for the same matched calls.
   触及范围、算子完成和资源条件。优先比较当前真实前向发布的
   tape 因子，重新计算的同名因子需独立证明位级等价。
 
+- 预分配或提前计算需要同时披露启动成本与请求期成本。
+  独立读证以同一真实时钟读出各 rank 的执行段，用四 rank 尾部
+  和实际迭代的毫秒变化判断是否缩短关键路径。跨 rank 等待
+  与慢 rank 自身工作可能重叠。局部处理中位数下降后，仍须以
+  同配置完整请求和同形状迭代复核整模收益。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
