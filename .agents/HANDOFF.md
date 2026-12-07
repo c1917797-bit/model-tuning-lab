@@ -4204,5 +4204,23 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   对相同 693/694 纯解码步再次记录实际使用和
   独立设备及主机时间，正式配对仍待整模正确性。
 
+- **带 CANN 追踪的 BF16 设备比较整模诊断中止。**
+  原启动和热加载完成，Q4 开始记录两个目标步时，
+  rank2 Worker 非正常退出，实际 HTTP 未完整结束，
+  原修复臂、反例、结果和真正物理释放全部保留。
+  当前同容器的宿主内存计数无 OOM 或 failcnt，
+  可读的对应 CANN 日志无确定退出归因。
+  `dispatch-Q4-actual-pure-B32-fused-BF16-device-phase`
+  的该次真实 owner 为 `twig-fixed-Q2-direct-piecewise-continuation.25dpTkb4`。
+  按原 owner 已终止和四卡实际释放校验，已开始
+  五路后续差异的先原生后候选队列
+  `queue-BOLE-five-real-stream-GDN-to-LM-layer-frontier-released-TP4.vdDZe1Ju`。
+  BF16 接入将在其物理释放后用
+  `queue-Q4-pure-B32-fused-BF16-host-only-TP4.aJdcBYkm`
+  隔离 CANN 追踪变量。设备 profiling 关闭，保留
+  双步相同规模、真正逐位首次对照、四秩使用记录
+  及 34 路原同臂验收。此复验用于判断运行稳定性，
+  通过后另取同条件关闭 profiling 的原 BF16 对照。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
