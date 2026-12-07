@@ -4463,3 +4463,6 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 物理 5、rank 2、L0 的 Q8 组件首次通过原 BF16 和八个选择深度的 FP32 逐位对照，同时通过原 FP64 标准、错父负例及四个真实 Q2 提交边界。原生采集服务 34/34 请求哈希和每路 512 个输出 ID 均匹配冻结原生。证据 `PTuolD1i/replay-on-5/Q8_COMPONENT.json` SHA `e342594bc2113a6aead59612433b6ac33274f7c007bc8c3aa49f5ecc97ec8eb2`。这四次 Q2 连续提交尚不能证明一次完整 Q8 模型请求。
 - 私有 Q2 预演每秩 10,240 个 BF16 中 10,236 个字不同，48 GDN 和 16 FA 层均未通过。独判 `bfpkmQX0/PRIVATE_Q2_INDEPENDENT.json` SHA `9a80f60195d85edb7f170a4c2d50b4b5c0ebabf5634466f2f0d53362cc7dd120`。原生安装的因果卷积将 0 认作空槽，旧私有两行使用了 0。改用正槽 [1,2] 后仍须通过原全层判据，实际 Q8 目标和采样器以新的通过回执解锁。
 - Q8 组件读证与状态提交计时使用不同的库导出。写接口有 10 个指针参数，含流及最后的 status 指针。首版 ctypes 少声明一个，设备报 507057，未产生有效延迟。修订已从实际 C++ 函数声明核对每个参数，10 个超过 32 位的地址经原调用约定 CPU 往返无损，等待真机验算。
+
+- 后续 64 层对照在每个 TP rank 记录了相同真实 bonus 行的 64 份 5,120 维残差。两臂各 34/34 复现其自身源。零基 offset 38 的 L0–L20 逐位相同，进入 L21 首次不同，之后持续到 L63。下一处分解实际 L20 的 GDN、两次投影与 TP 规约间的返回值。独判 `d7hwfczu/INDEPENDENT.json` SHA `da49d8418a7fe2d20d824cbcf66178c7c604de1d13223b01a256c4aa0f2a4f6f`。
+- 修正 64 位 status 参数后，芯片调用已返回，组件计时在前置 BF16 比较仍被否决。需把原生、开关 FP32 见证、实时包装这几路输出和选中状态分别比对。尚无该写回路径的有效设备耗时。
