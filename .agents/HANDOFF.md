@@ -4450,3 +4450,12 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 八节点 BOLE/DeltaLog Ascend C 单链扩展已在目标机使用原工具链编译链接，沿原实际 C++ 内核并为八行 gate/beta 留足缓冲。源目录同级 `v030-BOLE-DeltaLog-Q8-CPU.pYqBjUPk/Q8_LIBRARY.json`（SHA-256 `c2e94bd9fe5f98ba474bede96d7eb3da74f5ca288aa39224b6deecab509dcd02`），库 `cf8545ab7979d9458f0c62a9821eb816725c8a050b1dfaaf32b8a8efd5d07bda`。四个连续 Q2 的 rank2 真帧捕获在同镜像隐藏设备预检过；`queue-four-genuine-native-Q2-and-BOLE-Q8-independent-op.qCt3VrVQ` 仅在每个实际已选页、接收 token、逻辑位置及 FP32 槽之间全部衔接时用物理 5 回放完整八深；这仍属单层对照，完整性能需同一步真实宽 target 验证。
 - request-28 的 35/37 逻辑输出比较后进一步收窄：新 Q4 宿主 `EJhG2rWl` 相对其上轮 `PjIlsDxA` 为 34/34，相对冻结原生及较早激活的 Q4 各为 2/34。Q4 附属槽和严格根在 35（32/32 角色前缀同）、37（31/32）都达到选中角色的末隐藏态及整行 logits 逐位相同，39 的两个原生 target 最优 token 排序翻转。两臂 38 都是 bonus。证据 `813b3a2e832f7841b9d2dd423cf0fe33f50b05d6868c3d98173f7f63e4f20217`。尚无证据将该分歧归于具体层。
 - 带观测器的整模型出现其他三个 rank 在物理卡 2 的附加上下文。四个独立轻量进程的旧/新读回短控未复现这一现象，不宜用它的数字直接解释真实服务内存差。低显存观测器整模对照在 `queue-actual-Q4-worker-local-copy-same-target-sampler.J1Qy6NWU`。
+
+## 2026-12-07 20:55 UTC · 纯解码覆盖、R31 七步与 offset 38 首差
+
+- 两个真实对照各自 34/34 复现其对照源。请求 28 在零基 offset 38 的 token 相同，完整最终隐藏态和 logits 已分开。四秩观测到的第 0、1、2、4 层状态与第 3 层采到的 KV 位置相同。下次沿 offset 38 的更深残差定位；两个对照在该位置均有 31/32 个请求的输出前缀可对齐。
+- 真 R31 B2→B1 出发，N32 图上的目标请求从输出索引 503 起连续七个因果自产草稿命中原生。仍须同一模型目标前向、原生采样器和选中状态的验证。
+- 原生整轮 129.0143 秒。仅满 B32 的纯解码覆盖 10.6151 秒，哪怕这段全省，整模吞吐上限也是 +8.9655%。覆盖整个纯解码尾段后，连续八位置打包的统一整轮单次成本预算，在请求集合固定与允许减员两个事后模型中分别为 129.45、156.89 毫秒。三轮正式收益仍待实测。
+- queue-native-K2-state38-exact-strict-owner.gxltljox/INDEPENDENT.json，SHA-256 `00e88b0658d4fad41fc80a8112e4c5a76aa095c43eee3612d94199dfe824fd35`。
+- queue-R31-real-B2-D1-to-private-D7.RDZa9aTY/R31_D2_D7_INDEPENDENT.json，SHA-256 `1ced0653a04d5bc3fff99de0c20f89f6cd0571e596e2f5f8696eb0d6c6129c69`。
+- cpu-Q8-net-ticket-budget-exact-native-roles.t2lLRhpb/INDEPENDENT.json，SHA-256 `1cffd8110f153f09eec2eb9e3b5ce646d40181ed9acc730b58204cb68b1acdcb`。
