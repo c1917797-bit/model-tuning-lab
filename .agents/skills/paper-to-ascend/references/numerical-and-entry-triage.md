@@ -542,6 +542,9 @@ device intervals and host time to completion for the same matched calls.
   和实际通信组。解释内部切点前，要求所观察的变体复现
   两臂原始出口。固定软件启动能力、完整出口复现和分区
   内首个分歧各自记录。
+  跨进程对照切点以实际算子 schema、重载或经校验的
+  安装源及可调用对象身份关联。日志中的进程内地址留
+  作本地定位。
 
 - 多 rank 候选入口由原调度事件提供共同身份。设备当前输入
   可能因 rank 发生资格差异。仅有本 rank 的失败时，提前
