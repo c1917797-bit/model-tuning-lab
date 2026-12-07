@@ -860,4 +860,11 @@ device intervals and host time to completion for the same matched calls.
   恢复运行、原输出通过、局部数值见证和正式性能
   各自使用真实回执。
 
+- 读出编译子图出口时核对装机源码生成的实际
+  shape、stride、offset 及 backing 范围。允许
+  已证明的无重叠投影视图，按原逻辑 BF16 字节
+  拷入私有归档，并以已有单行真证据交叉检查。
+  设备已执行而观察器在归档前否决时，原端到端
+  结果仍留存，缺失的完整出口不能用该摘要重建。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
