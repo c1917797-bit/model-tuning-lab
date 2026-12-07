@@ -3238,5 +3238,29 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   原始 HBM 否决保留。真机独立回执
   `16a727ade6c6e1968420049c9b46269ce7e231f75a5e4be6358b798775da0e98`。
 
+- **R13 原生编译分区四卡隔离回放通过。** 原
+  PIECEWISE 启动后，用原有驻留权重及四秩
+  TP 组执行编译分区，两臂分别重放各自保留的
+  完整 64 行。32 个原始出口摘要逐位复现。
+  首次启动在 Worker 验证装饰函数源码时误读
+  `contextlib.py`，清理原 owner 后修复，保留
+  失败日志与四卡释放回执。修复版分别校验
+  公开上下文包装器与 vLLM 底层生成器源码，
+  调用仍经过原包装。独立回执
+  `queue-BOLE-R13-original-native-full64-submod2-replay-context-v2-T4.UxivoXqX/INDEPENDENT.json`
+  SHA-256 `066a3112132ad7872727077f46f02465ed8b678547dfc5f38548be2af8c0de3b`。
+  本次无生成请求，分区内首个分歧算子待定位。
+
+- **DeltaLog A/D 原写入器 P5 两次否决。** 第一次
+  在构造时缺少已有已注册比较算子，摘要前缀
+  `0613f4e8`。补齐后，真机 arena 为 32,607,232 B，
+  原生 A 参考取得，候选在写入器完成状态处停止。
+  归档 A695 是捕获序号，已安装直接写入器接收
+  固定的 704 注册令牌。旧串接将两者混用。该
+  出错路径真机回执 SHA-256
+  `e8ac120c7bd42c87a09c9e7c2152dc063144fedbf7c9c4d9a1c006ae7df12845`。
+  固定令牌只可用于独立组件回放，连续接管仍需当前
+  调度、槽和真实采样证据。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
