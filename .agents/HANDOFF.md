@@ -4032,5 +4032,41 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   采集 CANN 设备时间线。正式吞吐比较继续
   全程 profiling 关闭。两类结果各自保留。
 
+- **2026-12-07 原生 B32/Q2 的真实设备瓶颈。**
+  yyp 物理 2–5 的四个 rank 各记录原调度的第 692–696
+  步，真实输出 64/64/63/63/64 个 token。
+  以原始 NPU trace 和实际镜像的 CANN 9.2.1 驱动解码。
+  五步每 rank 的时间线跨度 595.55–597.05 ms，
+  GDN 递推与卷积专属区间 32.681–33.659 ms，
+  矩阵乘 147.567–147.884 ms，全注意力
+  115.013–115.950 ms。通信时间因 rank 而异。
+  设备区间包含并发，不能将剩余跨度解释成空转。
+  独立分组回执 `read-native-B32-real-five-frame-operator-partition.hqbqOFV7/INDEPENDENT.json`
+  SHA-256 `718725235de26220cc16935ccf3ac9a903d40a086237bb302dee250a925aa712`。
+  GDN 优化的范围只有整条设备时间线约 5.5%。
+  原生相同输入诊断 129.016 s 中上下文或混合阶段
+  98.137 s。若其余阶段耗时固定，整模吞吐增加 15%
+  需要纯解码至少加速约 2.54 倍。该估计仅用于选择
+  方案，继续保留正式三轮的关闭 profiling 约束。
+  优先按每个实际接受 token 评估主要矩阵乘和全注意力，
+  并计入相同批次中的宽度、接受率和设备耗时。
+
+- **BOLE R22 整段移行否决。** 在逻辑位置 33204
+  运行真实 captured submod2，四 rank 的 M64 活跃
+  row19 与空闲 row39 交换再复位。四 rank 实际完成，
+  地址校验和发布成功，原 QKV/B/A/residual 及 L1
+  的 FP32 仍有差，34 路完成但只通过 29 路逐位比较。
+  R22 第一次分歧从 490 提前到 438，淘汰该改动。
+  真机独立否决 SHA-256
+  `b2f0b544af8ff81770a5b863997da88ad51d91d4f20bfed98bf5bcbef8ca2f10`。
+  另一个实际四卡组件证据
+  `8e4c81898c0606c738cf49091d78074880f6e1f087d3498707259707309014fb`
+  表明，两个真实 archived 输入在选定 M32 和 M64
+  行的孤立 HCCL 规约逐位一致。
+  新队列 `queue-BOLE-R22-submod2-causal-two-original-collective-shapes-TP4.r02HKQ3U`
+  改为在活模型的同一步直接核对两次原规约的输入和输出。
+  同时保留两个实际图形态的原生出口和其他活跃行。
+  仅在两处及其下游四 rank 均逐位通过时允许发布。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
