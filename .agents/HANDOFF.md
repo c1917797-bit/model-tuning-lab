@@ -4337,3 +4337,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 本轮 106.893 tok/s，TTFT 53.325 s、TPOT 173.927 ms、E2E 142.202 s。相对上一 BF16 Q4 臂 108.749 tok/s 为 -1.71%，相对三步 mature 115.301 tok/s 为 -7.29%，相对原生 MTP1 参照 126.99 tok/s 为 -15.83%。多个步骤同时改变，吞吐差异无法单独归因到冷回收。
 - 降级逐步冷回收为诊断手段，保留更严格的整模逐 token 判据。后续只在工作区能安全复用、热路径同步与实际设备时间有净节省的纯解码区间扩大接管，继续核对 R22 跨全注意力边界。冻结目标 146.04 tok/s。
 - 独立诊断 `read-Q4-cold-rearm-everystep-TP4.ag1qGulD/INDEPENDENT.json`，SHA-256 `d924fc9f8522a652b6e2e417aa1f98268a8fca9ed5633400e4350e84c2d69d7a`。R22 仍由上一节的 MAIN 调度句柄接续。
+
+### 2026-12-07 真机 R22 内核边界与常驻工作区复验
+
+- R22 三种边界合计 63 个分段，在 8 个实际窗口 × 4 rank 全部发布，合计 2016 条，零 veto。与当次原生仍为 29/34 路逐 token 一致，R22 首差第 490。逻辑位置 33256 的 L4 入参 QKV、A/B 一致，首个已观测差异出现在 GDN core 返回，早于 norm、out projection 和 LM head。原生深度 1、候选深度 0，下一步取实际 Conv 后 Q/K/V 以及 native 深度 0 选中后供深度 1 使用的有效种子，与候选当前种子比较。回执 `queue-BOLE-R22-typed-63-GDN-full-attention-stitch-frontier-TP4.eGE72UyQ/INDEPENDENT.json`，SHA-256 `f2d4c13137b986ee0d08bec5285040f23eeea50798d8b87ae0a21b8071f72a8c`。
+- 上一轮冷回收中 5 次 native drain × 4 rank 全部拒绝留存 Work。当前候选保留原始 Work 的同 cohort、原生 drain、所有权、ack、K2、容量及别名门槛，接受同时满足完整 46 层替换、原 L0/L1 回放、全部规范状态读回且无回退的另一种退休证明。取消热路径冷回收。设备屏蔽的旧分支、合法分支、缺一层、跨帧、未结束设备栅栏均已检查。
+- 四卡 MAIN 正运行 `queue-Q4-resident-Work-TP4.0rgYE0Zt`（目标运行 `twig-fixed-Q2-direct-piecewise-continuation.kGGaftcP`），入口清单 SHA-256 `40039e5ba96dd617007fd71382b73a7b10270cf00762a7dd1627974b40516d6d`。收尾后运行 `read-Q4-resident-Work-continuity.Lm2LFcaC/run.sh`，对每帧 rank 准入、已留存 Work 的 FENCED/ACK/STOCK/TAKE 串联、原状态读回和 34×512 原始流独立验收。同 Q4 对照与原生 MTP1 对照分别记录，各自保持证据边界。
+- 冷回收 10 步 1,269 tokens，派发至采样入口共 3.870 s，采样 10.398 s，结算 RPC 0.074 s。排空、准入、分配器调用无同一时钟区间。以签名原生分相预算 `v030-twig-native-15pct-decode-wall-budget.QdXE2gww/PERFORMANCE_BUDGET.json`，保持其它阶段相同、纯解码整体同比提速时，+15% 需要原生 27.725 s 的纯解码时间降到 10.897 s。按现有 Q4 前向耗时，仅修分配器与采样无法达到此目标。下一步拆出纯模型前向及 bridge 的最大 rank 区间，比对原生可复用的图执行。
