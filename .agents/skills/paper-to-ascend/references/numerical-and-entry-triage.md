@@ -880,4 +880,11 @@ device intervals and host time to completion for the same matched calls.
   仍需核内容与写者生命周期，组件通过后再接
   当前模型及长程门槛。
 
+- 发现 TP 规约是首处分歧时，保留各秩真实原算子
+  输入、输出、打包行和形状。先由一处现场结果
+  复算 BF16 舍入顺序，再用另一真实规约且不同
+  操作数盲检。该结论用于限定候选调度可选位置。
+  全模仍要求原 token 和数值，旧投影及选中行的
+  局部通过不能替代后续真实状态等价。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
