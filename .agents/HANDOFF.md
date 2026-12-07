@@ -4376,3 +4376,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - L0/L1 真走原生、保留后面 46 层 BOLE 的独立诊断 `queue-Q4-native-L01-with-46-BOLE.rKeNYOO1` 相对常驻运行单轮吞吐增加 7.60% 至 116.023 tok/s，相对原生 −8.64%；后 9 个非归档保护步采样中位 115.88 ms。对原生完整线 22/34、对原 BOLE 34/34；8 个层/秩组合中的 5 个首帧原生 BF16→原 FP64 参考有失败，旧阈值拒绝。诊断 SHA-256 `afcbb871870251f121c6d26bf13d84c7b1c9192561c98c66b87c0069ad675d72`。
 - R22/490 的全部四秩与三行均将各自早先实际采样接受的 L4.mixed_qkv 原样读回。33253、33254、33255 的跨臂 L0/L1/L2 输入及 core 输出均相同、L4 的 mixed_qkv/a/b/core_output 均不同。原本臂卷积写/选槽不是这三行分歧来源。已有 receipt `queue-R22-L4-history-producer-to-consumer.ZJOZ4UAT/L4_INDEPENDENT.json` SHA-256 `c491c5bea5b2cb0350541f6423e4aab34a526926b47adf421d3dd52f28ee61c2`。下一读证已排 `queue-R22-L3-earliest-compiled-history-both-arms.88F75Qlg`，真实图的 ordinal 6/7/8 只取最早位置。
 - 普通 mixed CPU 分段计时首次真实启动在挂钩时拒绝之前已包装的 DynamicEngine.ingest，未测出耗时，owner `twig-fixed-Q2-direct-piecewise-continuation.eRjkwXX1` 退出 3 并释放。修复需核验完整实际包装链保持原外层语义。禁止将此轮计入任何性能比较。
+
+### 2026-12-07 四卡调度时间核对与第 3 层采集失败
+
+- yyp 目标时钟 UTC 10:15:37 至 16:15:37 的 43 个 MAIN owner 时间并集为 14244/21600 秒，其中 TP4 为 14083 秒，单卡 161 秒。最长没有本任务 owner 的间隙 14:34:08 至 15:39:11，共 3903 秒。独立时间明细 SIX_HOUR_OWNER_AUDIT.json 的 SHA-256 为 24da1dc6680e36592ff33ed88b426af640eef711bc83d773fee56fe7b41eef1e。每个 owner 的开始、结束均记录原件哈希。历史记录不支持积分得到 AICore 忙时。新租约内 audit-MAIN-four-card-samples.xwvLLikV 每 60 秒记录 MAIN claim、四卡 PID、HBM 和 AICore。
+- 队列 queue-R22-L3-earliest-compiled-history-both-arms.88F75Qlg 的两个真实 owner 都正常退出。独立读者退出 3，结果 SHA-256 c3d0decd1a71c4da1b5dd05171619fcd7d271d6949118655354e35f79eceef2b。两个臂都未取得四秩 L3 张量平面。原生采集受余量保护拒绝；候选采集受实际调度形状检查拒绝。读者访问拒绝记录中缺失的 mode 字段，保留其 KeyError。不得据此宣称已定位 L3 数值首差。下次先在 CPU 检查原生四秩实际观测内容，再决定是否放行第二臂。
+- 原生释放 16:17:32，候选同秒开始；候选释放 16:24:31，已验证真实三层包装的 mixed 诊断 owner K5COLmJ6 于 16:24:33 开始。三层 host ingress 设备屏蔽预检 f840680a9b007c5d18a8a5625853be3dfd874e57d8c4e3da36492aa1274d0844，四卡计时和吞吐须读该作业独立回执。
