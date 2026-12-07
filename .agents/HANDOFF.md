@@ -3866,5 +3866,37 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   spec_token_indx，按同许可重新运行修复臂，
   沿用已完整的实际原生前置证据。
 
+- **BOLE 四秩真实选中前驱独立读证通过。**
+  实际 488 的 L0 入态、Q/K/V/g/beta、写回和
+  BF16 两臂始终逐位相同。L1 五个原生操作数
+  相同，FP32 入态、写回和 BF16 已经不同。
+  修复臂四秩在 489 逐位读取 488 的实际选中
+  写入且槽位匹配。完整 34/34 请求各 512，
+  29/34 路逐 token 对齐，R22 首差第 490。
+  原读证缺 freeze_expected import，固定原版
+  已签读证后只重新读取原机回执，无需重跑模型。
+  新独立读证 dd267130e5612f1f3821fe7d1543b1e60079e47e320f65d6d2a8c4c83e814db4。
+  现已用 MAIN 先后采集两臂 R22 全解码前缀的
+  L1 真实选中状态，按输入位置和真实长程 HTTP
+  逐帧对齐，追溯首个写偏。执行句柄
+  queue-R22-L1-real-selected-chain-TP4.SbSZ7jpl
+  和 read-R22-real-L1-selected-chain.aKf2RW3x。
+  原生臂成功退出并在 10:23:50Z 释放，rank0
+  实测 254 帧均通过捕获，修复臂正在执行。
+
+- **DeltaLog 已构建支持真实设备完成票据的接入算子。**
+  目标 Worker 可保留现有 702 私有完整状态，
+  703 以相同 V64 内核算 BF16 和 tape，输出实际
+  逐 row/head 设备完成票据，把接受状态的写回
+  合并到 704 原始输入前向。704 仍沿用唯一原
+  canonical writer。CANN 9.2.1 无设备构建成功，
+  新 DSO 945a4f98c6a5be34725e3c379e8987c289a3b6633b3afb2f7e50c202b500bd13。
+  压实先用同源已签 702–705 进行单卡对照，需
+  独立通过 BF16/FP32/FP64、物理保护和 NPU
+  计时。MAIN 将在本次 BOLE 的 TP4 实际退出后
+  立即执行，队列
+  queue-DeltaLog-Q2-real-703-device-ticket-to-fused-704-P5.12oyV1PB。
+  算子构建和排队均不表示已通过真实服务接入。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
