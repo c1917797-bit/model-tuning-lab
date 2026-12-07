@@ -4494,3 +4494,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 单卡物理 5 的发布融合在 29 行覆盖了冻结数值与负例，四组 full layer 配对中位节省微秒分别为 +1.04、−4.44、+0.80、+1.36，61/124 对胜出；维持原发布实现。NdqGh9NG/INDEPENDENT.json fce4d400d62bd0dd0942eb7e404a389bb574248d271b12ddb4c5ee4c229ccc13。非 RAW 汇总 kbf2VDpi/WHOLE_MODEL_LONG_AND_715.json a56461fd156c0d1fac5f42039ffffe1176b631c97181e47cb5e942d98502a2ae。
 
 - 物理 5 的原库切宽对照以可解析合成输入先执行真实宽 3，再执行宽 2。prev=1/2 时三行均按原生 BF16 与 FP32 通过；prev=3 时该行两个当前写槽仍是原值。混合 [3,1,2] 与 [1,3,2] 只有对应越界行不写。直接把 3 截到 2 取错状态。将同请求真正选中的上步末态迁入其当前目标槽，单独使 GDN 选择该槽，全部测试行逐位通过，异请求和物理填充保护齐全。原机独判 5_hoaql_/INDEPENDENT.json 1ff4e95623497549c0a58652ae6a1a21148a0da61f7c80bb5c7a7067ffca688a。此证据针对算子；整个第 715 步需直接读取经过框架 Mamba 对齐后最终传入算子的真实数值和槽，卷积保留自身接受历史。仅对触发条件做通用实现与长程复核。
+
+### 2026-12-07 23:43 UTC · 原机四卡调度、715 真帧和自然 B15
+
+- 按 MAIN 的准入/退出时钟统计资源分配，再分别统计每 15–16 秒的 NPU 进程与 AICore。23:39 UTC 截止的过去一小时共 229 个有效采样，四卡同时有进程 131 个、四卡同时有 AICore 活动 85 个、四卡均无进程 71 个。最长全部未分配区间为 320.53 秒；MZE4qIw4 与 tW1ArOJu 两个 TP4 的原机起止时间相隔 1 秒。复核目录 report-MAIN-four-card-use-and-verified-decisions.A9uDEXDi，SCHEDULING.json SHA-256 f596a54c2a4151523b333689bb4bcb9b8d027a19eba97c196d1bf9ca5e941664。
+- MZE4qIw4 的四个实际 vLLM worker 在 715 的原生 GDN 入口均观测到 32 个请求上一帧各接受 3、当前宽度 2。R28、R31 上一步被选的真实状态槽在四个 rank 的完整槽表及状态中仍保留。这两条 wire 首次分歧在从零开始的 101、89。独立报告 read-signed-715-first-target-vs-current-state.Jn7q7FNh/GDN_BRIDGE_INDEPENDENT.json，SHA-256 f1188435b485895fec576d93f7e7f454ea2945c350f4b883261b8d5818858f0f。R17 在 703 的更早分歧需独立定位。
+- 原生 TP4 tW1ArOJu 捕获 BS32 自然排空到 B15 后的连续四步，872 至 875，其中 873 请求 22 发生真实拒绝，原生 34 路 wire 通过。独立读证 queue-true-B15-shrink-after-transition-control.JEq2uM1e/B15_NATURAL_CAPTURE_INDEPENDENT.json SHA-256 a06e086ed3bc6dbecec3d88f25b2d1d129852ecc2292f1e97e091458aa028f6e。B15 候选另需配对。
+- 单卡 5 原算子搬移对照 YkgElSWQ 在三角色合成帧中，一次满路径的设备配对中位增加 1.314 ms。保留这个有成本的正确诊断对照。独立初态读槽已在同镜像注册，接续队列 queue-GDN-independent-read-slot-real-Q2.VolR0css 在 13 个图内位置的 TP4 作业释放后，由 MAIN 用卡 5 验证 BF16、FP32 和原 FP64；当前未获得整模新吞吐。完整真帧及源码仍按原机权限留在原处。
