@@ -3292,5 +3292,27 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   因此在执行 FX 前停止。原始收据和四卡释放
   `7331567c03b2db5d74037d08d85683b03541870e2f42fd07473aa80336172afc`。
 
+- **R13 四秩分歧位于首个 TP 归约。** 目标机实际
+  PIECEWISE 原分区和私有 FX 观察运行分别复现
+  两臂共 32 个原始出口。两臂保留各自的真实
+  64 行输入；R13 当前行在四秩经过 L0 门控归一化
+  和输出投影本地 GEMM 均逐位相同，随后首个
+  `vllm::all_reduce` 输出在四秩均不同。实测
+  结论针对 R13 的最早已观察切点。分开核对
+  物理行位置、完整批次和同组归约顺序。
+  `queue-BOLE-R13-original-native-FX-stable-semantic-cut-T4.fJllmK5a/INDEPENDENT.json`
+  SHA-256 `577aba2d477c3442d52619ff458bd85ce18c0299cbdb04d9a832ce0ded5fa1ba`。
+
+- **M3616 投影分片与确定性 HCCL。** 实际 Worker
+  在原 TP 组前后确认 `HCCL_DETERMINISTIC=true`。
+  四秩原 BF16 全尺寸换地址或同址重复均逐字
+  相同，分片本地 GEMM 与原生也完全相同。
+  相同归约前字节在两个片段串行归约后，各秩
+  18,513,920 字中 6,603,279 字不同，按原门槛
+  停在 BF16。异步重叠和 FP32 对照均未计时。
+  本组件针对混合投影形状，R13 的真实纯解码
+  归约另行复核。回执
+  `ab7d65ea5c82642672c2b61738821a45fb44b01be486a6d84f2ffd67499e126b`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
