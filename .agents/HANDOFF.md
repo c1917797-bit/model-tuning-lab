@@ -4466,3 +4466,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 
 - 后续 64 层对照在每个 TP rank 记录了相同真实 bonus 行的 64 份 5,120 维残差。两臂各 34/34 复现其自身源。零基 offset 38 的 L0–L20 逐位相同，进入 L21 首次不同，之后持续到 L63。下一处分解实际 L20 的 GDN、两次投影与 TP 规约间的返回值。独判 `d7hwfczu/INDEPENDENT.json` SHA `da49d8418a7fe2d20d824cbcf66178c7c604de1d13223b01a256c4aa0f2a4f6f`。
 - 修正 64 位 status 参数后，芯片调用已返回，组件计时在前置 BF16 比较仍被否决。需把原生、开关 FP32 见证、实时包装这几路输出和选中状态分别比对。尚无该写回路径的有效设备耗时。
+
+## 2026-12-07 21:53 UTC · L20 首个变动的 rank 与真正的宽 8 写入
+
+- 物理 2–5 的两臂分别 34/34 复现各自前驱。请求 28 在零基输出 38 的严格布局行 57 和宽布局行 86 对齐。首次已测的变动在 rank 2、物理 4 的第 20 层 b（12 个 BF16）。同一投影的 a 及卷积、q/k/v/g、逻辑 37 的状态与四秩残差输入均逐位一致。rank 2 的 beta、状态 38、局部输出投影随后分开，第一次 TP 归约后传播至其他秩。原 b 目前只留摘要。单独复算同一行的前置 norm 和打包的 b/a GEMM，区分输入与 matmul 几何。证据 6da9qg3x/INDEPENDENT.json SHA-256 c358e89c0649ad8672a111c4091eb7d7143edb054a5e2999b270b8a1fe1c3f55。
+- 正槽 Q2 对照经全部 48 GDN、16 FA 及各秩 BF16 通过，yl5nrvzn/PRIVATE_Q2_INDEPENDENT.json SHA-256 0ec1a5959cb7c3c5f661e550e283e1a6528e62b68ace8783bcee48898345c8a3。第一次真实 Q8 目标已计算 logits，原贪心采样的无状态空历史触发了调用前检查。修订沿用已安装版本的真实空历史表示及五个反例，公开接管仍须实际采样、各位置缓存、选中态与下一步原生读取均通过。
+- 在真正连续四次 Q2 取到的自然 B30/B31 请求集合中，各有 3/2 行原生及候选 BF16 均在同一个字超界。两者逐位相同，各选择深度的 FP32 状态与四次原生提交边界相同。对原输入计算的 FP64 最近 BF16 均过原界。这组判据与历史 N16 阈值不同。设备回执 Of6AThHp 的 B30/B31 SHA-256 分别为 7dbb08653996c5aecb8a25a5deb9c73e4b01970093b5fb99ea456fb8a199a82a 和 a593d0c96dffa01165855c00ac96f2cd49a1d36bdb5eac8712cfe46a6f370a62。真实引擎这四步的每步仍有 32 个请求，未覆盖引擎主动减员。
+- 相同输入的单卡读写诊断中，宽 8 CCE 的 BF16 输出正确，但原计时调用给写入判定器的“已验证末端”是 0，实物内核要求 7，正向写回被否决。原对照报告 RtIqbKdC/Q8_ORIGINAL_AND_WRAPPER_DIAGNOSED.json SHA-256 b9fe3b95e769b130af81498abedc40c04e58a33f8b813f6ee9b91a09fba61753。UqScSnMH 用完整验证深度与实际采样深度两个字段，并先检错槽、验证深度 0/6 的拒写及正向状态位。这些诊断均未取得新的整模配对性能。
