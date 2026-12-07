@@ -901,4 +901,12 @@ device intervals and host time to completion for the same matched calls.
   同步后确实不匹配。保留真实原生续步、输出和
   原数值条件的独立证据。
 
+- 在新的私有执行目录复用已签运行包时，用原
+  绑定入口重建保存绝对地址的本地授权和读证。
+  用目标目录下同 SHA 的独立判定器重新验证原始
+  记录。设备隐藏的启动检查之后，再在 CPU 重放
+  真实配置分支的最终入参渲染及逆校验，覆盖只有
+  真启动才读取的本地地址。物理准入和 owner 时间
+  判断仍由实际调度执行。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
