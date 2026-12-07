@@ -145,6 +145,7 @@ candidate uses the original numerical gates for its declared execution scope.
 - 用每次实际重新接管的驱动空闲、仍持有且无别名的私有 Work、原生排空和原生 K2 回执验证余量。分别记录保留态下限和完整新分配门槛。原生 K2 通过后继续关联至同一真实请求代的下一次候选准入。若租约先结束，保留原分配门槛、原生回退及当前未闭合回执。不同 KV 容量下继续核对真实 KV 峰值、完整流和抢占。
 - 窄批次接管同时要求当前真实的全批草稿、剩余输出和逻辑页门槛、原有物理所有权。按上一步原生采样与当前请求代关联实际位置。为原调度前和原前沿推进前分别保留类型化拒绝回执。只有档案几何和新一轮原生完整流时，继续等待同运行四 rank 数值与候选发布。
 - 原生投影的首个差异同时改变矩阵行数和打包行时，固定实际 BF16 输入行、实际已加载权重和输出通道。先在同一行比较两个矩阵形状，再在同一矩阵中比较两个固定行。保留完整实际采样输出，随后用同值邻行和不同分配偏移检验分块与存储对齐。
+- 宽度变化后若投影输出已相同，逐秩对齐实际编译子图中每次归约的前后值。按实际调用顺序只校正最早分歧的目标行，再查下一处入口及出口。若归约输入相同而出口不同，用同一真帧及同一原生组验证投影尺寸和物理行对 BF16 运算顺序的影响。两个实际尺寸的参考和候选写回来源分别留证。仍需独立核对其它活跃行、原图地址、后续状态和原生流。
 - 草稿 token ID 0 可能来自正常采样，也可能来自原生跳过提议时的零填充。通过当前 released 提议与跳过分支、同一实际回读张量、四 rank 当前帧和请求世代确定来源。继续执行原输出预算、页内位置和原生清退判定。
 - 首处投影分歧做因果对照时，在独立可识别的实际请求和位置只替换该处值。保留干预前相同状态、实际 rank 分数、采样及完整流，并用来源已验证的原生对照核对干预后状态。记录其适用坐标和可回证的分数范围。
 - 同一批请求可以在不同原生排空中返回相同 token 映射。用已签名的调度序号、实际逐请求输出偏移、相邻原生交接收据和原所有权证明区分事件，保留原始判定及恢复结果。
@@ -174,6 +175,12 @@ validate finiteness. Record local votes and independently intersect them by
 request and layer across ranks for coverage. A successful timing witness does
 not replace the original independently gated numerical run or normal-EOS
 quality coverage.
+
+For device attribution, capture genuine warmed steps with the exact installed
+profiler and label measured candidate widths. Normalize the traced kernel group
+times by the sampler's emitted token count. Report overlap and host enqueue
+gaps alongside the exclusive device time. Bound the total possible speedup
+from observed eligible wall time before expanding a local optimization.
 
 For throughput-first work, compare delivered tokens over actual elapsed time.
 When using accepted tokens per decode step for sensitivity analysis, derive
