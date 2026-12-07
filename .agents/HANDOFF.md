@@ -3747,5 +3747,24 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   egress 观测。09:02:58Z 物理 2–5 已释放。
   独立读证 dedfbc564bded0ecb8590a14f7e06218172d57eba0a2b1630c71c9a0510d444e。
 
+- **持续目标第 2 轮，真实 M32 原模型子图恢复。**
+  yyp 物理 2–5，原 0.30.0 Worker 加载正式模型
+  和 PIECEWISE compiled 子图。保持原生 HCCL
+  true、两次原全量规约及其它 31 行，只覆盖
+  修复臂移位后逻辑 token 的物理 row18。原两臂
+  的 untapped/观测版全 M32 egress 各自复现。
+  修复臂六处真实切面及 qkv/a/b/residual 四种
+  egress 的目标行全部逐位等于原生 row19，
+  四秩各保留其余 31 行逐位一致。没有实际 HTTP
+  请求或采样续接，禁止将此结果归为长程/性能
+  通过。09:10:23Z 物理 2–5 释放。队列
+  queue-native-R22-real-M32-original-order-repair-TP4.Z3e7pEzN，
+  独立读证 b0a01e9100402e448a3ce288b6c625ab2764f86f82ef196576744799c59fda04。
+  后续用真实请求检查第 490 token 和首个后继
+  分歧，确保钩子严格限于已证明的实际行、分支、
+  形状和集体规约序号。保持原冻结 RAW34、原
+  采样和状态闸门。从实际后续首次分歧决定范围，
+  避免把每层额外通信扩成常驻开销。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
