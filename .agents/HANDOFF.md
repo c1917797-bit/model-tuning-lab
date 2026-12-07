@@ -3936,5 +3936,29 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   新路径仍具备现有原数值、原 RAW34 和
   701/705 原生否决锚；本单卡成绩不计整模。
 
+- **真实 TP4 Worker 跨 703/704 的选中 tape 融合闭合。**
+  主接入 stage 通过 yyp 物理 2–5 的正式同栈模型
+  请求，完整 RAW34 每路 512 token 与原生逐位
+  一致。四秩在 703 各 384 个 row/head 完成，
+  真原生 sampler 和 PREPARE 绑定新票据，单独
+  private writer 调用为 0。704 真 NPU 在同
+  holder 重建 32 行，逐字通过原 BF16 和两个
+  FP32 深度，原 FP64 及 701/705 原生否决锚
+  保持。只有 704 对 canonical 写回四秩 128 行，
+  705 原生实际读取已提交状态。独立
+  5ebe6b38a324ed05b0910731b82ba6f70c83cb1c53466adb1c3ef035ddd885eb。
+  现有诊断吞吐 124.68970 tok/s、TTFT
+  52.54526 s、TPOT 139.05489 ms、E2E
+  123.60249 s，早先实机对应诊断 124.58776
+  tok/s。两次未按正式配对执行，不把差值计为
+  新收益。当前范围仅 L0 的 702–704，不把
+  RAW34 通过解释成接管覆盖全天或吞吐达标。
+  703 仍有审计开销，原 703 的同一 64 页
+  after-align 和 worker-return 双读合并到
+  实际 PREPARE 的一次原 SHA，保留原有地址、
+  事件、生命周期和选中状态判据。使用已验证
+  的相同 guard，并排到当前 BOLE 双臂之后。
+  执行句柄 queue-DeltaLog-live-703-704-single-preabort-scan-TP4.lvPvOKkZ。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
