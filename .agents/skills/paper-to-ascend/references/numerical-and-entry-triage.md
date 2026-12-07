@@ -838,4 +838,12 @@ device intervals and host time to completion for the same matched calls.
   已有原生物理参考与新增私有 arena，在不同
   真操作之间实测分配量，保留原 cap/floor。
 
+- 设备校验从双跑改为替代时，在最终实际 producer
+  的准入调用验证同一当前步的输入、槽、种子及
+  参考输出。覆盖真 Consumer 的全部秩步，分别报告
+  设备实际入队、设备验收和 CPU 回退数量。若原
+  数值与 RAW 全通过而替代次数为零，保留性能实测，
+  只归到实际执行的回退路径。将整模墙钟与同实际
+  原生对照的固定位置时钟分别签收。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
