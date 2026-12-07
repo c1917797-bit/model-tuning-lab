@@ -3603,5 +3603,14 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   读证 1d01fdb4c1cb0b91cab3cf88805ac81ea92a2683add881f424f5fc86b3689d68。
   先缩短每步严格校验，再增加连续接管范围。
 
+- **24 MiB 镜像的四卡整模复核触发原峰值守卫。**
+  物理组件的正例和组件时间继续保留。真实 698
+  在任一候选 canonical 写回之前由全四秩发出
+  VETO。四份相同精确否决
+  423e29516644a1484deb4f7e4491e31b368dd0b0fe51a83156b8db4062a8b524。
+  06:02:07Z 四卡释放。对同一原保护域继续验证
+  一次 FIFO 提交的原地址序完整 host 拷贝，避免
+  为此增加设备镜像分配。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
