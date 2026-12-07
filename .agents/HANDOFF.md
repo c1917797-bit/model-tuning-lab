@@ -3898,5 +3898,43 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   queue-DeltaLog-Q2-real-703-device-ticket-to-fused-704-P5.12oyV1PB。
   算子构建和排队均不表示已通过真实服务接入。
 
+- **BOLE 真正首个 L1 选中数值差异在 33204。**
+  原生与候选四秩每秩共有 489 个逻辑输入位置，
+  首差之前无覆盖缺口。到 33203 选中状态逐位
+  相同，33204 的输入 token 和实际递推种子仍
+  相同，但归一化 Q/K/V 及 g 已在四秩变化，
+  rank2 的 beta 也变了。原生 B16 M32 在
+  depth1 row18 执行；候选 B17 M64 在另一个
+  前向的 depth2 row19 执行。自然选中写入
+  到下帧读取的连接分别为每秩 253/253 和
+  270/270，34 路完整，首个 R22 token 分歧
+  仍是 490。独立读证
+  806acfcdefdf615ed8e9a1ea62d2f07654b5f629320f2f784cddeae9161b1b5f。
+  当前已有按这个真实逻辑输入的两臂 L0/L1
+  投影、卷积、递推和原编译 stitch 被动探针。
+  执行句柄 queue-R22-33204-native-M32-repaired-M64-layer-boundaries-TP4.dunWTmB4，
+  共享 MAIN 在 DeltaLog 四卡实际释放后启动。
+
+- **DeltaLog 保留实际 702 完整接受边界后仍有设备收益。**
+  相同 702–705 四帧的物理 5，703 V64 按实际
+  完成逐 row/head 状态，704 在原同一 holder
+  重建真已选择深度，融合后单独 703 写回次数
+  为零，704 sole canonical writer 和 705
+  原生均保持。六轮设备中位数新/原生/单独写回
+  为 0.55110/0.58191/0.59841 ms，配对
+  相对分别 −5.271% 和 −8.743%，新臂六轮
+  均快于两臂。BF16、FP32 两深度、原 FP64、
+  705、保护边界全通过，峰值 33,554,432 B。
+  独立 2e8181b3e2df1c41ca044456376970e99f375e5b49ca84dd75ccc3f94c84f2f8。
+  实际 Worker 已安装真正的原 703 采样和
+  PREPARE 票据绑定，并在 704 对物理重建
+  结果复核。首个试验在实际起模前发现旧
+  只读独立判定器目录绑定，保留其失败证据，
+  使用原判定器的精确原路径和散列重新绑定，
+  已通过读回预检。真机运行句柄
+  queue-BOLE-DeltaLog-live-worker-703-704-immutable-reader-rebound-TP4.bJitIG9m。
+  新路径仍具备现有原数值、原 RAW34 和
+  701/705 原生否决锚；本单卡成绩不计整模。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
