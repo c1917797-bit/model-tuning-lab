@@ -778,4 +778,10 @@ device intervals and host time to completion for the same matched calls.
   预填充路径压缩重复输入搬运时，原生比较及
   BOLE/Delta 候选使用相同的共用优化配置。
 
+- 新增内核要把冷编译和实际模型计时分开证实。
+  将启动、逐步区间和已装编译器在当前私有缓存
+  的源码及已生成二进制时钟关联。不能仅凭删掉
+  异常步宣告热态收益。实际双臂仍按相同缓存
+  策略、相同原输出及数值门槛配对重新测量。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
