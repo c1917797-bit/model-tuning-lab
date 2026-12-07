@@ -3176,5 +3176,17 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   一轮诊断，未触发准确率阶段或新的正式配对。
   `158f068de9c4209668c172ff6bf674021bd7755252df744b1f3e0da0a245ee34`。
 
+- **4096 Packed-Z 热缓存新进程配对。** 两臂均以
+  独立私有根复用四组相同已验证的 Triton 产物，
+  候选另复用一组自己的 Packed-Z 产物。四秩在
+  实际 Worker 记录这些缓存命中与驱动加载。
+  原始 34 路逐 token、409 步几何和全部状态 ABI
+  相等。单轮原生引擎诊断 122.617→124.435 tok/s
+  （+1.483%），TTFT −0.670%、TPOT −1.650%、
+  E2E −1.198%。Mixed 98.082→97.331 s，未改变
+  路径的 pure 也少 1.251 s。此对照独立于冷轮，
+  不把未经同轮匹配的百分比相加。
+  `fc97bdbcbad62741b76d2addefe38dce9d8cfcc30b3df5ec184481ae65e63643`。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。

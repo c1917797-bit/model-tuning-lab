@@ -784,4 +784,10 @@ device intervals and host time to completion for the same matched calls.
   异常步宣告热态收益。实际双臂仍按相同缓存
   策略、相同原输出及数值门槛配对重新测量。
 
+- 隔离的热态对照可用同源代码产物预置双方
+  私有缓存，候选专属算子只加载自己的固定产物。
+  以当前真实 Worker 的编译缓存命中与驱动加载、
+  精确文件和时间戳证明实际使用。原输入和模型
+  状态继续从真实当前请求生成。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
