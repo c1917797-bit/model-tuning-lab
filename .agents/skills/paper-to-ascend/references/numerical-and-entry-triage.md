@@ -846,4 +846,11 @@ device intervals and host time to completion for the same matched calls.
   只归到实际执行的回退路径。将整模墙钟与同实际
   原生对照的固定位置时钟分别签收。
 
+- 发布替代校验同时更新整套读证入口。将旧逐角色
+  SHA 和新设备逐位回执绑定到各自实际 producer
+  模式，用原独立读取器覆盖外层整模配对及最终
+  组合读证。若旧解析器只支持旧字段，按当前真实
+  回执在新目录重开，不回填伪 SHA，也不重跑已经
+  验签和物理释放的模型。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
