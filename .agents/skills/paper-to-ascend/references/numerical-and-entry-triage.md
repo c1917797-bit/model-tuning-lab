@@ -867,4 +867,10 @@ device intervals and host time to completion for the same matched calls.
   设备已执行而观察器在归档前否决时，原端到端
   结果仍留存，缺失的完整出口不能用该摘要重建。
 
+- 中间态修复进入真实模型后，分别核对受影响行、
+  下游隐藏态、约束前后得分、采样 token 和完整
+  后缀。首次观察到的分歧可成为干预位置，恢复该
+  局部值并不能证明整条路径已经等价。报告真实
+  干预是否影响其余请求及端到端验收是否通过。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
