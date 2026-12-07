@@ -4068,5 +4068,24 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   同时保留两个实际图形态的原生出口和其他活跃行。
   仅在两处及其下游四 rank 均逐位通过时允许发布。
 
+- **BOLE 四秩真实规约的首个可定位差异。**
+  原生 M32 的同一步私有回放逐位复现原模型存档。
+  M64 的逐规约放置试验在两形态第一处规约之前
+  四秩逐位相同，之后四秩均不同，第二次规约入口
+  已不同。QKV/B/A/residual 下游仍有差，四秩
+  均拒绝发布。原始三方门槛保持，真实物理卡释放。
+  独立回执
+  `aefd3c26ecc5b3542faa9717049b70fc1aeb17cfdc71fe2c7ee77ea059dcff68`。
+  实际安装版从 `vllm.all_reduce` 下发到 TP 设备组，
+  通过原生 `torch.distributed.all_reduce`；组件的
+  相同行结果无法代替真实活模型的规约顺序与形状。
+  已启动队列
+  `queue-BOLE-R22-submod2-first-collective-fresh-M32-TP4.6jKqDS1v`。
+  只替换 M64 第一处规约返回的选中行，使用当前帧
+  刚产生且与真实原生存档逐位相同的 M32 设备结果。
+  第二次规约保持原调用。发布仍要求其它活跃行、
+  原图地址和内存门槛保持，且目标下游四秩逐位相同。
+  该定位手段额外运行一次私有控制，不计入吞吐。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
