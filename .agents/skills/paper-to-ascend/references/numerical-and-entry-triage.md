@@ -853,4 +853,11 @@ device intervals and host time to completion for the same matched calls.
   回执在新目录重开，不回填伪 SHA，也不重跑已经
   验签和物理释放的模型。
 
+- 只读观察器持有返回张量时，分别验证成功和门槛
+  回退分支是否保留引用。用装机解释器试验对象
+  生命周期与返回值逐位相等，再复测原物理 OOM
+  位置和完整请求。保留原见证回读的内存下限。
+  恢复运行、原输出通过、局部数值见证和正式性能
+  各自使用真实回执。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
