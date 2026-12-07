@@ -796,4 +796,11 @@ device intervals and host time to completion for the same matched calls.
   以原分区全部执行复现所观测的出口后再拆算子。
   已选行和全量入口记录分开，避免重复取行。
 
+- 当张量按较大 pitch 保存时，先证明摘要是否
+  触发设备上同尺寸连续物化。若只为读证，沿用
+  真实已分配连续 backing 取数，在 CPU 按原
+  storage offset/stride 验证相同字节域。区分
+  已有原生物理参考与新增私有 arena，在不同
+  真操作之间实测分配量，保留原 cap/floor。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
