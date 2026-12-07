@@ -4350,3 +4350,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 本轮 34 条 SSE 完成，10 个受保护 Q4 步、四次四秩原工作区复用全部落账。相对于上一冷回收版，34/34 逐 token 一致，吞吐 106.893→107.832 tok/s（+0.879%）。相对于同栈原生 MTP1 的 126.994 tok/s，本次 −15.088%，仅 22/34 路逐 token 一致。TTFT 53.377 秒、TPOT 171.687 毫秒、E2E 141.109 秒。未进入正式配对。独立回执 `read-Q4-resident-Work-continuity.Lm2LFcaC/INDEPENDENT.json`，SHA-256 `02eaeef7ddaa913a1857d1be7eaac0d68fbe1d45d420647c493802503c20a379`。
 - 同模型、长度与并发，V3 首层防护初版三轮均值为 104.324 tok/s、49.393 秒、189.785 毫秒、146.373 秒。当前单轮相对该历史均值依次 +3.363%、+8.066%、−9.536%、−3.596%。另一个起点为真正连续替换的 V6 四轮均值 46.703 tok/s，当前相对其 +130.890%。时期、接管范围与运行参数有差异。E2E 用 32 路终止时钟重新统一还原。独立回执 `read-earliest-V3-and-continuous-V6-to-resident-Q4.mH8HGVkX/INDEPENDENT.json`，SHA-256 `5adb4fc0ba1d92e8ba0139145e114b415c75543841bd7c78f1d643b48a1ecd12`。
 - L4 新鲜原生、候选的 MAIN 双臂队列为 `queue-R22-L4-true-conv-fla-current-lease-TP4.9WJuEJ0m`。首次排队误用了上一实验的候卡截止，设备启动前退出 75。当前队列从租约清单的 UTC 终点计算截止，实际 MAIN 准入仍执行原始启动与释放检查。
+
+### 2026-12-07 同负载时间拆解与满批接管上限
+
+- 从两臂 32 个 HTTP 请求和各自已签名的日志字节区间独立回放。原生 409 步，候选 405 步，编号在各自观测区间连续。原生/常驻候选的纯预填充分别 3.713/3.766 s、混合 94.638/97.603 s、纯 B32 10.615/24.629 s、纯 B1–31 尾段 16.254/22.128 s。端到端 129.014/151.940 s，计时器区间外余量分别 3.794/3.813 s。最大差额在纯 B32（+14.014 s）和未满批尾段（+5.874 s）。未满批尾段步数 147→173，各并发区间单步中位均上升。
+- 常驻候选 10 个 Q4 步合计 13.697 s、发出 1269 tokens，派发至采样入口累计 3.960 s，采样累计 9.646 s。仅令这些 Q4 步耗时为零且保持其他阶段固定，估计整模 118.517 tok/s。以固定原生其余阶段为前提，整个纯 B32 阶段即使耗时归零，整模上限也是 +8.965%。继续扩大 BOLE 需要覆盖健康的未满批区间或降低混合关键路径，两者皆须先比当前每个新增 token 的实际代价。回执 `read-Q4-measured-mixed-pure-tail-budget.XNwdMkrk/INDEPENDENT.json`，SHA-256 `5765f66d6617cabbbb696a58b70e8b98c867a5baa18ff099d52ae5b7a1cb2343`。
+- R22 L4 候选臂取得四秩 Conv/FLA 真值，原生臂的观测器在显存或 capture 联合检查退出。仅重跑缺原件的原生臂，沿用同一候选的四秩实证。新入口在目标角色进入模型前测当前进程可回收缓存，按原阈值判断，分开记录 capture 与物理余量。恢复句柄 `queue-R22-L4-native-headroom-reuse-real-repaired.N1J0oweM`。L2 首步真替换另由独立 sibling 准备。
