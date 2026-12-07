@@ -790,4 +790,10 @@ device intervals and host time to completion for the same matched calls.
   精确文件和时间戳证明实际使用。原输入和模型
   状态继续从真实当前请求生成。
 
+- 局部因果行通过逐位对齐，仅能证明同一已观察
+  分支输入。若原编译分区消费完整批次，在原
+  物理边界保留各臂真实形状、布局和其他行，
+  以原分区全部执行复现所观测的出口后再拆算子。
+  已选行和全量入口记录分开，避免重复取行。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
