@@ -3960,5 +3960,43 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   的相同 guard，并排到当前 BOLE 双臂之后。
   执行句柄 queue-DeltaLog-live-703-704-single-preabort-scan-TP4.lvPvOKkZ。
 
+- **合并重复 canonical 扫描的实际 TP4 复核。**
+  四秩真实 703 PREPARE 各重新为完整原域计算
+  同一 SHA，前两次相同读合并，原 BF16、两深度
+  FP32、FP64、物理页、705 以及原生完整 RAW34
+  均通过。第一次读证把实际字段
+  actual_full_canonical_SHA 当作 original_full_canonical_SHA，
+  在原机用实际字段重读同一封存数据。两次回执
+  均保留，成功复核
+  da064f7bfa477a5436faa8cf25682325c4849e54aa5106c67693e6c2c196fcca。
+  本轮 124.34324 tok/s，TTFT 52.64527 s，
+  TPOT 139.47189 ms，E2E 123.91560 s。
+  上版 124.68970 tok/s。服务日志 703
+  910.98→920.86 ms，702–704 合计
+  2045.76→1978.34 ms。这两次各是一轮带
+  取证诊断，整轮加速未经配对证明。
+
+- **DeltaLog 继续验证减少真实 HBM 写入。**
+  已构建两个按原顺序的 tape 直接终态写回。
+  703 保持设备完成信号，704 在 UB 重建较早
+  的接受状态，全程保留 702 holder，704 原
+  采样后仅将实际选中行写回原 canonical。
+  同进程对照使用不同 CCE 符号。独立新 DSO
+  f64fbd11251d556399f1c5b69d261128ee7c665ad9f4adef566966fc157cf5ee
+  已通过真实镜像的 PrivateUse1 注册。单卡
+  队列 queue-DeltaLog-Q2-retain-tape-direct-final-C32-P5.SbU7dJfS
+  将按同源原生和已通过的融合版做六组配对。
+  保留错误末行接受深度和错误设备票据用例，
+  必须证明拒绝时两个状态域的字节保持原样。
+
+- **R22 两层被动诊断修复原核心调用接口。**
+  初次只绑定四个位置参数，但已发布的
+  Ascend _forward_core 通过 mixed_qkv 等
+  关键字调用，保留 native exit 3 和真实四卡
+  释放。新探针绑定实际源码签名并原样转发
+  参数，前置语法和两个形态绑定均已通过。
+  真机执行句柄
+  queue-R22-33204-actual-two-layer-native-core-ABI-TP4.g8NLti04。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
