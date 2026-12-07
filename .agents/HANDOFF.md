@@ -4344,3 +4344,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 上一轮冷回收中 5 次 native drain × 4 rank 全部拒绝留存 Work。当前候选保留原始 Work 的同 cohort、原生 drain、所有权、ack、K2、容量及别名门槛，接受同时满足完整 46 层替换、原 L0/L1 回放、全部规范状态读回且无回退的另一种退休证明。取消热路径冷回收。设备屏蔽的旧分支、合法分支、缺一层、跨帧、未结束设备栅栏均已检查。
 - 四卡 MAIN 正运行 `queue-Q4-resident-Work-TP4.0rgYE0Zt`（目标运行 `twig-fixed-Q2-direct-piecewise-continuation.kGGaftcP`），入口清单 SHA-256 `40039e5ba96dd617007fd71382b73a7b10270cf00762a7dd1627974b40516d6d`。收尾后运行 `read-Q4-resident-Work-continuity.Lm2LFcaC/run.sh`，对每帧 rank 准入、已留存 Work 的 FENCED/ACK/STOCK/TAKE 串联、原状态读回和 34×512 原始流独立验收。同 Q4 对照与原生 MTP1 对照分别记录，各自保持证据边界。
 - 冷回收 10 步 1,269 tokens，派发至采样入口共 3.870 s，采样 10.398 s，结算 RPC 0.074 s。排空、准入、分配器调用无同一时钟区间。以签名原生分相预算 `v030-twig-native-15pct-decode-wall-budget.QdXE2gww/PERFORMANCE_BUDGET.json`，保持其它阶段相同、纯解码整体同比提速时，+15% 需要原生 27.725 s 的纯解码时间降到 10.897 s。按现有 Q4 前向耗时，仅修分配器与采样无法达到此目标。下一步拆出纯模型前向及 bridge 的最大 rank 区间，比对原生可复用的图执行。
+
+### 2026-12-07 常驻 Work 实测与初版整模对照
+
+- 本轮 34 条 SSE 完成，10 个受保护 Q4 步、四次四秩原工作区复用全部落账。相对于上一冷回收版，34/34 逐 token 一致，吞吐 106.893→107.832 tok/s（+0.879%）。相对于同栈原生 MTP1 的 126.994 tok/s，本次 −15.088%，仅 22/34 路逐 token 一致。TTFT 53.377 秒、TPOT 171.687 毫秒、E2E 141.109 秒。未进入正式配对。独立回执 `read-Q4-resident-Work-continuity.Lm2LFcaC/INDEPENDENT.json`，SHA-256 `02eaeef7ddaa913a1857d1be7eaac0d68fbe1d45d420647c493802503c20a379`。
+- 同模型、长度与并发，V3 首层防护初版三轮均值为 104.324 tok/s、49.393 秒、189.785 毫秒、146.373 秒。当前单轮相对该历史均值依次 +3.363%、+8.066%、−9.536%、−3.596%。另一个起点为真正连续替换的 V6 四轮均值 46.703 tok/s，当前相对其 +130.890%。时期、接管范围与运行参数有差异。E2E 用 32 路终止时钟重新统一还原。独立回执 `read-earliest-V3-and-continuous-V6-to-resident-Q4.mH8HGVkX/INDEPENDENT.json`，SHA-256 `5adb4fc0ba1d92e8ba0139145e114b415c75543841bd7c78f1d643b48a1ecd12`。
+- L4 新鲜原生、候选的 MAIN 双臂队列为 `queue-R22-L4-true-conv-fla-current-lease-TP4.9WJuEJ0m`。首次排队误用了上一实验的候卡截止，设备启动前退出 75。当前队列从租约清单的 UTC 终点计算截止，实际 MAIN 准入仍执行原始启动与释放检查。
