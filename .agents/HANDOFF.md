@@ -4302,5 +4302,30 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
   已实际进入 MAIN。仍按全 34 路及真实 LM 与采样
   边界决定数值是否推进。
 
+- **32 个 GDN 层间图真实逐行恢复，R22 分歧移到 L4。**
+  分别绑定 13 入口/9 出口和 15 入口/7 出口两套
+  实际 ABI。四秩在八个 R22 位置的每个活跃帧，
+  均发布 32 个合格编译段。L2 的边界逐位恢复，
+  R22 在 33204 和 33256 的第一处可观测差异均移
+  至 L4 输入。仍为 R22/490，整模 29/34 逐位。
+  真机独立
+  `cdc0331dd705f408031dd4b6e5bec7a55cf257dc0fb347c5b44a87322c8efaed`。
+  按四秩真实 AOT，把共用 rotary 缓冲和实际层
+  权重分开，绑定全部 63 个相邻分区，其中 16 个
+  进入全注意力、15 个离开全注意力，另有 32 个
+  GDN 相邻。只读独立回执
+  `5396731e596c6b7e84efb747130a4afb21b2ef853e854520384026d607d5a6c4`。
+  新队列
+  `queue-BOLE-R22-typed-63-GDN-full-attention-stitch-frontier-TP4.eGE72UyQ`
+  已等待实际物理卡释放。对当前权重、实际 TP
+  子图、固定位置、字节和原访问生命周期执行严格
+  原判据，并保留原始 SSE/LM 分歧。
+  选择态回放候选恢复冷启动 Work 的四卡队列为
+  `queue-Q4-pure-B32-mature-tape-cold-rearm-TP4.sAWNYdri`，
+  已获当前 MAIN。只在原 Work 未认领且实际空闲
+  低于现有门槛时尝试回收本进程已保留但未分配的
+  缓存。原容量、原始 FP32/BF16 及 34 路验收仍需
+  独立通过。
+
 本批证据用于限定机制接管、原始数值和严格跨模式验收。
 准确率阶段及改进候选继续使用各自真实证据。
