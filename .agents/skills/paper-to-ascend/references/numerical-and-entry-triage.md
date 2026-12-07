@@ -873,4 +873,11 @@ device intervals and host time to completion for the same matched calls.
   局部值并不能证明整条路径已经等价。报告真实
   干预是否影响其余请求及端到端验收是否通过。
 
+- 复用多层原生状态的组件试验，先按真实底层 arena
+  形状建立参考分配，再分别核该分配和候选工作区
+  的实测峰值。写回读证绑定物理槽、层、代次和
+  实际流，携带真 A→B 连续性及负例。同地址后读
+  仍需核内容与写者生命周期，组件通过后再接
+  当前模型及长程门槛。
+
 真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
