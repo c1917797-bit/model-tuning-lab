@@ -529,6 +529,15 @@ not require retraining unless retraining is explicitly in scope.
   `formal_performance=false`, and `continuous_dirt_through_gap_claimed=false`;
   treat it as a correctness checkpoint only. The associated native-only HTTP
   run is one reference sample and cannot be compared as a candidate gain.
+- Rank-0 through rank-3 receipts from the same probe show roughly 4.45-4.61 ms
+  for the pre-forward owner census, 5.09-5.18 ms for the current-draft census,
+  11.87-11.94 ms for released draft metadata, and 9.59-9.69 ms for current
+  role tables per observed candidate frame. These measurements are diagnostic
+  wall times, not an end-to-end attribution or proof of the primary bottleneck;
+  they do make repeated CPU-side census/synchronization the next discriminating
+  cost to isolate. Any cached authorization must be invalidated on request,
+  scheduler, KV-page, preemption, or state-epoch changes and retain fail-closed
+  behavior; do not remove the frozen numerical gate to reduce this cost.
 - Earlier four-active-step plus two-native-step and dual-pair long reports
   remained formally unqualified. A 715-step comparison that matches eager but
   diverges from the frozen native MTP1 wire is a failure; eager is not a
