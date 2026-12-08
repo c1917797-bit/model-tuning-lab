@@ -538,6 +538,17 @@ not require retraining unless retraining is explicitly in scope.
   cost to isolate. Any cached authorization must be invalidated on request,
   scheduler, KV-page, preemption, or state-epoch changes and retain fail-closed
   behavior; do not remove the frozen numerical gate to reduce this cost.
+- A possible optimization is row-level caching of worker page projections keyed
+  by request-generation and per-group block-table mutation epochs, with a
+  top-level transaction epoch so a reader cannot observe a partial MultiGroup
+  update. Epochs only invalidate cached ownership; they are not proof of owner
+  truth. Reconcile against current scheduler/block-pool ownership on a bounded
+  cadence and fail closed on mismatch. Audit direct writes through exposed
+  NumPy/CPU buffers, request-row reuse, allocator reuse, and state-slot moves.
+  In v0.30.0, `BlockTable.clear()` zeroes CPU/GPU tables but does not reset
+  `num_blocks_per_row`; a cache invalidation alone is therefore insufficient.
+  Keep this as an unverified optimization hypothesis until cache-hit and
+  profile-off whole-model measurements show a gain under the same numeric gates.
 - Earlier four-active-step plus two-native-step and dual-pair long reports
   remained formally unqualified. A 715-step comparison that matches eager but
   diverges from the frozen native MTP1 wire is a failure; eager is not a
