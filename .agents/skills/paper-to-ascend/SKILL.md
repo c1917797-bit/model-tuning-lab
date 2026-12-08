@@ -146,6 +146,17 @@ not require retraining unless retraining is explicitly in scope.
 - Plugin discovery, plan loading, and patch installation are not mechanism
   evidence. Require an event from the exact live hook carrying request identity,
   runtime geometry, and the selected action.
+- A MAIN run can execute a short worker/shadow probe beside a full HTTP capacity
+  run while the HTTP server remains on native MTP1. Those are two separate
+  successful paths, not a candidate serving result. Before attributing any
+  full-model metric to a paper candidate, require the serving process itself to
+  prove candidate activation and bind the active source hash, request IDs and
+  decode positions, selected action, and every TP rank. Label a native-only C32
+  arm as control/capacity evidence (candidate_activated=false); never combine
+  it with sidecar frame receipts to claim candidate correctness or speed. The
+  next gate is a real served request through the candidate with the existing
+  numerical contract, then long-range correctness, then a matched whole-model
+  arm against fresh native MTP1.
 - Derive cache/page/block alignment from the live runtime after all hybrid-cache
   rewrites. A plan aligned to a static config can be invalid after Mamba and
   attention page sizes are reconciled.

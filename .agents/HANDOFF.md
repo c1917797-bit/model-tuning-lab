@@ -4588,3 +4588,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 ### 2026-12-08 BOLE 真机止损结果
 
 - 单卡物理 NPU 5、真实 114 行/15 角色 BOLE 与原生配对：BOLE recurrence 0.24480 ms vs native 0.27442 ms（快约 10.8%），但总段 0.37986 ms vs 0.32766 ms（慢约 15.8%）；selected handoff 0.09086 ms 对 0.01902 ms，是主要额外成本。候选与原生 BF16 输出、FP32 多深度状态逐位一致；DeltaLog 判据通过，但冻结 BOLE BF16 仍有 1 个元素越界。该版需停止扩展；仅当融合交接/提交后的小型真机筛选通过原数值门且净耗时为正，才进入长程。
+
+### 2026-12-08 yyp C32 候选激活核验
+
+- 目标为 Qwen3.8-27B BF16、vLLM/vLLM-Ascend 0.30.0、TP4 物理 NPU 2–5、32K/512/BS32。真实 MAIN 与独立 reader 均退出 0；两组不重叠真实 NPU shadow pair 通过同一原生 34 路逐 token 角色和原 FP64/多步状态门，独立报告 `queue-BOLE-DeltaLog-Q2-page-table-reuse-C32.detached-130638Z/INDEPENDENT.json`，状态 `PASS_ACTUAL_TWO_SCOPE_STRICT_DISJOINT_PAIRS_SAME_ENGINE_RAW34`，SHA-256 `099f3c887afc9edd5cbc2662eb4fcc4bb82d9e945d5ebc4312296211edf04dcb`。这是数值/engine-shadow 证据，未归因设备流量或 E2E 延迟。
+- 32/32 HTTP 请求各完成 512 tokens，但唯一整模 arm 是原生 MTP1 capacity acceptance，`candidate_activated=false`、`formal_comparison=false`。吞吐 125.8775989 tok/s，均值 TTFT 52569.06 ms、TPOT 137.341 ms、E2E 122750.25 ms；以上只能作为这次 native control/capacity 观测，不能计作 BOLE/DeltaLog 收益。结果 SHA-256 `011fa758f3627a3634222622f3d4fbd171f55b88f1532a93190a6c25cbad9751`。
+- 根因：MAIN payload 调用 `lease_bridge.py r5 ... launch_actor.py --max-frames 3`，这是旁路短测；独立 HTTP 服务仍使用 `native-mtp1-capacity4096-util095`。服务日志无候选激活标记。旁路 shadow 与原生整模请求不能拼接成候选整模正确性或性能结果。完整不可覆盖运行及追加归因见 yyp `renewal-48h-20261206T132903Z.6dlzkvbe/HANDOFF_CONTINUE_20261208T1319Z.md` 和 `HANDOFF_CONTINUE_20261208T1320Z_ADDENDUM.md`。
+- 当前租约已过 scheduler 的 `boottime_stop_seconds=5793608`（本次核验 `uptime=5793632.61`），物理 2–5 无运行进程。不得再启动设备任务，直到取得新窗口。下一轮先把候选接入实际 serving decode 路径，并由服务进程出具绑定候选 source hash、请求/位置、实际 action、全 rank 的激活票；先过冻结数值及长程门，再跑匹配原生 MTP1 的候选整模臂。三轮 +15% 吞吐目标保持不变。
