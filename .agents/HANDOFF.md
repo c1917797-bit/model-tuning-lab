@@ -4501,3 +4501,11 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - MZE4qIw4 的四个实际 vLLM worker 在 715 的原生 GDN 入口均观测到 32 个请求上一帧各接受 3、当前宽度 2。R28、R31 上一步被选的真实状态槽在四个 rank 的完整槽表及状态中仍保留。这两条 wire 首次分歧在从零开始的 101、89。独立报告 read-signed-715-first-target-vs-current-state.Jn7q7FNh/GDN_BRIDGE_INDEPENDENT.json，SHA-256 f1188435b485895fec576d93f7e7f454ea2945c350f4b883261b8d5818858f0f。R17 在 703 的更早分歧需独立定位。
 - 原生 TP4 tW1ArOJu 捕获 BS32 自然排空到 B15 后的连续四步，872 至 875，其中 873 请求 22 发生真实拒绝，原生 34 路 wire 通过。独立读证 queue-true-B15-shrink-after-transition-control.JEq2uM1e/B15_NATURAL_CAPTURE_INDEPENDENT.json SHA-256 a06e086ed3bc6dbecec3d88f25b2d1d129852ecc2292f1e97e091458aa028f6e。B15 候选另需配对。
 - 单卡 5 原算子搬移对照 YkgElSWQ 在三角色合成帧中，一次满路径的设备配对中位增加 1.314 ms。保留这个有成本的正确诊断对照。独立初态读槽已在同镜像注册，接续队列 queue-GDN-independent-read-slot-real-Q2.VolR0css 在 13 个图内位置的 TP4 作业释放后，由 MAIN 用卡 5 验证 BF16、FP32 和原 FP64；当前未获得整模新吞吐。完整真帧及源码仍按原机权限留在原处。
+
+### 2026-12-08 00:24 UTC · 第 715 步原门槛修复与模型接入
+
+- 7Nelz7gC 收到 B32 第 715 步四个 rank 的真实 Q/K/V/g/beta 和所选 FP32 旧状态，按请求身份核对 714 采样和 715 物理槽，128/128 一致。RAW 留 yyp。四秩 BF16 归一化误差下界 0.00270702 / 0.00241732 / 0.00252739 / 0.00230222，均低于 0.00303。
+- 同一轮通过 MAIN 在物理卡 4 和 5 并发执行两个不同的修复对照。独立源槽 CCE 的 BF16 和 FP32 与正确预置的原生逐位相同，原 BOLE 单 ULP 仍越界 1/0/1/1 个词。用完整真实 FP32 状态做 FP64 读出后变为 1/0/0/0。全部 393216 个 BF16 输出的全量两步 rank-one 补偿重组在真机通过，两深度 FP32、DeltaLog 归一化和 BOLE 单 ULP 均保留。全量重组预热后的组件时间约 154–157 ms。
+- 同一 head/value 通道跨当前请求筛选，按物理存储行读取种子。ELfIhqS6 的显式读槽与稀疏重组在真实 938 页有步长的存储上四秩均通过原判据，额外峰值从 782237696 减至 45980160 字节。预热后每个 rank 组件 52–55 ms，尚需融合；不计整模增益。独立汇总 report-genuine715-numerical-fix-and-real-projection-repair.WpyG9ubs/ACTUAL_NUMERICS.json，SHA-256 eea85bf219c89e9d2cfe539db872366e723cb56907fe386370fcbb2ad2a8e864。
+- Q8 首个分歧在编译图注意力投影的跨秩归约后。真实四秩单分区 jufR0OhK 的两次修复通过 13 个中间点与完整 M32 的四个出口。下一条 2QeJWlcR 在真实 Q8 模型里检验每次投影只启动一次设备集合通信，保留公有输出和各原判定器。
+- 修正输出的首个 TP4 整模 1fmp12Fe 在首次请求 HTTP 500。worker 误把 48 层 GDN 当作同一 KV cache group。修复阶段 v030-GDN-48-real-groups-UieJ4z9L 分组验证宿主票据、物理槽和每层元数据，完成原镜像隐藏设备路由、四卡组票据结构的正负例和共 48 层的聚合检查。新 MAIN 队列 queue-real-group-aware-readslot-34-long.7O95zY3P，实卡长程与三轮正式收益仍待核对。
