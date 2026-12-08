@@ -4575,3 +4575,11 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - P128 四卡 owner `sXwTEs6Z` 验证 BS32、124 行实际宽输入并完成 64 层前向。192 份已落盘完整层判定只有 71 通过、121 未通过。示例 L0 rank 1 的 BF16 reference 项有 1 个越界，误差峰值 0.0078125868，Delta 比率 0.00338575，高于冻结的 0.00303 门槛。
 - 数值拒绝在 `layer_modes.py::prepare_selected` 转成未处理的 `ValueError`，EngineCore 因而死亡，32 个 SSE 收到 HTTP 500，raw34 为 0/34。独立 raw34 reader 不是失败源。拒绝后不能提交状态，也不能把已有的 123 个同前缀采样 token 当作完整 HTTP 正确性。下一步先证明可原子恢复原生 MTP1 并完成全34请求，再测优化收益；无法恢复时，逐层改进但保持数值门槛。
 - 真实预充值的独立证据为 `PASS_ACTUAL_PUBLIC_PRECHARGE_ALL4_FUSED_PAID_DRAFT`。35 页目标租约映射至33页私有草稿子票有6个负例检查。生产端通过不代表目标票已正确提交。
+
+
+### 2026-12-08 低成本止损与真实设备回执
+
+- 将短程真实 NPU 配对设为整模前的止损门：数值、连续状态交接、回退安全、局部计时和可覆盖整模份额都要过；不通过即停止扩展，不花数天跑无法达到整模目标的方案。
+- 物理作业 owner 和独立 reader 绑定到不同路径时，即使报告脚本退出，也不构成设备试验。启动前解析并哈希核对本轮 source/input/owner 路径；启动后要求每个 rank 的真实回执和物理设备信息，reader 只读取该不可覆盖 owner。
+- yyp B15 Q4 双读出真实四卡组件的 4×19 交错配对：冻结数值及四个 FP32 状态通过；selector 中位设备耗时 3.3685 ms，对照 3.3273 ms，慢约 1.24%。这是组件筛选而非 BOLE+DeltaLog 或整模结论，当前应淘汰此读出分支。
+- 两层预资格 BOLE 尾段上一轮因旧绝对 owner 路径失配而未打开设备；修复同一份实现与输入在 owner/guest/判定器的引用后，才允许用 MAIN 重做真实代表层短筛。
