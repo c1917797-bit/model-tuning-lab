@@ -522,6 +522,13 @@ not require retraining unless retraining is explicitly in scope.
   did not claim continuity across the native gap or attribute device traffic
   or end-to-end latency. Do not promote that result to long correctness or
   performance.
+- The 2026-12-08 MAIN follow-up at
+  `execution-20261202T131927Z/yyp-dynamic-48h-20261204T132413Z.qOJ3MWZz/renewal-48h-20261206T132903Z.6dlzkvbe/queue-BOLE-DeltaLog-Q2-two-disjoint-held-pairs-per-role-FIFO.tpg1O5lh/INDEPENDENT.json`
+  again passed the two-disjoint-pair live worker-hook gate with all 34 original
+  routes. Its report explicitly says `candidate_activated=false`,
+  `formal_performance=false`, and `continuous_dirt_through_gap_claimed=false`;
+  treat it as a correctness checkpoint only. The associated native-only HTTP
+  run is one reference sample and cannot be compared as a candidate gain.
 - Earlier four-active-step plus two-native-step and dual-pair long reports
   remained formally unqualified. A 715-step comparison that matches eager but
   diverges from the frozen native MTP1 wire is a failure; eager is not a
