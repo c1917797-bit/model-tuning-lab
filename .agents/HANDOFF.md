@@ -4583,3 +4583,8 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 物理作业 owner 和独立 reader 绑定到不同路径时，即使报告脚本退出，也不构成设备试验。启动前解析并哈希核对本轮 source/input/owner 路径；启动后要求每个 rank 的真实回执和物理设备信息，reader 只读取该不可覆盖 owner。
 - yyp B15 Q4 双读出真实四卡组件的 4×19 交错配对：冻结数值及四个 FP32 状态通过；selector 中位设备耗时 3.3685 ms，对照 3.3273 ms，慢约 1.24%。这是组件筛选而非 BOLE+DeltaLog 或整模结论，当前应淘汰此读出分支。
 - 两层预资格 BOLE 尾段上一轮因旧绝对 owner 路径失配而未打开设备；修复同一份实现与输入在 owner/guest/判定器的引用后，才允许用 MAIN 重做真实代表层短筛。
+
+
+### 2026-12-08 BOLE 真机止损结果
+
+- 单卡物理 NPU 5、真实 114 行/15 角色 BOLE 与原生配对：BOLE recurrence 0.24480 ms vs native 0.27442 ms（快约 10.8%），但总段 0.37986 ms vs 0.32766 ms（慢约 15.8%）；selected handoff 0.09086 ms 对 0.01902 ms，是主要额外成本。候选与原生 BF16 输出、FP32 多深度状态逐位一致；DeltaLog 判据通过，但冻结 BOLE BF16 仍有 1 个元素越界。该版需停止扩展；仅当融合交接/提交后的小型真机筛选通过原数值门且净耗时为正，才进入长程。
