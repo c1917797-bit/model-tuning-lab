@@ -4509,3 +4509,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 同一 head/value 通道跨当前请求筛选，按物理存储行读取种子。ELfIhqS6 的显式读槽与稀疏重组在真实 938 页有步长的存储上四秩均通过原判据，额外峰值从 782237696 减至 45980160 字节。预热后每个 rank 组件 52–55 ms，尚需融合；不计整模增益。独立汇总 report-genuine715-numerical-fix-and-real-projection-repair.WpyG9ubs/ACTUAL_NUMERICS.json，SHA-256 eea85bf219c89e9d2cfe539db872366e723cb56907fe386370fcbb2ad2a8e864。
 - Q8 首个分歧在编译图注意力投影的跨秩归约后。真实四秩单分区 jufR0OhK 的两次修复通过 13 个中间点与完整 M32 的四个出口。下一条 2QeJWlcR 在真实 Q8 模型里检验每次投影只启动一次设备集合通信，保留公有输出和各原判定器。
 - 修正输出的首个 TP4 整模 1fmp12Fe 在首次请求 HTTP 500。worker 误把 48 层 GDN 当作同一 KV cache group。修复阶段 v030-GDN-48-real-groups-UieJ4z9L 分组验证宿主票据、物理槽和每层元数据，完成原镜像隐藏设备路由、四卡组票据结构的正负例和共 48 层的聚合检查。新 MAIN 队列 queue-real-group-aware-readslot-34-long.7O95zY3P，实卡长程与三轮正式收益仍待核对。
+
+### 2026-12-08 00:35 UTC · 真实 worker 接收边界与 Q8 全模型结果分级
+
+- QJ4OWqZj 中 48 层已按各自 cache group 注册，4 个 rank 均收到真实网络请求。轨迹记录到引擎 713 时，实际 WorkerWrapperBase.execute_model 拒收给内层 NPUWorker 新增的调度参数。保留失败回执。在同镜像真实 wrapper 上先重现异常，再用有请求作用域的传递方式重放正常、空参和异常路径。新实现 v030-GDN-real-worker-wrapper-48groups-yJyw0lCd 的隐藏设备预检及原宿主绑定通过。队列 queue-real-wrapper-715-whole-Q2-model.kglcbxIh。
+- 2QeJWlcR 在原生公开路径收到 34 条完整 SSE。私有 Q8 的首个实际接收分区修正已生效；原数值通过数为每秩 41/41/41/44，总计 167/192，各秩的原选中状态仍未通过。独立 FP64 读出证实 25 项失败中 17 项已达 BF16 可表示性限制。全 64 层的对照保留对状态路径的诊断价值。长期调度应在原协议允许的其他自然宽度和批次里寻找可连续接管的机会。
+- 两步重组 Python 对照已保留。两个已编译核的设备等价与成本验证已排入 queue-real-fused-715-two-NPU-kernels-original-gates.q6XdzKPr，此前 52–55 ms 的单层对照不能计为整模收益。
