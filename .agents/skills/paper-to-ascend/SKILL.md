@@ -511,6 +511,38 @@ not require retraining unless retraining is explicitly in scope.
   artificially weaker control to make a paper fit. See
   `projects/qwen36-paper-portfolio/ENEC_APPLICABILITY_GATE.md`.
 
+## Qwen3.8 BOLE + DeltaLog handoff
+
+- Distinguish a real worker-hook correctness probe from a candidate-enabled
+  serving path. A monkeypatch observed inside all four live NPU workers proves
+  the hook ran; it does not prove the vLLM scheduler continuously selected it
+  for live decode cohorts. The two-scope result
+  `PASS_ACTUAL_TWO_SCOPE_STRICT_DISJOINT_PAIRS_SAME_ENGINE_RAW34` passed two
+  separated A/B windows and the original 34 response streams, but explicitly
+  did not claim continuity across the native gap or attribute device traffic
+  or end-to-end latency. Do not promote that result to long correctness or
+  performance.
+- Earlier four-active-step plus two-native-step and dual-pair long reports
+  remained formally unqualified. A 715-step comparison that matches eager but
+  diverges from the frozen native MTP1 wire is a failure; eager is not a
+  substitute oracle for the production comparator.
+- On the pinned Qwen3.8-27B BF16 TP4, vLLM/vLLM-Ascend 0.30.0 stack with
+  fixed KV capacity 938, one native-only 32K/512/BS32 measurement reported
+  126.169 output tokens/s, TTFT 52.584 s, TPOT 136.890 ms, and E2E 122.535 s.
+  Its candidate was inactive and formal comparison was false, so it is only a
+  single-run reference, never an incremental BOLE + DeltaLog gain.
+- Before claiming continuous BOLE + DeltaLog correctness, run one unreset
+  service/cohort for at least 160 consecutive decode ticks. Keep mixed prefill
+  on native MTP1; enable the candidate only for eligible pure-decode cohorts.
+  Check every tick's rank-local recurrent state, original BF16/FP32/FP64
+  thresholds, and all 34 original response routes. A runner hard-coded for one
+  or three candidate frames is not a long-run implementation; changing the
+  frame cap alone is insufficient when its lifecycle only authorizes the first
+  A/B pair. Build and independently seal the continuous state/route ledger
+  first, then execute it through MAIN on the reserved TP4 devices. Only after
+  this gate passes should the same fixed-capacity, profile-off workload enter
+  paired whole-model performance rounds.
+
 ## Do not do
 
 - Do not select papers by novelty alone.
