@@ -4515,3 +4515,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - QJ4OWqZj 中 48 层已按各自 cache group 注册，4 个 rank 均收到真实网络请求。轨迹记录到引擎 713 时，实际 WorkerWrapperBase.execute_model 拒收给内层 NPUWorker 新增的调度参数。保留失败回执。在同镜像真实 wrapper 上先重现异常，再用有请求作用域的传递方式重放正常、空参和异常路径。新实现 v030-GDN-real-worker-wrapper-48groups-yJyw0lCd 的隐藏设备预检及原宿主绑定通过。队列 queue-real-wrapper-715-whole-Q2-model.kglcbxIh。
 - 2QeJWlcR 在原生公开路径收到 34 条完整 SSE。私有 Q8 的首个实际接收分区修正已生效；原数值通过数为每秩 41/41/41/44，总计 167/192，各秩的原选中状态仍未通过。独立 FP64 读出证实 25 项失败中 17 项已达 BF16 可表示性限制。全 64 层的对照保留对状态路径的诊断价值。长期调度应在原协议允许的其他自然宽度和批次里寻找可连续接管的机会。
 - 两步重组 Python 对照已保留。两个已编译核的设备等价与成本验证已排入 queue-real-fused-715-two-NPU-kernels-original-gates.q6XdzKPr，此前 52–55 ms 的单层对照不能计为整模收益。
+
+### 2026-12-08 00:51 UTC，yyp 真实四秩接管及冻结门槛
+
+- UYLeGeC1 完成相同 34 路输入，各 512 输出，19 个调度步在四个 rank 各收到全部 48 个 GDN 层的显式读槽回执。与冻结原生逐 token 完全相同的请求由旧宽版 2/34 增至 24/34，整模长程仍未通过。首差为 request-28 输出下标 145，定位到该次实际调度 736，B32、宽 3。715 的两个请求首层独立数值已通过。不可用 715 的局部回执推定 736 的结果。
+- q6XdzKPr 在物理卡 5 依次重放四秩真实 B32 输入，融合两核通过原 BF16 和 FP32 各深度门槛。相对已验证的旧补偿实现，各秩六对计时的设备中位值由 58.86/59.50/59.29/60.73 毫秒降至 0.71/1.78/2.70/1.06 毫秒。组件时间独立于正式整模性能。可复核汇总 WHOLE_715_AND_FUSION.json 的 SHA-256 为 6ac0786aa239fdb941c33e054074184d05f57a6d29595423c92ea7bc625c7433。
+- iXwEl6wq 在物理 2–5 同时重放各自真实 B15 rank。BOLE 接管前三个深度并通过原数值门槛，第四步切回原生，四秩最终输出及状态与原归档逐字相同。第四步 rank 1 的 request-22、head 0、channel 75 仍超原一 ULP，完整 Q4 保留失败。独立汇总 SHA-256 为 361943002f04c3cfe47e9e3941763fa975c33bd8c3d8f1ce8a763b88e79e1469。后一 TP4 整模 owner Frb4Ej39 与此作业释放同秒衔接。
