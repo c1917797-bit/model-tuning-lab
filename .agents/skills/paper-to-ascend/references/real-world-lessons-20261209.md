@@ -209,3 +209,30 @@ three-round comparison against native MTP1.
 ### Frozen native-MTP1 command correction (2026-12-09)
 
 For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must explicitly pass `--speculative-config {"method":"qwen3_5_mtp","num_speculative_tokens":1}`. The matched historical launch also used `--max-model-len 33280`, `--max-num-batched-tokens 8064`, `--max-num-seqs 32`, `--gpu-memory-utilization 0.94`, `--enforce-eager`, `--no-async-scheduling`, chunked prefill, prefix caching, aligned Mamba cache, `--language-model-only`, and `--mamba-ssm-cache-dtype float32`. A generic server launch with no speculative config is not an MTP1 comparison and must not be used as the baseline. The source-bound formal entry is recorded at `plugin-prep-20261209/qwen38-v030-formal-run.json`.
+
+
+### Correct MAIN invocation and first fresh NPU component pass (2026-12-09)
+
+- `main_admit.py ... single ... -- <evaluator>` already wraps
+  `main-single-device-stage.sh`. Passing the owner wrapper again creates a
+  nested claim and deterministically returns `Physical card is reserved`.
+  The evaluator must also start from the candidate snapshot directory, not
+  the package parent, because the adapter resolves `n4_project.json`,
+  `N4_BUILD_CURRENT.json`, and `N4_INSTALL_CURRENT.json` relative to its
+  current directory.
+- The missing standalone artifacts were rebuilt from the pinned
+  `head-input-ub-source` using the official build script and installed with
+  `actual_device_calls=0`. The current DSO is
+  `bole_tree_verify_twig4_head_input_ub.so` (SHA-256
+  `518c268201bbd3622e2cea628c29d06bef51e3f34c2ff893736f50161e7b9877`).
+- A fresh MAIN-owned physical NPU 4 run then passed
+  `real-b32-fixed-n4-a2-l0` with
+  `PASS_ACTUAL_B32_TRUE_TOPOLOGY_COMPONENT` at 921.889990568161 us and
+  fresh binding SHA-256
+  `93329454cd1e34c5739cdc895237957e889b1d220f8754b0b2b4c5ebefe322a4`.
+  This is accepted as isolated component evidence only; it is not serving
+  activation, long-range correctness, or whole-model throughput.
+- The next missing deliverable is a serving-worker integration receipt on
+  every TP rank (candidate replacing native GDN/BOLE path). Do not launch the
+  Qwen3.8 formal three-round comparison until that receipt and a matched
+  short candidate/native pair exist.
