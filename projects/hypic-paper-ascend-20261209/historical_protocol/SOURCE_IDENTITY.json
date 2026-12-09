@@ -1,0 +1,26 @@
+{
+  "branch": "origin/work/hypic-npu03-cpu-binding-fix-20261007",
+  "commit": "ac44722b6d4c18af564728981eaed7629948dcea",
+  "files": {
+    "hypic_quality_eval.py": {
+      "path": ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/hypic_quality_eval.py",
+      "sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+      "bytes": 14562
+    },
+    "resume_hypic_historical_reproduction.sh": {
+      "path": ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/resume_hypic_historical_reproduction.sh",
+      "sha256": "2f3dbe4dc7f8ee14f8ee24b6854b181c76170d4003d7925accf83ac9000cff99",
+      "bytes": 30503
+    },
+    "hypic-previous-practice-reference.json": {
+      "path": ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/hypic-previous-practice-reference.json",
+      "sha256": "204b01d76eff8a0fd69a4a048de44da8385c6bfdc250c1efb8af542b63fb438c",
+      "bytes": 2231
+    },
+    "summarize_hypic_historical_reproduction.py": {
+      "path": ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/summarize_hypic_historical_reproduction.py",
+      "sha256": "f544c9162cad3a165d83932c23a847dda02dd66267ea21ff6245759b8128901d",
+      "bytes": 12355
+    }
+  }
+}

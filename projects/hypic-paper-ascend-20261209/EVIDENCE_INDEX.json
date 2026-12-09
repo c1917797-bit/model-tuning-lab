@@ -211,7 +211,7 @@
     },
     {
       "name": "C16 40-request fixed1024 three pairs",
-      "decision": "queued",
+      "decision": "running",
       "operation_id": "exec-000000000000002e",
       "execution_peer": "yyp/mc",
       "requests": 40,
@@ -226,7 +226,16 @@
       "native_apc_tokens": 3072,
       "graph_mode": "eager",
       "warmup_policy": "Per-arm same native prefix3073 priming; candidate isolated document cold build separately; generic manifest warmups not used",
-      "no_result_claim": true
+      "no_result_claim": true,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+      "worker_pids": [
+        4089479,
+        4089480,
+        4089481,
+        4089482
+      ],
+      "native_prefix_cache": true,
+      "comparison_to_old_success": "target-scale independent cross-position comparison, historical baseline differs"
     },
     {
       "name": "bounded multicapsule and quality controller candidate",
@@ -261,5 +270,21 @@
     ],
     "error": "fatal: could not read Username for HTTPS remote; no credentials available"
   },
-  "task_preparation": "PREPARED_TASK_MANIFESTS.json"
+  "task_preparation": "PREPARED_TASK_MANIFESTS.json",
+  "historical_protocol_audit": {
+    "document": "HISTORICAL_ALIGNMENT.md",
+    "source_commit": "ac44722b6d4c18af564728981eaed7629948dcea",
+    "evaluator_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+    "longbench_samples": 127,
+    "longbench_repetitions": 3,
+    "gsm8k_samples": 1319,
+    "gsm8k_repetitions": 3,
+    "historical_quality_concurrency": 32,
+    "max_output_tokens": 1024,
+    "native_prefix_cache_in_historical_baseline": false,
+    "current_user_selected_baseline": "native_prefix_cache_enabled_actual3072",
+    "historical_longbench_exact_dataset": "not_yet_located_on_current_node",
+    "v012_prepared_gsm8k": "not_historical_prompt_or_scorer",
+    "historical_prior_quality_hot_execution": "not_established_for_every_request"
+  }
 }

@@ -192,14 +192,15 @@
     "40-request C16 fixed1024 three matched performance pairs",
     "Full frozen task quality with matching historical prompt/scorer/output protocol",
     "Distributed cold scatter/combine unproven",
-    "Push preserved local commits once GitHub credentials configured"
+    "Push preserved local commits once GitHub credentials configured",
+    "Exact historical127-sample dataset and AIS prompt/scorer/stop matching; v012 GSM8K is a separate protocol"
   ],
   "raw_outputs": "Retained in authorized remote evidence roots, excluded from Git",
   "current_variable": "Native 1536-aligned batch token budget30000, same in both arms; graph candidate prepared separately",
   "next_candidate": "projects/hypic-paper-ascend-20261209/candidates/multicache-graphs-v2",
   "current_action": {
     "name": "C16 40-request fixed1024 three pairs",
-    "decision": "queued",
+    "decision": "running",
     "operation_id": "exec-000000000000002e",
     "execution_peer": "yyp/mc",
     "requests": 40,
@@ -214,6 +215,14 @@
     "native_apc_tokens": 3072,
     "graph_mode": "eager",
     "warmup_policy": "Per-arm same native prefix3073 priming; candidate isolated document cold build separately; generic manifest warmups not used",
-    "no_result_claim": true
-  }
+    "no_result_claim": true,
+    "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+    "worker_pids": [
+      4089479,
+      4089480,
+      4089481,
+      4089482
+    ]
+  },
+  "historical_alignment": "projects/hypic-paper-ascend-20261209/HISTORICAL_ALIGNMENT.md"
 }

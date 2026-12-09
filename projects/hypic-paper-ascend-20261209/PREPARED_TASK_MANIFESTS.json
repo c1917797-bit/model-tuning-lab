@@ -28,5 +28,6 @@
   "thinking": false,
   "historical_prompt_equivalence": "not_established",
   "source_scorer_candidate": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
-  "raw_datasets_and_outputs_excluded_from_git": true
+  "raw_datasets_and_outputs_excluded_from_git": true,
+  "historical_alignment_status": "v012 prompts/scorer differ; do not use as historical full-quality pass"
 }

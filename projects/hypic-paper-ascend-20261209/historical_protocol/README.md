@@ -1,0 +1,1 @@
+Historical evaluation and provenance references only. Never invoke the archived controller or import its device permissions. Current worker remains independent; current physical2-5 authority comes only from this chat's MAIN window.
