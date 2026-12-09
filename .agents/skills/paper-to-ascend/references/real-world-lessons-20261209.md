@@ -39,6 +39,33 @@ TPOT, or E2E gain from the evidence below.
 
 ## What failed or remains inconclusive
 
+### CannBot #329 audit and the corrected activation boundary
+
+Issue [#329](https://gitcode.com/cann/cannbot/issues/329) describes the
+`kernel-target-driven-rsi` plugin: it starts from a buildable kernel and
+representative cases, measures the baseline, explores candidates, and keeps a
+candidate only after correctness plus the configured measured improvement
+threshold. The implementation is in merged [PR #543](https://gitcode.com/cann/cannbot/pull/543).
+The PR notes that end-to-end performance on Ascend hardware was not verified
+in its review, so the plugin's existence is not itself a result.
+
+The yyp BOLE work audited here did **not** use that plugin. The execution
+directories contain no `kernel-target-driven-rsi` installation, campaign JSON,
+CostModel profile, source-bound reference, or `implementation.json`; the
+candidate was the private monkeypatch
+`bole030_layer0_b32.py` (SHA-256
+`29a2479f91d68e27249beb908200fbefc8f49aabd10f87031588e0d64b8680c7`) and a
+pre-existing compiled library. Future new operator code must use the plugin;
+existing private candidates may be measured only as historical controls.
+
+Do distinguish two C32 results. An earlier native-only capacity arm had
+`candidate_activated=false` and remains control evidence. The later
+`fused-v4-timed-r11` diagnostic has real layer-0 serving activation, but its
+`CONTINUOUS_WIRE_RESULT.json` explicitly says `full_model_bole=false`, keeps
+the native model sampler, and reports 163 mixed candidate/native steps and 754
+native-fallback rows. It is an actual activation result, not a whole-model
+BOLE acceptance or a CannBot result.
+
 - **Serving activation was absent in the formal C32 arm.** The 32/32 HTTP
   requests completed on the native MTP1 capacity/control path with
   `candidate_activated=false` and `formal_comparison=false`. Its throughput and
@@ -151,9 +178,17 @@ route or identifies the next measurable boundary.
 
 ## Next executable change (when the goal is resumed)
 
-Do not start another broad NPU sweep from this handoff. First implement one
-small, source-bound change that removes the selected-state handoff and host
-readback from the candidate's hot path while preserving the original numerical
+Do not start another broad NPU sweep from this handoff. For any **new
+operator** (including a fused selected-state handoff), first use
+`kernel-target-driven-rsi`: create a source-bound baseline, complete case
+list, evaluator, reference plan, and CostModel/profile inputs; measure the
+baseline; then let the plugin generate and verify candidates. Keep the plugin
+run root and generated source outside the repository until its independent
+source/hash audit is complete. Its candidate score is still only a component
+gate.
+
+The first plugin-backed change should remove selected-state handoff and host
+readback from the candidate hot path while preserving the original numerical
 gates and fail-closed capacity admission. Validate it with an interleaved,
 matched device pair on the representative layer. If the pair is not both
 numerically valid and net faster, reject that integration route and move to a
