@@ -1,0 +1,24 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "branch-retention-20261209",
+  "owner": "Codex / c1917797-bit",
+  "created_at": "2026-12-09",
+  "branch": "codex/branch-retention-20261209",
+  "target_branch": "main",
+  "remote": "origin",
+  "original_base": "691b516c796bb5c5694eccb260cce5dd948923d4",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Further reduce remote heads by retaining three ended research campaigns under exact annotated archive tags, without merging experimental code or changing outcomes.",
+  "authorization": "User explicitly requested further reduction of remote branches after reviewing the first governance result.",
+  "boundaries": ["Remote namespace and documentation only", "No local or host experiment worktree cleanup", "No device work, source integration or acceptance promotion"],
+  "claims": [
+    {"type": "file", "path": "docs/ACTIVE_WORKSTREAMS.md", "mode": "exclusive"},
+    {"type": "file", "path": "docs/BRANCH_RETENTION_20261209.md", "mode": "exclusive"},
+    {"type": "knowledge", "path": ".agents/HANDOFF.md", "mode": "exclusive", "actor": "serialized integrator"}
+  ],
+  "resource_leases": {"physical_npus": [], "service_ports": []},
+  "retention_decision": "Keep exact tips and all ancestors under verified annotated remote tags before guarded head deletion. Preserve pending obligations and all existing local worktrees.",
+  "validation_commands": ["bash scripts/validate-mst.sh", "Validate exact tips, source status blobs, recovery mapping and documentation links", "git diff --check"],
+  "resume_point": "Publish start checkpoint; freeze three archive mappings; validate and integrate documentation before guarded remote ref transaction."
+}
