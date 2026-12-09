@@ -1,0 +1,313 @@
+{
+  "scope": "three matched 40request/C16/32768input/fixed1024 pairs; native prefix cache3072 both arms",
+  "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+  "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+  "model_config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+  "exit_code": 0,
+  "ended_target_clock": "2026-12-09T21:30:36Z",
+  "requests": 240,
+  "candidate_rank_hit_routes": 480,
+  "physical_npus": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "layers": 64,
+  "throughput_gain_pct_by_pair": [
+    -6.047124489389899,
+    7.7638982975885895,
+    11.283847108254852
+  ],
+  "mean_pair_gain_pct": 4.333540305484514,
+  "pooled_wall_gain_pct": 3.7327064189903947,
+  "all_three_pairs_positive": false,
+  "quality_gate": "deferred_pending_repeatable_target_benefit",
+  "schema": "hypic-curated-stage/v1",
+  "decision": "inconsistent_gain_fullquality_deferred",
+  "post_run_independent_audit_sha256": "fbfcc7e14c8434800171127263ee2e99ba4c790bd9cf716afb6ce7492f045fa8",
+  "instrumented": false,
+  "no_negative_pair_discarded": true,
+  "historical_36pct_reproduced": false,
+  "pairs": [
+    {
+      "pair": 0,
+      "arms": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "cd745f3531eadb42c02e539140b49da4e2f8fcd023dc79435a26c7a5af5436e8"
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "afaf52cdf731e0411571460712750c62604daee91355ee50d4233fc69713d4b7"
+        }
+      },
+      "hot": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 857.6172729004174,
+          "output_tokens_per_second": 47.76023209219584,
+          "mean_ttft_ms": 27128.6960355239,
+          "mean_tpot_ms": 265.81384545209875,
+          "mean_e2e_ms": 299056.36222395115,
+          "p95_e2e_ms": 359377.5345394388
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 912.8164180601016,
+          "output_tokens_per_second": 44.872111401159216,
+          "mean_ttft_ms": 25454.036649572663,
+          "mean_tpot_ms": 288.1046204645649,
+          "mean_e2e_ms": 320185.1557395421,
+          "p95_e2e_ms": 362011.1923106015
+        }
+      },
+      "manifest_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+      "prior_byte_proof": {
+        "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+        "verified": true,
+        "receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+        "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+        "model_config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+        "requests": [
+          "screen-candidate-0",
+          "screen-candidate-1",
+          "screen-candidate-10",
+          "screen-candidate-11",
+          "screen-candidate-12",
+          "screen-candidate-13",
+          "screen-candidate-14",
+          "screen-candidate-15",
+          "screen-candidate-2",
+          "screen-candidate-3",
+          "screen-candidate-4",
+          "screen-candidate-5",
+          "screen-candidate-6",
+          "screen-candidate-7",
+          "screen-candidate-8",
+          "screen-candidate-9"
+        ],
+        "physical_npus": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "layers": 64,
+        "serving_pids_by_rank": {
+          "0": 805216,
+          "1": 805217,
+          "2": 805218,
+          "3": 805219
+        },
+        "rows": 4096,
+        "scope": "provided_runtime_receipts"
+      },
+      "timing_route_proof": {
+        "verified": true,
+        "scope": "actual_timing_hit_routes_after_separate_byte_qualification",
+        "serving_pids_by_rank": {
+          "0": 4089479,
+          "1": 4089480,
+          "2": 4089481,
+          "3": 4089482
+        },
+        "rows": 160
+      }
+    },
+    {
+      "pair": 1,
+      "arms": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "752251116a64712e83af7de2ec030a10f404e7b0a1c7b09b5db080a40ce0adb0"
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "8f8507488fb587adb07e4b8e8de1d79b472ef1cf7cf8b363d4b5b145e6b6419a"
+        }
+      },
+      "hot": {
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 781.6055651996285,
+          "output_tokens_per_second": 52.40494927839783,
+          "mean_ttft_ms": 13875.722932023928,
+          "mean_tpot_ms": 246.84559352050024,
+          "mean_e2e_ms": 266398.8608797081,
+          "p95_e2e_ms": 285169.1929306835
+        },
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 842.2886263700202,
+          "output_tokens_per_second": 48.62941124650321,
+          "mean_ttft_ms": 27002.13274601847,
+          "mean_tpot_ms": 260.7571892551158,
+          "mean_e2e_ms": 293756.82892939076,
+          "p95_e2e_ms": 353556.9224394858
+        }
+      },
+      "manifest_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+      "prior_byte_proof": {
+        "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+        "verified": true,
+        "receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+        "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+        "model_config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+        "requests": [
+          "screen-candidate-0",
+          "screen-candidate-1",
+          "screen-candidate-10",
+          "screen-candidate-11",
+          "screen-candidate-12",
+          "screen-candidate-13",
+          "screen-candidate-14",
+          "screen-candidate-15",
+          "screen-candidate-2",
+          "screen-candidate-3",
+          "screen-candidate-4",
+          "screen-candidate-5",
+          "screen-candidate-6",
+          "screen-candidate-7",
+          "screen-candidate-8",
+          "screen-candidate-9"
+        ],
+        "physical_npus": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "layers": 64,
+        "serving_pids_by_rank": {
+          "0": 805216,
+          "1": 805217,
+          "2": 805218,
+          "3": 805219
+        },
+        "rows": 4096,
+        "scope": "provided_runtime_receipts"
+      },
+      "timing_route_proof": {
+        "verified": true,
+        "scope": "actual_timing_hit_routes_after_separate_byte_qualification",
+        "serving_pids_by_rank": {
+          "0": 4089479,
+          "1": 4089480,
+          "2": 4089481,
+          "3": 4089482
+        },
+        "rows": 160
+      }
+    },
+    {
+      "pair": 2,
+      "arms": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "2a42f1896335371745be2a5e75a960675851d669cd0c293b8cc70850ab78c2e3"
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "all_apc_3072": true,
+          "all_sse_completed": true,
+          "rows_sha256": "ba0e298eb83ca15206ba4f96869fcd590dd3a90c9a96f0ba7a5d24bb98a96be0"
+        }
+      },
+      "hot": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 851.2868838105351,
+          "output_tokens_per_second": 48.11538951082463,
+          "mean_ttft_ms": 26995.265746326186,
+          "mean_tpot_ms": 262.1068532873839,
+          "mean_e2e_ms": 295130.6693566032,
+          "p95_e2e_ms": 350772.6678699255
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 764.9689563503489,
+          "output_tokens_per_second": 53.54465649876737,
+          "mean_ttft_ms": 13891.001920006238,
+          "mean_tpot_ms": 242.8875094768523,
+          "mean_e2e_ms": 262365.01436980907,
+          "p95_e2e_ms": 300462.07665931433
+        }
+      },
+      "manifest_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+      "prior_byte_proof": {
+        "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+        "verified": true,
+        "receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+        "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+        "model_config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+        "requests": [
+          "screen-candidate-0",
+          "screen-candidate-1",
+          "screen-candidate-10",
+          "screen-candidate-11",
+          "screen-candidate-12",
+          "screen-candidate-13",
+          "screen-candidate-14",
+          "screen-candidate-15",
+          "screen-candidate-2",
+          "screen-candidate-3",
+          "screen-candidate-4",
+          "screen-candidate-5",
+          "screen-candidate-6",
+          "screen-candidate-7",
+          "screen-candidate-8",
+          "screen-candidate-9"
+        ],
+        "physical_npus": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "layers": 64,
+        "serving_pids_by_rank": {
+          "0": 805216,
+          "1": 805217,
+          "2": 805218,
+          "3": 805219
+        },
+        "rows": 4096,
+        "scope": "provided_runtime_receipts"
+      },
+      "timing_route_proof": {
+        "verified": true,
+        "scope": "actual_timing_hit_routes_after_separate_byte_qualification",
+        "serving_pids_by_rank": {
+          "0": 4089479,
+          "1": 4089480,
+          "2": 4089481,
+          "3": 4089482
+        },
+        "rows": 160
+      }
+    }
+  ]
+}

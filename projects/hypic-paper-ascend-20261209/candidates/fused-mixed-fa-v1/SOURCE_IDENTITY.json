@@ -2,9 +2,9 @@
   "schema": "hypic-prepared-worker/v1",
   "directory": "/home/chicaihong/ascend/hypic-paper-worker-fused-mixed-fa-v1-20261210.1p7t2eql",
   "core_sha256": "707bff10dd05145507c5125d60c17638ae3497cab97f77332d45922826dd29d3",
-  "npu_gate": "not_run",
+  "npu_gate": "pending_existing_MAIN_single2",
   "local_cpu_checks": 11,
-  "fixed_image_checks": "pending_after_current_pure_timing_job",
+  "fixed_image_checks": "11_passed",
   "files": {
     "ascend_prefill_plan.py": "66ebaa9f87ba2ffb9251358733af1a9b048183acd6982072aa98469e3eee1db8",
     "benchmark_http.py": "06d8496c46570c2935e9d7df59f019cf2f3255f6d6b53f9bfccd3ee85f180842",
@@ -30,10 +30,12 @@
     "vllm_hypic_fa.py": "65b558ef3c2750ee29b8a992d8f32a458531bc636892de150f341ae0dcfcd96b",
     "vllm_hypic_gdn.py": "5ea976ece5b63d10481846105269498fe5db96c33a5bed368b34bed2ed27125b",
     "vllm_hypic_plugin.py": "69397677cd5de68cf39e44c4ab81f881b79911d6ccee5247c5075935ab49c9ac",
-    "vllm_phase_profile.py": "54bfaed61d59bc5f999f20f16f23522a2539413e3665fab242be654b398ffb34"
+    "vllm_phase_profile.py": "54bfaed61d59bc5f999f20f16f23522a2539413e3665fab242be654b398ffb34",
+    "make_hypic_historical_manifest.py": "a140c846b6ee5f3e5dbf9d344de0d0a2815c5f1aebb2b2d4f684acb020c4ce70"
   },
   "historical_evaluator_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
   "fuse_mixed_fa_default": false,
   "new_feature": "one cache write and one native FIA call across all frame spans",
-  "no_active_source_mutation": true
+  "no_active_source_mutation": true,
+  "fixed_image_check_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r2-aa_o6362"
 }

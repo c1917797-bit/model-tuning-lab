@@ -211,7 +211,7 @@
     },
     {
       "name": "C16 40-request fixed1024 three pairs",
-      "decision": "running",
+      "decision": "inconsistent_gain_fullquality_deferred",
       "operation_id": "exec-000000000000002e",
       "execution_peer": "yyp/mc",
       "requests": 40,
@@ -226,7 +226,7 @@
       "native_apc_tokens": 3072,
       "graph_mode": "eager",
       "warmup_policy": "Per-arm same native prefix3073 priming; candidate isolated document cold build separately; generic manifest warmups not used",
-      "no_result_claim": true,
+      "no_result_claim": false,
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
       "worker_pids": [
         4089479,
@@ -235,7 +235,21 @@
         4089482
       ],
       "native_prefix_cache": true,
-      "comparison_to_old_success": "target-scale independent cross-position comparison, historical baseline differs"
+      "comparison_to_old_success": "target-scale independent cross-position comparison, historical baseline differs",
+      "exit_code": 0,
+      "throughput_gain_pct_by_pair": [
+        -6.047124489389899,
+        7.7638982975885895,
+        11.283847108254852
+      ],
+      "mean_pair_gain_pct": 4.333540305484514,
+      "pooled_wall_gain_pct": 3.7327064189903947,
+      "actual_sse_completed": 240,
+      "actual_rank_routes": 480,
+      "owned_workers_released": true,
+      "curated_summary": "TARGET_1024_STAGE.json",
+      "all_pairs_retained": true,
+      "no_final_quality_launched": true
     },
     {
       "name": "bounded multicapsule and quality controller candidate",
@@ -263,7 +277,7 @@
     },
     {
       "name": "C16 40-request fixed1024 pair0",
-      "decision": "observed_regression_repeat_pending",
+      "decision": "observed_regression_preserved",
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr/pair-0",
       "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
       "requests": 40,
@@ -298,7 +312,7 @@
       "actual_route_receipts": 160,
       "native_apc_tokens": 3072,
       "instrumented": false,
-      "remaining_matched_pairs": 2,
+      "remaining_matched_pairs": 0,
       "no_final_quality_launched": true
     },
     {
@@ -317,7 +331,7 @@
     },
     {
       "name": "C16 40-request fixed1024 pair1",
-      "decision": "scoped_improvement_repeat_pending",
+      "decision": "scoped_improvement_full3_inconsistent",
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr/pair-1",
       "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
       "requests": 40,
@@ -352,7 +366,7 @@
       "actual_route_receipts": 160,
       "native_apc_tokens": 3072,
       "instrumented": false,
-      "remaining_matched_pairs": 1,
+      "remaining_matched_pairs": 0,
       "no_final_quality_launched": true
     },
     {
@@ -367,12 +381,36 @@
       "feature_default": false,
       "scope": "Merge cache writes and right-aligned TND spans; GDN unchanged",
       "next_gate": "same-input native NPU FIA,then64layer TP4 byte qualification,then long-output performance"
+    },
+    {
+      "name": "C16 40-request fixed1024 final independent audit",
+      "decision": "inconsistent_gain_fullquality_deferred",
+      "summary": "TARGET_1024_STAGE.json",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+      "audit_sha256": "fbfcc7e14c8434800171127263ee2e99ba4c790bd9cf716afb6ce7492f045fa8",
+      "all_three_pairs_retained": true
+    },
+    {
+      "name": "fused mixed FA native primitive probe",
+      "decision": "fixed_image_CPU11_pass_MAIN_single_pending",
+      "source_sha256": "707bff10dd05145507c5125d60c17638ae3497cab97f77332d45922826dd29d3",
+      "probe_sha256": "c7bcccbbb35da7562c678a88ece193c7e8d772cbf581fe12bcbb8c0efbec3d46",
+      "failed_queue_r1": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-9rjkcgjd",
+      "failed_r1_reason": "CPU check path missing; no NPU dispatch",
+      "queue_r2": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r2-aa_o6362",
+      "operation_r2": "exec-000000000000007f",
+      "physical_npu": 2,
+      "budget_seconds": 420,
+      "fixed_image_cpu_checks": 11,
+      "npu_gate": "not_run",
+      "foreign_jobs_not_preempted": true
     }
   ],
   "pending": [
     "40-request C16 fixed1024 three matched performance pairs",
     "Full frozen GSM8K and LongBench-v2 quality with historical protocol audit",
-    "Cold distributed scatter/combine"
+    "Cold distributed scatter/combine",
+    "Repeatable target benefit not established: first of3 pairs negative; fusedFA native/64layerTP4 gates pending before same-source performance"
   ],
   "historical_target_throughput_percent": 36.066,
   "archive_checks": {

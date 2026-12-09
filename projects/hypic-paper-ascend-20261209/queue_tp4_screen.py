@@ -17,6 +17,8 @@ def main():
     parser.add_argument("--proof", type=Path)
     parser.add_argument("--qualification", action="store_true")
     parser.add_argument("--observe-batches", action="store_true")
+    parser.add_argument("--fuse-mixed-fa", action="store_true")
+    parser.add_argument("--native-decode-graphs", action="store_true")
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--requests", type=int, default=4)
     parser.add_argument("--output-tokens", type=int, default=64)
@@ -64,6 +66,10 @@ def main():
         command += ["--max-num-batched-tokens", str(args.batch_tokens)]
     if args.observe_batches:
         command += ["--observe-batches"]
+    if args.fuse_mixed_fa:
+        command += ["--fuse-mixed-fa"]
+    if args.native_decode_graphs:
+        command += ["--native-decode-graphs"]
     (queue / "request.json").write_text(json.dumps({"command": command, "priority_wait": args.priority_wait,
                                                    "physical_npus": [2, 3, 4, 5]}, indent=2) + "\n")
     deadline, child, previous = time.monotonic() + args.priority_wait, None, None
