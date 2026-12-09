@@ -425,3 +425,14 @@ disable `enable_fused_gdn_decode` only for the layer(s) with live BOLE
 evidence (currently layer 0); leave layers 1--47 on the native fused path.
 Disabling fused GDN globally is a slow-path diagnostic, not a valid speed
 experiment. Preserve its receipt separately and label it unqualified.
+
+### TP4 retry/evidence-directory invariant
+
+The retry supervisor must allocate a fresh, unique rank/evidence directory
+for every attempt. Runtime rank ledgers are opened exclusively, so reusing a
+previous `*-ranks` directory turns a scheduler retry into a false binding
+failure (`File exists`) before MAIN reaches the TP4 reservation decision.
+Use a nanosecond/timestamp suffix (or an equivalent monotonic run id), and
+record a `mkdir_failed` event before backing off. Never remove an old
+evidence directory merely to make a retry pass; preserve it for audit and
+allocate a new path instead.
