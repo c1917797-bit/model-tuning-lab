@@ -260,5 +260,6 @@
       "69ba03dbfb3e79006a3cf07e9fa070e232aa648b"
     ],
     "error": "fatal: could not read Username for HTTPS remote; no credentials available"
-  }
+  },
+  "task_preparation": "PREPARED_TASK_MANIFESTS.json"
 }

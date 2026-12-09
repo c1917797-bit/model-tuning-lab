@@ -1,0 +1,32 @@
+{
+  "directory": "/home/chicaihong/ascend/hypic-frozen-task-caps-p5irxmh8",
+  "manifests": [
+    {
+      "path": "/home/chicaihong/ascend/hypic-frozen-task-caps-p5irxmh8/GSM8K_SMOKE_2048.json",
+      "sha256": "4f29313f116237dc3d2a5c7a44619819cbb2bcb4218e238c39464b7d14c1d98b",
+      "cases": 2,
+      "max_tokens": 2048,
+      "minimum_context": 2137,
+      "case_objects_sha256": "9ef2da8b7480ec4340b486893707b504451efeb0dbfced37886959d5228ba1bb",
+      "scorer_sha256": "9fb00cbf94e79d6752ee5cb0cc8003719765c3e84c707481f11d33db9ead2fc9"
+    },
+    {
+      "path": "/home/chicaihong/ascend/hypic-frozen-task-caps-p5irxmh8/GSM8K_TEST_1024.json",
+      "sha256": "93d480e6634aad8e7c662f52ce8017cb3fc1935fecca80c6614c03c5632f2bf0",
+      "cases": 1319,
+      "max_tokens": 1024,
+      "minimum_context": 1236,
+      "case_objects_sha256": "df5f9d2885a6491a411578f2cd02c9fac269ddb09ae3474ac48d85db825db829",
+      "scorer_sha256": "9fb00cbf94e79d6752ee5cb0cc8003719765c3e84c707481f11d33db9ead2fc9"
+    }
+  ],
+  "schema": "hypic-prepared-task-manifests/v1",
+  "npu_quality_gate": "not_run",
+  "cpu_validation": "fixed image read_quality accepted both manifests",
+  "case_objects_unchanged": true,
+  "normal_eos": true,
+  "thinking": false,
+  "historical_prompt_equivalence": "not_established",
+  "source_scorer_candidate": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+  "raw_datasets_and_outputs_excluded_from_git": true
+}
