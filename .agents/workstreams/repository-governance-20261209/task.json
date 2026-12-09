@@ -1,0 +1,23 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "repository-governance-20261209",
+  "owner": "Codex / c1917797-bit",
+  "created_at": "2026-12-09",
+  "branch": "codex/repository-governance-20261209",
+  "target_branch": "main",
+  "remote": "origin",
+  "original_base": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Replace stale maintenance navigation with evidence-bound repository and host inventory, preserving unfinished work and negative evidence.",
+  "boundaries": ["Documentation and governance records only", "No device allocation, runtime changes or experimental branch merge", "No deletion of unrelated branches, worktrees or artifacts"],
+  "claims": [
+    {"type": "file", "path": "docs/ACTIVE_WORKSTREAMS.md", "mode": "exclusive"},
+    {"type": "file", "path": "docs/REPOSITORY_GOVERNANCE_20261209.md", "mode": "exclusive"},
+    {"type": "knowledge", "path": ".agents/HANDOFF.md", "mode": "exclusive", "actor": "serialized integrator"}
+  ],
+  "resource_leases": {"physical_npus": [], "service_ports": []},
+  "validation_commands": ["bash scripts/validate-mst.sh", "git diff --check", "Validate JSON, local documentation links and exact branch inventory"],
+  "retention_decision": "Preserve all existing branches/worktrees. Reclaim only this task's clean merged branch/worktree after verified main integration.",
+  "resume_point": "Read branch HANDOFF.md; finish current ref and yyp inventory."
+}
