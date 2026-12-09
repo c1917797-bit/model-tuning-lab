@@ -269,3 +269,37 @@ For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must
 - Do not promote this artifact to serving until the standalone evaluator is
   rerun on an actually free MAIN-owned NPU and a vLLM worker receipt proves
   the candidate replaces native GDN on every TP rank.
+
+
+### B32 donor pin and evidence-directory fixes (2026-12-09)
+
+- The archived B32 true-topology driver uses the head-input-UB verifier DSO
+  (SHA-256 `518c268201bbd3622e2cea628c29d06bef51e3f34c2ff893736f50161e7b9877`).
+  The admission helper incorrectly applied the B2/B8 ancestor-sparse E6 pin
+  (`34e256...`) to every batch, so a valid B32 anchor was rejected before
+  device execution. Keep an explicit `B32_VERIFY_SHA` and select it only for
+  batch 32; retain E6 for B2/B8. The corrected helper SHA-256 is
+  `7f99c2079ee0e454876c172214ed59a089ac28c311f96a799e8ff0e92e22aeef`.
+- MAIN's single-device owner exports `QWEN_RUN_EVIDENCE` and creates a
+  random evidence directory. B32's driver requires `--out` and its binding
+  beside that directory's `physical-mapping.json`; writing directly into a
+  summary directory fails closed with `one explicit authorized MAIN owner and
+  output receipt`. Use a tiny wrapper that resolves both output paths from
+  `$QWEN_RUN_EVIDENCE`, then copy the completed immutable files to the
+  summary root after the owner exits.
+- The exact vLLM-Ascend runtime is a sibling of the worktree:
+  `/home/chicaihong/ascend/vllm-ascend030-runtime.ZmIQP1Jk/exact-image-python`;
+  do not prefix it with the qwen36-resume worktree path. The Qwen3.8 weights
+  likewise live under `/home/chicaihong/ascend/qwen38-runtime.gnYVlVHs`.
+- With those fixes, MAIN operation `exec-0000000000000420` on physical NPU
+  4 completed `PASS_ACTUAL_B32_TRUE_TOPOLOGY_COMPONENT` using the CANN 9.2.1
+  DSO (SHA-256
+  `3203a4ff93d72814baa24ef2e906ce6d57ba353ae20ba6fd33cb73d77d524123`).
+  The report SHA-256 is
+  `7e672c409b7118d052d11931b05ab5c781e1aae0f6246b08ab2b56846870489f`;
+  binding SHA-256 is
+  `88bd09d711df31d991edeb658b09cdbf0c7dd28c618d4bf1ef71a6ce74656d5d`.
+  Candidate N4 device medians were 0.9226300120 us for the selected path and
+  6.5578300953 us for released native depth waves. This is accepted
+  CANN9.2.1 component evidence only; it does not prove serving activation or
+  whole-model throughput.
