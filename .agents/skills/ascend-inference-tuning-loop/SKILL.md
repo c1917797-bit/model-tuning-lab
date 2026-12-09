@@ -407,3 +407,21 @@ direct C32 measurements without a matching qualification artifact remain
 `REAL_UNQUALIFIED` and cannot be used as a formal BOLE win.
 
 For repeated preparation that is not reaching a real model consumer, read [evidence reuse and concrete next execution](../chicaihong01-host-maintenance/references/20261124-paper-to-card-recovery.md). It covers the verified BOLE state16 and DeltaLog CPU004 boundaries; no historical success grants a current owner or model PASS.
+### vLLM-Ascend 0.30 C32 diagnostic and fused-GDN routing guard
+
+When a candidate has no current C32 qualification packet, do not pass an old
+qualification file merely to make the client run. The C32 client now has an
+explicit `intent=diagnostic` mode for an NPU diagnostic receipt; it is
+`diagnostic_only` and must not be used for formal matched rounds or a
+performance claim. `intent=admission` remains native-AR-only, while
+`intent=matched` still requires a qualification packet whose input, runtime
+identity, model revision and NPU list match exactly.
+
+On Qwen3.8-27B with vLLM-Ascend 0.30, the released fused GDN/MTP decode path
+can bypass Python `_forward_core` on layers after layer 0. Installing BOLE
+objects on all 48 layers therefore does not prove all-layer takeover. Until
+each layer has a fused-op adapter and independent numerical/state evidence,
+disable `enable_fused_gdn_decode` only for the layer(s) with live BOLE
+evidence (currently layer 0); leave layers 1--47 on the native fused path.
+Disabling fused GDN globally is a slow-path diagnostic, not a valid speed
+experiment. Preserve its receipt separately and label it unqualified.
