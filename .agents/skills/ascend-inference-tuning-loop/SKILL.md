@@ -497,3 +497,15 @@ after a MAIN-owned one-card run reports `PASS_DEVICE_EQUIVALENCE`, with both
 device-vs-batch and device-vs-rowwise maxima equal to zero, may an adapter be
 considered. That report remains a component equivalence/timing artifact
 (`actual_model=false`, `formal_performance=false`), not model qualification.
+
+For the next guarded-candidate iteration, retain the device tensors through the
+batched reference call and defer `detach().cpu()` of the candidate node/state
+planes until the row-wise fallback is selected. This removes an unconditional
+host round-trip while preserving the original CPU FP64 judge and all seven
+gates. The change is recorded immutably as
+`v030-device-reference-batch-20261209/BATCH_ADAPTER_PATCH_V3.json` (candidate
+SHA `15c92b9989d2cec15c7b0e66b2f39db310032a7414a18de45bade95a5eb4e11a`). It is
+still `GATED_NOT_ACTIVE`: only a MAIN-owned
+`PASS_DEVICE_EQUIVALENCE` proof with both device-vs-batch and
+device-vs-rowwise maxima exactly zero may set the batch-proof environment
+variable. A component proof is never a model or performance qualification.
