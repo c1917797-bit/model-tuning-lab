@@ -449,3 +449,17 @@ three-node v1.8 BOLE operator. Treat it as a kernel-generation donor only:
 adapt the ABI (including state-bank stride/alignment and any device verdict
 buffer), then rebind the real Qwen3.8 operands and repeat the unchanged
 BF16/FP32/FP64 and long-range gates on the target model before timing.
+
+### Batched FP64 reference preparation boundary
+
+The v1.8 candidate's dominant verified-path cost is the independent FP64
+reference: `guarded_candidate.compute_read_only` invokes the pinned oracle once
+per request and then copies the planes to CPU. A preparation-only batched
+implementation now exists at
+`v030-device-reference-batch-20261209/device_reference_batch.py`. On synthetic
+BS32/Qwen3.8 geometry it is elementwise exact (`max_abs=0`) against the
+row-wise oracle, but the CPU timing was effectively unchanged (1.000x), so it
+is not a performance result. Its device twin is explicitly unbound: first run
+the frozen-input CPU equivalence, then compare NPU FP64 timing on one MAIN card,
+and retain the row-wise CPU oracle as the independent judge. Do not bind it or
+relax any gate merely because it is batched.
