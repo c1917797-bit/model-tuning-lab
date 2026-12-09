@@ -54,3 +54,11 @@
 历史成功脚本使用FULL_DECODE_ONLY和async-scheduling，当前eager/no-async不是同一运行条件。新增probe_native_graph_metadata.py只发送无HYPIC标签的原生请求，在64层TP4上观察3→4、15→16；要求四秩实际graph输出存储和同请求metadata加入核验。该脚本仅完成语法检查、尚未跑NPU，不能替代HYPIC热状态交接资格。异步调度仍关闭，需另外验证状态所有权。
 
 当前固定源码的GDN builder SHA42cc0284…fe16、FA builder SHA80005aba…8390，utils.NULL_BLOCK_ID=0、PAD_SLOT_ID=-1。FA可能使用正长度的虚拟请求来填充输出，GDN虚拟行则需要null状态和重复终点。不能把两类padding计数混为实际请求，先取真实观察再适配pending交接，保留原生输入和所有物理槽检查。
+
+## padding交接候选v2
+
+候选核心77de23a7105f48874bd251b78ae2dde0cc67a134842aa88456a653b365f0e88e，目录candidates/native-graphs-padding-v2。对已由原生wrapper准入的FULL图，仅在真实请求数小于padded行数时按真实请求构造审计行；不重写原生padded输入或父metadata，仍调用原始count与Tensor。全部FA层检查真实query前缀和长度；全部GDN层检查实际槽、Conv/SSM一致、dummy槽0与零长度终点。eager检查和提交前设备槽检查保留。wrapper异常也恢复本次图准入绑定。默认图开关关闭，不替换已验证worker。
+
+12项本机及固定镜像CPU控制通过，其中padding数据由固定native GDN方法在CPU执行生成，覆盖3→4、15→16、5→8及错误dummy槽/偏移/父状态等拒绝。这不是实际NPU ABI或HYPIC状态交接证明。先取得冻结707源码的只读native图观察，再核对本候选假设，之后新源码重新通过64层TP4资格。
+
+目标40请求的实际位置为3264到5760、步长64，共40处；前16处TTFT三轮相近，后24处仅首轮显著变慢。原16请求资格不覆盖全部新位置，因此下一次32K资格按40/C16/64输出，要求10240条四秩×64层完整收据，并保留首次执行成本。不能事后删除首轮，也不把到达时序分析当作内核或编译根因。

@@ -1,0 +1,48 @@
+{
+  "metadata_gdn": {
+    "num_decodes": 1
+  },
+  "metadata_fa": {
+    "query_start_loc": {
+      "values": [
+        0,
+        1,
+        1537,
+        29185
+      ]
+    },
+    "seq_lens": {
+      "values": [
+        32769,
+        32256,
+        30720
+      ]
+    }
+  },
+  "scheduled": {
+    "cmpl-batch-contract-1-0": 1,
+    "cmpl-batch-contract-0-0": 1536,
+    "cmpl-batch-contract-2-0": 27648
+  },
+  "resident": {
+    "cmpl-batch-contract-1-0": {
+      "batch_index": 0,
+      "runner_computed": 32768,
+      "prompt_tokens": 32768
+    },
+    "cmpl-batch-contract-0-0": {
+      "batch_index": 1,
+      "runner_computed": 30720,
+      "prompt_tokens": 32768
+    },
+    "cmpl-batch-contract-2-0": {
+      "batch_index": 2,
+      "runner_computed": 3072,
+      "prompt_tokens": 32768
+    }
+  },
+  "schema": "hypic-native-batch-contract-fixture/v1",
+  "scope": "Curated scheduler/metadata fields from a native read-only observation; no task data or generated response",
+  "source_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-batch-probe-20261209.HWNZjRgc",
+  "source_observation_sha256": "23f4613e5a3a9549f90dc3220b6a5fde80707d79ccba511fe203fa70ee1f21ad"
+}

@@ -1,0 +1,90 @@
+{
+  "scope": "CPU_execution_of_exact_native_padding_method_not_served_NPU",
+  "native_builder_sha256": "42cc0284b57193112b8a8ad19704aa3401f02294f0c36333c307d748f462fe16",
+  "null_block_id": 0,
+  "cases": [
+    {
+      "actual": 3,
+      "padded": 4,
+      "state_indices": [
+        7,
+        18,
+        29,
+        0
+      ],
+      "query_start_loc": [
+        0,
+        1,
+        2,
+        3,
+        3
+      ]
+    },
+    {
+      "actual": 15,
+      "padded": 16,
+      "state_indices": [
+        7,
+        18,
+        29,
+        40,
+        51,
+        62,
+        73,
+        84,
+        95,
+        106,
+        117,
+        128,
+        139,
+        150,
+        161,
+        0
+      ],
+      "query_start_loc": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        15
+      ]
+    },
+    {
+      "actual": 5,
+      "padded": 8,
+      "state_indices": [
+        7,
+        18,
+        29,
+        40,
+        51,
+        0,
+        0,
+        0
+      ],
+      "query_start_loc": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        5,
+        5,
+        5
+      ]
+    }
+  ]
+}

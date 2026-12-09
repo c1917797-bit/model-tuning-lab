@@ -1,0 +1,479 @@
+{
+  "raw_analysis_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+  "raw_analysis_sha256": "bc740ddb12d2cdd7b432c07d41accf21a617ad97263737c007ec473932430a7e",
+  "scope": "post-run arrival/shape structure, not compiler or kernel root-cause proof",
+  "analysis": {
+    "scope": "post-run_request_timing_structure_not_kernel_root_cause",
+    "pairs": [
+      {
+        "pair": 0,
+        "candidate_position_count": 40,
+        "candidate_positions": [
+          3264,
+          3328,
+          3392,
+          3456,
+          3520,
+          3584,
+          3648,
+          3712,
+          3776,
+          3840,
+          3904,
+          3968,
+          4032,
+          4096,
+          4160,
+          4224,
+          4288,
+          4352,
+          4416,
+          4480,
+          4544,
+          4608,
+          4672,
+          4736,
+          4800,
+          4864,
+          4928,
+          4992,
+          5056,
+          5120,
+          5184,
+          5248,
+          5312,
+          5376,
+          5440,
+          5504,
+          5568,
+          5632,
+          5696,
+          5760
+        ],
+        "arms": {
+          "native": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 46715.05314868409,
+                "mean_tpot_ms": 279.307675964057,
+                "mean_e2e_ms": 332446.90602162154,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 369.3601048197597
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 14284.32721941499,
+                "mean_tpot_ms": 272.14032038431776,
+                "mean_e2e_ms": 292683.98645939305,
+                "first_submit_relative_s": 299.9108130102977,
+                "last_done_relative_s": 639.964821790345
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 13644.71944142133,
+                "mean_tpot_ms": 226.1732345637442,
+                "mean_e2e_ms": 245020.02615772653,
+                "first_submit_relative_s": 598.8119903197512,
+                "last_done_relative_s": 857.6172729004174
+              }
+            ],
+            "first_request_ttft_ms": 14918.894619680941,
+            "rows_sha256": "cd745f3531eadb42c02e539140b49da4e2f8fcd023dc79435a26c7a5af5436e8"
+          },
+          "candidate": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 23928.00840199925,
+                "mean_tpot_ms": 282.3866278268028,
+                "mean_e2e_ms": 312809.6172269434,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 378.08407341036946
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 25875.42378011858,
+                "mean_tpot_ms": 316.55534902983095,
+                "mean_e2e_ms": 349711.64189564297,
+                "first_submit_relative_s": 255.15788418985903,
+                "last_done_relative_s": 691.0758341401815
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 27663.318883627653,
+                "mean_tpot_ms": 242.63914860955705,
+                "mean_e2e_ms": 275883.2604525378,
+                "first_submit_relative_s": 608.8051003701985,
+                "last_done_relative_s": 912.8164180601016
+              }
+            ],
+            "first_request_ttft_ms": 5052.646789699793,
+            "rows_sha256": "afaf52cdf731e0411571460712750c62604daee91355ee50d4233fc69713d4b7"
+          }
+        }
+      },
+      {
+        "pair": 1,
+        "candidate_position_count": 40,
+        "candidate_positions": [
+          3264,
+          3328,
+          3392,
+          3456,
+          3520,
+          3584,
+          3648,
+          3712,
+          3776,
+          3840,
+          3904,
+          3968,
+          4032,
+          4096,
+          4160,
+          4224,
+          4288,
+          4352,
+          4416,
+          4480,
+          4544,
+          4608,
+          4672,
+          4736,
+          4800,
+          4864,
+          4928,
+          4992,
+          5056,
+          5120,
+          5184,
+          5248,
+          5312,
+          5376,
+          5440,
+          5504,
+          5568,
+          5632,
+          5696,
+          5760
+        ],
+        "arms": {
+          "native": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 46480.2473312011,
+                "mean_tpot_ms": 273.9205044269323,
+                "mean_e2e_ms": 326701.01709797746,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 363.50083451066166
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 14223.58445066493,
+                "mean_tpot_ms": 266.9479462065718,
+                "mean_e2e_ms": 287311.422194296,
+                "first_submit_relative_s": 294.2712947502732,
+                "last_done_relative_s": 628.7417926006019
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 13603.000166360289,
+                "mean_tpot_ms": 222.0490450085708,
+                "mean_e2e_ms": 240759.26606240682,
+                "first_submit_relative_s": 587.7612127400935,
+                "last_done_relative_s": 842.2886263700202
+              }
+            ],
+            "first_request_ttft_ms": 9814.532990567386,
+            "rows_sha256": "752251116a64712e83af7de2ec030a10f404e7b0a1c7b09b5db080a40ce0adb0"
+          },
+          "candidate": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 23784.881968225818,
+                "mean_tpot_ms": 241.98518194443022,
+                "mean_e2e_ms": 271335.82012559054,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 290.40643152967095
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 7380.501601146534,
+                "mean_tpot_ms": 259.52844189779006,
+                "mean_e2e_ms": 272878.1879442977,
+                "first_submit_relative_s": 254.48814429994673,
+                "last_done_relative_s": 552.4597993297502
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 7047.847521374933,
+                "mean_tpot_ms": 231.20071991806066,
+                "mean_e2e_ms": 243566.28825876396,
+                "first_submit_relative_s": 530.4493291294202,
+                "last_done_relative_s": 781.6055651996285
+              }
+            ],
+            "first_request_ttft_ms": 7487.25598026067,
+            "rows_sha256": "8f8507488fb587adb07e4b8e8de1d79b472ef1cf7cf8b363d4b5b145e6b6419a"
+          }
+        }
+      },
+      {
+        "pair": 2,
+        "candidate_position_count": 40,
+        "candidate_positions": [
+          3264,
+          3328,
+          3392,
+          3456,
+          3520,
+          3584,
+          3648,
+          3712,
+          3776,
+          3840,
+          3904,
+          3968,
+          4032,
+          4096,
+          4160,
+          4224,
+          4288,
+          4352,
+          4416,
+          4480,
+          4544,
+          4608,
+          4672,
+          4736,
+          4800,
+          4864,
+          4928,
+          4992,
+          5056,
+          5120,
+          5184,
+          5248,
+          5312,
+          5376,
+          5440,
+          5504,
+          5568,
+          5632,
+          5696,
+          5760
+        ],
+        "arms": {
+          "native": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 46460.89992194902,
+                "mean_tpot_ms": 271.2397454215445,
+                "mean_e2e_ms": 323939.25252574263,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 360.72418098989874
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 14221.732174570207,
+                "mean_tpot_ms": 267.60309846764056,
+                "mean_e2e_ms": 287979.79375638533,
+                "first_submit_relative_s": 291.50420015025884,
+                "last_done_relative_s": 626.6649797204882
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 13611.064538592473,
+                "mean_tpot_ms": 232.8485786585494,
+                "mean_e2e_ms": 251815.25421875995,
+                "first_submit_relative_s": 585.6572973607108,
+                "last_done_relative_s": 851.2868838105351
+              }
+            ],
+            "first_request_ttft_ms": 9789.036190137267,
+            "rows_sha256": "2a42f1896335371745be2a5e75a960675851d669cd0c293b8cc70850ab78c2e3"
+          },
+          "candidate": {
+            "cohorts": [
+              {
+                "ordinals": [
+                  0,
+                  15
+                ],
+                "count": 16,
+                "mean_ttft_ms": 23823.508689994924,
+                "mean_tpot_ms": 256.8544948216731,
+                "mean_e2e_ms": 286585.74734878493,
+                "first_submit_relative_s": 0.0,
+                "last_done_relative_s": 305.65385837014765
+              },
+              {
+                "ordinals": [
+                  16,
+                  31
+                ],
+                "count": 16,
+                "mean_ttft_ms": 7383.645067515317,
+                "mean_tpot_ms": 241.14197508923806,
+                "mean_e2e_ms": 254071.9728525728,
+                "first_submit_relative_s": 269.708875159733,
+                "last_done_relative_s": 548.802725000307
+              },
+              {
+                "ordinals": [
+                  32,
+                  39
+                ],
+                "count": 8,
+                "mean_ttft_ms": 7040.702085010707,
+                "mean_tpot_ms": 218.44460756243922,
+                "mean_e2e_ms": 230509.63144632988,
+                "first_submit_relative_s": 526.9323022300377,
+                "last_done_relative_s": 764.9689563503489
+              }
+            ],
+            "first_request_ttft_ms": 5020.142720080912,
+            "rows_sha256": "ba0e298eb83ca15206ba4f96869fcd590dd3a90c9a96f0ba7a5d24bb98a96be0"
+          }
+        }
+      }
+    ]
+  },
+  "next_qualification_coverage": {
+    "requests": 40,
+    "concurrency": 16,
+    "input_tokens": 32768,
+    "output_tokens": 64,
+    "required_four_rank64_layer_receipts": 10240
+  },
+  "no_first_pair_discarded": true,
+  "prior_position_coverage_audit": {
+    "prior_qualification": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+    "prior_offsets": [
+      3264,
+      3328,
+      3392,
+      3456,
+      3520,
+      3584,
+      3648,
+      3712,
+      3776,
+      3840,
+      3904,
+      3968,
+      4032,
+      4096,
+      4160,
+      4224
+    ],
+    "target_offsets": [
+      3264,
+      3328,
+      3392,
+      3456,
+      3520,
+      3584,
+      3648,
+      3712,
+      3776,
+      3840,
+      3904,
+      3968,
+      4032,
+      4096,
+      4160,
+      4224,
+      4288,
+      4352,
+      4416,
+      4480,
+      4544,
+      4608,
+      4672,
+      4736,
+      4800,
+      4864,
+      4928,
+      4992,
+      5056,
+      5120,
+      5184,
+      5248,
+      5312,
+      5376,
+      5440,
+      5504,
+      5568,
+      5632,
+      5696,
+      5760
+    ],
+    "prior_equals_first16": true,
+    "later24_missing_byte_coverage": true
+  }
+}

@@ -448,6 +448,45 @@
       "requires": "source707/C7 same-input nativeFIA bothcases passed",
       "native_only": true,
       "no_graph_dispatch_yet": true
+    },
+    {
+      "name": "target1024 request timing structure",
+      "decision": "new_placement_coverage_and_warm_cost_need_explicit_measurement",
+      "summary": "TARGET_1024_ARRIVAL_DIAGNOSTIC.json",
+      "actual_positions": 40,
+      "prior_qualification_requests": 16,
+      "not_a_kernel_root_cause_claim": true,
+      "next_qualification_requests": 40
+    },
+    {
+      "name": "native graph padded handoff candidate v2",
+      "decision": "fixed_image_CPU12_pass_only_NPU_pending",
+      "directory": "/home/chicaihong/ascend/hypic-paper-worker-native-graph-pad-v2-20261210.pzlq6qzf",
+      "archive_candidate": "candidates/native-graphs-padding-v2",
+      "core_sha256": "77de23a7105f48874bd251b78ae2dde0cc67a134842aa88456a653b365f0e88e",
+      "CPU_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-pad-v2-cpu-c13xcz3w",
+      "requires_served_native_padding_ABI_match": true,
+      "NPU_gate": "not_run",
+      "native_graphs_default": false
+    },
+    {
+      "name": "single probe r3 and graph follow exhausted",
+      "decision": "no_MAIN_admission_no_NPU_dispatch",
+      "single_operation": "exec-000000000000009f",
+      "graph_operation": "exec-00000000000000a3",
+      "exit_code": 75
+    },
+    {
+      "name": "single probe r4 plus native graph follow",
+      "decision": "waiting_existing_MAIN",
+      "single_operation": "exec-00000000000000ae",
+      "single_queue": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r4-kjgng3d8",
+      "resource_wait_seconds": 7200,
+      "single_NPU_budget_seconds": 420,
+      "graph_operation": "exec-00000000000000b1",
+      "graph_queue": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-after-fia-r4-f5_vpcou",
+      "graph_uses_frozen_source707_only_no_HYPIC_tags": true,
+      "no_foreign_process_mutation": true
     }
   ],
   "pending": [

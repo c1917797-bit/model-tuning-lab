@@ -355,11 +355,21 @@
   },
   "historical_gsm8k_preparation": "projects/hypic-paper-ascend-20261209/HISTORICAL_GSM8K_PREPARATION.json",
   "next_native_diagnostic_queue": {
-    "single_probe": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r3-ccp2ttov",
-    "native_graph_follow": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-after-fia-kdmxguhz",
-    "single_op": "exec-000000000000009f",
-    "native_graph_op": "exec-00000000000000a3",
-    "no_foreign_process_mutation": true,
-    "graph_step_requires_component_native_pass": true
+    "single_probe": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r4-kjgng3d8",
+    "native_graph_follow": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-after-fia-r4-f5_vpcou",
+    "resource_wait_seconds": 7200,
+    "no_foreign_process_mutation": true
+  },
+  "latest_prepared_graph_candidate": {
+    "core_sha256": "77de23a7105f48874bd251b78ae2dde0cc67a134842aa88456a653b365f0e88e",
+    "directory": "/home/chicaihong/ascend/hypic-paper-worker-native-graph-pad-v2-20261210.pzlq6qzf",
+    "fixed_image_CPU_checks": 12,
+    "NPU_gate": "not_run"
+  },
+  "next_qualification_coverage": {
+    "requests": 40,
+    "concurrency": 16,
+    "output_tokens": 64,
+    "receipt_rows": 10240
   }
 }
