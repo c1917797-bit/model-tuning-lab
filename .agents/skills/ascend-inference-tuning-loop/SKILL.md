@@ -437,6 +437,17 @@ record a `mkdir_failed` event before backing off. Never remove an old
 evidence directory merely to make a retry pass; preserve it for audit and
 allocate a new path instead.
 
+For a protected TP4 window, a retry controller must remain alive for the full
+lease rather than stop after a fixed attempt count. An external TP4 owner may
+legitimately occupy the cards for hours; repeated `not_ready` admissions are
+controller backoff, not evidence that the candidate failed. Keep the retry
+budget lease-bounded, record the owner-priority receipt, and restart only from
+the watcher that proves the external owner and `VLLMWorker_TP` processes have
+quiesced. If a controller exits after its attempt budget, retain that receipt
+as a scheduling failure and repair the controller before claiming an algorithm
+result. Do not start a duplicate loop while the original supervisor or its
+child admission process is still alive.
+
 ### CANNBot RSI donor boundary
 
 The target already contains a CANNBot-generated N4/B32 head-input UB pair at
