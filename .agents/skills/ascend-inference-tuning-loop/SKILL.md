@@ -509,3 +509,15 @@ still `GATED_NOT_ACTIVE`: only a MAIN-owned
 `PASS_DEVICE_EQUIVALENCE` proof with both device-vs-batch and
 device-vs-rowwise maxima exactly zero may set the batch-proof environment
 variable. A component proof is never a model or performance qualification.
+
+The following V4 optimization is also gated and immutable in
+`BATCH_ADAPTER_PATCH_V4.json` (candidate SHA
+`052fabe6a6021da7b485b3c93a2c7eff80acd4d14b2e26b1ff0ad579e8498c6c`). After the
+same proof, evaluate the four unchanged FP64 candidate predicates on the device
+and return only the boolean mask plus the output/state planes consumed by the
+existing stock proof. Do not copy the full reference tuple merely to recompute
+the gate on CPU. The device predicate must remain algebraically identical
+(double cast, `ATOL=RTOL=3e-5`, finite check, flatten-and-all); the row-wise CPU
+oracle remains the authority and is still the fallback whenever the proof is
+absent or any source hash differs. CPU predicate equivalence was checked on
+normal and non-finite inputs, but this is not yet a device or model result.
