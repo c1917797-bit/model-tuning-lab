@@ -1,0 +1,14 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "merged",
+  "target_parent": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+  "validated_source": "816bcb1b802b4145f024ffc1509dcbbc952f24fb",
+  "via_workstream": "816fe079908725a32158dc8ec672d3aa0e626a27",
+  "checks": [
+    "exact-source original verifier",
+    "7 regression tests",
+    "29-Skill structure"
+  ],
+  "historical_receipts_preserved": true,
+  "device_work": false
+}

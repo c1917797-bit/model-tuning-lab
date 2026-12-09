@@ -1,80 +1,63 @@
-# Active Workstreams
+# 分支与工作区入口
 
-This repository is the single Git control plane for two business tasks.
-Reusable maintainer skills, safety policy, experiment schemas, and integrated
-handoff truth live on `main`. Implementation and live evidence remain on the
-owning task branch until their gates pass.
+核对日期：2026-12-09。此文件区分 **Git 分支、主机工作树、任务执行状态**；
+分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
-## 1. Qwen3.5 performance delivery
+## 远端分支快照
 
-- Branch: `work/qwen35-performance-delivery`
-- Worktree: `/opt/host/vnf/austinov/worktrees/qwen35-performance-delivery`
-- Goal: at least 40% lower TTFT P95 and 20% lower TPOT P95 at
-  c1/c5/c8/c16, with zero material quality regressions.
-- Delivery: removable runtime Python plugin against the unchanged official
-  vLLM-Ascend 0.23.0 image.
+治理开始时 GitHub 有 12 个分支。下面的“未进入 main”按治理前
+`23ec33d7` 的提交可达性计算，不代表有相同数量的待验收功能。
+本轮将单独合入并归档经验记录分支，其余 10 个实验分支保留。
+精确 SHA、合并关系和处置依据见
+[治理记录](REPOSITORY_GOVERNANCE_20261209.md) 与
+[机器可读清单](../.agents/workstreams/repository-governance-20261209/inventory.json)。
 
-All operator, scheduler, monkeypatch, benchmark, quality, and PR preparation
-belong to this workstream. Do not create a long-lived worktree for each
-hypothesis.
+| 分支 | 快照提交 | 未进入 main 的提交数 | 用途 / 已记录结论 |
+| --- | --- | ---: | --- |
+| `main` | `23ec33d7` | 0 | 已集成的维护规则、模板和复用经验 |
+| `paper-to-ascend/drrqr-qwen38-result-not-met` | `9eed2e0e` | 138 | DRRQR 论文适配；记录未达标结果 |
+| `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted` | `ab3a283a` | 34 | SlimInfer；记录未取得 NPU 结果及转向 |
+| `paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted` | `97a374e9` | 36 | Sparse Prefix Caching；混合结果，未提升为交付结论 |
+| `work/hypic-independent-20261013` | `aef65a06` | 596 | HYPIC 独立研究；任务记录为授权窗口结束、完整目标未完成 |
+| `work/hypic-npu03-cpu-binding-fix-20261007` | `ac44722b` | 422 | HYPIC 复现、CPU 绑定诊断及 Skill 验收证据 |
+| `work/lesson-records-20261013` | `816bcb1b` | 5 | 已合入修复的经验元数据补全；本轮重新验证后收敛 |
+| `work/qwen35-experience-ingestion-20260909` | `620983e2` | 16 | Qwen3.x 成功失败经验；任务标记 needs-revalidation |
+| `work/qwen35-performance-delivery` | `d54e0123` | 317 | Qwen3.5 服务性能交付；以分支任务合同为准 |
+| `work/qwen36-damp-ascend-20261006` | `6124711b` | 495 | DAMP / Qwen 论文适配和后续迁移历史 |
+| `work/qwen38-nvfp4-ascend-910b4-20260910` | `dc2bfdf7` | 73 | 模型切换评估；名称含 NVFP4 不等于当前量化任务 |
+| `work/tail-replay-qwen36-ascend-piercing-20260914` | `43bd4a8a` | 18 | Tail-Replay 适配与 CPU 测试环境经验 |
 
-## 2. DRRQR / Objective optimization
+不再把历史“两项业务任务”“七个分支/工作树”当作当前总数。
+DRRQR、Sparse Prefix Caching、SlimInfer 的旧 `work/*` 名称已有对应的
+`paper-to-ascend/*` 名称；按上表定位，再读取该分支自己的 task.json 和 HANDOFF。
+任务合同、质量阈值及资源授权只在所属任务范围内适用。
 
-- Branch: `work/drror-objective-loop-skill-20260909`
-- Current worktree:
-  `/opt/host/vnf/austinov/worktrees/exp-20260904-qwen38-gdn-native-state-layout`
-- Goal and current bounded iteration are defined by the branch-local task,
-  handoff, and `.agents/evals/practice-iterations/` records.
+## 本轮实查的 yyp 工作区
 
-This branch currently has an in-progress captured-teacher fidelity iteration
-and an exited container that declares the current worktree path. Do not rename,
-split, or move it while either condition remains.
+- 用户指定的入口：`yyp/ma`；`mb`、`mc` 也返回相同主机名及系统特征。
+- 该节点为容器视图，主机名 `chicaihong`，约 1 TiB 内存；旧 `/cache` 和
+  `/opt/host/vnf/austinov/model-tuning-lab` 不存在。尚未证明它与旧物理主机相同。
+- 找到仓库：`/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab`。
+- 该仓库登记 **1 个工作树**，工作区干净；分支
+  `work/qwen36-yyp-maintainer-resume-20261202`，快照 `d8c3ffd1`。
+- 此分支没有 upstream，比已发布 DAMP 提交 `6124711b` 多 330 个提交。
+  同名分支不在本次 GitHub 清单中；应先审查并发布/备份，不能清理。
+- 这里的最新交接包含 Qwen3.8 / BOLE / DeltaLog 等分支实验，不能算作
+  `main` 已集成成果，也不授权本轮启动或终止任何实验。
 
-## Mounted supporting workstreams
+上述数量只覆盖已定位的这个仓库，不宣称整个物理主机仅有一个工作区。
+旧 chicaihong01 主机工作树及其是否仍被任务使用，尚未重新核实。
 
-The following branches are separate validation, reproduction, or research
-workstreams. They do not increase the count of long-lived business tasks, but
-their worktrees remain active until their branch-local gates close:
+## 接续与归档规则
 
-- `work/qwen35-experience-ingestion-20260909`: clean and synchronized, but
-  explicitly marked `needs-revalidation` before main integration.
-- `work/qwen35-sparse-prefix-reproduction`: dirty; preserve all 23 current
-  status entries and do not archive or clean it.
-- `work/qwen38-nvfp4-ascend-910b4-20260910`: dirty; preserve all 18 current
-  status entries. Its branch name is historical and its branch-local handoff
-  owns the current model-switch evaluation truth.
-- `work/sliminfer-qwen36-ascend-piercing-20260914`: clean and synchronized,
-  but active in `attempted-resource-wait`; no SlimInfer NPU result exists.
+1. 重新发现连接节点，验证路由、主机身份及仓库实际路径；不缓存 peer ID。
+2. 获取远端引用，检查工作区修改、领先提交、任务合同和资源占用。
+3. 把已验证的小范围复用改动单独集成；不整体合并未经验收的实验分支。
+4. 删除远端分支前，必须验证 exact tip 已合入 main 或已有明确的保留决定及
+   不可变远端归档标签；不要把归档操作当成任务成功判定。
+5. 本地工作树只有在干净、已发布、无进程/挂载/租约/依赖使用且任务可回收时
+   才移除。主机未连接不构成可回收证明。
 
-After the temporary governance worktree is integrated and reclaimed, the
-expected registered inventory is seven worktrees: `main` plus the two business
-tasks and these four supporting workstreams. The configured budget is eight;
-one slot remains for a genuinely independent task.
-
-The branch namespace was reconciled on 2026-09-14. In steady state there are
-seven local branches and seven origin branches, exactly matching these seven
-registered worktrees. Historical branch names were replaced only after their
-tips were retained by pushed annotated tags. See
-`docs/BRANCH_GOVERNANCE_20260914.md`.
-
-## Archive policy
-
-Terminal hypotheses are retained by immutable annotated tags and removed from
-the active branch list. Local worktrees may be reclaimed only when they are
-clean and reachable and no process, resource lease, dependency, or container
-mount declaration still references the path.
-
-Current archive tags include:
-
-- `archive/qwen35-query-rewrite-pre-canonical-20260909`
-- `archive/qwen35-shortgpt-semantic-reject-20260909`
-- `archive/qwen35-pr-pre-canonical-20260909`
-- `archive/consolidated-20260912/drrqr-paper-parity-lessons-20260911`
-
-On 2026-09-14, with explicit operator authorization, 116 stopped containers
-that referenced only the superseded query-rewrite and ShortGPT worktrees were
-removed. No running container, Docker volume, image, active experiment
-worktree, or external evidence root was removed. Those two clean worktrees and
-the already-integrated paper-parity worktree were then reclaimed only after
-their exact tips were proven reachable through immutable remote archive tags.
-The two local `archive-local/*` branches remain as additional recovery names.
+历史治理记录继续保留：
+[2026-09-12](BRANCH_CONSOLIDATION_20260912.md)、
+[2026-09-14](BRANCH_GOVERNANCE_20260914.md)。

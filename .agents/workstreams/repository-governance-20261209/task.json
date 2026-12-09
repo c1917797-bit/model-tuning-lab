@@ -1,0 +1,70 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "repository-governance-20261209",
+  "owner": "Codex / c1917797-bit",
+  "created_at": "2026-12-09",
+  "branch": "codex/repository-governance-20261209",
+  "target_branch": "main",
+  "remote": "origin",
+  "original_base": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "objective": "Replace stale maintenance navigation with evidence-bound repository and host inventory, preserving unfinished work and negative evidence.",
+  "boundaries": [
+    "Documentation, checkout line-ending policy, governance records and exact-source lesson metadata integration only",
+    "No device allocation, runtime changes or experimental branch merge",
+    "No deletion of unrelated branches, worktrees or artifacts"
+  ],
+  "claims": [
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "docs/REPOSITORY_GOVERNANCE_20261209.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "path": ".agents/HANDOFF.md",
+      "mode": "exclusive",
+      "actor": "serialized integrator"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/skill-repairs-20261013/knowledge-proposals.json",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".gitattributes",
+      "mode": "exclusive"
+    }
+  ],
+  "resource_leases": {
+    "physical_npus": [],
+    "service_ports": []
+  },
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "git diff --check",
+    "Validate JSON, local documentation links and exact branch inventory"
+  ],
+  "retention_decision": "After verified main publication, retain exact lesson tip in annotated archive tag and retire only lesson and governance remote heads; retain all other branches/worktrees.",
+  "resume_point": "Verify main publication, archive exact lesson tip and remove only merged temporary refs; preserve yyp and other experiments.",
+  "dependencies": [
+    {
+      "branch": "work/lesson-records-20261013",
+      "source": "816bcb1b802b4145f024ffc1509dcbbc952f24fb",
+      "validation": "exact-source verifier, 7 tests, 29-Skill structure passed"
+    }
+  ],
+  "frozen_constraints": {
+    "AGENTS.md": "a904211035ad5498b5392a38bfaf4c3dba28a0d6b024f63b5fb2476f8b29f9e8",
+    ".agents/git-policy.yaml": "0d160291a1e02b75d9aa1157ddc800b2ea5e4c6a49734d0479fca39d0b6b5a43",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "1935194fe285e2d2163f66bd915c39f3b5dffc464cdb52a20571738fa868fcee"
+  },
+  "validated_source": "816fe079908725a32158dc8ec672d3aa0e626a27"
+}

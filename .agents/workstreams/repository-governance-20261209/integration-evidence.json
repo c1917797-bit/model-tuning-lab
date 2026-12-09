@@ -1,0 +1,21 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "merged",
+  "target_parent": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+  "validated_source": "816fe079908725a32158dc8ec672d3aa0e626a27",
+  "lesson_source": "816bcb1b802b4145f024ffc1509dcbbc952f24fb",
+  "scope": "documentation, line-ending policy, additive lesson metadata; no runtime/device changes",
+  "source_validation": [
+    "original lesson verifier passed at exact lesson source",
+    "7 lesson regressions passed",
+    "29-Skill structure passed",
+    "12 ref identities, 12 lesson blobs, JSON and local links passed"
+  ],
+  "final_tree_required": [
+    "7 lesson regressions",
+    "29-Skill structure",
+    "exact scope and retained lesson blob checks",
+    "git diff --cached --check"
+  ],
+  "retention": "annotated exact-tip archive before guarded lesson-head deletion after main push; preserve all other experimental refs"
+}
