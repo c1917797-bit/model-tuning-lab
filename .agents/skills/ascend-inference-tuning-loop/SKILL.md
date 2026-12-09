@@ -436,3 +436,16 @@ Use a nanosecond/timestamp suffix (or an equivalent monotonic run id), and
 record a `mkdir_failed` event before backing off. Never remove an old
 evidence directory merely to make a retry pass; preserve it for audit and
 allocate a new path instead.
+
+### CANNBot RSI donor boundary
+
+The target already contains a CANNBot-generated N4/B32 head-input UB pair at
+`cannbot-rsi-N4-B32-UB-direct-pair.physical-4.pKIPzzOs`. Its independent
+NPU receipt reports the original numeric gates passing and a paired candidate
+device-time ratio of about `0.986`, but it is explicitly
+`actual_model=false` and `formal_performance=false`. The shipped operator
+uses a four-node Twig4 ABI and cannot be substituted for the current
+three-node v1.8 BOLE operator. Treat it as a kernel-generation donor only:
+adapt the ABI (including state-bank stride/alignment and any device verdict
+buffer), then rebind the real Qwen3.8 operands and repeat the unchanged
+BF16/FP32/FP64 and long-range gates on the target model before timing.
