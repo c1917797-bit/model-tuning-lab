@@ -1,0 +1,117 @@
+{
+  "schema": "repository-governance-inventory/v1",
+  "observed_date": "2026-12-09",
+  "base_main": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+  "scope": "12 GitHub heads before this governance branch; no live task count inferred",
+  "branches": [
+    {
+      "branch": "main",
+      "commit": "23ec33d7d692bb77d17fb5b81aabacf57adad5c7",
+      "behind_main": 0,
+      "unique_to_branch": 0,
+      "purpose": "已集成的维护规则、模板和复用经验"
+    },
+    {
+      "branch": "paper-to-ascend/drrqr-qwen38-result-not-met",
+      "commit": "9eed2e0e996994874ef987ee98c8cfe1127e768a",
+      "behind_main": 44,
+      "unique_to_branch": 138,
+      "purpose": "DRRQR 论文适配；记录未达标结果"
+    },
+    {
+      "branch": "paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted",
+      "commit": "ab3a283a55f196b305695da910772ab87725fe9c",
+      "behind_main": 30,
+      "unique_to_branch": 34,
+      "purpose": "SlimInfer；记录未取得 NPU 结果及转向"
+    },
+    {
+      "branch": "paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted",
+      "commit": "97a374e95eef267d0c03f896fae37aa1ee2508c5",
+      "behind_main": 36,
+      "unique_to_branch": 36,
+      "purpose": "Sparse Prefix Caching；混合结果，未提升为交付结论"
+    },
+    {
+      "branch": "work/hypic-independent-20261013",
+      "commit": "aef65a06677d34eabeeb7701b2283de39d993434",
+      "behind_main": 0,
+      "unique_to_branch": 596,
+      "purpose": "HYPIC 独立研究；任务记录为授权窗口结束、完整目标未完成"
+    },
+    {
+      "branch": "work/hypic-npu03-cpu-binding-fix-20261007",
+      "commit": "ac44722b6d4c18af564728981eaed7629948dcea",
+      "behind_main": 10,
+      "unique_to_branch": 422,
+      "purpose": "HYPIC 复现、CPU 绑定诊断及 Skill 验收证据"
+    },
+    {
+      "branch": "work/lesson-records-20261013",
+      "commit": "816bcb1b802b4145f024ffc1509dcbbc952f24fb",
+      "behind_main": 0,
+      "unique_to_branch": 5,
+      "purpose": "已合入修复的经验元数据补全；本轮重新验证后收敛"
+    },
+    {
+      "branch": "work/qwen35-experience-ingestion-20260909",
+      "commit": "620983e207f9f18d77717e392f39043b20c1a6f0",
+      "behind_main": 36,
+      "unique_to_branch": 16,
+      "purpose": "Qwen3.x 成功失败经验；任务标记 needs-revalidation"
+    },
+    {
+      "branch": "work/qwen35-performance-delivery",
+      "commit": "d54e01238820773eddf8f56b36f45d13e0e5c06c",
+      "behind_main": 61,
+      "unique_to_branch": 317,
+      "purpose": "Qwen3.5 服务性能交付；以分支任务合同为准"
+    },
+    {
+      "branch": "work/qwen36-damp-ascend-20261006",
+      "commit": "6124711ba9d4ace84ec70fe8e934a28d2927e7b9",
+      "behind_main": 53,
+      "unique_to_branch": 495,
+      "purpose": "DAMP / Qwen 论文适配和后续迁移历史"
+    },
+    {
+      "branch": "work/qwen38-nvfp4-ascend-910b4-20260910",
+      "commit": "dc2bfdf7b28b74eac603dc1b35b9c13f000564e8",
+      "behind_main": 36,
+      "unique_to_branch": 73,
+      "purpose": "模型切换评估；名称含 NVFP4 不等于当前量化任务"
+    },
+    {
+      "branch": "work/tail-replay-qwen36-ascend-piercing-20260914",
+      "commit": "43bd4a8afa9a02a6d1ec5fc358125a3e017b88e2",
+      "behind_main": 30,
+      "unique_to_branch": 18,
+      "purpose": "Tail-Replay 适配与 CPU 测试环境经验"
+    }
+  ],
+  "yyp": {
+    "route": "yyp/ma",
+    "direct_route_verified": true,
+    "hostname": "chicaihong",
+    "environment": "container; original /cache and canonical host checkout absent",
+    "checkout": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab",
+    "registered_worktrees_in_this_repository": 1,
+    "clean": true,
+    "branch": "work/qwen36-yyp-maintainer-resume-20261202",
+    "head": "d8c3ffd1fa1baba0eb1a419410ab36cf2697f44a",
+    "upstream": null,
+    "ahead_of_published_damp": 330,
+    "behind_published_damp": 0,
+    "publication": "branch absent from observed GitHub heads; whole-history publication not established",
+    "physical_host_equivalence": "not established",
+    "device_actions": false
+  },
+  "windows": {
+    "original_checkout": "C:/Users/Huawei/model-tuning-lab",
+    "dirty_preserved": true
+  },
+  "retention": {
+    "existing_experimental_heads": "retain",
+    "lesson_records": "archive exact source after main reachability and remote tag proof"
+  }
+}

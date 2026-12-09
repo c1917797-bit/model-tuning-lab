@@ -1,29 +1,23 @@
 # Repository governance — 2026-12-09
 
-## Scope
+Completed / ready for serialized integration. Start base 23ec33d7.
+Remote start ad40abcd; revalidated lesson source 816bcb1b merged in bd4479d0.
+Only documentation, checkout line-ending policy and additive lesson metadata.
+No device execution or experimental code integration.
 
-Refresh the integrated maintenance entry points from fetched GitHub refs and a
-read-only inventory of the user-selected yyp environment. Preserve all unrelated
-work, experimental code and raw evidence. No NPU or service work is authorized
-by this governance checkpoint.
+Exact lesson source verifier, 7 tests and 29-Skill structure passed.
+Windows CRLF conversion initially broke the raw review digest; original Git
+bytes restored and tests passed. New .gitattributes prevents recurrence.
+Historical verifier and expected digests are unchanged.
 
-## State
+Use inventory.json and docs/REPOSITORY_GOVERNANCE_20261209.md for retention.
+Preserve yyp's clean local d8c3ffd1 branch (no upstream, 330 commits beyond DAMP)
+and all ten other experimental remote branches. Original Windows tree dirty;
+original host not reachable; neither is eligible for cleanup.
 
-Started / not-ready. Original main: `23ec33d7d692bb77d17fb5b81aabacf57adad5c7`.
-GitHub has 12 heads before this task; all 11 non-main tips have commits not in
-main. The old Windows checkout is dirty and remains untouched.
-
-The original chicaihong01 topology entries are absent. User-selected yyp/ma
-resolves directly to a container environment with hostname chicaihong. One
-model-tuning-lab worktree was found at
-`/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab`, on
-`work/qwen36-yyp-maintainer-resume-20261202`, clean at
-`d8c3ffd1fa1baba0eb1a419410ab36cf2697f44a` and without an upstream.
-This does not prove equivalence to the old physical host or publication of its
-local commits. No active task is to be reclaimed from age alone.
-
-## Next
-
-Finish branch/host inventory; repair stale global navigation using a dated
-snapshot; run structure and link checks; publish a source-bound governance
-checkpoint, then integrate only that validated documentation scope.
+Integrator: fetch current main and this exact source, verify no target drift,
+prepare no-ff merge, copy PROPOSED_MAIN_HANDOFF.md to .agents/HANDOFF.md,
+record source/parent and merged task states, rerun final-tree checks, then push
+main normally and verify source reachability. Only afterward publish and verify
+an annotated tag for exact lesson tip and remove that head with tip protection.
+Remove this task's temporary remote head only after main contains it.
