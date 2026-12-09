@@ -387,4 +387,23 @@ For rebuilt libraries, close complete registered Ref identity and genuine new pr
 - Device-scope changes require agreement between owner mapping, REQUEST, execution guard, observer and emitted report. Saved source TP ranks differ from physical execution cards. Preserve a mislabelled original result; require a narrowly provenance-bound registered consumer correction before model promotion, without repeating numerical work for a label.
 - Native materialization preview and execution need distinct immutable report paths. Check all anti-overwrite destinations before generating a source tree. If only final report publication fails, preserve exit1 and verify exact file set/FullRefs/no-writers for separate source-completeness recovery; this never creates SOURCE_BOUND or test PASS.
 
+## vLLM-Ascend 0.30 GDN fused-path binding closure, 2026-12-09
+
+On the Qwen3.8-27B TP4 candidate, installing a BOLE wrapper for all 48
+`linear_attention` layers did not by itself prove all-layer takeover. The
+Ascend 0.30 runtime can select the fused GDN/MTP decode custom op for layers
+after layer 0; that path bypasses the Python `_forward_core` hook. A run may
+therefore show layer-0 recurrent evidence while layers 1--47 only emit
+installation/geometry records. Treat this as a binding defect, not as a
+negative BOLE result and not as all-layer qualification.
+
+The correctness-first interim is to disable `enable_fused_gdn_decode` only in
+the active candidate transaction, leave native MTP1 untouched, and require
+per-layer, per-rank recurrent receipts plus the existing BF16/FP32/FP64 and
+long-range gates before performance comparison. This can regress throughput;
+its purpose is to expose the true continuous path. A fused-op adapter with
+identical gate/state evidence is required before re-enabling fusion. Candidate
+direct C32 measurements without a matching qualification artifact remain
+`REAL_UNQUALIFIED` and cannot be used as a formal BOLE win.
+
 For repeated preparation that is not reaching a real model consumer, read [evidence reuse and concrete next execution](../chicaihong01-host-maintenance/references/20261124-paper-to-card-recovery.md). It covers the verified BOLE state16 and DeltaLog CPU004 boundaries; no historical success grants a current owner or model PASS.
