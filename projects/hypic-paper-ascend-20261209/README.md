@@ -23,7 +23,7 @@ Qwen3.6 BF16 27B，64 层（48 GDN、16 FA），固定 vLLM-Ascend 镜像，TP4�
 - 两道 GSM8K smoke 两臂均为 2/2；完整任务精度未测。
 - 早期 C1、32K、64 输出三轮吞吐平均 +14.41%，范围仅 C1。
 - 旧混合版本 C4、64 输出纯性能约下降 10.1%，保留为负结果；当前优化版 C4、固定 64 输出三轮吞吐分别提升 32.6866%、38.6665%、39.0306%，平均 36.7946%；三轮实际四秩命中和 APC3072 均通过，退出 0。
-- 历史 40 请求、C16、1024 输出的 +36.066% 尚未复现；没有当前 C16 或完整任务通过结论。
+- 历史 40 请求、C16、1024 输出的 +36.066% 尚未复现；C16/16 请求/256 输出已有单轮筛选，完整任务未测。
 - 整段缓存要求正文完整位于本次 prefill；跨调度块的正文复用、多个 capsule 的并发任务评估及分布式冷 scatter/combine 仍待实现或验收。
 
 原始输出不进 Git，位置、源码、协议和收据 SHA-256 见 SOURCE_IDENTITY.json 和 EVIDENCE_INDEX.json。不得用资格读回计时或 CPU 插桩结果作正式性能结论。
@@ -42,4 +42,6 @@ PYTHONPATH=worker:. python3 check_worker_contracts.py
 
 真实 NPU 入口为 worker/run_vllm_hypic_activation.py，必须通过当前授权窗口的 MAIN 准入启动；窗口、物理映射、冻结 manifest、镜像与模型身份都要新鲜核对。资格与性能分别使用新证据目录。性能用同源码资格目录传入 --activation-proof，关闭全量读回后筛选；稳定收益后再开展完整任务精度。默认受控纯文本 eager，不代表通用生产插件。
 
-后续 C16 的两个预算资格未通过全请求命中门：29400 为 9/16，32768 为 6/16，均保留失败记录。按固定 native 调度的 1536 对齐与零块停止分支，30000 已重新排队。原生 decode 图候选保存在 candidates/native-decode-graphs-v1，六项 CPU 检查通过、NPU 尚未运行，默认不开启。详见 [下一步图模式资格计划](NATIVE_DECODE_GRAPH_PLAN.md)。
+后续 C16 的两个预算资格未通过全请求命中门：29400 为 9/16，32768 为 6/16，均保留失败记录。按固定 native 调度的 1536 对齐与零块停止分支，30000 已完成16/16全命中、4096条收据；关闭读回后的C16固定256单轮吞吐+40.2560%，目标40/C16/1024三轮已提交MAIN。原生 decode 图候选保存在 candidates/native-decode-graphs-v1，六项 CPU 检查通过、NPU 尚未运行，默认不开启。详见 [下一步图模式资格计划](NATIVE_DECODE_GRAPH_PLAN.md)。
+
+C16 新阶段详见 [资格与纯性能记录](C16_STAGE.json)。新准备的多正文有界缓存及质量控制器在 candidates/multicache-graphs-v2，八项固定镜像 CPU 检查通过、NPU未运行，不替换已验证 worker。其后续完整任务评估遵守性能先行顺序。

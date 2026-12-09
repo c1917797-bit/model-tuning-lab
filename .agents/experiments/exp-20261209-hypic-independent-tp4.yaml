@@ -34,12 +34,13 @@
   "protocol": {
     "current_screen": {
       "input_tokens": 32768,
-      "output_tokens": 64,
-      "requests": 4,
-      "concurrency": 4,
-      "pairs": 3,
-      "alternating_order": true,
-      "native_prefix_cache": true
+      "output_tokens": 256,
+      "requests": 16,
+      "concurrency": 16,
+      "pairs": 1,
+      "native_prefix_cache": true,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9
     },
     "final_target": {
       "input_tokens": 32768,
@@ -124,13 +125,69 @@
       "source_sha256": "264e67caa81aa6d89bf60790056fa4d21d7269fe40516b8137f1d5f9f2d2fd8f",
       "checks": 6,
       "npu_gate": "not_run"
+    },
+    {
+      "scope": "C16 B30000 queued qualification r2",
+      "name": "C16 B30000 queued qualification r2",
+      "decision": "mechanism_pass",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 64,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9,
+      "receipts": 4096,
+      "receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+      "actual_hits_per_rank": 16,
+      "exit_code": 0,
+      "no_performance_claim": true
+    },
+    {
+      "scope": "C16 fixed256 pure timing screen",
+      "name": "C16 fixed256 pure timing screen",
+      "decision": "scoped_improvement",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-b30000-fast256-queued-20261209.jeqzx5H5",
+      "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 256,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9,
+      "throughput_change_percent": 40.255963610534806,
+      "hot": {
+        "native": {
+          "requests": 16,
+          "output_tokens": 4096,
+          "wall_s": 132.37177489046007,
+          "output_tokens_per_second": 30.943152370582858,
+          "mean_ttft_ms": 46368.49113862263,
+          "mean_tpot_ms": 330.79672934642684,
+          "mean_e2e_ms": 130721.75077808788,
+          "p95_e2e_ms": 132280.09678982198
+        },
+        "candidate": {
+          "requests": 16,
+          "output_tokens": 4096,
+          "wall_s": 94.37871409021318,
+          "output_tokens_per_second": 43.39961652883703,
+          "mean_ttft_ms": 23978.040194837376,
+          "mean_tpot_ms": 269.8131517918014,
+          "mean_e2e_ms": 92780.4838118027,
+          "p95_e2e_ms": 94294.97213009745
+        }
+      },
+      "isolated_cold_build_seconds": 3.909124009311199,
+      "actual_hits_per_rank": 16,
+      "native_apc_tokens": 3072,
+      "exit_code": 0,
+      "instrumented": false,
+      "owned_workers_released": true
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
   "abort": "Preserve any missing hit, invalid SSE, source mismatch, state/page mismatch, nonfinite output or resource admission failure without promoting the run",
   "rollback": "Candidate is inert unless its private plugin is explicitly selected; stop only owned server through MAIN cleanup; native source is unchanged",
   "remaining": [
-    "C16 B30000 actual whole-document hits and state handoff",
     "Native decode graph candidate short and long NPU qualification",
     "40-request C16 fixed1024 three matched performance pairs",
     "Full frozen task quality with matching historical prompt/scorer/output protocol",
@@ -139,5 +196,24 @@
   ],
   "raw_outputs": "Retained in authorized remote evidence roots, excluded from Git",
   "current_variable": "Native 1536-aligned batch token budget30000, same in both arms; graph candidate prepared separately",
-  "next_candidate": "projects/hypic-paper-ascend-20261209/candidates/native-decode-graphs-v1"
+  "next_candidate": "projects/hypic-paper-ascend-20261209/candidates/multicache-graphs-v2",
+  "current_action": {
+    "name": "C16 40-request fixed1024 three pairs",
+    "decision": "queued",
+    "operation_id": "exec-000000000000002e",
+    "execution_peer": "yyp/mc",
+    "requests": 40,
+    "concurrency": 16,
+    "output_tokens": 1024,
+    "pairs": 3,
+    "batch_token_budget": 30000,
+    "gpu_memory_utilization": 0.9,
+    "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+    "priority_wait_seconds": 1800,
+    "queue_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-screen-queue-_wm23ujd",
+    "native_apc_tokens": 3072,
+    "graph_mode": "eager",
+    "warmup_policy": "Per-arm same native prefix3073 priming; candidate isolated document cold build separately; generic manifest warmups not used",
+    "no_result_claim": true
+  }
 }

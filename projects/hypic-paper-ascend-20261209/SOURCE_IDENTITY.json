@@ -20,9 +20,9 @@
     "probe_conv_stride.py": "79502dff85101583ae8e7d5041dbac3847aea8e6e6a762b125f11e286158c0d5",
     "run_vllm_hypic_activation.py": "5d7e591147ba72aa0d51b51f33ce595744dabbd52d4b51a67751ca4af4f29bb3"
   },
-  "activation_scope": "32K C4: four physical NPUs 2-5, all 64 layers, 1024 write/tail/mixed/native-decode receipts",
-  "qualification_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-long-20261209.GWBYpXbh",
-  "qualification_receipt_sha256": "dbd97466feea6eeb005f592d7741258b523558eb3a698a77c748d4c04e72c817",
+  "activation_scope": "32K C16,16/16 hits per rank,64layers,4096 complete state/tail/native-decode receipts",
+  "qualification_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+  "qualification_receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
   "task_quality": "two GSM8K smoke cases 2/2 each arm; full evaluation pending",
-  "performance": "Current C4 fixed64 three pure timing pairs +32.6866%, +38.6665%, +39.0306% (mean +36.7946%); previous C4 source -10.1% retained; final C16/40/1024 unmeasured"
+  "performance": "C4 fixed64 three-pair mean+36.7946%; C16/16requests/fixed256 one pure pair+40.2560%; final40/C16/1024 three pairs queued"
 }

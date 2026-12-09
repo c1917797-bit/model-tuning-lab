@@ -143,7 +143,7 @@
     },
     {
       "name": "C16 B30000 queued qualification r2",
-      "decision": "queued",
+      "decision": "mechanism_pass",
       "operation_id": "exec-0000000000000020",
       "execution_peer": "yyp/mc",
       "priority_wait_seconds": 1800,
@@ -160,13 +160,88 @@
           725110
         ]
       },
-      "no_other_process_mutation": true
+      "no_other_process_mutation": true,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+      "gpu_memory_utilization": 0.9,
+      "receipts": 4096,
+      "receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+      "actual_hits_per_rank": 16,
+      "exit_code": 0,
+      "no_performance_claim": true
+    },
+    {
+      "name": "C16 fixed256 pure timing screen",
+      "decision": "scoped_improvement",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-b30000-fast256-queued-20261209.jeqzx5H5",
+      "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 256,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9,
+      "throughput_change_percent": 40.255963610534806,
+      "hot": {
+        "native": {
+          "requests": 16,
+          "output_tokens": 4096,
+          "wall_s": 132.37177489046007,
+          "output_tokens_per_second": 30.943152370582858,
+          "mean_ttft_ms": 46368.49113862263,
+          "mean_tpot_ms": 330.79672934642684,
+          "mean_e2e_ms": 130721.75077808788,
+          "p95_e2e_ms": 132280.09678982198
+        },
+        "candidate": {
+          "requests": 16,
+          "output_tokens": 4096,
+          "wall_s": 94.37871409021318,
+          "output_tokens_per_second": 43.39961652883703,
+          "mean_ttft_ms": 23978.040194837376,
+          "mean_tpot_ms": 269.8131517918014,
+          "mean_e2e_ms": 92780.4838118027,
+          "p95_e2e_ms": 94294.97213009745
+        }
+      },
+      "isolated_cold_build_seconds": 3.909124009311199,
+      "actual_hits_per_rank": 16,
+      "native_apc_tokens": 3072,
+      "exit_code": 0,
+      "instrumented": false,
+      "owned_workers_released": true
+    },
+    {
+      "name": "C16 40-request fixed1024 three pairs",
+      "decision": "queued",
+      "operation_id": "exec-000000000000002e",
+      "execution_peer": "yyp/mc",
+      "requests": 40,
+      "concurrency": 16,
+      "output_tokens": 1024,
+      "pairs": 3,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9,
+      "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+      "priority_wait_seconds": 1800,
+      "queue_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-screen-queue-_wm23ujd",
+      "native_apc_tokens": 3072,
+      "graph_mode": "eager",
+      "warmup_policy": "Per-arm same native prefix3073 priming; candidate isolated document cold build separately; generic manifest warmups not used",
+      "no_result_claim": true
+    },
+    {
+      "name": "bounded multicapsule and quality controller candidate",
+      "decision": "cpu_checks_only_npu_pending",
+      "source_directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2-20261209.rsk4v6jw",
+      "archive_candidate": "candidates/multicache-graphs-v2",
+      "source_sha256": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+      "cpu_checks": 8,
+      "npu_gate": "not_run",
+      "graph_default": false
     }
   ],
   "pending": [
-    "C16 real whole-document hit coverage",
     "40-request C16 fixed1024 three matched performance pairs",
-    "Full frozen GSM8K and LongBench-v2 quality",
+    "Full frozen GSM8K and LongBench-v2 quality with historical protocol audit",
     "Cold distributed scatter/combine"
   ],
   "historical_target_throughput_percent": 36.066,
