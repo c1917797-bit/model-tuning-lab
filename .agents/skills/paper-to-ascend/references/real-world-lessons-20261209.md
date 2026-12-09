@@ -328,3 +328,25 @@ For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must
   prove vLLM serving-worker replacement, long-range GDN state equivalence, or
   Qwen3.8 throughput. The next missing artifact remains a per-rank serving
   activation receipt followed by a matched short native/candidate pair.
+
+
+### All-GDN candidate wiring (2026-12-09)
+
+- The first v1.8 candidate isolated the missing full-model step: the older
+  source only attached layer 0 while the loaded Qwen3.8 model has 48
+  `linear_attention` layers (layers 0, 1, 2 and every fourth layer after).
+  The new installer enumerates and checks all 48 layers, installs a separate
+  per-layer `_forward_core` wrapper, and uses one module-level causal-conv /
+  recurrent dispatcher selected by the active layer context. This avoids
+  wrapper nesting and preserves native fallback outside an active BOLE frame.
+- Each layer now writes to an isolated `layer{idx}-ranks` evidence tree;
+  shared draft/prompt maps are intentional, while recurrence context and
+  counters stay per layer. The launcher metadata records
+  `attached_linear_layers=48` but keeps `full_model_bole=false` until a real
+  serving receipt proves all layers were entered and the long-range gate
+  passes.
+- Static compile passed in the exact vLLM-Ascend 0.30 image. A TP4 activation
+  smoke was queued but correctly rejected by MAIN because the existing
+  HypIC TP4 job held the reservation; do not bypass that owner. The next
+  executable item is the same short shadow smoke after the owner exits,
+  followed by per-rank layer-entry counts and a native/candidate pair.
