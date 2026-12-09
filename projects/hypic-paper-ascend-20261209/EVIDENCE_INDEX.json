@@ -246,6 +246,20 @@
       "cpu_checks": 8,
       "npu_gate": "not_run",
       "graph_default": false
+    },
+    {
+      "name": "historical quality v3 prepared controller",
+      "decision": "local_cpu_checks_only_npu_pending",
+      "source_directory": "/home/chicaihong/ascend/hypic-paper-worker-historical-v3-20261209.ecvzk3_g",
+      "archive_candidate": "candidates/historical-quality-v3",
+      "core_sha256": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+      "launcher_sha256": "10a1274c6da3edd5e0cb281d328ca0d8bf6441cd62cc3b3def06e5823003b2fa",
+      "validator_sha256": "3efacd035b9598581845c762219db5d29a32664d9a890b0b5a7f6cdcf7a99950",
+      "local_cpu_checks": 9,
+      "fixed_image_cpu_checks": "pending_after_pure_timing_job",
+      "npu_gate": "not_run",
+      "prior_1fea_byte_proof_not_usable": true,
+      "quality_protocol": "Historical AIS scorer and Question stop; requires own same-runtime 64layer byte proof and current all-task hot receipts"
     }
   ],
   "pending": [
