@@ -236,3 +236,36 @@ For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must
   every TP rank (candidate replacing native GDN/BOLE path). Do not launch the
   Qwen3.8 formal three-round comparison until that receipt and a matched
   short candidate/native pair exist.
+
+
+### CANN 9.2.1 rebuild and runtime-load audit (2026-12-09)
+
+- The original component DSO was built against host CANN 9.0.0, while the
+  exact vLLM-Ascend 0.30 runtime ships CANN 9.2.1. A host-side `ldd`
+  therefore was not sufficient evidence for formal-image loadability.
+- The CANN 9.2.1 compiler injects its default include tree from
+  `ASCEND_HOME_PATH`. Leaving the host environment unchanged mixed
+  `/usr/local/Ascend/cann-9.0.0` headers with the runtime 9.2.1 headers and
+  produced `g_coreType` redefinitions and missing tikcpp headers. The
+  corrected build exports `ASCEND_HOME_PATH`, `ASCEND_TOOLKIT_HOME`,
+  `ASCEND_AICPU_PATH`, and `ASCEND_OPP_PATH` to the runtime's 9.2.1
+  `aarch64-linux` tree.
+- The 9.2.1 compiler emits `__cce_rtKernelEagerLaunch`, not the older
+  `__asc_LaunchAndProfiling` entry. The build check must accept either
+  supported entry and still reject `__cce_rtLaunch`; otherwise a valid
+  9.2.1 build is falsely rejected.
+- Rebuild operation `exec-00000000000003d8` completed with CANN 9.2.1.
+  The DSO is
+  `head-input-ub-source-cann921/bole_tree_verify_twig4_head_input_ub.so`,
+  SHA-256 `3203a4ff93d72814baa24ef2e906ce6d57ba353ae20ba6fd33cb73d77d524123`.
+  Its controlled `ldd` resolves torch/torch_npu and all CANN libraries to
+  the exact runtime tree (driver libraries remain the host-bound driver).
+- An exact-image Python probe imported torch 2.10.0+cpu and torch_npu
+  2.10.0.post7, loaded the DSO with `ctypes.CDLL`, and observed the custom
+  op namespace. This is a loader/ABI check only; it is not an NPU call.
+  The CANN 9.2.1 metadata is kept in
+  `N4_BUILD_CANN921.json` and `N4_INSTALL_CANN921.json` with
+  `actual_device_calls=0`.
+- Do not promote this artifact to serving until the standalone evaluator is
+  rerun on an actually free MAIN-owned NPU and a vLLM worker receipt proves
+  the candidate replaces native GDN on every TP rank.
