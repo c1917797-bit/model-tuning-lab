@@ -260,6 +260,60 @@
       "npu_gate": "not_run",
       "prior_1fea_byte_proof_not_usable": true,
       "quality_protocol": "Historical AIS scorer and Question stop; requires own same-runtime 64layer byte proof and current all-task hot receipts"
+    },
+    {
+      "name": "C16 40-request fixed1024 pair0",
+      "decision": "observed_regression_repeat_pending",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr/pair-0",
+      "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+      "requests": 40,
+      "concurrency": 16,
+      "output_tokens": 1024,
+      "batch_token_budget": 30000,
+      "gpu_memory_utilization": 0.9,
+      "throughput_change_percent": -6.047124489389899,
+      "hot": {
+        "native": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 857.6172729004174,
+          "output_tokens_per_second": 47.76023209219584,
+          "mean_ttft_ms": 27128.6960355239,
+          "mean_tpot_ms": 265.81384545209875,
+          "mean_e2e_ms": 299056.36222395115,
+          "p95_e2e_ms": 359377.5345394388
+        },
+        "candidate": {
+          "requests": 40,
+          "output_tokens": 40960,
+          "wall_s": 912.8164180601016,
+          "output_tokens_per_second": 44.872111401159216,
+          "mean_ttft_ms": 25454.036649572663,
+          "mean_tpot_ms": 288.1046204645649,
+          "mean_e2e_ms": 320185.1557395421,
+          "p95_e2e_ms": 362011.1923106015
+        }
+      },
+      "actual_hits_per_rank": 40,
+      "actual_route_receipts": 160,
+      "native_apc_tokens": 3072,
+      "instrumented": false,
+      "remaining_matched_pairs": 2,
+      "no_final_quality_launched": true
+    },
+    {
+      "name": "historical quality v4 with first-token prefill admission",
+      "decision": "local_cpu_checks_only_npu_pending",
+      "source_directory": "/home/chicaihong/ascend/hypic-paper-worker-historical-gated-v4-20261209.8zzqbwtx",
+      "archive_candidate": "candidates/historical-quality-gated-v4",
+      "core_sha256": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+      "launcher_sha256": "b669f2e7dd0fb9499a98546c1faf577bdacc08a810d026992900dfeddce2c750",
+      "validator_sha256": "9b423b5d3208e5364656f1a04f412bdf2aad0bdf03e259ffab9942154cda4aa5",
+      "local_cpu_checks": 10,
+      "fixed_image_cpu_checks": "pending_after_pure_timing_job",
+      "npu_gate": "not_run",
+      "long_task_original_prompts_unchanged": true,
+      "overbudget_quality_prefills": "next request waits previous first token; decodes may overlap"
     }
   ],
   "pending": [

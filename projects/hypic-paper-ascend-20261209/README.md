@@ -45,3 +45,5 @@ PYTHONPATH=worker:. python3 check_worker_contracts.py
 后续 C16 的两个预算资格未通过全请求命中门：29400 为 9/16，32768 为 6/16，均保留失败记录。按固定 native 调度的 1536 对齐与零块停止分支，30000 已完成16/16全命中、4096条收据；关闭读回后的C16固定256单轮吞吐+40.2560%，目标40/C16/1024三轮已提交MAIN。原生 decode 图候选保存在 candidates/native-decode-graphs-v1，六项 CPU 检查通过、NPU 尚未运行，默认不开启。详见 [下一步图模式资格计划](NATIVE_DECODE_GRAPH_PLAN.md)。
 
 C16 新阶段详见 [资格与纯性能记录](C16_STAGE.json)。新准备的多正文有界缓存及质量控制器在 candidates/multicache-graphs-v2，八项固定镜像 CPU 检查通过、NPU未运行，不替换已验证 worker。其后续完整任务评估遵守性能先行顺序。
+
+目标40请求/C16/1024首轮吞吐47.7602→44.8721token/s（−6.0471%），四秩各40个真实命中，APC3072两臂一致；其余两轮继续，完整精度未启动。该目标结果优先于较小规模的正收益；无最终通过结论。
