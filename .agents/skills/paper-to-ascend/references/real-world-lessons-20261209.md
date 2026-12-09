@@ -195,3 +195,12 @@ numerically valid and net faster, reject that integration route and move to a
 different production seam. Only a candidate-activated serving request that
 passes long-range correctness can unlock the Qwen3.8-27B 32K/512/BS32 formal
 three-round comparison against native MTP1.
+
+
+### MAIN admission and dependency gaps (2026-12-09)
+
+- A retry loop is not device execution evidence. The card-4 loop (50 attempts) and card-5 loop (30 attempts) both terminated with exit code 75; every attempt was rejected by MAIN with either “Physical card is reserved” or “pending TP4 priority prevents this single-card backfill”. No device-evaluation report was produced and “npu-smi” showed no running process. Record the operation IDs and terminal evidence; do not relabel this as a kernel failure or a completed measurement.
+- The Qwen3.8-27B BF16 weights and the exact vLLM-Ascend 0.30.0 runtime are present under the target's bound runtime directories, but host Python has no torch/torch_npu/vllm imports. Formal serving must enter the bound image/runtime; host-side import failure is an environment fact, not a model result.
+- The RSI plugin's automatic search still lacks an approved coding-agent provider on the target (no codex/claude/opencode binaries). Do not fabricate a provider shim. A source-bound plan/reference can be prepared, but optimization search remains pending until an approved provider is available.
+- Device-only CostModel initialization for the two opaque external Ascend launches returned covered=0 and total=0. Treat this as a real coverage gap; never insert guessed latency records. Obtain a real msKPP/device-calibrated primitive record before using CostModel to rank candidates.
+- Resume only under a fresh MAIN admission window with the intended physical-card lease and an available execution slot. Keep the report paths, hashes, operation IDs, and scheduler rejection evidence immutable.
