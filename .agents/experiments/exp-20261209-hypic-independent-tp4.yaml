@@ -1,7 +1,7 @@
 {
   "id": "exp-20261209-hypic-independent-tp4",
   "status": "active",
-  "stage": "verified",
+  "stage": "measured",
   "decision": "inconclusive_for_final_acceptance",
   "objective": "Reproduce HYPIC paper-derived cross-position cache reuse and historical end-to-end NPU benefit with task quality",
   "hypothesis": "Move per-layer blocking metadata reads into frame preparation; retain fresh device-value commit checks to reduce compact mixed-prefill overhead",
@@ -82,23 +82,34 @@
       "receipt_sha256": "dbd97466feea6eeb005f592d7741258b523558eb3a698a77c748d4c04e72c817"
     },
     {
-      "scope": "Current C4 uninstrumented three-pair screen",
-      "classification": "pending_resource_admission",
-      "operation_id": "exec-00000000000005c9"
-    },
-    {
       "scope": "Archive closure",
       "classification": "recovered",
       "initial_failure": "Missing observation fixture",
       "repair": "Curated minimal native scheduler contract, source hash retained",
       "checks": "Five CPU controls and validate-mst passed"
+    },
+    {
+      "scope": "Current C4 uninstrumented three-pair screen",
+      "classification": "scoped_improvement",
+      "throughput_changes_percent": [
+        32.686639668487196,
+        38.66653506268462,
+        39.0306201158235
+      ],
+      "mean_throughput_change_percent": 36.794598282331776,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-repeat-c4-queued-20261209.f0qnR58c"
+    },
+    {
+      "scope": "C16 32K whole-document hit and native state handoff",
+      "classification": "running",
+      "operation_id": "exec-0000000000000006",
+      "execution_peer": "yyp/mb"
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
   "abort": "Preserve any missing hit, invalid SSE, source mismatch, state/page mismatch, nonfinite output or resource admission failure without promoting the run",
   "rollback": "Candidate is inert unless its private plugin is explicitly selected; stop only owned server through MAIN cleanup; native source is unchanged",
   "remaining": [
-    "Current C4 timing",
     "Actual C16 whole-document hit coverage and partial-document adaptation if required",
     "40-request C16 1024-output repeats",
     "Full task quality",

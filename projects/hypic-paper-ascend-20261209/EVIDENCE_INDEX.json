@@ -64,18 +64,35 @@
     {
       "name": "hoisted C4 three pure timing pairs",
       "operation_id": "exec-00000000000005c9",
-      "decision": "pending_resource_admission",
+      "decision": "scoped_improvement",
       "requests": 4,
       "concurrency": 4,
       "output_tokens": 64,
-      "admission_only": {
-        "first_retry": "priority reservation held",
-        "queued_helper_exit": 143,
-        "model_started": false,
-        "latest_exit": 75,
-        "latest_reason": "card 4 has a process or cannot be verified"
-      },
-      "queue_strategy": "Observe all target devices free; existing MAIN alone admits and launches; no protected process mutation"
+      "queue_strategy": "Observe all target devices free; existing MAIN alone admits and launches; no protected process mutation",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-repeat-c4-queued-20261209.f0qnR58c",
+      "throughput_changes_percent": [
+        32.686639668487196,
+        38.66653506268462,
+        39.0306201158235
+      ],
+      "mean_throughput_change_percent": 36.794598282331776,
+      "exit_code": 0,
+      "actual_four_rank_hot_routes": true,
+      "native_apc_tokens": 3072,
+      "instrumented": false
+    },
+    {
+      "name": "hoisted C16 32K qualification",
+      "decision": "running",
+      "operation_id": "exec-0000000000000006",
+      "execution_peer": "yyp/mb",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-c16-qual-20261209.lI90KRLI",
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 64,
+      "readback_enabled": true,
+      "metadata_observer": true,
+      "no_performance_claim": true
     }
   ],
   "pending": [

@@ -24,5 +24,5 @@
   "qualification_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-long-20261209.GWBYpXbh",
   "qualification_receipt_sha256": "dbd97466feea6eeb005f592d7741258b523558eb3a698a77c748d4c04e72c817",
   "task_quality": "two GSM8K smoke cases 2/2 each arm; full evaluation pending",
-  "performance": "C1 screen mean +14.41%; previous C4 source negative about -10.1%; current C4 uninstrumented repeat pending; C16/40/1024 unmeasured"
+  "performance": "Current C4 fixed64 three pure timing pairs +32.6866%, +38.6665%, +39.0306% (mean +36.7946%); previous C4 source -10.1% retained; final C16/40/1024 unmeasured"
 }
