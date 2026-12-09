@@ -3,11 +3,37 @@
 核对日期：2026-12-09。此文件区分 **Git 分支、主机工作树、任务执行状态**；
 分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
-## 远端分支快照
+## 当前保留分支：本轮收敛后 10 个
+
+按用户追加指示，**两个 HYPIC 分支继续保留用于迭代，均不归档、不删除**。
+本轮只将已关闭的 DRRQR 无训练研究范围转为精确提交归档标签。
+具体来源、恢复命令和执行条件见 [后续收敛记录](BRANCH_RETENTION_20261209.md)。
+
+- `main`
+- `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted`
+- `paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted`
+- `work/hypic-independent-20261013` — 用户明确保留，继续迭代。
+- `work/hypic-npu03-cpu-binding-fix-20261007` — 用户明确保留，继续迭代。
+- `work/qwen35-experience-ingestion-20260909`
+- `work/qwen35-performance-delivery`
+- `work/qwen36-damp-ascend-20261006`
+- `work/qwen38-nvfp4-ascend-910b4-20260910`
+- `work/tail-replay-qwen36-ascend-piercing-20260914`
+
+保留分支不代表本轮启动实验或延长旧设备授权。SlimInfer 的最新分支记录已包含
+selection-shadow NPU 验证；其旧名称不能作为“完全没有上卡”的结论。
+Sparse Prefix 和 Tail-Replay 仍记录后续验证义务，继续保留。
+
+DRRQR 的全部历史保留于
+`archive/retired-20261209/paper-to-ascend/drrqr-qwen38-result-not-met`；
+它仍可用于查阅和恢复，不进入当前分支清单。此举不是删除主机上的工作树。
+
+## 历史快照：第一轮治理开始时
 
 治理开始时 GitHub 有 12 个分支。下面的“未进入 main”按治理前
 `23ec33d7` 的提交可达性计算，不代表有相同数量的待验收功能。
-本轮将单独合入并归档经验记录分支，其余 10 个实验分支保留。
+第一轮单独合入并归档经验记录分支，当时其余 10 个实验分支保留；
+后续 DRRQR 收敛及 HYPIC 保留决定以上面的当前清单为准。
 精确 SHA、合并关系和处置依据见
 [治理记录](REPOSITORY_GOVERNANCE_20261209.md) 与
 [机器可读清单](../.agents/workstreams/repository-governance-20261209/inventory.json)。

@@ -1,10 +1,15 @@
-# Further remote branch reduction — 2026-12-09
+# Further branch reduction — ready for integration
 
-Started/not-ready from main 691b516c. The user asked for further reduction,
-then explicitly excluded both HYPIC branches for continued iteration. Neither
-HYPIC head has been archived or deleted. Only DRRQR's closed no-training scope
-is eligible in this task. Preserve its code and records as an annotated
-exact-tip archive tag; do not merge its experimental history or change results.
+Base main 691b516c. The user explicitly excluded both HYPIC branches; keep them
+for continued iteration. No HYPIC archive or deletion operation was performed.
 
-Remaining experiments, original host/local worktrees and yyp continuation stay
-intact. Read current remote tips before applying any namespace transaction.
+Only DRRQR 9eed2e0e is eligible for remote-name retirement. Its explicit closed
+no-training scope and exact evidence hashes are bound by retention.json. Preserve
+its full history under the exact annotated archive tag before guarded deletion.
+Do not reclaim any pre-existing local or host worktree; do not merge experimental
+code or claim unfinished work succeeded. Final steady-state head count: 10.
+
+Structure29, scope, JSON, documentation links, exact tip and source digest checks
+passed. Integrator updates global handoff, records exact source/parent, validates
+final tree and publishes main. Only then verify remote tag and compare-and-delete
+DRRQR plus the merged temporary governance branch. Keep HYPIC refs untouched.

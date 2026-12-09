@@ -1,0 +1,27 @@
+{
+  "schema": "branch-retention/v1",
+  "date": "2026-12-09",
+  "base_main": "691b516c796bb5c5694eccb260cce5dd948923d4",
+  "before_count": 11,
+  "after_count": 10,
+  "archive": [
+    {
+      "branch": "paper-to-ascend/drrqr-qwen38-result-not-met",
+      "tip": "9eed2e0e996994874ef987ee98c8cfe1127e768a",
+      "tag": "archive/retired-20261209/paper-to-ascend/drrqr-qwen38-result-not-met",
+      "reason": "Current no-training program explicitly closed, joint target not met",
+      "source_path": ".agents/evals/practice-iterations/drrqr-no-training-scope-decision-v1.yaml",
+      "source_blob": "2bf4a569dfc19e196d59595abc62d6549e093d4c",
+      "source_sha256": "1c2c2e2a9d55a16e725880abdfee8e140d1fcebbd55162adb04924703a562d4a",
+      "scope": "remote ref retirement only; local worktrees and experimental outcome unchanged"
+    }
+  ],
+  "protected": {
+    "work/hypic-independent-20261013": "aef65a06677d34eabeeb7701b2283de39d993434",
+    "work/hypic-npu03-cpu-binding-fix-20261007": "ac44722b6d4c18af564728981eaed7629948dcea"
+  },
+  "protection_reason": "User explicitly requires HYPIC branches for ongoing iteration",
+  "deletion_precondition": "remote annotated tag peeled SHA equals exact tip, latest branch SHA still equals tip, documentation published on main",
+  "all_other_heads": "retain",
+  "device_actions": false
+}
