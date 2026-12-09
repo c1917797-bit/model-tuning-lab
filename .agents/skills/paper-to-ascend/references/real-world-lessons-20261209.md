@@ -204,3 +204,8 @@ three-round comparison against native MTP1.
 - The RSI plugin's automatic search still lacks an approved coding-agent provider on the target (no codex/claude/opencode binaries). Do not fabricate a provider shim. A source-bound plan/reference can be prepared, but optimization search remains pending until an approved provider is available.
 - Device-only CostModel initialization for the two opaque external Ascend launches returned covered=0 and total=0. Treat this as a real coverage gap; never insert guessed latency records. Obtain a real msKPP/device-calibrated primitive record before using CostModel to rank candidates.
 - Resume only under a fresh MAIN admission window with the intended physical-card lease and an available execution slot. Keep the report paths, hashes, operation IDs, and scheduler rejection evidence immutable.
+
+
+### Frozen native-MTP1 command correction (2026-12-09)
+
+For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must explicitly pass `--speculative-config {"method":"qwen3_5_mtp","num_speculative_tokens":1}`. The matched historical launch also used `--max-model-len 33280`, `--max-num-batched-tokens 8064`, `--max-num-seqs 32`, `--gpu-memory-utilization 0.94`, `--enforce-eager`, `--no-async-scheduling`, chunked prefill, prefix caching, aligned Mamba cache, `--language-model-only`, and `--mamba-ssm-cache-dtype float32`. A generic server launch with no speculative config is not an MTP1 comparison and must not be used as the baseline. The source-bound formal entry is recorded at `plugin-prep-20261209/qwen38-v030-formal-run.json`.
