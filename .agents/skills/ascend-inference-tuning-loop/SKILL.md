@@ -458,8 +458,11 @@ per request and then copies the planes to CPU. A preparation-only batched
 implementation now exists at
 `v030-device-reference-batch-20261209/device_reference_batch.py`. On synthetic
 BS32/Qwen3.8 geometry it is elementwise exact (`max_abs=0`) against the
-row-wise oracle, but the CPU timing was effectively unchanged (1.000x), so it
-is not a performance result. Its device twin is explicitly unbound: first run
-the frozen-input CPU equivalence, then compare NPU FP64 timing on one MAIN card,
-and retain the row-wise CPU oracle as the independent judge. Do not bind it or
-relax any gate merely because it is batched.
+row-wise oracle and measured 1.153x faster in one CPU run (0.5923 s ->
+0.5139 s); this is still not a model or NPU performance result. The evidence
+is pinned in `EQUIVALENCE_CPU.json` with source SHA
+`ec33c7d245ee0573f0e77b24e94f3c85cf4408a90650d1c500bf72c4741b5649`.
+Its device twin is explicitly unbound: first run the frozen-input CPU
+equivalence, then compare NPU FP64 timing on one MAIN card, and retain the
+row-wise CPU oracle as the independent judge. Do not bind it or relax any gate
+merely because it is batched.
