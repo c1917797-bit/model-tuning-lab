@@ -475,3 +475,14 @@ Its device twin is explicitly unbound: first run the frozen-input CPU
 equivalence, then compare NPU FP64 timing on one MAIN card, and retain the
 row-wise CPU oracle as the independent judge. Do not bind it or relax any gate
 merely because it is batched.
+
+The stronger v2 preflight is `EQUIVALENCE_CPU_ROW.json`, produced by
+`npu_reference_probe.py --cpu-only`. It loads the pinned row-wise component
+oracle (`ec747748c419b7670ff80ff972b43ed3cceb538cd02e97c79590e8b38750d21e`)
+and the batched implementation (`ec33c7d245ee0573f0e77b24e94f3c85cf4408a90650d1c500bf72c4741b5649`)
+on the same deterministic BS32, three-node inputs; the current result is
+`PASS_CPU_ROW_BATCH_EQUIVALENCE` with `cpu_batch_vs_rowwise_max_abs=0`. Only
+after a MAIN-owned one-card run reports `PASS_DEVICE_EQUIVALENCE`, with both
+device-vs-batch and device-vs-rowwise maxima equal to zero, may an adapter be
+considered. That report remains a component equivalence/timing artifact
+(`actual_model=false`, `formal_performance=false`), not model qualification.
