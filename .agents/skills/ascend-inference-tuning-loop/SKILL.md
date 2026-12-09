@@ -450,6 +450,15 @@ adapt the ABI (including state-bank stride/alignment and any device verdict
 buffer), then rebind the real Qwen3.8 operands and repeat the unchanged
 BF16/FP32/FP64 and long-range gates on the target model before timing.
 
+The current 3-node donor inventory is frozen in
+`v030-device-reference-batch-20261209/DEVICE_KERNEL_GAP.json`. The available
+three-node F65 condition/terminal sources are gate or candidate-condition
+kernels, not an independent FP64 recurrence, while the existing BOLE v6
+verify/commit operator is only the tree transaction. Do not relabel any of
+these donors as the missing device reference; generate or bind a current
+three-node FP64/equivalence kernel first, compare frozen inputs to the
+row-wise oracle, and only then measure or activate it.
+
 ### Batched FP64 reference preparation boundary
 
 The v1.8 candidate's dominant verified-path cost is the independent FP64
