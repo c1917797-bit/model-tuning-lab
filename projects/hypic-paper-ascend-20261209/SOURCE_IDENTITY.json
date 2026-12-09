@@ -1,0 +1,28 @@
+{
+  "schema": "hypic-independent-archive/v1",
+  "source_directory": "/home/chicaihong/ascend/hypic-paper-worker-mixed-hoisted-20261209.7w6bnwr4",
+  "core_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+  "files": {
+    "ascend_prefill_plan.py": "66ebaa9f87ba2ffb9251358733af1a9b048183acd6982072aa98469e3eee1db8",
+    "vllm_hypic_fa.py": "dd4d3114592113cd7de191065f316a8185032772c511eea225281aee2b282e1f",
+    "probe_kv_scatter.py": "4993303bf4e79b7409e7d299375d08494660b7b1f603899be752442895b15299",
+    "vllm_hypic_plugin.py": "9c85864024e884e0451b7a99d5f66ce9e485b576e0be105913ec016eb6141c26",
+    "vllm_batch_plan.py": "26733a27fe9a06d9e09000fa35545cbc5944c39b217ccda4187f32ae2a801fb1",
+    "vllm_hypic_batch.py": "07d1b7b69a69f4d1be2285c342ce9d7972ee9dbd96421a10e08c0d93025c85a3",
+    "validate_tp4_hypic.py": "0f1020ce2a32150f8a5a42bc74bc7d20b78142c2df24e6d9ee7e5200c7128358",
+    "vllm_conv_cache.py": "e040b682c7b38990491275a9064499c90f4e18563f8e374252ff09973b525a90",
+    "vllm_batch_probe.py": "493a8d8a43ae3bd1e701084b5eccf6fa024721bf73e61d59b0d5d6ea289ba503",
+    "probe_paged_fia.py": "87435c3d3bf59a79dc8c18687e969b59a469ef0c7d1e70fc4c8de90f82662276",
+    "vllm_phase_profile.py": "54bfaed61d59bc5f999f20f16f23522a2539413e3665fab242be654b398ffb34",
+    "vllm_hypic_gdn.py": "5ea976ece5b63d10481846105269498fe5db96c33a5bed368b34bed2ed27125b",
+    "vllm_batch_metadata.py": "9c6da07797d0bb4f2d101eb012baf19e8b087f469e1bf4583ad2cb89df55374b",
+    "benchmark_http.py": "06d8496c46570c2935e9d7df59f019cf2f3255f6d6b53f9bfccd3ee85f180842",
+    "probe_conv_stride.py": "79502dff85101583ae8e7d5041dbac3847aea8e6e6a762b125f11e286158c0d5",
+    "run_vllm_hypic_activation.py": "5d7e591147ba72aa0d51b51f33ce595744dabbd52d4b51a67751ca4af4f29bb3"
+  },
+  "activation_scope": "32K C4: four physical NPUs 2-5, all 64 layers, 1024 write/tail/mixed/native-decode receipts",
+  "qualification_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-long-20261209.GWBYpXbh",
+  "qualification_receipt_sha256": "dbd97466feea6eeb005f592d7741258b523558eb3a698a77c748d4c04e72c817",
+  "task_quality": "two GSM8K smoke cases 2/2 each arm; full evaluation pending",
+  "performance": "C1 screen mean +14.41%; previous C4 source negative about -10.1%; current C4 uninstrumented repeat pending; C16/40/1024 unmeasured"
+}

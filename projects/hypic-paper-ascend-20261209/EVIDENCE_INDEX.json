@@ -1,0 +1,96 @@
+{
+  "schema": "hypic-stage-evidence/v1",
+  "status": "active",
+  "core_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
+  "scope": {
+    "model": "Qwen3.6 BF16 27B",
+    "layers": 64,
+    "tp": 4,
+    "physical_npus": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "input_tokens": 32768,
+    "native_apc_tokens": 3072
+  },
+  "stages": [
+    {
+      "name": "C1 three pure timing pairs",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-repeat-screen-20261209.FMZA3Jau",
+      "decision": "scoped_improvement",
+      "output_tokens": 64,
+      "requests": 2,
+      "concurrency": 1,
+      "throughput_changes_percent": [
+        12.8357,
+        14.7059,
+        15.6891
+      ]
+    },
+    {
+      "name": "mixed C4 previous pure timing",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-fast-c4-20261209.0w5Lty32",
+      "decision": "regression",
+      "source_sha256": "222f3dd0d80be196405053c8fcee8ca800f2cfb01ceb0e1bb8e2676d11dc18eb",
+      "output_tokens": 64,
+      "requests": 4,
+      "concurrency": 4,
+      "native_output_tps": 7.51935,
+      "candidate_output_tps": 6.76017
+    },
+    {
+      "name": "hoisted short mixed qualification",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-short-20261209.CNHtzylO",
+      "decision": "mechanism_pass",
+      "receipts": 1024,
+      "receipt_sha256": "3fed537dfb4cfc83a5b4089adec0b1a421b9db46ca6e1a0e3df22f476f0df34b",
+      "task_smoke": {
+        "native": "2/2",
+        "candidate": "2/2"
+      }
+    },
+    {
+      "name": "hoisted 32K C4 qualification",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-long-20261209.GWBYpXbh",
+      "decision": "mechanism_pass",
+      "receipts": 1024,
+      "receipt_sha256": "dbd97466feea6eeb005f592d7741258b523558eb3a698a77c748d4c04e72c817",
+      "output_tokens": 64,
+      "requests": 4,
+      "concurrency": 4
+    },
+    {
+      "name": "hoisted C4 three pure timing pairs",
+      "operation_id": "exec-00000000000005c9",
+      "decision": "pending_resource_admission",
+      "requests": 4,
+      "concurrency": 4,
+      "output_tokens": 64,
+      "admission_only": {
+        "first_retry": "priority reservation held",
+        "queued_helper_exit": 143,
+        "model_started": false,
+        "latest_exit": 75,
+        "latest_reason": "card 4 has a process or cannot be verified"
+      },
+      "queue_strategy": "Observe all target devices free; existing MAIN alone admits and launches; no protected process mutation"
+    }
+  ],
+  "pending": [
+    "C16 real whole-document hit coverage",
+    "40-request C16 fixed1024 three matched performance pairs",
+    "Full frozen GSM8K and LongBench-v2 quality",
+    "Cold distributed scatter/combine"
+  ],
+  "historical_target_throughput_percent": 36.066,
+  "archive_checks": {
+    "first_closure_check": "failed: native metadata observation fixture absent",
+    "repair": "curated minimum scheduler/metadata fixture with original observation hash; core worker source unchanged",
+    "five_cpu_checks": "pass",
+    "checks_operation_id": "exec-00000000000005ac",
+    "maintainer_structure_check": "pass",
+    "maintainer_check_operation_id": "exec-00000000000005ae"
+  }
+}
