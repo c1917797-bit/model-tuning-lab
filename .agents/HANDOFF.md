@@ -9,6 +9,11 @@
 - The governance snapshot and retention decisions are in
   `docs/REPOSITORY_GOVERNANCE_20261209.md`; current entry points are in
   `docs/ACTIVE_WORKSTREAMS.md`.
+- The user's follow-up explicitly retains both HYPIC branches for continued
+  iteration. Only the closed DRRQR no-training scope is retired from remote
+  heads under the exact-tag policy in `docs/BRANCH_RETENTION_20261209.md`;
+  the resulting steady-state remote head count is 10. Existing task outcomes
+  and device authorizations are unchanged.
 - Historical global handoff remains recoverable from the starting main commit.
   Its September task counts, branch names and hardware occupancy are historical.
 
@@ -62,6 +67,9 @@ Do not resume an old paper run merely because it appears in the historical log.
 4. For further branch reduction, prove final task state, main reachability or
    explicit archive retention, and exact remote tag before removing a name.
    Reclaim local trees only after checking modifications, processes and mounts.
+   Keep `work/hypic-independent-20261013` and
+   `work/hypic-npu03-cpu-binding-fix-20261007` available for iteration; their
+   historical terminal device records are not permission to retire the branches.
 
 ## 6. Validation Commands
 

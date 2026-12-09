@@ -1,0 +1,14 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "merged",
+  "target_parent": "691b516c796bb5c5694eccb260cce5dd948923d4",
+  "validated_source": "aefff2a629172198917bd9b37071be4697102489",
+  "validation": [
+    "29-Skill structure",
+    "exact DRRQR tip and evidence SHA256",
+    "JSON and relative links",
+    "protected HYPIC refs",
+    "documentation-only scope and diff check"
+  ],
+  "retention": "Only DRRQR remote head retired after annotated tag proof; both HYPIC heads retained for iteration; no experimental code merged"
+}
