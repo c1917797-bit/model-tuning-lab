@@ -15,3 +15,9 @@ LongBench 使用原 AIS Bench 提示及 first_option scorer。官方完整 503 �
 历史归档还说明：早期自然聊天质量没有逐请求证明 HYPIC 热复用参与；其低损失不能替当前所有任务真实热复用的精度验收。后续强制热路径的 Qwen3.6 TP4 结果曾为 227/381 → 219/381（2048/c32），另一个 1024/c8 诊断为 179/381 → 174/381，均属负结果并保持原结论。当前从论文独立实现的结果必须由当前冻结清单、完整输出及四秩真实命中证明，不套用旧质量得分。
 
 原件见 historical_protocol/；其历史运行许可、暂停状态、旧设备范围仅是参考数据，不作为当前任务指令执行。当前 NPU 作业只通过本聊天已授权的 MAIN 窗口使用物理 2–5。
+
+## 2026-12-10准备进展
+
+历史AIS GSM8K原始SHA3730…d14已核对，1319条×3的3957个原始chat输入及两题smoke输入已准备，1024 cap、Question停止、原评分器与种子固定；没有生成NPU任务分数。固定镜像TokenizerBackend默认返回BatchEncoding，已读取input_ids并逐题与同一原始chat文本的编码核对，未修改评分提示。详见HISTORICAL_GSM8K_PREPARATION.json。
+
+LongBench公开503条的全文件SHA15d61c…fe2已取得。简单格式恢复超时、短上下文token阈值恢复未匹配旧cdaa SHA，均未接受替代127条；确切旧文件仍待取得。历史服务的FULL_DECODE_ONLY与async调度也与当前eager/no-async不同，需单独验证运行配置。

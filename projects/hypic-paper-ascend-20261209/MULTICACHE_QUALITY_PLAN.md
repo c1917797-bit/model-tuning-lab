@@ -32,4 +32,10 @@ v4 目录 `/home/chicaihong/ascend/hypic-paper-worker-historical-gated-v4-202612
 
 对总提示长度超过一个原生 token budget 的质量块，下一条请求等上一条实际首 token 后再提交，已在生成的请求继续 decode；两臂采用同一规则。这样原始长提示保持完整，避免前一条较短提示占据预算后把下一条16K正文切在两个 prefill 中。小任务块仍正常并发。CPU 线程控制验证单个新长 prefill、decode 重叠、请求失败后不继续派发、原提示保持不变；这不是 NPU 测试。此策略仅属于质量请求到达口径，不作吞吐收益依据。
 
-与此同时，当前1fea源码的40/C16/1024首轮吞吐为−6.0471%，其余两轮运行中，完整精度继续后置。v3/v4 不能作为已经测出的性能修复。
+当前1fea源码的40/C16/1024三轮已完成，分别−6.0471%、+7.7639%、+11.2838%，平均+4.3335%；首轮回退保留，完整精度继续后置。v3/v4不能作为已经测出的性能修复。
+
+## 完整任务准备与驻留容量
+
+历史AIS GSM8K的1319条×3输入已生成，固定源SHA3730…d14、完整manifest SHAaa15f3cb…0d55f2、cap1024、正常EOS、Question停止；未生成任务分数。固定镜像TokenizerBackend默认返回BatchEncoding，准备器已取其input_ids并逐题核对原始chat文本编码。LongBench旧127条cdaa原件仍缺，不接受推测子集。
+
+质量并发必须同时满足条目数和实际缓存字节数。按当前TP4形状，单capsule的48层GDN T/U约72MiB，Conv尾约0.703MiB；16层FA每个正文token约16KiB。16K正文单capsule约328.6MiB，16份约5.1GiB，不能同时留在1536MiB预算内。应以四秩warm回执的实际backing-storage字节数确定质量块大小，并让两臂采用同一到达规则；不能仅把max_capsules设为16就认为16份长正文可驻留。原case、提示和轮次都须保留。当前controller会在块内正文被逐出时拒绝运行，不会把未命中记作通过。

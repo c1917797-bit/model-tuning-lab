@@ -352,5 +352,14 @@
     "fixed_image_cpu_checks": 11,
     "npu_gate": "not_run",
     "foreign_jobs_not_preempted": true
+  },
+  "historical_gsm8k_preparation": "projects/hypic-paper-ascend-20261209/HISTORICAL_GSM8K_PREPARATION.json",
+  "next_native_diagnostic_queue": {
+    "single_probe": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r3-ccp2ttov",
+    "native_graph_follow": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-after-fia-kdmxguhz",
+    "single_op": "exec-000000000000009f",
+    "native_graph_op": "exec-00000000000000a3",
+    "no_foreign_process_mutation": true,
+    "graph_step_requires_component_native_pass": true
   }
 }

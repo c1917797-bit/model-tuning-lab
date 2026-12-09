@@ -31,11 +31,12 @@
     "vllm_hypic_gdn.py": "5ea976ece5b63d10481846105269498fe5db96c33a5bed368b34bed2ed27125b",
     "vllm_hypic_plugin.py": "69397677cd5de68cf39e44c4ab81f881b79911d6ccee5247c5075935ab49c9ac",
     "vllm_phase_profile.py": "54bfaed61d59bc5f999f20f16f23522a2539413e3665fab242be654b398ffb34",
-    "make_hypic_historical_manifest.py": "a140c846b6ee5f3e5dbf9d344de0d0a2815c5f1aebb2b2d4f684acb020c4ce70"
+    "make_hypic_historical_manifest.py": "b5416e766c15c6c0a6e5c8f0f872903f3e8c85b9aa2bf230efb88b8731bffb45"
   },
   "historical_evaluator_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
   "fuse_mixed_fa_default": false,
   "new_feature": "one cache write and one native FIA call across all frame spans",
   "no_active_source_mutation": true,
-  "fixed_image_check_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r2-aa_o6362"
+  "fixed_image_check_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r2-aa_o6362",
+  "historical_manifest_builder_gate": "prepared1319x3 plus bounded2 smoke; strict original native IDs and rawSHA verified; no NPU quality run"
 }

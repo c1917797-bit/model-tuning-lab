@@ -48,3 +48,9 @@
 - 全局一个 capsule 不能支撑不同正文的并发完整任务；需要按 digest 有界保留公共缓存，重新验证跨请求身份、淘汰与状态生命周期。
 - C3 分布式冷 scatter/combine 尚未验证；当前四卡单个 TP4 实例不提供多个 TP4 实例的实测证据。
 - 本地 Git 已保存阶段提交 e0f9da1、69ba03d；GitHub HTTPS 推送缺凭据。完整原始输出保留在授权节点，未加入 Git。
+
+## 后续原生图元数据观察入口
+
+历史成功脚本使用FULL_DECODE_ONLY和async-scheduling，当前eager/no-async不是同一运行条件。新增probe_native_graph_metadata.py只发送无HYPIC标签的原生请求，在64层TP4上观察3→4、15→16；要求四秩实际graph输出存储和同请求metadata加入核验。该脚本仅完成语法检查、尚未跑NPU，不能替代HYPIC热状态交接资格。异步调度仍关闭，需另外验证状态所有权。
+
+当前固定源码的GDN builder SHA42cc0284…fe16、FA builder SHA80005aba…8390，utils.NULL_BLOCK_ID=0、PAD_SLOT_ID=-1。FA可能使用正长度的虚拟请求来填充输出，GDN虚拟行则需要null状态和重复终点。不能把两类padding计数混为实际请求，先取真实观察再适配pending交接，保留原生输入和所有物理槽检查。

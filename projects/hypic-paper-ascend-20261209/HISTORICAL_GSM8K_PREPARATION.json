@@ -1,0 +1,33 @@
+{
+  "schema": "hypic-historical-task-preparation/v1",
+  "decision": "prepared_inputs_only_no_NPU_quality_run",
+  "dataset": "gsm8k",
+  "raw_source": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/test.jsonl",
+  "source_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+  "full_manifest": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/GSM8K_AIS_TEST_1024_X3_v2.json",
+  "manifest_sha256": "aa15f3cb43a3630088b8ddfd481929139da632168c11e7db41b73f32ee0d55f2",
+  "smoke_manifest": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/GSM8K_AIS_SMOKE_1024.json",
+  "smoke_sha256": "1afcf823171f179fd6cef48d665bb97238424ad2a249863da3d4f8e32ac574ef",
+  "cases": 3957,
+  "distinct_original_samples": 1319,
+  "per_repetition": {
+    "0": 1319,
+    "1": 1319,
+    "2": 1319
+  },
+  "max_tokens": 1024,
+  "normal_eos": true,
+  "thinking": false,
+  "temperature": 0,
+  "seed": 0,
+  "stop": [
+    "Question"
+  ],
+  "minimum_context": 1266,
+  "historical_evaluator_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+  "builder_sha256": "b5416e766c15c6c0a6e5c8f0f872903f3e8c85b9aa2bf230efb88b8731bffb45",
+  "scorer_sha256": "9b423b5d3208e5364656f1a04f412bdf2aad0bdf03e259ffab9942154cda4aa5",
+  "unmodified_native_chat_ids_verified": true,
+  "tokenizer_API": "TokenizersBackend BatchEncoding normalized to input_ids; independently equals text tokenization",
+  "no_task_scores_generated": true
+}

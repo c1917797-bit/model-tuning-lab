@@ -5,6 +5,7 @@ authorize or launch full task evaluation before the performance gate passes.
 """
 
 import argparse
+from collections.abc import Mapping
 import hashlib
 import json
 from pathlib import Path
@@ -28,7 +29,13 @@ def tokenize_case(tokenizer, dataset, sample, ordinal):
     messages = [{"role": "user", "content": content}]
     options = {"add_generation_prompt": True, "enable_thinking": False}
     rendered = tokenizer.apply_chat_template(messages, tokenize=False, **options)
-    prompt = tokenizer.apply_chat_template(messages, tokenize=True, **options)
+    templated = tokenizer.apply_chat_template(messages, tokenize=True, **options)
+    # The pinned image's TokenizersBackend returns BatchEncoding by default;
+    # older tokenizer interfaces return the token list directly. Bind the real
+    # input_ids in either case, then independently compare text tokenization.
+    prompt = templated["input_ids"] if isinstance(templated, Mapping) else templated
+    if not isinstance(prompt, list) or not prompt or any(type(token) is not int for token in prompt):
+        raise ValueError("a single original chat request must produce a flat integer token list")
     tokenized = tokenizer(rendered, add_special_tokens=False, return_offsets_mapping=True)
     if tokenized["input_ids"] != prompt or rendered.count(content) != 1:
         raise ValueError("offset tokenization differs from the original chat-template token IDs")

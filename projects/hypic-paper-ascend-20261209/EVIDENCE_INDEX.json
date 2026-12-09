@@ -404,6 +404,50 @@
       "fixed_image_cpu_checks": 11,
       "npu_gate": "not_run",
       "foreign_jobs_not_preempted": true
+    },
+    {
+      "name": "fused native primitive queue r2 exhausted without dispatch",
+      "decision": "no_free_MAIN_window",
+      "operation": "exec-000000000000007f",
+      "exit_code": 75,
+      "fixed_image_CPU11_passed": true,
+      "queue": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r2-aa_o6362",
+      "no_NPU_dispatch": true
+    },
+    {
+      "name": "fused native primitive queue r3",
+      "decision": "queued_existing_MAIN_single2",
+      "operation": "exec-000000000000009f",
+      "queue": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-fused-fia-probe-after-perf-r3-ccp2ttov",
+      "same707_CPU_proof_reused": true,
+      "npu_gate": "not_run"
+    },
+    {
+      "name": "native graph padded metadata diagnostic prepared",
+      "decision": "compiled_only_NPU_not_run",
+      "entry": "probe_native_graph_metadata.py",
+      "source_sha256": "707bff10dd05145507c5125d60c17638ae3497cab97f77332d45922826dd29d3",
+      "shapes": [
+        [
+          3,
+          4
+        ],
+        [
+          15,
+          16
+        ]
+      ],
+      "no_HYPIC_request_tags": true,
+      "not_a_hot_handoff_qualification": true
+    },
+    {
+      "name": "native graph metadata follow-on MAIN request",
+      "decision": "waiting_native_FIA_component_proof",
+      "operation": "exec-00000000000000a3",
+      "queue": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-native-graph-after-fia-kdmxguhz",
+      "requires": "source707/C7 same-input nativeFIA bothcases passed",
+      "native_only": true,
+      "no_graph_dispatch_yet": true
     }
   ],
   "pending": [
@@ -456,5 +500,48 @@
     "native_decode_rows_in_hot_frames_per_pair": 420,
     "current_source": "one cache writer and FIA call per stage per FA layer",
     "causal_profile": "not_established"
+  },
+  "historical_task_preparation": {
+    "schema": "hypic-historical-task-preparation/v1",
+    "decision": "prepared_inputs_only_no_NPU_quality_run",
+    "dataset": "gsm8k",
+    "raw_source": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/test.jsonl",
+    "source_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+    "full_manifest": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/GSM8K_AIS_TEST_1024_X3_v2.json",
+    "manifest_sha256": "aa15f3cb43a3630088b8ddfd481929139da632168c11e7db41b73f32ee0d55f2",
+    "smoke_manifest": "/home/chicaihong/ascend/hypic-historical-gsm8k-20261210.uwbhsv37/GSM8K_AIS_SMOKE_1024.json",
+    "smoke_sha256": "1afcf823171f179fd6cef48d665bb97238424ad2a249863da3d4f8e32ac574ef",
+    "cases": 3957,
+    "distinct_original_samples": 1319,
+    "per_repetition": {
+      "0": 1319,
+      "1": 1319,
+      "2": 1319
+    },
+    "max_tokens": 1024,
+    "normal_eos": true,
+    "thinking": false,
+    "temperature": 0,
+    "seed": 0,
+    "stop": [
+      "Question"
+    ],
+    "minimum_context": 1266,
+    "historical_evaluator_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+    "builder_sha256": "b5416e766c15c6c0a6e5c8f0f872903f3e8c85b9aa2bf230efb88b8731bffb45",
+    "scorer_sha256": "9b423b5d3208e5364656f1a04f412bdf2aad0bdf03e259ffab9942154cda4aa5",
+    "unmodified_native_chat_ids_verified": true,
+    "tokenizer_API": "TokenizersBackend BatchEncoding normalized to input_ids; independently equals text tokenization",
+    "no_task_scores_generated": true
+  },
+  "longbench_source_recovery": {
+    "public_source": "/home/chicaihong/ascend/hypic-longbench-v2-modelscope-pinned-20261210.kdm7g72l/data.json",
+    "public_sha256": "15d61c22d92c96900b3c4948b6aeea218d3214b676a65df48e7b8555604c7fe2",
+    "historical_required_sha256": "cdaa9e98deaefbba86f5eadeb287dd2ae90ed8f33313587dc547218b770fa39a",
+    "public_samples": 503,
+    "historical_file_recovered": false,
+    "token_filter_recovery_exit_code": 2,
+    "no_inferred_subset_accepted": true,
+    "source_acquisition": "hf-mirror timed out after600seconds; pinned ModelScope identical fullSHA fetched in16.6764seconds"
   }
 }
