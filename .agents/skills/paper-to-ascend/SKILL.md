@@ -115,6 +115,12 @@ not require retraining unless retraining is explicitly in scope.
 
 ## Lessons already learned
 
+For the current BOLE/DeltaLog Qwen3.8 workstream, read [the real-device
+lessons and stop-loss rules](references/real-world-lessons-20261209.md) before
+resuming implementation or interpreting a new result. It records the
+successful evidence boundaries, failed integration causes, and the minimum
+proof required before spending another TP4 run.
+
 - Dynamic MoE showed that theoretically reduced compute can still regress
   end-to-end latency when routing or packing overhead dominates.
 - Keep paper, implementation, operator/block, and full-model decision scopes
