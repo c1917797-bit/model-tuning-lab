@@ -303,3 +303,28 @@ For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must
   6.5578300953 us for released native depth waves. This is accepted
   CANN9.2.1 component evidence only; it does not prove serving activation or
   whole-model throughput.
+
+
+### FLA causal-conv ABI closure (2026-12-09)
+
+- The first FLA Ascend-C smoke used the high-level cache layout
+  `[slots, dim, width-1]` and a `null_block_id=-1` sentinel. It either failed
+  with ACLNN error 561002 or executed with large numerical drift
+  (`max_abs_output=15.8046875`, `max_abs_state=12.501953125`). Retain those
+  runs as negative ABI evidence; do not reinterpret them as kernel defects.
+- Inspection of the exact vLLM-Ascend 0.30 GDN call and the 310P operator test
+  established the stable device boundary: token-major `[tokens, dim]` input,
+  packed weight `[width, dim]`, state-major cache `[slots, width-1, dim]`,
+  block indices excluding reserved null block 0, and `null_block_id=0`.
+  Passing an explicit output buffer also matches the production GDN call.
+- MAIN TP4 operation `exec-00000000000004ec` reran this ABI on the real
+  2--5 reservation using the exact vLLM-Ascend 0.30 image. The immutable
+  receipt is
+  `.../continuation-48h-20261208T201427Z/causal-fast-abi-v13b.CIBTWFFD/causal-fast-smoke.json`:
+  `PASS_CAUSAL_FAST_ABI_NUMERICAL`, `max_abs_output=0.0078125`,
+  `max_abs_state=0.0`, dtype `float16`, shape `batch=8, dim=2048, width=4`.
+  All four physical NPUs were verified free after cleanup.
+- This closes the standalone FLA causal-conv ABI gap only. It does not yet
+  prove vLLM serving-worker replacement, long-range GDN state equivalence, or
+  Qwen3.8 throughput. The next missing artifact remains a per-rank serving
+  activation receipt followed by a matched short native/candidate pair.
