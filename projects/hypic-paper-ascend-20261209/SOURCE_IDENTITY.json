@@ -24,5 +24,5 @@
   "qualification_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
   "qualification_receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
   "task_quality": "two GSM8K smoke cases 2/2 each arm; full evaluation pending",
-  "performance": "C4/fixed64 mean+36.7946%; C16/16/fixed256 single+40.2560%; target40/C16/fixed1024 first pair-6.0471%, two remaining pairs running"
+  "performance": "C4/fixed64 mean+36.7946%; C16/16/fixed256 single+40.2560%; target40/C16/fixed1024 pairs0,1=-6.0471%,+7.7639%, third running;no stable target benefit yet"
 }
