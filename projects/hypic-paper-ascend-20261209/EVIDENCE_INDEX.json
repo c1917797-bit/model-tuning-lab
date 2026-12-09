@@ -83,7 +83,7 @@
     },
     {
       "name": "hoisted C16 32K qualification",
-      "decision": "running",
+      "decision": "failed_all_request_activation",
       "operation_id": "exec-0000000000000006",
       "execution_peer": "yyp/mb",
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-c16-qual-20261209.lI90KRLI",
@@ -92,7 +92,75 @@
       "output_tokens": 64,
       "readback_enabled": true,
       "metadata_observer": true,
-      "no_performance_claim": true
+      "no_performance_claim": true,
+      "actual_hits_per_rank": 9,
+      "batch_token_budget": 29400,
+      "exit_code": 1,
+      "reason": "Seven documents split across native scheduling blocks; actual APC3072 matched in all 32 SSE requests"
+    },
+    {
+      "name": "C16 B32768 qualification",
+      "decision": "failed_all_request_activation",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b32768-qual-20261209.7FzpYEC6",
+      "batch_token_budget": 32768,
+      "actual_hits_per_rank": 6,
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 64,
+      "exit_code": 1,
+      "no_performance_claim": true,
+      "reason": "Remaining budget admitted a second new request with only a short document prefix"
+    },
+    {
+      "name": "C16 B30000 first preflight",
+      "decision": "failed_before_model_launch",
+      "operation_id": "exec-0000000000000011",
+      "reason": "Own additional guard wrongly required an old global NPU-after snapshot free of a foreign card4 process; old four HYPIC workers confirmed exited"
+    },
+    {
+      "name": "C16 B30000 queued qualification",
+      "decision": "expired_without_model_dispatch",
+      "operation_id": "exec-0000000000000016",
+      "execution_peer": "yyp/mc",
+      "batch_token_budget": 30000,
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 64,
+      "queue_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-screen-queue-plcp07cl",
+      "prerequisites": "Current free devices observed; existing MAIN alone admits; no foreign process mutation",
+      "exit_code": 75
+    },
+    {
+      "name": "native decode graph candidate",
+      "decision": "cpu_checks_only_npu_pending",
+      "source_sha256": "264e67caa81aa6d89bf60790056fa4d21d7269fe40516b8137f1d5f9f2d2fd8f",
+      "source_directory": "/home/chicaihong/ascend/hypic-paper-worker-native-graphs-v1-20261209.i5syvyfi",
+      "archive_candidate": "candidates/native-decode-graphs-v1",
+      "cpu_checks": 6,
+      "cpu_operation": "exec-000000000000001b",
+      "npu_gate": "not_run",
+      "prerequisite": "C16 all-request hit and state handoff at B30000"
+    },
+    {
+      "name": "C16 B30000 queued qualification r2",
+      "decision": "queued",
+      "operation_id": "exec-0000000000000020",
+      "execution_peer": "yyp/mc",
+      "priority_wait_seconds": 1800,
+      "batch_token_budget": 30000,
+      "requests": 16,
+      "concurrency": 16,
+      "output_tokens": 64,
+      "main_foreign_owner_verified_live": {
+        "pid": 719398,
+        "worker_pids": [
+          725107,
+          725108,
+          725109,
+          725110
+        ]
+      },
+      "no_other_process_mutation": true
     }
   ],
   "pending": [
@@ -109,5 +177,13 @@
     "checks_operation_id": "exec-00000000000005ac",
     "maintainer_structure_check": "pass",
     "maintainer_check_operation_id": "exec-00000000000005ae"
+  },
+  "archive_push": {
+    "status": "needs_configured_credentials",
+    "commits": [
+      "e0f9da10ea8e5cb2d373351284ec123c684b0763",
+      "69ba03dbfb3e79006a3cf07e9fa070e232aa648b"
+    ],
+    "error": "fatal: could not read Username for HTTPS remote; no credentials available"
   }
 }

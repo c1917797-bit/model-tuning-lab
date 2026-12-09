@@ -41,3 +41,5 @@ PYTHONPATH=worker:. python3 check_worker_contracts.py
 ```
 
 真实 NPU 入口为 worker/run_vllm_hypic_activation.py，必须通过当前授权窗口的 MAIN 准入启动；窗口、物理映射、冻结 manifest、镜像与模型身份都要新鲜核对。资格与性能分别使用新证据目录。性能用同源码资格目录传入 --activation-proof，关闭全量读回后筛选；稳定收益后再开展完整任务精度。默认受控纯文本 eager，不代表通用生产插件。
+
+后续 C16 的两个预算资格未通过全请求命中门：29400 为 9/16，32768 为 6/16，均保留失败记录。按固定 native 调度的 1536 对齐与零块停止分支，30000 已重新排队。原生 decode 图候选保存在 candidates/native-decode-graphs-v1，六项 CPU 检查通过、NPU 尚未运行，默认不开启。详见 [下一步图模式资格计划](NATIVE_DECODE_GRAPH_PLAN.md)。

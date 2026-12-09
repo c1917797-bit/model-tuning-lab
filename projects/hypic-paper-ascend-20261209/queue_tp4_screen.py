@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import signal
@@ -13,25 +12,58 @@ import time
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("window", "project", "runtime", "source", "proof", "manifest"):
+    for name in ("window", "project", "runtime", "source", "manifest"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--proof", type=Path)
+    parser.add_argument("--qualification", action="store_true")
+    parser.add_argument("--observe-batches", action="store_true")
+    parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--requests", type=int, default=4)
+    parser.add_argument("--output-tokens", type=int, default=64)
+    parser.add_argument("--batch-tokens", type=int)
+    parser.add_argument("--memory-utilization", type=float, default=0.8)
+    parser.add_argument("--repeats", type=int)
+    parser.add_argument("--seconds", type=int, default=450)
+    parser.add_argument("--stage", default="hypic-paper-tp4-mixed-hoisted-repeat-c4-queued-20261209")
     parser.add_argument("--priority-wait", type=int, default=900)
     args = parser.parse_args()
     if not 1 <= args.priority_wait <= 1800:
         parser.error("priority wait must be bounded by 1800 seconds")
-    for name in ("window", "project", "runtime", "source", "proof", "manifest"):
+    if (args.qualification == bool(args.proof) or args.observe_batches and not args.qualification
+            or not 1 <= args.concurrency <= 16 or not args.concurrency <= args.requests <= 40
+            or args.requests < 2 or not 2 <= args.output_tokens <= 1024
+            or not 0.5 <= args.memory_utilization <= 0.9
+            or not 1 <= args.seconds <= 10800
+            or args.batch_tokens is not None and not 1536 <= args.batch_tokens <= 34816
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}", args.stage)):
+        parser.error("invalid bounded MAIN screen profile or qualification/proof combination")
+    args.repeats = args.repeats if args.repeats is not None else (1 if args.qualification else 3)
+    if not 1 <= args.repeats <= 3 or args.qualification and args.repeats != 1:
+        parser.error("qualification uses one pair; timing uses one to three pairs")
+    for name in ("window", "project", "runtime", "source", "manifest"):
         setattr(args, name, getattr(args, name).resolve(strict=True))
+    if args.proof:
+        args.proof = args.proof.resolve(strict=True)
     queue = Path(tempfile.mkdtemp(prefix="hypic-paper-tp4-screen-queue-", dir=args.window))
     print("queue_evidence=" + str(queue), flush=True)
     command = ["python3", str(args.project / ".agents/workstreams/qwen36-damp-ascend-20261006/yyp-device-admission/main_admit.py"),
                "--config", str(args.window / "YYP_LEASE_CONFIG.json"), "--wait-seconds", "420",
-               "tp4", "hypic-paper-tp4-mixed-hoisted-repeat-c4-queued-20261209", "--",
-               "timeout", "-k", "40s", "450s", str(args.runtime / "exact-image-python-canonical-v1"),
+               "tp4", args.stage, "--",
+               "timeout", "-k", "40s", str(args.seconds) + "s", str(args.runtime / "exact-image-python-canonical-v1"),
                str(args.source / "run_vllm_hypic_activation.py"),
                "--runtime", str(args.runtime), "--model", str(args.runtime / "model"),
                "--max-model-len", "34816", "--batch-worker", "--screen-manifest", str(args.manifest),
-               "--screen-concurrency", "4", "--screen-requests", "4",
-               "--activation-proof", str(args.proof), "--screen-repeats", "3"]
+               "--worker-concurrency", str(args.concurrency),
+               "--screen-concurrency", str(args.concurrency), "--screen-requests", str(args.requests),
+               "--screen-output-tokens", str(args.output_tokens),
+               "--gpu-memory-utilization", str(args.memory_utilization),
+               "--screen-repeats", str(args.repeats)]
+    if args.proof:
+        command += ["--activation-proof", str(args.proof)]
+    if args.batch_tokens is not None:
+        command += ["--max-num-batched-tokens", str(args.batch_tokens)]
+    if args.observe_batches:
+        command += ["--observe-batches"]
     (queue / "request.json").write_text(json.dumps({"command": command, "priority_wait": args.priority_wait,
                                                    "physical_npus": [2, 3, 4, 5]}, indent=2) + "\n")
     deadline, child, previous = time.monotonic() + args.priority_wait, None, None
@@ -76,4 +108,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

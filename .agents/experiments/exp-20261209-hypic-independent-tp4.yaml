@@ -100,20 +100,44 @@
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-hoisted-repeat-c4-queued-20261209.f0qnR58c"
     },
     {
-      "scope": "C16 32K whole-document hit and native state handoff",
-      "classification": "running",
-      "operation_id": "exec-0000000000000006",
-      "execution_peer": "yyp/mb"
+      "scope": "C16 B29400",
+      "classification": "failed",
+      "actual_hits_per_rank": 9,
+      "requests": 16,
+      "reason": "document split across scheduling blocks"
+    },
+    {
+      "scope": "C16 B32768",
+      "classification": "failed",
+      "actual_hits_per_rank": 6,
+      "requests": 16,
+      "reason": "second short new prefill admitted into remaining budget"
+    },
+    {
+      "scope": "C16 B30000",
+      "classification": "queued",
+      "operation_id": "exec-0000000000000016"
+    },
+    {
+      "scope": "native decode graph candidate",
+      "classification": "software_verified_only",
+      "source_sha256": "264e67caa81aa6d89bf60790056fa4d21d7269fe40516b8137f1d5f9f2d2fd8f",
+      "checks": 6,
+      "npu_gate": "not_run"
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
   "abort": "Preserve any missing hit, invalid SSE, source mismatch, state/page mismatch, nonfinite output or resource admission failure without promoting the run",
   "rollback": "Candidate is inert unless its private plugin is explicitly selected; stop only owned server through MAIN cleanup; native source is unchanged",
   "remaining": [
-    "Actual C16 whole-document hit coverage and partial-document adaptation if required",
-    "40-request C16 1024-output repeats",
-    "Full task quality",
-    "Distributed cold scatter/combine mechanism remains unproven"
+    "C16 B30000 actual whole-document hits and state handoff",
+    "Native decode graph candidate short and long NPU qualification",
+    "40-request C16 fixed1024 three matched performance pairs",
+    "Full frozen task quality with matching historical prompt/scorer/output protocol",
+    "Distributed cold scatter/combine unproven",
+    "Push preserved local commits once GitHub credentials configured"
   ],
-  "raw_outputs": "Retained in authorized remote evidence roots, excluded from Git"
+  "raw_outputs": "Retained in authorized remote evidence roots, excluded from Git",
+  "current_variable": "Native 1536-aligned batch token budget30000, same in both arms; graph candidate prepared separately",
+  "next_candidate": "projects/hypic-paper-ascend-20261209/candidates/native-decode-graphs-v1"
 }
