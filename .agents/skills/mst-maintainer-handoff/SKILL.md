@@ -123,6 +123,11 @@ identity/ownership and the original gates before its next admission. Historical
 peer IDs, CIDs and leases are not continuing authority. For the actual BOLE case,
 read [bounded service recovery](../ascend-inference-tuning-loop/references/bole-saved-input-and-service-qualification.md).
 
+For a multi-day matched A/B campaign, the handoff must also carry the lease
+stop time and admission-integrity hashes, the relay PID, each arm's stage
+directory and exit code, and the next arm's exact command. Apply
+[long-running matched A/B campaign operations](../ascend-inference-tuning-loop/references/long-running-matched-ab-campaign.md).
+
 ## Validation
 
 For handoff-only changes:

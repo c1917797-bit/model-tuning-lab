@@ -40,6 +40,14 @@ Each stage decision must leave its successor entry, evidence prerequisites,
 owner, remaining budget and missing gates in the active workstream. Skill
 validation or a policy update is not an algorithm acceptance result.
 
+## Long-running matched A/B campaigns
+
+For a campaign that runs for hours or days on an exclusive lease, apply
+[long-running matched A/B campaign operations](references/long-running-matched-ab-campaign.md):
+preregister the measured-throughput metric and three alternating-order pairs,
+prove per-arm smoke and frozen evaluator input hashes, dispatch a detached relay
+with explicit stage-exit polling, and prove port/PID/NPU cleanup after each arm.
+
 ## Experiment Contract
 
 For mechanism comprehension, hardware mapping, numerical diagnosis or a new
