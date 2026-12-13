@@ -359,6 +359,11 @@ pending rather than inferring it from a neighbouring pass.
 
 ## BOLE/GDN: saved-input recovery and bounded service qualification
 
+For continuous GDN replacement, a faster recurrence with slower service, or
+conflicting client and worker results, use
+[recurrent takeover and replay](references/recurrent-takeover-and-replay.md).
+Identify the exact candidate and measured scope before counting completed pairs.
+
 For precision-boundary diagnosis, saved-consumer recovery, hook installation
 order, dynamic backend provenance, or short-service evidence, read
 [saved-input diagnosis and bounded BOLE qualification](references/bole-saved-input-and-service-qualification.md).

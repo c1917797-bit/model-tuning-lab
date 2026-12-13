@@ -115,6 +115,11 @@ not require retraining unless retraining is explicitly in scope.
 
 ## Lessons already learned
 
+For BOLE, DeltaLog or other recurrent replacements, check
+[actual takeover, state handoff and matched timing](../ascend-inference-tuning-loop/references/recurrent-takeover-and-replay.md)
+before expanding a hook or commissioning a new kernel. A passing output
+stream can include native fallbacks. Count the steps actually replaced.
+
 - Dynamic MoE showed that theoretically reduced compute can still regress
   end-to-end latency when routing or packing overhead dominates.
 - Keep paper, implementation, operator/block, and full-model decision scopes

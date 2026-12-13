@@ -1,3 +1,7 @@
+# 维护者复核 · 2026-12-13
+
+[Qwen3.8 BOLE + DeltaLog 分版本结论与 HYPIC 独立对照](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)。四步版三轮性能未达标，后继仅有局部成功及未通过的诊断。下方各历史窗口不授予新任务设备权限。
+
 # 当前交接 · 2026-12-01
 
 [DeltaLog 真机状态误差和 BOLE 四卡队列](workstreams/qwen36-damp-ascend-20261006/delta_resume_20261130T143218Z/HANDOFF_DUAL_NATIVE_STATE_RESULT_20261201.md)。窗口截止于 12 月 2 日 14:32:18 UTC。实时执行以主机窗口最新 EXECUTION 回执为准。

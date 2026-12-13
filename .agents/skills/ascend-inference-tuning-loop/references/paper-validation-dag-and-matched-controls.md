@@ -17,6 +17,12 @@ prerequisites from prepared source. They do not establish a paper-wide no-go.
 
 ## Mandatory validity and non-drift contract
 
+Use the latest explicit protocol for the **same experiment**. Fixed
+1024 outputs, a 10% target and LongBench-v2/GSM8K belonged to the
+original Qwen3.6 portfolio. For the later Qwen3.8 BOLE + DeltaLog
+comparison, use the [separate MTP1 contract and receipts](../../../workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md).
+Keep the original contract with each historical result.
+
 Use this contract before any paper implementation, device admission, result
 promotion, or handoff. Source: the user's explicit October9 validation rules.
 It complements the DAG below; it does not expand resource permissions.
@@ -57,19 +63,22 @@ not silently inherited from stale automation text.
    report which of these it actually checks.
 3. **Paired full-model performance:** identical stack, exact input, concurrency,
    common optimizations and measurement boundaries, with only the declared
-   paper delta. Force1024 output tokens in both arms. Profiling and correctness
-   observers are OFF for formal timing. Report throughput, TTFT and TPOT
-   separately; a promising screen requires three formal pairs before claiming
-   the >=10% target. A kernel ratio, incomplete requests or one unequal arm
-   cannot substitute for E2E.
-4. **Final task accuracy:** same frozen LongBench-v2/GSM8K inputs, prompts and
-   scorers; thinking OFF, max output2048, normal EOS. Apply the latest explicit
-   user-approved task limit recorded in the experiment, never a tensor limit.
-   For this current Qwen3.6 portfolio the latest allowance is loss <=1%;
-   separately report absolute percentage-point loss and relative-percent loss.
-   Until its unit is narrowed explicitly, require both <=1 conservatively for
-   each task. Zero baseline or uncertainty requires an explicit interpretation,
-   not division by zero or a fabricated pass.
+   paper delta. Force the output length recorded in the active experiment in
+   both arms. For incremental speedup, keep incumbent optimizations in the
+   baseline and candidate. Turn off profiling and correctness observers for
+   formal timing. Preserve required runtime guards. Report throughput, TTFT,
+   TPOT and E2E at the frozen measurement boundary. Use the approved number
+   of complete pairs and thresholds. A kernel ratio, incomplete requests or
+   one unequal arm cannot substitute for E2E.
+4. **Final task accuracy:** use the task set, immutable inputs, prompts,
+   scorers and generation policy recorded in the active experiment. When its
+   task policy specifies thinking off, an output cap and normal EOS, bind those
+   exact settings in both arms. Apply the latest explicit user-approved loss
+   limit. Report absolute percentage-point loss and relative-percent loss
+   separately, and follow the frozen rule for zero baselines.
+   Preserve the original Qwen3.6 portfolio's conservative 1% limit on both
+   measures per task. If the baseline is zero and no rule covers it, leave
+   relative loss undefined and the decision open.
 5. **Scoped conclusions:** environment/integration failure means not yet
    effectively validated; failure against a validated independent numerical
    reference means the current implementation does not meet that gate.
@@ -122,7 +131,7 @@ Q -> N0 fresh physical-device mapping / ownership / aggregate resource admission
   -> N2 actual NPU numerical + multi-step state / lifecycle / graph matrix
   -> E1 same-config dense/candidate single-round E2E screen
   -> E3 worthwhile candidate: three formal paired performance rounds
-  -> A  final LongBench-v2 and GSM8K paired task accuracy
+  -> A  paired task accuracy on the declared suite after its performance gate
   -> T  supported-environment portability verification + plugin delivery
   -> L  scoped decision, reusable lessons and resumable checkpoint
 ```
@@ -175,8 +184,8 @@ Freeze and compare at least:
 | Hardware/resources | Same physical cards, CPU/cgroup/NUMA budget, host reserve; no competing timed load |
 | Workload | Same exact input/prompt set, order/seed, context/prefix distribution, concurrency and request count |
 | Runtime | Same common optimizations, engine scheduler/cache settings and graph/eager regime |
-| Performance generation | Same generation settings; force exactly 1024 output tokens in both arms |
-| Task accuracy | Same datasets/prompts/scorers; no thinking, max output 2048, normal EOS, same sampling settings |
+| Performance generation | Same settings and exact frozen output length in both arms |
+| Task accuracy | Same datasets, prompts, scorers, thinking mode, output cap, EOS and sampling settings as declared |
 | Measurement | Same metric definitions, warmup policy, timed boundary, repetition and failed-request handling |
 
 An algorithm's intrinsic change (selected support, compressed state/cache,
@@ -195,16 +204,15 @@ reference and separately measure final task accuracy. The user's E2E accuracy
 allowance never becomes a tensor tolerance.
 
 Formal performance is profiler-off and without correctness instrumentation
-whose overhead differs between arms. Report output throughput, TTFT and TPOT
-separately; do not sum kernel time into an E2E claim. For matching successful
-1024-token coverage:
+whose overhead differs between arms. Report output throughput, TTFT, TPOT and
+E2E separately. For matching successful fixed-length coverage:
 
 ```text
-throughput improvement = (candidate throughput / dense throughput - 1) * 100%
+throughput improvement = (candidate throughput / declared control throughput - 1) * 100%
 ```
 
-Lower TTFT/TPOT and higher throughput are different outcomes. Three formal
-paired rounds, not one screen, support the >=10% acceptance claim. Rotate or
+Lower TTFT/TPOT and higher throughput are different outcomes. Use three formal
+paired rounds to judge the declared throughput threshold. Rotate or
 interleave OFF/ON runs under the predeclared order so temporal drift is visible.
 
 A frozen, source-bound baseline can be reused for screening while its complete
@@ -293,7 +301,7 @@ For a new execution source:
   merely because the reference experiment used another value. An input packet
   alone does not make the model adapter READY.
 - Prepare the performance successor alongside the plugin. Once the relevant
-  real-NPU gate passes, move to a small paired fixed-1024 E2E screen; do not
+  real-NPU gate passes, move to a paired fixed-length E2E screen; do not
   require final task accuracy or unrelated historical test suites first.
   Expand correctness to the measured scope and repeat promising pairs before
   final acceptance. Never time a known numerically failing candidate as a
