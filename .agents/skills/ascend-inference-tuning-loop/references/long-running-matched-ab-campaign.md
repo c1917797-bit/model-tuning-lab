@@ -147,3 +147,13 @@ Record in the experiment yaml and the active workstream handoff:
 - A "native only" probe claim based on request tags is not plugin-free: check whether the
   plugin's forward wrappers are loaded in the worker (PYTHONPATH/VLLM_PLUGINS) before
   attributing a crash to the upstream stack.
+
+## Decode graph qualification outcome (2026-12-14)
+
+After the one-line _use_aclgraph fix, the native decode graph route passed the frozen
+GSM8K protocol end to end: smoke 64 rows 96.875%, short 400 rows 97.25% (paired vs eager
+4-0 discordant), full 1319 rows 96.1334% vs eager 96.2851% (delta -0.15pp, 95% CI
+[-0.70, +0.40], McNemar p=0.79, documented non-inferiority rule pass), with ~2.9x
+evaluator wall-clock speedup at near-identical completion tokens. Wrapper lesson: building
+server argv through eval strips the inner double quotes of a single-quoted JSON
+--compilation-config value; launch without the eval layer or pre-escape the quotes.
