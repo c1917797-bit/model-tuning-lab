@@ -126,3 +126,24 @@ Record in the experiment yaml and the active workstream handoff:
   (yyp -> ch910). Resolve the peer by device name at the start of every session
   and treat previously recorded peer IDs as aliases of one filesystem; re-check
   files, not identities, before resuming.
+
+## Decode graph enablement root cause (2026-12-14, vllm-ascend v0.23.0)
+
+- FULL_DECODE_ONLY with torch.compile disabled (compilation_config "mode": 0) crashed every
+  rank at capture: full_graph_fia dereferenced None graph params (AttributeError workspaces).
+  Instrumented reruns proved set_graph_params never executed in the workers, while the
+  capture machinery itself ran: _use_aclgraph() additionally required mode == VLLM_COMPILE
+  and gated set_graph_params, but the capture path (dispatcher + ACLGraphWrapper) activates
+  on cudagraph_mode != NONE alone. One-line fix: drop the mode == VLLM_COMPILE condition in
+  _use_aclgraph (model_runner_v1.py; pristine backup + patched sha recorded in the
+  continuation root DBG_GRAPH_ROOT_CAUSE_20261214.md).
+- Method that closed it in one pass: (1) hash-compare the recorded builder shas against the
+  on-disk files to exclude patch interference, (2) rerun the exact config with the plugin
+  environment stripped to split plugin-vs-upstream in a single variable, (3) temporary DBG
+  prints at the getter and the crash frame to identify which branch produced None, (4) fix
+  the narrowest gate and re-verify capture 5/5 plus a real decode request. Keep debug
+  reruns short (timeout 300-600s) and restore instrumented files from backups before the
+  fix run so the fix diff stays minimal.
+- A "native only" probe claim based on request tags is not plugin-free: check whether the
+  plugin's forward wrappers are loaded in the worker (PYTHONPATH/VLLM_PLUGINS) before
+  attributing a crash to the upstream stack.
