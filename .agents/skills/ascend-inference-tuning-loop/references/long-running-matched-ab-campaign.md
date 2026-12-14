@@ -89,6 +89,8 @@ Record in the experiment yaml and the active workstream handoff:
 [ ] three-pair alternating order and per-pair reporting planned
 [ ] relay detached with setsid and lease-length timeout
 [ ] stage-exit polling contract implemented
+[ ] NPU actually free between arms (npu-smi shows no workers), not just API-exit
+[ ] stage directory created within seconds of launch (admission acceptance proof)
 [ ] cleanup commands and evidence paths written in the handoff
 ```
 
@@ -100,3 +102,27 @@ Record in the experiment yaml and the active workstream handoff:
   campaign), different action (preregister pairs, smoke, frozen input, detached
   relay, explicit cleanup), destination (this reference plus the tuning-loop
   skill section), verification (validate-mst and the preflight checklist).
+
+## Operational addenda (2026-12-14, yyp/ch910 campaign)
+
+- Graceful exit is not guaranteed: after the candidate arm's evaluator returned,
+  the API server's TP workers still held ~25 GB on each NPU, and the next arm's
+  admission was rejected with "card N has a process or cannot be verified".
+  Prove NPU release with npu-smi before dispatching the next arm; an admission
+  rejection never writes exit_code, so a relay blocked on exit_code hangs
+  forever. Bound wait_exit and treat a missing stage directory as rejection.
+- Admission is a separate working directory: main_admit.py lives in the
+  device-admission workstream directory, not in the continuation root, and the
+  relay must cd there before invoking it. A wrong cwd fails with
+  "can't open file" and no stage directory is ever created; verify the stage
+  directory exists within seconds of any launch.
+- GitHub push from the tuning host: outbound port 22 is blocked, so SSH remotes
+  must use ssh.github.com:443. Push with a dedicated deploy key via
+  core.sshCommand ("ssh -p 443 -i <key> -o IdentitiesOnly=yes") against
+  ssh://git@ssh.github.com:443/<owner>/<repo>.git instead of editing the origin
+  URL; then verify the remote ref equals local HEAD.
+- Gateway peer identity churn: the same tuning host appears under rotating
+  logical gateway IDs and its device name may be renamed mid-campaign
+  (yyp -> ch910). Resolve the peer by device name at the start of every session
+  and treat previously recorded peer IDs as aliases of one filesystem; re-check
+  files, not identities, before resuming.
