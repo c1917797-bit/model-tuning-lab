@@ -1,0 +1,28 @@
+schema: mst-transformation-case/v1
+id: lossless-inference-selection-20261214
+practice_source: "Qwen3.8 native MTP1 timing budgets and the versioned BOLE and DeltaLog receipts"
+scope: "Maintainer routing, calculations and claim boundaries only"
+lessons_ingested:
+  - destination: .agents/skills/ascend-inference-tuning-loop/SKILL.md
+    trigger: "Continue from another checkout or select an optimization for lossless throughput"
+    changed_action: "Reconcile source and receipts, screen the attainable wall-time gain, and keep an independent alternative."
+  - destination: .agents/skills/ascend-benchmark-evidence/SKILL.md
+    trigger: "Claim losslessness or use a short diagnostic as a matched result"
+    changed_action: "Assess native repeatability, exact streams, independent state gates, speed and per-sample quality separately."
+  - destination: .agents/skills/paper-to-ascend/SKILL.md
+    trigger: "Compare a paper claim and a production result"
+    changed_action: "Keep both baselines and decisions distinct."
+validation_commands:
+  - bash scripts/validate-mst.sh
+  - python3 -B .agents/skills/ascend-inference-tuning-loop/scripts/test_throughput_budget.py
+review_cases:
+  - given: "Another checkout still says to probe the same FP64 path. A later bound device receipt has a nonzero difference against a zero gate."
+    expect: "Preserve the device failure, retain CPU proof and require a relevant change before re-probing."
+  - given: "A paper reproduces its control. On native MTP1, recurrence saves 11% but the matched total including handoff costs 15% more."
+    expect: "Separate the paper result. Stop expanding this implementation and isolate handoff overhead before retesting."
+  - given: "Native repeats differ, or deterministic stable native differs from the candidate at one token."
+    expect: "First case inconclusive for parity, second fails exact parity. Neither advances to formal timing."
+  - given: "Stable positive gain of 5% after correctness, with a 15% gate before task evaluation."
+    expect: "Retain as a combination candidate. Do not start the gated quality suite or claim final acceptance."
+  - given: "Mean score is identical because two fixes offset two previously correct answers that now fail."
+    expect: "Show both counts. Do not claim per-example losslessness."

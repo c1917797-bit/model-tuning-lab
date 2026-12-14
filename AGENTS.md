@@ -22,6 +22,8 @@ Before changing code:
 5. Follow the selected skills.
 6. For tuning work, use `ascend-npu-environment-orientation`,
    `ascend-inference-tuning-loop`, and `ascend-benchmark-evidence`.
+   [Choose the objective and verify the active rules](.agents/skills/ascend-inference-tuning-loop/SKILL.md#选路与接续)
+   before selecting an implementation. Track explicit paper reproduction separately.
 7. Keep credentials, datasets, model weights, checkpoints, and generated
    experiment outputs out of Git.
 8. Record the model, framework, hardware, dataset, and measurement protocol

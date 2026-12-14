@@ -211,8 +211,8 @@ E2E separately. For matching successful fixed-length coverage:
 throughput improvement = (candidate throughput / declared control throughput - 1) * 100%
 ```
 
-Lower TTFT/TPOT and higher throughput are different outcomes. Use three formal
-paired rounds to judge the declared throughput threshold. Rotate or
+Lower TTFT/TPOT and higher throughput are different outcomes. Use the
+preregistered complete series (three pairs for the Qwen3.8 campaign). Rotate or
 interleave OFF/ON runs under the predeclared order so temporal drift is visible.
 
 A frozen, source-bound baseline can be reused for screening while its complete

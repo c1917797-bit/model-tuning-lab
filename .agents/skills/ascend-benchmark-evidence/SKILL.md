@@ -16,12 +16,14 @@ real improvement.
 1. Freeze model and tokenizer revisions, dtype or quantization, batch and
    sequence distributions, request concurrency, parallelism, seeds, dataset
    slice, framework settings, compilation or graph mode, and device binding.
-2. Declare the primary metric and thresholds before running the candidate.
+2. Declare the primary metric, aggregation, thresholds and gate order before
+   running the candidate. For lossless claims apply [无损与性能分开判定](#无损与性能分开判定).
 3. For recurrent-state/cache changes, use [stateful plugin code validation](references/stateful-plugin-code-validation.md)
    to cover implementation invariants and real lifecycle bridges.
-   Run correctness gates first: load success, output validity, numerical or
-   task-quality tolerance, deterministic checks where applicable, and expected
-   NPU execution. When native and higher-precision oracle results disagree,
+   Before timing, verify load success, output validity, required numerical and
+   state gates, applicable deterministic checks and expected NPU execution.
+   Run task evaluation at its declared stage. When native and higher-precision
+   oracle results disagree,
    apply [independent numerical truth and native baselines](references/numerical-oracle-and-native-baseline.md)
    before assigning the failure or revising the numerical contract.
 4. Measure baseline and candidate with the same commands and controlled order.
@@ -41,9 +43,9 @@ real improvement.
 
 ## Comparability Gate
 
-Do not compare results when material source, model, hardware, driver, firmware,
-CANN, framework, container, power mode, topology, workload, or cache state
-differs. Re-baseline instead.
+Outside the declared treatment, material changes to source, model, hardware,
+driver, firmware, CANN, framework, container, power mode, topology, workload
+or cache state require a new baseline.
 
 For resumable task-accuracy evaluations, bind every persisted response row to
 the full protocol identity: model/tokenizer and runtime revision, dataset and
@@ -55,6 +57,33 @@ previously completed request IDs. Before applying a user-allowed accuracy loss,
 state whether the limit means percentage points or relative percent, compute
 both per final task, and do not reuse that task-level limit as an intermediate
 NPU tensor/state numerical tolerance.
+
+## 无损与性能分开判定
+
+按同一候选版本分别记录以下结论。未运行的阶段标为未测，不能继承其他版本的通过结果。
+
+1. **确定性与数值。** 在目标 NPU 上按冻结输入复核原生重复性，再对照候选。
+   可复用同配置的完整记录。逐请求核对输入哈希、全部 token ID、长度和结束原因。
+   固定长度计时不能证明正常 EOS 行为。声明确定性时，两臂都要有重复观测。
+   原生自身不稳定时，无法判定严格一致性，先查调度与采样。原生稳定而候选
+   波动或出现差异时，严格一致性失败，保留首差并暂停正式配对。独立参考、状态跨步传递、
+   回退及槽位复用仍按原判据单独验收，输出相同不能抵消数值失败。
+2. **性能。** 绑定长程验证与计时的实现、库、配置和输入清单，记录真实接管范围、
+   各 rank 命中与回退。正式计时关闭额外观测，保留生产必需的检查。接管缺证、
+   未满足预定覆盖要求或异常退出未解释的轮次不得计入正式配对。逐对报告吞吐、
+   TTFT、TPOT、E2E 及变化率 `(候选 / 原生 − 1) × 100%`。吞吐升高、时延降低为优。
+   吞吐按同一计时窗内成功输出的 token 总数除以整批墙钟，单列失败与排除项。
+   按约定报告离散度和尾延迟。增幅与原生波动无法区分时，标明收益尚未证实。
+3. **任务质量。** 对齐样本，分列原对变错、原错变对、超时、截断和得分波动。
+   缺样或评分口径不一致时不作通过判定。按预先约定的单位逐任务判定容差，
+   原生分数为零时相对损失无定义。单位未冻结时并列绝对百分点与相对百分比，
+   两者结论冲突时不可择优宣布通过。即使平均分持平或满足损失限额，
+   有原对变错仍不能声称逐样本无损。仅在已验证的模型、输入、运行栈与覆盖范围内描述一致性。
+
+以 [Qwen3.8 实验](../../workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)
+为例，先过原数值门槛和 34 路长程，再做三轮交错配对。逐轮计算吞吐变化率，取中位数
+达到 +15% 后才启动任务 smoke 和 full。≤1% 是任务损失约束，不代表逐样本无损。
+该顺序和阈值只用于此实验。
 
 ## Review Traps
 

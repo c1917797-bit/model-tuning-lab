@@ -1,6 +1,27 @@
-# DAMP Ascend — current workstream
+# 无损整模调优 · 2026-12-14
 
-## Latest DAG / matched-control checkpoint — 2026-10-08
+[Qwen3.8 协议和分版本结果](YYP_REPLAY_20261213.md)沿用原生 MTP1、固定成功输出量
+和原数值判据。以下是两次原生诊断的选路依据，均未测得新方案加速。
+
+| 诊断 | 墙钟秒 | 满 32 路纯解码秒 | 混合阶段秒 | 尾部解码秒 | 仅满批纯解码耗时归零的整模增幅 |
+|---|---:|---:|---:|---:|---:|
+| 12 月 7 日 | 16384 / 126.99364096 | 10.61508 | 94.63790 | 16.25406 | 8.97% |
+| 12 月 8 日 | 128.26807533 | 10.42685 | 94.36312 | 15.88349 | 8.85% |
+
+来源为受控记录 `BOLE-整模瓶颈-20261207-1424Z.json` 和
+`current-vMRLhR2e-native-eligible-decode-time.RQkPEvhx/NATIVE_BUDGET.json`
+（后者 SHA-256 `8f7317986128471359ca0b526faf628ee40b1cdd11816d472c63f90ba0b3e886`）。
+其余阶段不变时，第二次达到 +15% 需省 16.73 秒。即使覆盖全部纯解码和尾部，
+仍需净省该区间的 63.59%。各阶段仅列相关子集，不能用其和代替实测墙钟。
+混合阶段的 94.36 秒包含必要计算，待测可消除的部分。先对照原生重复运行，
+定位等待、同步与重复搬运，选一个能改变净耗时的因素做最小实验。
+若只改满批纯解码，保留为可组合组件，停止作为单独达标方案投入。
+
+## 历史交接
+
+以下窗口、任务和验收约定仅适用于各自历史实验。
+
+## DAG / matched-control checkpoint — 2026-10-08
 
 Read the tuning-loop reference paper-validation-dag-and-matched-controls.md
 first for the user's parallel-preparation/serial-NPU workflow and exact OFF/ON
