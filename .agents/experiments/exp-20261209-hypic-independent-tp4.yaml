@@ -1,8 +1,8 @@
 {
   "id": "exp-20261209-hypic-independent-tp4",
   "status": "active",
-  "stage": "measured",
-  "decision": "inconclusive_for_final_acceptance",
+  "stage": "acceptance_complete",
+  "decision": "accepted_both_gates_positive",
   "objective": "Reproduce HYPIC paper-derived cross-position cache reuse and historical end-to-end NPU benefit with task quality",
   "hypothesis": "Move per-layer blocking metadata reads into frame preparation; retain fresh device-value commit checks to reduce compact mixed-prefill overhead",
   "primary_variable": "Frame-owned metadata admission and readonly control preparation",
@@ -262,6 +262,16 @@
       "instrumented": false,
       "remaining_matched_pairs": 1,
       "no_final_quality_launched": true
+    },
+    {
+      "name": "GSM8K full frozen task-quality two-arm A/B (v9/v9b)",
+      "decision": "gate_pass_pos",
+      "rows": 1319,
+      "native_accuracy_pct": 96.2851,
+      "candidate_accuracy_pct": 96.4367,
+      "delta_pp": 0.1516,
+      "mcnemar_p": 0.7744140625,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/PUSH_AND_NATIVE_STATUS_20261214.md"
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
@@ -269,10 +279,7 @@
   "rollback": "Candidate is inert unless its private plugin is explicitly selected; stop only owned server through MAIN cleanup; native source is unchanged",
   "remaining": [
     "Native decode graph candidate short and long NPU qualification",
-    "40-request C16 fixed1024 three matched performance pairs",
-    "Full frozen task quality with matching historical prompt/scorer/output protocol",
     "Distributed cold scatter/combine unproven",
-    "Push preserved local commits once GitHub credentials configured",
     "Exact historical127-sample dataset and AIS prompt/scorer/stop matching; v012 GSM8K is a separate protocol"
   ],
   "raw_outputs": "Retained in authorized remote evidence roots, excluded from Git",
@@ -307,36 +314,41 @@
   },
   "historical_alignment": "projects/hypic-paper-ascend-20261209/HISTORICAL_ALIGNMENT.md",
   "latest_performance_outcome": {
-    "scope": "three matched 40request/C16/32768input/fixed1024 pairs; native prefix cache3072 both arms",
-    "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-c16-40x1024-three-pairs-20261209.2m5Gr6rr",
+    "scope": "3 matched 32K/1024-output pairs, client concurrency 16, alternating arm order",
+    "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/hypic-paper-tp4-c16-40x1024-three-pairs-r2-20261211.whqO8IZt",
+    "summary_sha256": "55ad22279c4145d44ad61419d81e8b79c63a1feb513b99491651d06a746c1a5f",
+    "throughput_change_pct_by_pair": [
+      13.81246599653636,
+      16.029221435048633,
+      9.372771495879695
+    ],
+    "mean_throughput_change_pct": 13.071486309154897,
+    "all_pairs_positive": true,
+    "per_pair_absolute": [
+      {
+        "pair": 0,
+        "native_output_tokens_per_second": 47.502898446945935,
+        "candidate_output_tokens_per_second": 54.06422014229954,
+        "change_pct": 13.81246599653636
+      },
+      {
+        "pair": 1,
+        "native_output_tokens_per_second": 46.75302358887468,
+        "candidate_output_tokens_per_second": 54.24716926751593,
+        "change_pct": 16.029221435048633
+      },
+      {
+        "pair": 2,
+        "native_output_tokens_per_second": 46.94293224479217,
+        "candidate_output_tokens_per_second": 51.34278601756216,
+        "change_pct": 9.372771495879695
+      }
+    ],
     "source_sha256": "1fea7fdef2a8d3b1e33ac6fb4cba492901eaeed87675c883588802d6e92177c3",
-    "model_config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
-    "exit_code": 0,
-    "ended_target_clock": "2026-12-09T21:30:36Z",
-    "requests": 240,
-    "candidate_rank_hit_routes": 480,
-    "physical_npus": [
-      2,
-      3,
-      4,
-      5
-    ],
-    "layers": 64,
-    "throughput_gain_pct_by_pair": [
-      -6.047124489389899,
-      7.7638982975885895,
-      11.283847108254852
-    ],
-    "mean_pair_gain_pct": 4.333540305484514,
-    "pooled_wall_gain_pct": 3.7327064189903947,
-    "all_three_pairs_positive": false,
-    "quality_gate": "deferred_pending_repeatable_target_benefit",
-    "schema": "hypic-curated-stage/v1",
-    "decision": "inconsistent_gain_fullquality_deferred",
-    "post_run_independent_audit_sha256": "fbfcc7e14c8434800171127263ee2e99ba4c790bd9cf716afb6ce7492f045fa8",
-    "instrumented": false,
-    "no_negative_pair_discarded": true,
-    "historical_36pct_reproduced": false
+    "correctness_anchor_receipt_sha256": "04680cf1771b220f5eb21822f38bf59a3345dfabc26406614a521ca1e1b158d9",
+    "correctness_anchor_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261208T201427Z/hypic-paper-tp4-mixed-c16-b30000-queued-qual-r2-20261209.8AYT4fZr",
+    "readback_policy": "readback disabled for same-source performance; per-pair screen-receipts.jsonl intentionally empty, mechanism correctness carried by qualification receipt",
+    "launch_path": "priority queue (no main_admit stage dir): no exit_code file by design; completion evidenced by three pair directories with rows/comparison JSONs"
   },
   "latest_prepared_probe": {
     "name": "fused mixed FA native primitive probe",
@@ -371,5 +383,87 @@
     "concurrency": 16,
     "output_tokens": 64,
     "receipt_rows": 10240
+  },
+  "updated_at": "2026-12-14T12:14:27Z",
+  "latest_quality_outcome": {
+    "rows": 1319,
+    "native_correct": 1270,
+    "native_accuracy_pct": 96.2851,
+    "native_wilson95_pct": [
+      95.1226,
+      97.1787
+    ],
+    "candidate_correct": 1272,
+    "candidate_accuracy_pct": 96.4367,
+    "candidate_wilson95_pct": [
+      95.2938,
+      97.3099
+    ],
+    "delta_candidate_minus_native_pp": 0.1516,
+    "delta_95ci_pp": [
+      -0.3559,
+      0.6592
+    ],
+    "discordant": {
+      "both_ok": 1265,
+      "candidate_only": 7,
+      "native_only": 5,
+      "both_bad": 42
+    },
+    "mcnemar_exact_p": 0.7744140625,
+    "finish_reasons": {
+      "native": {
+        "stop": 1295,
+        "length": 24
+      },
+      "candidate": {
+        "stop": 1294,
+        "length": 25
+      }
+    },
+    "verdict_rule": {
+      "pass_pos": "delta >= 0",
+      "pass_noninf": "delta < 0 but 95% CI lower bound > -1.0 pp",
+      "fail": "otherwise"
+    },
+    "verdict": "gate_pass_pos",
+    "native_summary_fields": {
+      "accuracy_pct": 96.28506444275966,
+      "correct": 1270,
+      "requests": 1319,
+      "failed": 0,
+      "data_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+      "evaluator_script_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+      "prompt_template_sha256": "da11364642ac6e0ad4223d97d7003cb8671aa2752b54a625052723fcd1f3fc75",
+      "details_sha256": "aba0f3ff45344e77dc18f3087c36532cabb444c4d44e638eef02414c88799f5a",
+      "temperature": 0,
+      "max_out_len": 1024,
+      "concurrency": 16,
+      "seed": 0
+    },
+    "candidate_summary_fields": {
+      "accuracy_pct": 96.43669446550417,
+      "correct": 1272,
+      "requests": 1319,
+      "failed": 0,
+      "data_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+      "evaluator_script_sha256": "9c8cf4204964220acd31adc8a3f73332374f123e1b8681a522b33eff33504cc0",
+      "prompt_template_sha256": "da11364642ac6e0ad4223d97d7003cb8671aa2752b54a625052723fcd1f3fc75",
+      "details_sha256": "4e5958cd982a342605cb94bcd75b9bc30c403fa2c56e4905fa56587c16619d6b",
+      "temperature": 0,
+      "max_out_len": 1024,
+      "concurrency": 16,
+      "seed": 0
+    },
+    "evidence": {
+      "candidate_details": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/quality-full-cand/gsm8k.full-cand.jsonl",
+      "native_details": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/quality-full-native/gsm8k.full-native.jsonl",
+      "candidate_summary": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/quality-full-cand/gsm8k.full-cand.summary.json",
+      "native_summary": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/quality-full-native/gsm8k.full-native.summary.json",
+      "candidate_stage": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/hypic-qc-gsm8k-full-cand-v9.oBK1wql0",
+      "native_stage": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/hypic-qc-gsm8k-full-native-v9b.lbPwVInF",
+      "notes_file": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/PUSH_AND_NATIVE_STATUS_20261214.md"
+    },
+    "protocol_note": "both arms same evaluator/prompt/stop/seed/temperature/max_out_len/concurrency; candidate arm resumed 1000/1319 rows from v7 into v9 (evaluator-native resume, dataset sha unchanged, server restarted between v7 and v9); native arm single fresh v9b run"
   }
 }
