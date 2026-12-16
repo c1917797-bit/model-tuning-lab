@@ -210,3 +210,22 @@ the measured TPOT delta (-22.8%, fewer prefill stalls of decode) gave +35%.
   Measure a same-configuration rerun (noise floor) before attributing a delta, and use
   deterministic batching or in-server paired task quality for effects near the floor.
   Keep the documented CI formula with the gate file so the verdict is reproducible.
+
+
+## Historical-alignment arms (2026-12-16, graph route)
+
+- Async scheduling (the historical service condition) is compatible with the plugin on the
+  graph route after its own readback qualification: three pairs +37.93/+38.33/+37.85%
+  (mean +38.03%), native 118.6 tok/s at TPOT ~97ms, candidate ~164 tok/s. Qualify every new
+  server-flag combination before timing it; never reuse a qualification from another flag set.
+- Baseline native prefix caching OFF (the historical controller condition) is a negative
+  result for this implementation. Without the 3072-token prefix hit the 32K prompt must be
+  chunked under a 30000 budget and the first-chunk boundary moves with the number of
+  concurrent decodes, so only 20/40 (budget 30000) or 32/40 (budget 34816) requests could hit
+  and the all-hit verification failed. Treat a controller-condition change as new plugin
+  work, not as a rerun. Driver facts: /reset_prefix_cache returns 404 when prefix caching is
+  off, and the screen protocol requires matched native prefix hits by design.
+- main_admit.py holds a reservation claim while its child runs and rejects a second
+  admission with 75 ("another TP4 reservation has priority") instead of queuing. A relay must
+  wait until no admission is running before asking; its --wait-seconds only covers a group
+  lock held by non-admit processes. Run it synchronously: it blocks and returns the child rc.

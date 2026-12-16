@@ -709,5 +709,38 @@
     "activation_verified": true,
     "source_sha256": "dae86ca2485975d029d5adf62c30f03a638386ec00b9abc78a0352b2f2521ae8",
     "file_sha256": "dbf48232da5e7c29634ad30ad598d9a23435068797b9c7c85160e288b2b64c66"
+  },
+  "latest_graph_alignment_outcome": {
+    "async_scheduling_historical_service_condition": {
+      "family": "v2p2-async-20261216.q03S8iKD",
+      "launcher_sha256": "823834bff3404683",
+      "plugin_source_sha256": "dae86ca2485975d029d5adf62c30f03a638386ec00b9abc78a0352b2f2521ae8",
+      "qualification": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-async-qual-v1.CyvJOW8w",
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-async-three-pairs-v1.orDrlR2X",
+      "summary_sha256": "9d736221c8267919f1aca7d55cb28b1cc179b326b93db3077cad6407f972ed2a",
+      "throughput_change_pct_by_pair": [
+        37.928,
+        38.329,
+        37.849
+      ],
+      "mean_throughput_change_pct": 38.035,
+      "candidate_output_tokens_per_second": [
+        163.56,
+        164.12,
+        163.55
+      ],
+      "report": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab/projects/hypic-paper-ascend-20261209/GRAPH_CAMPAIGN_REPORT_20261216.md"
+    },
+    "baseline_apc_off_historical_controller_condition": {
+      "verdict": "negative_result",
+      "family": "v2p2-apcoff2-20261216.txlsdvuf",
+      "hits_at_budget_30000": "20/40",
+      "hits_at_budget_34816": "32/40",
+      "reason": "chunk boundaries become batch dependent without the 3072 native prefix hit; HYPIC eligibility needs the whole segment inside one forward",
+      "directories": [
+        "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-apcoff-qual-v2.4LuWhmtK",
+        "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-apcoff-qual-v3.N7PajFNd"
+      ]
+    }
   }
 }
