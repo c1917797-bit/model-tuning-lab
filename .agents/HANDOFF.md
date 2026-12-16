@@ -4602,3 +4602,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 这是源代码级发现，不是本次服务激活或 NPU 运行证据。先前 MAIN 短程旁路 `launch_actor.py --max-frames 3` 与原生 HTTP 服务彼此独立，不能替代 general-plugin 在实际服务启动环境加载。下次有效窗口应先在 exact image 下验证 Python entry-point 可见性和插件 source hash，再通过 MAIN 启动真实服务、核对四 rank 均报告 hook/install，并以实际纯解码窗口产生接管；mixed prefill 仍走 native MTP1。最先跑冻结短程/长程数值和状态门，随后才进入相同负载的配对整模。
 - 同一轮源码审计看到候选的 `Layer0Continuous` 严格要求 B32、纯解码、两个 token/请求、当前真实原生草稿绑定，且候选事务保持原七路数值门、跨 rank fallback 和状态写回读证。不要放宽门槛，也不要在未证实插件进入 HTTP worker 前运行 shadow sidecar。
 - 过期租约仍由 `boottime_stop_seconds=5793608` 硬截止；任何新设备执行须先有新的有效窗口和 MAIN 授权。
+
+### 2026-12-16 14:08 UTC · HYPIC 提交状态与 BOLE 整模缺口复核
+
+- 维护分支 `work/qwen36-yyp-maintainer-resume-20261202` 的远端与目标机工作区均为提交 `666b8bb103a6ce2f8aaaa498e07bcbc0c6a4dbf8`，工作区干净；该提交已推送成功，包含此前 HYPIC graph-route 经验台账，但不等于 HYPIC 当前实验已最终封板。
+- 当前 HYPIC GSM8K candidate 仍由 MAIN 持有 TP4 物理 NPU 2–5：`main_admit.py` 与 `hypic_quality_eval.py` 仍存活，`quality-graph-c1-cand/gsm8k.c1-graph-cand.jsonl` 已写到 840/1319，最后已写行正确；尚无该 candidate 的 summary 或 exit 回执。既有 `quality_gate_graph_result.json` 的 1319 行 graph-full 对照为 native 1271/1319、candidate 1266/1319、差值 -0.379075 pp，verdict `gate_fail`，不可写成无损通过。
+- 目标 Qwen3.8 配置的 `text_config` 明确为 64 层，其中 48 层 `linear_attention`、16 层 full attention。当前 BOLE v030 candidate 的入口明确记录 `full_model_bole=false`、`attached_linear_layers=1`、`attached_layer_indices=[0]`；源码虽检查全部 48 个 GDN 层，但只把已证明的 layer 0 投影和 owner-safe 连续路径安装到实际 worker，未证明后续层的 hidden-state/投影衔接。因此它不是整模 BOLE 接管。
+- 当前 NPU 2–5 的显存和 AICore 进程属于上述 HYPIC 任务；本窗口不得叠加 BOLE。下一有效 BOLE 窗口必须先在 exact vLLM/vLLM-Ascend 0.30.0 镜像中取得四 rank 插件安装票，再逐层证明 48 个 GDN 的连续 owner/state 路径；在此之前不得用 layer-0 或 HYPIC 结果声称 Qwen3.8 整模收益。
