@@ -229,3 +229,74 @@ the measured TPOT delta (-22.8%, fewer prefill stalls of decode) gave +35%.
   admission with 75 ("another TP4 reservation has priority") instead of queuing. A relay must
   wait until no admission is running before asking; its --wait-seconds only covers a group
   lock held by non-admit processes. Run it synchronously: it blocks and returns the child rc.
+
+
+## Graph-route campaign ledger: success and failure patterns (2026-12-16)
+
+Session facts (ingestion summary): the goal was to reproduce the historical +36%
+"piercing" gain of the paper-derived HYPIC worker on the decode-graph route on 4 x 910B4
+TP4. Outcome: performance gate +35.13% (three pairs, no-async) and +38.03% (async
+alignment); the frozen GSM8K two-arm gate is gate_fail by 0.004pp with a measured noise
+floor of 0.53pp; hot-path task quality +0.455pp over 1319 cases; APC-off alignment is a
+negative result; a deterministic retest (concurrency 1) was running when this was written.
+The code lineage stayed frozen: only driver pins and the padded-decode ledger changed, each
+in a copied family (commits f814acb, 2f975d1). Details live in the dated sections above;
+this ledger is the index, not a second copy.
+
+Success patterns (trigger -> action -> where the detail lives):
+- S1 A historical gain cannot be replayed on its own stack -> decompose end-to-end time
+  into prefill share times decode speed and attribute before touching the algorithm; the
+  same TTFT halving gave +13% at TPOT 265ms and +35% at TPOT 105ms. (Performance outcome
+  paragraph; project HISTORICAL_GAP_ATTRIBUTION_20261215.md.)
+- S2 Projection tables must treat the TPOT delta as coupled to prefill share: assuming the
+  eager TPOT delta (-9.7%) predicted +22.5%, while the measured -22.8% (fewer prefill stalls
+  of decode) delivered +35%. (Same paragraph.)
+- S3 The order that caught a tail crash cheaply: reduced-output smoke (20 x 128) -> full
+  workload readback qualification (40 x 1024) -> three timed pairs with that qualification
+  as --activation-proof. A late crash never reached a timed run.
+- S4 A runtime fix meets a frozen plugin through its source pin -> copy the family, rebase
+  the pin, prove the old pin equals the fixed file plus the removed line. (Pinned-source
+  guards bullet; paper-to-ascend lessons.)
+- S5 Before attributing a gate delta -> measure the noise floor with a same-configuration
+  rerun and a flip-pattern table over all runs (here 19 flip questions produced the entire
+  variation; 30% of chain-of-thought text differed at temperature 0). (Two-arm quality
+  gates bullet.)
+- S6 The test that exercises a hot path is an in-server paired task quality
+  (make_hypic_task_manifest.py then --quality-manifest: warm then candidate per block,
+  native/candidate paired at temperature 0); a "plugin loaded, zero hit receipts" arm does
+  not exercise compute at all.
+- S7 Qualify every server-flag combination before timing it: async scheduling needed its
+  own qualification and then gave +38.03%. (Historical-alignment arms section.)
+
+Failure patterns (what went wrong -> do differently):
+- F1 Notes carried wrong identities: a recorded source hash (729d43c0) and a runtime path
+  (the interpreter instead of its parent directory) were both wrong. Verify recorded
+  hashes and paths against on-disk evidence (activation_launch.json, replay receipts)
+  before acting, and write identities from evidence files, never from memory.
+- F2 The admission tool was not missing; it lives in the lab workstream directory, not
+  under the home Ascend tree. Search by file name at depth before declaring a tool absent.
+- F3 Diag patches: a heredoc helper without "from pathlib import Path" swallowed its own
+  NameError; an 8-space needle matched a 12-space raise and made it unconditional. Test
+  the helper offline with the exact failing inputs, write an error side-file first, insert
+  with an indentation-capturing regex, and diff before running. (Diagnose before patching.)
+- F4 Remote execution: a 20-40s sleep hung the gateway for 10-45 minutes and every retry
+  was dispatched server-side into empty evidence shells. Keep exec under ~20s with no
+  sleep, launch with setsid nohup, read state only before resending. (Remote exec hygiene.)
+- F5 Admission and relays: the scheduler state directory must be 0700; a second admission
+  is rejected with 75 instead of queuing; a relay that resolves the newest stage directory
+  can pick a previous failed attempt and quit early; this host has no ss(8). (Host facts,
+  Historical-alignment arms.)
+- F6 Driver paths: without a screen manifest the driver imports transformers, so launch it
+  with the exact-image interpreter; /reset_prefix_cache is 404 when prefix caching is off;
+  the screen protocol requires matched prefix hits by design. (Historical-alignment arms.)
+- F7 APC-off is a negative result for this implementation (chunk-boundary dependent
+  eligibility: 20/40 hits at budget 30000, 32/40 at 34816). Treat a controller-condition
+  change as new plugin work, not as a rerun. (Historical-alignment arms.)
+- F8 Sampled screens cannot be used for output comparison (prefix match median 44 tokens);
+  only temperature-0 paired protocols can. When a gate teeters inside its noise floor,
+  pre-register a deterministic retest (concurrency 1, same rule) instead of re-rolling.
+- F9 Tool-specific (ch910, AWMCP, JavaScript orchestration): bash parameter expansion in
+  braces and backticks inside JavaScript template strings break or silently interpolate the
+  command; avoid them (cut instead of parameter expansion, base64 for payload text). These
+  host and tool notes belong in a ch910 host skill if one is created; until then they live
+  here and are marked tool-specific.
