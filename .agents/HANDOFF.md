@@ -4609,3 +4609,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 当前 HYPIC GSM8K candidate 仍由 MAIN 持有 TP4 物理 NPU 2–5：`main_admit.py` 与 `hypic_quality_eval.py` 仍存活，`quality-graph-c1-cand/gsm8k.c1-graph-cand.jsonl` 已写到 840/1319，最后已写行正确；尚无该 candidate 的 summary 或 exit 回执。既有 `quality_gate_graph_result.json` 的 1319 行 graph-full 对照为 native 1271/1319、candidate 1266/1319、差值 -0.379075 pp，verdict `gate_fail`，不可写成无损通过。
 - 目标 Qwen3.8 配置的 `text_config` 明确为 64 层，其中 48 层 `linear_attention`、16 层 full attention。当前 BOLE v030 candidate 的入口明确记录 `full_model_bole=false`、`attached_linear_layers=1`、`attached_layer_indices=[0]`；源码虽检查全部 48 个 GDN 层，但只把已证明的 layer 0 投影和 owner-safe 连续路径安装到实际 worker，未证明后续层的 hidden-state/投影衔接。因此它不是整模 BOLE 接管。
 - 当前 NPU 2–5 的显存和 AICore 进程属于上述 HYPIC 任务；本窗口不得叠加 BOLE。下一有效 BOLE 窗口必须先在 exact vLLM/vLLM-Ascend 0.30.0 镜像中取得四 rank 插件安装票，再逐层证明 48 个 GDN 的连续 owner/state 路径；在此之前不得用 layer-0 或 HYPIC 结果声称 Qwen3.8 整模收益。
+
+### 2026-12-16 14:36 UTC · yyp peer 暂时脱离 AWMCP
+
+- 原 yyp peer `lgw_2825d301c1d24dcfb57ff30fda632028` 已从 AWMCP 拓扑消失；重复 `a_status`/`a_exec` 均返回可重试的 `target_unavailable`，不能据此判定 HYPIC 作业已退出。
+- 该 peer 最后可靠回执为 HYPIC candidate `quality-graph-c1-cand/gsm8k.c1-graph-cand.jsonl` 已写到 `940/1319`（最后索引 939，`correct=true`），此前进程和服务均存活；最终 summary、exit 和四卡释放状态仍未核实。
+- 交叉检查的 `crc910_01/mb`、`crc_npu_sh_01/mb` 和 `ch310/mb` 均不是同一工作区：主机名、用户目录或 `/home/chicaihong/ascend/qwen36-resume.61jWrLqC` 均不匹配。禁止切换到这些节点冒充原作业或重新启动实验。
