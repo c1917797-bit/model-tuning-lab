@@ -157,3 +157,56 @@ GSM8K protocol end to end: smoke 64 rows 96.875%, short 400 rows 97.25% (paired 
 evaluator wall-clock speedup at near-identical completion tokens. Wrapper lesson: building
 server argv through eval strips the inner double quotes of a single-quoted JSON
 --compilation-config value; launch without the eval layer or pre-escape the quotes.
+
+
+## Graph-path HYPIC campaign addenda (2026-12-15/16, ch910 TP4)
+
+Performance outcome first, so the lessons below have a frame: the paper-derived HYPIC
+worker on the decode-graph route reached +35.13% matched-pair throughput (three pairs
++35.18/+35.21/+35.00, 40 x 32K/1024, C16) against the plain graph server, with TTFT
+-48% and TPOT -23%; the eager route had stopped at +13.07%. Graph alone moved native
+TPOT 265ms -> 105ms (k ~2.5). Lesson: projection tables must model the TPOT delta as a
+function of prefill share; keeping the eager TPOT delta (-9.7%) predicted +22.5% while
+the measured TPOT delta (-22.8%, fewer prefill stalls of decode) gave +35%.
+
+- Pinned-source guards fire correctly after a runtime fix. The plugin refused with
+  "mismatched Ascend source" because the driver pinned the pre-fix model_runner_v1.py.
+  Never edit the frozen family in place: copy to a new family, rebase only the pin, and
+  prove the pin differs from disk by exactly the validated fix (re-insert the removed line
+  into a temp copy and check the sha equals the old pin; keep the backup sha as second
+  witness). Record old/new launcher sha; a source_hash() that excludes the driver keeps
+  the plugin identity stable across the rebase.
+- A plugin ledger that equates count / num_decodes / len(query_start_loc) with the
+  scheduled set is eager-only. Under FULL decode graphs the runner pads rows and the
+  vllm-ascend FA metadata appends a dummy request (TND constraint), so the GDN metadata
+  reports num_decodes = padded count. The invariant fails only when plugin state (pending
+  handoffs) makes it touch pure-decode replay steps, so it can pass a whole native arm and
+  crash late in the HYPIC arm. Fix shape: build the ledger from real rows
+  (size == attention.num_actual_tokens, num_decodes = size for padded steps, require
+  recurrent.num_prefills == 0 and num_decode_tokens == size), keep tensor-shape checks on
+  the padded count, and let the handoff path run on the replayed step.
+- Diagnose before patching: a failure-only dump written before each raise, plus a per-frame
+  trace in a diag-only family, turned a four-rank identical ValueError into numbers in one
+  run (count 16 vs size 12 vs num_decodes 16). Patching pitfalls seen: a helper appended by
+  heredoc lacked "from pathlib import Path" and swallowed its own NameError (test the helper
+  offline and write an error side-file first); inserting a call before a raise with an
+  8-space needle matched a 12-space line as a substring and made the raise unconditional
+  (capture indentation with a regex, then ast.parse and diff before running).
+- Host facts (ch910): no ss(8) exists, so port_pids() is a no-op in every older arm script;
+  use a bind probe and clean up by process group. main_admit.py lives in the lab workstream
+  directory, not under ~/ascend, and requires the lease scheduler state dir to be 0700.
+  A driver run without a screen manifest imports transformers: launch it with the
+  exact-image interpreter. A relay that resolves the newest stage dir can pick the previous
+  failed attempt (exit_code already present) and quit early while the real run proceeds.
+- Remote exec hygiene: a command with a 20-40s sleep hangs the gateway for 10-45 minutes,
+  and every retry is dispatched server-side (the device lock serialises them into empty
+  evidence shells). Before resending anything, read state only (stage dirs, exit codes,
+  api_server processes, NPU memory); keep exec under ~20s with no sleep, launch with
+  setsid nohup and poll.
+- Two-arm quality gates at C16 have a noise floor larger than sub-0.5pp effects: two
+  identical plain-graph runs differed by -0.53pp (CI excludes 0), 30% of chain-of-thought
+  texts differed at temperature 0, and 19 flip questions produced the entire variation.
+  A "plugin loaded, zero hit receipts" arm does not exercise the plugin compute path.
+  Measure a same-configuration rerun (noise floor) before attributing a delta, and use
+  deterministic batching or in-server paired task quality for effects near the floor.
+  Keep the documented CI formula with the gate file so the verdict is reproducible.

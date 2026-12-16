@@ -350,3 +350,18 @@ For Qwen3.8-27B on vLLM/vLLM-Ascend 0.30.0, the strict native-MTP1 baseline must
   HypIC TP4 job held the reservation; do not bypass that owner. The next
   executable item is the same short shadow smoke after the owner exits,
   followed by per-rank layer-entry counts and a native/candidate pair.
+
+
+## Plugin ledger versus runtime graph padding (2026-12-15, Ascend HYPIC worker)
+
+- Enabling native decode graphs changes what the attention metadata means: rows are padded
+  to the capture size and vllm-ascend inserts a dummy request into query_start_loc (TND
+  layout), so num_decodes can exceed the scheduled request count. Any derived-batch ledger
+  must be built from the real rows and validated against attention.num_actual_tokens, not
+  against the padded count; the padded count is only valid for tensor-shape checks.
+- When a runtime fix is validated, re-pin deliberately: copy the frozen worker family,
+  rebase only the hash, and prove the old pin equals the fixed file plus the one removed
+  line (reverse-restore sha). The pin guard firing is the system working, not a bug.
+- Attribute before patching: a four-rank identical exception is deterministic; dump the
+  failing frame inputs in a diag-only family, then fix the invariant, then re-qualify the
+  full workload (the qualification receipts with readback cover the new path).

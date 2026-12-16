@@ -384,7 +384,7 @@
     "output_tokens": 64,
     "receipt_rows": 10240
   },
-  "updated_at": "2026-12-14T12:14:27Z",
+  "updated_at": "2026-12-16T09:17:41Z (graph campaign keys added; stage/decision unchanged pending quality-gate disposition)",
   "latest_quality_outcome": {
     "rows": 1319,
     "native_correct": 1270,
@@ -465,5 +465,249 @@
       "notes_file": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/PUSH_AND_NATIVE_STATUS_20261214.md"
     },
     "protocol_note": "both arms same evaluator/prompt/stop/seed/temperature/max_out_len/concurrency; candidate arm resumed 1000/1319 rows from v7 into v9 (evaluator-native resume, dataset sha unchanged, server restarted between v7 and v9); native arm single fresh v9b run"
+  },
+  "graph_campaign_20261215": {
+    "continuation_root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z",
+    "window": "2026-12-15T07:41:17+00:00 -> 2026-12-17T07:41:17+00:00",
+    "family_chain": {
+      "v2": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2-20261209.rsk4v6jw",
+        "source_sha256": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+        "launcher_sha256": "26254dea7b7dc13a7295f11b17555122f21db878b7e749ddaa2820bb6f4844ba"
+      },
+      "v2.1_pin_rebased": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p1-20261215.6dbHizOI",
+        "source_sha256": "3a86214af928689387145071230fd0ecdcd774bfd57bdd2832e1f685b00c5add",
+        "launcher_sha256": "3d16eb74e9c4d68a9c188e6f2722a93bf395d33293e35273c6ae211a2cde123f"
+      },
+      "v2p2diag_broken_helper": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p2diag-20261215.QfW7827c",
+        "source_sha256": "8741f2ae32d27c939d20e0030dcd8e9208b7daa8446689c3609bcc5d86d30e02",
+        "launcher_sha256": "3d16eb74e9c4d68a9c188e6f2722a93bf395d33293e35273c6ae211a2cde123f"
+      },
+      "v2p2diag2_indent_bug_unused": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p2diag2-20261215.RWwBDLfI",
+        "source_sha256": "82444e4472d5f69d8371a345639d649176cacdcc46fb4b24be61eb5db6f3292f",
+        "launcher_sha256": "3d16eb74e9c4d68a9c188e6f2722a93bf395d33293e35273c6ae211a2cde123f"
+      },
+      "v2p3diag_rootcause": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p3diag-20261215.xLKzGHPY",
+        "source_sha256": "dcce96ffd87cb776236d5333abe08d1a8d29bfcee54994c6f75731776c9ff6c6",
+        "launcher_sha256": "3d16eb74e9c4d68a9c188e6f2722a93bf395d33293e35273c6ae211a2cde123f"
+      },
+      "v2p2_fix": {
+        "directory": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p2-20261215.Z1XRcN2Z",
+        "source_sha256": "dae86ca2485975d029d5adf62c30f03a638386ec00b9abc78a0352b2f2521ae8",
+        "launcher_sha256": "3d16eb74e9c4d68a9c188e6f2722a93bf395d33293e35273c6ae211a2cde123f"
+      }
+    },
+    "pin_rebase_proof": {
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/pin-rebase-proof-20261215",
+      "record_sha256": "af69621f2566dfd8e88d9651ddc2e8411722fa2e111216360406b000262198a4"
+    },
+    "runs_exit_codes": {
+      "hypic-native-decode-graph-diag-v1.ZwY1hngh": "1",
+      "hypic-native-decode-graph-diag-v2.9mlloGkv": "1",
+      "hypic-native-decode-graph-fix-v1.XXEFPz71": "0",
+      "hypic-native-decode-graph-qual-v1.es9VQdrV": "0",
+      "hypic-native-decode-graph-smoke-v1.o2mqZ2kX": "1",
+      "hypic-native-decode-graph-smoke-v2.7vixWXJx": "1"
+    },
+    "variant_families": {
+      "apcoff2": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p2-apcoff2-20261216.txlsdvuf (launcher 6238decddcc51342, patched client 0eebd61cd97e5e0d)",
+      "async": "/home/chicaihong/ascend/hypic-paper-worker-multicache-graphs-v2p2-async-20261216.q03S8iKD (launcher 823834bff3404683)"
+    }
+  },
+  "latest_graph_performance_outcome": {
+    "scope": "3 matched 32K/1024-output pairs, client concurrency 16, alternating arm order",
+    "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-native-decode-graph-three-pairs-g1.Xc1q7Qi4",
+    "summary_sha256": "69bde773816ee8de4b829115c4ccb1781ecb823ed12173139895c668c0206ed6",
+    "throughput_change_pct_by_pair": [
+      35.183,
+      35.21,
+      35.003
+    ],
+    "mean_throughput_change_pct": 35.132,
+    "all_pairs_positive": true,
+    "per_pair_absolute": [
+      {
+        "pair": 0,
+        "native": {
+          "output_tokens_per_second": 111.39,
+          "mean_ttft_ms": 26966.161,
+          "mean_tpot_ms": 107.65,
+          "mean_e2e_ms": 137092.179,
+          "p95_e2e_ms": 198394.15
+        },
+        "candidate": {
+          "output_tokens_per_second": 150.58,
+          "mean_ttft_ms": 13912.212,
+          "mean_tpot_ms": 83.128,
+          "mean_e2e_ms": 98952.061,
+          "p95_e2e_ms": 131992.287
+        },
+        "throughput_change_pct": 35.183,
+        "activation_verified": true
+      },
+      {
+        "pair": 1,
+        "native": {
+          "output_tokens_per_second": 111.342,
+          "mean_ttft_ms": 26991.927,
+          "mean_tpot_ms": 107.76,
+          "mean_e2e_ms": 137229.988,
+          "p95_e2e_ms": 198603.593
+        },
+        "candidate": {
+          "output_tokens_per_second": 150.545,
+          "mean_ttft_ms": 15140.889,
+          "mean_tpot_ms": 81.756,
+          "mean_e2e_ms": 98777.5,
+          "p95_e2e_ms": 129078.935
+        },
+        "throughput_change_pct": 35.21,
+        "activation_verified": true
+      },
+      {
+        "pair": 2,
+        "native": {
+          "output_tokens_per_second": 111.503,
+          "mean_ttft_ms": 29431.639,
+          "mean_tpot_ms": 104.874,
+          "mean_e2e_ms": 136717.713,
+          "p95_e2e_ms": 193476.9
+        },
+        "candidate": {
+          "output_tokens_per_second": 150.532,
+          "mean_ttft_ms": 14709.884,
+          "mean_tpot_ms": 82.251,
+          "mean_e2e_ms": 98852.788,
+          "p95_e2e_ms": 128859.327
+        },
+        "throughput_change_pct": 35.003,
+        "activation_verified": true
+      }
+    ],
+    "source_sha256": "dae86ca2485975d029d5adf62c30f03a638386ec00b9abc78a0352b2f2521ae8",
+    "graph_proof_verified": true,
+    "graph_roles_by_rank": [
+      [
+        0,
+        "hypic"
+      ],
+      [
+        0,
+        "native"
+      ],
+      [
+        1,
+        "hypic"
+      ],
+      [
+        1,
+        "native"
+      ],
+      [
+        2,
+        "hypic"
+      ],
+      [
+        2,
+        "native"
+      ],
+      [
+        3,
+        "hypic"
+      ],
+      [
+        3,
+        "native"
+      ]
+    ],
+    "correctness_anchor_directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-native-decode-graph-qual-v1.es9VQdrV",
+    "correctness_anchor_receipt_sha256": "308be6d984709bc443da2a69f6d7b3a157b3a27c6ede8887cc7fe36c9968974e",
+    "readback_policy": "readback on for the qualification pair, off for the three timed pairs (separate byte qualification)",
+    "launch_path": "main-device-stage.sh flock admission (authorised fallback for the missing main_admit path at that time)",
+    "comparison_with": {
+      "eager_acceptance_mean_pct": 13.07,
+      "historical_sample_pct": 36.066,
+      "projection_pct": {
+        "k2.9": 22.5,
+        "optimistic": 24.5
+      }
+    }
+  },
+  "latest_graph_quality_outcome_gsm8k_two_arm": {
+    "verdict": "gate_fail",
+    "native_accuracy_pct": 96.36087945413192,
+    "candidate_accuracy_pct": 95.98180439727066,
+    "delta_candidate_minus_native_pp": -0.37907505686125853,
+    "delta_95ci_pp": [
+      -1.00396583275462,
+      0.24581571903210298
+    ],
+    "discordant": {
+      "both_ok": 1259,
+      "candidate_only": 7,
+      "native_only": 12,
+      "both_bad": 41
+    },
+    "mcnemar_exact_p": 0.359283447265625,
+    "ci_method": "paired discordant Wald: se=sqrt(p_disc*(1-((b-c)/(b+c))^2)/n), z=1.96 (reproduces both 2026-12-14 gate intervals exactly)",
+    "gate_file_sha256": "b27b29ce8088dde546a5084a18a255d1415c2cb95d4b8cfa5ef3294b764fa228",
+    "noise_floor": {
+      "file": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_noise_floor_graph_20261215.json",
+      "sha256": "eac6878c165a2f4533e05f0874d48c61f2db99cad9fdda8edaa648186ebed3f7",
+      "test_retest": {
+        "accuracy_pct_x": 96.3609,
+        "accuracy_pct_y": 95.8302,
+        "x_only": 9,
+        "y_only": 2,
+        "discordant": 11,
+        "delta_pp_x_minus_y": 0.5307,
+        "ci95_pp": [
+          0.1505,
+          0.9109
+        ],
+        "responses_text_differ": 394
+      },
+      "cand_vs_native2": {
+        "accuracy_pct_x": 95.9818,
+        "accuracy_pct_y": 95.8302,
+        "x_only": 5,
+        "y_only": 3,
+        "discordant": 8,
+        "delta_pp_x_minus_y": 0.1516,
+        "ci95_pp": [
+          -0.2553,
+          0.5586
+        ],
+        "responses_text_differ": 394
+      }
+    },
+    "note": "plugin loaded but idle on plain GSM8K (zero hit receipts); verdict kept gate_fail by the documented rule; disposition pending the maintainer"
+  },
+  "latest_task_quality_outcome_graph": {
+    "mode": "decode_graph + native APC; every case hits the HYPIC capsule (warm then candidate); native/candidate paired in the same server, temperature 0, seed 0, max_tokens 1024, readback qualification enabled",
+    "manifest_sha256": "1cfa08f53107fb39d3e2016cb8784de36235169f42851f2853cf9b04d6de21ac",
+    "cases": 1319,
+    "all_cases_scored": true,
+    "native_percent": 94.2381,
+    "candidate_percent": 94.6929,
+    "delta_candidate_minus_native_pp": 0.4549,
+    "delta_95ci_pp": [
+      -0.3131,
+      1.2229
+    ],
+    "discordant": {
+      "both_ok": 1232,
+      "candidate_only": 17,
+      "native_only": 11,
+      "both_bad": 59
+    },
+    "mcnemar_exact_p": 0.34492845088243484,
+    "activation_verified": true,
+    "source_sha256": "dae86ca2485975d029d5adf62c30f03a638386ec00b9abc78a0352b2f2521ae8",
+    "file_sha256": "dbf48232da5e7c29634ad30ad598d9a23435068797b9c7c85160e288b2b64c66"
   }
 }
