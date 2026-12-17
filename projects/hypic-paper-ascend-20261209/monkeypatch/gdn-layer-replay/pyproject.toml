@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gdn-layer-replay"
+version = "1"
+description = "Opt-in GDN layer replay on the verified vLLM-Ascend 0.30 TP4 MTP1 stack"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+gdn_layer_replay = "gdn_layer_replay:register"
+
+[tool.setuptools]
+py-modules = ["gdn_layer_replay"]
+packages = []
+include-package-data = false

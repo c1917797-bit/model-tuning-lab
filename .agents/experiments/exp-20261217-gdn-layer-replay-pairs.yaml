@@ -1,0 +1,23 @@
+{
+  "id": "exp-20261217-gdn-layer-replay-pairs",
+  "status": "active",
+  "objective": "Measure end-to-end net benefit of native MTP1 GDN layer capture and replay in an independent general plugin.",
+  "prior": "exp-20261217-hypic-batch-attribution",
+  "admission": "User approved same-schedule native output and worker state comparison. Unchanged 34/34 exact and full selected-state byte comparison. Prior historical A1 24/34 under independent scheduling retained.",
+  "host": "yyp, physical 2-5 via MAIN, logical 0-3. Same verified peer and boot.",
+  "runtime": "Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty, vLLM-Ascend 0.30.0. TP4, MTP1, eager, sync. FP32 SSM.",
+  "input": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
+  "design": "hypic-pairs61-v1/design.json sha256 382a3db4c37b47ea17b4ffb1b352612544f76e72f219b9144f1a941daf62eb28",
+  "frozen_order": [
+    "A1",
+    "B1",
+    "B2",
+    "A2",
+    "A3",
+    "B3"
+  ],
+  "protocol": "32768/512, BS32 simultaneous original HTTP barrier, two 512-token warmups per fresh service. No sampling observer, profiling, extra prime, ordered delay or worker dual computation. First capture included.",
+  "primary": "Median of paired output throughput changes. Track >15% and >=15% separately. Downstream task quality only after >=15%.",
+  "plugin_sha256": "1b3db6e3d8a6f526aa246c1f92deba65a6203d8824b3ec9ac1600ed635599a1f",
+  "launcher_sha256": "3bba123b2196b398e883803beb365dd9fd6b6542f0b709dd4540e8d69952d3f9"
+}
