@@ -46,8 +46,7 @@ def audit(root):
                 raise ValueError("layer digest "+key)
         changes = {}
         removed = []
-        # Limit the buffered decompressed data when many tiny files share a block.
-        with tarfile.open(path, mode="r:gz") as tar:
+        with tarfile.open(path, mode="r|gz", bufsize=2**20) as tar:
             for entry in tar:
                 name = str(PurePosixPath(entry.name)).lstrip("/")
                 short = PurePosixPath(name).name

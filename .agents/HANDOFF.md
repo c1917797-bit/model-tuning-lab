@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-17
 
-- [HYPIC v2p2 0.30 移植复验](experiments/exp-20261217-hypic-v2p2-reload-030.yaml) 是当前任务。长期验证归档插件能否复现历史 +38.04%，中期是原生 A 与仅启用 HYPIC 的 B，短期先验 16K 热文档。yyp 的 `hypic-paper62-v1` 已有控制器。恢复先读 `controller.log` 和两份 MAIN 回执。A 只跑一次，禁止重复发起。图回放结果单列。
+- [HYPIC v2p2 0.30 复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_RELOAD_030.md) 已收口。直接加载 dev5 的 v2p2，同条件干净 A 一次，B 一次。16K 正文偏移 3264 和 5760 均有四秩命中，各跳 16376 行，首差在输出 22 和 21。串行诊断吞吐 −0.25%，TTFT −45.25%，TPOT +4.50%，E2E +0.26%。拒绝无损结论，HYPIC 正式 BS32 0/3，未测任务精度。保留 A 和 `hypic-paper62-v1/launch.log`，只按现有证据核查，不原样重跑。
 
 - [独立 GDN 图回放](../projects/gdn-layer-replay-ascend-20261217/README.md) 单独归档。两种实际调度下各 34/34，合计 69,504 次层级验证通过。独立服务同时放行的三轮配对已完成，吞吐中位 +10.43%，未达 15%，未测任务精度。自由调度跨组完整输出仍有差异。不得计入 HYPIC。
 

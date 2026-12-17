@@ -11,27 +11,32 @@ validation=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab/proje
 prior="$root/hypic-pairs61-v1"
 cd "$here"
 set -o noclobber
-printf '%s\n' "$$" > controller.pid
-cat "/proc/$$/stat" > controller.procstat
-exec >>controller.log 2>&1
+printf '%s\n' "$$" > launch.pid
+cat "/proc/$$/stat" > launch.procstat
+exec >>launch.log 2>&1
 date -u
-sha256sum *.py > scripts.sha256
+sha256sum *.py > launch.sha256
 for arm in A B; do
     ! compgen -G "$root/hypic-reload62-$arm.*" || exit 74
-    ASCEND_RT_VISIBLE_DEVICES=0,1,2,3 python3 -B reload_hypic_v2p2.py "$arm" "$plan" "$fixture" "$site" --plan-only > "$arm-plan.json"
+    ASCEND_RT_VISIBLE_DEVICES=0,1,2,3 python3 -B reload_hypic_v2p2.py "$arm" "$plan" "$fixture" "$site" --plan-only > "$arm-effective-plan.json"
 done
-for ((i=0;i<360;i++)); do
-    if [[ -s "$prior/result.json" && -s "$prior/framework.json" ]]; then break; fi
-    sleep 5
-done
-python3 -B - "$prior" <<'PY'
+PYTHONPATH="$validation" python3 -B - "$prior" <<'PY'
 from pathlib import Path
-import sys, json
+import sys, json, hashlib
+from audit_hypic_34 import UPSTREAM, MODEL
 d = Path(sys.argv[1])
-if not json.loads((d/"framework.json").read_bytes())["exact_match"]:
-    raise SystemExit("OCI framework mismatch")
 if not json.loads((d/"result.json").read_bytes())["valid_campaign"]:
     raise SystemExit("prior owner not closed")
+base = Path('/home/chicaihong/ascend/vllm-ascend030-runtime.ZmIQP1Jk/rootfs/vllm-workspace/vllm-ascend/vllm_ascend')
+paths = dict(runner="worker/model_runner_v1.py", worker="worker/worker.py", gdn="ops/gdn.py",
+             builder="ops/gdn_attn_builder.py")
+for k, path in paths.items():
+    if hashlib.sha256((base/path).read_bytes()).hexdigest() != UPSTREAM[k]:
+        raise SystemExit("unexpected framework file "+k)
+model = Path('/home/chicaihong/ascend/qwen38-runtime.gnYVlVHs/model')
+if hashlib.sha256((model/"config.json").read_bytes()).hexdigest() != MODEL:
+    raise SystemExit("model config changed")
+print("pinned worker, runner, GDN and builder pass")
 PY
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 python3 -B observe_hypic_reload.py "$root" "$site" > observe.log 2>&1 &
@@ -39,7 +44,7 @@ watch=$!
 trap 'if kill -0 "$watch" 2>/dev/null; then kill "$watch" 2>/dev/null || true; fi' EXIT
 for arm in A B; do
     date -u
-    sha256sum --quiet -c scripts.sha256
+    sha256sum --quiet -c launch.sha256
     python3 -B - "$root/window.json" <<'PY'
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,5 +68,5 @@ done
 wait "$watch"
 trap - EXIT
 PYTHONPATH="$validation" python3 -B audit_hypic_v2p2_reload.py "$root"/hypic-reload62-A.* "$root"/hypic-reload62-B.* "$fixture" > audit.json
-sha256sum audit.json *-plan.json *-live.json
+sha256sum audit.json *-effective-plan.json *-live.json
 date -u
