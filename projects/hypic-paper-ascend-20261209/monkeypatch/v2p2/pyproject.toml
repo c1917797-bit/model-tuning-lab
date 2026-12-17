@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hypic-paper-ascend"
+version = "2.2.0"
+description = "Opt-in HYPIC v2p2 monkeypatch for the pinned Qwen3.6 TP4 graph worker"
+requires-python = ">=3.11"
+dependencies = ["vllm==0.23.0", "vllm-ascend==0.23.0"]
+
+[project.entry-points."vllm.general_plugins"]
+hypic_paper_ascend = "vllm_hypic_plugin:register"
+
+[tool.setuptools]
+py-modules = ["ascend_prefill_plan","vllm_capsule_store","vllm_hypic_fa","vllm_hypic_gdn","vllm_batch_plan","vllm_batch_metadata","vllm_hypic_batch","vllm_conv_cache","vllm_hypic_plugin"]

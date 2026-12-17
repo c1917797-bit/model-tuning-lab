@@ -1,0 +1,9 @@
+--- a/worker/model_runner_v1.py
++++ b/worker/model_runner_v1.py
+@@ -666,6 +666,5 @@
+     def _use_aclgraph(self) -> bool:
+         return (
+             self.compilation_config.cudagraph_mode != CUDAGraphMode.NONE
+-            and self.compilation_config.mode == CompilationMode.VLLM_COMPILE
+             and not self.model_config.enforce_eager
+         )
