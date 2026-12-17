@@ -77,6 +77,10 @@ One candidate changes one primary mechanism. Diagnostic instrumentation is not
 part of the treatment unless its overhead is isolated. Do not combine local
 wins whose denominators, model paths, or baselines differ.
 
+When the selected treatment is an operator, pass the measured cost,
+eligible shapes, implementation seam and disproof threshold to
+[ascend-operator-optimization](../ascend-operator-optimization/SKILL.md).
+
 ## Workflow
 
 1. Freeze the entry-gate evidence in the experiment record.

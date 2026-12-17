@@ -4,7 +4,7 @@
 
 本仓库把论文分析、模型适配、源码定位、实验验证、运行时补丁交付和经验沉淀组织成可接手、可追溯的工作流程。目标不是“生成一段代码”，而是在真实模型与设备上证明修改生效、收益成立、质量满足约定，并能安全回退。
 
-当前 `main` 的核心是 **29 个仓库级 Skill**、实验与交接规范、证据校验工具及补丁模板。它不是开箱即用的训练框架或模型服务；具体模型实现和尚未通过验收的候选由各自实验分支维护。
+当前 `main` 的核心是 **30 个仓库级 Skill**、实验与交接规范、证据校验工具及补丁模板。它不是开箱即用的训练框架或模型服务；具体模型实现和尚未通过验收的候选由各自实验分支维护。
 
 ## 能支持哪些工作
 
@@ -13,6 +13,7 @@
 | 论文理解与复现 | 分析完整方法链、适用条件、参考实现和复现口径，区分原方法、忠实迁移与派生方案 | [Paper-to-Ascend](.agents/skills/paper-to-ascend/SKILL.md)、[论文分析](.agents/skills/paper-ingestion/SKILL.md)、[复现验证](.agents/skills/paper-to-ascend-reproduction/SKILL.md) |
 | 昇腾适配与优化 | 核对真实模型架构和运行路径；从瓶颈证据选择配置、调度、缓存、通信或算子层修改 | [架构适配](.agents/skills/ascend-architecture-fit/SKILL.md)、[源码定位](.agents/skills/ascend-source-map/SKILL.md)、[性能优化](.agents/skills/ascend-performance-optimization/SKILL.md) |
 | Profiling 诊断 | 抓取、读取和解析真实运行数据，关联时间线、算子、Kernel、数据搬运与 HCCL，再定位修改点 | [CANN / Profiler 分析](.agents/skills/ascend-cannbot-profiler/SKILL.md) |
+| 昇腾算子优化 | 从论文中的算子缺口或实测热点出发，冻结用例，构建候选，复核精度与实测收益，再接回模型 | [算子优化](.agents/skills/ascend-operator-optimization/SKILL.md)、[CannBot 执行指南](.agents/skills/ascend-operator-optimization/references/cannbot-workflow.md)、[双缓冲复测案例](.agents/experiments/exp-20261217-mrope-double-buffer.yaml) |
 | 性能与质量验证 | 冻结对照条件、证明实际执行路径、重复测量，分别判定服务性能和模型质量 | [性能证据](.agents/skills/ascend-benchmark-evidence/SKILL.md)、[模型质量](.agents/skills/ascend-model-quality-evaluation/SKILL.md) |
 | 可移除补丁交付 | 通过独立 monkeypatch / 插件加载修改，绑定源码与补丁哈希，验证各 Worker 激活、关闭对照和重启回退 | [运行时补丁交付](.agents/skills/runtime-monkeypatch-delivery/SKILL.md) |
 | 经验复用与任务接手 | 将成功、失败和证据不足转成带触发条件的规则、验证案例和交接状态，支持续跑 | [经验沉淀](.agents/skills/mst-experience-ingestion/SKILL.md)、[维护者交接](.agents/skills/mst-maintainer-handoff/SKILL.md) |
@@ -42,7 +43,7 @@
 AGENTS.md                         维护者职责、边界和必读入口
 .agents/
   skills.registry.yaml            Skill 注册表与选择规则
-  skills/                         29 个 Skill 及相关参考、工具、模板
+  skills/                         30 个 Skill 及相关参考、工具、模板
   HANDOFF.md                      已合入的交接信息
   git-policy.yaml                 工作分支、检查点与合入规则
   experiments/                    实验说明与记录模板
@@ -60,7 +61,7 @@ src/、tests/                      主分支通用源码与测试目录，目前
 实验专用校验器和历史复现脚本位于相应 `.agents/workstreams/` 中，不是通用模型服务 API。补丁模板位于 [runtime-monkeypatch-delivery/assets/template](.agents/skills/runtime-monkeypatch-delivery/assets/template)；它需要实现具体修改并填充真实清单，不能直接当作已验证优化启用。
 
 <details>
-<summary>完整 Skill 清单：15 个昇腾 / 论文 / 交付 Skill，14 个维护治理 Skill</summary>
+<summary>完整 Skill 清单：16 个昇腾 / 论文 / 交付 Skill，14 个维护治理 Skill</summary>
 
 ### 昇腾、论文与交付
 
@@ -72,6 +73,7 @@ src/、tests/                      主分支通用源码与测试目录，目前
 - `ascend-canary-implementation`
 - `ascend-performance-optimization`
 - `ascend-cannbot-profiler`
+- `ascend-operator-optimization`
 - `ascend-inference-tuning-loop`
 - `ascend-benchmark-evidence`
 - `ascend-model-quality-evaluation`
@@ -112,6 +114,10 @@ sh scripts/validate-mst.sh
 ```
 
 先读 [AGENTS.md](AGENTS.md)、[当前交接](.agents/HANDOFF.md)、[Skill 注册表](.agents/skills.registry.yaml) 和 [接手手册](docs/RUNBOOK.md)，再按任务选取最小 Skill 组合。结构校验通过只证明维护者资产满足结构规则，不代表模型性能或精度已通过。
+
+复现论文涉及算子优化时，可以直接使用这条指令。
+
+> 用 `paper-to-ascend` 核对论文方法和模型执行路径。若缺少对应算子，先实现正确性对照。若已有算子是实测热点，用 `ascend-operator-optimization` 提取真实形状和属性，从 CANN 官方主仓调用 CannBot workflow harness，构建并复测一个候选。分别报告精度、逐例时延、采纳结果和整模收益。已有任务先核对状态和原基线，避免重复启动。
 
 可给接手 Agent 这样的指令：
 

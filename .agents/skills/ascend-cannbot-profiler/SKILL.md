@@ -37,6 +37,11 @@ scheduler-level, or built-in runtime-path experiments can stay with
 `ascend-benchmark-evidence` unless profiling or low-level source mapping is
 needed.
 
+If the evidence points to an operator change, hand the call site, trace,
+actual shapes and attributes, dispatch counts and exposed time to
+[ascend-operator-optimization](../ascend-operator-optimization/SKILL.md).
+Keep collection and bottleneck attribution here.
+
 ## Known target-host references
 
 On `chicaihong01`, prior orientation prepared these source workspaces under

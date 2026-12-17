@@ -11,6 +11,11 @@ Produce evidence strong enough to accept or reject an inference optimization
 without confusing environment drift, warmup, caching, or workload changes with
 real improvement.
 
+For a kernel candidate, first request the exact build, case coverage,
+numerical results and repeated device measurements from
+[ascend-operator-optimization](../ascend-operator-optimization/SKILL.md).
+Use the actual model workload here to establish service impact.
+
 ## Protocol
 
 1. Freeze model and tokenizer revisions, dtype or quantization, batch and
