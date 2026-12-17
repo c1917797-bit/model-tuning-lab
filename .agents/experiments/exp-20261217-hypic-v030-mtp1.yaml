@@ -1,0 +1,12 @@
+{
+  "id": "exp-20261217-hypic-v030-mtp1",
+  "status": "active",
+  "stage": "compatibility_review",
+  "source": "projects/hypic-paper-ascend-20261209/monkeypatch/v2p2",
+  "objective": "Evaluate HYPIC cross-position prefill reuse without replacing native MTP1 verification",
+  "model": "Qwen3.8-27B BF16",
+  "framework": "vLLM + vLLM-Ascend 0.30, native MTP1",
+  "hardware": "yyp Ascend 910B4 physical 2-5 TP4",
+  "protocol": "Frozen 32768 input, 512 output, BS32. Verify shifted spans after APC. Require native MTP1 control, matched settings, long correctness and four-rank hit, state, handoff and completion evidence before three paired throughput, TTFT, TPOT and E2E comparisons. Keep zero-hit and cold cost separate. Require >=15% throughput gain before GSM8K, HumanEval, MMLU smoke/full, thinking off, normal EOS, 2048 max tokens, <=1% relative loss per task.",
+  "decision": "Unqualified. Legacy v2p2 disallows speculation, padding above 16 and partial-body hits. Do not copy its pins or verdict."
+}

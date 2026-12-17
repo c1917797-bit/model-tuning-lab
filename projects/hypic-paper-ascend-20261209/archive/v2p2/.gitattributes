@@ -1,0 +1,3 @@
+# Preserve the original executable bytes, including its final empty line.
+* text eol=lf
+exact-image-python-canonical-v1 whitespace=-blank-at-eof

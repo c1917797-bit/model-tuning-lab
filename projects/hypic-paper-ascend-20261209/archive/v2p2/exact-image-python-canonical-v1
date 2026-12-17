@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Run the digest-bound vLLM image's Python from an extracted OCI bundle."""
+from collections import deque
+from pathlib import Path, PurePosixPath
+import json
+import os
+import sys
+
+base = Path(__file__).resolve().parent
+root = (base / "rootfs").resolve(strict=True)
+python_home = root / "usr/local/python3.12.13"
+python = python_home / "bin/python3.12"
+if not (base / "image-extracted.txt").is_file() or not python.is_file():
+    sys.exit("Exact OCI extraction has not finished")
+
+config = json.loads((base / "image-config.json").read_text())["config"]
+path_keys = {"PATH", "LD_LIBRARY_PATH", "PYTHONPATH", "ASCEND_TOOLKIT_HOME",
+             "ASCEND_TOOLKIT_LATEST_HOME", "ASCEND_AICPU_PATH", "ASCEND_OPP_PATH",
+             "TOOLCHAIN_HOME", "ASCEND_HOME_PATH", "CMAKE_PREFIX_PATH", "ATB_HOME_PATH"}
+def relocate(path):
+    if path.startswith("/usr/local/Ascend/driver/"):
+        return path
+    if not path.startswith(("/usr/local/", "/vllm-workspace/")):
+        return path
+
+    components = deque(PurePosixPath(path).parts[1:])
+    resolved = root
+    links = 0
+    while components:
+        part = components.popleft()
+        if part == "..":
+            if resolved != root:
+                resolved = resolved.parent
+            continue
+        next_path = resolved / part
+        if not next_path.is_symlink():
+            resolved = next_path
+            continue
+        links += 1
+        if links > 40:
+            raise RuntimeError(f"Too many image symlinks in {path}")
+        target = PurePosixPath(next_path.readlink())
+        if target.is_absolute():
+            resolved = root
+            parts = target.parts[1:]
+        else:
+            parts = target.parts
+        components.extendleft(reversed(parts))
+    return str(resolved)
+
+env = os.environ.copy()
+for entry in config["Env"]:
+    key, _, value = entry.partition("=")
+    if key in path_keys:
+        env[key] = ":".join(relocate(p) for p in value.split(":") if p)
+    else:
+        env.setdefault(key, value)
+sources = [str(root / "vllm-workspace" / p) for p in ("vllm", "vllm-ascend")]
+env["PYTHONHOME"] = str(python_home)
+env["PYTHONPATH"] = ":".join(filter(None, [*sources, env.get("PYTHONPATH"), os.environ.get("PYTHONPATH")]))
+env["PATH"] = ":".join([str(python_home / "bin"), str(base / "native-bin"), env["PATH"]])
+site_packages = python_home / "lib/python3.12/site-packages"
+package_libraries = [str(site_packages / package / "lib") for package in ("torch", "torch_npu")]
+env["LD_LIBRARY_PATH"] = ":".join([env["LD_LIBRARY_PATH"], *package_libraries, str(base / "native-libs")])
+env["PYTHONNOUSERSITE"] = "1"
+env["PYTHONDONTWRITEBYTECODE"] = "1"
+os.execve(python, [str(python), *sys.argv[1:]], env)
+
