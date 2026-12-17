@@ -140,3 +140,13 @@ quality gate gate_pass (1319/1319 byte-identical, delta 0.0pp, CI [0,0]), hot-pa
 task-quality +0.455pp. The C16 gate_fail record and all negative results are retained
 unchanged with noise attribution. Exclusive window extended to 2026-12-24T09:03Z
 (continuation-7d-20261217T090302Z).
+
+## 11. Formal acceptance (2026-12-17)
+
+Maintainer confirmed acceptance of the decode-graph family (v2p2). YAML stage flipped to
+graph_family_accepted, decision graph_family_accepted_both_gates_positive_20261217.
+Basis: performance gate +35.13% (no-async) / +38.03% (async alignment), deterministic
+quality gate gate_pass (1319/1319 byte-identical, delta 0.0pp, CI [0,0]), hot-path
+task-quality +0.455pp. The C16 gate_fail record and all negative results are retained
+unchanged with noise attribution. Exclusive window extended to 2026-12-24T09:03Z
+(continuation-7d-20261217T090302Z).
