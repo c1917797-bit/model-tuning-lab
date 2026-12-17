@@ -30,8 +30,9 @@ skills:
   - id: ascend-benchmark-evidence
     path: .agents/skills/ascend-benchmark-evidence
     status: experimental
-    purpose: Produce comparable correctness and performance evidence on Ascend NPUs.
+    purpose: Separate output parity, numerical correctness, paired speed and task quality on Ascend NPUs.
     triggers:
+      - 验证无损、原生重复性或逐样本退化
       - benchmark an inference change
       - compare an optimization with its baseline
       - accept or reject a performance claim
@@ -65,8 +66,9 @@ skills:
   - id: ascend-inference-tuning-loop
     path: .agents/skills/ascend-inference-tuning-loop
     status: experimental
-    purpose: Run the Git-recorded hypothesis-to-decision tuning flywheel.
+    purpose: Choose and revisit Ascend optimizations by measured end-to-end opportunity and correctness risk.
     triggers:
+      - 寻找无损推理加速方法、判断整模收益上限或停止负收益方案
       - start or resume an inference optimization
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
@@ -106,8 +108,9 @@ skills:
   - id: paper-to-ascend
     path: .agents/skills/paper-to-ascend
     status: experimental
-    purpose: Gate and translate a research paper into a bounded Ascend NPU inference optimization workstream.
+    purpose: Reproduce an explicit paper claim or evaluate its incremental benefit on an Ascend deployment.
     triggers:
+      - 复现指定论文并区分原文对照与生产基线
       - Paper-to-Ascend
       - papertoAscend
       - adapt a paper to Ascend inference

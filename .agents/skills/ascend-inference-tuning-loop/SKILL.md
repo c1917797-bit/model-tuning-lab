@@ -1,6 +1,6 @@
 ---
 name: ascend-inference-tuning-loop
-description: Use for every Ascend NPU inference optimization from hypothesis through baseline, implementation, measurement, decision, rollback, and learning; preserve successful and failed stages as pushed Git history.
+description: Use for Ascend inference tuning, including lossless speedups, bottleneck selection, performance budgets, paired trials, rollback and decisions on failed routes.
 ---
 
 # Ascend Inference Tuning Loop
@@ -17,6 +17,20 @@ orient -> hypothesize -> baseline -> change -> verify -> measure -> decide
 
 Success, regression, failure, and inconclusive evidence are all useful when
 their conditions and decisions are reproducible.
+
+## 选路与接续
+
+1. **先确认任务。** 用户要无损加速时，以实际部署的原生基线和指定整模指标选路。
+   保留已启用的通用优化。指定论文复现另按[论文协议](../paper-to-ascend/SKILL.md)
+   对照原文，两种结论分列。旧论文、历史卡号和旧窗口不自动成为当前任务。
+2. **核实执行版本。** 换机、换分支或继续旧工作时，按[接续检查](references/architecture-and-bottleneck-selection.md#跨工作区接续)
+   核对实际载入的规则和最新同版本结果。先处理能改变决策的差异。
+3. **先算再改。** 按[收益预算与退出条件](references/architecture-and-bottleneck-selection.md#收益预算与退出条件)
+   选出可检验的下一项。记录生产基线、目标、可影响的关键路径、净收益上限、
+   失败即停止的条件和独立备选。缺计时只做能区分原因的诊断。
+4. **分别给出结论。** 按[无损与性能分开判定](../ascend-benchmark-evidence/SKILL.md#无损与性能分开判定)
+   核验确定性、数值与状态、整模配对及任务质量，按本实验约定的先后顺序执行。
+   每轮把下一步和重开条件写回同一实验记录。
 
 ## Four-question execution contract
 
@@ -59,7 +73,7 @@ facts, derivations, measured cases and pending hypotheses; knowledge-base tests
 are not NPU or model acceptance. Promote reusable evidence-backed cases at
 coherent stages, not every polling tick.
 
-Before ranking or resuming papers, apply
+Before ranking or resuming optimizations, apply
 [architecture and bottleneck selection](references/architecture-and-bottleneck-selection.md).
 Bind the installed hybrid-model stages and actual hardware execution costs;
 official code, publication year and previous adaptation effort do not establish
@@ -124,7 +138,7 @@ When the user permits combined techniques, apply the performance target to the
 final combination, not automatically to every component. Retain a correctly
 verified, repeatable sub-target gain as a component candidate; historical
 single-technique promotion thresholds still describe their old experiments.
-Preregister a new combination ticket and matched dense/A/B/A+B measurements.
+Preregister a new combination ticket and matched production baseline/A/B/A+B measurements.
 Do not sum speedup percentages. Audit cache ownership, graph keys, lifetime,
 allocation and numerical interactions before combining hooks; revalidate the
 combined implementation and final task quality, even when A and B passed alone.
@@ -227,7 +241,9 @@ paper finishes. On a terminal/release event, replenish preparation work and
 admit the next ready node without waiting for report prose. A failed node goes
 to bounded device-free repair; it does not block another paper's ready node.
 
-Among source- and gate-qualified nodes, prefer the next end-to-end acceptance
+For open-ended speedups, first remove proposals that cannot contribute to the
+objective. Prioritize a credible net gain and low risk to output parity. Among
+equally promising source- and gate-qualified nodes, prefer the next acceptance
 edge with the smallest remaining critical path; break ties by deadline slack,
 waiting age and bounded phase duration. Pack compatible disjoint correctness
 nodes against physical devices and summed RAM/CPU/disk limits plus the unchanged
@@ -331,12 +347,11 @@ is renewed, or a full-model Ascend run is started after a failed gate.
    A changed kernel still needs its affected numerical/state/model coverage.
 4. Keep source audit, same-image software preflight, physical-device admission,
    native model load, real HTTP/request smoke, numerical/state correctness,
-   matched performance and task quality distinct. When the frozen task is
-   performance-first, run one matched whole-model screening after numerical
-   correctness, before expensive full task evaluation. Only promising
-   candidates proceed to the declared repetitions and smoke-then-full task
-   gates. Final acceptance still requires both; no neighbouring PASS supplies
-   a missing gate. Do not impose a universal task-before-performance order.
+   matched performance and task quality distinct. Follow the frozen stage
+   order. Run a separate screening pair only when specified. Never select
+   the best runs for the formal series. Apply the declared performance gate
+   before launching deferred task evaluation. Final production acceptance
+   requires all applicable gates, including the prescribed task evidence.
 5. For Ascend proof, combine a fresh npu-smi snapshot with the exact container
    device mappings, container/process state, and per-rank receipts. A software
    report with Devices=[] is explicitly device-free and is not NPU evidence.
@@ -366,6 +381,11 @@ pending rather than inferring it from a neighbouring pass.
 
 
 ## BOLE/GDN: saved-input recovery and bounded service qualification
+
+For continuous GDN replacement, a faster recurrence with slower service, or
+conflicting client and worker results, use
+[recurrent takeover and replay](references/recurrent-takeover-and-replay.md).
+Identify the exact candidate and measured scope before counting completed pairs.
 
 For precision-boundary diagnosis, saved-consumer recovery, hook installation
 order, dynamic backend provenance, or short-service evidence, read

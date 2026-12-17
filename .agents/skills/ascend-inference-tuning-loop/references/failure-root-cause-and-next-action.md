@@ -469,8 +469,9 @@ triggers it instead of shortening that condition away.
 Passing smoke permits only the next preregistered diagnostic/full gate; it never
 replaces full numerical/lifecycle coverage, three paired performance runs or
 complete task scoring. A short-output model smoke is correctness/activation
-only, never the fixed1024 throughput result. Full performance uses fixed1024;
-task evaluation uses normal EOS/no-thinking/max2048. Never retrofit smoke into
+only. Use the fixed output length from the same experiment for performance
+(1024 in the original Qwen3.6 portfolio, 512 for the Qwen3.8 MTP1 comparison).
+Use the task protocol for EOS, thinking and output limits. Never retrofit smoke into
 a live frozen run, omit failed cases or restart a clock to improve coverage.
 
 At every terminal, create one bounded decision record:

@@ -1,16 +1,23 @@
 ---
 name: paper-to-ascend
-description: Use when selecting, adapting, or evaluating a research paper as an Ascend NPU inference optimization; gate paper fit before implementation and keep claims scoped to measured evidence.
+description: Use when selecting, reproducing, adapting or evaluating a paper for Ascend NPU inference. Assess paper reproduction and production speedup against their respective controls.
 ---
 
 # Paper-to-Ascend
 
-## Purpose
+## Choose the objective before selecting a paper
 
-Turn a paper idea into a bounded Ascend inference experiment only when it fits
-the installed model, runtime, hardware, and current bottleneck. A paper is not a
-task by itself; it becomes a tuning workstream only after its required mechanism
-and expected speed path are proven on the target environment.
+- **Lossless inference speedup.** Rank the paper alongside native runtime,
+  scheduling, communication and data movement changes using the
+  [measured bottleneck and opportunity](../ascend-inference-tuning-loop/references/architecture-and-bottleneck-selection.md).
+  Prefer the largest credible net whole-model gain that preserves the user's
+  output and state contract. A paper named as a suggestion has no priority.
+- **Explicit reproduction.** Freeze the paper's claim, control, workload,
+  quality conditions and metric. Trace every stage needed for that result,
+  including any calibration or quality recovery. Record substitutions and
+  omissions and report the scope of any Ascend adaptation. A small production
+  opportunity can still justify a requested reproduction. If both goals apply,
+  keep separate verdicts against the paper control and the production baseline.
 
 ## Applicability gate
 
@@ -23,8 +30,11 @@ Git, usually in the experiment record or branch-local handoff:
 2. **Inference-time fit:** can the method be tested without retraining under the
    user's current scope? If retraining is required, stop unless the user
    explicitly authorizes that expansion.
-3. **Bottleneck fit:** what measured Decode, Prefill, kernel, memory, cache,
-   communication, or scheduling bottleneck is the paper expected to improve?
+3. **Bottleneck fit:** for tuning, bound the removable critical-path time at
+   the actual coverage, allowing for new work. If even perfect removal misses
+   the milestone, redirect or name a measurable contribution to a combination.
+   For reproduction, identify the mechanism and conditions behind the original
+   claim and specify which observations would confirm or refute it.
 4. **Production path:** does the installed vLLM, vLLM-Ascend, CANN, or
    operator stack already expose a usable seam? Prefer built-in exact paths
    before authoring new kernels or replacing low-level code.
@@ -84,10 +94,12 @@ make the experiment reproducible and evidence-bound.
 
 Before implementation, device admission, result promotion or handoff, read
 [the validity/non-drift contract and matched-control DAG](../ascend-inference-tuning-loop/references/paper-validation-dag-and-matched-controls.md).
-Freeze immutable experiment identities; prove formula-to-worker-to-NPU
-mechanism activation; require independent mathematical correctness, matched
-whole-model performance and final task accuracy. Keep failed, inconclusive,
-rejected and accepted scopes distinct and preserve an auditable handoff.
+Freeze immutable experiment identities and prove formula-to-worker-to-NPU
+mechanism activation and independent mathematical correctness. Evaluate a
+reproduction against all the conditions of its declared claim. Production
+acceptance also requires matched whole-model performance and final task
+accuracy. Keep failed, inconclusive, rejected and accepted scopes distinct
+and preserve an auditable handoff.
 At each stage, align the next short-term action with the fixed medium/long-term
 goal. This is mandatory for paper probes, not a substitute for actual tests.
 After a failed gate, also apply
@@ -95,23 +107,21 @@ After a failed gate, also apply
 Repair proved adaptation/test defects before judging the paper. Record unknown
 causes explicitly; a timebox closes only the unverified implementation scope.
 
-## Current repository guidance
+## Check the active baseline and prior failures
 
-The current installed target is dense. Do not treat the old Qwen3.5 MTP
-direction as active: use the latest user objective, branch-local experiment
-record and live runtime evidence to select the paper-specific next loop.
-Dynamic MoE and MTP are retained as historical audit exemplars, not current
-optimization directives.
+Use the latest user objective and matching experiment record. Verify the
+installed checkpoint and worker execution before assuming dense or MoE layers,
+attention or recurrent paths, graph mode, fusion or speculative decoding.
+Preserve incumbent optimizations such as native MTP1 in both tuning arms when
+enabled in the agreed baseline. Keep a paper-specific control separate.
 
-This is not a permanent architecture restriction. Dense is only the current
-verified target at this handoff. Future MoE, quantization, sparse, multimodal,
-or retraining-based work is allowed when the user selects that target and live
-environment orientation proves the matching checkpoint, runtime, and resources
-exist.
-
-For dense inference, prefer methods such as exact speculative/MTP,
-attention/KV/decode improvements, or other inference-time techniques that do
-not require retraining unless retraining is explicitly in scope.
+Look up earlier results by mechanism, runtime path and workload across names
+and branches. Stop expanding an implementation after a valid numerical failure
+or net regression, even if its kernel is faster. Record the cause or competing
+explanations and the smallest test that separates them. Resume only with a
+specific change or new evidence relevant to that failure, and link the old
+verdict. A rename or a new window alone changes no evidence. For open-ended
+tuning, advance an independent route while the failed path remains unresolved.
 
 ## Lessons already learned
 
@@ -120,6 +130,11 @@ lessons and stop-loss rules](references/real-world-lessons-20261209.md) before
 resuming implementation or interpreting a new result. It records the
 successful evidence boundaries, failed integration causes, and the minimum
 proof required before spending another TP4 run.
+
+For BOLE, DeltaLog or other recurrent replacements, check
+[actual takeover, state handoff and matched timing](../ascend-inference-tuning-loop/references/recurrent-takeover-and-replay.md)
+before expanding a hook or commissioning a new kernel. A passing output
+stream can include native fallbacks. Count the steps actually replaced.
 
 - Dynamic MoE showed that theoretically reduced compute can still regress
   end-to-end latency when routing or packing overhead dominates.
