@@ -1,0 +1,102 @@
+schema: model-tuning-experiment/v1
+id: exp-20261217-add-example-310p3
+workstream: 310p3-msprof-feedback-20261217
+decision: accepted
+scope: Plugin confirmation of cycle 3 for five standalone FP32 cases only. The campaign missed its score target.
+objective: Test whether reducing per-core loop iterations lowers scalar time and improves the controlled ACL event score.
+owner: model-tuning-lab
+environment:
+  operator: add_example
+  entry: aclnnAddExample
+  model: null
+  service: null
+  runtime: CANN 9.2.0
+  driver_reported_by_npu_smi: "26.2.rc1"
+  soc: Ascend310P3
+  device: 0
+  source: cann/ops-transformer@8fc72845036185b5b24fc6769a7e87c924301421
+  port: Keep ascend310p in AddConfig
+  controller: cann/cannbot@ba2de6e5e30f4512d970974feb4aac7db410c878
+  plugin: kernel-target-driven-rsi
+  executor: Official workflow harness with Codex via an external relay
+  knowledge_flow: Maintainer checks ran offline on exported copies only
+  mode: standalone code_first with project-owned post-evaluation profiling
+  build: bash build.sh --pkg --soc=ascend310p --ops=add_example
+  adapter_sha256: 77bc837bf978794dbd557b91dca8bed29dc2dafdef4632f88699d418126a107a
+  campaign_sha256: 1f2cd68835d781c89c39cc05b02fc54668cf318540d234b3a42ccaf64f4bedf5
+  reference_sha256: afa907dd356a7d9e87a551273db2d15659fc68da16cc304b50195a506cbf8c3d
+  runner_source_sha256: 46ebdf7ed089930747cd9701a77b491d42d90c16f2cfdf45bfe8b2a25a7942ac
+  winner_source_sha256: 67e5d26ee47cf0f26cbdc516ff2a295d42010030d2750ee9bf68d92752ead261
+  winner_patch_sha256: b22cf5d42f99ce2c3a30d4e830777f9e53488ef5699490eb00a8233c50a40afd
+  restored_device_objects_sha256:
+    - 8e761ec67954ee3b312f1e4fad5672bead4d28ebb1f6351a3c4a1a4332307107
+    - ae22ec4dbf4aca79c8f4c97b8b5001175216944c543381f9ab790366c0dd1726
+protocol:
+  cases: [1024, 4096, 16384, 65536, 1048576]
+  inputs: Two ND FP32 tensors of shape [N,1,1,1], fixed seed 20261216
+  oracle: Exact FP32 numeric equality of the final output to CPU addition per case
+  limits: No tail, non-finite, negative control, INT32, or model-level coverage
+  official_us: Mean of 20 ACL events after three warmups per size around the second ACLNN phase
+  diagnostic_us: Separate PipeUtilization task medians, discard three warmups per size and keep 20
+  baseline_us_frozen: [72.553, 85.462, 81.672, 84.840, 82.156]
+  target_us: [25.39355, 29.91170, 28.58520, 29.69400, 28.75460]
+  scoring_revision: ba2de6e
+  scoring_baseline_ratio: 0.7
+  min_gain_exclusive: 0.05
+  max_candidates: 11
+  max_cycles: 10
+  target_score: 85
+  audit: python3 .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py --root "$root" --campaign "$campaign" --cycle 3 --scoring-revision ba2de6e
+evidence:
+  attempts: 10
+  accounting: One baseline, five candidate attempts including a failed build, four confirmation remeasurements
+  elapsed_scope: About 42 minutes from harness execution session start to provider shutdown, excluding the preflight probe
+  valid_reports: 9
+  passed_case_checks: 45
+  trace_count: 9
+  feedback: All five proposals and five implementation replies cited measured values with matching CSV markers
+  order: Each vector follows protocol.cases
+  cycles:
+    - {cycle: 1, change: Single tile, outcome: build_failed, reason: Duplicate variable template symbol in kernel header}
+    - {cycle: 2, change: Pair the two input queues, outcome: unconfirmed_improvement, margin: -2.15808175943751}
+    - {cycle: 3, change: Two tiles per aligned short block, outcome: accepted, margin: 2.65914464249589}
+    - {cycle: 4, change: Full-width vector repeats, outcome: not_improved, score: 79.34156890342}
+    - {cycle: 5, change: Input lookahead, outcome: not_improved, score: 78.28315015303065}
+  cycle_3:
+    parent_reports: [2, 3]
+    parent_scores: [75.27210709440689, 77.08664167498257]
+    parent_us:
+      - [69.384, 48.492, 54.470, 54.422, 60.667]
+      - [47.120, 54.520, 49.897, 56.075, 55.437]
+    candidate_scores: [80.94643222771244, 79.74578631747846]
+    candidate_us:
+      - [40.165, 43.607, 50.129, 45.499, 51.940]
+      - [46.242, 46.861, 47.693, 45.930, 53.125]
+    candidate_below_target_both_runs: []
+    parent_last_task_us: [8.281, 8.281, 8.281, 8.281, 11.771]
+    candidate_last_task_us: [2.500, 2.474, 2.500, 5.156, 11.914]
+    parent_last_csv_sha256: 2c2c0e04d409f6409d87fe4369f74094a9cf30a4c93f84ad8bc9e6cd47f80ec2
+    candidate_last_csv_sha256: 9280f740bbe4a69788e9beadb17a353a045f59808c56880fa54e33350d8de5cd
+  publication:
+    candidate: 0f8da8b446454a5994f1b004d716875d
+    official_score: 79.74578631747846
+    stop_reason: evaluation_cycle_budget
+    target_achieved: false
+    winner_restored: true
+    verifier_exit: 0
+    harness_verdict: pass
+    report_sha256: c01f65f804f1fb3c8e75866bbc01301b428d6e9644966837704aab722c4b2a9e
+    result_sha256: 9b665c43bbb01adfd929db4d7d014c50d5b0fd05c80e1dc5afa4b80846248a73
+    reproduction_archive_sha256: 2cd9308bbb0004dadb8aaae9e2d082ae5cef7fd5458a10b10a9268f7acad5fdd
+decision_reason: >
+  The minimum trial score exceeded the maximum paired parent score by more than 0.05.
+  Keep eight blocks and double buffering. For positive FP32 lengths evenly split
+  into eight blocks with at most 8192 elements each and a multiple of 16 elements
+  per block, set tileNum to one. The device loop then runs twice instead of 16 times.
+  The large case kept its original path. Its task median did not improve.
+limits: >
+  Restored device objects matched the selected installation. Because this change
+  was in host tiling, device object hashes alone cannot prove which host code ran.
+  The campaign used a local adapter and a relayed provider. No cross-chip ranking,
+  causal effect of adding profiling, or service speedup follows from these data.
+rollback: Rebuild and install the pinned parent with its 310P port and repeat the same checks.

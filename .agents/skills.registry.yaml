@@ -69,6 +69,7 @@ skills:
       - CANN profiler
       - Ascend operator profiling
       - msprof or asys analysis
+      - standalone msprof PipeUtilization capture and per-shape validation
       - kernel bottleneck on Ascend
       - HCCL communication analysis
       - custom multi-rank collective lifecycle
@@ -91,6 +92,8 @@ skills:
       - run or resume a CannBot kernel-target-driven-rsi campaign
       - audit an operator candidate against real cases and repeat measurements
       - 昇腾算子优化
+      - Ascend310P3 standalone Codex feedback and CRC score replay
+      - 310P3 逐轮采集与算子复测
       - 论文复现中的算子融合与内核调优
     scope:
       - .agents/skills/ascend-operator-optimization/**

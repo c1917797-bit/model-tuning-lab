@@ -1,5 +1,30 @@
 {
   "schema": "mst-knowledge-proposals/v1",
-  "proposals": [],
+  "proposals": [
+    {
+      "classification": "Existing skill update",
+      "trigger": "A standalone campaign has no device counters in the controller prompt.",
+      "different_action": "Use a separate capture on the same installed build and feed the verified parent and most recent measurements into both roles.",
+      "destination": ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md",
+      "verification": "Compare all five measured decisions with both source CSV digests.",
+      "integration_decision": "proposed"
+    },
+    {
+      "classification": "Eval or verification case",
+      "trigger": "Replaying an official standalone confirmation from a different CannBot commit.",
+      "different_action": "Pin the scoring revision before replay. Check both promotion and rejection without modifying anchors.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py",
+      "verification": "test_score_revision.py, the existing controls and two device confirmations.",
+      "integration_decision": "proposed"
+    },
+    {
+      "classification": "Tool adapter note",
+      "trigger": "An AddExample export contains warmups or data from the wrong launch.",
+      "different_action": "Check serial task identity and per-shape coverage before producing medians. Keep the tool offline.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py",
+      "verification": "test_msprof.py and independent replay of ten exports.",
+      "integration_decision": "proposed"
+    }
+  ],
   "global_handoff_owner": "integrator"
 }

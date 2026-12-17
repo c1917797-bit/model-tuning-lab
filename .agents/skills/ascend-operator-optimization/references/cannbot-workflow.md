@@ -41,6 +41,11 @@ cd "$project"
 python3 "$harness/link_agent_config.py" --start-dir "$project" --work-dir "$work"
 ```
 
+For a multi-core standalone 310P3 campaign, check the
+[separate collection route](standalone-310p3.md) before preparing inputs.
+Its AddExample example uses the official harness with a project-owned
+adapter and Codex. The 910 plan preparation below has a different scope.
+
 ## Prepare inputs only when missing
 
 For a standalone operator start from `config/campaign.standalone.example.json`
@@ -134,8 +139,15 @@ python3 .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.p
   --campaign "$campaign" --root "$root" --cycle 2
 ```
 
-The check supports positive baseline anchors above the target and the
-standalone scoring formula at the pinned revision. It matches case IDs,
+Select the scoring revision from the pinned plugin source before replay.
+The default `--scoring-revision 3ed2864` uses B = baseline_us, as in the
+original mRoPE example. For CannBot `ba2de6e` pass
+`--scoring-revision ba2de6e` to use B = 0.7 × baseline_us. Check
+`cost_model/standalone.py` and `cost_model/scoring.py` at other revisions.
+Both paths require B > T > 0 and E + B − 2T > 0 for each measured E.
+Never choose a formula by trying versions until a score passes.
+
+The check supports positive anchors and the selected standalone formula. It matches case IDs,
 replays every score from report timings and checks the confirmation against
 the campaign digest and recorded config. It does not authenticate the files.
 

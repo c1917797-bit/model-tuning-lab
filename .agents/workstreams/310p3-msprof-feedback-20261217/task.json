@@ -7,7 +7,7 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Independent named worktree",
-  "execution_state": "started",
+  "execution_state": "in-progress",
   "integration_state": "not-ready",
   "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
   "objective": "Teach the existing operator skill how to use separate msprof evidence on standalone Ascend310P3, including revision-specific confirmation replay.",
