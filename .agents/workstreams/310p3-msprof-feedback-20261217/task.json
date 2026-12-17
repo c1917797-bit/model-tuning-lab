@@ -1,0 +1,97 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "310p3-msprof-feedback-20261217",
+  "owner": "Codex",
+  "created_at": "2026-12-17T18:08:46Z",
+  "branch": "work/310p3-msprof-feedback-20261217",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Independent named worktree",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
+  "objective": "Teach the existing operator skill how to use separate msprof evidence on standalone Ascend310P3, including revision-specific confirmation replay.",
+  "boundaries": [
+    "No upstream CannBot edits or auto-deployment",
+    "No infrastructure addresses, credentials or raw captures in Git",
+    "No cross-operator speed ranking or model-level claim"
+  ],
+  "frozen_git_blobs": {
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "a5e8aa0f18208ff8a3699c777f81c728494a8b39",
+    ".agents/skills/ascend-cannbot-profiler/SKILL.md": "fb52e8ac7a82d6c83189154b9b4ccdf7e51ddc59",
+    ".agents/skills/ascend-operator-optimization/SKILL.md": "11dafd16cca469b2d4a85635fe546b61f5e5b988",
+    ".agents/skills/ascend-operator-optimization/references/cannbot-workflow.md": "eb5879ae1177d6fc068e7d3e4c8615820800d9e2",
+    ".agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py": "22f5ca639f8da50f324a4df47711cef9bfeeba6e",
+    "AGENTS.md": "4d83309e9751b6972e6844b8ecf9492c45bd6b45",
+    "README.md": "a4078cb87ae7ca0d945592ddd1a7ae4795acad4e"
+  },
+  "dependencies": [],
+  "claims": [
+    {
+      "type": "file",
+      "path": ".agents/workstreams/310p3-msprof-feedback-20261217",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-operator-optimization",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-cannbot-profiler/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/experiments/exp-20261217-add-example-310p3.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/evals/practice-iterations/310p3-msprof-feedback-20261217.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Measured PMU feedback and versioned score audit",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Standalone AddExample on Ascend310P3",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    },
+    {
+      "type": "resource",
+      "name": "CPU replay",
+      "mode": "shared"
+    }
+  ],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p \"test_*.py\"",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
+    "git diff --check"
+  ],
+  "resource_leases": [],
+  "retention": "Keep bounded summaries, replay inputs, checks and negative outcomes. Device files stay outside Git.",
+  "resume": "Read this workstream's HANDOFF.md and rerun validation before integration."
+}

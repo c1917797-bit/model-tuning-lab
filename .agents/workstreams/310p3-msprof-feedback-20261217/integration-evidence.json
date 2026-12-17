@@ -1,0 +1,12 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "not-ready",
+  "target_parent": "14bdbfe4ff40ae8acd80153a79378820191d8117",
+  "gates": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p \"test_*.py\"",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
+    "git diff --check"
+  ]
+}
