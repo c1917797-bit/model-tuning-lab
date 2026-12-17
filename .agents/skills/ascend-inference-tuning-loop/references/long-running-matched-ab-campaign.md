@@ -300,3 +300,4 @@ Failure patterns (what went wrong -> do differently):
   command; avoid them (cut instead of parameter expansion, base64 for payload text). These
   host and tool notes belong in a ch910 host skill if one is created; until then they live
   here and are marked tool-specific.
+- F4a Self-inflicted 6x duplication (2026-12-17): a mutating command wrapped in a multi-peer retry loop executed 6 times because every gateway-empty transport failure had already dispatched server-side; the YAML acceptance outcome entry and a report section were duplicated 6x. Rule: mutating remote commands get exactly ONE attempt on ONE peer; on empty transport, treat state as unknown, verify read-only, and only then repair with an idempotent script. (Remote exec hygiene.)
