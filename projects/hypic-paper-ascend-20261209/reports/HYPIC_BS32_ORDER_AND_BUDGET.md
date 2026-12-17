@@ -69,6 +69,27 @@
 
 A1 要提高 15% 吞吐需节省 19.89 秒。若只改满批 64 行，就需要平均每步净省 107.515 毫秒。即便 185 步耗时全部归零，提升上限 37.70%，低于历史目标 38.04%。若仅改含预填充的 73 步，达到 15% 需要每步净省 272.469 毫秒。判断针对当前负载，历史异构模型收益不可移植。
 
+### 原生四卡的下发与等待
+
+额外运行一次带 profiler 的原生服务 `hypic-tr51p.GJ7ImSvQ`。原始 SSE、HTTP 状态码、APC、MTP1 及退出记录复核通过，34 条输出与原生 B 排列完全相同。该轮只用于定位。预填充窗口为两步，均为 13 个请求，含 11 个投机请求，分别为 7190、7702 行。解码窗口为三步，每步 32 个请求、64 行。每个 rank 每步有 132 次 AllReduce，按调用名对齐。
+
+| 阶段 | rank | 窗口每步 ms | AllReduce 每步 ms | 其中传输 ms | 其中等待 ms | 算子区间并集外 ms | 等待最短次数 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 混合 | 0 | 1289.10 | 299.50 | 263.03 | 1.85 | 22.35 | 260/264 |
+| 混合 | 1 | 1289.76 | 327.62 | 262.83 | 31.26 | 21.93 | 0/264 |
+| 混合 | 2 | 1288.78 | 325.69 | 262.96 | 29.15 | 22.81 | 4/264 |
+| 混合 | 3 | 1288.98 | 326.48 | 262.84 | 30.02 | 22.14 | 0/264 |
+| 解码 | 0 | 245.09 | 154.07 | 3.03 | 145.20 | 21.40 | 6/396 |
+| 解码 | 1 | 243.98 | 10.66 | 2.81 | 1.08 | 163.59 | 352/396 |
+| 解码 | 2 | 243.78 | 136.71 | 2.93 | 127.91 | 37.52 | 8/396 |
+| 解码 | 3 | 244.05 | 123.42 | 2.88 | 114.82 | 51.05 | 30/396 |
+
+AllReduce 的总时长还包含空闲部分。同一次调用的四秩最小等待求和后，混合与解码分别只有每步 0.009 和 0.016 毫秒。单秩大量等待与另一秩较长空隙可同时发生。等待最短只能提示到达较迟，无法证明线程调度、CPU 或单张卡是根因。不能把各秩时间相加或把空隙直接计入收益。混合阶段传输约 263 毫秒，已接近 A1 的整步节省需求，即使只看这个样本，单独优化传输也很难覆盖全部目标。
+
+**改测原生 GDN 解码层的按形状图回放。** 满批 64 行时，48 次 RecurrentGatedDeltaRule 在 rank 0 每步仅合计 5.45 毫秒。只加快这个核的空间太小。验证原型将作用域扩大到含投影、原生递推、归约及 MLP 的 48 个解码层，保留其算子、计算形状和归约顺序。只在全部 32 个请求各含一个 MTP 草稿时尝试，其他批次走原生。目标是验证能否压缩整段重复下发，保留服务原有 eager 配置。若改用上游已提供的通用图优化，须两臂同时开启，另验正确性。
+
+从原生 A1 和 A2 的 185 步推算，即使只改这 185 步，也需要每步净省约 105–108 毫秒。若以后能覆盖 256 个解码步，需要平均每步净省 75.5–77.7 毫秒。图捕获、输入搬运、回退与输出投递都计入整模开销。此处不给出预测收益。
+
 ## 复判和重跑
 
 验证脚本放在 [validation](../validation/)。之前的安装、实际生效与回退方法见[单独安装说明](HYPIC_MONKEYPATCH_DEV5.md)。验证器和短时采样观察器都不进插件 wheel。目标机保留已授权的原始请求、日志和历史入口。下列复判只读，不需要 NPU。
@@ -116,4 +137,34 @@ python3 -B map_trace.py "$F" "$J/native" "$B/candidate" "$D/observer/maps.json"
 )
 ```
 
-按新打印目录复判。只在另一次原生诊断中采集 profiler，由同一 MAIN 以 `profile oldB` 参数启动 `launch_trace.py`。框架的 `TorchNPUProfilerWrapper` 提供 Level1 和 PipeUtilization，四个 rank 各采连续的两个混合步和三个满批解码步。随后运行 `python3 -B audit_profile_windows.py "$PROFILE/native/trace"`。从每个 rank 的算子区间并集估计暴露空隙，分段报告。Profiler 本身会扰动吞吐。汇总的算子时长可能重叠，空隙也可能包含等待，均不能直接当成可实现的净收益。
+按新打印目录复判。只在另一次原生诊断中采集 profiler，由同一 MAIN 以 `profile oldB` 参数启动 `launch_trace.py`。框架的 `TorchNPUProfilerWrapper` 提供 Level1 和 PipeUtilization。保留原始采集目录，离线解析在副本上进行。本机的推理 worker 是守护进程，不能直接启动解析进程。第一次离线解析时，子进程混用宿主 Python 3.11 和镜像 3.12 的 PYTHONHOME，返回码为 0 仍丢失产物，已排除。
+
+```bash
+PROFILE=$R/hypic-tr51p.GJ7ImSvQ
+PARSED=$R/hypic-offlinefix.pOHQUdvQ
+PROOF=$R/hypic-screen52.woPP4zD5
+(cd "$PROOF" && sha256sum -c SHA256SUMS)
+python3 -B screen_replay.py --self-test
+python3 -B screen_replay.py "$PARSED" "$PROOF/costs.json" | sha256sum
+
+# 如需重解析原始采集文件，在新的副本中执行
+PY=/home/chicaihong/ascend/vllm-ascend030-runtime.ZmIQP1Jk/exact-image-python
+COPY=$(mktemp -d "$R"/offline-recheck.XXXXXXXX)
+cp -a "$PROFILE/native/trace"/{mixed,decode,window-*.jsonl} "$COPY/"
+(
+    cd "$COPY" || exit 1
+    ASCEND_RT_VISIBLE_DEVICES="" TORCH_DEVICE_BACKEND_AUTOLOAD=0 OMP_NUM_THREADS=1 \
+    "$PY" -B - <<'PY'
+import os, sys
+from torch_npu.profiler.profiler import analyse
+os.environ.pop("PYTHONHOME", None)
+os.environ["PATH"] = os.path.dirname(sys.executable) + ":" + os.environ["PATH"]
+for stage in ("mixed", "decode"):
+    analyse(os.path.abspath(stage), max_process_number=4)
+PY
+)
+python3 -B audit_profile_windows.py "$COPY"
+python3 -B screen_replay.py "$COPY" "$PROOF/costs.json"
+```
+
+原解析目录的 `screen.json` SHA-256 为 `5f3849a3c3c0941ed51cc53ffbf8160e7fb669ec4a7426ebdeb96ab5aa7d9751`。新解析产生的文件路径和元数据可能不同。复查 8 个窗口的几何、调用集合和统计值。

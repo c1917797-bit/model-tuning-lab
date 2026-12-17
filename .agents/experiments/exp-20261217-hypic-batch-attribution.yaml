@@ -8,8 +8,15 @@
   "input": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
   "design": "Reconstruct A1/A2/B. Diagnostic-only ordered release for native oldA, native oldB and dev5 oldB using historical first-token order as a test permutation. Observe MTP1 at the worker sampler; check actual order and token transitions independently. No performance inference from traced runs.",
   "gate": "Exact 34 x 512 output IDs, actual changed module and state checks, actual measured activation. Preserve the frozen simultaneous release profile for official performance. Three paired rounds before task quality, >=15% throughput gain before quality.",
-  "stage": "profile_opportunity",
+  "stage": "verify_gdn_graph_replay",
   "outcome": "5/5 stable-native differences reproduced without HYPIC. Ordered native B and dev5 B: 34/34, identical normalized schedule across 329 steps, 5/5 logit hashes. Only request-31: L0 RMSNorm over 256 rows. Original simultaneous gate remains unresolved.",
   "proof": "hypic-order-verdict.Qg8F5kbI/result.json sha256 97ee5650779c5c484511deecac11577972b13e17cc8fc6f84ddbf7840e748856",
-  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md"
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md",
+  "profiler": {
+    "probe": "hypic-tr51p.GJ7ImSvQ",
+    "parsed": "hypic-offlinefix.pOHQUdvQ",
+    "proof": "hypic-screen52.woPP4zD5/screen.json",
+    "sha256": "5f3849a3c3c0941ed51cc53ffbf8160e7fb669ec4a7426ebdeb96ab5aa7d9751",
+    "conclusion": "Decode rank 1 had the shortest wait in 352/396 aligned allreduces. About 3 ms transit per step. Test layer launch replay, not a recurrent kernel rewrite. No savings credited."
+  }
 }
