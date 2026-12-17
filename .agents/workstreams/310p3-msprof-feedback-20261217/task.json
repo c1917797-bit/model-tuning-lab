@@ -7,8 +7,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Independent named worktree",
-  "execution_state": "in-progress",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
   "objective": "Teach the existing operator skill how to use separate msprof evidence on standalone Ascend310P3, including revision-specific confirmation replay.",
   "boundaries": [
@@ -93,5 +93,5 @@
   ],
   "resource_leases": [],
   "retention": "Keep bounded summaries, replay inputs, checks and negative outcomes. Device files stay outside Git.",
-  "resume": "Read this workstream's HANDOFF.md and rerun validation before integration."
+  "resume": "Verify the remote work branch and product tree against the target parent before integration. Keep the offline replay separate from active NPU jobs."
 }

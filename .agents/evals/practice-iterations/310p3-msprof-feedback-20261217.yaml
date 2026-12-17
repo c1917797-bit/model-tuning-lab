@@ -1,0 +1,39 @@
+schema: mst-practice-iteration/v1
+id: 310p3-msprof-feedback-20261217
+repository: model-tuning-lab
+status: done
+date: 2026-12-17
+validated_commit: f1fe79d5fa45b736233a6b8e2c00c7dcdbe8cad0
+stage_goal: Make standalone performance feedback traceable without changing CannBot or introducing a maintainer dependency on device.
+changes:
+  - type: skill
+    description: Connect profiling, the existing operator skill, and a measured AddExample decision.
+    files: [.agents/skills/ascend-operator-optimization/SKILL.md, .agents/skills/ascend-operator-optimization/references/standalone-310p3.md, .agents/skills/ascend-cannbot-profiler/SKILL.md]
+  - type: validation
+    description: Reject ambiguous AddExample traces and replay only an explicitly selected CRC revision.
+    files: [.agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py, .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py, .agents/experiments/exp-20261217-add-example-310p3.yaml]
+validation_commands:
+  - bash scripts/validate-mst.sh
+  - python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p "test_*.py"
+  - python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
+  - python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
+  - git diff --check
+validation_scope: >
+  CPU replay on exported files. Ten captures including one preflight matched
+  the hashes, shapes and metric medians from the independent device-side parser.
+  With ba2de6e, cycle 2 returned 1 and cycle 3 returned 0. Selecting 3ed2864
+  on the cycle 3 fixture returned 2. Existing mRoPE controls still use 3ed2864.
+  This skill change ran no NPU jobs. Raw traces stay outside Git.
+lessons_ingested:
+  - lesson: A device description can contain no measurements. Validate hardware evidence separately and match it to both agent roles.
+    destination: .agents/skills/ascend-operator-optimization/references/standalone-310p3.md
+    severity: high
+  - lesson: Apply warmup exclusion per shape and keep task medians separate from official ACL event means.
+    destination: .agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py
+    severity: high
+  - lesson: Score anchors differ across controller revisions. Do not select a formula by outcome.
+    destination: .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py
+    severity: high
+  - lesson: Preserve compiler failures and repeated negative comparisons alongside the accepted source.
+    destination: .agents/experiments/exp-20261217-add-example-310p3.yaml
+    severity: medium
