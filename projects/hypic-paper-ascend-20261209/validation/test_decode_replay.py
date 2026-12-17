@@ -26,8 +26,10 @@ class TestReplay(unittest.TestCase):
                 if step == 5:
                     lines.append(dict(event="installed", step=5))
                     for layer in range(48):
-                        name = "other" if rank == 3 and defect == "layer" and layer == 0 else str(layer)
-                        lines.append(dict(event="capture", step=5, prefix=name))
+                        name = "other" if rank == 3 and defect == "layer" and layer == 0 else (
+                            f"language_model.model.layers.{layer + layer//3}.linear_attn")
+                        lines.append(dict(event="capture", step=5, prefix=name, layers=layer, checked=layer,
+                                          cache=[[905, 4, 2560], [905, 12, 128, 128]]))
                 if rank == 3 and step == 8 and defect == "missing":
                     continue
                 count = 48 if active else 0
@@ -35,14 +37,19 @@ class TestReplay(unittest.TestCase):
                     47 if defect == "partial" and rank == 3 and step == 9 else count)))
             if rank == 3 and defect == "mismatch":
                 lines.append(dict(event="mismatch", step=9))
-            path.write_text("".join(json.dumps(dict(r, rank=rank, pid=rank+20))+"\n" for r in lines))
+            if defect == "state" and rank == 1:
+                lines[5]["cache"][1][-1] += 1
+            if defect == "order" and rank == 1:
+                lines[4], lines[5] = lines[5], lines[4]
+            pid = 20 if defect == "pid" else rank+20
+            path.write_text("".join(json.dumps(dict(r, rank=rank, pid=pid))+"\n" for r in lines))
 
     def test_strictly_account_all_layers(self):
         self.fixture()
         result = audit.receipts(self.root, 9, True)
         self.assertEqual(result["checked_steps"], list(range(5, 10)))
         self.assertEqual(result["ranks"]["3"]["exact_checks"], 5*48)
-        for defect in ("partial", "missing", "layer", "mismatch"):
+        for defect in ("partial", "missing", "layer", "mismatch", "state", "order", "pid"):
             with self.subTest(defect=defect):
                 self.fixture(defect)
                 with self.assertRaises((ValueError, AssertionError, RuntimeError)):

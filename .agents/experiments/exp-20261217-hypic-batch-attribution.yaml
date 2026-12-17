@@ -8,7 +8,7 @@
   "input": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
   "design": "Reconstruct A1/A2/B. Diagnostic-only ordered release for native oldA, native oldB and dev5 oldB using historical first-token order as a test permutation. Observe MTP1 at the worker sampler; check actual order and token transitions independently. No performance inference from traced runs.",
   "gate": "Exact 34 x 512 output IDs, actual changed module and state checks, actual measured activation. Preserve the frozen simultaneous release profile for official performance. Three paired rounds before task quality, >=15% throughput gain before quality.",
-  "stage": "verify_every_replayed_layer",
+  "stage": "native_reconstruction",
   "outcome": "5/5 stable-native differences reproduced without HYPIC. Ordered native B and dev5 B: 34/34, identical normalized schedule across 329 steps, 5/5 logit hashes. Only request-31: L0 RMSNorm over 256 rows. Original simultaneous gate remains unresolved.",
   "proof": "hypic-order-verdict.Qg8F5kbI/result.json sha256 97ee5650779c5c484511deecac11577972b13e17cc8fc6f84ddbf7840e748856",
   "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md",
@@ -26,6 +26,24 @@
     "result": "33/34, request-24 output 352. Preserve failure. Observed full step median 224.33 vs 94.34 ms. No throughput credit.",
     "full": "hypic-gdn53.WIOZCDbs",
     "chain": "hypic-chain54.3OLNGQWU",
-    "same_implementation": "a75dd748bdc4e8d07ad2dff0e00d02a60f0d33206174280b5bbb8ce325042134"
-  }
+    "same_implementation": "a75dd748bdc4e8d07ad2dff0e00d02a60f0d33206174280b5bbb8ce325042134",
+    "controlled": {
+      "verified_streams": 34,
+      "checked_rank_layers": 34752,
+      "same_normalized_steps": 329,
+      "proof": "controlled.json d3499bc0eda11f38ee4bfc40da27f40d640f1d5f8c5fadc11fe7fa5f4aef48e8"
+    },
+    "simultaneous": {
+      "stage": "hypic-gdn54.qD6bs8gA",
+      "verified_streams": 24,
+      "checked_rank_layers": 34752,
+      "steps": 337,
+      "first_difference": "request-13 token 30, 41 already generated when replay began",
+      "proof": "simultaneous.json 62fb87a5655a21c07d0d85ed9b7911854b48178ce42a84a92575cde7915ab4dc",
+      "pre_activation": "hypic-repeat-verdict.978uKeUI/before.json 9a07cce756f3131e778cfb7a931fe9f072788ce4934c07e6db78cda035d04b51"
+    },
+    "reconstruction": "hypic-gdn55.VzOTw8Ib"
+  },
+  "formal_pairs": 0,
+  "task_quality": false
 }

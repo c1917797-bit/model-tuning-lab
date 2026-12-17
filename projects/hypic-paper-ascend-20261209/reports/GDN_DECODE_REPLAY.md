@@ -32,6 +32,43 @@
 
 后续插件在所有接管步做相同的双算检查，同时打开原生对照所用的采样观察器。全量版的 SHA-256 为 `a75dd748bdc4e8d07ad2dff0e00d02a60f0d33206174280b5bbb8ce325042134`。原机通过独立目录加载 `gdn53`，仓库按功能命名为 `gdn_layer_replay`，代码字节一致。测试工具不进入 HYPIC dev5 wheel。原始工作目录 `hypic-chain54.3OLNGQWU` 保留两阶段独立回执。先受控长程，再使用没有额外预热、无顺序干预的原始客户端。保留所有失败。
 
+### 受控 34 流长程通过
+
+`hypic-gdn53.WIOZCDbs` 对比 `hypic-tr51c.VCPwURlo`。32 条计量加 2 条预热的 17408 个 token ID 逐个相同。按服务端记录归一化的 329 步调度 SHA-256 均为 `e2f27c70327c6f745e6eb7937f09fb22b4bcb23242886b3e6f73a3c7194df53e`，五个目标位置的完整采样记录一致。原生和候选输出全部由 HTTP 回执重新读取，每条计量流再独立核对 TP4 调度和服务端采样记录。
+
+第 78 个计量调度步首次接管。185 个 32×2 解码步中，先保留 4 步原生，接管 181 步。每秩 181 × 48 = 8688 次层级回放逐次核对返回值和涉及的状态槽，四秩共 34752 次通过。没有改变数值判断。判定 `controlled.json` SHA-256 为 `d3499bc0eda11f38ee4bfc40da27f40d640f1d5f8c5fadc11fe7fa5f4aef48e8`。仓库判定器复跑结果逐字节相同。
+
+这证明了同一实际调度下该输入的整模等价。独立判定器核对记录和输出，层级比对发生在 worker 内。结果只适用于已运行的输入和槽位，没有做全缓存扫描，也没有重新开展 BOLE 或 DeltaLog 的 FP64 资格测试。
+
+### 同时放行长程未通过
+
+`hypic-gdn54.qD6bs8gA` 使用相同全量版和冻结客户端的原始 32 线程屏障，没有诊断间隔或额外 256 行预热。输入、输出长度、服务参数与运行身份一致。34 条均完整结束，四秩各接管 181 步，每步 48 层，四秩 34752 次输出和所选状态检查全部通过。实际调度共 337 步，SHA-256 为 `343fc45562d948f7364e2f5a93a525108683044b472ba6597c0e4f77803bcb73`。
+
+| 原生对照 | 完全一致 | 首个不同 token |
+|---|---:|---|
+| A1，冻结基准 | 24/34 | 请求 13，第 30 个 |
+| A2，重复性检查 | 23/34 | 请求 14，第 136 个 |
+| A1 对 A2 | 24/34 | 请求 13，第 30 个 |
+
+A1 和 A2 对请求 00、14、24、25 的输出相同，而本次候选不同。保留 A1 为原判据。下面按相对 A1 的首差排序，token 位置从 1 起。
+
+| 请求 | 位置 | A1 ID | 回放 ID |
+|---|---:|---:|---:|
+| 13 | 30 | 271 | 2193 |
+| 11 | 136 | 271 | 18 |
+| 14 | 136 | 271 | 21 |
+| 21 | 136 | 271 | 18 |
+| 25 | 136 | 22 | 271 |
+| 00 | 229 | 271 | 15 |
+| 05 | 246 | 1414 | 2193 |
+| 20 | 280 | 17 | 22 |
+| 26 | 280 | 271 | 23 |
+| 24 | 352 | 271 | 21 |
+
+首次接管位于第 78 个计量调度步，届时请求 13 已有 41 个输出，早于接管的第 30 个位置就出现差异。相对 A2，进入接管前没有输出差异。因此更换回放核无法修复已经采样的这个 token。额外观察器和插件的加载仍可能改变时序。其余九条首差晚于首次接管，不能仅凭发生时间判断原因。
+
+`hypic-chain54.3OLNGQWU/simultaneous.json` SHA-256 为 `62fb87a5655a21c07d0d85ed9b7911854b48178ce42a84a92575cde7915ab4dc`。复跑目录 `hypic-repeat-verdict.978uKeUI` 中同一结果逐字节一致，`before.json` 的 SHA-256 为 `9a07cce756f3131e778cfb7a931fe9f072788ce4934c07e6db78cda035d04b51`。同时放行正式准入失败，性能配对 0/3，不进入精度集。
+
 ## 在目标机复判和复跑
 
 先按[环境及输入路径](HYPIC_BS32_ORDER_AND_BUDGET.md)设置 P、R、F、U、J、B 和 N2。J 是冻结同时放行的原生 A1，N2 是诊断的原生 B 排列。两者不可互换。所有证据都保留在授权主机。验证器不加载模型。
@@ -71,3 +108,28 @@ python3 -B audit_decode_replay.py "$J" "$SIMULTANEOUS" "$F" "$U"
 ```
 
 正式性能必须保留同样的原生 MTP1、APC、输入与调度条件。对两臂关掉采样观察、性能分析与逐层双算，另行核对命中与版本。禁止用验证路径的吞吐替代正式结果。
+
+### 为什么不直接打开批次无关模式
+
+在同一镜像中做无设备的能力查询，`GDNAttentionBackend.supports_batch_invariance()` 与 `AscendGDNFusedAttentionBackend.supports_batch_invariance()` 均返回 False。实际 Triton 和 AscendC 相关算子均存在。该查询未初始化 NPU。证据为 `hypic-invariance.JxBaVHFW`。这只表明当前后端未声明支持，不能从开关存在推定整模具备该保证。未单侧改用其他归约、采样或矩阵乘法实现。
+
+### 原始同时放行与归因补测的复判
+
+在同一验证工具目录内，沿用前面的环境变量。先复判实际并发结果，再检查首差是否早于首次接管。此处比较位置从 1 起，`done` 为进入本次回放前已经生成的 token 个数。
+
+```bash
+SIMULTANEOUS=$R/hypic-gdn54.qD6bs8gA
+python3 -B audit_decode_replay.py "$J" "$SIMULTANEOUS" "$F" "$U"
+python3 -B audit_before_replay.py "$J" "$SIMULTANEOUS" "$F" "$U"
+```
+
+要诊断相同调度，在仍具备四卡授权的同一环境下再执行下面的原生重放。保持模型和服务框架原样，原生只加载验证观察器。由已结束的同时放行候选四秩记录提取真实提交顺序，采用 30 毫秒间隔降低相邻请求乱序的概率。实际是否对齐必须由完整调度确认。
+
+```bash
+REPLAY_OBSERVED_STAGE="$SIMULTANEOUS" ASCEND_RT_VISIBLE_DEVICES=0,1,2,3 \
+    bash "$R/main-device-stage.sh" gdn-reconstruction timeout -k 90s 3000s \
+    python3 -B "$D/launch_trace.py" control observed
+python3 -B audit_native_reconstruction.py "$RECONSTRUCTED" "$SIMULTANEOUS" "$F" "$U"
+```
+
+`RECONSTRUCTED` 使用新打印的证据目录。禁止用重放服务替换同时放行的原生 A1，也不能拿重放开销做性能基准。

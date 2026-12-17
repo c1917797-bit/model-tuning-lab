@@ -13,6 +13,8 @@ def receipts(root, count, full):
     expected = list(range(1, count+1))
     layers = None
     workers = {}
+    identities = set()
+    expected_names = [f"language_model.model.layers.{i}.linear_attn" for i in range(64) if i % 4 != 3]
     checks = set(range(5, count+1)) if full else {5, 6, 7, 16, 64, 128, 180}
     for rank in range(4):
         raw = (root/"trace"/f"graph-{rank}.jsonl").read_bytes()
@@ -20,6 +22,11 @@ def receipts(root, count, full):
         gate.require(len({r["pid"] for r in rows}) == 1
                      and all(r["rank"] == rank and r["event"] in {"installed", "capture", "step"}
                              for r in rows), "rank, identity or mismatch")
+        pid = rows[0]["pid"]
+        gate.require(type(pid) is int and pid > 0 and pid not in identities, "worker PID collision")
+        identities.add(pid)
+        gate.require([r["event"] for r in rows] == ["step"]*4 + ["installed"] + ["capture"]*48
+                     + ["step"]*(count-4), "event order")
         actions = [r for r in rows if r["event"] == "step"]
         gate.require([r["step"] for r in actions] == expected and count >= 8, "coverage")
         installed = [r for r in rows if r["event"] == "installed"]
@@ -28,6 +35,12 @@ def receipts(root, count, full):
         names = [r["prefix"] for r in captures]
         gate.require(len(names) == len(set(names)) == 48 and all(r["step"] == 5 for r in captures),
                      "capture")
+        gate.require(names == expected_names, "unexpected GDN layer IDs")
+        for i, record in enumerate(captures):
+            conv, state = record["cache"]
+            gate.require(record["layers"] == record["checked"] == i and
+                         conv[0] == state[0] > 0 and conv[1:] == [4, 2560] and state[1:] == [12, 128, 128],
+                         "capture counter or cache geometry")
         if layers is None:
             layers = names
         gate.require(names == layers, "different layer order")
@@ -103,7 +116,8 @@ def audit(native, candidate, inputs, tools):
     gate.require(pb["plugin_sha256"] == pin, "unrecognized graph plugin")
     replay = receipts(b, sb["pure_bs32_ticks"], full)
     if burst:
-        gate.require(full, "full verification required")
+        sampler = gate.sha(Path(__file__).with_name("trace_bs.py").read_bytes().replace(b"\r\n", b"\n"))
+        gate.require(full and pb["sampler_sha256"] == sampler, "full verification required")
         evidence = sequence_evidence(b)
         gate.require(evidence["sampler"]["workers"] == [
             json.loads((b/"trace"/f"graph-{i}.jsonl").read_text().splitlines()[0])["pid"]

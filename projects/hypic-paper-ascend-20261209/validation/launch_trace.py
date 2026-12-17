@@ -44,7 +44,7 @@ def prime(url, rows, out,trial):
                 "missing approval or admission")
 
 
-def ordered(wire, order):
+def ordered(wire, order, delay=.018):
     """Align submissions after the donor's start barrier, without changing SSE requests."""
     import threading
     original = wire.request_case
@@ -60,7 +60,7 @@ def ordered(wire, order):
                 with lock:
                     if not lock.wait_for(lambda: order[issued]==key,timeout):
                         raise TimeoutError("probe release order")
-                    time.sleep(.018)
+                    time.sleep(delay)
                     issued += 1
                     lock.notify_all()
         return original(base,key,alias,prompt,root,deadline,Gate())
@@ -70,7 +70,7 @@ def ordered(wire, order):
 def run():
     arm=sys.argv.pop(1)
     ordername=sys.argv.pop(1)
-    require(arm in ("control","dev5","profile","replay") and (ordername in ("oldA","oldB") or (arm=="replay" and ordername=="simultaneous")),"diagnostic arms")
+    require(arm in ("control","dev5","profile","replay") and (ordername in ("oldA","oldB") or (arm=="replay" and ordername=="simultaneous") or (arm=="control" and ordername=="observed")),"diagnostic arms")
     trial=arm=="dev5"
     owner = Path(os.environ["QWEN_RUN_EVIDENCE"]).resolve(strict=True)
     root = owner.parent
@@ -118,7 +118,20 @@ def run():
         trace_site=trace_site.parent/"probe_site"
     elif replay:
         trace_site=trace_site.parent/"replay_site"
-    order=None if simultaneous else trace_meta[ordername]
+    reconstructed=ordername=="observed"
+    if reconstructed:
+        source_arm=Path(os.environ["REPLAY_OBSERVED_STAGE"]).resolve(strict=True)
+        require(source_arm.parent==root and (source_arm/"exit_code").read_text().strip()=="0",
+                "expected completed observed stage")
+        orders=[]
+        for rank in range(4):
+            path=source_arm/"candidate"/"trace"/f"rank-{rank}.jsonl"
+            orders.append([v["key"] for raw in path.read_text().splitlines()
+                           for v in json.loads(raw)["rows"] if v["start"]==16128])
+        order=orders[0]
+        require(all(v==order for v in orders),"different observed order across ranks")
+    else:
+        order=None if simultaneous else trace_meta[ordername]
     require(simultaneous or sorted(order)==[f"request-{i:02}" for i in range(32)],"order")
     load = native.load
     def current(path, name):
@@ -131,7 +144,7 @@ def run():
             def wrapped(path, tag):
                 item=raw(path,tag)
                 if Path(path)==stock:
-                    ordered(item,order)
+                    ordered(item,order,.030 if reconstructed else .018)
                 return item
             if not simultaneous:
                 mod.load=wrapped
@@ -161,8 +174,8 @@ def run():
             if replay:
                 result["sampler_sha256"]=sha(trace_site.parent/"observer"/"trace_bs.py")
             result.update(arm=ctrl.SCOPE,candidate_installed=trial or replay,formal_comparison=False,
-                          plugin_sha256=h.hexdigest() if trial else (sha(trace_site/f"{observer}.py") if replay else None), public_sha256=None if simultaneous else digest,
-                          primed_rows=0 if simultaneous else len(body), simultaneous=simultaneous,
+                          plugin_sha256=h.hexdigest() if trial else (sha(trace_site/f"{observer}.py") if replay else None), public_sha256=None if simultaneous or reconstructed else digest,
+                          reconstructed_native=reconstructed, primed_rows=0 if simultaneous or reconstructed else len(body), simultaneous=simultaneous,
                           requested_order=order,observer_sha256=sha(trace_site/f"{observer}.py"),
                           launcher_ref=ctrl.ref(__file__),candidate_comparison_qualified=False,
                           binding_ref=ctrl.ref(owner/"BINDING.json"))
@@ -185,7 +198,7 @@ def run():
     def client(cmd,*args,**kw):
         command=ctrl.stock_client(native,cmd)
         command[2:3]=[str(Path(__file__).resolve()),arm,ordername]
-        if not simultaneous and "--plan-only" not in command:
+        if not simultaneous and not reconstructed and "--plan-only" not in command:
             prime(command[command.index("--url")+1],body,output,trial)
         return subprocess.run(command,*args,**kw)
     native.subprocess=SimpleNamespace(Popen=launch,run=client)
