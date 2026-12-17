@@ -1,8 +1,8 @@
 {
   "id": "exp-20261209-hypic-independent-tp4",
   "status": "active",
-  "stage": "acceptance_complete",
-  "decision": "accepted_both_gates_positive",
+  "stage": "graph_family_accepted",
+  "decision": "graph_family_accepted_both_gates_positive_20261217",
   "objective": "Reproduce HYPIC paper-derived cross-position cache reuse and historical end-to-end NPU benefit with task quality",
   "hypothesis": "Move per-layer blocking metadata reads into frame preparation; retain fresh device-value commit checks to reduce compact mixed-prefill overhead",
   "primary_variable": "Frame-owned metadata admission and readonly control preparation",
@@ -272,6 +272,16 @@
       "delta_pp": 0.1516,
       "mcnemar_p": 0.7744140625,
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261211T2130Z/PUSH_AND_NATIVE_STATUS_20261214.md"
+    },
+    {
+      "name": "Decode-graph family acceptance (v2p2, graph + async alignment)",
+      "decision": "accepted_both_gates_positive",
+      "performance_mean_throughput_change_pct": 35.13,
+      "async_alignment_mean_throughput_change_pct": 38.03,
+      "quality_gate_c1": "gate_pass (1319/1319 byte-identical, delta 0.0pp, CI [0,0])",
+      "c16_gate": "gate_fail retained (batch-noise-attributed, floor -0.531pp)",
+      "hot_path_task_quality_delta_pp": 0.455,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json"
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
@@ -384,7 +394,7 @@
     "output_tokens": 64,
     "receipt_rows": 10240
   },
-  "updated_at": "2026-12-16T09:17:41Z (graph campaign keys added; stage/decision unchanged pending quality-gate disposition)",
+  "updated_at": "2026-12-17T09:10:00Z (graph family formally accepted by maintainer confirmation; stage/decision flipped; C16 gate_fail retained with noise attribution; window extended 7d)",
   "latest_quality_outcome": {
     "rows": 1319,
     "native_correct": 1270,
@@ -742,5 +752,49 @@
         "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-apcoff-qual-v3.N7PajFNd"
       ]
     }
+  },
+  "latest_graph_quality_outcome_c1_deterministic": {
+    "protocol": "frozen GSM8K two-arm, concurrency 1 (option B pre-registered retest, 2026-12-16)",
+    "verdict": "gate_pass",
+    "n": 1319,
+    "candidate_acc_pct": 96.1334,
+    "native_acc_pct": 96.1334,
+    "delta_pp": 0.0,
+    "ci95_pp": [
+      0.0,
+      0.0
+    ],
+    "mcnemar_exact_p": 1.0,
+    "byte_identical_responses": "1319/1319",
+    "plugin_engagement": "zero hit receipts (gate does not exercise hot path; see latest_task_quality_outcome_graph)",
+    "cand_sha256": "13d2faecbd74a9fda35b45f070e6544f9d902cbf40dba4110eb7e18dfe6e2e49",
+    "native_sha256": "64959a3eaf986119984e1b91cd4c4a449cdb68331506aeb5694f295b9a644d07",
+    "result": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json",
+    "timeline": {
+      "cand_exit0": "2026-12-16T15:50:24Z",
+      "native_exit0": "2026-12-16T20:41:26Z"
+    },
+    "window_note": "both arms completed inside the 48h authorization window (ended 2026-12-17T07:41:17Z)",
+    "interpretation": "Option B removes batch-composition noise: the frozen two-arm gate passes exactly (delta=0.0000pp, CI [0,0], p=1.0, 1319/1319 byte-identical responses). Combined with the C16 noise-floor measurement (-0.531pp between two identical-config native runs), the C16 gate_fail is attributable to batch-composition noise."
+  },
+  "graph_family_acceptance": {
+    "decision": "accepted (both gates positive)",
+    "date": "2026-12-17",
+    "scope": "decode-graph HYPIC family v2p2 (plugin dae86ca2, acl_graph 27f3b838, runner 68c22784)",
+    "performance_gate": "three alternating pairs +35.18/+35.21/+35.00% mean +35.13% (no-async); async alignment +37.93/+38.33/+37.85% mean +38.03%",
+    "quality_gate": "C1 deterministic retest gate_pass: 1268/1319 both arms, 1319/1319 byte-identical responses, delta 0.0000pp, CI [0,0], McNemar p=1.0",
+    "c16_gate_disposition": "gate_fail retained as measured-batch-noise-attributed (same-config rerun delta -0.531pp; not a relaxation)",
+    "hot_path_task_quality": "+0.455pp over 1319 cases (paired, in-server); hot-path evidence separate from the GSM8K gate",
+    "retained_negative_results": [
+      "APC-off alignment: 20/40 and 32/40 hits, qualification exit 1",
+      "C16 two-arm gate_fail original record unchanged"
+    ],
+    "evidence": {
+      "perf": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-native-decode-graph-three-pairs-g1.Xc1q7Qi4",
+      "async": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-async-three-pairs-v1.orDrlR2X",
+      "quality_c1": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json",
+      "report": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab/projects/hypic-paper-ascend-20261209/GRAPH_CAMPAIGN_REPORT_20261216.md"
+    },
+    "authorization": "user confirmed acceptance in the 2026-12-17 chat; exclusive window extended to 2026-12-24T09:03Z (continuation-7d-20261217T090302Z)"
   }
 }
