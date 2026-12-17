@@ -75,15 +75,19 @@ def settings(runner, adapter):
             or getattr(vcfg.model_config, "quantization", None) is not None
             or vcfg.scheduler_config.max_num_seqs > adapter.MAX_BATCH):
         raise RuntimeError("unsupported sharing, LoRA, quantization or maximum batch size")
-    devices = [int(s) for s in os.getenv("HYPIC_PHYSICAL_NPUS", "2,3,4,5").split(",")]
-    if len(devices) != 4 or len(set(devices)) != 4 or min(devices) < 0:
+    mapping = os.getenv("HYPIC_PHYSICAL_NPUS")
+    devices = [int(s) for s in mapping.split(",")] if mapping is not None else None
+    if devices is not None and (len(devices) != 4 or len(set(devices)) != 4 or min(devices) < 0):
         raise ValueError("four unique physical devices in rank order required")
     entries = int(os.getenv("HYPIC_CACHE_ENTRIES", "4"))
     cap = int(os.getenv("HYPIC_CACHE_MIB", "1536"))
     public = frozenset(filter(None, os.getenv("HYPIC_PUBLIC_SHA256", "").split(",")))
     if any(len(s) != 64 or set(s) - set("0123456789abcdef") for s in public):
         raise ValueError("invalid HYPIC_PUBLIC_SHA256")
-    return dict(adapter=adapter.VERSION, mtp=adapter.check(runner), physical_npus=devices,
+    mode = os.getenv("HYPIC_MODE", "projection" if adapter.VERSION == "0.30.0" else "v2p2")
+    if mode not in ("projection", "v2p2") or mode == "projection" and adapter.VERSION != "0.30.0":
+        raise ValueError("unsupported HYPIC_MODE for the selected adapter")
+    return dict(adapter=adapter.VERSION, mode=mode, mtp=adapter.check(runner), physical_npus=devices,
                 upstream=adapter.PINS, model_revision=cfg, model_config_sha256=cfg, tokenizer_sha256=tok,
                 image_sha256=hashlib.sha256(json.dumps(adapter.PINS, sort_keys=True).encode()).hexdigest(),
                 receipt_root=os.environ["HYPIC_RECEIPTS"], qualify=flag("HYPIC_VERIFY", "1"),

@@ -57,6 +57,7 @@ class BatchHYPIC:
         self.worker = worker
         self.known = {}
         self.pending = {}
+        self.reused = set()
 
     def track(self, schedule):
         from .worker import select_request
@@ -66,6 +67,7 @@ class BatchHYPIC:
                 self.event(req_id, "handoff_unobserved")
                 del self.pending[req_id]
             self.known.pop(req_id, None)
+            self.reused.discard(req_id)
         for row in schedule.scheduled_new_reqs:
             single = SimpleNamespace(scheduled_new_reqs=[row],
                                      num_scheduled_tokens={row.req_id: schedule.num_scheduled_tokens[row.req_id]},
@@ -172,11 +174,9 @@ class BatchHYPIC:
             eligible = {}
         else:
             w.capsules.touch(eligible[row.request_id][1].digest for row in rows if row.request_id in eligible)
-        if w.modern and self.pending:
-            # A second tile in this prompt must first prove the preceding handoff.
-            for row in rows:
-                if row.request_id in self.pending:
-                    return self.native_mtp(original, count, ids, positions, intermediate, embedded, metadata, kwargs)
+        if w.modern and any(row.request_id in self.reused for row in rows):
+            # One v2p2 reuse per request, including in runs without readback.
+            return self.native_mtp(original, count, ids, positions, intermediate, embedded, metadata, kwargs)
         before = self.before(rows, metadata)
         canonical = not eligible and all(row.native_decode and not row.is_prompt for row in rows)
         if not eligible:
@@ -229,6 +229,8 @@ class BatchHYPIC:
                     raise RuntimeError("final mixed cache differs from each layer's verified staged bytes")
                 self.pending[stage.rows.request_id] = Handoff(stage.request, stage.plan, state_slots, snap,
                                                               state_slots, snap, stage.rows.logical_end)
+            if w.modern:
+                self.reused.add(stage.rows.request_id)
             self.hit_receipt(stage, len(stages), sum(item.rows.native_decode for item in stages))
         self.after(rows, metadata, before, canonical=False, compact=True)
         if w.mtp:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hypic-ascend"
-version = "0.3.0.dev1"
+version = "0.3.0.dev2"
 description = "Opt-in cross-position document reuse for vLLM-Ascend"
 requires-python = ">=3.11"
 
@@ -14,5 +14,9 @@ hypic_ascend = "hypic_ascend.plugin:register"
 [project.scripts]
 hypic-ascend = "hypic_ascend.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["hypic_ascend*"]
+# The upstream stack is provisioned by the operator. This distribution must
+# neither install a framework nor replace any of its modules or entry points.
+[tool.setuptools]
+packages = ["hypic_ascend", "hypic_ascend.core", "hypic_ascend.adapters"]
+include-package-data = false
+py-modules = []

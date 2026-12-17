@@ -28,15 +28,19 @@ def prime(url, model, ids):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "digest", "warm"))
+    parser.add_argument("action", choices=("check", "doctor", "digest", "warm"))
     parser.add_argument("--tokens", type=Path, help="JSON array of public token IDs")
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--model")
     args = parser.parse_args()
-    if args.action == "check":
-        from .plugin import load_contract, source_hash
-        adapter, worker = load_contract()
-        print(json.dumps(dict(adapter=adapter.VERSION, worker=worker.__name__, source_sha256=source_hash())))
+    if args.action in ("doctor", "check"):
+        from .plugin import load_contract
+        from .host import inspect_install
+        result = inspect_install()
+        if args.action == "check":
+            adapter, worker = load_contract()
+            result.update(adapter=adapter.VERSION, worker=worker.__name__)
+        print(json.dumps(result, sort_keys=True))
         return
     if not args.tokens or args.action == "warm" and not args.model:
         parser.error("--tokens required, plus --model for warm")
@@ -48,7 +52,7 @@ def main():
         print(digest)
     else:
         print(json.dumps(dict(sent=prime(args.url, args.model, ids), digest=digest,
-                              verify="check warm-{rank}.jsonl for four admissions")))
+                              verify="check projection-{rank}.jsonl or legacy warm-{rank}.jsonl on all ranks")))
 
 
 if __name__ == "__main__":

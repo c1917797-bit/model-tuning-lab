@@ -142,7 +142,8 @@ class WorkerHYPIC:
         if aclrt.aclrtGetPhyDevIdByLogicDevId(torch.npu.current_device(), ctypes.byref(physical)) != 0:
             raise RuntimeError("HYPIC could not bind the actual Ascend device")
         self.physical = physical.value
-        if self.physical != config["physical_npus"][self.rank]:
+        if self.physical < 0 or (config["physical_npus"] is not None
+                                 and self.physical != config["physical_npus"][self.rank]):
             raise RuntimeError("HYPIC TP4 rank-to-device mapping differs from MAIN")
         self.forward_context = get_forward_context
         self.AttentionMaskBuilder = AttentionMaskBuilder
@@ -195,9 +196,13 @@ class WorkerHYPIC:
             from .batch import BatchHYPIC
 
             self.batch = BatchHYPIC(self)
+        self.projection = None
+        if config["mode"] == "projection":
+            from .projection import ProjectionReuse
+            self.projection = ProjectionReuse(self)
         self.output.mkdir(mode=0o700, parents=True, exist_ok=True)
         with (self.output / f"worker-{self.rank}.json").open("x", encoding="utf-8") as file:
-            json.dump({"rank": self.rank, "adapter": config["adapter"], "mtp": self.mtp,
+            json.dump({"rank": self.rank, "adapter": config["adapter"], "mtp": self.mtp, "mode": config["mode"],
                        "model_config_sha256": self.model_config_sha256, "upstream": config["upstream"], "source_sha256": self.provenance.producer_sha256,
                        "physical_npu": self.physical, "serving_pid": os.getpid(),
                        "gdn_layers": list(self.gdn_layers), "fa_layers": list(self.fa_layers)}, file)
@@ -306,6 +311,8 @@ class WorkerHYPIC:
         self.graph_receipts.add(key)
 
     def _wrap_forward_impl(self, original, count, ids, positions, intermediate, embedded, **kwargs):
+        if self.projection is not None:
+            return self.projection.forward(original, count, ids, positions, intermediate, embedded, **kwargs)
         request = self.request
         if request is None or request.mode != "warm":
             return self.batch.forward(original, count, ids, positions, intermediate, embedded, **kwargs)
