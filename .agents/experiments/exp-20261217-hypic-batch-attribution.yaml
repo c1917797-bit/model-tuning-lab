@@ -7,5 +7,9 @@
   "model": "Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty / vLLM-Ascend 0.30.0, sync eager, FP32 SSM, native MTP1, APC 896, 8064 budget, 0.94 memory",
   "input": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
   "design": "Reconstruct A1/A2/B. Diagnostic-only ordered release for native oldA, native oldB and dev5 oldB using historical first-token order as a test permutation. Observe MTP1 at the worker sampler; check actual order and token transitions independently. No performance inference from traced runs.",
-  "gate": "Exact 34 x 512 output IDs, actual changed module and state checks, actual measured activation. Preserve the frozen simultaneous release profile for official performance. Three paired rounds before task quality, >=15% throughput gain before quality."
+  "gate": "Exact 34 x 512 output IDs, actual changed module and state checks, actual measured activation. Preserve the frozen simultaneous release profile for official performance. Three paired rounds before task quality, >=15% throughput gain before quality.",
+  "stage": "profile_opportunity",
+  "outcome": "5/5 stable-native differences reproduced without HYPIC. Ordered native B and dev5 B: 34/34, identical normalized schedule across 329 steps, 5/5 logit hashes. Only request-31: L0 RMSNorm over 256 rows. Original simultaneous gate remains unresolved.",
+  "proof": "hypic-order-verdict.Qg8F5kbI/result.json sha256 97ee5650779c5c484511deecac11577972b13e17cc8fc6f84ddbf7840e748856",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md"
 }
