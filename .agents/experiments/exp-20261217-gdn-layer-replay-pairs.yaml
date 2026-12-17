@@ -1,6 +1,6 @@
 {
   "id": "exp-20261217-gdn-layer-replay-pairs",
-  "status": "active",
+  "status": "completed",
   "objective": "Measure end-to-end net benefit of native MTP1 GDN layer capture and replay in an independent general plugin.",
   "prior": "exp-20261217-hypic-batch-attribution",
   "admission": "User approved same-schedule native output and worker state comparison. Unchanged 34/34 exact and full selected-state byte comparison. Prior historical A1 24/34 under independent scheduling retained.",
@@ -19,5 +19,41 @@
   "protocol": "32768/512, BS32 simultaneous original HTTP barrier, two 512-token warmups per fresh service. No sampling observer, profiling, extra prime, ordered delay or worker dual computation. First capture included.",
   "primary": "Median of paired output throughput changes. Track >15% and >=15% separately. Downstream task quality only after >=15%.",
   "plugin_sha256": "1b3db6e3d8a6f526aa246c1f92deba65a6203d8824b3ec9ac1600ed635599a1f",
-  "launcher_sha256": "3bba123b2196b398e883803beb365dd9fd6b6542f0b709dd4540e8d69952d3f9"
+  "launcher_sha256": "3bba123b2196b398e883803beb365dd9fd6b6542f0b709dd4540e8d69952d3f9",
+  "verdict": "Three independent pairs valid for graph replay only. Below both 15% gates. No downstream task quality. No HYPIC claim.",
+  "median_improvement_pct": {
+    "output_tokens_per_second": 10.433585192161459,
+    "mean_ttft_ms": 0.01600771578716245,
+    "mean_tpot_ms": 16.519535718876988,
+    "mean_e2e_s": 10.82900381704167
+  },
+  "mean_improvement_pct": {
+    "output_tokens_per_second": 10.760046804087075,
+    "mean_ttft_ms": 0.09323402077248845,
+    "mean_tpot_ms": 16.683946091488732,
+    "mean_e2e_s": 10.848163230262417
+  },
+  "burst_id_variation": {
+    "A1:B1": [
+      19,
+      30
+    ],
+    "A2:B2": [
+      24,
+      136
+    ],
+    "A3:B3": [
+      24,
+      136
+    ]
+  },
+  "hashes": {
+    "stages": "8fbb3ef7ae24072ae8e9d73071283511ba1f187c3f5c7c2b614fecc620dad594",
+    "manifest": "22448e37644be701cb9348fbcd9a92c3684d337a2480aef45be3558b15e98be6",
+    "design": "382a3db4c37b47ea17b4ffb1b352612544f76e72f219b9144f1a941daf62eb28",
+    "result": "09f7826e2bffba305c7b5ba1af2745f111b90ba55ef02e31c0c6477de06cb46a",
+    "framework": "61c56235696e703aa97fcb37eb8d1996278f3f83cb4839fcb9f40252d0cc4c63",
+    "parity": "b09f9cd680a048353cd1201a69770855e89109ab7cc9970d98f77c92683d388d"
+  },
+  "report": "projects/hypic-paper-ascend-20261209/reports/GDN_REPLAY_PAIRED_MTP1.md"
 }

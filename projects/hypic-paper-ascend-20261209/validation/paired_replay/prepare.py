@@ -14,7 +14,7 @@ def create(root):
     validation = Path(__file__).resolve().parents[1]
     packet = root.parent
     inputs = packet/"qwen38-c32-frozen-tokens.json"
-    tools = packet/"qwen38-c32-admission.a2UKXhD5"
+    tools = packet/"qwen38-v030-c32-admission.a2UKXhD5"
     work = Path(tempfile.mkdtemp(dir=root, prefix="gdn-pairs."))
     print(work, flush=True)
     for name in ("run_arm.py", "run_pairs.py", "design.py"):
