@@ -69,6 +69,14 @@ A1 和 A2 对请求 00、14、24、25 的输出相同，而本次候选不同。
 
 `hypic-chain54.3OLNGQWU/simultaneous.json` SHA-256 为 `62fb87a5655a21c07d0d85ed9b7911854b48178ce42a84a92575cde7915ab4dc`。复跑目录 `hypic-repeat-verdict.978uKeUI` 中同一结果逐字节一致，`before.json` 的 SHA-256 为 `9a07cce756f3131e778cfb7a931fe9f072788ce4934c07e6db78cda035d04b51`。同时放行正式准入失败，性能配对 0/3，不进入精度集。
 
+### 纯原生重放本次真实入批次序
+
+提取 `hypic-gdn54.qD6bs8gA` 的四秩顺序后，另起原生 `hypic-gdn55.VzOTw8Ib`，仅加载相同采样观察器。原生侧验证时按所观察顺序间隔 30 毫秒提交，仍有 32 条请求同时在途，不额外预热。**34/34 条、17408 个 token ID 逐个相同。** 四秩真实入批次序一致，337 步归一化布局与同时放行的候选完全相同，五个目标采样记录也相同。相对历史 A1 的 10 条差异，原生全数复现。原机 `hypic-chain55.qcUruIp4/reconstruction.json` SHA-256 为 `9ead354ef2dcf38cf328dd1fa5fe0e8358a82eb41fffd70513d7e27d6eb7c391`，仓库工具在 `hypic-repeat55.fSOHER5u` 独立复判的文件与退出码逐字节相同。
+
+这两次同调度长程分别覆盖 329 步和 337 步。合计 69504 次回放层级检查均通过。现有证据支持入批和调度条件足以解释这些差异，未定位原生计算最先改变的中间量。插件加载也可能间接影响时序。没有将两次同调度复核合并为一次正式通过。改变长程对照选取方式需单独决定，保留原始判据和原始证据。
+
+最后一次服务清理回执显示无残留成员，物理 2–5 均已释放。部分服务退出时有 Python 共享内存跟踪器警告，未据此删除任何外部对象。
+
 ## 在目标机复判和复跑
 
 先按[环境及输入路径](HYPIC_BS32_ORDER_AND_BUDGET.md)设置 P、R、F、U、J、B 和 N2。J 是冻结同时放行的原生 A1，N2 是诊断的原生 B 排列。两者不可互换。所有证据都保留在授权主机。验证器不加载模型。
@@ -129,6 +137,8 @@ python3 -B audit_before_replay.py "$J" "$SIMULTANEOUS" "$F" "$U"
 REPLAY_OBSERVED_STAGE="$SIMULTANEOUS" ASCEND_RT_VISIBLE_DEVICES=0,1,2,3 \
     bash "$R/main-device-stage.sh" gdn-reconstruction timeout -k 90s 3000s \
     python3 -B "$D/launch_trace.py" control observed
+# 本次保留的原生重放目录如下。新重跑应替换为该次打印的目录
+RECONSTRUCTED=$R/hypic-gdn55.VzOTw8Ib
 python3 -B audit_native_reconstruction.py "$RECONSTRUCTED" "$SIMULTANEOUS" "$F" "$U"
 ```
 

@@ -8,7 +8,7 @@
   "input": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
   "design": "Reconstruct A1/A2/B. Diagnostic-only ordered release for native oldA, native oldB and dev5 oldB using historical first-token order as a test permutation. Observe MTP1 at the worker sampler; check actual order and token transitions independently. No performance inference from traced runs.",
   "gate": "Exact 34 x 512 output IDs, actual changed module and state checks, actual measured activation. Preserve the frozen simultaneous release profile for official performance. Three paired rounds before task quality, >=15% throughput gain before quality.",
-  "stage": "native_reconstruction",
+  "stage": "simultaneous_gate_rejected_native_reconstruction_passed",
   "outcome": "5/5 stable-native differences reproduced without HYPIC. Ordered native B and dev5 B: 34/34, identical normalized schedule across 329 steps, 5/5 logit hashes. Only request-31: L0 RMSNorm over 256 rows. Original simultaneous gate remains unresolved.",
   "proof": "hypic-order-verdict.Qg8F5kbI/result.json sha256 97ee5650779c5c484511deecac11577972b13e17cc8fc6f84ddbf7840e748856",
   "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md",
@@ -42,8 +42,16 @@
       "proof": "simultaneous.json 62fb87a5655a21c07d0d85ed9b7911854b48178ce42a84a92575cde7915ab4dc",
       "pre_activation": "hypic-repeat-verdict.978uKeUI/before.json 9a07cce756f3131e778cfb7a931fe9f072788ce4934c07e6db78cda035d04b51"
     },
-    "reconstruction": "hypic-gdn55.VzOTw8Ib"
+    "reconstruction": {
+      "run": "hypic-gdn55.VzOTw8Ib",
+      "observed": "hypic-gdn54.qD6bs8gA",
+      "proof": "hypic-chain55.qcUruIp4/reconstruction.json sha256 9ead354ef2dcf38cf328dd1fa5fe0e8358a82eb41fffd70513d7e27d6eb7c391",
+      "verified_streams": 34,
+      "same_normalized_steps": 337,
+      "same_five_targets": true
+    }
   },
   "formal_pairs": 0,
-  "task_quality": false
+  "task_quality": false,
+  "disposition": "Observed order alone sufficed for native MTP1 to reproduce all ten A1 differences. Retain the A1 rejection. No formal speed or accuracy claim. Test-only graph replay, not credit to HYPIC."
 }

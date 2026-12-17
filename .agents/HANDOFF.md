@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-17
 
+- [独立 GDN 图回放](../projects/hypic-paper-ascend-20261209/reports/GDN_DECODE_REPLAY.md) 已在 yyp 2–5 对两种真实调度核对 34/34，合计 69504 次回放的输出、残差、卷积和 FP32 状态检查通过。原始同时放行对历史 A1 仍为 24/34，按候选实际顺序重放纯原生，10 条差异全部复现。保留原始否决。正式配对 0/3，未测精度。满批解码中位 224.33 到 94.34 毫秒属于首轮失败诊断，不可计作 HYPIC 或整模净收益。
+
 - [BS32 五条首差与下一步](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 已通过受控重放。原生单独改变入批条件即复现历史插件 B 的全部 34 条输出。相同顺序下插件与原生 34/34 一致，实际 329 步调度相同。保持正式同时放行协议和数值门槛，保留上次失败。首层归一化只命中 1/32 条计量请求，不再按该方案预期整模提速。
 
 - [HYPIC 独立 monkeypatch dev5](../projects/hypic-paper-ascend-20261209/reports/HYPIC_MONKEYPATCH_DEV5.md) 以现有 vLLM-Ascend 0.30 为宿主。安装、显式挂接、撤销及两个 32K/512 单流样本通过。旧 v2p2 的整层跳过仍被无损门槛拒绝。BS32 为 22/34 条全输出一致，首差在 request-13 的第 30 个输出。唯一计量命中是 request-31 的首层归一化 256 行。保留拒绝，禁止把单轮差值当作净收益。第二次原生与第一次仅 24/34 完全一致，也有同一首差。两次原生一致而插件不同的 5 条需做实际调度对照，见[增量插件检查](skills/paper-to-ascend/references/independent-plugin-and-reuse.md)。
