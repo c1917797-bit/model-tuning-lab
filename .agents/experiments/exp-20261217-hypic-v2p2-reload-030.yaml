@@ -1,0 +1,14 @@
+{
+  "id": "exp-20261217-hypic-v2p2-reload-030",
+  "status": "active",
+  "objective": "Verify the archived HYPIC v2p2 hot 16K document path by loading the existing general plugin on vLLM-Ascend 0.30.0. Historical comparison +38.04% is a challenge target on a different protocol.",
+  "scope": "Port check only. No replacement algorithm and no graph replay. Hold off BS32 formal pairs if the equivalence gate fails.",
+  "host": "yyp, physical 2-5 via MAIN, logical 0-3. Same TP4 host and original owner lease. Do not extend the window.",
+  "runtime": "Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty and vLLM-Ascend 0.30.0. Native MTP1, synchronous eager, APC align, FP32 SSM, max batched tokens 21504, memory fraction 0.82.",
+  "workflow": "One A native with no external plugin, then B with only hypic_ascend 0.3.0.dev5 in v2p2 mode. Identical public warm request and 3072 prefix, two serial requests with 32768 input and 512 output from fixture indices 1 and 40. Compare only after services exit.",
+  "recovery": "Inspect hypic-paper62-v1/controller.log and MAIN receipts for hypic-reload62-A.* and hypic-reload62-B.* before any submission. Keep a completed native A. Never repeat an unchanged valid control.",
+  "fixture_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+  "wheel_sha256": "6bdea04dc2e0e19df1dee9ba84fa9b49e9805db32db75d710183317706c9df66",
+  "plugin_sha256": "9fa75d60e0dfb59c0edf230a440ed3ec54a44373e47f5aa94feb58dde625b54c",
+  "launcher_sha256": "37189e768b2ffc1a515574d25a71c854f45351344b01554c5b7f36f43772a9d3"
+}
