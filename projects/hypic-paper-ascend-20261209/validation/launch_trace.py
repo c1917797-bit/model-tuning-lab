@@ -70,7 +70,7 @@ def ordered(wire, order):
 def run():
     arm=sys.argv.pop(1)
     ordername=sys.argv.pop(1)
-    require(arm in ("control","dev5","profile") and ordername in ("oldA","oldB"),"diagnostic arms")
+    require(arm in ("control","dev5","profile","replay") and (ordername in ("oldA","oldB") or (arm=="replay" and ordername=="simultaneous")),"diagnostic arms")
     trial=arm=="dev5"
     owner = Path(os.environ["QWEN_RUN_EVIDENCE"]).resolve(strict=True)
     root = owner.parent
@@ -110,11 +110,16 @@ def run():
     digest = hashlib.sha256(json.dumps(body,separators=(",",":")).encode()).hexdigest()
     trace_site=Path(__file__).resolve().parent/"observer"
     profile=arm=="profile"
+    replay=arm=="replay"
+    simultaneous=ordername=="simultaneous"
+    observer="gdn_layer_replay" if replay else ("bound_bs" if profile else "trace_bs")
     trace_meta=json.loads((trace_site/"maps.json").read_bytes())
     if profile:
         trace_site=trace_site.parent/"probe_site"
-    order=trace_meta[ordername]
-    require(sorted(order)==[f"request-{i:02}" for i in range(32)],"order")
+    elif replay:
+        trace_site=trace_site.parent/"replay_site"
+    order=None if simultaneous else trace_meta[ordername]
+    require(simultaneous or sorted(order)==[f"request-{i:02}" for i in range(32)],"order")
     load = native.load
     def current(path, name):
         mod = load(path,name)
@@ -128,7 +133,8 @@ def run():
                 if Path(path)==stock:
                     ordered(item,order)
                 return item
-            mod.load=wrapped
+            if not simultaneous:
+                mod.load=wrapped
         if path == native.BASE:
             orig = mod.BUNDLE/"BINDING.json"
             require(sha(orig)==native.BINDING,"binding")
@@ -144,7 +150,7 @@ def run():
     if "--control-client" in sys.argv:
         return ctrl.collect(native)
     require(sys.argv[1:] in ([],["--plan-only"]), "diagnostic only")
-    output=owner/("candidate" if trial else "native")
+    output=owner/("candidate" if trial or replay else "native")
     server=native.server_argv
     def argv(*args):
         return [*server(*args),"--speculative-config",'{"method":"qwen3_5_mtp","num_speculative_tokens":1}']
@@ -152,9 +158,12 @@ def run():
     submit = native.write_json
     def write_entry(path,result):
         if path.name=="ENTRY_PLAN.json":
-            result.update(arm=ctrl.SCOPE,candidate_installed=trial,formal_comparison=False,
-                          plugin_sha256=h.hexdigest() if trial else None, public_sha256=digest, primed_rows=len(body),
-                          requested_order=order,observer_sha256=sha(trace_site/("bound_bs.py" if profile else "trace_bs.py")),
+            if replay:
+                result["sampler_sha256"]=sha(trace_site.parent/"observer"/"trace_bs.py")
+            result.update(arm=ctrl.SCOPE,candidate_installed=trial or replay,formal_comparison=False,
+                          plugin_sha256=h.hexdigest() if trial else (sha(trace_site/f"{observer}.py") if replay else None), public_sha256=None if simultaneous else digest,
+                          primed_rows=0 if simultaneous else len(body), simultaneous=simultaneous,
+                          requested_order=order,observer_sha256=sha(trace_site/f"{observer}.py"),
                           launcher_ref=ctrl.ref(__file__),candidate_comparison_qualified=False,
                           binding_ref=ctrl.ref(owner/"BINDING.json"))
         submit(path,result)
@@ -162,8 +171,11 @@ def run():
     def launch(cmd, *args, **kw):
         env=kw["env"]
         require(not env.get("PYTHONPATH") and "hypic_ascend" not in env["VLLM_PLUGINS"],"unexpected plugin")
-        env.update(PYTHONPATH=str(trace_site), VLLM_PLUGINS=env["VLLM_PLUGINS"]+(",bound_bs" if profile else ",trace_bs"),
+        env.update(PYTHONPATH=str(trace_site), VLLM_PLUGINS=env["VLLM_PLUGINS"]+","+observer,
                    TRACE_DIR=str(output/"trace"))
+        if replay:
+            env["GDN_PROBE"]="verify"
+            env["PYTHONPATH"]+=":"+str(trace_site.parent/"observer")
         if trial:
             env.update(PYTHONPATH=str(trace_site)+":"+str(site),VLLM_PLUGINS=env["VLLM_PLUGINS"]+",hypic_ascend",
                        HYPIC_ENABLE="1",HYPIC_MODE="projection",HYPIC_VERIFY="1",
@@ -173,7 +185,7 @@ def run():
     def client(cmd,*args,**kw):
         command=ctrl.stock_client(native,cmd)
         command[2:3]=[str(Path(__file__).resolve()),arm,ordername]
-        if "--plan-only" not in command:
+        if not simultaneous and "--plan-only" not in command:
             prime(command[command.index("--url")+1],body,output,trial)
         return subprocess.run(command,*args,**kw)
     native.subprocess=SimpleNamespace(Popen=launch,run=client)
@@ -182,9 +194,10 @@ def run():
         complete = (error is None and not clean.get("members_after") and clean.get("server_exit_code")==0
                     and geometry.is_file() and raw.is_file() and prefix.is_file())
         values=json.loads(geometry.read_bytes())["metrics"] if geometry.is_file() else {}
-        write(output/("PROJECTION_ARM.json" if trial else "NATIVE_RAW_ARM_RESULT.json"),
+        receipt="PROJECTION_ARM.json" if trial else ("REPLAY_PROBE.json" if replay else "NATIVE_RAW_ARM_RESULT.json")
+        write(output/receipt,
               dict(complete=complete,error=error,formal_comparison=False,metrics=values,
-                   candidate_activated=None if trial else False,
+                   candidate_activated=None if trial or replay else False,
                                                 geometry=ctrl.ref(geometry) if geometry.is_file() else None))
         return 0 if complete else 3
     native.diagnostic_result=close
