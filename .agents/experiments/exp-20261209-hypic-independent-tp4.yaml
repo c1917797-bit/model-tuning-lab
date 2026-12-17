@@ -282,6 +282,16 @@
       "c16_gate": "gate_fail retained (batch-noise-attributed, floor -0.531pp)",
       "hot_path_task_quality_delta_pp": 0.455,
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json"
+    },
+    {
+      "name": "Decode-graph family acceptance (v2p2, graph + async alignment)",
+      "decision": "accepted_both_gates_positive",
+      "performance_mean_throughput_change_pct": 35.13,
+      "async_alignment_mean_throughput_change_pct": 38.03,
+      "quality_gate_c1": "gate_pass (1319/1319 byte-identical, delta 0.0pp, CI [0,0])",
+      "c16_gate": "gate_fail retained (batch-noise-attributed, floor -0.531pp)",
+      "hot_path_task_quality_delta_pp": 0.455,
+      "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json"
     }
   ],
   "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
