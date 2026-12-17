@@ -62,6 +62,16 @@ class ProjectionReuse:
             raise RuntimeError("unsupported first-layer projection result")
         return out
 
+    def _gates(self, native, x):
+        # Tiny BA calls can select a split-K reduction. Keep one contiguous
+        # GEMM, padded to a multiple of 512, and discard only synthetic rows.
+        n = x.shape[0]
+        pad = (-n) % 512
+        if not pad:
+            return self._project(native, x)
+        packed = self.w.torch.cat((x, x.new_zeros((pad, x.shape[1]))), dim=0)
+        return self._project(native, packed)[:n].clone()
+
     def _run(self, call, count, operation):
         seen = set()
 
@@ -99,7 +109,8 @@ class ProjectionReuse:
 
         def capture(name, native, x):
             value = self._project(native, x)
-            parts[name].append(value.detach().clone())
+            cached = self._gates(native, x) if name == "in_proj_ba" and x.shape[0] % 512 else value
+            parts[name].append(cached.detach().clone())
             return value
 
         result = self._run(call, count, capture)
@@ -171,17 +182,26 @@ class ProjectionReuse:
             if name != "in_proj_ba" and not wide:
                 return self._project(native, x)
             reused.append(name)
-            pieces = []
-            cursor = 0
+            cursor, cold = 0, []
             for span in spans:
                 if cursor < span.packed:
-                    pieces.append(self._project(native, x[cursor:span.packed]))
+                    cold.append(x[cursor:span.packed])
+                cursor = span.packed + span.length
+            if cursor < count:
+                cold.append(x[cursor:])
+            fresh = self._gates(native, w.torch.cat(cold, dim=0)) if cold else None
+            cursor, fresh_row, pieces = 0, 0, []
+            for span in spans:
+                if cursor < span.packed:
+                    n = span.packed - cursor
+                    pieces.append(fresh[fresh_row:fresh_row+n])
+                    fresh_row += n
                 offset = span.begin - span.request.start
                 cached = span.document.values[name][offset:offset+span.length]
                 pieces.append(cached)
                 cursor = span.packed + span.length
             if cursor < count:
-                pieces.append(self._project(native, x[cursor:]))
+                pieces.append(fresh[fresh_row:])
             # Never expose cached storage to a native consumer that may update
             # projections in place, even when the entire stage is a single hit.
             output = w.torch.cat(pieces, dim=0)
