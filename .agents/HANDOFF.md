@@ -2,17 +2,17 @@
 
 ## 0. Status
 
-- Last reviewed: 2026-12-09; this file describes integrated repository truth.
+- Last reviewed on 2026-12-17. This file describes integrated repository truth.
 - Governance starting main: `23ec33d7d692bb77d17fb5b81aabacf57adad5c7`.
-- Main contains 29 maintainer Skills. Structure validation is not full functional
-  acceptance; do not promote branch-only experiments or partial evaluations.
+- Main contains 30 maintainer Skills. Validate functionality separately from
+  structure. Keep branch-only experiments and partial evaluations scoped.
 - The governance snapshot and retention decisions are in
   `docs/REPOSITORY_GOVERNANCE_20261209.md`; current entry points are in
   `docs/ACTIVE_WORKSTREAMS.md`.
 - The user's follow-up explicitly retains both HYPIC branches for continued
   iteration. Only the closed DRRQR no-training scope is retired from remote
   heads under the exact-tag policy in `docs/BRANCH_RETENTION_20261209.md`;
-  the resulting steady-state remote head count is 10. Existing task outcomes
+  the December 9 snapshot counted 10 remote heads. Existing task outcomes
   and device authorizations are unchanged.
 - Historical global handoff remains recoverable from the starting main commit.
   Its September task counts, branch names and hardware occupancy are historical.
@@ -32,6 +32,13 @@ Each task owns its model, quality and performance contract; historical task
 restrictions are not universal Dense/MoE/MTP rules.
 
 ## 3. Recent Progress
+
+- Integrated [Ascend operator optimization](skills/ascend-operator-optimization/SKILL.md)
+  from `dc7730deee9d07ab4d5eb72f15dee6271680c9b5`. Use it for a paper's
+  missing primitive or a measured hot kernel after attribution. The
+  [double-buffer example](experiments/exp-20261217-mrope-double-buffer.yaml)
+  reproduces a rejected comparison from four device reports. The operator
+  requires separate oracle, workflow and model checks before adoption.
 
 - Reconciled stale branch navigation against 12 pre-governance GitHub heads.
   All 11 non-main tips contained commits outside main; no blanket merge or
@@ -79,6 +86,7 @@ git fetch origin --prune
 git worktree list --porcelain
 bash scripts/validate-mst.sh
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
+python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
 git diff --check
 ```
 
@@ -101,7 +109,7 @@ experiment's actual host/container protocol and independent audit.
   governance. Existing experiment authorizations belong to their own tasks.
 - Keep credentials, models, datasets and large raw outputs outside Git.
 - Do not change quality conclusions because a speed test improved, or claim
-  all 29 Skills work because structural checks pass.
+  all Skills work because structural checks pass.
 
 ## 8. Recovery / Resume Commands
 

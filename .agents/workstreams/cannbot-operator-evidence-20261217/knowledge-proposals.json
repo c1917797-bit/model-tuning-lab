@@ -1,0 +1,30 @@
+{
+  "schema": "mst-knowledge-proposals/v1",
+  "proposals": [
+    {
+      "classification": "New narrow skill",
+      "trigger": "A paper needs an Ascend primitive or a trace shows a hot operator.",
+      "different_action": "Freeze executed cases, check oracle feasibility, build and measure one mechanism, then require a separate model comparison.",
+      "destination": ".agents/skills/ascend-operator-optimization/SKILL.md",
+      "verification": "test_routes_and_relative_links and test_bf16_witness",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Tool adapter note",
+      "trigger": "Starting or resuming an official CannBot workflow.",
+      "different_action": "Prove input identity, actual executor, report completeness and an independent publication verdict. Record malformed or unmeasured stages separately.",
+      "destination": ".agents/skills/ascend-operator-optimization/references/cannbot-workflow.md",
+      "verification": "Check pinned plugin entry points and test_tiling_needs_both_coverage_and_no_duplicates.",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Eval or verification case",
+      "trigger": "A high candidate score competes with a noisy incumbent.",
+      "different_action": "Replay scores from complete repeated device reports and compare the conservative gain before claiming improvement.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py",
+      "verification": "Replay cycle 2. Expect exit 1. Reject missing or inconsistent evidence with exit 2.",
+      "integration_decision": "accepted"
+    }
+  ],
+  "global_handoff_owner": "integrator"
+}

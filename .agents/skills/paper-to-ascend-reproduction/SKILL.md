@@ -23,6 +23,12 @@ not reproduce on the current Ascend target.
 Read `references/evidence-contract.md` before reserving accelerator resources
 or starting a long run.
 
+For a missing or hot kernel, use
+[ascend-operator-optimization](../ascend-operator-optimization/SKILL.md)
+after attribution. Keep the original algorithm fixed when measuring a backend
+change. Track the operator and model decisions separately, including activation
+and fallback counts for the frozen workload.
+
 ## Hard constraints
 
 - Freeze the scientific question before execution.

@@ -1,0 +1,97 @@
+schema: model-tuning-experiment/v1
+id: exp-20261217-mrope-double-buffer
+status: completed
+decision: rejected
+scope: One completed comparison in run-v10, cycle 2. No final campaign or model decision.
+hypothesis: Reusing raw storage after its last read frees enough unified buffer for two pipeline slots.
+objective: Improve split_qkv_rmsnorm_mrope_kernel with one dataflow change.
+owner: model-tuning-lab
+git:
+  branch: work/cannbot-operator-evidence-20261217
+  base_commit: 1a3f4f50792194a4e8640a8c9bc3d85b8378f3a1
+  stage_commits: []
+environment:
+  source_commit: 03b55c3ce67dec3f06404aaa4290bc7835a1913c
+  model_revision: null
+  tokenizer_revision: null
+  dtype_or_quantization: BF16 input and output, CPU FP32 Q and K oracle
+  framework_versions:
+    cannbot_master: 3ed28649926e25b3ff425b049334026ec2a64d92
+    execution: Direct plugin with local changes. Workflow takeover occurred later.
+    engine_sha256: a2fc3760cc5632dad7fc814af6f79e1f59b965eb975c8f99e7e90e2fc9e67b85
+  cann_driver_firmware:
+    device_build_and_eval_cann: "9.0.0"
+    historical_offline_profile: "CANN 9.2.1, msKPP 26.2.0, simulated Ascend910B1"
+    driver: unknown
+    firmware: unknown
+  hardware_topology: {soc: Ascend910B4, devices: 1}
+  runtime_topology: {api: aclnnSplitQkvRmsnormMrope, scope: standalone}
+protocol:
+  campaign_sha256: e7e38a0399d040c38e73a2d2bb5af6b7a59536629bf0a21923d14e4c03f43a4c
+  reference_sha256: cd6ad613534fdcf801442c3f6d9fca08a8bd0926a27848ffab098a71633696c5
+  evaluator_cpp_sha256: 6cb431098c37aeb4e6e9b870f8f0250faba7fe519d8b857f211ba98112593162
+  primary_metric: Plugin confirmation gain in points for seven frozen cases
+  correctness_guardrails:
+    - Q and K max absolute errors each strictly below 0.001 against the unrounded oracle
+    - V and Gate bitwise identical
+  acceptance_thresholds:
+    - Minimum candidate score minus maximum parent score strictly above 0.05 for promotion
+    - Campaign target score 99
+  regression_thresholds: [Any task correctness failure blocks adoption]
+  abort_conditions: [Different inputs, incomplete case coverage, missing reports]
+  warmup: 10 iterations
+  repetitions: 2
+  iterations_per_report: 50
+  command: bash build.sh --pkg --experimental --soc=ascend910b --ops=split_qkv_rmsnorm_mrope
+  audit: python3 .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py --root run-v10 --campaign campaign.json --cycle 2
+results:
+  baseline:
+    snapshot: 0abf68fad5004f5f8ce3f18c5b11e7e3
+    kernel_sha256: 2337f135fcd2eadb242e8a8a39b3bccbef6d1f84480cc02bf100204fae6bab16
+    scores: [65.11490652882604, 75.2580367950355]
+  candidate:
+    snapshot: a60d39bcc43349b7b868e523c8df4695
+    kernel_sha256: 3940cc154ff91acf125d830f695661b897fb2ccd05cd43583ed2c69ae20f9e6d
+    scores: [73.96239307496106, 78.05649578127141]
+  cold: {}
+  steady:
+    plugin_status: unconfirmed_improvement
+    conservative_gain: -1.2956437200744375
+    minimum_gain: 0.05
+    both_candidate_runs_at_target: [decode-1-kv2]
+    prefill_1024_kv4_parent_us: [87.9924, 47.206001]
+    prefill_1024_kv4_candidate_us: [59.6608, 54.6512]
+  boundary:
+    adapter_passes_per_report: 7
+    strict_passes_per_retained_snapshot: 0
+    cases_per_snapshot: 7
+    oracle_witness: >
+      All seven cases include token 0, Q head 0, dimension 92 outside the rotated
+      prefix. (15/32) * 0.875 / sqrt(20.44921875/256 + 1e-6) is about 1.45120335.
+      The closest BF16 value is 1.453125, already farther than 0.001.
+    coverage_gap: medium-256-kv4 requested interleaved=false but the evaluator passed true.
+  lifecycle: {}
+  resources: {}
+artifacts:
+  - path: run-v10/optimization/state.json
+    field: cycles[1].acceptance
+  - path: run-v10/reports/0abf68fad5004f5f8ce3f18c5b11e7e3-1.json
+    sha256: eceac076702cc9e05407c3e57904b95d27494ca8d53e636ed8fe80a5ffc28bb1
+  - path: run-v10/reports/0abf68fad5004f5f8ce3f18c5b11e7e3-2.json
+    sha256: 3c51a069d3f88095a359ffcdb8ff7c79dbcddfee66240071cc3cf14831e184bf
+  - path: run-v10/reports/a60d39bcc43349b7b868e523c8df4695-1.json
+    sha256: 894c0150d51611773b1e5a4cf0465df95df540ae42a72b399746294bdfe84e63
+  - path: run-v10/reports/a60d39bcc43349b7b868e523c8df4695-2.json
+    sha256: 611fcbb14096facbfd2409c449dfc5b09649451cd564d2e0eef17388aa6a8c9d
+  - path: run-v10/work/<snapshot>/eval_*.json
+    scope: One retained detail per case and snapshot. Earlier repetitions lack independent error details.
+decision_reason: >
+  A candidate built and ran twice. Prefill changed direction on repeat and the
+  score margin failed. The adapter allowed 0.01 and never exercised the requested
+  non-interleaved branch. Both retained snapshots failed the task oracle.
+next_loop: >
+  Verify attribute forwarding with opposite flags. Resolve the BF16 output
+  contract before any acceptance claim. Keep a changed ruler in a separate run.
+rollback:
+  command: No model deployment. The plugin retained the incumbent.
+  verified: false

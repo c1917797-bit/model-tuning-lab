@@ -119,6 +119,10 @@ make the experiment reproducible and evidence-bound.
     the evidenced bottleneck into one bounded treatment. Only then use
     `ascend-canary-implementation` for the smallest one-variable candidate,
     followed by correctness and target-device checks before any full benchmark.
+    If the paper depends on a missing or measured hot operator, use
+    [ascend-operator-optimization](../ascend-operator-optimization/SKILL.md)
+    to isolate the kernel, prove the implemented semantics, and return a
+    versioned candidate for the one-switch model run.
 12. At every gate, separate algorithm evidence from backend evidence. A layout,
     alignment, scheduler, precision, or state-lifecycle failure invalidates
     that executed path; it is not evidence that the mathematical method is

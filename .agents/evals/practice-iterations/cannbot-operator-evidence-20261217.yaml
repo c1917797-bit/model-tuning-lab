@@ -1,0 +1,37 @@
+schema: mst-practice-iteration/v1
+id: cannbot-operator-evidence-20261217
+repository: model-tuning-lab
+status: done
+date: 2026-12-17
+validated_commit: a422e5831ebfa79911a01073db91b37bba03e851
+stage_goal: Make Ascend operator tuning callable from paper reproduction and replay a negative device decision.
+changes:
+  - type: skill
+    description: Separate profiler attribution, kernel implementation and service validation.
+    files: [.agents/skills/ascend-operator-optimization/SKILL.md, .agents/skills.registry.yaml]
+  - type: validation
+    description: Verify a single confirmation against standalone campaign inputs and external per-case reports.
+    files: [.agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py, .agents/experiments/exp-20261217-mrope-double-buffer.yaml]
+validation_commands:
+  - python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
+  - python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
+  - bash scripts/validate-mst.sh
+  - git diff --check
+validation_scope: >
+  Nine CPU checks and seven existing regression checks passed. The read-only
+  audit on four original external reports matched the pinned scores and
+  returned 1 for an unconfirmed candidate. No fresh baseline, NPU search,
+  full-model evaluation or default workflow certification was performed by this workstream.
+lessons_ingested:
+  - lesson: A required primitive or hot kernel needs its own build, dispatch, correctness and re-entry gates.
+    destination: .agents/skills/ascend-operator-optimization/SKILL.md
+    severity: high
+  - lesson: Check representable error and executed flags even when the evaluator says passed.
+    destination: .agents/experiments/exp-20261217-mrope-double-buffer.yaml
+    severity: high
+  - lesson: A peak score can hide a rejection under the frozen confirmation rule.
+    destination: .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py
+    severity: high
+  - lesson: Preserve pinned inputs and distinguish installation, execution and verification.
+    destination: .agents/skills/ascend-operator-optimization/references/cannbot-workflow.md
+    severity: medium

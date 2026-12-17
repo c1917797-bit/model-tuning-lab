@@ -1,0 +1,118 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "cannbot-operator-evidence-20261217",
+  "owner": "Codex / c1917797-bit",
+  "created_at": "2026-12-17T17:38:07+00:00",
+  "branch": "work/cannbot-operator-evidence-20261217",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Independent clone, one named workstream",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "original_base": "1a3f4f50792194a4e8640a8c9bc3d85b8378f3a1",
+  "objective": "Add an Ascend operator optimization skill to Paper-to-Ascend and replay a rejected campaign comparison on CPU.",
+  "boundaries": [
+    "No device or model changes",
+    "No raw logs, credentials or activation of rejected kernels",
+    "No claim of a final campaign winner or service speedup"
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "4d83309e9751b6972e6844b8ecf9492c45bd6b45",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "2611864bbcf719d57920aae03ff9eb85521526b4",
+    ".agents/skills/mst-experience-ingestion/SKILL.md": "19c77677ea4024e9e15e7538e569772d029dafb0",
+    ".agents/skills/ascend-cannbot-profiler/SKILL.md": "67b007c739fe8c306e8d9d7b1dde376598426912",
+    ".agents/skills/ascend-benchmark-evidence/SKILL.md": "03ade79d697e974891410ea95f0ce54a8160b8c6",
+    "README.md": "27416453a89108b59e55fc9ac58e7c178718b2ef",
+    ".agents/skills/paper-to-ascend/SKILL.md": "ad455c2d22d64eaff61384c23c39bd4693d15636",
+    ".agents/skills/paper-to-ascend-reproduction/SKILL.md": "d0298d9fdf1ce7ba27f1bd711d26834b6bd7b6aa",
+    ".agents/skills/ascend-performance-optimization/SKILL.md": "50acfe94893847ffdf13cceabd0b294e52cb2e36"
+  },
+  "dependencies": [],
+  "claims": [
+    {
+      "type": "file",
+      "path": ".agents/workstreams/cannbot-operator-evidence-20261217",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-cannbot-profiler",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-benchmark-evidence/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/experiments/exp-20261217-mrope-double-buffer.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/evals/practice-iterations/cannbot-operator-evidence-20261217.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Standalone CRC measurement and recovery",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Separate operator correctness, scoring and workflow verification",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "CPU-only checks",
+      "mode": "shared"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/paper-to-ascend/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/paper-to-ascend-reproduction/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-performance-optimization/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-operator-optimization",
+      "mode": "exclusive"
+    }
+  ],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
+    "git diff --check"
+  ],
+  "resource_leases": [],
+  "retention": "Keep sanitized operator evidence and replay checks. No raw device results in Git.",
+  "resume": "Read the operator skill and its scoped example. A new search belongs in its own workstream."
+}
