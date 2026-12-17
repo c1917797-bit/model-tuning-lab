@@ -17,6 +17,7 @@ class _Document:
     digest: str
     ids: tuple
     values: dict
+    shapes: tuple
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,8 @@ class ProjectionReuse:
         values = {k: v[0] if len(v) == 1 else w.torch.cat(v, dim=0) for k, v in parts.items()}
         valid = all(t.shape[0] == len(req.ids) and bool(t.isfinite().all()) for t in values.values())
         size = sum(t.untyped_storage().nbytes() for t in values.values())
-        publication = w.capsules.plan(_Document(digest, req.ids, values), size)
+        shapes = tuple(t.shape[0] for t in next(iter(parts.values())))
+        publication = w.capsules.plan(_Document(digest, req.ids, values, shapes), size)
         admitted = w.agree(req, valid and publication.admitted, publication.signature)
         if admitted:
             w.capsules.commit(publication)
@@ -152,8 +154,23 @@ class ProjectionReuse:
     def _hit(self, call, count, spans):
         w = self.w
         checks = {}
+        # A partial QKVZ call can switch GEMM reduction order, even for
+        # prefix rows wholly outside the document. Preserve all those native
+        # calls. Only reuse wide linear maps on complete, equally sized tiles.
+        wide = sum(span.length for span in spans) == count
+        for span in spans:
+            cursor = 0
+            offset = span.begin - span.request.start
+            for n in span.document.shapes:
+                if max(cursor, offset) < min(cursor+n, offset+span.length) and n != count:
+                    wide = False
+                cursor += n
+        reused = []
 
         def reuse(name, native, x):
+            if name != "in_proj_ba" and not wide:
+                return self._project(native, x)
+            reused.append(name)
             pieces = []
             cursor = 0
             for span in spans:
@@ -180,7 +197,8 @@ class ProjectionReuse:
                          logical_start=span.begin, logical_end=span.end, packed_start=span.packed,
                          projection_rows_reused=span.length, input_batch_requests=len(spans),
                          frame_rows=count, verified=w.qualify, exact=exact,
-                         modules=checks if w.qualify else list(self.modules))
+                         reused_modules=reused, wide_reuse=wide,
+                         modules=checks if w.qualify else reused)
         return result
 
     def forward(self, original, count, ids, positions, intermediate, embedded, **kwargs):
