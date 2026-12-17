@@ -4615,3 +4615,9 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 原 yyp peer `lgw_2825d301c1d24dcfb57ff30fda632028` 已从 AWMCP 拓扑消失；重复 `a_status`/`a_exec` 均返回可重试的 `target_unavailable`，不能据此判定 HYPIC 作业已退出。
 - 该 peer 最后可靠回执为 HYPIC candidate `quality-graph-c1-cand/gsm8k.c1-graph-cand.jsonl` 已写到 `940/1319`（最后索引 939，`correct=true`），此前进程和服务均存活；最终 summary、exit 和四卡释放状态仍未核实。
 - 交叉检查的 `crc910_01/mb`、`crc_npu_sh_01/mb` 和 `ch310/mb` 均不是同一工作区：主机名、用户目录或 `/home/chicaihong/ascend/qwen36-resume.61jWrLqC` 均不匹配。禁止切换到这些节点冒充原作业或重新启动实验。
+
+### 2026-12-17 目标恢复后的 CPU 路线复核
+
+- 目标恢复为 active 后，原 yyp peer 仍缺失；本轮没有设备授权或可验证目标机，不启动任何 NPU 作业。
+- 本地交接中已有一条更接近最终目标的全层基线：v030 C1 V6 实际在同一 Qwen3.8/vLLM-Ascend 栈完成两条 32K→160 原始 SSE，四 rank 每请求 79 个树步骤、每步 48 层，候选 GDN 实际执行 30,336 次且 armed 原生递推为 0；原 FP64/FA 判据及逐 token 输出通过，回执 `v030-c1-v6-real-replacement-independent.rsWmN2Ew/INDEPENDENT.json`（SHA-256 `5e9b510e7fb8a35b6e76a4293ece7ca0373ea6de50a460cf87b57b75bd39773d`）。该证据不是当前 B32/512 正式性能结果，但证明“全层连续接管闭包”已有可复用起点。
+- 因此恢复目标机后的首选路线是恢复并核对这份全层 C1 V6 source/owner/state 绑定，再在 Qwen3.8-27B 32K/512/BS32 下做最小长程复验；不要把当前 `Layer0Continuous`（`full_model_bole=false`、1/48 层）简单复制到后 47 层。
