@@ -27,7 +27,7 @@ def create(root):
     site = work/"site"
     info = site/"gdn_layer_replay-1.dist-info"
     info.mkdir(parents=True)
-    source = validation.parent/"monkeypatch"/"gdn-layer-replay"/"gdn_layer_replay.py"
+    source = validation.parents[1]/"gdn-layer-replay-ascend-20261217"/"monkeypatch"/"gdn_layer_replay.py"
     copy_text(source, site/source.name)
     (info/"METADATA").write_text("Metadata-Version: 2.1\nName: gdn-layer-replay\nVersion: 1\n")
     (info/"entry_points.txt").write_text("[vllm.general_plugins]\ngdn_layer_replay = gdn_layer_replay:register\n")

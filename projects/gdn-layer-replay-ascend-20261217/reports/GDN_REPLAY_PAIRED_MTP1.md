@@ -1,6 +1,6 @@
 # 已收尾的独立 GDN 图回放三轮配对
 
-yyp · 2026-12-17 · [独立回放源码](../monkeypatch/gdn-layer-replay/) · [先前长程资格](GDN_DECODE_REPLAY.md)
+yyp · 2026-12-17 · [独立回放源码](../monkeypatch/) · [先前长程资格](GDN_DECODE_REPLAY.md)
 
 **整模输出吞吐三轮配对中位改善 +10.43%，三轮平均改善 +10.76%。未达到 15% 的任务精度启动条件。** 这是先前已启动的原生 GDN 解码层命令回放实验。整个实验没有加载 hypic_ascend，没有跨位置文档复用、BOLE 或 DeltaLog。结果不能归入 HYPIC，也不能证明历史 +38.04% 在 0.30 重现。
 
@@ -55,11 +55,13 @@ yyp · 2026-12-17 · [独立回放源码](../monkeypatch/gdn-layer-replay/) · [
 
 ## 在 yyp 重算和复跑
 
+本插件仅依赖原生服务与其已安装的运行时。下列验证命令使用历史实验共用的测试目录，验证代码不进入 wheel。
+
 ### 同一服务栈
 
 基准来自目标机现有 `ascend/vllm-ascend` 镜像解包环境。A、B 使用同一 Python 启动器和 vLLM console 入口。A 不把本项目代码放入推理 Python 搜索路径。B 只为本插件增加独立目录、`vllm.general_plugins` 入口、启用标记和命中日志路径。原生的 `ascend_service_profiling` 是服务自带的注册项，两边均有，未启动 profiler。
 
-[Frozen plugin source](../monkeypatch/gdn-layer-replay/gdn_layer_replay.py) 的 SHA-256 为 `1b3db6e3d8a6f526aa246c1f92deba65a6203d8824b3ec9ac1600ed635599a1f`。框架不打入 wheel，测试脚本和报告独立存放。仓库安装示例只适用于已验证的版本和配置，禁用时移除启用标记并重新启动服务。该插件按模型结构读写缓存，其他模型、缓存、图模式或并行配置均须单独验证。
+[Frozen plugin source](../monkeypatch/gdn_layer_replay.py) 的 SHA-256 为 `1b3db6e3d8a6f526aa246c1f92deba65a6203d8824b3ec9ac1600ed635599a1f`。框架不打入 wheel，测试脚本和报告独立存放。仓库安装示例只适用于已验证的版本和配置，禁用时移除启用标记并重新启动服务。该插件按模型结构读写缓存，其他模型、缓存、图模式或并行配置均须单独验证。
 
 ```bash
 P=/home/chicaihong/ascend/qwen36-resume.61jWrLqC
@@ -77,7 +79,7 @@ D=$R/hypic-pairs61-v1
 
 ```bash
 TMP=$(mktemp -d)
-python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir "$TMP" "$M/monkeypatch/gdn-layer-replay"
+python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir "$TMP" "$P/model-tuning-lab/projects/gdn-layer-replay-ascend-20261217/monkeypatch"
 python3 -m pip install --no-deps --no-index --target "$TMP/site" "$TMP"/gdn_layer_replay-*.whl
 sha256sum "$TMP/site/gdn_layer_replay.py"
 ```

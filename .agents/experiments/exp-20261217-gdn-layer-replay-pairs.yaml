@@ -55,5 +55,5 @@
     "framework": "61c56235696e703aa97fcb37eb8d1996278f3f83cb4839fcb9f40252d0cc4c63",
     "parity": "b09f9cd680a048353cd1201a69770855e89109ab7cc9970d98f77c92683d388d"
   },
-  "report": "projects/hypic-paper-ascend-20261209/reports/GDN_REPLAY_PAIRED_MTP1.md"
+  "report": "projects/gdn-layer-replay-ascend-20261217/reports/GDN_REPLAY_PAIRED_MTP1.md"
 }

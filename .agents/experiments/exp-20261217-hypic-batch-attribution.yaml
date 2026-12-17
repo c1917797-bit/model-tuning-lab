@@ -20,7 +20,7 @@
     "conclusion": "Decode rank 1 had the shortest wait in 352/396 aligned allreduces. About 3 ms transit per step. Test layer launch replay, not a recurrent kernel rewrite. No savings credited."
   },
   "replay": {
-    "report": "projects/hypic-paper-ascend-20261209/reports/GDN_DECODE_REPLAY.md",
+    "report": "projects/gdn-layer-replay-ascend-20261217/reports/GDN_DECODE_REPLAY.md",
     "first": "hypic-gdn52.xu0LP6BG",
     "verdict": "hypic-gdn52-verdict.IgODUmSl/result.json sha256 712f520498b52496d036154157d785a0c868358d644fd86ffb253ba0b58aa953",
     "result": "33/34, request-24 output 352. Preserve failure. Observed full step median 224.33 vs 94.34 ms. No throughput credit.",
