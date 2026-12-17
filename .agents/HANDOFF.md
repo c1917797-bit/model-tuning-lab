@@ -4621,3 +4621,10 @@ CANNBot routing and validation-cost lessons are linked from the tuning skill.
 - 目标恢复为 active 后，原 yyp peer 仍缺失；本轮没有设备授权或可验证目标机，不启动任何 NPU 作业。
 - 本地交接中已有一条更接近最终目标的全层基线：v030 C1 V6 实际在同一 Qwen3.8/vLLM-Ascend 栈完成两条 32K→160 原始 SSE，四 rank 每请求 79 个树步骤、每步 48 层，候选 GDN 实际执行 30,336 次且 armed 原生递推为 0；原 FP64/FA 判据及逐 token 输出通过，回执 `v030-c1-v6-real-replacement-independent.rsWmN2Ew/INDEPENDENT.json`（SHA-256 `5e9b510e7fb8a35b6e76a4293ece7ca0373ea6de50a460cf87b57b75bd39773d`）。该证据不是当前 B32/512 正式性能结果，但证明“全层连续接管闭包”已有可复用起点。
 - 因此恢复目标机后的首选路线是恢复并核对这份全层 C1 V6 source/owner/state 绑定，再在 Qwen3.8-27B 32K/512/BS32 下做最小长程复验；不要把当前 `Layer0Continuous`（`full_model_bole=false`、1/48 层）简单复制到后 47 层。
+
+### 2026-12-17 yyp 恢复后的 HYPIC 最终回执
+
+- 原 yyp peer `lgw_2825d301c1d24dcfb57ff30fda632028` 已恢复，`a_status` 返回 `routeDecision=peer_direct`、目标主机为 `chicaihong`；`main_admit.py`、`hypic_quality_eval.py`、vLLM worker 均已退出。物理 NPU 2–5 均显示无运行进程，当前只剩约 2.88 GiB/卡的基线 HBM 占用。
+- HYPIC candidate 的最终文件已闭合：`execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality-graph-c1-cand/gsm8k.c1-graph-cand.summary.json`，1319/1319 请求完成、`correct=1268`、准确率 `96.13343442001516%`，细节 SHA-256 `13d2faecbd74a9fda35b45f070e6544f9d902cbf40dba4110eb7e18dfe6e2e49`。这证明 HYPIC 运行收尾，不证明无损通过。
+- 配对门禁的权威结果仍是同目录 `quality_gate_graph_result.json`（创建于 `2026-12-15T15:00:36Z`）：native `1271/1319`、candidate `1266/1319`，差值 `-0.37907505686125853 pp`，95% CI 下界 `-1.00396583275462 pp`，`verdict=gate_fail`。最终 candidate summary 的 1268 与门禁中的 1266 属于不同阶段制品，不能混用；正式结论按门禁文件保留为失败。
+- 本次没有启动 BOLE 或新的 NPU 实验；恢复后下一步仍须先取得新的有效独占窗口，再核对全层 C1 V6 的 source/owner/state 绑定并做 Qwen3.8-27B 32K/512/BS32 长程复验。
