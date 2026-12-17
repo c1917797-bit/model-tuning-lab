@@ -1,6 +1,14 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "not-ready",
+  "state": "ready",
   "target_parent": "1a3f4f50792194a4e8640a8c9bc3d85b8378f3a1",
-  "validated_source": null
+  "validated_source": "a422e5831ebfa79911a01073db91b37bba03e851",
+  "source_tree": "3c746a01be7ce898d0ad6333dfcb36fb2370a688",
+  "gates": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
+    "git diff --check"
+  ],
+  "evidence": "All declared commands passed. External standalone audit reproduced the rejection. See the practice iteration."
 }

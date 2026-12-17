@@ -7,8 +7,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Independent clone, one named workstream",
-  "execution_state": "in-progress",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "original_base": "1a3f4f50792194a4e8640a8c9bc3d85b8378f3a1",
   "objective": "Add an Ascend operator optimization skill to Paper-to-Ascend and replay a rejected campaign comparison on CPU.",
   "boundaries": [
@@ -109,9 +109,10 @@
   "validation_commands": [
     "bash scripts/validate-mst.sh",
     "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
     "git diff --check"
   ],
   "resource_leases": [],
   "retention": "Keep sanitized operator evidence and replay checks. No raw device results in Git.",
-  "resume": "Read branch-local HANDOFF.md."
+  "resume": "Integrate the fetched, validated workstream against the frozen target parent."
 }

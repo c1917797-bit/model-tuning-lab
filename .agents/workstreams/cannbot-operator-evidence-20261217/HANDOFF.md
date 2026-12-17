@@ -10,5 +10,7 @@ matched the recorded confirmation. Exit 1 is the expected negative decision.
 The wider adapter tolerance and an ignored attribute independently block a
 strict correctness claim. This comparison says nothing about a final winner.
 
-Run the commands in task.json. Bind the validated source, then integrate the
-fetched workstream and update the global handoff on the target only.
+Validated product source `a422e5831ebfa79911a01073db91b37bba03e851`.
+The 30-skill tree passed validation, along with nine operator checks and
+seven existing lesson tests. The fetched workstream is ready for serialized
+integration. Recheck the target parent before merging.
