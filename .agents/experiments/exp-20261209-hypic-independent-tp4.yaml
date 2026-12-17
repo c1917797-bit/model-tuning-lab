@@ -277,14 +277,17 @@
       "name": "Decode-graph family acceptance (v2p2, graph + async alignment)",
       "decision": "accepted_both_gates_positive",
       "performance_mean_throughput_change_pct": 35.13,
-      "async_alignment_mean_throughput_change_pct": 38.03,
+      "async_alignment_mean_throughput_change_pct": 38.035269477753026,
       "quality_gate_c1": "gate_pass (1319/1319 byte-identical, delta 0.0pp, CI [0,0])",
       "c16_gate": "gate_fail retained (batch-noise-attributed, floor -0.531pp)",
       "hot_path_task_quality_delta_pp": 0.455,
       "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json"
     }
   ],
-  "acceptance": "Final acceptance requires matched target-protocol repeatable performance and full frozen task-quality evaluation; current source is not accepted",
+  "acceptance": "Historical graph_family_accepted applies to Qwen3.6 BF16 TP4 0.23 only. Synthetic C16 throughput used a warm 16K body. C1 plain GSM8K had zero hits. C16 plain failed. Engaged GSM8K used 23-188 token bodies. No proof of exact output equivalence or Qwen3.8/MTP1 acceptance.",
+  "runtime_archive": "projects/hypic-paper-ascend-20261209/archive/v2p2",
+  "delivery": "projects/hypic-paper-ascend-20261209/monkeypatch/v2p2",
+  "audit": "projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_VALIDATION.md",
   "abort": "Preserve any missing hit, invalid SSE, source mismatch, state/page mismatch, nonfinite output or resource admission failure without promoting the run",
   "rollback": "Candidate is inert unless its private plugin is explicitly selected; stop only owned server through MAIN cleanup; native source is unchanged",
   "remaining": [
@@ -695,7 +698,7 @@
         "responses_text_differ": 394
       }
     },
-    "note": "plugin loaded but idle on plain GSM8K (zero hit receipts); verdict kept gate_fail by the documented rule; disposition pending the maintainer"
+    "note": "C16 gate_fail retained. The C1 retest passed with zero hits. See graph_family_acceptance for the historical decision."
   },
   "latest_task_quality_outcome_graph": {
     "mode": "decode_graph + native APC; every case hits the HYPIC capsule (warm then candidate); native/candidate paired in the same server, temperature 0, seed 0, max_tokens 1024, readback qualification enabled",
@@ -733,7 +736,7 @@
         38.329,
         37.849
       ],
-      "mean_throughput_change_pct": 38.035,
+      "mean_throughput_change_pct": 38.035269477753026,
       "candidate_output_tokens_per_second": [
         163.56,
         164.12,
@@ -775,13 +778,13 @@
       "native_exit0": "2026-12-16T20:41:26Z"
     },
     "window_note": "both arms completed inside the 48h authorization window (ended 2026-12-17T07:41:17Z)",
-    "interpretation": "Option B removes batch-composition noise: the frozen two-arm gate passes exactly (delta=0.0000pp, CI [0,0], p=1.0, 1319/1319 byte-identical responses). Combined with the C16 noise-floor measurement (-0.531pp between two identical-config native runs), the C16 gate_fail is attributable to batch-composition noise."
+    "interpretation": "C1 shows deterministic zero-hit agreement. The native repeat makes batch noise plausible, without identifying a unique cause of the C16 failure."
   },
   "graph_family_acceptance": {
     "decision": "accepted (both gates positive)",
     "date": "2026-12-17",
     "scope": "decode-graph HYPIC family v2p2 (plugin dae86ca2, acl_graph 27f3b838, runner 68c22784)",
-    "performance_gate": "three alternating pairs +35.18/+35.21/+35.00% mean +35.13% (no-async); async alignment +37.93/+38.33/+37.85% mean +38.03%",
+    "performance_gate": "three alternating pairs +35.18/+35.21/+35.00% mean +35.13% (no-async); async alignment +37.93/+38.33/+37.85% mean +38.04%",
     "quality_gate": "C1 deterministic retest gate_pass: 1268/1319 both arms, 1319/1319 byte-identical responses, delta 0.0000pp, CI [0,0], McNemar p=1.0",
     "c16_gate_disposition": "gate_fail retained as measured-batch-noise-attributed (same-config rerun delta -0.531pp; not a relaxation)",
     "hot_path_task_quality": "+0.455pp over 1319 cases (paired, in-server); hot-path evidence separate from the GSM8K gate",

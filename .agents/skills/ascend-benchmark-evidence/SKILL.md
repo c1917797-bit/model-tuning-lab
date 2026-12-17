@@ -85,6 +85,20 @@ NPU tensor/state numerical tolerance.
 达到 +15% 后才启动任务 smoke 和 full。≤1% 是任务损失约束，不代表逐样本无损。
 该顺序和阈值只用于此实验。
 
+## Reuse and plugin coverage
+
+Before tuning a cache, measure reusable spans after native prefix reuse on
+the frozen inputs. Separate within-request repetition from cross-request
+reuse. A diagnostic input with additional reuse gets its own protocol.
+Report the cold build, eligible requests, actual hits per worker, tokens
+skipped and fallback causes. Test the lengths used for timing in the quality
+arm, or state the coverage gap. Keep registration, execution, long-run
+equivalence, throughput and task scores as separate decisions.
+
+Archive the actual loaded entry point, runtime modules and upstream pins,
+including local fixes. Rebuild a clean install and verify its source digest.
+Keep benchmark drivers and evidence out of the runtime package.
+
 ## Review Traps
 
 - Throughput alone can hide latency or correctness regressions.

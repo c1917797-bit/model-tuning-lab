@@ -1,3 +1,12 @@
+# 维护者接续 · 2026-12-17
+
+本页以下日期条目按当时回执留存。当前优先读 [HYPIC 复核与复现](../projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_VALIDATION.md) 和 [Qwen3.8 目标协议](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)。
+
+- v2p2 历史验收限定在 Qwen3.6 BF16、0.23、TP4、无 MTP、APC 打开、16K 热文档。三对吞吐均值分别为 +35.13% 和 +38.04%。240 对输出的首 token 均一致，完整 1024 token 无一对完全一致。保留 C16 失败，C1 零命中，命中题另列。
+- [0.30 迁移实验](experiments/exp-20261217-hypic-v030-mtp1.yaml) 仍未通过。Qwen3.8 固定输入去掉 16384 token 后跨请求无相同的连续 64 token，先判断可复用量。保持原生 MTP1 与 34 路长程、三轮配对及精度启动门槛。
+- 2026-12-17 原生 MTP1 单轮诊断 34/34 完成，107.44 tok/s，TTFT 49.327 秒，TPOT 187.562 毫秒，E2E 145.172 秒。无候选增幅。实测 APC 16128，扣除后跨请求没有连续相同的 512 token。
+- [连续接管核验](skills/ascend-inference-tuning-loop/references/recurrent-takeover-and-replay.md) 和 [既往 BOLE、DeltaLog 证据](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 与 HYPIC 分开。任何历史设备与窗口都需重新核对。
+
 # 东莞迁移接续 · 2026-12-02 至 2026-12-04
 
 ### 2026-12-08 05:10 UTC 真采样与整模数值
