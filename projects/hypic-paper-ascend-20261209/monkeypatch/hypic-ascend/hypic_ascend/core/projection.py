@@ -1,4 +1,4 @@
-"""Reuse only the position-independent input linear maps in GDN layer zero.
+"""Reuse only position-independent operations at the layer-zero input.
 
 All rows still run through the native convolution, recurrence, attention, MLP,
 MTP proposal and verification. The cache owns no model state or KV pages.
@@ -41,8 +41,9 @@ class ProjectionReuse:
         layer = worker.gdn_layers[0]
         names = (("in_proj_qkv", "in_proj_ba", "in_proj_z") if hasattr(layer, "in_proj_qkv")
                  else ("in_proj_qkvz", "in_proj_ba"))
-        self.modules = {name: getattr(layer, name) for name in names}
-        if len(set(map(id, self.modules.values()))) != len(names):
+        self.modules = {"input_layernorm": worker.layers[0].input_layernorm,
+                        **{name: getattr(layer, name) for name in names}}
+        if len(set(map(id, self.modules.values()))) != len(self.modules):
             raise RuntimeError("expected independent first-layer projections")
 
     def _record(self, event, req, digest, **fields):
@@ -62,15 +63,6 @@ class ProjectionReuse:
             raise RuntimeError("unsupported first-layer projection result")
         return out
 
-    def _gates(self, native, x):
-        # Tiny BA calls can select a split-K reduction. Keep one contiguous
-        # GEMM, padded to a multiple of 512, and discard only synthetic rows.
-        n = x.shape[0]
-        pad = (-n) % 512
-        if not pad:
-            return self._project(native, x)
-        packed = self.w.torch.cat((x, x.new_zeros((pad, x.shape[1]))), dim=0)
-        return self._project(native, packed)[:n].clone()
 
     def _run(self, call, count, operation):
         seen = set()
@@ -81,6 +73,13 @@ class ProjectionReuse:
                     if name in seen or x.ndim != 2 or x.shape[0] != count:
                         raise RuntimeError("unexpected first-layer projection invocation")
                     seen.add(name)
+                    if name == "input_layernorm":
+                        def plain(t):
+                            result = native(t)
+                            if isinstance(result, tuple) or result.shape != t.shape:
+                                raise RuntimeError("expected first-layer RMSNorm without residual")
+                            return result, None
+                        return operation(name, plain, x)
                     return operation(name, native, x), None
                 return forward
             return install
@@ -109,8 +108,7 @@ class ProjectionReuse:
 
         def capture(name, native, x):
             value = self._project(native, x)
-            cached = self._gates(native, x) if name == "in_proj_ba" and x.shape[0] % 512 else value
-            parts[name].append(cached.detach().clone())
+            parts[name].append(value.detach().clone())
             return value
 
         result = self._run(call, count, capture)
@@ -165,9 +163,9 @@ class ProjectionReuse:
     def _hit(self, call, count, spans):
         w = self.w
         checks = {}
-        # A partial QKVZ call can switch GEMM reduction order, even for
-        # prefix rows wholly outside the document. Preserve all those native
-        # calls. Only reuse wide linear maps on complete, equally sized tiles.
+        # Both QKVZ and BA can switch GEMM reduction order at different row
+        # counts. Keep both native on partial frames. The first RMSNorm has no
+        # residual and acts independently on each embedding row.
         wide = sum(span.length for span in spans) == count
         for span in spans:
             cursor = 0
@@ -179,7 +177,7 @@ class ProjectionReuse:
         reused = []
 
         def reuse(name, native, x):
-            if name != "in_proj_ba" and not wide:
+            if name != "input_layernorm" and not wide:
                 return self._project(native, x)
             reused.append(name)
             cursor, cold = 0, []
@@ -189,7 +187,7 @@ class ProjectionReuse:
                 cursor = span.packed + span.length
             if cursor < count:
                 cold.append(x[cursor:])
-            fresh = self._gates(native, w.torch.cat(cold, dim=0)) if cold else None
+            fresh = self._project(native, w.torch.cat(cold, dim=0)) if cold else None
             cursor, fresh_row, pieces = 0, 0, []
             for span in spans:
                 if cursor < span.packed:
