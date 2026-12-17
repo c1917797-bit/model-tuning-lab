@@ -238,7 +238,7 @@ Session facts (ingestion summary): the goal was to reproduce the historical +36%
 TP4. Outcome: performance gate +35.13% (three pairs, no-async) and +38.03% (async
 alignment); the frozen GSM8K two-arm gate is gate_fail by 0.004pp with a measured noise
 floor of 0.53pp; hot-path task quality +0.455pp over 1319 cases; APC-off alignment is a
-negative result; a deterministic retest (concurrency 1) was running when this was written.
+negative result; a deterministic retest (concurrency 1) completed 2026-12-16: 1319/1319 byte-identical responses, delta 0.0000pp, CI [0,0], gate_pass; plugin again zero hot-path engagement in this gate (no hit receipts).
 The code lineage stayed frozen: only driver pins and the padded-decode ledger changed, each
 in a copied family (commits f814acb, 2f975d1). Details live in the dated sections above;
 this ledger is the index, not a second copy.

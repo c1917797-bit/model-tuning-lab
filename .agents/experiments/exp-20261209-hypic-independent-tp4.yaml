@@ -742,5 +742,29 @@
         "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/hypic-graph-apcoff-qual-v3.N7PajFNd"
       ]
     }
+  },
+  "latest_graph_quality_outcome_c1_deterministic": {
+    "protocol": "frozen GSM8K two-arm, concurrency 1 (option B pre-registered retest, 2026-12-16)",
+    "verdict": "gate_pass",
+    "n": 1319,
+    "candidate_acc_pct": 96.1334,
+    "native_acc_pct": 96.1334,
+    "delta_pp": 0.0,
+    "ci95_pp": [
+      0.0,
+      0.0
+    ],
+    "mcnemar_exact_p": 1.0,
+    "byte_identical_responses": "1319/1319",
+    "plugin_engagement": "zero hit receipts (gate does not exercise hot path; see latest_task_quality_outcome_graph)",
+    "cand_sha256": "13d2faecbd74a9fda35b45f070e6544f9d902cbf40dba4110eb7e18dfe6e2e49",
+    "native_sha256": "64959a3eaf986119984e1b91cd4c4a449cdb68331506aeb5694f295b9a644d07",
+    "result": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261215T074500Z/quality_gate_graph_c1_result.json",
+    "timeline": {
+      "cand_exit0": "2026-12-16T15:50:24Z",
+      "native_exit0": "2026-12-16T20:41:26Z"
+    },
+    "window_note": "both arms completed inside the 48h authorization window (ended 2026-12-17T07:41:17Z)",
+    "interpretation": "Option B removes batch-composition noise: the frozen two-arm gate passes exactly (delta=0.0000pp, CI [0,0], p=1.0, 1319/1319 byte-identical responses). Combined with the C16 noise-floor measurement (-0.531pp between two identical-config native runs), the C16 gate_fail is attributable to batch-composition noise."
   }
 }

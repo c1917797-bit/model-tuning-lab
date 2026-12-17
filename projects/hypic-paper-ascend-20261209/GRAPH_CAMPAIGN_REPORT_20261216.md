@@ -90,3 +90,23 @@ C. 以同 server 内配对的 task-quality 作为热路径质量裁决依据，�
 - hypic-graph-async-qual-v1.CyvJOW8w（exit 0）、hypic-graph-async-three-pairs-v1.orDrlR2X（exit 0，+38.03%）
 
 经验已沉淀：.agents/skills/ascend-inference-tuning-loop/references/long-running-matched-ab-campaign.md、paper-to-ascend/references/real-world-lessons-20261209.md。
+
+## 10. Option B retest (concurrency 1, 2026-12-16)
+
+Pre-registered deterministic retest of the frozen GSM8K two-arm gate: same data, evaluator,
+seed and verdict rule; only concurrency changed 16 -> 1 so both arms see identical batch
+shapes. cand 15:50:24Z exit 0, native 20:41:26Z exit 0, both inside the 48h window.
+
+Result (quality_gate_graph_c1_result.json): both arms 1268/1319 = 96.1334%;
+1319/1319 responses byte-identical (response_sha256 match); co=no=0,
+delta = 0.0000pp, CI [0.0000, 0.0000], McNemar p = 1.0 -> verdict gate_pass.
+
+Plugin engagement: zero hit/warm receipts in the candidate arm (worker files empty,
+replay receipts native-role startup proof only) -- same signature as the C16 gate.
+The bit-identical outcome reflects the identical compute path plus C=1 determinism.
+Hot-path quality evidence remains the paired task-quality run (+0.455pp).
+
+Reading: combined with the C16 noise floor (-0.531pp between two same-config native
+runs), the C16 gate_fail is attributable to batch-composition noise; at C1 the gate
+passes exactly. Gate disposition options A/B/C are now resolved toward B's evidence;
+the accepted-state decision remains with the maintainer.
