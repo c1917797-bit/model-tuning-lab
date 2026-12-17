@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hypic-ascend"
+version = "0.3.0.dev1"
+description = "Opt-in cross-position document reuse for vLLM-Ascend"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+hypic_ascend = "hypic_ascend.plugin:register"
+
+[project.scripts]
+hypic-ascend = "hypic_ascend.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hypic_ascend*"]
