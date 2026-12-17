@@ -34,7 +34,10 @@ def run():
     parser.add_argument("--long", action="store_true")
     parser.add_argument("--full-body", action="store_true",
                         help="Also allow a full 16K document to fit in the first chunk. Diagnostic only.")
+    parser.add_argument("--projection", action="store_true", help="0.30 strict first-layer reuse")
+    parser.add_argument("--trace-site", type=Path, help="optional diagnostic observer site")
     args = parser.parse_args()
+    require(not (args.projection and args.legacy_runtime), "projection requires 0.30")
     require(os.getenv("ASCEND_RT_VISIBLE_DEVICES") == "0,1,2,3", "TP4 owner must bind all four visible NPUs")
     out = Path(os.environ["QWEN_RUN_EVIDENCE"]).resolve(strict=True)
     workers = out / "workers"
@@ -71,7 +74,7 @@ def run():
         require(args.long and case["segment_length"] == 16384, "full-body requires --long and 16K fixture")
         full_body = prompt[start:start+16384]
         public.append(digest(full_body))
-        if not args.legacy_runtime:
+        if not args.legacy_runtime and not args.projection:
             cmd[cmd.index("--max-num-batched-tokens")+1] = "21504"
             # Leave workspace for native FLA as well as the two resident documents.
             cmd[cmd.index("--gpu-memory-utilization")+1] = "0.82"
@@ -80,7 +83,12 @@ def run():
                VLLM_PLUGINS="ascend,ascend_kv_connector,ascend_model_loader,ascend_service_profiling,ascend_model,hypic_ascend",
                HCCL_DETERMINISTIC="true", TORCH_DEVICE_BACKEND_AUTOLOAD="0", VLLM_USE_V2_MODEL_RUNNER="0",
                HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", VLLM_DISABLE_REQUEST_ID_RANDOMIZATION="1",
-               HYPIC_ENABLE="1", HYPIC_VERIFY="1", HYPIC_PUBLIC_SHA256=",".join(public), HYPIC_RECEIPTS=str(workers))
+               HYPIC_ENABLE="1", HYPIC_VERIFY="1", HYPIC_MODE="projection" if args.projection else "v2p2",
+               HYPIC_PHYSICAL_NPUS="2,3,4,5",
+               HYPIC_PUBLIC_SHA256=",".join(public), HYPIC_RECEIPTS=str(workers))
+    if args.trace_site:
+        env["PYTHONPATH"] += os.pathsep + str(args.trace_site.resolve(strict=True))
+        env["VLLM_PLUGINS"] += ",hypic_observer"
     if args.long:
         env["VLLM_SERVER_DEV_MODE"] = "1"  # loopback-only cache reset between identical prompts
     write(out/"launch.json", dict(command=cmd, public=public, launcher_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -131,6 +139,9 @@ def run():
         require([x["physical_npu"] for x in receipts] == [2,3,4,5]
                 and all(x["mtp"] == (args.legacy_runtime is None) for x in receipts), "missing TP4 workers")
         print("active", receipts[0]["source_sha256"], flush=True)
+        if args.projection:
+            require(all(w["mode"] == "projection" for w in receipts), "wrong runtime mode")
+            return verify_projection(out, args, request, ranks, prompt, body, start, client, url)
         hot = prompt[0:80] + body + prompt[-48:]
         native = request("off",hot,8,"off")
         request("warm",body,1,"warm")
@@ -164,12 +175,13 @@ def run():
                 require(all(len(l)==2 and l[-1]["admitted"] and l[-1]["segment_sha256"]==digest(full_body)
                             for l in ranks("warm")), "16K document was not admitted")
                 reset()
-            control = request("long-off", prompt, 512,"off")
+            limit = 24 if args.trace_site else 512
+            control = request("long-off", prompt, limit,"off")
             if args.full_body:
                 reset()
-                request("long-repeat", prompt, 512, "off")
+                request("long-repeat", prompt, limit, "off")
             reset()
-            trial = request("long-hot", prompt, 512)
+            trial = request("long-hot", prompt, limit)
             require(all(len(l)==3 and l[-1]["segment_sha256"] == public[-1]
                         for l in ranks("hit")), "long path did not reuse expected document")
             require(all(len(l)==192 for l in ranks("rank")), "long handoff incomplete")
@@ -184,6 +196,54 @@ def run():
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait(timeout=10)
         write(out/"cleanup.json",dict(pid=proc.pid, server_exit=proc.returncode))
+
+
+def verify_projection(out, args, request, ranks, prompt, body, start, client, url):
+    def reset():
+        req = urllib.request.Request(url+"/reset_prefix_cache", data=b"", method="POST")
+        with client.open(req, timeout=120) as reply:
+            require(reply.status == 200 and reply.read().strip() != b"false", "APC reset failed")
+
+    def hits():
+        return [[r for r in rows if r["event"] == "hit"] for rows in ranks("projection")]
+
+    def admit(name, tokens):
+        request(name, tokens, 1, "warm")
+        for rows in ranks("projection"):
+            r = rows[-1]
+            require(r["event"] == "warm" and r["admitted"] and r["segment_sha256"] == digest(tokens),
+                    "projection admission")
+
+    def compare(name, tokens, n, expected, baseline=None):
+        if baseline is None:
+            if n > 8:
+                reset()
+            baseline = request(name+"-off", tokens, n, "off")
+        if n > 8:
+            reset()
+        sizes = [len(h) for h in hits()]
+        trial = request(name, tokens, n)
+        for old, rows in zip(sizes, hits()):
+            new = rows[old:]
+            require(sum(r["projection_rows_reused"] for r in new) == expected, "reuse coverage " + name)
+            require(all(r["verified"] and r["exact"] for r in new), "projection mismatch " + name)
+        first = next((k+1 for k,(a,b) in enumerate(zip(baseline,trial)) if a!=b),None)
+        write(out/(name+"-verdict.json"), dict(first_diff=first, output=n, projection_rows=expected,
+                                              match=baseline==trial, diagnostic_only=True))
+        require(baseline == trial, f"{name} first difference {first}")
+        return baseline
+
+    admit("warm", body)
+    compare("auto", prompt[:80]+body+prompt[-48:], 8, 512)
+    compare("shift", prompt[120:232]+body+prompt[-64:], 8, 512)
+    compare("negative", prompt[:80]+body[:-1]+[(body[-1]+1)%10000]+prompt[-48:], 8, 0)
+    if args.long:
+        baseline = compare("long-hot", prompt, 512, 512)
+        if args.full_body:
+            reset()
+            full = prompt[start:start+16384]
+            admit("warm-full", full)
+            compare("long-full", prompt, 512, 16384, baseline)
 
 
 if __name__ == "__main__":

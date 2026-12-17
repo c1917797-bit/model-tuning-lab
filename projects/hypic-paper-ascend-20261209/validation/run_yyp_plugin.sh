@@ -12,11 +12,13 @@ test -f "$MAIN_ROOT/window.json"
 test -f "$MAIN_ROOT/main-device-stage.sh"
 test "$(sha256sum "$HYPIC_PLAN" | cut -d' ' -f1)" = 9a23d6d012a5472958b8d328217ddd07961dbf5b9ab6eaa47d4bf5a459df7d4d
 case "${1:-short}" in
+    strict) extra=(--projection --long --full-body) ;;
+    trace) extra=(--long --trace-site "${HYPIC_TRACE_SITE:?set HYPIC_TRACE_SITE to isolated observer site}") ;;
     short) extra=() ;;
     long) extra=(--long) ;;
     document) extra=(--long --full-body) ;;
     legacy) extra=(--legacy-runtime "$ascend/qwen36-runtime.q0sIxomo") ;;
-    *) echo "choose short, long, document, or legacy" >&2; exit 64 ;;
+    *) echo "choose strict, trace, short, long, document, or legacy" >&2; exit 64 ;;
 esac
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 exec bash "$MAIN_ROOT/main-device-stage.sh" "hypic-plugin-${1:-short}" \

@@ -1,0 +1,17 @@
+{
+  "id": "exp-20261217-hypic-upstream-plugin",
+  "status": "rejected",
+  "stage": "rejected_c32_equivalence",
+  "objective": "Prove an additive pip install on top of existing upstream vLLM and vLLM-Ascend. Check clean removal before opening device experiments.",
+  "baseline": "9c6bca9a, vLLM 0.30.0+empty, vLLM-Ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, OCI 74224d25260decde6abdd26c6ebc383faadbaf792115631bdbe966793742c4db",
+  "model": "Qwen3.8-27B BF16 6e218df9",
+  "hardware": "yyp physical 2-5 via MAIN only",
+  "protocol": "No shadow packages, no replacement entry point, no host mutations. After installation test, locate the divergence at output 22 on manifest 82b82a0b, then validate identical shifted public IDs and frozen d822f49d. No BS32 timing before real activation, numerical and 34-stream gates. No task quality before 15% median. No candidate speed if no actual reuse.",
+  "budget": "Historical +38.04% implies 27.56% less wall time. No 512-row cross-document match in frozen suffixes after APC. First-layer projection reuse is an exactness diagnostic, not a 38% forecast.",
+  "implementation": "348b4fd69f69d12174bba807066c38ddbbd05320",
+  "installation": "accepted for the installed 0.30 host. OFF unchanged, ON idempotent, uninstall clean. No package substitution.",
+  "numerics": "v2p2 token 22 diverged. dev2-4 changed GEMM results. dev5 passed strict 512/512 with 512 and 16384 token documents using L0-only reuse, no layer skips.",
+  "service": "Rejected at 22/34 streams. request-13 token 30 native 271, candidate 2193. Only request-31 used L0 RMSNorm over 256 rows in the measured workload. No projection or full-layer skip.",
+  "decision": "Keep the plugin opt-in. No paired speed or task accuracy claim. Compare with a separately measured native repeat. Preserve the failed comparison even if the native arm varies.",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_MONKEYPATCH_DEV5.md"
+}
