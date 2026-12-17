@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-17
 
+- [HYPIC 可安装插件与复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_ASCEND_PLUGIN.md) 已在 yyp 物理 2–5 的 0.23 和 0.30 服务真实命中。0.30 MTP1、32K/512、并发 1，512 行片段首次分歧在第 22 个 token。调大预填充预算后完整 16K 正文跳过 16376 行，第 22 个 token 开始分歧。保留无损否决，不把 0.23 的 38.04% 外推到本版。
+
 本页以下日期条目按当时回执留存。当前优先读 [HYPIC 复核与复现](../projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_VALIDATION.md) 和 [Qwen3.8 目标协议](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)。
 
 - v2p2 历史验收限定在 Qwen3.6 BF16、0.23、TP4、无 MTP、APC 打开、16K 热文档。三对吞吐均值分别为 +35.13% 和 +38.04%。240 对输出的首 token 均一致，完整 1024 token 无一对完全一致。保留 C16 失败，C1 零命中，命中题另列。

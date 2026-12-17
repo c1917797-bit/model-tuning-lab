@@ -1,0 +1,15 @@
+{
+  "id": "exp-20261217-hypic-portable-plugin",
+  "status": "active",
+  "stage": "tp4_integration_verified_lossless_gate_failed",
+  "objective": "Enable installable HYPIC on vLLM-Ascend 0.30 retaining native MTP1 verification. Preserve v2p2 byte-exact archive.",
+  "model": "Qwen3.8-27B BF16 6e218df9, Qwen3.6 BF16 c53c4820 for compatibility",
+  "framework": "vLLM and Ascend 0.30.0, comparison with archived 0.23.0 graph worker",
+  "hardware": "yyp TP4 910B4 physical 2-5",
+  "protocol": "Check wheel registration and strict disabled mode, real warm/publication and shifted prefill with retained states and MTP1, no-hit and mixed fallback before matched timing. Keep legacy qualification and production independent. No formal speed claim without 34 raw streams, original gates, three matched 32768/512 BS32 and >=15% median gain before task quality.",
+  "decision": "Accept for isolated development only. No BS32 or quality claim. Compare native and candidate layer values before reopening the exact-output gate.",
+  "runtime_commit": "ae7267e821be1cbba5caca7652b7d7c7e6a89370",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_ASCEND_PLUGIN.md",
+  "evidence": "projects/hypic-paper-ascend-20261209/reports/HYPIC_ASCEND_PLUGIN_EVIDENCE.json",
+  "rollout": false
+}

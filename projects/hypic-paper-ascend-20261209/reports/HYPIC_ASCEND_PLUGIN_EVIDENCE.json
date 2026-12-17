@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-17",
+  "host": "yyp",
+  "runtime_commit": "ae7267e821be1cbba5caca7652b7d7c7e6a89370",
+  "validation_commit": "8603903045582da5b90251971bed2b899f911308",
+  "wheel": "hypic_ascend-0.3.0.dev1-py3-none-any.whl",
+  "wheel_sha256": "7b7ed708b7983aa16b751a035ca222f72c250c3a1fede8c8ba3d8de33c48eda8",
+  "fixture_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+  "runs": [
+    {
+      "run": "hypic-port02legacy.KyrHhvDr",
+      "source_sha256": "8ea3c0cc1f3f764ba7ce4a83ff8b1eb62b637566b421e37644f4c7d18c0631bf",
+      "evidence_sha256": "00cccc7d18ffb183903596c575221d866a0da0fd80a84811e817d0e0340af180",
+      "files": 28,
+      "native_mtp1": false,
+      "verified_layer_handoffs": 512,
+      "skipped_per_request": [
+        504,
+        504
+      ],
+      "comparisons": {
+        "auto": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": null,
+          "differing_positions": 0
+        },
+        "shift": {
+          "prompt": 688,
+          "output": 8,
+          "first_diff": null,
+          "differing_positions": 0
+        },
+        "negative": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": null,
+          "differing_positions": 0
+        }
+      },
+      "full_match": true,
+      "diagnostic_only": true,
+      "formal_accepted": false
+    },
+    {
+      "run": "hypic-port02long.Xyq4BitH",
+      "source_sha256": "8ea3c0cc1f3f764ba7ce4a83ff8b1eb62b637566b421e37644f4c7d18c0631bf",
+      "evidence_sha256": "a3c6a1255d48f1877db0290977c3b148ef88622ba6fa4f0fc0e2d335fc7ba1ce",
+      "files": 31,
+      "native_mtp1": true,
+      "verified_layer_handoffs": 768,
+      "skipped_per_request": [
+        504,
+        504,
+        504
+      ],
+      "comparisons": {
+        "auto": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": 2,
+          "differing_positions": 7
+        },
+        "shift": {
+          "prompt": 688,
+          "output": 8,
+          "first_diff": 2,
+          "differing_positions": 7
+        },
+        "negative": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": null,
+          "differing_positions": 0
+        },
+        "long-hot": {
+          "prompt": 32768,
+          "output": 512,
+          "first_diff": 22,
+          "differing_positions": 454
+        }
+      },
+      "full_match": false,
+      "diagnostic_only": true,
+      "formal_accepted": false
+    },
+    {
+      "run": "hypic-port02doc2.QAv5HkoC",
+      "source_sha256": "8ea3c0cc1f3f764ba7ce4a83ff8b1eb62b637566b421e37644f4c7d18c0631bf",
+      "evidence_sha256": "aa648e53cfec6d83b3ef3e12c48439525a942d0d525d3398d975e7edcfd5c240",
+      "files": 33,
+      "native_mtp1": true,
+      "verified_layer_handoffs": 768,
+      "skipped_per_request": [
+        504,
+        504,
+        16376
+      ],
+      "comparisons": {
+        "auto": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": 2,
+          "differing_positions": 7
+        },
+        "shift": {
+          "prompt": 688,
+          "output": 8,
+          "first_diff": 2,
+          "differing_positions": 7
+        },
+        "negative": {
+          "prompt": 640,
+          "output": 8,
+          "first_diff": null,
+          "differing_positions": 0
+        },
+        "long-repeat": {
+          "prompt": 32768,
+          "output": 512,
+          "first_diff": null,
+          "differing_positions": 0
+        },
+        "long-hot": {
+          "prompt": 32768,
+          "output": 512,
+          "first_diff": 22,
+          "differing_positions": 459
+        }
+      },
+      "full_match": false,
+      "diagnostic_only": true,
+      "formal_accepted": false
+    }
+  ],
+  "failures": [
+    {
+      "run": "hypic-port01.LqbJu0KR",
+      "cause": "nonfinite GDN output, old scratch layout"
+    },
+    {
+      "run": "hypic-port02doc.8H65BjSU",
+      "cause": "native workspace OOM at 21504 rows and utilization 0.94"
+    }
+  ],
+  "production_qualified": false,
+  "formal_metrics": null
+}
