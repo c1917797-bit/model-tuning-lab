@@ -619,6 +619,12 @@ stream can include native fallbacks. Count the steps actually replaced.
 A bound source or pure-control PASS does not advance the actual guest software-entry gate. When source/preflight reconstruction, typed evidence views, or dynamic imports disagree with real guest execution, use [Guest-entry evidence closure](references/guest-entry-evidence-closure.md) to classify the first missing contract and choose the next action. Keep the existing attribution, matched-control, and authorization rules; this reference records execution gaps rather than a new universal gate set.
 
 When an Ascend paper port stalls at a numerical gate, a guest file open, or device admission, use [Numerical and entry triage](references/numerical-and-entry-triage.md). It shows how to select the next discriminating check and what each outcome establishes.
+
+For an opt-in monkeypatch layered on an existing service, follow
+[Independent plugin and reuse checks](references/independent-plugin-and-reuse.md).
+Verify clean removal, real worker calls, exact outputs and net speed separately.
+Subtract native prefix-cache hits before attributing any saved work.
+
 ### C32 serving hook: plugin activation contract
 
 - The pinned vLLM 0.30.0 tree loads `vllm.general_plugins` entry points through `load_general_plugins()` in V1 worker initialization. `VLLM_PLUGINS` allowlists the entry-point name. A candidate package containing `bole030_layer0_b32-0.1.dist-info/entry_points.txt` and `bole030_layer0_b32:register` can therefore install the hook inside the serving workers; launching a separate frame-limited shadow actor cannot activate the HTTP service.

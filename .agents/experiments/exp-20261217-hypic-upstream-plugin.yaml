@@ -12,6 +12,7 @@
   "installation": "accepted for the installed 0.30 host. OFF unchanged, ON idempotent, uninstall clean. No package substitution.",
   "numerics": "v2p2 token 22 diverged. dev2-4 changed GEMM results. dev5 passed strict 512/512 with 512 and 16384 token documents using L0-only reuse, no layer skips.",
   "service": "Rejected at 22/34 streams. request-13 token 30 native 271, candidate 2193. Only request-31 used L0 RMSNorm over 256 rows in the measured workload. No projection or full-layer skip.",
-  "decision": "Keep the plugin opt-in. No paired speed or task accuracy claim. Compare with a separately measured native repeat. Preserve the failed comparison even if the native arm varies.",
-  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_MONKEYPATCH_DEV5.md"
+  "decision": "Keep the plugin opt-in. No paired speed or task accuracy claim. Preserve the failed comparison even if the native arm varies.",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_MONKEYPATCH_DEV5.md",
+  "native_repeat": "A1/A2 24/34; first divergence also request-13 token 30 with 271 vs 2193. A1/B 22/34, A2/B 20/34. Both controls agree while B differs on requests 00, 14, 17, 22 and 23. None hit the plugin directly. No causal attribution or stable net gain."
 }

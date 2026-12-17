@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-17
 
+- [HYPIC 独立 monkeypatch dev5](../projects/hypic-paper-ascend-20261209/reports/HYPIC_MONKEYPATCH_DEV5.md) 以现有 vLLM-Ascend 0.30 为宿主。安装、显式挂接、撤销及两个 32K/512 单流样本通过。旧 v2p2 的整层跳过仍被无损门槛拒绝。BS32 为 22/34 条全输出一致，首差在 request-13 的第 30 个输出。唯一计量命中是 request-31 的首层归一化 256 行。保留拒绝，禁止把单轮差值当作净收益。第二次原生与第一次仅 24/34 完全一致，也有同一首差。两次原生一致而插件不同的 5 条需做实际调度对照，见[增量插件检查](skills/paper-to-ascend/references/independent-plugin-and-reuse.md)。
+
 - [HYPIC 可安装插件与复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_ASCEND_PLUGIN.md) 已在 yyp 物理 2–5 的 0.23 和 0.30 服务真实命中。0.30 MTP1、32K/512、并发 1，512 行片段首次分歧在第 22 个 token。调大预填充预算后完整 16K 正文跳过 16376 行，第 22 个 token 开始分歧。保留无损否决，不把 0.23 的 38.04% 外推到本版。
 
 本页以下日期条目按当时回执留存。当前优先读 [HYPIC 复核与复现](../projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_VALIDATION.md) 和 [Qwen3.8 目标协议](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)。
