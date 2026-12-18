@@ -1,0 +1,20 @@
+{
+  "plugins": [
+    {
+      "key": "gdn_split_probe",
+      "module": "gdn_split_probe",
+      "env": {
+        "GDN_SPLIT_OUT": "$TRACE",
+        "GDN_SPLIT_MODE": "verify",
+        "GDN_SPLIT_EVERY": "1"
+      }
+    },
+    {
+      "key": "q38_mixed_time",
+      "module": "mixed_linear_time",
+      "env": {
+        "Q38_TIMING": "$TRACE"
+      }
+    }
+  ]
+}

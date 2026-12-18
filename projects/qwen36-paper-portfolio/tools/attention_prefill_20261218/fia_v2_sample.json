@@ -1,0 +1,1 @@
+{"plugins":[{"key":"q38_fia_v2","module":"fia_v2_probe","env":{"Q38_FIA_V2_TRACE":"$TRACE","Q38_FIA_V2_MODE":"sample"}}]}

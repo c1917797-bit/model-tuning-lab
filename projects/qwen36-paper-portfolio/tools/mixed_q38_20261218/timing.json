@@ -1,0 +1,11 @@
+{
+  "plugins": [
+    {
+      "key": "q38_mixed_time",
+      "module": "mixed_time",
+      "env": {
+        "Q38_TIMING": "$TRACE"
+      }
+    }
+  ]
+}

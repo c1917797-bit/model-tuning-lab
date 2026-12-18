@@ -1,0 +1,16 @@
+{
+  "plugins": [
+    {
+      "key": "gdn_candidate",
+      "module": "gdn_candidate",
+      "files": [
+        "gdn_candidate.py",
+        "gdn_prefill_probe.py"
+      ],
+      "env": {
+        "GDN_PREFILL_CANDIDATE": "1",
+        "GDN_PREFILL_CANDIDATE_OUT": "$TRACE"
+      }
+    }
+  ]
+}

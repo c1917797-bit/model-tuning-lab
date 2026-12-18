@@ -1,0 +1,21 @@
+{
+  "plugins": [
+    {
+      "key": "q38_attention_prefill",
+      "module": "attention_prefill",
+      "env": {
+        "Q38_ATTN_TRACE": "$TRACE",
+        "Q38_ATTN_MODE": "verify"
+      }
+    },
+    {
+      "key": "gdn_prefill_probe",
+      "module": "gdn_prefill_probe",
+      "env": {
+        "GDN_PREFILL_MODE": "verify",
+        "GDN_PREFILL_EVERY": "1",
+        "GDN_PREFILL_OUT": "$TRACE"
+      }
+    }
+  ]
+}

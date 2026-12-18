@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "q38-apc-mtp"
+version = "0.1.0.dev1"
+description = "Qualification only, exact layer-zero projection reuse after native APC"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+q38_apc_mtp = "q38_apc_mtp:register"
+
+[tool.setuptools]
+py-modules = ["q38_apc_mtp"]

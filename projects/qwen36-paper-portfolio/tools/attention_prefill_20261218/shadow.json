@@ -1,0 +1,1 @@
+{"plugins":[{"key":"q38_attention_prefill","module":"attention_prefill","env":{"Q38_ATTN_TRACE":"$TRACE","Q38_ATTN_MODE":"shadow"}}]}

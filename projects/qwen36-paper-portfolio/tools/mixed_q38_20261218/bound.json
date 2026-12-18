@@ -1,0 +1,24 @@
+{
+  "plugins": [
+    {
+      "key": "gdn_split_bound",
+      "module": "gdn_split_bound",
+      "env": {
+        "GDN_SPLIT_OUT": "$TRACE",
+        "GDN_SPLIT_MODE": "verify",
+        "GDN_SPLIT_EVERY": "1"
+      },
+      "files": [
+        "gdn_split_bound.py",
+        "gdn_split_probe.py"
+      ]
+    },
+    {
+      "key": "q38_mixed_time",
+      "module": "mixed_fx_time",
+      "env": {
+        "Q38_TIMING": "$TRACE"
+      }
+    }
+  ]
+}

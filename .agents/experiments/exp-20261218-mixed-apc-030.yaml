@@ -1,0 +1,101 @@
+{
+  "id": "exp-20261218-mixed-apc-030",
+  "status": "in_progress",
+  "objective": "Measure and reduce mixed attention and GDN prefill work while preserving native MTP1, APC and graph decoding. Qualify only the residual HYPIC work after APC.",
+  "report": "projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md",
+  "protocol": ".agents/INFERENCE_GOAL.md",
+  "model": "Qwen3.8-27B BF16",
+  "stack": "vLLM + vLLM-Ascend 0.30.0 TP4, FULL_DECODE_ONLY, MTP1, APC align, FP32 recurrent state",
+  "q32": {
+    "prompts": 32,
+    "input": 32768,
+    "output": 512,
+    "preheat": 2,
+    "apc_hit_tokens": 16128,
+    "frozen_sha256": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
+    "native": "ppas-q32-A-probe02.zpMY6PPS",
+    "native_output_tps": 132.2828598672988,
+    "native_wall_s": 123.85580427,
+    "mixed_s": 87.71937,
+    "threshold_saving_s": 28.582108677692307
+  },
+  "target": "yyp, physical 2-5 via shared MAIN, unique owner per stage",
+  "receipts": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "diagnostics": [
+    {
+      "run": "q38mix-time01.IvSuQ0Ju",
+      "audit": "mixed01/time01.json",
+      "sha256": "d406010c5d2bdc59663a493a4af368d9478df4fe3a6823f9e540a7bb3faabe25",
+      "measured_exact": 23,
+      "sampled_steps": 9,
+      "rank_samples": 36,
+      "nested_event_pct": {
+        "gdn": 11.444,
+        "fla_adapter": 6.6761,
+        "fla_kernel": 5.2406,
+        "attention": 11.0775,
+        "fia": 10.7716
+      },
+      "sampled_A_ms": 10989.85,
+      "sampled_B_ms": 14859.39,
+      "unsampled_A_ms": 76729.52,
+      "unsampled_B_ms": 76754.95,
+      "decision": "Instrumented frames show material perturbation. No performance inference."
+    },
+    {
+      "run": "q38mix-coexist01.R2qZIRCj",
+      "stage_sha256sums": "9cb519b7cc58076d887b3610c9f504d888b6ecd975eb22fc0be70c4a51056562",
+      "exit": 1,
+      "decision": "Second warmup failed. Compiled graph bypassed Python module interception. No successful work reused."
+    },
+    {
+      "run": "q38mix-joint01.TtshGgjE",
+      "audit": "mixed03/q38mix-joint01.json",
+      "sha256": "a78b6e7df07bac0eae354623582257b04298b044ea5840b60e57c4b2514ff23e",
+      "measured_exact": 23,
+      "attention_verdict_sha256": "3e4fadecf0f33924721228d52dab3bff0489d62fbefb00c2516f5d405372fd73",
+      "gdn_verdict_sha256": "5fd55c8f4ce7011847029c875d791107d5b9c75b6728a87d47022e154ba01c57",
+      "mixed_steps": 70,
+      "attention_equal_per_rank": 1120,
+      "gdn_equal_per_rank": 3888,
+      "gdn_mixed_per_rank": 3360,
+      "gdn_mixed_mean_rank_native_ms": 6345.806134596467,
+      "gdn_mixed_mean_rank_candidate_ms": 5699.160749137402,
+      "adapter_reduction_pct": 10.190121975735178,
+      "decision": "Component outputs and GDN final state passed byte checks. Contains reference recomputation. Free scheduling diverged."
+    },
+    {
+      "run": "q38mix-split01.tNvffoZf",
+      "audit": "mixed04/q38mix-split01.json",
+      "sha256": "868a2b1e23eecd58705bc91e491ad6d41e7497ead23131f884af634b806a0cca",
+      "measured_exact": 23,
+      "mixed_steps": 70,
+      "actual_hits": 0,
+      "decision": "Donor method was already copied to the receiving class. Reject this run."
+    },
+    {
+      "run": "q38mix-ordered01.1IoIKFBm",
+      "audit": "mixed06/q38mix-ordered01.json",
+      "sha256": "8697da0020b84ba9654307d71d482c2daa6f305b8cb01207aadeb6531b6dd106",
+      "coexist_verdict_sha256": "7003da86a8d3f9b2789586bab93741d864f5609f7a007a5543ece8ffe3718810",
+      "sample_verdict_sha256": "e04b08afd4e1f0147aaa581869f556d6d874ce86796ba2ff67a51e071e9506f1",
+      "ordered_gap_ms": 30,
+      "measured_exact": 32,
+      "exact_streams": 34,
+      "fx_frames_per_rank": 33,
+      "measured_projection_requests": 32,
+      "mixed_speculative_projection_requests": 30,
+      "all_three_exact_requests": 25,
+      "ba_frame_rejections": 7,
+      "full_layer_skips": 0,
+      "drafts": 8208,
+      "accepted": 8115,
+      "decision": "Ordered output and matching group widths passed. Partial layer-zero reuse only. Not simultaneous or formal, no proof of identical A worker slots."
+    }
+  ],
+  "formal_pairs": {
+    "q32": 0,
+    "q64": 0
+  },
+  "accuracy": "Not started; new candidates have not reached the formal +15% throughput gate."
+}

@@ -1,0 +1,23 @@
+{
+  "plugins": [
+    {
+      "key": "q38_apc_mtp",
+      "module": "q38_compiled",
+      "env": {
+        "Q38_APC_MTP_DIR": "$TRACE",
+        "Q38_APC_MTP_INPUTS": "$FROZEN"
+      },
+      "files": [
+        "q38_apc_mtp.py",
+        "q38_compiled.py"
+      ]
+    },
+    {
+      "key": "q38_sample",
+      "module": "q38_sample",
+      "env": {
+        "Q38_SAMPLE": "$TRACE"
+      }
+    }
+  ]
+}

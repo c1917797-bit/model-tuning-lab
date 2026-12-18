@@ -10,7 +10,8 @@
 | H-LONG | HYPIC 自动前缀长回答 | 八路固定成员通过 | [自然到达复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 在线分离预填充及放行后重排行，两轮跨服务 15912/15912，A/A、B/B 各 8/8 | 双臂都改了执行条件。尚须验证不同成员、错峰及部署栈，保留无改动 A 对照 |
 | H-WHEEL | 独立安装和多前缀 | 试验版 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev4 保留显式原生切块设置 | 独立 wheel 不安装诊断调度器，尚须处理部署基线 MTP1 与 APC 共存 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
-| H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
+| H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 有序长程通过 | [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) 32/32 计量输出、两条预热完全一致，归一化和 QKVZ 各复用 8192 行，BA 有 7 次整帧回退 | 另查同时放行。只覆盖首层部分操作，独立复核 BA 差异，不外推到整层或性能 |
+| MIXED | 混合批 Attention 与 GDN | 同帧组件通过 | [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) 四秩共 4480 次 FIA 直写及 15552 次 GDN 输出与状态逐位一致，GDN 混合适配段耗时降低 10.19%，自由调度 23/32 完全一致 | 分开复核单插件长程、同时放行、FIA v2 和新 GDN 实际接收类。原 split 零接管失效 |
 | SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [既有离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 依赖顺序。[目标输入核算](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) Q32 上在原生 APC 后最多多省 1.54% 预填充行 | 不单独启动此配置三轮测速。保留真实多前缀负载的选点研究 |
 | PPAS | P-PAS 压力下的预填充预算 | 本参数停止扩测 | [原生图与单插件单轮](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 在原生 MTP1 与 APC 上，吞吐 132.28 → 129.21，计量 25/32 完全一致 | 混合批从 70 增至 117 步，未减少总输入行。改测混合步实际成本，保持原生图 A |
 | BOLE | BOLE 递推替代与动态调度 | 待恢复 | [接管和失败记录](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 曾有数值拒绝与部分接管 | 新实现先查同输入下真实替代比例、连续状态和设备耗时。保持原门槛，混合预填充走原生，复用已证实的 A |

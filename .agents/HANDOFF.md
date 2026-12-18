@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-18
 
+- [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) · Q32 真机 GDN 混合预填充适配段耗时降低 10.19%，每秩约省 0.647 秒。Attention 直写逐位通过，未证明整模加速。保留自由调度 23/32。HYPIC 修复编译图挂接，有序长程 34/34，实际投影 32 条，7 次 BA 整帧回退，未跳过整层。先查报告内新标签与原机回执，继续核对自由调度与单插件性能。
+
 - [Q32 原生图与 P-PAS](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 单轮 132.28 → 129.21 token/s，计量仅 25/32 完全一致。停止该限流参数。原生混合批 87.72 秒。[Q64 原生](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 单轮 37.82 token/s，客户端 32 路、在跑峰值 11，混合批 363.74 秒。先压缩混合批计算量和访存成本。两档各自均无三轮与下游精度结论，本阶段四卡已释放。
 
 - [HYPIC 自然调度长答](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) · 08 在相同成员的八路自然到达测试中通过。分离预填充解决第 30 题末态差异，再按提示摘要调整已经放行的执行器行位置。两轮跨服务 15912/15912。仅 dev4 wheel 不含公共调度及行重排扩展，无部署吞吐结论。
