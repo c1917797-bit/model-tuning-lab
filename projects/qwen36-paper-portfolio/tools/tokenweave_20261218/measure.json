@@ -1,0 +1,1 @@
+{"plugins":[{"key":"q38_weave","module":"tw_live","files":["tw_live.py","tw_stream.py","tw_capture.py"],"env":{"Q38_WEAVE_DIR":"$TRACE","Q38_WEAVE_MODE":"measure"}}]}

@@ -13,7 +13,7 @@
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 有序通过，自由未过 | [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) 同时放行计量仅 20/32 全等，首差 12 条均在纯解码且槽位变化。与有序组相同的 7 次 BA 整帧回退 | Q32 前缀外无跨样本 32-token 连续重复。保留自由调度问题，只在可复用工作量或新因果证据充分时重开 |
 | MIXED | 混合批 Attention 与 GDN | 组件通过，整模未过 | [工程对照](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) FIA v2 顺序反转，停止。GDN 固定布局局部耗时降低 10.19%，单独有序 34/34，同时放行计量 21/32，吞吐单轮 +1.11% | 不启动三轮。接收类首步命中，计时器次步失败。抽样与总数分开 |
 | HA-NPU | GDN 布局动态规划 | §6 局部验证 | [布局规划](../projects/qwen36-paper-portfolio/tools/ha_npu_20261218/README.md) 37 个留出样本比固定布局慢 2.33% | 只按留出和固定布局对照判断增量，未实现完整片上融合 |
-| TW | TokenWeave 两段流水 | 数值前提复核 | [真实 TP4 归约](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/README.md) 2 种行数 × 6 种连续切法均失败，整块对照均通过 | 按归约区间分片后六个组合均逐位通过。串行多 0.380–0.391 ms，下一步对同帧投影与归约做交错执行和完整计时 |
+| TW | TokenWeave 两段流水 | 真帧双流通过 | [投影流水](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PIPELINE.md) 4 个混合步的预设切点合计局部耗时下降 6.98%，通过 11 项同帧核对 | 核验 63 层同输入原生边界、BS32 长程及清理，再查性能。另查[可叠加项](../projects/qwen36-paper-portfolio/TOKENWEAVE_COMPLEMENTS.md) |
 | SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [既有离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 依赖顺序。[目标输入核算](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) Q32 上在原生 APC 后最多多省 1.54% 预填充行 | 不单独启动此配置三轮测速。保留真实多前缀负载的选点研究 |
 | PPAS | P-PAS 压力下的预填充预算 | 本参数停止扩测 | [原生图与单插件单轮](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 在原生 MTP1 与 APC 上，吞吐 132.28 → 129.21，计量 25/32 完全一致 | 混合批从 70 增至 117 步，未减少总输入行。改测混合步实际成本，保持原生图 A |
 | BOLE | BOLE 递推替代与动态调度 | 待恢复 | [接管和失败记录](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 曾有数值拒绝与部分接管 | 新实现先查同输入下真实替代比例、连续状态和设备耗时。保持原门槛，混合预填充走原生，复用已证实的 A |

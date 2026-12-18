@@ -1,0 +1,176 @@
+{
+  "id": "exp-20261218-tokenweave-pipeline",
+  "status": "in_progress",
+  "goal": ".agents/INFERENCE_GOAL.md",
+  "deadline_utc_exclusive": "2026-12-20T16:00:00Z",
+  "model": "Qwen3.8-27B BF16",
+  "stack": "vLLM + vLLM-Ascend 0.30.0 TP4, MTP1, APC align, FULL_DECODE_ONLY, FP32 recurrent state, torch_npu 2.10.0.post7",
+  "target": "yyp, physical 2..5 via MAIN",
+  "inputs": {
+    "frozen_sha256": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
+    "native": "ppas-q32-A-probe02.zpMY6PPS",
+    "length": 32768,
+    "output": 512,
+    "bs": 32,
+    "native_tps": 132.2828598672988
+  },
+  "prior": ".agents/experiments/exp-20261218-mixed-apc-030.yaml",
+  "receipts": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PIPELINE.md",
+  "diagnostics": [
+    {
+      "run": "q38tw-frame01.nx9ITltR",
+      "exit": 124,
+      "decision": "Stopped by original launcher after detecting STEPS[0] indexing error before capture.",
+      "stage_sha256sums": "38ebabc0be66dcb5c0506a14c616a9ef210eaf46ef18e165bf525595a7c68def"
+    },
+    {
+      "run": "q38tw-frame02.BdnSHzfk",
+      "exit": 1,
+      "decision": "Retained activation references caused NPU OOM. No change to memory budget. Export host snapshots immediately instead.",
+      "stage_sha256sums": "adfd7521a5e0ca8c816c2193b12a73eb7a5f938dda9b9a7584bc16db83b6e22c"
+    },
+    {
+      "run": "q38tw-frame03.RBT4Om1Z",
+      "exit": 0,
+      "audit": "tw33/q38tw-frame03.json",
+      "sha256": "dde4b3900d93a678c03e9caacaa25fa00bb2bd2ef12b40b34205048e1a9f5fd6",
+      "plan_sha256": "e15940ce0786650d0626a077f7274d5ff54df6bf872a07c7dd8a80078f4af015",
+      "rows": [
+        7184,
+        7200,
+        7722,
+        7218
+      ],
+      "layers": [
+        3,
+        2,
+        19,
+        14
+      ],
+      "measured_exact": 20,
+      "decision": "Capture only. No timing inference. 19 tensors on four ranks across four mixed steps.",
+      "stage_sha256sums": "3d61ce9629b81d37208ead82331fed04b5e8ecf399e2e309c0470bb3a8b596ec"
+    },
+    {
+      "run": "q38tw-pipe01.6lwoCUoE",
+      "exit": 1,
+      "decision": "AddRmsNormBias tiling not registered. Bootstrap OPP prior to device initialization.",
+      "stage_sha256sums": "b7bd8c3c7c3baa5cde0a01d17703659afaf5b24d53949a625743e7eb2a7cc4bc"
+    },
+    {
+      "run": "q38tw-pipe02.nxa3J9SC",
+      "exit": 0,
+      "audit": "tw35/q38tw-pipe02-audit.json",
+      "sha256": "ad4c3c4f6f39e953de28dc7e65937c692642d2f84f2f8e027d3ddac9c6e92356",
+      "plan_sha": "8331460ac2dc1a241ab1abb1256a259aae3a367e2faf6865588d8bc0db8ee04b",
+      "swept_cuts": 13,
+      "wins": 104,
+      "pairs": 104,
+      "selected": [
+        {
+          "step": 17,
+          "layer": 3,
+          "rows": 7184,
+          "cut": 3600,
+          "ms": {
+            "native": 13.430220127105713,
+            "overlap": 12.442739963531494,
+            "serial": 15.116779804229736
+          },
+          "native_minus_pipeline_ms": 0.9812202453613281,
+          "order_delta_ms": [
+            0.9762401580810547,
+            0.9895596504211426
+          ],
+          "overlap_ms_by_edge": [
+            0.5323400497436523,
+            1.842010259628296,
+            1.893399715423584,
+            1.097790241241455
+          ],
+          "timed_outputs_equal": true,
+          "wins": 8
+        },
+        {
+          "step": 35,
+          "layer": 2,
+          "rows": 7200,
+          "cut": 3600,
+          "ms": {
+            "native": 13.267769813537598,
+            "overlap": 12.329669952392578,
+            "serial": 14.98701000213623
+          },
+          "native_minus_pipeline_ms": 0.9194502830505371,
+          "order_delta_ms": [
+            0.9292001724243164,
+            0.8989901542663574
+          ],
+          "overlap_ms_by_edge": [
+            0.5408299565315247,
+            1.8559900522232056,
+            1.913259744644165,
+            0.9506998062133789
+          ],
+          "timed_outputs_equal": true,
+          "wins": 8
+        },
+        {
+          "step": 48,
+          "layer": 19,
+          "rows": 7722,
+          "cut": 3864,
+          "ms": {
+            "native": 14.344500064849854,
+            "overlap": 13.311470031738281,
+            "serial": 16.168829917907715
+          },
+          "native_minus_pipeline_ms": 1.0413703918457031,
+          "order_delta_ms": [
+            1.0180702209472656,
+            1.1037201881408691
+          ],
+          "overlap_ms_by_edge": [
+            0.5836699604988098,
+            1.9712700843811035,
+            2.0535898208618164,
+            1.199270248413086
+          ],
+          "timed_outputs_equal": true,
+          "wins": 8
+        },
+        {
+          "step": 55,
+          "layer": 14,
+          "rows": 7218,
+          "cut": 3612,
+          "ms": {
+            "native": 13.244789600372314,
+            "overlap": 12.412799835205078,
+            "serial": 15.02895975112915
+          },
+          "native_minus_pipeline_ms": 0.8389201164245605,
+          "order_delta_ms": [
+            0.8172402381896973,
+            0.8874502182006836
+          ],
+          "overlap_ms_by_edge": [
+            0.5757099986076355,
+            1.852370023727417,
+            1.86922025680542,
+            0.9626202583312988
+          ],
+          "timed_outputs_equal": true,
+          "wins": 8
+        }
+      ],
+      "decision": "True-frame interval only. Timed outputs and separate 11-output checks passed. Sum of four selected medians -6.98%."
+    }
+  ],
+  "formal_pairs": {
+    "q32": 0,
+    "q64": 0
+  },
+  "accuracy": "Not started. Requires +15% throughput."
+}

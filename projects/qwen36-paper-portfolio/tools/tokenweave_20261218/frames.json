@@ -1,0 +1,1 @@
+{"plugins":[{"key":"q38_tw_frames","module":"tw_frames","files":["tw_frames.py","tw_capture.py"],"env":{"Q38_TW_DIR":"$TRACE"}}]}
