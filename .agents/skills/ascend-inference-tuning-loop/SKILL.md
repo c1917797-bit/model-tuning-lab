@@ -90,6 +90,26 @@ does not establish root cause until the failure phase or measured outcome
 changes. Keep the old route closed when a fix leaves the original stall,
 timeout, correctness failure, or performance result unchanged.
 
+## Partial wins and runtime backports
+
+Keep a useful component separate from the delivery decision. For each
+lower-is-better metric, compute the allowed latency from the contract's
+control and reduction target. Subtract that limit from the observed latency
+before rounding. A successor needs enough additional, non-overlapping
+savings after integration costs to close any positive gap. Report incremental
+gains against the previous stack separately. Test the combined stack before
+expanding a screen to the full matrix.
+
+For workspace or scheduling changes, prove actual work on each rank after
+warmup. Separate graph replay from new capture and fallback. Compare a
+fixed deterministic request and its completion time with the retained
+control. On unexpected output drift or timeout, disable the change and
+preserve the first difference, stream ordering and buffer ownership evidence.
+After reconnecting, recheck live device owners and runtime identity before
+resuming. An old lock or receipt does not establish current availability.
+
+See [Qwen T32–T37 and numerical counterexamples](../ascend-benchmark-evidence/references/qwen-delivery-and-switch.md).
+
 ## Git and Artifact Rules
 
 - Commit small configuration, code, summaries, commands, and checksums.

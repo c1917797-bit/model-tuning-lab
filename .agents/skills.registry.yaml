@@ -36,6 +36,8 @@ skills:
       - compare an optimization with its baseline
       - accept or reject a performance claim
       - translate an operator microbenchmark to service impact
+      - audit interrupted evaluation or a normalized model-switch comparison
+      - 复核模型切换、长矩阵干扰和中断的精度测试
     scope:
       - configs/**
       - scripts/**
@@ -113,6 +115,8 @@ skills:
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
       - bound recoverable E2E opportunity before implementation
+      - review a partial latency win or a failed runtime backport
+      - 复核首字提速、逐字延迟缺口与失败回移
     scope:
       - configs/**
       - scripts/**

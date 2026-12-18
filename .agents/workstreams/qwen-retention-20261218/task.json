@@ -7,7 +7,7 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Dedicated governance checkout",
-  "execution_state": "started",
+  "execution_state": "in-progress",
   "integration_state": "not-ready",
   "original_base": "452e6d240ab976d028880659c9ef1f961222a9c9",
   "objective": "Keep main, yyp, SlimInfer and Tail-Replay. Ingest bounded Qwen3.5 and Qwen3.8 lessons and retire three historical names after fresh recovery.",
