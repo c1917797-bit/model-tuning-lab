@@ -1,0 +1,131 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "skill-acceptance-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T21:00:34.288950+00:00",
+  "original_base": "cc2cfc1986937f784498206bef1f3b531c1a1757",
+  "branch": "codex/skill-acceptance-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated existing governance checkout",
+  "execution_state": "in-progress",
+  "integration_state": "not-ready",
+  "objective": "Verify bounded decisions and discovery across the 30 registered skills. Resolve conflicts, stale limits and redundant rules.",
+  "boundaries": [
+    "Preserve raw evidence, tags, other workstreams and historical verdicts. Offline only."
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/HANDOFF.md": "9e41bbe7299be6a92eb14c78968f7e473897bca0",
+    ".agents/skills.registry.yaml": "b3d18eccf0088fea5e6c490f47bd916d0a2d7d89",
+    "README.md": "ae354b2c410635860b58687ae8cf3724f2df0c94",
+    "scripts/verify_main.py": "e175fd93723b63307a129d4b94620cac6e813624",
+    ".agents/skills/chicaihong01-host-maintenance/SKILL.md": "4f226c75f5cf92c16b02524e7666c941dd147afb",
+    ".agents/skills/ascend-benchmark-evidence/SKILL.md": "94584e51d37253ed93ac26c7b4d846aa2f49e6bd",
+    ".agents/skills/ascend-model-quality-evaluation/SKILL.md": "62755c89649d8bbec81af6bf136c633141c36247",
+    ".agents/skills/ascend-cannbot-profiler/SKILL.md": "535f4a645b6afc52fe375b97fb1531ad9b907d04",
+    ".agents/skills/ascend-operator-optimization/SKILL.md": "70ff49da53ca822337e9ea65aed8d350db8276b8",
+    ".agents/skills/ascend-inference-tuning-loop/SKILL.md": "e33c1fd718f0ba04bd513945931f3cbb2e21b9ac",
+    ".agents/skills/ascend-npu-environment-orientation/SKILL.md": "f0c22149753c29765110eb1f0532c216220ef79c",
+    ".agents/skills/paper-ingestion/SKILL.md": "69edbce77685c9ae4cc20a22bbca403bbbd4e390",
+    ".agents/skills/ascend-architecture-fit/SKILL.md": "c8da4422b492bb6ca1ae6b40bb2563bd412dde79",
+    ".agents/skills/ascend-source-map/SKILL.md": "7aac2fc220ef5191b0de224615fc2cb17de347ce",
+    ".agents/skills/ascend-canary-implementation/SKILL.md": "07dceac8c65c9d1696d8e2fa5543d9b8784a7628",
+    ".agents/skills/ascend-performance-optimization/SKILL.md": "d53b2bb41a128ffa35542462b3b4f80e8748c6f8",
+    ".agents/skills/runtime-monkeypatch-delivery/SKILL.md": "5ac9f8b07d8e092dcba7e1b0cfd5423469534666",
+    ".agents/skills/paper-to-ascend-reproduction/SKILL.md": "e1b0b82b10bba3e81ee818b3c27fb3c7c12e2cbc",
+    ".agents/skills/paper-to-ascend-reporting/SKILL.md": "7902b3f9c96ebd6b77a35b328333ad3834fe4a9f",
+    ".agents/skills/paper-to-ascend/SKILL.md": "841cedb6e730b55c8cfb851e4a2dff7f1d921317",
+    ".agents/skills/mst-agentsmd-authoring/SKILL.md": "231edaf2428b5105f5daa013a6f6f2f8489e48a8",
+    ".agents/skills/mst-experience-ingestion/SKILL.md": "19c77677ea4024e9e15e7538e569772d029dafb0",
+    ".agents/skills/mst-git-checkpoint-policy/SKILL.md": "10da1ba69cb54c46dc6bdbdbbe7c434bc1b423f8",
+    ".agents/skills/mst-loop-engineering-framework/SKILL.md": "32ae84455395011aa83308e3cc05759aa2206441",
+    ".agents/skills/mst-maintainer-handoff/SKILL.md": "f9eba56e3048643163342b1bab024632929b382c",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "c47b989bc006561d347e0fbfe5d59026fb8e91e0",
+    ".agents/skills/mst-practice-iteration-planning/SKILL.md": "9be62a7adfec954b2b08d8d3d30e496e676d9ac8",
+    ".agents/skills/mst-repo-onboarding/SKILL.md": "a1eb74cee760653f63181f8e4e775a7cf29ee75c",
+    ".agents/skills/mst-repo-transformation/SKILL.md": "dfaa3bdddac099bf598db82a63a056b70c2ccf48",
+    ".agents/skills/mst-runtime-skill-boundary/SKILL.md": "6a999cdfafbdc32325060d3955705167f2e125da",
+    ".agents/skills/mst-skill-governor/SKILL.md": "56ce8dbffa351e398e945f6f9b554f2c28f006ea",
+    ".agents/skills/mst-skill-tree-design/SKILL.md": "8842a954a385c42f997d05383a6ee58c19447da7",
+    ".agents/skills/mst-tool-adapter-boundary/SKILL.md": "bf3b70bccafd5d264ed6ab767022eb96d450a4e6",
+    ".agents/skills/mst-transformation-verification/SKILL.md": "549bc84019471e696af0dac5eb90f1664e19c2d8"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/evals/skill-acceptance.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/check_skill_acceptance.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_skill_acceptance.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "docs/SKILL_ACCEPTANCE.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/verify_main.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/skill-acceptance-20261218",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "key": "skill-acceptance",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "key": "current skill decision boundaries",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "key": "dedicated governance checkout only",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "key": "offline decision verification",
+      "mode": "exclusive"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "retention": "Remove temporary exact tip only after verified main integration.",
+  "validation_commands": [
+    "python -B scripts/check_skill_acceptance.py",
+    "python -B scripts/verify_main.py",
+    "git diff --cached --check"
+  ],
+  "resume": "Read the workstream handoff and compare the latest main before integration."
+}
