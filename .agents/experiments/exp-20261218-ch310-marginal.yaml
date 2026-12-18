@@ -1,0 +1,19 @@
+schema: model-tuning-experiment/v1
+id: exp-20261218-ch310-marginal
+workstream: work/ch310-marginal-1218
+decision: inconclusive
+objective: Reduce trials and search cost while preserving confirmed latency improvement.
+scope: Both versions stopped after one trial in each round. No demonstrated efficiency advantage.
+hardware: Ascend 310P3 device 0, serial worker
+image: sha256:55ee074900d54f461b93390aa6405a0d43e39a42576a3208ef471cbcc7fb4daf
+framework: torch 2.9.0 with torch_npu 2.9.0.post9, CANN 9.2.0
+model: .agents/evals/search-budget/model.py
+dataset: Synthetic weights 84711, input seeds 8201-8204 and 94171-94174
+protocol: .agents/evals/marginal/protocol.txt
+report: .agents/evals/marginal/README.md
+evidence: .agents/evals/marginal/pilot.json
+raw_archive_sha256:
+  C.tar.gz: 46F740058E2A803095EBFC8C3A3306AF4330A05030F9B2C7A40166DE940EACAC
+  D.tar.gz: A7005BD5DBBF1D2BE8128F548F09284F724233BB5815968D74A9172DC8901B47
+retention: Local archives outside Git through review.
+rollback: Worker stopped, both devices idle. No deployed treatment.

@@ -21,9 +21,9 @@ def read_pairs(paths):
     return data
 
 
-def check(r, raw):
+def check(r, raw, root=ROOT):
     name = r['name']
-    code = (ROOT/(name[:3]+'.py')).read_bytes().replace(b'\r\n',b'\n')
+    code = (root/(name[:3]+'.py')).read_bytes().replace(b'\r\n',b'\n')
     assert hashlib.sha256(code).hexdigest()==r['sha'],name
     sizes = [8,64,256] if r['final'] else [16,128]
     assert [a[0] for a in r['checks']]==sizes==[a[0] for a in r['rows']]
@@ -44,17 +44,17 @@ def check(r, raw):
     assert r['passed']==(ok and s>=1.05 and 0<r['seconds']<=45)
 
 
-def report(data,raw=None):
+def report(data,raw=None,root=ROOT):
     if not __debug__:
         raise RuntimeError('run without -O')
     runs = data['runs']
     for k,r in runs.items():
         assert k==r['name']+('!' if r['final'] else '')
-        check(r,raw)
+        check(r,raw,root)
     assert not raw
     for label in ('before','after'):
         rows = []
-        for i in '123':
+        for i in data.get('rounds','123'):
             arm, = [a for a in data['versions'] if a[1]==i and data['versions'][a]==label]
             dev = sorted(k for k in data['author_upper_s'] if k.startswith(arm))
             assert dev==[arm+str(j+1) for j in range(len(dev))] and 1<=len(dev)<=3
@@ -72,7 +72,7 @@ def report(data,raw=None):
                   'pass',accepted,'gain',round(gain,3),'cost',round(cost,3),'warm',round(warm,3))
         count,cost,warm,judge,credit = map(sum,zip(*rows))
         print(label,'attempts / search / warm / judge / mean credited pp / pp per card-s / warm pp per card-s')
-        print(*(round(x,4) for x in (count,cost,warm,judge,credit/3,credit/cost,credit/warm)))
+        print(*(round(x,4) for x in (count,cost,warm,judge,credit/len(rows),credit/cost,credit/warm)))
 
 
 if __name__=='__main__':
