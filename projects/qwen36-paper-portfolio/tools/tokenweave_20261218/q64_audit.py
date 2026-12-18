@@ -64,8 +64,8 @@ def timeline(log, stats):
     tail = rows[-count:]
     check(tail[0][1] > 0 and not tail[0][3] and sum(x[2] for x in tail)==stats["context_rows"]
           and sum(x[2] for x in rows[:-count]) == stats["warmup_context_rows"], "measured suffix")
-    hits, mixed = [], []
-    for _,p,c,d,g,ms in tail:
+    hits, mixed, extra = [], [], []
+    for step,p,c,d,g,ms in tail:
         check(0 < p+d <= WIDTH and 0 < c+g <= 8064 and math.isfinite(ms) and ms > 0
               and bool(p)==bool(c) and bool(d)==bool(g), "invalid engine geometry")
         if p and d:
@@ -76,10 +76,16 @@ def timeline(log, stats):
                 # prefill is guaranteed only when the aggregate proves it.
                 check(c > 256*p, "ambiguous maximum query length")
                 hits.append(n)
+        elif (p==0 and 1<d<=WIDTH and g>2*d and g-2*(d-1)>=7168 and g%2==0):
+            # A preempted prompt can be reissued as generation in the engine
+            # log. It must still match each worker check in sequence.
+            extra.append((step,d,g))
+            hits.append(g)
     check(hits, "no eligible mixed step")
     # Full geometry remains local. Preserve its order-sensitive digest.
     return hits, dict(mixed_steps=len(mixed), eligible_steps=len(hits),
-                      bypassed_steps=len(mixed)-len(hits), selected_rows=Counter(hits),
+                      bypassed_steps=len(mixed)+len(extra)-len(hits), generation_replays=extra,
+                      selected_rows=Counter(hits),
                       selected_total=sum(hits), mixed_total=sum(mixed),
                       geometry_sha256=hashlib.sha256(json.dumps(
                           [r[1:5] for r in tail],separators=(",",":")).encode()).hexdigest(),

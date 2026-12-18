@@ -105,7 +105,8 @@ class Block:
                 self.t.npu.synchronize()
                 if getattr(self,"first_step",False) and self.layer in (0,1,7,31,62):
                     print("weave-checked",self.layer,self.t.npu.memory_allocated(),
-                          self.t.npu.memory_reserved(),flush=True)
+                          self.t.npu.memory_reserved(),
+                          self.t.npu.memory_stats().get("num_alloc_retries",-1),flush=True)
         self.phase=None
         self.done.append(self.layer)
         q,self.q=self.q,None
@@ -154,7 +155,15 @@ class Block:
         if self.verify:
             self.native,_,ref_res=op(self.native,self.res_native,*args[2:],**kw)
             self.res_native=None
+        if not self.verify and getattr(self,"previous_output",None) is not None:
+            # The next Attention/GDN is already queued. Wait on the earlier
+            # output only, leaving the current attention free to overlap host
+            # dispatch. A per-rank event bounds cross-stream allocator lag.
+            self.previous_output.synchronize()
         out=flow.compute(t,self.d,ar,norm,self.order,self.k,self.stream)
+        if not self.verify and self.stream is not None:
+            self.previous_output=t.npu.Event()
+            self.previous_output.record()
         if self.verify:
             self.compare(out["res2"],ref_res)
             self.compare(out["norm2"],self.native)
@@ -182,6 +191,28 @@ class Block:
             cls.fx_run_eagerly=old
 
 
+def with_oracle_workspace(original,torch):
+    """Include the duplicate reference and double buffers in the startup probe.
+
+    The default dummy input has no mixed requests so it never measures the
+    verifier. Hold an upper bound only during the probe and let vLLM size its
+    own KV pool. This wrapper is never installed in the timing arm.
+    """
+    @wraps(original)
+    def profile(self,*args,**kwargs):
+        n=min(8064,self.max_num_tokens)
+        # 3 reference returns, 3 candidate returns, 3 staging outputs,
+        # permutation pair, main/comm producer pairs and finite/bit masks.
+        size=n*5120*2*(3+3+3+2+4+1)
+        guard=torch.empty(size,dtype=torch.uint8,device=self.device)
+        try:
+            print("weave-oracle-workspace",size,flush=True)
+            return original(self,*args,**kwargs)
+        finally:
+            del guard
+    return profile
+
+
 def register():
     if not os.getenv("Q38_WEAVE_DIR"):
         return
@@ -195,6 +226,23 @@ def register():
           for n in ("vllm","vllm-ascend")),"environment")
     verify=os.environ["Q38_WEAVE_MODE"]=="verify"
     check(verify or os.environ["Q38_WEAVE_MODE"]=="measure","unknown mode")
+    if verify:
+        NPUModelRunner.profile_run=with_oracle_workspace(NPUModelRunner.profile_run,torch)
+    if not verify:
+        # The stock dummy batch never takes our mixed path. Account for
+        # three sharded outputs, their ordered copies and two permutations,
+        # plus three producer buffers spanning the stream hand-off.
+        original_profile=NPUModelRunner.profile_run
+        @wraps(original_profile)
+        def profile_stream(self,*args,**kwargs):
+            size=min(8064,self.max_num_tokens)*5120*2*11
+            scratch=torch.empty(size,dtype=torch.uint8,device=self.device)
+            try:
+                print("weave-stream-workspace",size,flush=True)
+                return original_profile(self,*args,**kwargs)
+            finally:
+                del scratch
+        NPUModelRunner.profile_run=profile_stream
     cache={}
     io=None
     number=0

@@ -213,6 +213,50 @@ class Live(unittest.TestCase):
                     live.private_copy(fn,block)(d,wrong_residual=True)
                 self.assertEqual(block.done,[])
 
+    def test_measure_waits_once_per_prior_layer(self):
+        d=inputs(80)
+        cpu,block,fn=fixture(d,False)
+        generated=live.private_copy(fn,block)
+        waits=[]
+        kind=type(cpu.torch.npu.Event())
+        def host_wait(marker):
+            self.assertIs(marker.sender,cpu.main)
+            self.assertIs(marker,block.previous_output)
+            waits.append(marker)
+        with patch.object(kind,"synchronize",host_wait,create=True):
+            for i in range(4):
+                layer=dict(d,wo=d["wo"].clone())
+                cpu.d=layer
+                block.mapping[layer["wo"].data_ptr()]=(i,d["wup"].data_ptr(),d["wd"].data_ptr(),d["wq"])
+                check_bits(self,generated(layer),fn(layer))
+                self.assertEqual(len(waits),i)
+        self.assertEqual(len(set(waits)),3)
+        self.assertEqual(block.flags,[])
+
+    def test_oracle_scratch_lifetime(self):
+        import weakref
+        refs=[]
+        class Buffer:
+            pass
+        def alloc(n,*,dtype,device):
+            self.assertEqual((n,dtype,device),(8064*5120*32,"bytes","logical"))
+            buf=Buffer()
+            refs.append(weakref.ref(buf))
+            return buf
+        def original(obj,fail):
+            self.assertIsNotNone(refs[-1]())
+            if fail:
+                raise RuntimeError("interrupt")
+            return 25
+        runner=NS(max_num_tokens=8192,device="logical")
+        f=live.with_oracle_workspace(original,NS(uint8="bytes",empty=alloc))
+        with patch("builtins.print"):
+            self.assertEqual(f(runner,False),25)
+            self.assertIsNone(refs[-1]())
+            with self.assertRaisesRegex(RuntimeError,"interrupt"):
+                f(runner,True)
+            self.assertIsNone(refs[-1]())
+
     def test_verifier_detects_native_only_wq_bit_flip(self):
         # Perturb only the operator captured by FX. Both unsplit and split
         # functional.linear stay untouched, so recomputing that helper for the

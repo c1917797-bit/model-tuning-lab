@@ -174,6 +174,200 @@
       "server_exit": -9,
       "decision": "First mixed step stalled after iteration 522. Four headers but zero completed checks. No OOM trace. Stopped the superseded job. Dropped clean01 before admission. Replaced self-reference with exact intercepted FX primitives and made each graph edge unique.",
       "stage_sha256sums": "f0b7792372f9fbbdaf5bea77aafab919c3fb7624674c391d4154e23bb3a7a771"
+    },
+    {
+      "run": "q38tw-live02.8b1viBJY",
+      "exit": 124,
+      "server_exit": -9,
+      "source": "tw37",
+      "stage_sha256sums": "821a1c7441b543b813c37b644ee95bd0231eb23b77535a84afee7b49bae44332",
+      "completed_selected_steps": 1,
+      "complete": false,
+      "iteration": 523,
+      "rows": 7170,
+      "cut": 3588,
+      "layers_per_rank": 63,
+      "checks_per_rank": 189,
+      "ranks": 4,
+      "mismatch_count": 0,
+      "iteration_ms": 117321.61,
+      "decision": "One verified mixed step. Projected duration incompatible with client window. Stopped the diagnostic after the next step exceeded 60 seconds. Clean02 rejected before admission. No end-to-end conclusion.",
+      "tw_live_sha256": "210b718da56c341346c5260ac51d9bc4e3b3f43ba007ccec3ad4d9f441a229fc"
+    },
+    {
+      "run": "q38tw-live03.vLdxwOOj",
+      "exit": 0,
+      "server_exit": 0,
+      "source": "tw38",
+      "stage_sha256sums": "0fa1cbdb1eacf169f74d68ef42295aac8522eea62d2dd6722dbea15e3b207583",
+      "evidence_sha256": "d2cc01fda881f4d8babc1266bfa2d070b82e79c3ef80e637322e9b33bd69f870",
+      "audit": "tw39/q38tw-live03-audit.json",
+      "sha256": "3e1c18e8696811f0406ac7a8654475c6b19cc6405ab86452ee8bf71e1c9a5f84",
+      "summary": {
+        "boundary_checks": 53676,
+        "eligible_steps": 71,
+        "formal": false,
+        "generation_replays": [
+          [
+            779,
+            31,
+            7228
+          ],
+          [
+            780,
+            31,
+            7228
+          ],
+          [
+            782,
+            30,
+            7226
+          ]
+        ],
+        "measured_http_exact": 22,
+        "mode": "verify",
+        "owner": "q38tw-live03.vLdxwOOj",
+        "pins": {
+          "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+          "tw_live.py": "005282cc84e6d260df89b150d264d0cdde9b29a4da6bae8fa2a9be7051f254bf",
+          "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+        },
+        "report_sha256": "b418e3d1a6a34a3da4e5c8e7fdd8cfdc047d04a6fafb1f5f2ab2c2b0c567c7bb",
+        "selected_rows": [
+          7170,
+          7172,
+          7174,
+          7176,
+          7178,
+          7180,
+          7182,
+          7184,
+          7186,
+          7188,
+          7190,
+          7192,
+          7194,
+          7196,
+          7198,
+          7200,
+          7202,
+          7204,
+          7206,
+          7208,
+          7210,
+          7212,
+          7214,
+          7216,
+          7218,
+          7220,
+          7222,
+          7224,
+          7226,
+          7228,
+          7682,
+          7684,
+          7686,
+          7688,
+          7690,
+          7692,
+          7694,
+          7696,
+          7698,
+          7700,
+          7702,
+          7704,
+          7706,
+          7708,
+          7710,
+          7712,
+          7714,
+          7716,
+          7718,
+          7720,
+          7722,
+          7724,
+          7726,
+          7728,
+          7730,
+          7732,
+          7734,
+          7736,
+          7738,
+          7740
+        ],
+        "structural_hits_per_rank": 4473,
+        "total_mixed": 70,
+        "true_same_input_check": true
+      },
+      "first_differences": [
+        {
+          "key": "request-10",
+          "first_difference": 184
+        },
+        {
+          "key": "request-13",
+          "first_difference": 424
+        },
+        {
+          "key": "request-14",
+          "first_difference": 184
+        },
+        {
+          "key": "request-17",
+          "first_difference": 184
+        },
+        {
+          "key": "request-20",
+          "first_difference": 280
+        },
+        {
+          "key": "request-21",
+          "first_difference": 280
+        },
+        {
+          "key": "request-23",
+          "first_difference": 352
+        },
+        {
+          "key": "request-25",
+          "first_difference": 328
+        },
+        {
+          "key": "request-26",
+          "first_difference": 352
+        },
+        {
+          "key": "request-30",
+          "first_difference": 183
+        }
+      ],
+      "decision": "Independent original operations passed. 68 eligible mixed plus 3 oversized generation replay steps. Earlier audit rejected three extra records. Independent re-read confirmed log/shape alignment and identical report. Only 22/32 match under separate free scheduling. Diagnostic verifier reduced actual KV to 12.20 GiB. Not a timing."
+    },
+    {
+      "run": "q38tw-clean04.CRzQhcjh",
+      "exit": 124,
+      "server_exit": 0,
+      "source": "tw39",
+      "stage_sha256sums": "4a726e70224d1152eb31e6e162bb14bf05b5cad9ef7ed2c29f3bcd91658919eb",
+      "complete": false,
+      "iteration_ms": 85801.99,
+      "decision": "First mixed step 85.80s without the duplicate check. Stopped the timing attempt. A later attempted cleanup found exit_code and did not signal anything. Long01 conditional gate closed."
+    },
+    {
+      "run": "q38tw-clean05.DbUhSY5U",
+      "exit": 124,
+      "server_exit": -9,
+      "source": "tw41",
+      "stage_sha256sums": "51faa7d17840ce2b06737e95229659c530f0fe430ef56aa5a65651aeb7ed84f4",
+      "tw_live_sha256": "4cf2f782fccc745b976760aaed99b7553e8e5107487e585cf073bcc72da8cbcd",
+      "complete": false,
+      "iteration_ms": [
+        28479.3,
+        31436.94,
+        36031.24,
+        31105.99
+      ],
+      "decision": "Accounting for 630 MiB in the startup probe left 12.82 GiB KV. Four successive mixed steps >28 seconds. Stopped the timing attempt, not a result."
     }
   ],
   "formal_pairs": {

@@ -41,7 +41,21 @@ def inspect(stage,report):
     iterations=[tuple(map(int,m)) for m in re.findall(pat,logs)]
     require(all(b[0]==a[0]+1 for a,b in zip(iterations,iterations[1:])),"iteration gap")
     mixed=[q+e for _,p,q,d,e in iterations if p and d]
-    selected=[n for n in mixed if 7168<=n<=8064 and n%2==0]
+    # After preemption the engine may count an already-generating request
+    # as generation while the worker is replaying its prompt. Ordinary MTP1
+    # decode cannot submit thousands of rows. Require a matching trace for
+    # every such eligible frame in exact service order, on each rank.
+    selected=[]
+    extra=[]
+    for step,p,c,d,g in iterations:
+        n=c+g
+        if not (7168<=n<=8064 and n%2==0):
+            continue
+        if p and d:
+            selected.append(n)
+        elif not p and c==0 and 1<d<=32 and g>2*d and g-2*(d-1)>=7168:
+            extra.append((step,d,g))
+            selected.append(n)
     require(len(mixed)==70 and len(selected)>=1,"missing mixed batches")
     pids=set()
     for rank in range(4):
@@ -59,7 +73,7 @@ def inspect(stage,report):
                 require(r["checks"]==189 and r["failed"]==[],"mismatch")
     require(len(pids)==4,"worker identity")
     return dict(mode=mode,selected_rows=sorted(set(selected)),structural_hits_per_rank=len(expected)*63,eligible_steps=len(selected),
-                total_mixed=len(mixed),measured_http_exact=report["measured_exact"],
+                total_mixed=len(mixed),generation_replays=extra,measured_http_exact=report["measured_exact"],
                 boundary_checks=len(expected)*189*4 if verify else 0,
                 true_same_input_check=verify,formal=False,pins=pins)
 

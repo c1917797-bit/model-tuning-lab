@@ -36,6 +36,18 @@ class TestQ64(unittest.TestCase):
         self.pins = {"tw_live.py":"a","tw_stream.py":"b","tw_capture.py":"c"}
         self.keys = [f"warmup-{i:02}" for i in range(2)]+[f"request-{i:02}" for i in range(32)]
 
+    def test_worker_replay_in_generation_statistics(self):
+        rows=[(1,111,0,0),(1,7168,0,0),(1,7168,2,4),(0,0,31,62),
+              (0,0,31,7228),(0,0,30,7225),(0,0,30,7226)]
+        log="\n".join(line(i,*row) for i,row in enumerate(rows,1))
+        hits,data=qa.timeline(log,dict(steps=6,context_rows=14336,warmup_context_rows=111))
+        self.assertEqual(hits,[7172,7228,7226])
+        self.assertEqual(data["generation_replays"],[(5,31,7228),(7,30,7226)])
+        self.assertEqual(data["bypassed_steps"],0)
+        trace(self.root,self.pins,hits[:1])
+        with self.assertRaises((ValueError,RuntimeError)):
+            qa.inspect_workers(self.root,self.pins,hits,"verify")
+
     def test_timeline(self):
         events=[(1,111,0,0),(0,0,1,1),(1,224,0,0),(0,0,1,2),
                 (2,6144,0,0),(1,7168,8,16),(1,7168,2,3),(1,4096,2,4),
