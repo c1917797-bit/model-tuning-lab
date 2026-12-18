@@ -7,7 +7,9 @@ profile: minimal
 selection:
   default_strategy: smallest_relevant_set
   conflict_resolution:
-    - Prefer narrower path scope.
+    - Match the requested action within the applicable path scope.
+    - Prefer a specific action over its generic parent. Keep distinct tasks separate.
+    - Prefer narrower path scope for the same action. Leave unresolved matches explicit.
     - Tool adapters do not override AGENTS.md or this registry.
 
 skills:
@@ -17,6 +19,7 @@ skills:
     purpose: Enter and verify the canonical chicaihong01 maintenance environment through AWMCP from a fresh clone.
     triggers:
       - maintain code or run experiments on chicaihong01
+      - 核验 chicaihong01 物理卡占用
       - connect a fresh clone to the target host
       - verify the canonical remote repository and Ascend machine state
       - distinguish active and historical container device claims
@@ -35,6 +38,7 @@ skills:
       - benchmark an inference change
       - compare an optimization with its baseline
       - accept or reject a performance claim
+      - 验收性能收益
       - translate an operator microbenchmark to service impact
       - audit interrupted evaluation or a normalized model-switch comparison
       - 复核模型切换、长矩阵干扰和中断的精度测试
@@ -44,6 +48,8 @@ skills:
       - src/**
       - tests/**
       - .agents/experiments/**
+      - .agents/workstreams/**
+      - projects/**
   - id: ascend-model-quality-evaluation
     path: .agents/skills/ascend-model-quality-evaluation
     status: experimental
@@ -62,6 +68,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: ascend-cannbot-profiler
     path: .agents/skills/ascend-cannbot-profiler
     status: experimental
@@ -70,6 +77,7 @@ skills:
       - cannbot-skills
       - CANN profiler
       - Ascend operator profiling
+      - 采集昇腾算子性能数据
       - msprof or asys analysis
       - standalone msprof PipeUtilization capture and per-shape validation
       - kernel bottleneck on Ascend
@@ -84,6 +92,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: ascend-operator-optimization
     path: .agents/skills/ascend-operator-optimization
     status: experimental
@@ -114,6 +123,7 @@ skills:
       - start or resume an inference optimization
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
+      - 归档推理优化实验
       - bound recoverable E2E opportunity before implementation
       - review a partial latency win or a failed runtime backport
       - 复核首字提速、逐字延迟缺口与失败回移
@@ -123,18 +133,23 @@ skills:
       - src/**
       - tests/**
       - .agents/experiments/**
+      - .agents/workstreams/**
+      - projects/**
   - id: ascend-npu-environment-orientation
     path: .agents/skills/ascend-npu-environment-orientation
     status: experimental
     purpose: Prove the exact Ascend hardware and software execution context.
     triggers:
       - establish or refresh a tuning baseline
+      - 核对推理环境指纹
       - move an experiment to another host or container
       - investigate environment or topology drift
     scope:
       - configs/**
       - scripts/**
       - .agents/experiments/**
+      - .agents/workstreams/**
+      - projects/**
   - id: paper-ingestion
     path: .agents/skills/paper-ingestion
     status: experimental
@@ -182,6 +197,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: ascend-canary-implementation
     path: .agents/skills/ascend-canary-implementation
     status: experimental
@@ -190,7 +206,6 @@ skills:
       - Ascend canary implementation
       - minimal paper implementation
       - one-variable inference canary
-      - runtime monkeypatch activation proof
       - 最小可验证实现
     scope:
       - configs/**
@@ -199,6 +214,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: ascend-performance-optimization
     path: .agents/skills/ascend-performance-optimization
     status: experimental
@@ -229,6 +245,7 @@ skills:
       - package an Ascend monkeypatch or runtime plugin
       - validate monkeypatch activation rollback or promotion
       - runtime monkeypatch delivery
+      - runtime monkeypatch activation proof
       - 新技术 monkeypatch 交付
       - 可移除运行时补丁
     scope:
@@ -260,6 +277,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: paper-to-ascend-reporting
     path: .agents/skills/paper-to-ascend-reporting
     status: experimental
@@ -302,6 +320,7 @@ skills:
       - tests/**
       - .agents/experiments/**
       - .agents/workstreams/**
+      - projects/**
   - id: mst-agentsmd-authoring
     path: .agents/skills/mst-agentsmd-authoring
     status: stable
@@ -419,6 +438,7 @@ skills:
     scope:
       - .agents/skills.registry.yaml
       - .agents/skills/**
+      - .agents/evals/skill-acceptance.yaml
   - id: mst-skill-tree-design
     path: .agents/skills/mst-skill-tree-design
     status: stable
@@ -441,6 +461,7 @@ skills:
       - .cursor/**
       - .opencode/**
       - AGENTS.md
+      - CLAUDE.md
   - id: mst-transformation-verification
     path: .agents/skills/mst-transformation-verification
     status: stable
@@ -454,3 +475,7 @@ skills:
       - .agents/skills/**
       - scripts/validate-mst.sh
       - scripts/check_skill_registry.py
+      - scripts/verify_main.py
+      - scripts/check_skill_acceptance.py
+      - tests/test_skill_acceptance.py
+      - .agents/evals/skill-acceptance.yaml

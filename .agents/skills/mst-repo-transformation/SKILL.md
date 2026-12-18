@@ -61,14 +61,9 @@ Collect or infer:
 
 ## First skill set for most repositories
 
-Start with the core skills from the `repository-transformation-v0.1` pack:
-
-- `mst-repo-onboarding`
-- `mst-repo-transformation`
-- `mst-agentsmd-authoring`
-- `mst-skill-tree-design`
-- `mst-transformation-verification`
-- `mst-skill-governor`
+Use the [default first tree](../mst-skill-tree-design/SKILL.md#default-first-tree)
+as the single source for the initial set. Preserve justified domain skills
+when upgrading an existing tree.
 
 Add more only when justified by repeated maintenance patterns:
 

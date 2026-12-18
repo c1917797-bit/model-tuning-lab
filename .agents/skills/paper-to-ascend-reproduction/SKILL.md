@@ -88,7 +88,9 @@ Never broaden authority from an owned lane to neighboring devices.
 
 ### 4. Prove feasibility before the full run
 
-Use the smallest representative real-weight smoke that exercises the mechanism.
+For an unchanged mechanism and contract, cite a matching real-weight smoke
+if its identity and proof remain valid. Otherwise use the smallest representative
+real-weight smoke that exercises the changed path before the full run.
 Verify health plus a real request, not startup text alone. Check capacity
 arithmetic, including private suffix, seam sink, block alignment, workspace, and
 reserved tokens.

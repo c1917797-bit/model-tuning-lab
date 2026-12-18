@@ -96,7 +96,10 @@ Do not treat loose notes alone as durable ingestion.
 
 ## Verification
 
-See the Checks section above. After running all checks, confirm `scripts/validate-mst.sh` passes.
+Confirm `scripts/validate-mst.sh` passes. For this repository, run
+`python -B scripts/verify_main.py` from a full clone. It also checks the
+[offline decisions](../../../docs/SKILL_ACCEPTANCE.md). Report remaining
+host, service and end-to-end coverage separately.
 
 ## Anti-patterns
 

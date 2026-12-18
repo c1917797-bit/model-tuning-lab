@@ -92,7 +92,8 @@ Put complex metadata in the registry, not frontmatter.
 
 - Every skill has a trigger, purpose, and workflow section.
 - Registry entry lists match skills present on disk.
-- No skill `SKILL.md` exceeds 120 lines.
+- Treat length as a review signal. Extract repeated procedures into one
+  owner and link large examples. Preserve safety and acceptance rules.
 - `scripts/validate-mst.sh` passes on the designed tree.
 - Frontmatter in every skill contains `name` and `description`.
 

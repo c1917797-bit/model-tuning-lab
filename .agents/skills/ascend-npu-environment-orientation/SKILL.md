@@ -27,10 +27,12 @@ proof that the intended NPU path executed.
 6. Record runtime identity: host versus container boundary, mounts, cache and
    storage locations, environment-variable names and non-secret values, launch
    command, and process-to-device binding.
-7. Run a minimal inference canary and capture a controlled-side event proving
-   the intended NPU device executed the workload.
-8. Compare with the previous baseline. If any material field drifted, declare
-   the old and new measurements non-comparable until re-baselined.
+7. Apply the [baseline reuse check](../ascend-benchmark-evidence/SKILL.md#baseline-reuse).
+   Cite compatible evidence for an unchanged path. Do not schedule a new run
+   for a read-only inventory. A reused baseline cannot prove candidate activation.
+8. For a new or changed path, verify physical ownership again and capture a
+   controlled-side canary event on the intended NPU. Re-baseline only when
+   identity or evidence fails the reuse check.
 9. Commit and push the orientation or re-baseline stage.
 
 ## Safety Boundaries
@@ -52,6 +54,6 @@ commit that established the baseline.
 
 - Every identity field is present or explicitly marked unavailable.
 - Source and image identities are immutable hashes, not mutable labels alone.
-- The canary identifies the expected physical NPU and execution process.
+- For execution claims, the canary identifies the expected physical NPU and execution process.
 - No secret or large binary artifact is staged.
 - The orientation checkpoint is clean, committed, and pushed.

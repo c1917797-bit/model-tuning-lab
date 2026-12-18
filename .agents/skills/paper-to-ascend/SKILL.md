@@ -117,7 +117,8 @@ make the experiment reproducible and evidence-bound.
 10. Freeze baseline conditions before implementation: model/tokenizer identity,
    dtype or quantization, workload, parallelism, container/runtime versions,
    CANN/driver/firmware, physical NPU IDs, port, and launch command.
-11. Measure baseline first. Use `ascend-performance-optimization` to convert
+11. Reuse an eligible baseline or measure the missing control first.
+    Use `ascend-performance-optimization` to convert
     the evidenced bottleneck into one bounded treatment. Only then use
     `ascend-canary-implementation` for the smallest one-variable candidate,
     followed by correctness and target-device checks before any full benchmark.
@@ -141,9 +142,9 @@ make the experiment reproducible and evidence-bound.
 Read `docs/ACTIVE_WORKSTREAMS.md` and the owning task's latest handoff for the
 current model and restrictions. Do not infer authorization for MTP, speculation,
 quantization, retraining, or a different workload from historical examples.
-The Qwen3.5 performance task currently forbids those algorithm changes; other
-tasks may explicitly allow them. Keep paper migration and cumulative serving
-acceptance decisions distinct.
+The archived Qwen3.5 restriction applied to that experiment alone. Select
+Dense or MoE and the MTP mode from the target architecture and frozen contract.
+Keep paper migration and cumulative serving acceptance decisions distinct.
 
 For a source-backed GPU-to-Ascend contribution, apply the selection guidance in
 `paper-ingestion` before proposing an already-supported Ascend implementation.

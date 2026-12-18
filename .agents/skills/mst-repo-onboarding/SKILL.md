@@ -15,7 +15,9 @@ Ensure the agent understands this repository's structure, skill tree, and curren
 2. Read `.agents/skills.registry.yaml` for the full skill catalog and selection rules.
 3. List all skill directories under `.agents/skills/` and confirm each has a `SKILL.md`.
 4. Check for repository-specific docs: `docs/ARCHITECTURE.md`, `CLAUDE.md`, tool adapters.
-5. Check for agent work directories: `agents/*/work/backlog.yaml` for current task state.
+5. Read `.agents/HANDOFF.md` and `docs/ACTIVE_WORKSTREAMS.md`. Resolve the
+   owning branch and check its `.agents/workstreams/<id>/task.json` and
+   `HANDOFF.md` against current refs. A merged record is historical.
 6. Run `./scripts/validate-mst.sh` and confirm PASS before proceeding.
 7. Emit a structured Onboarding Report (see Required Output).
 
@@ -28,8 +30,8 @@ After completing all steps, the agent must report:
 
 - Repository: <path>
 - Skills: <count> skills in registry
-- Agents: <count> agent work directories found
-- Active tasks: <count> non-done tasks across all backlogs
+- Active tasks: <workstream IDs and states from current branches>
+- Unconfirmed state: <unreachable branches or missing records>
 - Validation: PASS / FAIL (<details>)
 - Last significant change: <git log --oneline -1>
 - Structural changes since last session: <none / list>
@@ -48,7 +50,7 @@ Do not:
 - skip reading the registry before starting work,
 - start editing files before completing all workflow steps,
 - assume the repository structure is unchanged from a previous session,
-- proceed if `validate-mst.sh` fails (stop and report),
+- claim readiness with a failed check (record the failure and repair in scope),
 - or treat onboarding as optional because "I was here yesterday."
 
 ## When to re-onboard
