@@ -8,7 +8,7 @@
 
 - `work/qwen36-yyp-maintainer-resume-20261202` 的 `22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。恢复时先核对主机当前 HEAD。
 - `work/cannbot-operator-evidence-20261217` 的 `dc7730de` 已进入 `main`。
-- `work/310p3-msprof-feedback-20261217` 的 `da6e124a` 尚待独立集成。复核该分支的任务合同及证据后再合入。
+- `work/310p3-msprof-feedback-20261217` 的 `aa7e8192` 已进入 `main`。[310P3 算子案例](../.agents/skills/ascend-operator-optimization/references/standalone-310p3.md) 记录了计分失败、采集缺失和切块方案的实测对比。
 
 ## 2026-12-09 治理后保留的 10 个分支
 

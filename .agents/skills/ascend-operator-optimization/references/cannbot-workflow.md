@@ -41,6 +41,11 @@ cd "$project"
 python3 "$harness/link_agent_config.py" --start-dir "$project" --work-dir "$work"
 ```
 
+For a multi-core standalone 310P3 campaign, check the
+[separate collection route](standalone-310p3.md) before preparing inputs.
+Its AddExample example uses the official harness with a project-owned
+adapter and Codex. The 910 plan preparation below has a different scope.
+
 ## Prepare inputs only when missing
 
 For a standalone operator start from `config/campaign.standalone.example.json`
@@ -68,6 +73,44 @@ coverage for every case and operation. Hash all inputs. Record generated
 files, assumptions and unresolved issues at the plugin's input checkpoint.
 Test that executor and verifier can read the authorized inputs within the
 project without granting broad permissions. Skip preparation when resuming.
+
+## Check standalone scoring before retries
+
+On the analysis machine, use exported copies of the campaign and an
+uninstrumented report from that same setup. Confirm the actual plugin
+revision first. A local Codex session does not identify the model used
+by the implementation step. Record the harness entry point, effective
+provider and model for exploration, implementation and verification from
+the role logs. Mark unobserved values unknown.
+
+```bash
+# Example for ba2de6e. Use the script in the maintainer checkout offline.
+python3 .agents/skills/ascend-operator-optimization/scripts/check_score_inputs.py \
+  --campaign "$campaign" --scoring-revision ba2de6e --report "$report"
+```
+
+Omit `--report` for a static check. Exit 0 means the supplied sample is in
+range, or that all positive times are in range for the static check. Exit 1
+requires measured timings. Check a matching prior report or the first baseline
+before approving more retries. Exit 2 flags invalid inputs or an out-of-range
+case. Check `invalid_cases` and the per-case `denominator_us` for a numeric
+failure. The check neither changes the campaign nor authenticates the report.
+
+- Use the **pinned** formula below. For raw baseline R, effective anchor B
+  and target T, require `0 < T < B`. Each measured time E must also satisfy
+  `E > max(0, 2T - B)`. A faster measurement can cross this lower bound.
+- On the 310P3 scoring revision B was 0.70 R. Setting T to 0.85 R fails
+  immediately. At N=65536, R=84.840 µs and T=58.540 µs pass the anchor
+  test but require E above 57.692 µs. The first 55.297 µs sample and all
+  nine repeats failed that condition despite passing correctness.
+- If an unchanged baseline fails this check, preserve the first failing
+  report, ID, E, B, T and denominator. Do not prescribe more identical
+  retries. At the next safe controller checkpoint, diagnose the contract
+  and disclose the remaining budget. Never edit a live or sealed campaign.
+  With approval, keep the old measurements and create a separately sealed
+  campaign. This example used T=0.35 R so B=2T to displayed precision.
+  That choice changes scoring, is specific to this revision and does not
+  define a required speedup. Do not rank scores across changed targets.
 
 ## Launch once or monitor an existing run
 
@@ -134,8 +177,15 @@ python3 .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.p
   --campaign "$campaign" --root "$root" --cycle 2
 ```
 
-The check supports positive baseline anchors above the target and the
-standalone scoring formula at the pinned revision. It matches case IDs,
+Select the scoring revision from the pinned plugin source before replay.
+The default `--scoring-revision 3ed2864` uses B = baseline_us, as in the
+original mRoPE example. For CannBot `ba2de6e` pass
+`--scoring-revision ba2de6e` to use B = 0.7 × baseline_us. Check
+`cost_model/standalone.py` and `cost_model/scoring.py` at other revisions.
+Both paths require B > T > 0 and E + B − 2T > 0 for each measured E.
+Never choose a formula by trying versions until a score passes.
+
+The check supports positive anchors and the selected standalone formula. It matches case IDs,
 replays every score from report timings and checks the confirmation against
 the campaign digest and recorded config. It does not authenticate the files.
 

@@ -1,0 +1,19 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "merged",
+  "validated_source": "aa7e81920c6aa91f5377e9f7c36227ae4a56abe5",
+  "source_tree": "62d731df97dc833398f7c9a818155179fa2650c5",
+  "target_parent": "78f5f9caa5db13d2fd50a015276214b9a43fb4be",
+  "validated_product": "5d722f570d8285166066ad6386c7f97c2821cc14",
+  "product_tree": "e3376f133b21b0a10a53d0afc6c7107abc4a4840",
+  "gates": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p \"test_*.py\"",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
+    "git diff --check"
+  ],
+  "evidence": "39 CPU checks and structural validation passed after merging registry governance. Offline replay matched ten CSVs, nine unprofiled reports, both confirmation outcomes and the five-size means. The early ten unscorable attempts and six missing profiles belong to separate runs.",
+  "via_workstream": "work/310p3-msprof-feedback-20261217"
+}
