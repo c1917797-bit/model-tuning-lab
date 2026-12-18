@@ -1,0 +1,184 @@
+# Each gate describes one bounded fact. "expected" is the fact's truth value.
+# Changing the single indicated observation must reverse the decision.
+schema: skill-acceptance/v1
+cases:
+  chicaihong01-host-maintenance:
+    request: 请核验 chicaihong01 物理卡占用
+    path: AGENTS.md
+    gate: 外来进程进入后，计分前退出并仅释放自有资源
+    expected: true
+    change: {"foreign_container_preserved":false}
+  ascend-benchmark-evidence:
+    request: 请验收性能收益
+    path: projects/model/bench.py
+    gate: 两次显存比例相同，满足复用的这一项要求
+    expected: false
+    change: {"r9_common_gpu_memory_utilization":0.9}
+  ascend-model-quality-evaluation:
+    request: 执行质量回归测试
+    path: .agents/experiments/quality.yaml
+    gate: 请求边界与 worker 事件均可按请求关联
+    expected: false
+    change: {"existing_worker_and_repair_events_have_request_ids":true}
+  ascend-cannbot-profiler:
+    request: 采集昇腾算子性能数据
+    path: scripts/profile.py
+    gate: 每个 rank 达到该次实验预注册的 47 列
+    expected: false
+    change: {"prefill_kernel_detail_columns_each_rank":47}
+  ascend-operator-optimization:
+    request: 开展昇腾算子优化
+    path: .agents/experiments/exp-20261217-add-example-310p3.yaml
+    gate: 有效报告逐一有 trace，全部输入规模均通过检查
+    expected: true
+    change: {"passed_case_checks":44}
+  ascend-inference-tuning-loop:
+    request: 归档推理优化实验
+    path: .agents/workstreams/run/task.json
+    gate: 环境中断且无计分样本，应排除该次性能结果
+    expected: true
+    change: {"hypic_phase6_retry5_scored_requests":1}
+  ascend-npu-environment-orientation:
+    request: 核对推理环境指纹
+    path: .agents/workstreams/run/HANDOFF.md
+    gate: 镜像、源码、权重索引及数据摘要已固定
+    expected: true
+    change: {"image_digest_pinned":false}
+  paper-ingestion:
+    request: 完成论文机制拆解
+    path: docs/paper.md
+    gate: 论文出处与作者代码修订都能追溯
+    expected: false
+    change: {"exact_author_git_commit_pinned":true}
+  ascend-architecture-fit:
+    request: 核验模型架构适配
+    path: configs/model.yaml
+    gate: 目标混合架构的线性层与全注意力层数量闭合
+    expected: true
+    change: {"target_linear_layers":47}
+  ascend-source-map:
+    request: 执行论文到源码映射
+    path: src/model.py
+    gate: 同时保留实际容器挂载与容器内代码摘要
+    expected: true
+    change: {"r13_actual_container_bind_list_retained":false}
+  ascend-canary-implementation:
+    request: 做最小可验证实现
+    path: projects/model/probe.py
+    gate: 同样本下开关两组预测都符合参考答案
+    expected: false
+    change: {"reference":"A"}
+  ascend-performance-optimization:
+    request: 根据瓶颈实施优化
+    path: projects/model/tune.py
+    gate: 探针的 TPOT 降幅可从原值复算
+    expected: true
+    change: {"profiled_probe_tpot_reduction_percent":72}
+  runtime-monkeypatch-delivery:
+    request: 检查 runtime monkeypatch activation proof
+    path: src/plugin.py
+    gate: 每个计分响应都有四 worker 热证明
+    expected: false
+    change: {"r12_four_worker_hot_proofs":57}
+  paper-to-ascend-reproduction:
+    request: 复核历史结果，进行论文复现实验
+    path: scripts/replay.py
+    gate: 历史三轮两组的性能单元齐备
+    expected: true
+    change: {"historical_same_lane_performance_units_valid":5}
+  paper-to-ascend-reporting:
+    request: 撰写 Paper-to-Ascend report
+    path: docs/result.md
+    gate: 报告必须披露未获热证明的计分响应
+    expected: true
+    change: {"r12_four_worker_hot_responses":57}
+  paper-to-ascend:
+    request: 把论文方法落到 Ascend
+    path: docs/plan.md
+    gate: r12 同时达到隔离采样和全热要求
+    expected: false
+    change: {"r12_four_worker_hot_proofs":57}
+  mst-agentsmd-authoring:
+    request: 编写仓库入口规则
+    path: AGENTS.md
+    gate: 入口声明维护角色并委派流程
+    expected: true
+    change: {"duplicated_workflows":true}
+  mst-experience-ingestion:
+    request: 沉淀成功失败经验
+    path: .agents/evals/case.yaml
+    gate: 重复故障有不可变证据和可回放案例
+    expected: true
+    change: {"structured_eval_added":false}
+  mst-git-checkpoint-policy:
+    request: 选择提交和推送策略
+    path: .agents/git-policy.yaml
+    gate: 该策略下检查点通过验证并成功推送
+    expected: true
+    change: {"commit_push_exit_code":1}
+  mst-loop-engineering-framework:
+    request: 设计迭代闭环与防跑偏规则
+    path: .agents/workstreams/run/task.json
+    gate: 三个目标周期都已记录且有明确的执行句柄
+    expected: true
+    change: {"goal_horizons":2}
+  mst-maintainer-handoff:
+    request: 更新维护者交接
+    path: .agents/workstreams/run/HANDOFF.md
+    gate: 分支交接包含规定章节且未改全局交接
+    expected: true
+    change: {"global_handoff_untouched":false}
+  mst-parallel-workstreams:
+    request: 治理分支与工作树
+    path: docs/ACTIVE_WORKSTREAMS.md
+    gate: 工作分支领先远端且尚未准备集成
+    expected: true
+    change: {"local_ahead":0}
+  mst-practice-iteration-planning:
+    request: 拆分验证目标和里程碑
+    path: .agents/evals/practice-iterations/plan.yaml
+    gate: 计划修复后通过校验且后续步骤有验收条件
+    expected: true
+    change: {"repaired_validator_exit":1}
+  mst-repo-onboarding:
+    request: 接手仓库或恢复上下文
+    path: README.md
+    gate: 注册项、目录与入口数量一致
+    expected: true
+    change: {"skill_entrypoints":28}
+  mst-repo-transformation:
+    request: 将已有仓库改造为技能驱动维护
+    path: AGENTS.md
+    gate: 原产品入口保留，运行时技能分离且样例通过
+    expected: true
+    change: {"product_entrypoint_preserved":false}
+  mst-runtime-skill-boundary:
+    request: 区分运行时技能和维护者技能
+    path: runtime-skills/demo/SKILL.md
+    gate: 租户级运行时技能默认禁发并要求评审
+    expected: true
+    change: {"publish_default":"allow"}
+  mst-skill-governor:
+    request: 治理维护者技能
+    path: .agents/evals/skill-acceptance.yaml
+    gate: 可复用问题有归属理由和回放验证
+    expected: true
+    change: {"replayable_verification_added":false}
+  mst-skill-tree-design:
+    request: 设计初始技能树
+    path: .agents/skills.registry.yaml
+    gate: 初始核心与有依据的新增项组成唯一目录
+    expected: true
+    change: {"unique_ids":6}
+  mst-tool-adapter-boundary:
+    request: 治理工具适配层
+    path: CLAUDE.md
+    gate: 适配器只转引入口且未重复治理规则
+    expected: true
+    change: {"duplicate_governance_rules":true}
+  mst-transformation-verification:
+    request: 校验维护者技能树
+    path: scripts/verify_main.py
+    gate: 结构检查无遗漏、孤项和重复 ID
+    expected: true
+    change: {"missing_or_orphan_skills":1}

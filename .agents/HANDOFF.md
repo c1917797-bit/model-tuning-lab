@@ -26,6 +26,11 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Skill acceptance](../docs/SKILL_ACCEPTANCE.md) covers a scoped request,
+  a recorded decision and a counterexample for each of the 30 entries.
+  [Integration evidence](workstreams/skill-acceptance-20261218/integration-evidence.json)
+  separates offline checks from historical labels and device requirements.
+  Use `python -B scripts/check_skill_acceptance.py --list` for current text drift.
 - For a new operator start with the [first paired experiment](../examples/aclnn-quickstart/README.md).
   The [310P3 host study](../examples/add-example-310p3/host-sync/report.md)
   separates device work, caller waiting and transfers. [Offline checks](workstreams/add-example-host-sync-20261218/integration-evidence.json)

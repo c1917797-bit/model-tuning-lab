@@ -7,17 +7,17 @@ description: Use when designing or maintaining a Git-backed loop engineering fra
 
 ## Purpose
 
-Frame skillsgit as a Git-native practice framework for loop engineering: the repository stores the knowledge, state, validation rules, and audit trail that a recurring agent loop needs in order to improve without relying on chat memory.
+Use current workstream records, Git history and explicit verification to resume recurring work across sessions.
 
-## Loop pieces in skillsgit terms
+## Loop components
 
 ```text
-automation heartbeat -> scripts/orient.sh, scripts/run-iteration.sh, external schedules
+automation heartbeat -> authorized schedule and a fresh workstream status check
 work isolation       -> git worktree / branch policy / protected paths
 skills               -> .agents/skills/**/SKILL.md + .agents/skills.registry.yaml
 connectors/tools     -> MCP/tool adapters that point back to AGENTS.md
 maker/checker split  -> implementation agent + verifier/reviewer skill or sub-agent
-memory/state spine   -> .agents/HANDOFF.md + agents/<id>/work/* + Git history
+resume state         -> .agents/HANDOFF.md + .agents/workstreams/<id>/ + Git history
 ```
 
 The key rule is: the agent forgets, the repository does not.
@@ -87,16 +87,14 @@ AGENTS.md                         bootstrap and routing
 .agents/skills.registry.yaml      skill routing and status
 .agents/skills/**/SKILL.md        reusable maintainer behavior
 .agents/git-policy.yaml           checkpoint / push behavior
-.agents/protected-paths.yaml      paths needing branch/review
-agents/<id>/work/backlog.yaml     machine-checkable task queue
-agents/<id>/work/checkpoints/*.json  resumable execution state
-agents/<id>/work/progress.md      running log
+.agents/workstreams/<id>/task.json    execution and integration status
+.agents/workstreams/<id>/HANDOFF.md   next action and current evidence
 Git commits                       durable audit log
 ```
 
 ## Generic Loop-Control Skill Pattern
 
-When applying skillsgit to a substantial repository, add a repository-specific loop-control skill when the project has long-running maintenance, multiple agent tracks, or repeated handoffs. The skill should define:
+When designing a tree for a new repository, add a repository-specific loop-control skill when the project has long-running maintenance, multiple agent tracks, or repeated handoffs. The skill should define:
 
 ```text
 loop spine: orient -> skills -> objective -> edit -> validate -> checkpoint -> next/stop

@@ -139,10 +139,9 @@ and repeat validation. Never validate one source commit and merge another.
 ## Lifecycle and reclamation
 
 Inventory worktrees before creating one, before integration, after integration,
-and at maintainer handoff. Until a repository overrides them, use an active
-worktree budget of four and a stale alert of seven days. Crossing either limit
-blocks new worktree creation until eligible work is integrated, retained, or
-reclaimed.
+and at maintainer handoff. Read the active worktree budget and stale alert
+from `.agents/git-policy.yaml`. Apply its creation and reclamation rules to
+active work. A stale alert alone does not authorize removal.
 
 Reclaim only after proving:
 

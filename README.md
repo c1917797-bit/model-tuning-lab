@@ -7,7 +7,7 @@
 | 接手当前任务 | [维护者交接](.agents/HANDOFF.md) · [分支与归档导航](docs/ACTIVE_WORKSTREAMS.md) · [操作手册](docs/RUNBOOK.md) |
 | 查论文穿刺结论 | [六篇论文的结果与证据](docs/ACTIVE_WORKSTREAMS.md#论文结论) · [成功与失败经验](docs/LESSONS_LEARNED.md) |
 | 查历史分支、恢复旧标签 | [统一恢复工具](scripts/restore_archive.py) · [归档说明](docs/ACTIVE_WORKSTREAMS.md#当前的-7-个标签) |
-| 选择或维护 Skill | [维护者规则](AGENTS.md) · [注册表](.agents/skills.registry.yaml) · [Skill 治理](.agents/skills/mst-skill-governor/SKILL.md) |
+| 选择或维护 Skill | [维护者规则](AGENTS.md) · [注册表](.agents/skills.registry.yaml) · [Skill 治理](.agents/skills/mst-skill-governor/SKILL.md) · [逐项验收与待验证项](docs/SKILL_ACCEPTANCE.md) |
 
 ## 新电脑首次检查
 
@@ -20,7 +20,7 @@ python -m pip install "PyYAML>=6,<7"
 python -B scripts/verify_main.py
 ```
 
-[离线检查](scripts/verify_main.py) 校验 Skill 结构、入口文档链接和归档完整性，运行仓库 CPU 测试及四组历史回放。它不会连接主机、启动模型或占用 NPU。通过后可确认维护工具在当前克隆可用，设备收益和模型精度仍要查对应实验的证据。
+[离线检查](scripts/verify_main.py) 校验 Skill 结构、选用范围、单项判断与反例、入口文档链接和归档完整性，运行仓库 CPU 测试及四组历史回放。它不会连接主机、启动模型或占用 NPU。通过后可确认维护工具在当前克隆可用，设备收益和模型精度仍要查对应实验的证据。
 
 已安装依赖时只需执行最后一行。只想看历史清单可运行 `python -B scripts/restore_archive.py --list`。如果克隆时使用了 `--no-tags`，先执行 `git fetch origin --tags`，补齐总归档和论文标签。浅克隆还需补全历史。
 

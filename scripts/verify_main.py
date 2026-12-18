@@ -12,7 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = ("README.md", "AGENTS.md", ".agents/HANDOFF.md", "docs/RUNBOOK.md",
-          "docs/ACTIVE_WORKSTREAMS.md")
+          "docs/ACTIVE_WORKSTREAMS.md", "docs/SKILL_ACCEPTANCE.md")
 # Historical directories can also contain deployment scripts. Run only reviewed CPU suites.
 SUITES = (
     "tests",

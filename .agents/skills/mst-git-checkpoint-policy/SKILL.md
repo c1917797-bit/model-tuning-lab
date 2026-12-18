@@ -1,6 +1,6 @@
 ---
 name: mst-git-checkpoint-policy
-description: Use when deciding when and where an agent should commit and push repository changes, including direct-primary exceptions and workstream branch checkpoints. Ask the maintainer to choose a policy, then codify the confirmed policy as repository guidance without confusing immediate push with push-to-primary.
+description: Use when deciding when and where an agent should commit and push repository changes, including direct-primary exceptions and workstream branch checkpoints. Use the confirmed repository policy first. Ask only when the policy is unresolved. Distinguish workstream pushes from primary integration.
 ---
 
 # Git Checkpoint Policy

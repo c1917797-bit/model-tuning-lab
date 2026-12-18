@@ -1,0 +1,25 @@
+{
+  "task_id": "skill-acceptance-20261218",
+  "status": "accepted",
+  "proposals": [
+    {
+      "destination": "1-existing-skill-update",
+      "trigger": "Old task restrictions, an example backlog and repeated defaults drifted from active policy.",
+      "action": "Resolve current policy, source, resource ownership and workstream state. Centralize the initial tree and matching-baseline rules.",
+      "verification": "Current entrypoint and contract tests in tests/test_skill_acceptance.py"
+    },
+    {
+      "destination": "3-registry-metadata",
+      "trigger": "Canary had the runtime activation trigger and adapter scope omitted CLAUDE.md.",
+      "action": "Route activation to delivery. Distinguish report, reproduction and implementation requests. Restore missing file scopes.",
+      "verification": "Literal routes, neighboring requests, ambiguity and path controls"
+    },
+    {
+      "destination": "5-eval-or-verification-case",
+      "trigger": "Valid structure did not detect a wrong decision or lost historical evidence.",
+      "action": "Compare original observations and one counterexample per registered skill, verify archived versions and digests, keep prior verdicts.",
+      "verification": "python -B scripts/verify_main.py"
+    }
+  ],
+  "source_tip": "d5f68b74af3f843b3ba0616e3280e18ee9a9fdb9"
+}

@@ -64,6 +64,9 @@ When this governor changes the skill tree, the destination of the change is reco
   and checks unique IDs and YAML keys, canonical paths, lifecycle status,
   concrete purposes, triggers, scopes and matching SKILL.md frontmatter.
 - Run `python -B -m unittest discover -s tests -p test_skill_registry.py`.
+- Run `python -B scripts/check_skill_acceptance.py --list` in a full clone.
+  Maintain a [bounded case](../../../docs/SKILL_ACCEPTANCE.md) for each registered
+  skill. Preserve archived labels separately from current functional evidence.
 - Try a representative user request and a neighboring task. Check that the
   triggers select the intended skill and that the scope fits the files.
   Passing structural checks alone does not establish functional acceptance.

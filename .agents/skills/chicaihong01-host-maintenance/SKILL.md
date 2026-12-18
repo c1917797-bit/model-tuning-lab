@@ -38,15 +38,17 @@ arguments. A clone intentionally does not contain the credential.
    skills.
 2. Confirm the AWMCP connector is available and obtain `AWMCP_VERIFY` through
    the approved runtime channel.
-3. Call AWMCP topology `tree` with merged scope and select the exact
-   `chicaihong01/ma` node.
+3. Resolve the merged AWMCP topology afresh. Prefer `chicaihong01/ma`.
+   Use `mb` or `mc` only when explicitly allowed for this task and when the
+   host identity, repository, source and physical resource mapping independently
+   match. Honor a pinned node. A similar name is insufficient. Stop on ambiguity.
 4. Resolve its current concrete peer ID. Never hardcode a peer ID from an older
    session or infer the node role from a familiar peer prefix. A previously
    valid peer can remain reachable after it has moved from `ma` to `mc`.
 5. Load the AWMCP `host-development` skill contract before its first action and
    again before every remote mutation. After a timeout, routing error, or long
    pause, refresh topology and re-prove that the peer still owns
-   `chicaihong01/ma` before continuing.
+   the selected topology path before continuing.
 6. Run `a_status` against the resolved peer.
 7. Accept the target only when the response identifies the intended peer and
    `routeDecision` is `peer_direct` or `upstream_local_peer`.
@@ -77,13 +79,13 @@ Read `.agents/HANDOFF.md`. For every relevant active `work/*` tree, read its
 containers, ports, processes, or NPUs.
 
 Use `.agents/git-policy.yaml` as the repository override for workstream
-lifecycle limits. The current active worktree budget is eight. Inventory first;
-never reclaim a dirty, in-use, unpushed, unmerged, or unsuperseded worktree.
+lifecycle limits. Inventory first and read the current budget there. Never
+reclaim a dirty, in-use, unpushed, unmerged, or unsuperseded worktree.
 
 ## Host-side Python test environment
 
-The host system Python is 3.9 and does not satisfy this repository's
-`requires-python >=3.10`. For CPU-only unit tests, use:
+Check the interpreter version against `pyproject.toml` first. The historical
+Python 3.9 host used these paths for CPU-only tests. Verify them before reuse:
 
 - uv: `/cache/cch/toolchains/uv/bin/uv`;
 - managed Python: `/cache/cch/toolchains/uv/python`;
@@ -112,12 +114,12 @@ download.
   lock. Container-local `ASCEND_RT_VISIBLE_DEVICES=0,1,2,3` and logical NPU
   numbers do not prove that physical NPU0-3 are occupied; they can represent
   physical NPU4-7 after remapping.
-- Report container device declarations together with container state. By
-  default, running containers and live processes are active occupancy claims;
-  exited containers are historical provenance that still requires owner and
-  cleanup review but does not by itself prove current device use. If the user
-  or experiment contract explicitly says any declaration blocks allocation,
-  apply that stricter gate without reinterpretation.
+- Report active processes, explicit leases, ports and passive device mappings
+  separately. A device declaration alone does not establish physical use.
+  Honor any stricter reservation in the task. Unresolved ownership blocks launch.
+  Recheck immediately before start and monitor throughout the run. On foreign
+  re-entry, preserve evidence, invalidate the affected interval and release only
+  the exact owned resources. Never stop or modify a foreign task.
 - Treat NPU0-3, NPU4-7, ports, and running services as leased resources, not
   permanent assignments.
 - Do not stop, restart, or replace a workload until its owning workstream and
@@ -152,8 +154,8 @@ the workstream upstream. Serialized integration alone updates `main`.
 - AWMCP response proves the intended direct target.
 - Commands run from the canonical target repository.
 - Live Git, container, port, memory, and NPU state are captured before mutation.
-- Container occupancy reports include state and identify whether the default
-  active-claim rule or an explicitly stricter declaration rule was applied.
+- List physical users, leases and passive mappings separately. Identify any
+  stricter declaration rule applied to the allocation.
 - No verification value or other credential appears in tracked files or diffs.
 - `./scripts/validate-mst.sh` and `git diff --check` pass.
 

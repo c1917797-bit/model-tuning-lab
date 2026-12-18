@@ -1,6 +1,6 @@
 ---
 name: mst-agentsmd-authoring
-description: Use when creating or updating AGENTS.md in a target repository. Do not use for editing AGENTS.md in this skillsgit library itself (that follows mst-repo-onboarding).
+description: Use when creating or updating AGENTS.md here or in a target repository. Keep the bootstrap short and delegate workflows to registered skills.
 ---
 
 # AGENTS.md Authoring

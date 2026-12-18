@@ -7,13 +7,13 @@ description: Use when planning a validation stage for a target repository, decom
 
 ## Purpose
 
-Turn a stage goal into a concrete, verifiable iteration plan with machine-checkable pass criteria, then feed reusable lessons back into the skillsgit library.
+Turn a stage goal into a concrete, verifiable iteration plan with machine-checkable pass criteria, then record reusable lessons in the owning repository.
 
 ## Definitions
 
 - **Stage goal**: a single coherent transformation or validation objective (e.g., "split monolith into 3 crates", "add per-crate skill registries").
 - **Iteration**: one commit-worthy unit of work within a stage, with its own pass criteria.
-- **Skills library**: this skillsgit repository, which receives lessons from practice.
+- **Skills library**: the target repository’s registered skills. Validate in the owning workstream or a separate fixture when isolation is needed.
 
 ## Workflow
 
@@ -26,7 +26,7 @@ Turn a stage goal into a concrete, verifiable iteration plan with machine-checka
 4. **Write the iteration plan** as a YAML file (see Output Format).
 5. **Execute each iteration**, running validation after each.
 6. **Record lessons** in the iteration YAML under `lessons_ingested`.
-7. **Feed back to skillsgit** — classify each lesson using `mst-experience-ingestion` and update the library.
+7. **Apply the lessons** — use `mst-experience-ingestion` to decide which changes belong in the repository.
 
 ## Output format
 
@@ -87,7 +87,7 @@ If an iteration requires more than 5 file changes or 2 structural changes, split
 Do not:
 
 - plan 10 iterations ahead (plan 2-3, then replan),
-- skip the validation repo and update skillsgit directly,
+- claim acceptance without validating the relevant change,
 - record lessons without classifying their destination,
 - create iterations without machine-checkable pass criteria,
 - or treat the plan as immutable (replan after each iteration based on findings).
