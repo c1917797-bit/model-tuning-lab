@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-18
 
-- [本周目标](INFERENCE_GOAL.md) · 用户修正为本周，按北京时间 12 月 20 日结束。两档各自 ≥30% 且无损，15% 只用于启动下游精度。优先看[两流实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PIPELINE.md)，以及[可叠加路线](../projects/qwen36-paper-portfolio/TOKENWEAVE_COMPLEMENTS.md)。4 个混合步完整投影段的预选切点共 32 对，局部中位数之和耗时下降 6.98%。查原机 tw36 的 q38tw-live01 逐层复核及条件作业 q38tw-clean01，禁止用回放数字代替整模增益。
+- [本周目标](INFERENCE_GOAL.md) · 用户修正为本周，按北京时间 12 月 20 日结束。两档各自 ≥30% 且无损，15% 只用于启动下游精度。优先看[两流实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PIPELINE.md)，以及[可叠加路线](../projects/qwen36-paper-portfolio/TOKENWEAVE_COMPLEMENTS.md)。4 个混合步完整投影段的预选切点共 32 对，局部中位数之和耗时下降 6.98%。旧整模检验在首个混合步停滞，旧判定器可漏检。查原机 tw37 的 q38tw-live02 逐层复核，通过后才允许 q38tw-clean02。64K 参看[入口](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/Q64_ENTRY.md)。禁止用回放数字代替整模增益。
 
 - [TokenWeave 的真实 TP4 分片实验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/README.md) · 论文两段流水的前提。整块原生对齐，2 种行数 × 6 种连续切法全部失败。独立保留 12 个可观察归约区间，6 个整行组合 × 2 处 × 4 秩全部逐位恢复。分区保证逐位一致后，设备端串行仍多耗时 0.380–0.391 ms/次。下一步验证原文交错执行后的完整投影区间。仅可作为组合项。不得将归约通过计为整模无损。
 - [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) · HYPIC 有序 34/34，自由计量 20/32，首差均在纯解码。Q32 前缀外没有 32-token 连续重复片段。GDN 固定布局有序 34/34，自由 21/32，单轮 +1.11%。[HA-NPU 布局规划](../projects/qwen36-paper-portfolio/tools/ha_npu_20261218/README.md)在留出样本比固定慢 2.33%，停止该项。无新增正式配对或精度。

@@ -165,12 +165,102 @@
           "wins": 8
         }
       ],
-      "decision": "True-frame interval only. Timed outputs and separate 11-output checks passed. Sum of four selected medians -6.98%."
+      "decision": "True-frame interval only. Timed outputs and separate 11-output checks passed. Sum of four selected medians -6.98%.",
+      "stage_sha256sums": "80fdc8fcbd52fbb1a603be2fb328781f1d5353dabcce9c76d576de3fd16adfd6"
+    },
+    {
+      "run": "q38tw-live01.JnFXND2J",
+      "exit": 124,
+      "server_exit": -9,
+      "decision": "First mixed step stalled after iteration 522. Four headers but zero completed checks. No OOM trace. Stopped the superseded job. Dropped clean01 before admission. Replaced self-reference with exact intercepted FX primitives and made each graph edge unique.",
+      "stage_sha256sums": "f0b7792372f9fbbdaf5bea77aafab919c3fb7624674c391d4154e23bb3a7a771"
     }
   ],
   "formal_pairs": {
     "q32": 0,
     "q64": 0
   },
-  "accuracy": "Not started. Requires +15% throughput."
+  "accuracy": "Not started. Requires +15% throughput.",
+  "q64_preflight": {
+    "arm": "native",
+    "bypassed_steps": 25,
+    "e2e_ms": 323586.901939375,
+    "eligible_steps": 272,
+    "geometry": {
+      "capture_reported": true,
+      "context_rows": 2097152,
+      "context_steps": 307,
+      "excess_context_rows": 0,
+      "full_mtp1_ticks": 0,
+      "graph_logged": true,
+      "peak_generation_requests": 11,
+      "pure_decode_widths": {
+        "1": 7,
+        "2": 12,
+        "3": 2,
+        "4": 20,
+        "5": 12,
+        "6": 8,
+        "7": 16,
+        "8": 16,
+        "9": 2,
+        "10": 175,
+        "11": 361
+      },
+      "steps": 938,
+      "warmup_context_rows": 131072
+    },
+    "geometry_sha256": "b16c7728b937a712c4dcb2826b573416f8a9844ff36a9dde2350514098bc73bd",
+    "measured_apc": 0,
+    "mixed_s": 363.7398100000001,
+    "mixed_steps": 297,
+    "mixed_total": 2022202,
+    "output_tok_s": 37.81748232744226,
+    "peak_http_inflight": 32,
+    "pressure": {
+      "apc_hits": 0,
+      "apc_queries": 2097152,
+      "kv_peak_sampled": 0.9566630552546046,
+      "preemptions": 0,
+      "recomputed_metric": null,
+      "running_peak_sampled": 11,
+      "sample_count": 430,
+      "sample_failures": 0,
+      "waiting_peak_sampled": 31
+    },
+    "release_spread_ms": 3.39281,
+    "selected_rows": {
+      "7170": 8,
+      "7172": 8,
+      "7174": 8,
+      "7176": 8,
+      "7178": 8,
+      "7180": 8,
+      "7182": 8,
+      "7184": 16,
+      "7186": 73,
+      "7188": 105,
+      "7298": 1,
+      "7300": 1,
+      "7302": 1,
+      "7304": 1,
+      "7306": 1,
+      "7308": 1,
+      "7310": 1,
+      "7312": 4,
+      "7314": 11
+    },
+    "selected_total": 1956948,
+    "step_s": 421.9335500000003,
+    "tpot_ms": 216.16251554488747,
+    "ttft_ms": 213127.6895253125,
+    "wall_s": 433.23878248,
+    "warm_apc": [
+      0,
+      0
+    ],
+    "baseline": "q64cap-A-natural02.yGux2Bo8",
+    "frozen_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+    "scope": "Reopened prior native control, no new A launch."
+  }
 }

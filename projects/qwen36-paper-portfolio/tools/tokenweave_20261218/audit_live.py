@@ -58,11 +58,23 @@ def inspect(stage,report):
             if verify:
                 require(r["checks"]==189 and r["failed"]==[],"mismatch")
     require(len(pids)==4,"worker identity")
-    return dict(mode=mode,structural_hits_per_rank=len(expected)*63,eligible_steps=len(selected),
+    return dict(mode=mode,selected_rows=sorted(set(selected)),structural_hits_per_rank=len(expected)*63,eligible_steps=len(selected),
                 total_mixed=len(mixed),measured_http_exact=report["measured_exact"],
                 boundary_checks=len(expected)*189*4 if verify else 0,
                 true_same_input_check=verify,formal=False,pins=pins)
 
 
 if __name__=="__main__":
-    print(json.dumps(inspect(Path(sys.argv[1]),read(Path(sys.argv[2]))),sort_keys=True))
+    # Rebuild from this owner's SSE, inputs and launcher. A different B report
+    # cannot authorize this owner even when plugin hashes and shapes agree.
+    import subprocess
+    owner=Path(sys.argv[1]).resolve(strict=True)
+    rep=read(Path(sys.argv[2]))
+    outcome=inspect(owner,rep)
+    here=Path(__file__).resolve().parent
+    probe=subprocess.run([sys.executable,"-B",str(here/"audit_mix.py"),
+                          str(here.parent/"pressure02"),str(here/(outcome["mode"]+".json")),
+                          str(owner)],stdout=subprocess.PIPE,check=False)
+    require(probe.returncode in (0,2) and json.loads(probe.stdout)==rep,"owner/report drift")
+    outcome.update(owner=owner.name, report_sha256=digest(Path(sys.argv[2])))
+    print(json.dumps(outcome,sort_keys=True))

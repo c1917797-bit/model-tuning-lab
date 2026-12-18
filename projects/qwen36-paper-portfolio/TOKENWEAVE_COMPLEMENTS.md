@@ -29,7 +29,9 @@ yyp 910B4 物理 2–5，Qwen3.8-27B BF16，vLLM 和 vLLM-Ascend 0.30.0，TP4，
 
 原机 FX 为 `[M,5120] → [M,8704] → npu_swiglu → [M,4352] → [M,5120]`。当前[激活算子](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/ops/activation.py#L33-L36)已融合 SiLU 与乘法。下一问是 8704 宽的投影中间量是否真的写回再读。以 M=7200 计，每秩每层一次写加一次读的逻辑数据量为 `7200 × 8704 × 2 × 2` 字节，约 239.06 MiB。缓存与编译融合会影响真实 HBM 流量，不能把这个数直接当作可省流量。
 
-先从原机活动记录核对存储地址、存取字节与下投影等待。仅在中间量确实物化、存在显著访存时间且原生入口不能覆盖时，才值得使用 `kernel-target-driven-rsi` 试做。保持门控与上投影配对、原生 BF16 舍入位置和激活实现，分别核对投影、激活、下投影与归约。禁用直接把 FP32 累加结果送入激活的捷径。对照 [CANN 9.1 aclnnFFN 的限制](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/API/aolapi/context/ops-transformer/aclnnFFN.md)，该版本的 SwiGLU 仅支持特定 FP16 场景，当前镜像能力仍需实查，不能切成 FP16 做通过。若完整区间没有缩短，停止。与第一项共用投影，先做互斥对照。
+先从原机活动记录核对存储地址、存取字节与下投影等待。仅在中间量确实物化、存在显著访存时间且原生入口不能覆盖时，才值得使用 `kernel-target-driven-rsi` 试做。保持门控与上投影配对、原生 BF16 舍入位置和激活实现，分别核对投影、激活、下投影与归约。禁用直接把 FP32 累加结果送入激活的捷径。对照 [CANN 9.1 aclnnFFN 的限制](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/API/aolapi/context/ops-transformer/aclnnFFN.md)，该版本的 SwiGLU 仅支持特定 FP16 场景，不能切成 FP16 做通过。若完整区间没有缩短，停止。与第一项共用投影，先做互斥对照。
+
+**yyp 已装版本核实**。在同一 0.30.0 镜像内读取 CANN 9.2.1 头文件和 torch_npu 2.10.0.post7 的 `_op_plugin_docs.py`。头文件分别列出 BF16 和 SwiGLU，不能据此认定二者能同时用。实际绑定说明要求非量化 BF16 的 `inner_precise` 只能取 0，SwiGLU 仅支持无专家的 FP16 高性能模式。排除用 `torch_npu.npu_ffn` 直接取代当前整块 BF16 MLP 的方案。没有调用不支持的组合。该结论不排除可保留原始舍入的自定义融合。绑定说明 SHA-256 为 `636706a8a1ca65c5948c7da751c36448a9729c4bd764d093ee4015ae4f61511f`，`aclnn_ffn_v3.h` 为 `da8c2eeacd02ac821e07a827cc9e99e539a6e9e2a51c3a47af0289477fa51747`。
 
 ## 3. BLoCS-GDN 的块行流水，仅在确认存在同步空档后启动
 

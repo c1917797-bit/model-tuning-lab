@@ -53,7 +53,24 @@ class Block:
         self.phase=None
         self.done=[]
         self.flags=[]
+        self.token=None
+        self.native=None
+
+    def advance(self,op,args,kw):
+        # The only legal predecessor is the latest return from this block.
+        # Run the intercepted native operator on its actual inputs, never the
+        # candidate's own unsplit path. Drop intermediate references promptly.
+        first=args[0]
+        if self.verify:
+            x=self.native if first is self.token else first
+            self.native=op(x,*args[1:],**kw)
         self.token=object()
+        return self.token
+
+    def compare(self,a,b):
+        t=self.t
+        check(a.dtype==b.dtype==t.bfloat16 and a.shape==b.shape,"ABI")
+        self.flags.append(((a.view(t.int16)==b.view(t.int16)) & t.isfinite(a)).all())
 
     def gemm(self,op,*args,**kw):
         x,w=args[:2]
@@ -67,18 +84,28 @@ class Block:
             check(self.layer==len(self.done) and len(x)==self.n and x.dtype==self.t.bfloat16,"GEMM order")
             self.d=dict(x=x,wo=w,wq=q)
             self.phase="reduce1"
-            return self.token
+            return self.advance(op,args,kw)
         if self.phase=="up":
             check(x is self.token and ptr==self.up,"gate")
             self.d["wup"]=w
             self.phase="activation"
-            return self.token
+            return self.advance(op,args,kw)
         if self.phase=="down":
             check(x is self.token and ptr==self.down,"down")
             self.d["wd"]=w
             self.phase="reduce2"
-            return self.token
+            return self.advance(op,args,kw)
         check(self.phase=="next" and ptr==self.qptr and x.data_ptr()==self.normalized,"next projection")
+        if self.verify:
+            self.compare(self.q,op(self.native,*args[1:],**kw))
+            self.native=None
+            if hasattr(getattr(self.t,"npu",None),"synchronize"):
+                # Verification only. Drain cross-stream temporaries after this
+                # layer's arithmetic, not between halves of the overlap.
+                self.t.npu.synchronize()
+                if getattr(self,"first_step",False) and self.layer in (0,1,7,31,62):
+                    print("weave-checked",self.layer,self.t.npu.memory_allocated(),
+                          self.t.npu.memory_reserved(),flush=True)
         self.phase=None
         self.done.append(self.layer)
         q,self.q=self.q,None
@@ -91,7 +118,7 @@ class Block:
         check(self.phase in ("reduce1","reduce2") and args[0] is self.token and
               group==self.group.unique_name,"collective order")
         self.phase="norm"+self.phase[-1]
-        return self.token
+        return self.advance(op,args,kw)
 
     def swiglu(self,op,*args,**kw):
         if self.phase is None:
@@ -99,7 +126,7 @@ class Block:
         check(self.phase=="activation" and args[0] is self.token,"activation order")
         check((args[1] if len(args)>1 else kw.get("dim",-1))==-1,"activation dimension")
         self.phase="down"
-        return self.token
+        return self.advance(op,args,kw)
 
     def norm(self,op,*args,**kw):
         if self.phase is None:
@@ -111,8 +138,11 @@ class Block:
         if self.phase=="norm1":
             self.d.update(res=args[1],w1=args[2])
             self.phase="up"
-            return self.token,None,self.token
-        check(args[1] is self.token,"residual")
+            self.token,self.res_token=object(),object()
+            if self.verify:
+                self.native,_,self.res_native=op(self.native,*args[1:],**kw)
+            return self.token,None,self.res_token
+        check(args[1] is self.res_token,"residual")
         self.d["w2"]=args[2]
         self.qptr=self.d["wq"].data_ptr()
         t=self.t
@@ -121,13 +151,13 @@ class Block:
         def norm(y,res,w):
             u,_,v=op(y,res,w,None,1e-6)
             return u,v
+        if self.verify:
+            self.native,_,ref_res=op(self.native,self.res_native,*args[2:],**kw)
+            self.res_native=None
         out=flow.compute(t,self.d,ar,norm,self.order,self.k,self.stream)
         if self.verify:
-            native=flow.compute(t,self.d,ar,norm)
-            for key in ("res2","norm2","q"):
-                a,b=out[key],native[key]
-                check(a.dtype==b.dtype==t.bfloat16 and a.shape==b.shape,"ABI")
-                self.flags.append(((a.view(t.int16)==b.view(t.int16)) & t.isfinite(a)).all())
+            self.compare(out["res2"],ref_res)
+            self.compare(out["norm2"],self.native)
         self.d=None
         self.q=out["q"]
         self.normalized=out["norm2"].data_ptr()
@@ -200,6 +230,11 @@ def register():
         if n not in cache:
             cache[n]=flow.indices(torch,f"npu:{group.rank_in_group}",n,k)
         block=Block(torch,group,mapping,n,cache[n],k,stream,verify)
+        block.first_step=number==0
+        if verify and number==0:
+            torch.npu.synchronize()
+            torch.npu.empty_cache()
+            print("weave-start",n,k,torch.npu.memory_allocated(),torch.npu.memory_reserved(),flush=True)
         result=block.run(AclGraph,original)
         number+=1
         if verify:

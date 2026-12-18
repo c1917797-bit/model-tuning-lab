@@ -9,7 +9,7 @@ from test_weave import CPU, check_bits, inputs
 import tw_live as live
 
 
-def fx(d):
+def fx(d,wrong_residual=False):
     # Exercise packet and .default call forms. Only this function gets the proxy.
     v = torch.ops.vllm
     norm = torch.ops._C_ascend.npu_add_rms_norm_bias
@@ -20,7 +20,7 @@ def fx(d):
     y = torch.ops.npu.npu_swiglu.default(u)
     z = v.unquantized_gemm.default(y, d["wd"], None)
     z = v.all_reduce.default(z, "tp:0")
-    h, _, r = norm(z, r, d["w2"], None, 1e-6)
+    h, _, r = norm(z, a if wrong_residual else r, d["w2"], None, 1e-6)
     q = v.unquantized_gemm(h, d["wq"], None)
     return {"norm2":h, "res2":r, "q":q}
 
@@ -68,7 +68,7 @@ def fixture(d, verify=True):
     t.ops = NS(vllm=NS(unquantized_gemm=linear, all_reduce=reduce),
                npu=NS(npu_swiglu=packet(lambda x:cpu.act(x))),
                _C_ascend=NS(npu_add_rms_norm_bias=norm))
-    fn = FunctionType(fx.__code__, {"torch":t})
+    fn = FunctionType(fx.__code__, {"torch":t}, fx.__name__, fx.__defaults__)
     mapping = {d["wo"].data_ptr():(0, d["wup"].data_ptr(), d["wd"].data_ptr(), d["wq"])}
     order = live.flow.indices(torch, "cpu", 80, 44)
     block = live.Block(t, NS(unique_name="tp:0"), mapping, 80, order, 44, cpu.comm, verify)
@@ -86,6 +86,7 @@ class Live(unittest.TestCase):
             d = inputs(80)
             cpu, block, fn = fixture(d, verify)
             ref = fn(d)
+            native = [name for name,_,n in cpu.calls if n==80]
             cpu.calls.clear()
             got = live.private_copy(fn, block)(d)
             self.assertIsNone(block.phase)
@@ -95,7 +96,8 @@ class Live(unittest.TestCase):
             for op, count in (("wo",1),("wup",1),("wd",1),("wq",1),("act",1),
                               ("ar",2),("norm",2)):
                 lengths = [n for name,_,n in cpu.calls if name == op]
-                self.assertEqual(lengths,[44,36]*count + ([80]*count if verify else []),op)
+                self.assertEqual([n for n in lengths if n!=80],[44,36]*count,op)
+            self.assertEqual([name for name,_,n in cpu.calls if n==80],native if verify else [])
             self.assertEqual([bool(v) for v in block.flags],[True]*3 if verify else [])
             self.assertIs(cpu.active,cpu.main)
 
@@ -116,24 +118,24 @@ class Live(unittest.TestCase):
         def forbidden(*args,**kw):
             raise AssertionError("unexpected native fallback")
         d = inputs(80)
-        _, block, _ = fixture(d)
+        _, block, _ = fixture(d,verify=False)
         token = block.gemm(forbidden,d["x"],d["wo"],None)
         with self.assertRaisesRegex(RuntimeError,"collective"):
             block.reduce(forbidden,token,"tp:7")
         with self.assertRaisesRegex(RuntimeError,"activation"):
             block.swiglu(forbidden,token)
-        block.reduce(forbidden,token,"tp:0")
+        token=block.reduce(forbidden,token,"tp:0")
         with self.assertRaisesRegex(RuntimeError,"AddNorm"):
             block.norm(forbidden,d["x"],d["res"],d["w1"],None,1e-6)
-        block.norm(forbidden,token,d["res"],d["w1"],None,1e-6)
+        token,_,_=block.norm(forbidden,token,d["res"],d["w1"],None,1e-6)
         with self.assertRaisesRegex(RuntimeError,"gate"):
             block.gemm(forbidden,token,d["wd"],None)
-        block.gemm(forbidden,token,d["wup"],None)
-        block.swiglu(forbidden,token)
+        token=block.gemm(forbidden,token,d["wup"],None)
+        token=block.swiglu(forbidden,token)
         with self.assertRaisesRegex(RuntimeError,"down"):
             block.gemm(forbidden,token,d["wup"],None)
-        block.gemm(forbidden,token,d["wd"],None)
-        block.reduce(forbidden,token,"tp:0")
+        token=block.gemm(forbidden,token,d["wd"],None)
+        token=block.reduce(forbidden,token,"tp:0")
         with self.assertRaisesRegex(RuntimeError,"residual"):
             block.norm(forbidden,token,d["res"],d["w2"],None,1e-6)
         self.assertEqual(block.done,[])
@@ -157,21 +159,21 @@ class Live(unittest.TestCase):
         def forbidden(*args,**kw):
             raise AssertionError("unexpected native fallback")
         d=inputs(80)
-        _,block,_=fixture(d)
+        _,block,_=fixture(d,verify=False)
         with self.assertRaisesRegex(RuntimeError,"GEMM bias"):
             block.gemm(forbidden,d["x"],d["wo"],d["w1"])
         with self.assertRaisesRegex(RuntimeError,"GEMM bias"):
             block.gemm(forbidden,d["x"],d["wo"],bias=d["w1"])
         token=block.gemm(forbidden,d["x"],d["wo"],None)
-        block.reduce(forbidden,token,"tp:0")
+        token=block.reduce(forbidden,token,"tp:0")
         for args,kw in (((d["w2"],1e-6),{}),((None,1e-5),{}),((),{"bias":d["w2"]}),
                         ((),{"epsilon":1e-5}),((),{"eps":1e-5})):
             with self.assertRaisesRegex(RuntimeError,"AddNorm arguments"):
                 block.norm(forbidden,token,d["res"],d["w1"],*args,**kw)
-        block.norm(forbidden,token,d["res"],d["w1"],None,1e-6)
+        token,_,_=block.norm(forbidden,token,d["res"],d["w1"],None,1e-6)
         with self.assertRaisesRegex(RuntimeError,"GEMM bias"):
             block.gemm(forbidden,token,d["wup"],bias=d["w1"])
-        block.gemm(forbidden,token,d["wup"],None)
+        token=block.gemm(forbidden,token,d["wup"],None)
         with self.assertRaisesRegex(RuntimeError,"activation dimension"):
             block.swiglu(forbidden,token,0)
         with self.assertRaisesRegex(RuntimeError,"activation dimension"):
@@ -201,6 +203,36 @@ class Live(unittest.TestCase):
         self.assertEqual([bool(v) for v in block.flags],[True]*189)
         self.assertIs(Graph.fx_run_eagerly,old)
         self.assertIs(graph.fx_forward,fn)
+
+    def test_reject_reusing_first_reduction_as_second_residual(self):
+        for verify in (True,False):
+            with self.subTest(verify=verify):
+                d=inputs(80)
+                _,block,fn=fixture(d,verify)
+                with self.assertRaisesRegex(RuntimeError,"residual"):
+                    live.private_copy(fn,block)(d,wrong_residual=True)
+                self.assertEqual(block.done,[])
+
+    def test_verifier_detects_native_only_wq_bit_flip(self):
+        # Perturb only the operator captured by FX. Both unsplit and split
+        # functional.linear stay untouched, so recomputing that helper for the
+        # reference would fail this negative control.
+        d=inputs(80)
+        cpu,block,fn=fixture(d)
+        ops=cpu.torch.ops.vllm
+        original=ops.unquantized_gemm
+        calls=[]
+        @packet
+        def native_only(x,w,bias):
+            output=original(x,w,bias)
+            calls.append((w.data_ptr(),len(x)))
+            if w.data_ptr()==d["wq"].data_ptr():
+                output.view(torch.int16)[0,0]^=1
+            return output
+        with patch.object(ops,"unquantized_gemm",native_only):
+            live.private_copy(fn,block)(d)
+        self.assertEqual([bool(v) for v in block.flags],[True,True,False])
+        self.assertEqual(calls,[(d[k].data_ptr(),80) for k in ("wo","wup","wd","wq")])
 
     def test_verifier_records_corrupt_output(self):
         d=inputs(80)
