@@ -1,0 +1,5 @@
+{
+  "proposals": [
+    "Route new operators by observed latency boundary. Retain the successful fixed-address path and the failed event replication with their conditions."
+  ]
+}
