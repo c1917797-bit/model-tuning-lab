@@ -1,6 +1,6 @@
 {
   "id": "exp-20261218-hypic-auto-030",
-  "status": "active",
+  "status": "completed",
   "objective": "Opt-in wheel for same-position automatic prefix reuse on Qwen3.8 27B and vLLM-Ascend 0.30.0",
   "baseline": "Pristine native 0.30, BF16, TP4, no MTP, APC off both arms. One code path added to B via --enable-hypic.",
   "wheel_sha256": "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93",
@@ -56,6 +56,51 @@
     "source": "auto/perf02.json",
     "sha256": "136b3e2af5f9ccdaa8f1a90f8da5bb3d77a73d16449963b9926b24f5e30c6374"
   },
-  "decision": "Above reference by 2.164 percentage points, outside symmetric two-point interval. Long token equality failed. Keep limits unchanged. Three-round proxy and held-out 8-request challenge separate.",
-  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md"
+  "decision": "Independent same-position engineering result. Overall proxy relative loss passed, easy subset relative loss 1.59%. Only two natural hits. Long-sequence equivalence failed. The 38.06% gain exceeds the symmetric 2 pp replication interval on the high side.",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md",
+  "verification": {
+    "source": "qaauto/qa01.json",
+    "sha256": "7b85029aaa7989e1601f4b7e3797b51d53c38f490912916f40044d7495965665",
+    "natural": {
+      "n": 381,
+      "native": 28,
+      "cold": 351,
+      "hot": 2,
+      "prompt_tokens": 8901843,
+      "reused_tokens": 32768
+    },
+    "matched": {
+      "n": 381,
+      "A": {
+        "correct": 165,
+        "truncated": 205,
+        "truncated_correct": 43,
+        "unparsed": 7,
+        "completion_tokens": 314132
+      },
+      "B": {
+        "correct": 172,
+        "truncated": 202,
+        "truncated_correct": 45,
+        "unparsed": 8,
+        "completion_tokens": 308247
+      },
+      "loss_pp": -1.837270341207349,
+      "relative_loss_pct": -4.242424242424242,
+      "option_changes": 53,
+      "finish_changes": 45
+    },
+    "challenge": {
+      "n": 8,
+      "native": 0,
+      "cold": 0,
+      "hot": 8,
+      "prompt_tokens": 262144,
+      "reused_tokens": 131072
+    },
+    "identical_challenge": 0,
+    "first_divergence": 3,
+    "full_paper_reproduced": false,
+    "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md"
+  }
 }

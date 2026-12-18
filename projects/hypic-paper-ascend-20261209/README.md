@@ -1,5 +1,7 @@
 # HYPIC 从论文到 Ascend 的独立实现
 
+[自动前缀版原题与长回答复核](reports/HYPIC_AUTOMATIC_QUALITY_030.md) 总体分数 43.31% → 45.14%，381 次仅两条自然命中。单列 8 条长答全部命中，完整相同 0/8。
+
 [自动多前缀插件安装](HYPIC_AUTO_QUICKSTART.md) · [0.2.0.dev1 性能与证据](reports/HYPIC_AUTOMATIC_PREFIX_030.md)。独立 wheel 加 `--enable-hypic`。热前缀 C16 三轮 +38.06%，120 条完整长序列中 45 条一致。以下旧版报告请按各自提交重建。
 
 [精度报告和复现命令](reports/HYPIC_SHARED_PREFIX_QUALITY_030.md) 单列原题、强制命中长回答和只答选项诊断。dev2 实际命中后 22 道短答与原生逐 token 相同，8 道长回答均出现差异。

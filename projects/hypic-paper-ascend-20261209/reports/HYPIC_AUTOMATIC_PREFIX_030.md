@@ -1,5 +1,7 @@
 # 自动多前缀 HYPIC 插件在 Ascend 0.30 的工程复验
 
+[同一 wheel 的 127 题与 8 条长答复核](HYPIC_AUTOMATIC_QUALITY_030.md) 已完成。总体分数通过，命中的长回答仍有差异。
+
 **三轮平均输出吞吐提升 38.06%，完整长序列逐 token 一致性未通过。** 本轮验证了两个不同的问题。固定的一份公共前缀支持性能计量，变长、多文档、淘汰与混合批另作功能验证。尚无任意流量提速或通用无损的证据。
 
 [安装与服务命令](../HYPIC_AUTO_QUICKSTART.md) · [仅插件源码](../monkeypatch/hypic-prefix/) · [验收工具](../validation/) · [旧版与参考的对照](HYPIC_SHARED_PREFIX_030.md)
