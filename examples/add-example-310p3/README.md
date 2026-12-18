@@ -1,5 +1,9 @@
 # 在 Ascend 310P3 上复现 add_example 优化
 
+**优化新算子**可直接用[首轮对照模板](../aclnn-quickstart/README.md)。以下为历史实测，保留当时评测口径。
+
+[主机调度与同步优化报告](host-sync/report.md) · [实测 C++ 代码与接入](host-sync/README.md)。后续四组独立对照未复现切块带来的整体事件降幅，五尺寸均值变化为 +0.36%。固定同一优化算子后，复用执行器并在普通流同步前有限轮询，设备常驻输入的主机调用均值在两批各下降约 61%。含传输的快速同步与复用降幅约为 10% 和 12%。这些指标分别计时，不能与下文的历史分数合并。
+
 本例对两个同形状的 FP32 张量做逐元素加法。只改主机侧切块，保留 8 核和双缓冲。入选方案通过了 CannBot 的复测判定，五种尺寸的等权平均时延从 **53.648 µs 降到 47.119 µs**，下降 **12.17%**。正式得分 **79.7458**，未达到 85 分目标。评估预算耗尽后流程结束。
 
 [完整中文实验报告](skill-verification-report.md) · [Full report in English](skill-verification-report.en.md) · [结构化实验记录](../../.agents/experiments/exp-20261217-add-example-310p3.yaml)

@@ -135,7 +135,9 @@ src/、tests/                      通用源码目录与仓库回归测试
 | 沉淀成功与失败经验 | [mst-experience-ingestion](.agents/skills/mst-experience-ingestion/SKILL.md) | 证据来源、适用边界、下次行动和验证方法 |
 | 更新交接 | [mst-maintainer-handoff](.agents/skills/mst-maintainer-handoff/SKILL.md) | 已合入成果、待验证项和恢复命令 |
 
-在 Ascend 310P3 上复现一次已通过复测的算子优化，见 [add_example 完整案例](examples/add-example-310p3/README.md)。案例包含中英文报告、平台和切块补丁、msprof 采集适配器以及离线校验与上机对比命令。
+**要优化一个新算子？** 直接从[选择瓶颈和第一项改动](examples/aclnn-quickstart/README.md)开始。用自己的 runner 做交替对照、逐次验算、比较均值和 P95，无需先复现旧案例。
+
+查看已有实验可读 [310P3 主机调度和同步报告](examples/add-example-310p3/host-sync/report.md) 和 [add_example 完整案例](examples/add-example-310p3/README.md)。案例包含中英文报告、平台和切块补丁、msprof 采集适配器以及离线校验与上机对比命令。
 
 复现论文涉及算子优化时，可以直接使用这条指令。
 

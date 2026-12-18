@@ -110,6 +110,30 @@ numerical correctness. Preserve those checks separately.
    cannot prove a memory stall. Pipeline activities can overlap. A task may
    improve while the ACL event or official score regresses. Retain all three.
 
+## When the kernel improves but the caller still waits
+
+Start a [new operator comparison](../../../../examples/aclnn-quickstart/README.md)
+from its real dispatch site. Use an uninstrumented host timer through result
+readiness. Compare the same transfer boundary in both paths. Separately align
+API, task and synchronization on a single timeline. Event markers and host
+scheduling gaps can move even for identical kernel durations.
+
+In the [follow-up study](../../../../examples/add-example-310p3/host-sync/report.md)
+all 16 short-case task comparisons improved after tiling. Four independent
+five-size event comparisons split 2/4, with means 54.416 → 54.614 µs.
+Keeping the winning kernel fixed and changing only the stream policy reduced
+resident caller time by 51.35% and 50.10%. A repeatable executor with bounded
+polling on an ordinary stream reduced it by about 61% versus the original
+per-call preparation. The [evidence](../../../experiments/exp-20261218-add-example-host-sync.yaml)
+keeps the weaker transfer results, CPU pinning miss and timing definitions.
+
+Require supported repeatability and stable tensors, addresses, attributes and
+context. Never share a pending plan. Rebuild on change. Limit polling, check
+the final sync even after a complete query and count CPU cost. Revert to the
+ordinary synchronized caller if correctness or resource limits fail. Never
+carry the fixture's workspace size, polling bound, shapes or speedups into
+the next operator as defaults.
+
 ## What changed the AddExample decision
 
 Use the [case record](../../../experiments/exp-20261217-add-example-310p3.yaml)
