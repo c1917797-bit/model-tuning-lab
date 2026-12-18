@@ -368,6 +368,271 @@
         31105.99
       ],
       "decision": "Accounting for 630 MiB in the startup probe left 12.82 GiB KV. Four successive mixed steps >28 seconds. Stopped the timing attempt, not a result."
+    },
+    {
+      "run": "q38tw-clean06.Ic5BHeuq",
+      "exit": 0,
+      "server_exit": 0,
+      "source": "tw42",
+      "stage_sha256sums": "919665eec4aa8b774563de177676f6341b4744fbbbbcce98cfb1230df44d3395",
+      "audit": "tw42/q38tw-clean06-audit.json",
+      "evidence_sha256": "b9b56f2be27fab5364f12d0eecf071716a554d5ddbe706ecb55f7839533c6c2d",
+      "details": {
+        "A": {
+          "context_s": 91.53946000000002,
+          "context_steps": 73,
+          "e2e_ms": 118056.7490346875,
+          "full_decode_steps": 185,
+          "measured_apc": 16128,
+          "measured_steps": 329,
+          "output_tok_s": 132.2828598672988,
+          "outside_steps_s": 3.410784270000022,
+          "pure_decode_s": 28.90556,
+          "release_spread_ms": 3.21328,
+          "tpot_ms": 133.93630301614482,
+          "ttft_ms": 49615.1099978125,
+          "wall_s": 123.85580427,
+          "warm_apc": [
+            0,
+            16128
+          ]
+        },
+        "B": {
+          "context_s": 87.69082999999996,
+          "context_steps": 73,
+          "e2e_ms": 114015.770019375,
+          "full_decode_steps": 185,
+          "measured_apc": 16128,
+          "measured_steps": 331,
+          "output_tok_s": 137.19455652665695,
+          "outside_steps_s": 3.523627730000058,
+          "pure_decode_s": 28.20719,
+          "release_spread_ms": 4.51906,
+          "tpot_ms": 129.90057666585128,
+          "ttft_ms": 47636.3745490625,
+          "wall_s": 119.42164773,
+          "warm_apc": [
+            0,
+            16128
+          ]
+        },
+        "audit_sha": "11bed0b0639ea9df65a86c6783ff2a7bb474e1cc2538d76a0cebf3500d84a439",
+        "boundary_checks": 0,
+        "eligible_steps": 68,
+        "exact32": 18,
+        "exact34": 20,
+        "first_diff_indices": [
+          184,
+          496,
+          424,
+          184,
+          88,
+          136,
+          280,
+          280,
+          352,
+          352,
+          328,
+          448,
+          280,
+          184
+        ],
+        "formal": false,
+        "generation_replays": [],
+        "measured_http_exact": 18,
+        "mode": "measure",
+        "net_pct": {
+          "e2e_ms": 3.422912326787153,
+          "output_tok_s": 3.7130257572941527,
+          "tpot_ms": 3.0131683937902,
+          "ttft_ms": 3.9881710407116633
+        },
+        "owner": "q38tw-clean06.Ic5BHeuq",
+        "pins": {
+          "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+          "tw_live.py": "dacca55148ad9e2ee0e83ccbb2c92ce5006fe773bdc4edbe8789dca76a259184",
+          "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+        },
+        "report_sha256": "8696cefef7e2c8bea58885d8b9bd158d56e45036606d6478930c7eda69898baa",
+        "s_to_goal": 24.147952137692315,
+        "selected_rows": [
+          7170,
+          7172,
+          7174,
+          7176,
+          7178,
+          7180,
+          7182,
+          7184,
+          7186,
+          7188,
+          7190,
+          7192,
+          7194,
+          7196,
+          7198,
+          7200,
+          7202,
+          7204,
+          7206,
+          7208,
+          7210,
+          7212,
+          7214,
+          7216,
+          7218,
+          7220,
+          7222,
+          7224,
+          7226,
+          7228,
+          7682,
+          7684,
+          7686,
+          7688,
+          7690,
+          7692,
+          7694,
+          7696,
+          7698,
+          7700,
+          7702,
+          7704,
+          7706,
+          7708,
+          7710,
+          7712,
+          7714,
+          7716,
+          7718,
+          7720,
+          7722,
+          7724,
+          7726,
+          7728,
+          7730,
+          7732,
+          7734,
+          7736,
+          7738,
+          7740
+        ],
+        "structural_hits_per_rank": 63,
+        "total_mixed": 70,
+        "true_same_input_check": false,
+        "unseen_rows": []
+      },
+      "arrival_sha256": "255b9b7e5f013d0158d3a4438f81509639f0e0bff50bb22da3c82c473ea54271",
+      "arrival": {
+        "A": {
+          "generation_requests": 8237,
+          "inferred_divergent_decode_batches": {
+            "19": 1,
+            "28": 1,
+            "30": 1,
+            "31": 1,
+            "32": 10
+          },
+          "inferred_divergent_mixed_steps": 1,
+          "inferred_first_different_steps": [
+            65,
+            94,
+            100,
+            116,
+            125,
+            170,
+            177,
+            202,
+            204,
+            206,
+            247,
+            260,
+            265,
+            290
+          ],
+          "prefill_steps": 73,
+          "steps": 329,
+          "timing_rank_rows": 0
+        },
+        "B": {
+          "generation_requests": 8245,
+          "inferred_divergent_decode_batches": {
+            "5": 1,
+            "24": 1,
+            "32": 12
+          },
+          "inferred_divergent_mixed_steps": 0,
+          "inferred_first_different_steps": [
+            83,
+            92,
+            113,
+            152,
+            165,
+            166,
+            191,
+            193,
+            201,
+            204,
+            229,
+            233,
+            279,
+            319
+          ],
+          "prefill_steps": 73,
+          "steps": 331,
+          "timing_rank_rows": 0
+        },
+        "causal_attribution": false,
+        "difference_at_first_changed_packet_width": 14,
+        "divergent_despite_inferred_same_lengths": 3,
+        "first": {
+          "pair_inversions": 272,
+          "same_position": 1
+        },
+        "first_different_tokens": [
+          88,
+          136,
+          184,
+          184,
+          184,
+          280,
+          280,
+          280,
+          328,
+          352,
+          352,
+          424,
+          448,
+          496
+        ],
+        "geometry": {
+          "equal_steps": 276,
+          "first_different_step": 264
+        },
+        "inferred_same_prefill_lengths": 5,
+        "same_schedule_certified": false,
+        "submit": {
+          "pair_inversions": 207,
+          "same_position": 5
+        },
+        "warmup_exact": 2
+      },
+      "observations": {
+        "peak_generation": [
+          32,
+          32
+        ],
+        "oversized_generation_steps": [
+          0,
+          0
+        ],
+        "logged_peak_kv_pct": [
+          92,
+          98.2
+        ],
+        "preemption_counter": null
+      },
+      "decision": "Q32 positive diagnostic only. Retained native control. Different live arrival order. 18/32 exact. No accuracy or formal claim."
     }
   ],
   "formal_pairs": {
