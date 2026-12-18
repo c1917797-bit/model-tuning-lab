@@ -59,6 +59,20 @@ when creating the candidate ledger or choosing among these classes.
 
 ## Candidate policy
 
+Before spending a device slot, compare plausible routes against the same
+incumbent and acceptance gates. Record affected work, credible incremental
+latency saving, evidence strength, expected device seconds including setup,
+and what would falsify the hypothesis. Prefer the largest credible gain per
+device second within the risk boundary below. Use qualitative ranks when
+times are unknown. A cheap diagnostic can lead if it resolves the ranking.
+
+Search prior experiment decisions by mechanism, model path, shape regime,
+device and runtime. Cite the closest negative result and check whether it
+was activated and comparable. Skip a reproduced dead end unless a changed
+condition predicts a different result. For a build or activation failure,
+repair and probe that phase first. A different workload may justify a retry.
+If there is no relevant history, mark it unknown. Re-rank after each result.
+
 For every candidate, record the causal chain:
 
 `measured symptom -> attributed cause -> changed seam -> expected local delta

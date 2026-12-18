@@ -69,6 +69,25 @@ active in the final tree merged to `main`.
 
 ## Decision Rules
 
+For budgeted search, freeze a trial cap, device-time allowance, minimum
+useful incremental gain and validation reserve. Charge failed attempts.
+After each attempt record remaining budget, best eligible revision, next
+mechanism and its estimated marginal benefit. Stop if no distinct route
+can plausibly clear the incremental threshold or the next test would consume
+the reserve. Meeting the target alone does not close a credible opportunity.
+Unused slots are allowed. Lock the winner (or baseline) before independent
+validation. Do not retry on that holdout.
+
+Report attempts, first qualifying attempt, and measured device cost through
+selection. Sum synchronized elapsed seconds times occupied devices across
+attempts, including setup and controls. Identify this as a wall-clock proxy,
+split cold and warm runs, and report evaluation separately. For speedup S
+(baseline latency / candidate latency), report 100*(1-1/S) percentage points
+of confirmed latency reduction per total search device-second by dividing
+that reduction by search cost. Use zero credited gain for rejected candidates,
+unknown for missing evidence or zero cost. Report raw gain and cost alongside
+the ratio. A high ratio cannot waive correctness or tail gates.
+
 - `accepted`: correctness passes and predeclared performance/resource
   thresholds are met across comparable repetitions.
 - `rejected`: measurement is valid but thresholds are not met.

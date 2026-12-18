@@ -113,6 +113,7 @@ skills:
     purpose: Run the Git-recorded tuning flywheel with opportunity admission and closed-route learning.
     triggers:
       - start or resume an inference optimization
+      - 分配调优预算、决定是否早停并核算每卡秒收益
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
       - bound recoverable E2E opportunity before implementation
@@ -206,6 +207,7 @@ skills:
     purpose: Convert measured Ascend inference bottlenecks into bounded one-variable optimization candidates across compute, memory, scheduling, communication, compilation, and lifecycle paths.
     triggers:
       - optimize Ascend inference performance
+      - 按预期收益与成本排序优化假设并复用负结果
       - turn profiler evidence into an optimization
       - choose or implement a performance treatment
       - Dense MoE or MTP performance optimization
