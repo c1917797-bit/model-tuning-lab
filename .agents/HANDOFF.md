@@ -9,11 +9,12 @@
 - The governance snapshot and retention decisions are in
   `docs/REPOSITORY_GOVERNANCE_20261209.md`; current entry points are in
   `docs/ACTIVE_WORKSTREAMS.md`.
-- The user's follow-up explicitly retains both HYPIC branches for continued
-  iteration. Only the closed DRRQR no-training scope is retired from remote
-  heads under the exact-tag policy in `docs/BRANCH_RETENTION_20261209.md`;
-  the December 9 snapshot counted 10 remote heads. Existing task outcomes
-  and device authorizations are unchanged.
+- All HYPIC branches and tags remain available. Retain the independent
+  `archive/index-20261218` tag. It preserves 53 older archive tags and the
+  exact CannBot, Sparse Prefix and DAMP tips. Run
+  `python -B scripts/restore_archive.py --list` to resolve retired names.
+  See [recovery instructions](../docs/ACTIVE_WORKSTREAMS.md) and check live
+  refs before resuming. Historical decisions and device permissions stand.
 - Historical global handoff remains recoverable from the starting main commit.
   Its September task counts, branch names and hardware occupancy are historical.
 

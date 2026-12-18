@@ -1,0 +1,9 @@
+{
+  "task_id": "ref-retention-20261218",
+  "proposals": [
+    {
+      "destination": "docs/ACTIVE_WORKSTREAMS.md",
+      "reason": "Preserve old names and exact object identities without listing every retired head and archive tag as active."
+    }
+  ]
+}

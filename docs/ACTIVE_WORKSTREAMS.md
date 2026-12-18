@@ -2,15 +2,51 @@
 
 用 `git ls-remote --heads origin` 查询实时分支。Git 分支、主机工作树和任务执行状态应分别核实。分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
-## 2026-12-18 远端核对
+## 2026-12-18 集中归档与恢复
 
-治理开始时有 13 个远端分支。下方 12 月 9 日的 10 个分支仍在，另有以下三个。
+核对实时数量用 `git ls-remote --refs --heads --tags origin`。本次治理前为 13 个分支、67 个标签。按以下清单清理后应剩 10 个分支、15 个标签。其他任务新增的引用不在本次范围内。
 
-- `work/qwen36-yyp-maintainer-resume-20261202` 的 `22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。恢复时先核对主机当前 HEAD。
-- `work/cannbot-operator-evidence-20261217` 的 `dc7730de` 已进入 `main`。
+**继续使用的分支**
+
+- `main` 存放已集成的维护规则和复用经验。
+- `work/hypic-independent-20261013`、`work/hypic-npu03-cpu-binding-fix-20261007` 均保留用于迭代。
+- `work/qwen36-yyp-maintainer-resume-20261202` 接续 DAMP 和后续实验。`22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。先核对主机最新工作树。
 - `work/310p3-msprof-feedback-20261217` 的 `aa7e8192` 已进入 `main`。[310P3 算子案例](../.agents/skills/ascend-operator-optimization/references/standalone-310p3.md) 记录了计分失败、采集缺失和切块方案的实测对比。
+- `work/qwen35-experience-ingestion-20260909`、`work/qwen35-performance-delivery` 分别保留经验与性能交付记录。
+- `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted`、`work/qwen38-nvfp4-ascend-910b4-20260910`、`work/tail-replay-qwen36-ascend-piercing-20260914` 保留各自的独立工作。
 
-## 2026-12-09 治理后保留的 10 个分支
+**按精确提交归档的三个分支**
+
+| 原分支 | 提交 | 另有保留位置 |
+| --- | --- | --- |
+| `work/cannbot-operator-evidence-20261217` | `dc7730de` | 已合入 main |
+| `paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted` | `97a374e9` | 同提交的 `paper-result/sparse-prefix-caching-qwen38-mixed-not-promoted`，保留未完成验证 |
+| `work/qwen36-damp-ascend-20261006` | `3938ee43` | 是 yyp 接续分支 `22ef44bb` 的祖先，未整体合入 main |
+
+**标签保留规则**
+
+保留 6 个论文结论标签、3 个 DASC 检查点、3 个 HYPIC 专项归档、2 个 12 月 9 日的归档和新索引 `archive/index-20261218`。索引单独保留上述 3 个分支和 53 个旧归档标签的精确对象，包含 49 个带注释标签的原始内容。索引历史独立于 main。归档不会改变实验结论、主机工作树或设备授权。
+
+**从新克隆恢复**
+
+在仓库根目录执行以下命令。第一条只获取索引及其历史，后两条只读。
+
+```sh
+git fetch --no-tags origin tag archive/index-20261218
+python -B scripts/restore_archive.py --verify
+python -B scripts/restore_archive.py --list
+```
+
+旧文档中已移除的归档名可从列表查询。只读查看时用列表中的提交号执行 `git show`。若脚本依赖原名，用列表第一列的完整引用恢复到本地。
+
+```sh
+python -B scripts/restore_archive.py --restore refs/tags/archive/renamed-20260914/qwen35-sparse-prefix-reproduction
+python -B scripts/restore_archive.py --restore refs/heads/work/qwen36-damp-ascend-20261006
+```
+
+[恢复脚本](../scripts/restore_archive.py)不会覆盖同名引用、切换工作树或推送到远端。已有本地旧标签可以继续使用。请勿批量清除本机标签。索引对象及演练结果见[验收记录](../.agents/workstreams/ref-retention-20261218/integration-evidence.json)。
+
+## 历史快照 · 2026-12-09 治理后保留的 10 个分支
 
 按用户追加指示，**两个 HYPIC 分支继续保留用于迭代，均不归档、不删除**。
 本轮只将已关闭的 DRRQR 无训练研究范围转为精确提交归档标签。
@@ -29,7 +65,7 @@
 
 保留分支不代表本轮启动实验或延长旧设备授权。SlimInfer 的最新分支记录已包含
 selection-shadow NPU 验证；其旧名称不能作为“完全没有上卡”的结论。
-Sparse Prefix 和 Tail-Replay 仍记录后续验证义务，继续保留。
+当时 Sparse Prefix 和 Tail-Replay 均保留分支。12 月 18 日起，Sparse Prefix 的验证义务随精确提交归档。
 
 DRRQR 的全部历史保留于
 `archive/retired-20261209/paper-to-ascend/drrqr-qwen38-result-not-met`；
