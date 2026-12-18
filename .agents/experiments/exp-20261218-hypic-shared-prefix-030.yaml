@@ -1,0 +1,20 @@
+{
+  "id": "exp-20261218-hypic-shared-prefix-030",
+  "status": "active",
+  "objective": "Independent HYPIC zero-offset shared segment. Reproduce the reported 40 x C16 wave throughput and latency changes on the user-selected stack. Performance only.",
+  "stack": "yyp, physical 2-5 via MAIN, four Ascend 910B4, TP4, Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty + vLLM-Ascend 0.30.0, FP32 Mamba state",
+  "scope": "Same engine, data and knobs. Native APC and MTP off in both arms. A has no add-on. B uses only the standalone hypic_prefix plugin. No change to numerical acceptance; no task accuracy evaluation.",
+  "report_reference": "https://gitee.com/xj_zhang2024/hypic_vllm_ascend/blob/0a6fa34242870346e90e6064a99698cdc2a7d928/docs/HYPIC_DEPLOYMENT_SUMMARY.md",
+  "target": "Author-reported three-run mean throughput +35.9%, mean TTFT -40.8%, mean TPOT -19.4%, elapsed -26.4%. No single-request E2E was published. Reference is Qwen3.5 TP2 on 910C, Ascend 0.23.0rc1. No direct absolute-speed comparison.",
+  "protocol": "42 prompts of length 32768 sharing 16384 initial IDs. Two warmups of one token. Barrier waves 16,16,8. Three rounds per process, A then B. Source workload permits EOS before 1024. Separately test min=max=1024 with EOS disabled.",
+  "model_config_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+  "manifest_sha256": "bc570005943d291dabdbe72e78026924c903130aa44bf54669c21955c7ee2f7d",
+  "prefix_sha256_le32": "c4bc0572a51a9e898a84cd6ffbc0c933d2b1eedc34caee98f6149d49b63b8b4f",
+  "wheel_sha256": "3894576ae6f98817e9941fe45f95acfa70d7233dbd528afe19248154d137ce88",
+  "controller": "hypic-c16-v030.ij5eJbRr/prefix38",
+  "first_attempt": {
+    "A": "prefix38-A-01.185d79s3",
+    "B": "prefix38-B-01.*"
+  },
+  "evidence": "Each stage must terminate cleanly. Rebuild rates from events and output counts. Validate worker ranks against scheduler admissions. Disclose early EOS. Never use public QA results as proof of cache hits."
+}
