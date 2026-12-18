@@ -1,5 +1,7 @@
 # HYPIC 从论文到 Ascend 的独立实现
 
+[自动多前缀插件安装](HYPIC_AUTO_QUICKSTART.md) · [0.2.0.dev1 性能与证据](reports/HYPIC_AUTOMATIC_PREFIX_030.md)。独立 wheel 加 `--enable-hypic`。热前缀 C16 三轮 +38.06%，120 条完整长序列中 45 条一致。以下旧版报告请按各自提交重建。
+
 [精度报告和复现命令](reports/HYPIC_SHARED_PREFIX_QUALITY_030.md) 单列原题、强制命中长回答和只答选项诊断。dev2 实际命中后 22 道短答与原生逐 token 相同，8 道长回答均出现差异。
 
 [同位置 16K 公共前缀实现](monkeypatch/hypic-prefix/) · [性能报告与复现](reports/HYPIC_SHARED_PREFIX_030.md)。Qwen3.8 / 0.30、TP4、32K 输入、C16，MTP 与 APC 均关。正常 EOS 三轮 +34.56%，固定 1024 的新版三轮 +36.27%。

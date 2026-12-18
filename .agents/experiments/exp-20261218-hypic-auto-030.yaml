@@ -1,0 +1,61 @@
+{
+  "id": "exp-20261218-hypic-auto-030",
+  "status": "active",
+  "objective": "Opt-in wheel for same-position automatic prefix reuse on Qwen3.8 27B and vLLM-Ascend 0.30.0",
+  "baseline": "Pristine native 0.30, BF16, TP4, no MTP, APC off both arms. One code path added to B via --enable-hypic.",
+  "wheel_sha256": "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93",
+  "source_commit": "426d7fca6468e2a47710f32c15a69c181c7e7863",
+  "probe": {
+    "http": 36,
+    "scored": 35,
+    "id_and_finish_exact": 35,
+    "retrieval_correct": 12,
+    "choice_correct": 11,
+    "hot_per_rank": 30,
+    "distinct_keys": 4,
+    "evictions": 3
+  },
+  "performance": {
+    "scope": "32768 input with fixed 16384 token shared prefix, 1024 output, 16+16+8, three rounds. Reused native arm A, ordered by round.",
+    "A": "prefix38-A-fixed01.mnrstxpQ",
+    "B": "hauto-B-perf02.B3VM0HdI",
+    "output_tokens_per_s": {
+      "A": 118.81097673086464,
+      "B": 164.03559621807705,
+      "pct": 38.0643445004724
+    },
+    "ttft_s": {
+      "A": 41.17907912641667,
+      "B": 22.85947333875,
+      "pct": -44.48765289633325
+    },
+    "tpot_s": {
+      "A": 0.07860104794232649,
+      "B": 0.06314564423411535,
+      "pct": -19.663101336195332
+    },
+    "e2e_s": {
+      "A": 121.58795117141666,
+      "B": 87.45746739025,
+      "pct": -28.070613454986958
+    },
+    "wall_s": {
+      "A": 344.74964079666665,
+      "B": 249.70193834666668,
+      "pct": -27.57006569473385
+    },
+    "ids": {
+      "requests": 120,
+      "matching_outputs": 45,
+      "matching_1024": 45,
+      "matching_text": 45,
+      "first_tokens_compared": 120,
+      "first_tokens_equal": 120,
+      "missing_ids": 0
+    },
+    "source": "auto/perf02.json",
+    "sha256": "136b3e2af5f9ccdaa8f1a90f8da5bb3d77a73d16449963b9926b24f5e30c6374"
+  },
+  "decision": "Above reference by 2.164 percentage points, outside symmetric two-point interval. Long token equality failed. Keep limits unchanged. Three-round proxy and held-out 8-request challenge separate.",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md"
+}

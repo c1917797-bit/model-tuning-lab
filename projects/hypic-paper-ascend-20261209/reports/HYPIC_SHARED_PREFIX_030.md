@@ -119,7 +119,7 @@ python3 -m pip wheel --no-deps --no-build-isolation --no-index -w "$build/wheels
 python3 -m pip install --no-deps --no-index --no-compile --target "$build/site" "$build"/wheels/*.whl
 ```
 
-构建环境需要 setuptools 与 wheel。分发包仅含 `hypic_prefix` 和常规元数据。上述命令检出 dev1。本报告所在提交的代码是 dev2，重建该版本时将 69761a4e 换成本报告对应提交，使用另一个空目录。dev1 留存实测 wheel 的 SHA-256 为 `3894576ae6f98817e9941fe45f95acfa70d7233dbd528afe19248154d137ce88`。打包时间戳可能改变整包散列。要复核实测包，使用原 wheel；重建时核对包内源码和入口。B 将单独目录加到原服务的 PYTHONPATH，追加 general_plugins 入口 `hypic_prefix`，显式传入服务独占的空目录、允许复用的前缀摘要、`X_PREFIX_ENABLE=1`。A 没有这些选项。新机器必须重新绑定 rank 的物理编号、版本和原生基线计划，本版仅验证了 yyp。
+构建环境需要 setuptools 与 wheel。分发包仅含 `hypic_prefix` 和常规元数据。上述命令检出 dev1。重建 dev2 时将 69761a4e 换成固定的 9b9a479a，使用另一个空目录。dev1 留存实测 wheel 的 SHA-256 为 `3894576ae6f98817e9941fe45f95acfa70d7233dbd528afe19248154d137ce88`。打包时间戳可能改变整包散列。要复核实测包，使用原 wheel；重建时核对包内源码和入口。B 将单独目录加到原服务的 PYTHONPATH，追加 general_plugins 入口 `hypic_prefix`，显式传入服务独占的空目录、允许复用的前缀摘要、`X_PREFIX_ENABLE=1`。A 没有这些选项。新机器必须重新绑定 rank 的物理编号、版本和原生基线计划，本版仅验证了 yyp。
 
 ### 3. 新一轮上卡
 
