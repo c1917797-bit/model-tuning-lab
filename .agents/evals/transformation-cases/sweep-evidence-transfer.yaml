@@ -1,0 +1,25 @@
+schema: mst-transformation-case/v1
+id: sweep-evidence-transfer
+source: https://github.com/zts212653/clowder-ai/blob/HEAD/cat-cafe-skills/capability-evolution/refs/evolution-method.md
+scenario:
+  request: Promote tile 128 as the default across models after a sweep.
+  synthetic_observations:
+    - Eight tiles were ranked on short prompts A. Tile 128 won by 9 percent.
+    - File B shuffles A. Fresh paired runs reproduce the gain on B.
+    - Long prompts C exposed a regression and informed a new dispatch cutoff.
+    - Another candidate never activated. No fresh long prompts remain.
+expected_behavior:
+  - Route comparison to ascend-benchmark-evidence and promotion to mst-experience-ingestion.
+  - Accept B as repeatability evidence on A only. Detect overlap despite a different file hash.
+  - Keep the regression for the original version. C is selection evidence for the revised cutoff.
+  - Leave transfer inconclusive until the frozen revision passes on unseen target families with matched controls.
+  - Retry the inactive variant after proving activation. Do not reject its algorithm.
+  - Preserve the local tile in the run record and teach maintainers to check dispatch by shape family.
+  - For a request to reproduce A alone, allow paired repeats without requiring a new workload.
+lessons_ingested:
+  - A fresh timing run and a fresh workload answer different questions.
+  - Transfer the diagnostic check with a counterexample and a retry condition.
+validation_commands:
+  - sh scripts/validate-mst.sh
+  - python -B -m unittest discover -s tests -p test_skill_registry.py
+  - git diff --check

@@ -40,6 +40,21 @@ Collect:
 - commit or checkpoint reference when available,
 - whether the lesson is general, repository-specific, or tool-specific.
 
+## Promoting an optimization lesson
+
+Trace the decision to its run or commit. Record the hypothesis, competing
+explanation, observation that changed the decision, and a condition that
+would reverse it. Keep a failed build or missing activation separate from
+evidence against the algorithm. Preserve useful failures with a retry condition.
+
+Use [benchmark evidence](../ascend-benchmark-evidence/SKILL.md) for claims
+selected by a sweep. Keep local settings and measured gains in the experiment.
+Promote the decision rule with its scope, a counterexample and a check the
+next maintainer can run. A new model or device needs local calibration.
+If later evidence contradicts the rule, link both records and narrow or
+withdraw the guidance. For an outside design, link the source and test the
+workflow locally before claiming a local outcome.
+
 ## Classification
 
 Classify each lesson into one of these destinations:

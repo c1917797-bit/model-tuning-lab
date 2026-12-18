@@ -30,6 +30,25 @@ contemporaneous control. On drift or missing proof, record the mismatch and
 measure the required control under the new contract. Keep old evidence intact.
 A matching host name alone cannot establish compatibility.
 
+## When a sweep selects a winner
+
+Before comparing variants, state what would disprove the proposed gain.
+In the existing run record link the baseline, candidate revision, workload
+slice/hash and decision each observation informed (diagnosis, selection or
+confirmation). Include failed variants. If selection history is unknown,
+report the measured result with independence unverified.
+
+Freeze the chosen revision, metric, threshold and protocol before confirmation.
+For a fixed workload, fresh paired repetitions can test repeatability on that
+workload. For a transfer claim, reserve representative cases outside selection
+at the unit of the claim (e.g. unseen shape families). Check overlap by content
+and grouping, even across renamed files. Recheck baseline compatibility on
+the reserved slice. If results guide another edit, move those cases into the
+selection history and seek fresh evidence for the revised claim.
+
+Without independent cases, publish the scoped observation and leave transfer
+inconclusive. A routine reproduction needs no extra split.
+
 ## Protocol
 
 1. Freeze model and tokenizer revisions, dtype or quantization, batch and

@@ -33,6 +33,7 @@ skills:
     purpose: Produce comparable Ascend evidence with correctness, E2E translation, and fail-fast progression gates.
     triggers:
       - benchmark an inference change
+      - 复核调参选优与独立验收是否复用了同一批样本
       - compare an optimization with its baseline
       - accept or reject a performance claim
       - translate an operator microbenchmark to service impact
@@ -317,6 +318,7 @@ skills:
     purpose: Classify verified successes and failures and route reusable lessons to their owner.
     triggers:
       - ingest maintenance lessons
+      - 判断调优结论的适用范围、反例与重试条件
       - 沉淀成功失败经验
     scope:
       - .agents/experiments/**
