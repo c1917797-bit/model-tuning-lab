@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hypic-prefix"
-version = "0.1.0.dev2"
-description = "Exact shared segment at offset zero for the Ascend V1 hybrid runner"
+version = "0.2.0.dev1"
+description = "Automatic multi-prefix state reuse for the vLLM-Ascend V1 hybrid runner"
 requires-python = ">=3.10"
 
 [project.entry-points."vllm.general_plugins"]

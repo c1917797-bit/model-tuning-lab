@@ -39,6 +39,15 @@ def request(name, **overrides):
     return row
 
 
+def prompt(name, tokens, **overrides):
+    return request(name, prompt_token_ids=tokens, num_tokens=len(tokens),
+                   num_prompt_tokens=len(tokens), **overrides)
+
+
+def digest(tokens):
+    return hashlib.sha256(b"".join(i.to_bytes(4, "little") for i in tokens)).hexdigest()
+
+
 class Queue(list):
     def peek_request(self):
         return self[0]
@@ -125,9 +134,10 @@ class AdmissionTest(unittest.TestCase):
             "vllm.v1.core.sched.scheduler": NS(Scheduler=Scheduler),
             "vllm.v1.request": NS(RequestStatus=NS(WAITING="waiting")),
         }
-        with patch.dict(sys.modules, modules), patch.dict(
-            os.environ, X_PREFIX_DIR=str(self.path), X_PREFIX_SHA=SHA,
-        ):
+        env = patch.dict(os.environ, X_PREFIX_DIR=str(self.path), HYPIC_TRACE="1")
+        env.start()
+        self.addCleanup(env.stop)
+        with patch.dict(sys.modules, modules):
             target.install()
             installed = Scheduler.schedule
             target.install()
@@ -135,14 +145,33 @@ class AdmissionTest(unittest.TestCase):
         self.s = Scheduler()
 
     def ready(self):
-        self.s.waiting.append(request("seed"))
-        self.s.schedule()
+        self.admit(request("seed"))
+        self.acknowledge("seed")
         self.s.running.clear()
-        for rank in range(4):
-            (self.path / f"rank-{rank}.ready").write_bytes(SHA.encode() + b"\n")
 
-    def ticket(self, rid):
-        return self.path / "tickets" / hashlib.sha256(rid.encode()).hexdigest()
+    def admit(self, *requests):
+        self.s.running.clear()
+        self.s.waiting.extend(requests)
+        return self.s.schedule()
+
+    def ticket(self, rid, rank=0):
+        return self.path / "tickets" / str(rank) / hashlib.sha256(rid.encode()).hexdigest()
+
+    def item(self, rid):
+        rows = [json.loads(self.ticket(rid, rank).read_bytes()) for rank in range(4)]
+        self.assertTrue(all(row == rows[0] for row in rows))
+        self.assertEqual(set(rows[0]), {"mode", "tokens", "prefix", "slot", "epoch"})
+        return rows[0]
+
+    def native(self, rid):
+        self.assertFalse(any(self.ticket(rid, rank).exists() for rank in range(4)))
+
+    def acknowledge(self, rid, ranks=range(4)):
+        row = self.item(rid)
+        self.assertEqual(row["mode"], "cold")
+        for rank in ranks:
+            (self.path/f"slot-{row['slot']}-rank-{rank}.ready").write_text(str(row["epoch"]))
+        return row
 
     def receipts(self):
         return [json.loads(line) for line in (self.path / "scheduler.jsonl").read_text().splitlines()]
@@ -152,12 +181,11 @@ class AdmissionTest(unittest.TestCase):
         first = self.s.schedule()
         self.assertEqual(first.num_scheduled_tokens, {"a": N, "b": 30000 - N})
         self.assertEqual(self.s.scheduler_config.long_prefill_token_threshold, 0)
-        self.assertFalse(any((self.path / "tickets").iterdir()))
-        self.assertEqual([x["mode"] for x in self.receipts()], ["cold", "cold"])
-
+        self.assertEqual([x["mode"] for x in self.receipts()], ["cold", "native"])
+        self.assertEqual(self.acknowledge("a"),
+                         dict(mode="cold", slot=0, epoch=1, prefix=SHA, tokens=N))
+        self.native("b")
         self.s.running.clear()
-        for rank in range(4):
-            (self.path / f"rank-{rank}.ready").write_bytes(SHA.encode())
         hot = request("hot/1")
         hot.prompt_token_ids[N] += 100
         self.s.waiting.extend([hot, request("hot2"), request("deferred")])
@@ -167,7 +195,8 @@ class AdmissionTest(unittest.TestCase):
         self.assertEqual(self.receipts()[-1]["block_counts"], [235, 1])
         self.assertEqual(hot.num_computed_tokens, 2 * N)
         self.assertEqual(self.s.waiting[0].num_computed_tokens, 0)
-        self.assertEqual(self.ticket("hot/1").read_text(), SHA)
+        for rid in ("hot/1", "hot2"):
+            self.assertEqual(self.item(rid), dict(mode="hot", slot=0, epoch=1, prefix=SHA, tokens=N))
         self.assertFalse(self.ticket("deferred").exists())
         hot.prefill_stats.set.assert_called_once_with(
             num_prompt_tokens=2 * N, num_local_cached_tokens=0, num_external_cached_tokens=N,
@@ -176,16 +205,19 @@ class AdmissionTest(unittest.TestCase):
         self.assertFalse(self.s.kv_cache_manager.enable_caching)
 
     def test_cold_boundary_under_smaller_nondividing_budget(self):
-        self.s.budget = 6000
-        self.s.waiting.extend([request("a"), request("b")])
-        chunks = [self.s.schedule().num_scheduled_tokens["a"] for _ in range(3)]
-        self.assertEqual(chunks, [6000, 6000, 4384])
+        self.s.budget = self.s.max_num_scheduled_tokens = 6000
+        step = self.admit(request("a"), request("b"))
+        self.assertEqual(step.num_scheduled_tokens, {"a": 5888, "b": 112})
         self.assertEqual(self.s.scheduler_config.long_prefill_token_threshold, 0)
-        self.assertIsNone(self.s._hypic_prefix_session.warmup)
+        self.assertEqual(self.acknowledge("a")["tokens"], 5888)
+        self.native("b")
+        step = self.admit(request("hit"))
+        self.assertEqual(step.scheduled_new_reqs[0].num_computed_tokens, 5888)
+        self.assertEqual(self.item("hit")["mode"], "hot")
 
     def test_wrong_or_missing_rank_never_issues_ticket(self):
         self.ready()
-        file = self.path / "rank-2.ready"
+        file = self.path / "slot-0-rank-2.ready"
         for index, value in enumerate((b"f" * 64, SHA.encode()[:57], None)):
             if value is None:
                 file.unlink()
@@ -197,18 +229,18 @@ class AdmissionTest(unittest.TestCase):
             self.assertFalse(self.ticket(row.req_id).exists())
             self.s.running.clear()
 
-    def test_unrelated_and_recomputed_inputs_are_native(self):
+    def test_ineligible_and_recomputed_inputs_are_native(self):
         self.ready()
-        wrong = IDS.copy()
-        wrong[N - 1] += 1
         for changes in (
-            dict(prompt_token_ids=wrong), dict(prompt_token_ids=IDS[:-1]),
+            dict(prompt_token_ids=None), dict(prompt_token_ids=IDS[:-1]),
             dict(num_tokens=2 * N + 1), dict(lora_request=object()),
             dict(mm_features=[1]), dict(spec_token_ids=[1]), dict(cache_salt="private"),
             dict(skip_reading_prefix_cache=True), dict(sampling_params=NS(prompt_logprobs=1)),
             dict(prompt_embeds=object()), dict(num_preemptions=1), dict(status="preempted"),
             dict(num_in_flight_tokens=1), dict(num_stale_output_tokens=1),
-            dict(ec_transfer_params={}), dict(session_id="previous"),
+            dict(ec_transfer_params={}), dict(session_id="previous"), dict(resumable=True),
+            dict(sampling_params=None), dict(pooling_params=object()), dict(abort_immediately=True),
+            dict(kv_transfer_params={}), dict(num_output_placeholders=1), dict(prompt_is_token_ids=[]),
         ):
             with self.subTest(changes=list(changes)):
                 self.s.waiting.append(request("skip", **changes))
@@ -227,10 +259,11 @@ class AdmissionTest(unittest.TestCase):
         self.assertEqual(req.num_computed_tokens, 0)
         self.assertFalse(self.ticket("retry").exists())
         self.assertEqual(len(self.receipts()), 1)
-        (self.path / "rank-1.ready").unlink()
+        (self.path / "slot-0-rank-1.ready").unlink()
         self.s.allocate.return_value = True
         self.s.schedule()
-        self.s.allocate.assert_called_with("retry", 0, N)
+        self.s.allocate.assert_called_with("retry", 0, 30000)
+        self.native("retry")
 
     def test_hook_and_position_restore_on_exception(self):
         self.ready()
@@ -260,6 +293,127 @@ class AdmissionTest(unittest.TestCase):
         self.assertEqual(self.s.waiting[0].num_computed_tokens, 0)
         self.assertFalse(self.ticket("deferred").exists())
 
+    def test_self_discovery_uses_the_longest_observed_aligned_prefix(self):
+        self.ready()
+        shared = IDS[:4150]
+        ids = shared + [7001]*4080
+        self.admit(prompt("learn", ids))
+        self.assertEqual(self.acknowledge("learn"),
+                         dict(mode="cold", slot=1, epoch=2, tokens=4096, prefix=digest(IDS[:4096])))
+        # Both entries match. The longer published boundary wins.
+        self.admit(prompt("long", IDS+[2099]*17))
+        self.assertEqual(self.item("long")["tokens"], N)
+        short = prompt("short", shared+[1901]*2)
+        step = self.admit(short)
+        self.assertEqual(step.num_scheduled_tokens["short"], len(shared)+2-4096)
+        self.assertEqual(self.item("short")["mode"], "hot")
+        self.assertEqual(self.item("short")["tokens"], 4096)
+        short.prefill_stats.set.assert_called_once_with(
+            num_prompt_tokens=len(short.prompt_token_ids), num_local_cached_tokens=0,
+            num_external_cached_tokens=4096)
+        # One token inside that boundary changed. The new row cannot reuse it.
+        changed = list(short.prompt_token_ids)
+        changed[4095] += 1
+        self.admit(prompt("changed", changed))
+        self.assertEqual(self.item("changed")["mode"], "cold")
+        self.assertEqual(self.item("changed")["tokens"], 3968)
+
+    def test_length_and_threshold_edges(self):
+        for n in (1, 256, 1024, 1025):
+            step = self.admit(prompt("tiny", IDS[:n]))
+            self.assertEqual(step.num_scheduled_tokens, {"tiny": n})
+            self.native("tiny")
+        self.admit(prompt("small", IDS[:1026]))
+        self.assertEqual(self.acknowledge("small")["tokens"], 1024)
+        self.admit(prompt("tiny-hit", IDS[:1026]))
+        self.assertEqual(self.item("tiny-hit")["mode"], "hot")
+        self.s.scheduler_config.long_prefill_token_threshold = 900
+        self.assertEqual(self.admit(request("limited")).num_scheduled_tokens["limited"], 900)
+        self.native("limited")
+        self.s.scheduler_config.long_prefill_token_threshold = 2100
+        self.admit(prompt("aligned", [22]*3001))
+        self.assertEqual(self.acknowledge("aligned")["tokens"], 2048)
+
+    def test_partial_cold_never_publishes_or_learns(self):
+        self.s.budget = 8000  # smaller than declared capacity due to pending work
+        step = self.admit(request("partial"))
+        self.assertEqual(step.num_scheduled_tokens["partial"], 8000)
+        self.native("partial")
+        session = self.s._hypic_prefix_session
+        self.assertFalse(session.entries)
+        self.assertFalse(session.history)
+        self.assertEqual(self.receipts()[-1]["mode"], "native")
+        self.s.budget = 30000
+        self.admit(request("complete"))
+        self.assertEqual(self.item("complete")["mode"], "cold")
+
+    def test_lru_eviction_must_wait_for_all_ranks_of_new_generation(self):
+        a,b,c = ([i]*2300 for i in (12,13,14))
+        self.admit(prompt("a", a), prompt("b", b))
+        first = self.acknowledge("a")
+        second = self.acknowledge("b")
+        self.assertNotEqual(first["slot"], second["slot"])
+        self.admit(prompt("touch", a))
+        self.assertEqual(self.item("touch"), dict(first, mode="hot"))
+        self.admit(prompt("replace", c))
+        new = self.acknowledge("replace", range(3))
+        self.assertEqual(new["slot"], second["slot"])
+        self.assertGreater(new["epoch"], second["epoch"])
+        # The fourth file still refers to b. Even a matching c input is not ready.
+        self.admit(prompt("pending", c), prompt("survivor", a))
+        self.native("pending")
+        self.assertEqual(self.item("survivor"), dict(first, mode="hot"))
+        self.acknowledge("replace", [3])
+        self.admit(prompt("new-hit", c), prompt("other-hit", a))
+        self.assertEqual(self.item("new-hit"), dict(new, mode="hot"))
+        self.assertEqual(self.item("other-hit"), dict(first, mode="hot"))
+
+    def test_concurrent_reservations_cannot_overwrite_a_hit(self):
+        a,b,c,d = ([i]*3200 for i in (40,41,42,43))
+        self.admit(prompt("a", a), prompt("b", b), prompt("c-not-ready", c))
+        self.native("c-not-ready")
+        self.admit(prompt("no-slot", d), prompt("unready", a))
+        self.native("no-slot")
+        self.native("unready")
+        first = self.acknowledge("a")
+        second = self.acknowledge("b")
+        self.admit(prompt("hit-first", a), prompt("replace-second", c), prompt("evicted", b),
+                   prompt("dup", c), prompt("again", a), prompt("both-busy", d))
+        self.assertEqual(self.item("hit-first"), dict(first, mode="hot"))
+        self.assertEqual(self.item("again"), dict(first, mode="hot"))
+        self.assertEqual(self.item("replace-second")["slot"], second["slot"])
+        self.assertEqual(self.item("replace-second")["mode"], "cold")
+        for rid in ("evicted","dup","both-busy"):
+            self.native(rid)
+
+    def test_disabled_trace_still_delivers_worker_tickets(self):
+        with patch.dict(os.environ, HYPIC_TRACE="0"):
+            self.ready()
+            self.admit(request("hit"))
+        self.assertFalse((self.path/"scheduler.jsonl").exists())
+        self.assertEqual(self.item("hit")["mode"], "hot")
+
+    def test_history_only_keeps_bounded_digests(self):
+        for i in range(36):
+            rid = f"doc-{i}"
+            self.admit(prompt(rid,[i]*(N+2)))
+            self.acknowledge(rid)
+        state = self.s._hypic_prefix_session
+        self.assertEqual(len(state.entries), 2)
+        self.assertEqual(len(state.history), 4096)
+        self.assertTrue(all(isinstance(k, str) and len(k)==64 and v is None
+                            for k,v in state.history.items()))
+        self.assertNotIn(digest([0]*N), state.history)
+        self.assertIn(digest([35]*N), state.history)
+
+    def test_invalid_token_encoding_defers_to_native_input_handling(self):
+        for token in (-1, 2**32, 0.1, "x", None):
+            with self.subTest(token=token):
+                step = self.admit(prompt("invalid", [token]+IDS[1:]))
+                self.assertEqual(step.num_scheduled_tokens["invalid"], 30000)
+                self.native("invalid")
+        self.assertFalse(self.s._hypic_prefix_session.entries)
+
     def test_hot_single_token_is_deferred_to_avoid_decode_routing(self):
         self.ready()
         self.s.budget = N + 1
@@ -269,7 +423,7 @@ class AdmissionTest(unittest.TestCase):
         self.assertFalse(self.ticket("last").exists())
         self.s.running.clear()
         self.assertEqual(self.s.schedule().num_scheduled_tokens, {"last": N})
-        self.assertEqual(self.ticket("last").read_text(), SHA)
+        self.assertEqual(self.item("last")["prefix"], SHA)
 
     def test_native_apc_and_mtp_untouched(self):
         self.s.cache_config.enable_prefix_caching = True

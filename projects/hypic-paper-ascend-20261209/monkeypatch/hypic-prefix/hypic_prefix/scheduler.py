@@ -1,24 +1,24 @@
-"""vLLM 0.30 TP4 admission for one immutable, same-position text prefix."""
-
+"""One scheduler owns admission and LRU. Workers acknowledge slot generations."""
+from collections import OrderedDict
+from contextlib import contextmanager
+from functools import wraps
 import hashlib
 import json
 import os
-import re
-import struct
-from contextlib import contextmanager
-from functools import wraps
 from pathlib import Path
+import struct
+
+ALIGN = 128
+MIN_PREFIX = 1024
+MAX_PREFIX = 16384
+SLOTS = 2
 
 
-PREFIX = 16384
-PROMPT = 32768
-
-
-def _matches(req, digest):
+def _eligible(req):
     ids = req.prompt_token_ids
     if (
-        ids is None or len(ids) != PROMPT or req.num_tokens != PROMPT
-        or req.num_prompt_tokens != PROMPT or req.num_preemptions
+        ids is None or len(ids) < MIN_PREFIX + 2 or req.num_tokens != len(ids)
+        or req.num_prompt_tokens != len(ids) or req.num_preemptions
         or req.num_computed_tokens or req.num_output_placeholders
         or req.num_in_flight_tokens or req.num_stale_output_tokens
         or req.spec_token_ids or req.mm_features or req.lora_request is not None
@@ -30,7 +30,7 @@ def _matches(req, digest):
         or req.resumable or req.session_id is not None or req.abort_immediately
     ):
         return False
-    return hashlib.sha256(struct.pack("<16384I", *ids[:PREFIX])).hexdigest() == digest
+    return True
 
 
 def _supported(sched):
@@ -54,60 +54,123 @@ def _supported(sched):
 
 
 class _Session:
-    def __init__(self, directory, digest):
-        self.digest = digest
-        self.ranks = [directory / f"rank-{i}.ready" for i in range(4)]
+    def __init__(self, directory):
+        self.base = directory
+        self.entries = OrderedDict()  # slot -> metadata, least recent first
+        self.history = OrderedDict()  # digest only, never raw IDs
+        self.epoch = 0
+        self.trace = os.environ.get("HYPIC_TRACE") == "1"
+        if any(directory.glob("*.ready")):
+            raise RuntimeError("stale HYPIC session")
         self.tickets = directory / "tickets"
+        self.tickets.mkdir(mode=0o700)
+        for rank in range(4):
+            (self.tickets/str(rank)).mkdir(mode=0o700)
         self.receipts = directory / "scheduler.jsonl"
-        self.warmup = None
-        # The launcher gives each service a fresh shared directory. Claim it
-        # in EngineCore only, even when every spawned process calls install().
-        if any(p.exists() or p.is_symlink() for p in self.ranks):
-            raise RuntimeError("stale worker readiness in X_PREFIX_DIR")
-        self.tickets.mkdir(exist_ok=True)
-        if self.tickets.is_symlink() or any(self.tickets.iterdir()):
-            raise RuntimeError("stale prefix tickets in X_PREFIX_DIR")
-        self.receipts.touch(exist_ok=False)
+        if self.trace:
+            self.receipts.touch(mode=0o600, exist_ok=False)
 
-    def ready(self):
-        expected = self.digest.encode("ascii")
+    def ready(self, item):
+        epoch = str(item["epoch"]).encode()
         try:
-            return all(
-                not p.is_symlink() and p.read_bytes() in (expected, expected + b"\n")
-                for p in self.ranks
-            )
+            for rank in range(4):
+                path = self.base/f"slot-{item['slot']}-rank-{rank}.ready"
+                if path.is_symlink() or path.read_bytes().strip() != epoch:
+                    return False
+            return True
         except OSError:
             return False
 
-    def record(self, sched, output, modes):
+    def choose(self, req, maximum, selected, ready):
+        # The device may only restore an *actual* recurrent boundary.
+        # If two prompts share a shorter aligned span, compute that boundary
+        # on the second prompt, then reuse it on subsequent arrivals.
+        ids = req.prompt_token_ids
+        n = min(maximum, len(ids)-2, MAX_PREFIX) // ALIGN * ALIGN
+        if n < MIN_PREFIX:
+            return None
+        try:
+            raw = struct.pack(f"<{n}I", *ids[:n])
+        except (struct.error, TypeError, OverflowError):
+            return None  # leave validation of malformed token IDs to vLLM
+        live = sorted(self.entries.values(), key=lambda x:x["tokens"], reverse=True)
+        for entry in live:
+            size, slot = entry["tokens"], entry["slot"]
+            if size > n or hashlib.sha256(raw[:4*size]).hexdigest() != entry["prefix"]:
+                continue
+            if slot not in ready or any(x["slot"]==slot and x["mode"]=="cold" for x in selected.values()):
+                return None
+            return dict(entry, mode="hot")
+
+        reserved = {x["slot"] for x in selected.values()}
+        free = [x for x in range(SLOTS) if x not in self.entries and x not in reserved]
+        victims = [x for x in self.entries if x in ready and x not in reserved]
+        if not (free or victims):
+            return None
+        slot = (free or victims)[0]
+        chain = hashlib.sha256(raw[:4*(MIN_PREFIX-ALIGN)])
+        seen = []
+        hit = None
+        for size in range(MIN_PREFIX,n+1,ALIGN):
+            chain.update(raw[4*(size-ALIGN):4*size])
+            digest = chain.hexdigest()
+            seen.append(digest)
+            if digest in self.history:
+                hit = (size,digest)
+        size, digest = hit or (n,seen[-1])
+        if any(x["prefix"]==digest for x in selected.values()):
+            return None
+        self.epoch += 1
+        return dict(mode="cold", slot=slot, epoch=self.epoch, prefix=digest, tokens=size, seen=seen)
+
+    def record(self, sched, output, selected):
         if not output.scheduled_new_reqs:
             return
-        with self.receipts.open("a", encoding="utf-8") as file:
-            for row in output.scheduled_new_reqs:
-                rid = row.req_id
-                mode = modes.get(rid, "native")
-                count = output.num_scheduled_tokens[rid]
-                if mode == "hot":
-                    if row.num_computed_tokens != PREFIX or not 1 < count <= PREFIX:
-                        raise RuntimeError("inconsistent prefix admission")
+        records = []
+        for row in output.scheduled_new_reqs:
+            rid = row.req_id
+            item = selected.get(rid)
+            count = output.num_scheduled_tokens[rid]
+            if item and item["mode"]=="cold" and count != item["tokens"]:
+                item = None  # native allocation got a partial slice
+            if item:
+                slot = item["slot"]
+                n = item["tokens"]
+                if item["mode"]=="hot":
+                    if row.num_computed_tokens!=n or count<2 or slot not in self.entries:
+                        raise RuntimeError("HYPIC inconsistent hot allocation")
                     req = sched.requests[rid]
-                    # HYPIC supplies external state. Keep native APC counters at zero.
                     if req.prefill_stats is not None:
-                        req.prefill_stats.set(
-                            num_prompt_tokens=PROMPT, num_local_cached_tokens=0,
-                            num_external_cached_tokens=PREFIX,
-                        )
-                    ticket = self.tickets / hashlib.sha256(rid.encode()).hexdigest()
-                    with ticket.open("x", encoding="ascii") as f:
-                        f.write(self.digest)
-                elif mode == "cold" and count < PREFIX and sched.running[0].request_id == rid:
-                    self.warmup = sched.running[0]
-                file.write(json.dumps(dict(
-                    step=sched.current_step, request_id=rid, mode=mode,
-                    prefix_sha=self.digest if mode != "native" else None,
-                    num_computed_tokens=row.num_computed_tokens,
-                    num_scheduled_tokens=count, block_counts=list(map(len, row.block_ids)),
-                )) + "\n")
+                        req.prefill_stats.set(num_prompt_tokens=req.num_prompt_tokens,
+                            num_local_cached_tokens=0, num_external_cached_tokens=n)
+                    self.entries.move_to_end(slot)
+                else:
+                    if row.num_computed_tokens:
+                        raise RuntimeError("HYPIC inconsistent cold allocation")
+                    for digest in item.pop("seen"):
+                        self.history[digest] = None
+                        self.history.move_to_end(digest)
+                    while len(self.history)>4096:
+                        self.history.popitem(last=False)
+                    self.entries[slot] = dict(item)
+                    self.entries.move_to_end(slot)
+                ticket = hashlib.sha256(rid.encode()).hexdigest()
+                raw = json.dumps(item).encode()
+                for rank in range(4):
+                    with (self.tickets/str(rank)/ticket).open("xb") as f:
+                        f.write(raw)
+            elif row.num_computed_tokens:
+                raise RuntimeError("unexpected external prefix")
+            if self.trace:
+                records.append(json.dumps(dict(step=sched.current_step, request_id=rid,
+                    mode=item["mode"] if item else "native", prefix_sha=item["prefix"] if item else None,
+                    slot=item["slot"] if item else None, epoch=item["epoch"] if item else None,
+                    prefix_tokens=item["tokens"] if item else 0,
+                    num_computed_tokens=row.num_computed_tokens, num_scheduled_tokens=count,
+                    block_counts=list(map(len, row.block_ids)))))
+        if records:
+            with self.receipts.open("a",encoding="utf-8") as out:
+                out.write("\n".join(records)+"\n")
 
 
 @contextmanager
@@ -124,64 +187,48 @@ def _override(sched, name, hook):
 
 
 def _schedule(sched, native, session, waiting_status, throttle_prefills):
-    modes = {}
-    advanced = []
-    ready = None
-
-    first = session.warmup
-    if first is not None and (first not in sched.running or first.num_preemptions):
-        first = session.warmup = None
-
-    # Select only the actual queue head, after RUNNING has consumed its budget
-    # and before 0.30 computes the WAITING row's query length. A nonzero
-    # position takes the existing "already computed" branch. With APC off and
-    # no attached blocks, allocate_slots reserves [0, PREFIX + query) natively.
+    selected, advanced = {}, []
+    ready = {i for i,entry in session.entries.items() if session.ready(entry)}
+    limit_tokens = min(sched.max_num_scheduled_tokens,sched.scheduler_config.max_num_batched_tokens)
+    threshold = sched.scheduler_config.long_prefill_token_threshold
+    if threshold>0:
+        limit_tokens = min(limit_tokens,threshold)
     select = sched._select_waiting_queue_for_scheduling
-
-    def select_head():
-        nonlocal ready
-        queue = select()
-        if queue:
-            req = queue.peek_request()
-            if req.status == waiting_status and _matches(req, session.digest):
-                if ready is None:
-                    ready = session.ready()
-                if ready:
-                    advanced.append(req)
-                    req.num_computed_tokens = PREFIX
-                    modes[req.request_id] = "hot"
-                else:
-                    modes[req.request_id] = "cold"
-        return queue
-
-    # 0.30 calls this after its budget/threshold checks and before allocate_slots.
-    # A one-token slice routes to decode, which has no GDN prefill restore path.
-    # Returning zero keeps that new row in WAITING for the next step.
     reserve = sched._reserve_prefill_lookahead
 
-    def limit(req, start, count):
-        n = reserve(req, start, count)
-        mode = modes.get(req.request_id)
-        if mode == "hot" and n == 1:
+    def select_head():
+        q = select()
+        if q:
+            req = q.peek_request()
+            if req.status==waiting_status and req.request_id not in selected and _eligible(req):
+                item = session.choose(req,limit_tokens,selected,ready)
+                if item:
+                    selected[req.request_id] = item
+                    if item["mode"]=="hot":
+                        advanced.append(req)
+                        req.num_computed_tokens = item["tokens"]
+        return q
+
+    def limit(req,start,count):
+        n = reserve(req,start,count)
+        item = selected.get(req.request_id)
+        if item and item["mode"]=="hot" and n==1:
             return 0
-        if mode == "cold" or req is first:
-            return min(n, PREFIX - start)
+        if item and item["mode"]=="cold" and start==0:
+            return min(n,item["tokens"])
         return n
 
     try:
         with (
-            _override(sched, "_select_waiting_queue_for_scheduling", select_head),
-            _override(sched, "_reserve_prefill_lookahead", limit),
+            _override(sched,"_select_waiting_queue_for_scheduling",select_head),
+            _override(sched,"_reserve_prefill_lookahead",limit),
         ):
             output = native(sched, throttle_prefills=throttle_prefills)
     finally:
-        # Allocation may fail. Unadmitted rows need a fresh four-rank check.
         for req in advanced:
-            if req.status == waiting_status:
+            if req.status==waiting_status:
                 req.num_computed_tokens = 0
-    if first is not None and first.num_computed_tokens >= PREFIX:
-        session.warmup = None
-    session.record(sched, output, modes)
+    session.record(sched,output,selected)
     return output
 
 
@@ -190,23 +237,20 @@ def install():
     from vllm.v1.request import RequestStatus
 
     native = Scheduler.schedule
-    if getattr(native, "_hypic_prefix", False):
+    if getattr(native,"_hypic_prefix",False):
         return
     directory = Path(os.environ["X_PREFIX_DIR"])
-    digest = os.environ["X_PREFIX_SHA"]
-    if not directory.is_absolute() or not re.fullmatch("[0-9a-f]{64}", digest):
-        raise ValueError("expected absolute X_PREFIX_DIR and SHA-256 X_PREFIX_SHA")
+    if not directory.is_absolute():
+        raise ValueError("expected absolute service directory")
 
     @wraps(native)
     def schedule(self, throttle_prefills=False):
-        session = getattr(self, "_hypic_prefix_session", None)
-        if not (self.waiting or self.skipped_waiting or (session and session.warmup)):
+        if not (self.waiting or self.skipped_waiting) or not _supported(self):
             return native(self, throttle_prefills=throttle_prefills)
-        if not _supported(self):
-            return native(self, throttle_prefills=throttle_prefills)
+        session = getattr(self,"_hypic_prefix_session",None)
         if session is None:
-            session = self._hypic_prefix_session = _Session(directory, digest)
-        return _schedule(self, native, session, RequestStatus.WAITING, throttle_prefills)
+            session = self._hypic_prefix_session = _Session(directory)
+        return _schedule(self,native,session,RequestStatus.WAITING,throttle_prefills)
 
     schedule._hypic_prefix = True
     Scheduler.schedule = schedule

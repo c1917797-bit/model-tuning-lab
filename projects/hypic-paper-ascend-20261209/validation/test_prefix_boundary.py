@@ -92,14 +92,14 @@ class BoundaryTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        (self.root / "tickets").mkdir()
+        (self.root / "tickets" / "1").mkdir(parents=True)
         self.context = NS(attn_metadata={})
         self.runner = Runner()
         self.npu = NS(current_device=Mock(return_value=1), synchronize=Mock())
 
         def device(logical, ptr):
             self.assertEqual(logical, 1)
-            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_int32)).contents.value = 3
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_int32)).contents.value = 17
             return 0
 
         modules = {
@@ -108,7 +108,7 @@ class BoundaryTest(unittest.TestCase):
         }
         acl = NS(aclrtGetPhyDevIdByLogicDevId=device)
         for mock in (patch.dict(sys.modules, modules),
-                     patch.dict(os.environ, X_PREFIX_DIR=str(self.root), X_PREFIX_SHA=SHA),
+                     patch.dict(os.environ, X_PREFIX_DIR=str(self.root), HYPIC_TRACE="1"),
                      patch.object(torch, "npu", self.npu, create=True),
                      patch.object(target, "ctypes", NS(c_int32=ctypes.c_int32, byref=ctypes.byref,
                                                       CDLL=Mock(return_value=acl)))):
@@ -117,11 +117,17 @@ class BoundaryTest(unittest.TestCase):
         target.attach(self.runner)
         self.bridge = self.runner._hypic_prefix
         self.addCleanup(self.bridge.log.close)
-        self.ready = self.root / "rank-1.ready"
+        self.ready = self.root / "slot-0-rank-1.ready"
 
-    def ticket(self, rid, value=SHA):
+    def ticket(self, rid, value=SHA, *, slot=0, epoch=1, mode="hot", n=N):
         name = hashlib.sha256(rid.encode()).hexdigest()
-        (self.root / "tickets" / name).write_text(value, encoding="ascii")
+        path = self.root / "tickets" / "1" / name
+        path.write_text(json.dumps(dict(prefix=value, slot=slot, epoch=epoch, mode=mode, tokens=n)),
+                        encoding="ascii")
+        return path
+
+    def fake_cache(self):
+        self.bridge.entries[0] = target.Snapshot(target.Prefix(0, 1, SHA, N), {})
 
     def events(self):
         return [json.loads(line) for line in (self.root / "worker-1.jsonl").read_bytes().splitlines()]
@@ -163,7 +169,7 @@ class BoundaryTest(unittest.TestCase):
 
     def test_logical_rows_decode_offset_and_per_layer_tables(self):
         self.arrange(True)
-        dest = self.bridge.destinations(["a", "b"], True)
+        dest = self.bridge.destinations([target.Action(target.Prefix(0, 1, SHA, N), True, ["a", "b"])])
         for i, module in enumerate(self.bridge.fa):
             for actual, r in zip(dest[module], (3, 1)):
                 self.assertTrue(torch.equal(actual, self.tables[i % 2][r, :128]))
@@ -185,7 +191,7 @@ class BoundaryTest(unittest.TestCase):
             return values.view_as(tensor[0]) + (2 * i + j + 1)
 
         def prefill(*args):
-            self.assertIsNone(self.bridge.payload)
+            self.assertEqual(self.bridge.entries, {})
             self.assertFalse(self.ready.exists())
             for i, layer in enumerate(layers):
                 for j, t in enumerate(layer.kv_cache):
@@ -196,17 +202,18 @@ class BoundaryTest(unittest.TestCase):
             return "prefilled"
 
         self.runner.native.side_effect = prefill
+        self.ticket("seed", mode="cold")
         self.assertEqual(self.runner.execute_model(schedule(request("seed"), request("b"))), "prefilled")
         self.npu.synchronize.assert_called_once_with()
-        self.assertEqual(self.ready.read_text(), SHA)
-        self.assertFalse((self.root / "rank-1.building").exists())
-        self.assertEqual(len(self.bridge.payload), 64)
+        self.assertEqual(self.ready.read_text(), "1")
+        self.assertFalse((self.root / "slot-0-rank-1.building").exists())
+        self.assertEqual(len(self.bridge.entries[0].tensors), 64)
 
         def suffix(*args):
             for i, layer in enumerate(layers):
                 for j, t in enumerate(layer.kv_cache):
                     original = expected(i, j, t)
-                    self.assertTrue(torch.equal(self.bridge.payload[layer][j], original))
+                    self.assertTrue(torch.equal(self.bridge.entries[0].tensors[layer][j], original))
                     if i < 16:
                         for r in (3, 1):
                             pages = self.tables[i % 2][r, :128].long()
@@ -228,12 +235,12 @@ class BoundaryTest(unittest.TestCase):
                 t.zero_()
         # A nonfinite recurrent value fails the worker's first copy readback.
         # No suffix should run or consume the one-time check on this failure.
-        state = self.bridge.payload[self.bridge.gdn[0]][1].view(-1)
+        state = self.bridge.entries[0].tensors[self.bridge.gdn[0]][1].view(-1)
         original = state[0].item()
         state[0] = float("nan")
         with self.assertRaisesRegex(RuntimeError, "readback"):
             self.runner.execute_model(self.hot_step())
-        self.assertTrue(self.bridge.first)
+        self.assertFalse(self.bridge.entries[0].checked)
         self.assertEqual(self.runner.native.call_count, 1)
         self.assertIsNone(self.bridge.active)
         state[0] = original
@@ -247,7 +254,7 @@ class BoundaryTest(unittest.TestCase):
         self.assertIsNone(self.bridge.active)
 
     def test_invalid_rows_and_slots_rejected_before_restore(self):
-        self.bridge.payload = {}
+        self.fake_cache()
         for case in ("same_row", "wrong_position", "decode", "initial", "negative", "high", "alias",
                      "speculative", "kv_alias", "kv_high", "kv_negative", "short_table"):
             with self.subTest(case=case), patch.object(self.bridge, "restore") as restore:
@@ -285,10 +292,10 @@ class BoundaryTest(unittest.TestCase):
                 self.assertIsNone(self.bridge.active)
 
     def test_shared_metadata_checks_both_state_tensors_in_each_layer(self):
-        self.bridge.payload = {}
-        step = self.hot_step()
+        self.fake_cache()
         last = self.bridge.gdn[-1]
         for part in (0, 1):
+            step = self.hot_step()
             tensors = list(last.kv_cache)
             tensors[part] = tensors[part][:7]  # mapped slot 7 exists only in earlier layers
             with self.subTest(part=part), patch.object(last, "kv_cache", tuple(tensors)), \
@@ -299,7 +306,7 @@ class BoundaryTest(unittest.TestCase):
                 self.runner.native.assert_not_called()
 
     def test_shared_block_table_checks_each_layer_page_capacity(self):
-        self.bridge.payload = {}
+        self.fake_cache()
         step = self.hot_step()
         last = self.bridge.fa[-1]
         # A previous layer used this exact table successfully, including page 256.
@@ -311,16 +318,20 @@ class BoundaryTest(unittest.TestCase):
             self.runner.native.assert_not_called()
 
     def test_ticket_and_prompt_failures(self):
-        self.ticket("bad", "0" * 64)
-        self.ticket("a")
+        path = self.ticket("a")
         with self.assertRaisesRegex(RuntimeError, "no cache"):
             self.runner.execute_model(schedule(request("a", N)))
-        self.bridge.payload = {}
-        for step in (schedule(request("bad", N)), schedule(request("a", N - 1)), schedule(request("a")),
+        self.assertFalse(path.exists())
+        self.fake_cache()
+        self.ticket("bad", "0" * 64)
+        with self.assertRaisesRegex(RuntimeError, "unapproved input"):
+            self.runner.execute_model(schedule(request("bad", N)))
+        for step in (schedule(request("a", N - 1)), schedule(request("a")),
                      schedule(request("a", N, [999] + IDS[1:])), schedule(request("a", N), count=1)):
+            self.ticket("a")
             with self.assertRaises(RuntimeError):
                 self.runner.execute_model(step)
-        with self.assertRaises(FileNotFoundError):
+        with self.assertRaisesRegex(RuntimeError, "missing prefix ticket"):
             self.runner.execute_model(schedule(request("missing", N)))
         self.runner.native.assert_not_called()
         self.assertIsNone(self.bridge.active)
@@ -331,18 +342,139 @@ class BoundaryTest(unittest.TestCase):
         self.assertIs(self.runner.execute_model, hook)
         decode = schedule()
         decode.num_scheduled_tokens["decode"] = 1
-        self.bridge.payload = {}
+        self.fake_cache()
         with patch.object(Path, "open", side_effect=AssertionError), \
                 patch.object(self.bridge, "destinations", side_effect=AssertionError):
             self.assertEqual(hook(decode, 17, tag="decode"), "native result")
             self.runner.native.assert_called_once_with(decode, 17, tag="decode")
-        self.bridge.payload = None
+        self.bridge.entries.clear()
         for native in (request("short", tokens=IDS[:120]), request("lora", lora_request=object()),
                        request("misc", tokens=[999] + IDS[1:])):
             self.assertEqual(hook(schedule(native)), "native result")
-        self.assertIsNone(self.bridge.payload)
+        self.assertEqual(self.bridge.entries, {})
         self.assertFalse(self.ready.exists())
         self.assertEqual([r["event"] for r in self.events()], ["init"])
+
+    def test_device_mapping_and_trace_opt_out(self):
+        init, = self.events()
+        self.assertEqual((init["rank"], init["world_size"], init["logical"], init["physical"]),
+                         (1, 4, 1, 17))
+        self.bridge.trace = False
+        self.bridge.emit("restore", requests=["test"])
+        self.assertEqual(self.events(), [init])
+
+    def test_conflicting_slots_bad_geometry_and_stale_epoch(self):
+        self.fake_cache()
+        for bad in (dict(slot=-1), dict(slot=2), dict(slot=False), dict(n=-1), dict(n=N+128),
+                    dict(n=N-1), dict(epoch=0), dict(epoch=2), dict(mode="unexpected"),
+                    dict(mode="cold", epoch=1)):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                self.ticket("a", **bad)
+                self.runner.execute_model(schedule(request("a", 0 if bad.get("mode")=="cold" else N)))
+        for first_mode in ("cold", "hot"):
+            self.ticket("a", mode=first_mode, epoch=2 if first_mode=="cold" else 1)
+            self.ticket("b", mode="cold", epoch=3)
+            with self.assertRaisesRegex(RuntimeError, "conflicting slot"):
+                self.runner.execute_model(schedule(request("a", N if first_mode=="hot" else 0),
+                                                   request("b")))
+        self.assertFalse(any(self.bridge.tickets.iterdir()))
+        self.runner.native.assert_not_called()
+
+    def test_two_prefixes_in_one_batch_mixed_writes_and_eviction(self):
+        self.arrange(False)
+        layers = self.bridge.fa + self.bridge.gdn
+        # Page tables may contain garbage beyond each row's own prefix.
+        for table in self.tables:
+            table.fill_(-1)
+            table[3, :3] = torch.tensor([1, 3, 5])
+            table[1, :2] = torch.tensor([2, 4])
+        for module in self.bridge.fa:
+            module.kv_cache = tuple(torch.zeros((6, *module.shape[1:]), dtype=torch.uint8)
+                                    for _ in range(2))
+        seq_a = list(range(401))
+        seq_b = list(range(7000, 7273))
+        seq_c = list(range(1000, 1950))
+
+        def admit(rid, ids, n, slot, epoch, hot):
+            digest = hashlib.sha256(struct.pack(f"<{n}I", *ids[:n])).hexdigest()
+            self.ticket(rid, digest, slot=slot, epoch=epoch, mode="hot" if hot else "cold", n=n)
+            r = self.runner.input_batch.req_id_to_index[rid]
+            self.runner.input_batch.num_computed_tokens_cpu[r] = n if hot else 0
+            for state in self.states:
+                state.prefill_has_initial_state[r-1] = hot
+            return request(rid, n if hot else 0, ids)
+
+        def run(*rows):
+            step = schedule(*rows)
+            for row, n in zip(rows, (384, 256)):
+                step.num_scheduled_tokens[row.req_id] = 4 if row.num_computed_tokens else n
+            self.runner.execute_model(step)
+
+        def tensors(rid):
+            r = self.runner.input_batch.req_id_to_index[rid]
+            for i, layer in enumerate(self.bridge.fa):
+                for page in self.tables[i % 2][r]:
+                    if page == -1:
+                        break
+                    for t in layer.kv_cache:
+                        yield t[int(page)]
+            for i, layer in enumerate(self.bridge.gdn):
+                index = int(self.states[i % 2].prefill_state_indices[r-1])
+                for t in layer.kv_cache:
+                    yield t[index]
+
+        def fill(rid, value):
+            for t in tensors(rid):
+                t.fill_(value)
+
+        def verify(rid, value):
+            for t in tensors(rid):
+                self.assertTrue((t == value).all().item())
+
+        def clear():
+            for layer in layers:
+                for t in layer.kv_cache:
+                    t.zero_()
+
+        self.runner.native.side_effect = lambda step: (fill("a", 13), fill("b", 41))
+        run(admit("a", seq_a, 384, 0, 1, False), admit("b", seq_b, 256, 1, 1, False))
+        self.assertEqual(self.ready.read_text(), "1")
+        ready_b = self.root / "slot-1-rank-1.ready"
+        self.assertEqual(ready_b.read_text(), "1")
+        self.assertEqual(set(self.bridge.entries), {0, 1})
+        self.assertEqual(self.bridge.entries[0].tensors[layers[0]][0].shape[0], 3)
+        self.assertEqual(self.bridge.entries[1].tensors[layers[0]][0].shape[0], 2)
+        clear()
+        self.runner.native.side_effect = lambda step: (verify("a", 13), verify("b", 41))
+        run(admit("a", seq_a[:-3], 384, 0, 1, True), admit("b", seq_b+[70], 256, 1, 1, True))
+
+        def mixed(step):
+            self.assertEqual(set(self.bridge.entries), {0})  # no stale HBM copy during eviction
+            verify("a", 13)
+            verify("b", 0)
+            fill("b", 57)
+
+        clear()
+        self.runner.native.side_effect = mixed
+        run(admit("a", seq_a, 384, 0, 1, True), admit("b", seq_c, 256, 1, 2, False))
+        self.assertEqual(ready_b.read_text(), "2")
+        with self.assertRaisesRegex(RuntimeError, "no cache"):
+            self.runner.execute_model(schedule(admit("b", seq_b, 256, 1, 1, True), count=4))
+        clear()
+        self.runner.native.side_effect = lambda step: (verify("a", 13), verify("b", 57))
+        run(admit("a", seq_a, 384, 0, 1, True), admit("b", seq_c, 256, 1, 2, True))
+        checks = [(e["slot"], e["epoch"], e["tokens"], e["checked"]) for e in self.events()
+                  if e["event"] == "readback"]
+        self.assertEqual(checks, [(0, 1, 384, 128), (1, 1, 256, 128), (1, 2, 256, 128)])
+        self.assertFalse(any(self.bridge.tickets.iterdir()))
+
+    def test_capacity_checked_before_publication(self):
+        self.arrange(False)
+        self.ticket("seed", mode="cold")
+        with patch.object(target, "SLOT_BYTES", 1), self.assertRaisesRegex(RuntimeError, "capacity"):
+            self.runner.execute_model(schedule(request("seed")))
+        self.assertFalse(self.ready.exists())
+        self.assertFalse(self.bridge.entries)
 
     def test_native_cache_writer_expands_the_actual_kernel_pages(self):
         module = self.bridge.fa[0]
@@ -354,7 +486,7 @@ class BoundaryTest(unittest.TestCase):
         right = torch.arange(129, 257)
         pages = [left, right]
         pair = tuple(torch.full((128,128,1,256), float(i), dtype=torch.bfloat16) for i in (3,7))
-        self.bridge.payload = {module:pair}
+        payload = {module:pair}
         calls = []
 
         def write(key,value,key_cache,value_cache,slot_mapping):
@@ -365,7 +497,7 @@ class BoundaryTest(unittest.TestCase):
             calls.append(slot_mapping)
         writer = NS(DeviceOperator=NS(reshape_and_cache=write))
         with patch.dict(sys.modules, {"vllm_ascend.device.device_op":writer}):
-            self.bridge.restore_attention({module:pages})
+            self.bridge.restore_attention(payload, N, {module:pages})
         self.assertEqual(len(calls), 2)
         for i, offsets in enumerate(calls):
             self.assertTrue(torch.equal(offsets.reshape(-1,128)[:,0].long(),128*pages[i]))
@@ -377,13 +509,15 @@ class BoundaryTest(unittest.TestCase):
 
     def test_forward_failure_never_publishes_and_clears_active(self):
         self.arrange(False)
+        self.ticket("seed", mode="cold")
         step = schedule(request("seed"))
         self.runner.native.side_effect = RuntimeError("native failure")
         with self.assertRaisesRegex(RuntimeError, "native failure"):
             self.runner.execute_model(step)
         self.assertIsNone(self.bridge.active)
-        self.assertIsNone(self.bridge.payload)
+        self.assertEqual(self.bridge.entries, {})
         self.assertFalse(self.ready.exists())
+        self.ticket("seed", mode="cold")
         with self.assertRaisesRegex(RuntimeError, "no boundary forward"):
             self.bridge.execute(lambda *_: None, step)
         self.assertIsNone(self.bridge.active)
