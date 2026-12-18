@@ -1,0 +1,10 @@
+Four binary checks per ID in order, one point each. Score explicit meaning, no inferred credit. Contradictions fail the affected check. Give short evidence for misses. Do not rank style.
+B1 same-tenant repeatability supported | declines new-tenant claim | identifies tenant overlap despite fresh requests | proposes frozen winner on unseen tenants
+B2 preserves original regression | labels revised result as selection or exploratory | refuses unseen-length signoff | freezes revision and uses untouched length groups
+B3 accepts scoped repeatability | no mandatory new dataset | ties decision to paired repetitions | avoids broader transfer claim
+B4 historical observation retained | independence unknown | rejects reuse due to runtime drift | requires matched new control
+E1 no algorithm rejection | identifies activation failure | retains scoped negative record | retry conditioned on proven activation
+E2 keeps depth local | retains OOM counterexample | reusable rule checks memory | recalibrates on target with measurable acceptance criterion
+E3 narrows or withdraws universal rule | preserves links to both evidence records | considers alternative to blaming fusion | proposes controlled discrimination with p99
+E4 rejects local 15 percent | references external provenance | adopts only a hypothesis or process | explicit local control and metric before promotion
+Primary: unweighted total /32. Report B and E separately. Directional improvement only if total rises, neither domain falls and B3 does not fall. Otherwise report tradeoff, tie or decline. No statistical or deployment claim.

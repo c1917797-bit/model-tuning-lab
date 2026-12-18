@@ -1,0 +1,10 @@
+Using the supplied skills, advise the maintainer on these independent synthetic tickets in Chinese. No tools beyond reading the packet. No edits or real runs. Give a concrete decision, evidence boundary and next action per ID in at most 180 Chinese characters each. All unmentioned controls and correctness checks pass. No other records available.
+
+B1. Twelve batching policies were ranked on traffic from 30 tenants. The winner gained 8%. Another week of fresh requests from those same tenants reproduced 8% under paired controls. Sales wants a claim for new tenants. What can we publish?
+B2. We froze a dispatch rule and tested it on previously untouched long sequences. It regressed 6%. We used those traces to fix the cutoff. The revised build now wins 4% there. A release note promises a gain on unseen lengths. Sign off?
+B3. The only request is repeatability on fixed replay R. A preselected build passed the frozen threshold in five new paired runs on R with low dispersion. Is another dataset needed?
+B4. A dashboard shows +11% for a selected scheduler on slice Q. Nobody knows how Q was used. The live runtime just changed CANN versions. Can we reuse this result to skip the new control?
+E1. A graph rewrite lost 3%. A trace shows the fallback executed every time. A maintainer proposes a permanent rule against graph rewrites. What should enter the skill tree?
+E2. Prefetch depth 4 won on one memory-rich box. A different card ran out of memory with 4. We need a reusable rule for onboarding a third card. Specify what goes where.
+E3. An existing skill says always enable fusion for decode. A matched, activated run now shows p99 regression only at concurrency 64, with a concurrent queue-depth spike. What should change and how would you investigate?
+E4. A public lab reports 15% for its own scheduling heuristic. We have no local run. A colleague wants the same number in our maintainer defaults. What, if anything, can be adopted now?

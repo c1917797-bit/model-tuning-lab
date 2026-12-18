@@ -417,8 +417,10 @@ skills:
     purpose: Review changes to existing skills and decide when to add, replace or deprecate one.
     triggers:
       - govern maintainer skills
+      - 盲评维护者 Skill 修改前后的决策质量
       - 治理维护者技能
     scope:
+      - .agents/evals/decision-ab/**
       - .agents/skills.registry.yaml
       - .agents/skills/**
   - id: mst-skill-tree-design

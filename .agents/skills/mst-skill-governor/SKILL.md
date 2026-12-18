@@ -60,6 +60,12 @@ When this governor changes the skill tree, the destination of the change is reco
 
 ## Verification
 
+For a decision-quality claim, use the [blinded comparison](../../evals/decision-ab/README.md).
+Freeze cases and scoring before exposing outputs, include a neighboring task,
+and report regressions alongside gains. Treat reused cases as regression
+checks after editing from their feedback. Require fresh cases for a transfer
+claim. A format-only edit does not need an agent trial.
+
 - Run `sh scripts/validate-mst.sh`. Its registry check requires PyYAML 6
   and checks unique IDs and YAML keys, canonical paths, lifecycle status,
   concrete purposes, triggers, scopes and matching SKILL.md frontmatter.
