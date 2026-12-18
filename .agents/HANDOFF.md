@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-18
 
-- [HYPIC 自然调度长答](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) · 原生独立重复也出现分歧。隔离预填充后第 30 题 16K、32K 边界各 512 项一致，但纯解码第 2 步 logits 仍分叉。后续只在请求已经被调度后检查物理行位置。
+- [HYPIC 自然调度长答](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) · 08 在相同成员的八路自然到达测试中通过。分离预填充解决第 30 题末态差异，再按提示摘要调整已经放行的执行器行位置。两轮跨服务 15912/15912。仅 dev4 wheel 不含公共调度及行重排扩展，无部署吞吐结论。
 - [前缀上界与真实 64K 输入](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) · Q32 当前 16K 槽位最多额外复用 8192 行。Q64 已按原文顺序冻结 2+32 条，完整输入公共前缀为 19。另见 [P-PAS 的 Q32 预填充预算](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md)。
 
 - [一个月默认目标](INFERENCE_GOAL.md) · [持续任务台账](TASKS.md)。有效期至 2027-01-18 13:52 UTC。Qwen3.8-27B，32K 与 64K 输入分别验证，均为固定 512 输出、BS32，同时放行。每档独立要求吞吐提升至少 30% 且精度无损。先运行 `python3 -B scripts/check-task-ledger.py`。15% 仅为任务精度启动条件。保留各论文独立进展，插问不取消前序工作。

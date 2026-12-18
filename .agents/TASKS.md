@@ -7,7 +7,7 @@
 | TARGET | 两档整模无损加速 | 进行中 | [本月目标](INFERENCE_GOAL.md) 2026-12-18 至 2027-01-18，Qwen3.8-27B，vLLM-Ascend 0.30.0 原生 MTP1 | 各自做三轮正式配对，各自吞吐至少提升 30% 且精度无损。15% 仅为精度评测启动条件 |
 | Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [Q32 协议](INFERENCE_GOAL.md) 历史热前缀和独立图回放不能代替本轮 | 核验基线、真实并发与候选接管，先过长程，再三轮配对 |
 | Q64 | 64K 输入、512 输出、BS32 | 原生容量诊断排队 | [已冻结自然长文](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 的 32 路公共前缀为 19。全部独占 KV 每卡约 32.25 GiB | 32 路同时放行，核对实际共享、排队、重算和物理容量，再做该档独立验收 |
-| H-LONG | HYPIC 自动前缀长回答 | 自由调度未通过 | [长程复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) 同排布 8037/8037。[自由调度](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 分离预填充后第 30 题 512 项末态一致，A 重复 0/8，全部从第 2 步 logits 开始不同 | 核验自然到达的物理行布局。继续保留原始失败和正式部署准入 |
+| H-LONG | HYPIC 自动前缀长回答 | 八路固定成员通过 | [自然到达复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 在线分离预填充及放行后重排行，两轮跨服务 15912/15912，A/A、B/B 各 8/8 | 双臂都改了执行条件。尚须验证不同成员、错峰及部署栈，保留无改动 A 对照 |
 | H-WHEEL | 独立安装和多前缀 | 试验版 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev4 保留显式原生切块设置 | 独立 wheel 不安装诊断调度器，尚须处理部署基线 MTP1 与 APC 共存 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
