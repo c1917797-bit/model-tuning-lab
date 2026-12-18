@@ -1,9 +1,0 @@
-{
-  "purpose": "Historical October HYPIC work only. This snapshot does not change any experiment verdict.",
-  "branches": {
-    "work/hypic-independent-20261013": "aef65a06677d34eabeeb7701b2283de39d993434",
-    "work/hypic-npu03-cpu-binding-fix-20261007": "ac44722b6d4c18af564728981eaed7629948dcea"
-  },
-  "current_project": "projects/hypic-paper-ascend-20261209",
-  "reference_commit": "d8a01a96657f3274568d025fe524efc2fc4bb3b4"
-}
