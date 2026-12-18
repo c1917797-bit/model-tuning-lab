@@ -1,5 +1,27 @@
 {
   "task_id": "main-health-20261218",
+  "status": "ready",
   "target_parent": "5c8bb986d550842dafaffd34204d67b293b5c2d3",
-  "status": "not-ready"
+  "validated_source": "b21a64a74c1e79e115944c247ddedf405c05b3f2",
+  "scope": "Offline only. No host activity, hardware, runtime package or model decision changed.",
+  "environment": "Native Windows, Git for Windows Bash, CPython 3.12.14 and PyYAML 6.0.3",
+  "baseline": "61/64 tests passed. Windows bash.exe forwarded three launcher probes to WSL, breaking quoting and native paths.",
+  "correction": "Use Git Bash with the same test interpreter in a temporary fixture. Leave the packaged launcher and activation assertions intact.",
+  "verification": {
+    "offline_tests": 70,
+    "skill_structure": 30,
+    "archived_refs": 73,
+    "paper_result_files": 6,
+    "test_groups": {
+      "tests": 34,
+      "historical_lesson_records": 7,
+      "operator_evidence": 9,
+      "310p3_msprof": 13,
+      "qwen": 7
+    }
+  },
+  "limitations": [
+    "No fresh NPU performance, quality or service claim.",
+    "Historical tag coverage refers to the verified snapshot. Check live remote refs separately."
+  ]
 }

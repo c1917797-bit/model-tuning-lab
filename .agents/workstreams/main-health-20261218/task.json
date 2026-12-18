@@ -8,8 +8,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Dedicated existing governance checkout",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Give a new maintainer one offline main check and current entry points. Keep historical resources and outcomes scoped.",
   "boundaries": [
     "Preserve all original tags and parallel branches. No NPU or deployment work. Do not edit historical evidence."
@@ -90,5 +90,5 @@
   "retention": {
     "temporary_branch": "Remove only this temporary branch by exact object ID after remote main contains the tested merge."
   },
-  "resume": "Review active entry points, run CPU checks in isolation, verify integrated main and confirm no unrelated remote changes were made by this work."
+  "resume": "Run python -B scripts/verify_main.py in a full clone. The next maintainer must determine live branch and resource state separately."
 }
