@@ -16,26 +16,51 @@ def initial_events(path, code, phase):
     # The recorded prefix at the end of the ordinary phase must still be a
     # byte-for-byte prefix of the append-only files after the intervention.
     original = read(path/(phase+"-events.json"))
-    require(original.keys()=={"scheduler.jsonl", *(f"worker-{i}.jsonl" for i in range(4))},
-            "logs missing")
+    require(phase in ("natural", "pre-challenge"), "unknown phase")
+    workers = {f"worker-{i}.jsonl" for i in range(4)}
+    # The scheduler can be initialized lazily on the first request.
+    require(original.keys()==workers | {"scheduler.jsonl"} or
+            (phase=="pre-challenge" and original.keys()==workers), "logs missing")
+    native = 0
     for name, state in original.items():
         history = (path/"prefix"/name).read_bytes().splitlines(keepends=True)
+        require(0<=state["lines"]<=len(history), "line count")
         chunk = b"".join(history[:state["lines"]])
         require(sha(chunk)==state["sha256"], "log prefix mismatch")
         if name=="scheduler.jsonl":
-            require(chunk==b"", "natural admission")
+            if phase=="natural":
+                expected = [r["response_id"] for f in (path/"quality").glob("*/details.jsonl")
+                            for r in lines(f)]
+                native = check_native([json.loads(x) for x in chunk.splitlines()], expected)
+            else:
+                require(chunk==b"", "unexpected scheduler activity")
         else:
             row, = [json.loads(x) for x in chunk.splitlines()]
             require(row["event"]=="init" and row["code"]==code and row["physical"]==row["rank"]+2
                     and name==f'worker-{row["rank"]}.jsonl', "natural worker events")
-    return dict(phase=phase, admissions=0, restores=0)
+    return dict(phase=phase, native=native, admissions=0, restores=0)
 
 
-def inspect_responses(path, fixture):
+def check_native(records, expected):
+    require(len(expected)==len(set(expected))==len(records)==383, "expected smoke plus three full rounds")
+    ids = set(expected)
+    for row in records:
+        require(row["mode"]=="native" and row["prefix_sha"] is None and
+                row["num_computed_tokens"]==0 and row["num_scheduled_tokens"]>0,
+                "unexpected prefix state in unmodified QA")
+        rid = row["request_id"]
+        key = rid if rid in ids else re.sub(r"-[a-fA-F0-9]{8}$","",rid)
+        require(key in ids, "unknown or duplicate native request")
+        ids.remove(key)
+    require(not ids, "missing native request")
+    return len(records)
+
+
+def inspect_responses(path, fixture, count=8):
     folder = path/"challenge"
     require(read(path/"challenge-exit.json")=={"code":0}, "missing stress trial")
     rows = read(folder/"results.json")
-    require(len(rows)==len(fixture["rows"])==8, "trial count")
+    require(len(rows)==len(fixture["rows"])==count, "trial count")
     for item, row in zip(fixture["rows"], rows):
         idx = item["index"]
         require(row["index"]==idx and len(item["prompt"])==32768
@@ -55,10 +80,10 @@ def inspect_responses(path, fixture):
             require(len(row["ids"])==row["completion_tokens"], "incomplete IDs")
     return rows
 
-def confirm_hot(path, rows):
+def confirm_hot(path, rows, native=0):
     root = path/"prefix"
-    scheduler = lines(root/"scheduler.jsonl")
-    require(len(scheduler)==9 and scheduler[0]["mode"]=="cold", "expected one warmup")
+    scheduler = lines(root/"scheduler.jsonl")[native:]
+    require(len(scheduler)==len(rows)+1 and scheduler[0]["mode"]=="cold", "expected one warmup")
     cold = sha(scheduler[0]["request_id"].encode())
     hits = set()
     for row in rows:
@@ -67,7 +92,7 @@ def confirm_hot(path, rows):
         require(found["mode"]=="hot" and found["num_computed_tokens"]==16384
                 and found["prefix_sha"]==KEY, "not a verified hit")
         hits.add(sha(found["request_id"].encode()))
-    require(len(hits)==8 and hits=={f.name for f in (root/"tickets").iterdir()} and
+    require(len(hits)==len(rows) and hits=={f.name for f in (root/"tickets").iterdir()} and
             all((root/"tickets"/t).read_text().strip()==KEY for t in hits), "ticket mismatch")
     for rank in range(4):
         log = lines(root/f"worker-{rank}.jsonl")
@@ -114,7 +139,7 @@ def check(a, b, wheel, base, mode=None):
         result.update(observed_tokens=target["observed_prompt_tokens"], proxy=target["scores"])
     fixture = read(base/"active.json")
     left, right = [inspect_responses(path, fixture) for path in (a,b)]
-    confirm_hot(b,right)
+    confirm_hot(b,right,result["native"])
     trials = []
     for x,y in zip(left,right):
         require(x["request_sha256"]==y["request_sha256"],"unmatched pair")

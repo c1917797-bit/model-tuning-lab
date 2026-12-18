@@ -1,6 +1,6 @@
 {
   "id": "exp-20261218-hypic-shared-prefix-030",
-  "status": "active",
+  "status": "completed",
   "objective": "Independent HYPIC zero-offset shared segment. Reproduce the reported 40 x C16 wave throughput and latency changes on the user-selected stack. Then evaluate LongBench v2 on a reconstructed list, with a separate activation check.",
   "stack": "yyp, physical 2-5 via MAIN, four Ascend 910B4, TP4, Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty + vLLM-Ascend 0.30.0, FP32 Mamba state",
   "scope": "Same engine, data and knobs. Native APC and MTP off in both arms. A has no add-on. B uses only the standalone hypic_prefix plugin. No change to numerical acceptance.",
@@ -75,9 +75,73 @@
     "scope": "dev1 service, no MTP or APC, LongBench v2 AIS-style chat 127 x 3, 16 clients, cap 1024, thinking off. 8 separate forced-hit trials for both versions, no mixing.",
     "eligibility": "No natural prompt has 32768 tokens. Check actual admissions, per-rank restore events and readbacks independently.",
     "proxy_ordered_ids_sha256": "1771c888a20e46ab471fb39d7fdf306de7b7032bc32ad232a24bb83eeb0b6a90",
-    "status": "running",
+    "status": "completed",
     "a": "prefixqa-A-02.sn0zORjP",
-    "queue": "prefixqa-B-02",
-    "threshold": "Report percentage points and relative loss. Require relative loss <= 1%. No general lossless claim."
+    "threshold": "Report percentage points and relative loss. Require relative loss <= 1%. No general lossless claim.",
+    "b": "prefixqa-B-03.D8BEmAz9",
+    "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_SHARED_PREFIX_QUALITY_030.md",
+    "natural": {
+      "A": [
+        57,
+        54,
+        54
+      ],
+      "B": [
+        55,
+        59,
+        59
+      ],
+      "samples_per_round": 127,
+      "relative_loss_pct": -4.8485,
+      "loss_pp": -2.0997,
+      "native_records_including_smoke": 383,
+      "restores": 0,
+      "cap_reached": [
+        205,
+        192
+      ],
+      "acceptance": "mean relative point estimate passes. Round 1 alone fails. No attribution to prefix reuse."
+    },
+    "active_long": {
+      "n": 8,
+      "correct_A_dev1_dev2": [
+        1,
+        1,
+        1
+      ],
+      "token_exact_dev1_dev2": [
+        0,
+        0
+      ],
+      "earliest_difference_dev1_dev2": [
+        21,
+        3
+      ]
+    },
+    "active_choice": {
+      "n": 22,
+      "correct_A_dev1_dev2": [
+        11,
+        11,
+        11
+      ],
+      "token_exact_dev1_dev2": [
+        22,
+        22
+      ]
+    },
+    "conclusion": "No long-answer token equivalence. Forced hits use filler, not evidence of retrieval from cached text.",
+    "hashes": {
+      "quality38/prefixqa-A-02.sn0zORjP.evidence": "fa59f9d3887ed280286ca84b854aa43eb0fce44be224b2bc4ac18d6c8641b61a",
+      "quality38/prefixqa-B-03.D8BEmAz9.evidence": "955f17a7de4a9ec6f75c3d7fb8be61840230d849871c3977429b006c2a49bfaf",
+      "quality38/prefixqa-B-longhot-03-1.rK641hKk.evidence": "17df678613c0902d38f3cae0f55895efd834b9a75d3d44c97edacc5e0ff6c607",
+      "answer38/prefixqa-A-choice-03-1.1CiAFrvW.evidence": "502ae1f4fca2466faf73685ae7fed79fe70405bb13061ca455820f925fbd6622",
+      "answer38/prefixqa-B-choice1-03-1.ywkhotuq.evidence": "a575239ece9d04bac495d01544bd7413d29d2a8b3499e33a349fa253c9fbd5cb",
+      "answer38/prefixqa-B-choice2-03-1.J6zDk1Rr.evidence": "fea191198febab82104821dc17489dc3ccabc1fed51f5dd906e5529ceb5a8432",
+      "quality38/audit-proxy-03.json": "499a2ee8618b91b9d4bd5b9db0fd3e90d14366f7738ba44b6180a82634f375d1",
+      "quality38/audit-hot-03.json": "94e19a497758b91ce00d626c46fcef1742c010d872f7d45218eab7ea284fd5e8",
+      "answer38/audit-choice1-03.json": "ddfe2363d370ebc9fc9f3eed770df7d167fd8fc9db2131a78bbcc7e323db1f12",
+      "answer38/audit-choice2-03.json": "50108391ba158f4e2ed5a0b80017550b38533cb433bf2f6181464028e657a18f"
+    }
   }
 }

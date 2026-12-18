@@ -1,5 +1,7 @@
 # HYPIC 同位置前缀的独立实现与性能复核
 
+[精度实测与复现](HYPIC_SHARED_PREFIX_QUALITY_030.md) 记录 127 题重建集、8 题长回答和 22 题只答选项的真实命中与输出差异。
+
 在 yyp 的 4 张 Ascend 910B4 上验证 Qwen3.8-27B BF16、vLLM 0.30.0+empty、vLLM-Ascend 0.30.0 的净收益。本页只报告性能。独立运行代码见 [hypic-prefix](../monkeypatch/hypic-prefix/)，计时与审计单独保留在 [validation](../validation/)。
 
 ## 判断

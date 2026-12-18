@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-18
 
+- [HYPIC 精度与命中](../projects/hypic-paper-ascend-20261209/reports/HYPIC_SHARED_PREFIX_QUALITY_030.md) 三轮 127 题重建集原生 165/381，dev1 173/381。含两道试跑的 383 条调度行为 native，不支持归因到复用。另测四秩实命中，dev2 在 22 道单选短答中 22/22 序列相同，8 道长回答 0/8 相同，最早第 3 个生成 token 分歧。下一步优先用真实调度核对第 3 个 token 前的状态和 logits，并加入必须读取缓存内容才能作答的问题。
+
 - [HYPIC 同位置前缀](../projects/hypic-paper-ascend-20261209/reports/HYPIC_SHARED_PREFIX_030.md) 在 Qwen3.8 / 0.30、32K 输入、前 16K 共享、16/16/8 波次、无 APC 与 MTP 下，独立 dev1 自然 EOS +34.56%，固定输出 +34.32%。dev2 复用固定输出 A，原生写页后三轮 +36.27%，TTFT −42.36%，TPOT −19.15%，E2E −27.01%。三组各有 120 条四秩命中。吞吐增幅与参考 +35.9% 都相差不到 2 个百分点。dev1、dev2 的负载与精度证据分别记录，未证明逐 token 无损。
 
 - [v2p2 同历史协议复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_C16_030.md) 在 Qwen3.8 / 0.30、32K/1024、滚动 C16、无 MTP 下完成一对。APC 两臂均开，40/40 四秩命中，吞吐 +35.79%，TTFT −50.00%，TPOT −21.47%，E2E −28.06%。完整序列一致 0/40，拒绝无损。主要节省在含预填充的 46 步。后续同位置前缀实验独立计量。
