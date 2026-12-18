@@ -11,7 +11,8 @@ def accept(data):
     ids=sum(groups,[])
     test(len(set(ids))==len(ids)==8 and 30 in ids,"expected matched concurrent native reference")
     for section,prefix in (("paired",""),("waves","wave-")):
-        test(set(data[section])=={prefix+str(q) for q in ids},"incomplete "+section)
+        required=ids if section=="waves" or data.get("scope")!="release" else [30]
+        test(set(data[section])=={prefix+str(q) for q in required},"incomplete "+section)
     for name,pair in [
         ("cold",data["cold"]),("split_cold",data["split_cold"]),("split_hot",data["split_hot"]),
         *data["paired"].items(),*data["waves"].items()

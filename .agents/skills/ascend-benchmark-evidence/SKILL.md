@@ -13,6 +13,10 @@ real improvement.
 
 ## Protocol
 
+Load [the dated inference goals](../../INFERENCE_GOAL.md) for paper optimization.
+Assess each active workload separately against its own native baseline and quality
+gate. Historical results retain their original contract.
+
 1. Freeze model and tokenizer revisions, dtype or quantization, batch and
    sequence distributions, request concurrency, parallelism, seeds, dataset
    slice, framework settings, compilation or graph mode, and device binding.

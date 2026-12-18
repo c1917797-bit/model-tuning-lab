@@ -23,6 +23,18 @@ vllm serve "$MODEL" --host 127.0.0.1 --port 8000 --served-model-name qwen38-27b 
 
 日志中应出现 `HYPIC enabled: TP4, automatic prefixes, 2 slots, APC and MTP off`。这只确认启用。若要核查请求命中，在服务启动前另设 `HYPIC_TRACE=1` 和 `HYPIC_TRACE_DIR` 为本次专用且尚不存在的本机绝对目录，启动后查看 `scheduler.jsonl` 和四份 `worker-*.jsonl`。同一请求须有 hot 调度和四份对应 restore。原生 APC 统计不能代替插件命中。开启 trace 会写入请求标识及前缀摘要。请限制目录访问。撤销时删去 `--enable-hypic` 并重启。需要干净基线时另用未装此包的同配置环境。
 
+## 长回答对齐试验
+
+`0.2.0.dev3` 新增与旧开关互斥的 `--enable-hypic-aligned`。保持上面服务参数，改装新 wheel，将命令末尾一行换为下面这一行。做干净原生对照时同样设置 16384 阈值并去掉插件开关，使用无插件的独立环境。
+
+```bash
+  --long-prefill-token-threshold 16384 --enable-hypic-aligned
+```
+
+阈值是服务的原生分块策略。它会改变此前整段计算的结果，不能在只改候选的情况下把结果归因于缓存。若原生已分成合适的块，只增加插件开关即可。对齐模式最多使用两个真实首块边界，页宽为 128，支持的首块宽度为 1024 到 16384。为确认剩余预算足够，新版要求输入至少有两个完整块。建档碰到残块则走原生，命中连续两次遇到预算不足，下一次由原生调度。原生整段计算 32K 而预算为 40960 时不复用。默认自动选点模式仍保留。
+
+设备验证范围和复跑方式见[长程报告](reports/HYPIC_LONG_DIAG_030.md)。请按 wheel 摘要区分版本。之前的速度数字只属于原实验。
+
 ## 使用边界
 
 - 双包兼容范围为 0.30.0，单机单前端、V1、spawn、TP4、PP1、DP1。验证模型为 BF16、16 层注意力和 48 层 GDN 带卷积，FP32 SSM 状态。KV 页长 128、每秩 1 个 KV 头、维度 256。当前不支持 MTP、LoRA、KV 传输或多机。启用时打开异步和分块预填充，关闭原生 APC 及 Mamba 前缀缓存。

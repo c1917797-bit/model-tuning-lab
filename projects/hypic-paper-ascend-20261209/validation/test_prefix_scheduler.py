@@ -179,6 +179,45 @@ class AdmissionTest(unittest.TestCase):
             self.assertEqual(self.s.schedule().num_scheduled_tokens["retry"],N)
             self.assertEqual(self.item("retry")["mode"],"hot")
 
+    def test_fragmented_queue_eventually_advances_natively(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.scheduler_config.long_prefill_token_threshold=N
+            self.ready()
+            self.s.budget=N-1
+            r=request("retry")
+            short=prompt("later",IDS[:300])
+            self.assertFalse(self.admit(r,short).num_scheduled_tokens)
+            self.assertFalse(self.s.schedule().num_scheduled_tokens)
+            self.assertEqual(self.s.schedule().num_scheduled_tokens,{"retry":N-1})
+            self.native("retry")
+            self.s.running.clear()
+            self.assertEqual(self.s.schedule().num_scheduled_tokens,{"later":300})
+            self.assertFalse(self.s._hypic_prefix_session.fragments)
+
+    def test_short_suffix_cannot_prove_native_prefix_width(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.scheduler_config.long_prefill_token_threshold=N
+            self.ready()
+            self.s.budget=N//2
+            r=prompt("short-tail",IDS[:N+640])
+            output=self.admit(r)
+            self.assertEqual(output.num_scheduled_tokens,{"short-tail":N//2})
+            self.assertEqual(output.scheduled_new_reqs[0].num_computed_tokens,0)
+            self.native("short-tail")
+
+    def test_change_after_reserve_cannot_be_a_hot_hit(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.scheduler_config.long_prefill_token_threshold=N
+            self.ready()
+            self.s.waiting.append(request("shrink"))
+            def altered(sched,**kwargs):
+                out=Native.schedule(sched,**kwargs)
+                out.num_scheduled_tokens["shrink"]-=1
+                return out
+            with self.assertRaisesRegex(RuntimeError,"admission width"):
+                target._schedule(self.s,altered,self.s._hypic_prefix_session,"waiting",False)
+            self.native("shrink")
+
     def ready(self):
         self.admit(request("seed"))
         self.acknowledge("seed")

@@ -1,5 +1,9 @@
 # 维护者接续 · 2026-12-18
 
+- [一个月默认目标](INFERENCE_GOAL.md) · [持续任务台账](TASKS.md)。有效期至 2027-01-18 13:52 UTC。Qwen3.8-27B，32K 与 64K 输入分别验证，均为固定 512 输出、BS32，同时放行。每档独立要求吞吐提升至少 30% 且精度无损。先运行 `python3 -B scripts/check-task-ledger.py`。15% 仅为任务精度启动条件。保留各论文独立进展，插问不取消前序工作。
+- [HYPIC 受控长程](../projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) 的 dev2 在原生 16K 边界下单发 7968/7968、同调度并发 8037/8037。自由调度 0/8。分块与同批构成均可改变输出，不计为两档部署性能结果。
+- [Sparse Prefix Caching 新边界离线筛选](../projects/sparse-prefix-ascend/ALIGNED_030.md) 的 2560 阈值按文档顺序复用输入 25.56%，乱序仅 0.77%。须扣原生切块成本和真实建档开销。
+
 - [自动版精度和权重核验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md) 18 个分片与 Qwen3.8-27B 官方版本匹配。原题三轮 A 165/381、B 172/381，只有 2 条预热重复命中。8 条强制命中长答 0/8 完全相同，题 30 首差第 3 个 token。低复用场景优先减少无收益建档。不得把单一位置上的收益当作整篇 HYPIC 或长程无损通过。
 
 - [Sparse Prefix Caching 首测](../projects/sparse-prefix-ascend/SPC_030.md) 在 Qwen3.8 / 0.30、TP4 上确认不同深度的四秩恢复。两个方案各 11 道独立短答及重复、建档和驱逐共 34/34 与原生一致。DP 在留出题少复用 768 个 token，暂停整模测速。QuALITY 离线回放、真实命中与吞吐须分开。

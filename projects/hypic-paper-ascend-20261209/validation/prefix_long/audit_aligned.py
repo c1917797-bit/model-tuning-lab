@@ -8,6 +8,7 @@ import sys
 from compare_long import protocol, test
 from stage_aligned import sources
 from stage_cohort import observer, extract
+from stage_release import release_sources
 
 
 def read(f):
@@ -40,16 +41,19 @@ def scan(p):
     base=Path(__file__).resolve().parent
     aligned="--enable-hypic-aligned" in la["cmd"]
     staged=arm=="A" and (p/"observe/admission.jsonl").exists()
-    scripts=sources(base) if aligned else {}
+    release=la["wheel"]=="d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6"
+    scripts=release_sources(base) if release else (sources(base) if aligned else {})
     if staged:
         scripts["compare_trace.py"]=observer(base)
     for k,file in (("observer","compare_trace.py"),("client","compare_long.py"),("launcher","hypic_auto_service.py")):
         src=scripts.get(file,(base/file).read_text())
         test(la[k]==sha256(src.encode()).hexdigest(),"unrecognized "+k)
     test((arm=="A" and la["wheel"] is None and "hypic_prefix" not in la["plugin_list"]) or
-         (arm=="B" and la["wheel"]==("e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1" if aligned
+         (arm=="B" and la["wheel"]==("d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6" if release and aligned else
+                                     "e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1" if aligned
                                      else "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93")), "unexpected wheel")
     la["staged"]=staged
+    la["release"]=release
     prompts={r["index"]:r["prompt"] for r in protocol()}
     cfg=read(p/"observe/target.json")
     test(len(cfg)==8 and all(cfg[sha256(json.dumps(ids,separators=(",",":")).encode()).hexdigest()]==q
@@ -60,7 +64,7 @@ def scan(p):
     if aligned:
         expected.remove(("full",30))
     expected.extend(("wave",q) for q in prompts)
-    if aligned:
+    if aligned and not release:
         expected.extend((k,q) for q in prompts if q!=30 for k in ("ref","pair"))
     test(len(sched)==(len(expected) if arm=="B" else 0),"unexpected scheduler entry")
     for phase,q in expected:
@@ -200,9 +204,12 @@ def summarize(b,a=None):
         out["waves"]={k:compare(left[k],right[k]) for k in left if k.startswith("wave-")}
         if aligned:
             out["paired"]["30"]=out["split_hot"]
+            if lb["release"]:
+                out["scope"]="release"
+                test(la["staged"] and rows(b/"observe/release.jsonl")==out["cohorts"],"candidate cohorts")
             for key in ("paired","waves"):
                 stats=list(out[key].values())
-                test(len(stats)==8,"missing pairs")
+                test(len(stats)==(1 if key=="paired" and lb["release"] else 8),"missing pairs")
                 out[key+"_summary"]=dict(exact=sum(v["same_ids_and_finish"] for v in stats),
                     matched=sum(v["first_schedule_difference"] is None for v in stats),
                     exact_matched=sum(v["same_ids_and_finish"] and v["first_schedule_difference"] is None for v in stats),

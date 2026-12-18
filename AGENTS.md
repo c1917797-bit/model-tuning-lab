@@ -10,12 +10,17 @@ Canonical sources:
 - Skill registry: `.agents/skills.registry.yaml`
 - Current handoff: `.agents/HANDOFF.md`
 - Open and paused work: `.agents/TASKS.md`
+- Default paper optimization goals, dates and acceptance: `.agents/INFERENCE_GOAL.md`
 - Maintainer skills: `.agents/skills/**/SKILL.md`
 - Experiment records: `.agents/experiments/**`
 
 Before changing code:
 
-1. Identify the task type and target path.
+1. Identify the task type and target path. For inference or paper work, read
+   `.agents/INFERENCE_GOAL.md` before selecting benchmarks. Apply both active
+   targets by default unless the user changes them. Do not ask for restatement.
+   Run `python3 -B scripts/check-task-ledger.py` on entry. Review expired goals
+   separately from current device authorization.
 2. Read `.agents/TASKS.md` and `.agents/HANDOFF.md` for current status and next
    actions. Append new goals, retain earlier tasks and check live receipts before
    reporting active work. Record the next action or resumption condition for each

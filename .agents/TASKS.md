@@ -4,12 +4,14 @@
 
 | ID | 任务 | 状态 | 最新证据或暂停原因 | 下一步和恢复条件 |
 |---|---|---|---|---|
-| TARGET | 推理无损加速 | 进行中 | [基线与准入](skills/paper-to-ascend/references/independent-plugin-and-reuse.md) 按实际部署条件核算增量 | 先过长程，再做三轮正式配对，报告每轮吞吐、TTFT、TPOT、E2E 和中位数。对应路线吞吐达到 15% 再测任务精度 |
+| TARGET | 两档整模无损加速 | 进行中 | [本月目标](INFERENCE_GOAL.md) 2026-12-18 至 2027-01-18，Qwen3.8-27B，vLLM-Ascend 0.30.0 原生 MTP1 | 各自做三轮正式配对，各自吞吐至少提升 30% 且精度无损。15% 仅为精度评测启动条件 |
+| Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [Q32 协议](INFERENCE_GOAL.md) 历史热前缀和独立图回放不能代替本轮 | 核验基线、真实并发与候选接管，先过长程，再三轮配对 |
+| Q64 | 64K 输入、512 输出、BS32 | 容量预检 | [Q64 协议](INFERENCE_GOAL.md) 无共享时 32 条全驻留的注意力 KV 每卡约 32.25 GiB | 保持 32 路同时放行，核对实际共享、排队、重算和物理容量，完成该档独立验收 |
 | H-LONG | HYPIC 自动前缀长回答 | 进行中 | [旧挑战](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md) 0/8 逐条完全相同。独立原生 16K 分块已解释题 30 第三个 token | 对照同调度原生逐项复核单请求与八路并发，独立列出自由调度结果 |
 | H-WHEEL | 独立安装和多前缀 | 进行中 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) 旧版支持自动双槽和单开关 | 修复预算碎片造成的阻塞，按最终 wheel 摘要绑定设备验证。保留关闭开关的原生路径 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
-| SPC | Sparse Prefix Caching 多深度选点 | 暂停测速 | [真机首测](../projects/sparse-prefix-ascend/SPC_030.md) 34/34 短请求完全一致，学习策略在留出题少复用 768 个 token | 先用独立请求顺序比较相同字节预算下的在线选点、强固定策略和重建成本，出现净机会再上卡 |
+| SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [真机首测](../projects/sparse-prefix-ascend/SPC_030.md) 学习选点少复用 768 个 token。[2,086 题离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 在 2560 阈值下按文档顺序复用 25.56%，乱序 0.77% | 下一步比较原生默认、原生 2560 和候选 2560，核算分块额外成本，再决定是否扩大测速 |
 | BOLE | BOLE 递推替代与动态调度 | 待恢复 | [接管和失败记录](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 曾有数值拒绝与部分接管 | 新实现先查同输入下真实替代比例、连续状态和设备耗时。保持原门槛，混合预填充走原生，复用已证实的 A |
 | DELTA | DeltaLog 独立数值路径 | 等待新实现 | [N16 下界](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 0.00307437 超过 0.00303 | 仅在累积或状态实现有实质变化后比较第一处分歧。保持原返回类型和参考判据 |
 | BD | BOLE 与 DeltaLog 联合接管 | 待恢复 | [逐版本复核](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 旧轻量版第 490 个 token 与其他版本失败分列 | 按具体版本定位首个分歧状态，严格版作正对照。通过长程且有增量空间再做配对 |

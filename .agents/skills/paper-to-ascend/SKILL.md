@@ -7,6 +7,11 @@ description: Use when selecting, reproducing, adapting or evaluating a paper for
 
 ## Choose the objective before selecting a paper
 
+For this project, read the [active inference goals](../../INFERENCE_GOAL.md)
+and [task ledger](../../TASKS.md) first. Carry every active workload into paper
+selection and evaluation. Separate paper-specific controls from the two
+deployment baselines. Preserve unresolved goals across new requests.
+
 - **Lossless inference speedup.** Rank the paper alongside native runtime,
   scheduling, communication and data movement changes using the
   [measured bottleneck and opportunity](../ascend-inference-tuning-loop/references/architecture-and-bottleneck-selection.md).

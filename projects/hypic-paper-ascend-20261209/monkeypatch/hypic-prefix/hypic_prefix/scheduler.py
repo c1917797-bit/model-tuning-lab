@@ -59,6 +59,9 @@ class _Session:
         self.entries = OrderedDict()  # slot -> metadata, least recent first
         self.history = OrderedDict()  # digest only, never raw IDs
         self.epoch = 0
+        # Allow one fragmented step, then one retry. A second failure routes
+        # the remaining wait through the native queue, even under decode load.
+        self.fragments = OrderedDict()
         self.trace = os.environ.get("HYPIC_TRACE") == "1"
         self.aligned = os.environ.get("HYPIC_NATIVE_BOUNDARIES") == "1"
         if any(directory.glob("*.ready")):
@@ -90,7 +93,9 @@ class _Session:
         # A forced cut changes recurrent rounding even before the first hit.
         # In aligned mode never shorten an otherwise unsplit native prefill,
         # round a chunk down to a page, or choose a shallower learned depth.
-        if self.aligned and (maximum > MAX_PREFIX or maximum % ALIGN or len(ids) < maximum + 2):
+        # A short suffix fits even when the remaining budget could not have
+        # admitted a full native prefix. Do not infer the original width from it.
+        if self.aligned and (maximum > MAX_PREFIX or maximum % ALIGN or len(ids) < 2*maximum):
             return None
         n = min(maximum, len(ids)-2, MAX_PREFIX) // ALIGN * ALIGN
         if n < MIN_PREFIX:
@@ -143,6 +148,7 @@ class _Session:
         records = []
         for row in output.scheduled_new_reqs:
             rid = row.req_id
+            self.fragments.pop(rid,None)
             item = selected.get(rid)
             count = output.num_scheduled_tokens[rid]
             if item and item["mode"]=="cold" and count != item["tokens"]:
@@ -153,6 +159,8 @@ class _Session:
                 if item["mode"]=="hot":
                     if row.num_computed_tokens!=n or count<2 or slot not in self.entries:
                         raise RuntimeError("HYPIC inconsistent hot allocation")
+                    if self.aligned and count!=n:
+                        raise RuntimeError("HYPIC aligned admission width changed")
                     req = sched.requests[rid]
                     if req.prefill_stats is not None:
                         req.prefill_stats.set(num_prompt_tokens=req.num_prompt_tokens,
@@ -214,7 +222,8 @@ def _schedule(sched, native, session, waiting_status, throttle_prefills):
         q = select()
         if q:
             req = q.peek_request()
-            if req.status==waiting_status and req.request_id not in selected and _eligible(req):
+            if (req.status==waiting_status and req.request_id not in selected
+                    and session.fragments.get(req.request_id,0)<2 and _eligible(req)):
                 item = session.choose(req,limit_tokens,selected,ready)
                 if item:
                     selected[req.request_id] = item
@@ -231,6 +240,11 @@ def _schedule(sched, native, session, waiting_status, throttle_prefills):
             # A zero reservation defers this waiting request to the next step.
             wanted = min(limit_tokens, req.num_tokens-start)
             if n < wanted:
+                rid = req.request_id
+                session.fragments[rid] = session.fragments.get(rid,0)+1
+                session.fragments.move_to_end(rid)
+                if len(session.fragments)>4096:  # bound canceled requests
+                    session.fragments.popitem(last=False)
                 return 0
         if item and item["mode"]=="hot" and n==1:
             return 0

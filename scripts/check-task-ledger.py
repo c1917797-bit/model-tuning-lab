@@ -24,7 +24,29 @@ def parse(text):
     return tasks
 
 
+def show_goal():
+    from datetime import datetime, timezone
+    goal=(ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
+    start,end=re.findall(r"(\d{4}-\d\d-\d\d \d\d:\d\d) UTC",goal)
+    begin,stop=(datetime.strptime(v,"%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc) for v in (start,end))
+    if stop<=begin:
+        raise ValueError("invalid goal window")
+    now=datetime.now(timezone.utc)
+    state="ACTIVE" if begin<=now<stop else ("REVIEW" if now>=stop else "UPCOMING")
+    lines=[line for line in goal.splitlines() if line.startswith("| Q")]
+    if len(lines)!=2 or {l.split("|")[1].strip() for l in lines}!={"Q32","Q64"}:
+        raise ValueError("expected separate Q32 and Q64 goals")
+    print(state,start,"to",end,"UTC")
+    for line in lines:
+        ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
+        if not (model and quality and min(map(int,(prompt,output,bs)))>0 and
+                gain.endswith("%") and float(gain[:-1])>0):
+            raise ValueError("incomplete goal "+ident)
+        print(ident,model,prompt,"in",output,"out","BS"+bs,">="+gain,quality)
+
+
 def main():
+    show_goal()
     current=(ROOT/FILE).read_text(encoding="utf-8")
     tasks=parse(current)
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)",current):
