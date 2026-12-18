@@ -7,8 +7,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Temporary named worktree",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "original_base": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
   "objective": "Publish the complete AddExample reports, selected patch and msprof adapter with a reproducible 310P3 procedure.",
   "boundaries": [

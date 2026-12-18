@@ -1,6 +1,9 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "not-ready",
+  "state": "ready",
+  "validated_product": "fa098aa08c6f495767906914b847fb2747e862e0",
+  "product_tree": "2ffe67252f049b2ac3efe0dce0bfe8759fb4690c",
+  "evidence": "37 CPU tests and 30 skills passed. Both patches applied to upstream 8fc728450 and reproduced the measured host file digests. Both report tables, five archived inputs, nine event/profile/CSV triples and the two confirmation outcomes matched. No fresh device run.",
   "target_parent": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
   "gates": [
     "bash scripts/validate-mst.sh",
