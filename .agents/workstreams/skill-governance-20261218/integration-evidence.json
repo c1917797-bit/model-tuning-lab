@@ -1,6 +1,24 @@
 {
   "task_id": "skill-governance-20261218",
-  "target": "14bdbfe4ff40ae8acd80153a79378820191d8117",
-  "status": "pending",
-  "validation": []
+  "status": "ready",
+  "target_parent": "14bdbfe4ff40ae8acd80153a79378820191d8117",
+  "validated_source": "9c1b75fab6df46b355deac503c47b4c60edbf50a",
+  "validation": {
+    "skills": 30,
+    "registry_and_profiles": 10,
+    "lesson_records": 7,
+    "operator_evidence": 9,
+    "monkeypatch_package_linux": 9,
+    "checked_local_links": 71,
+    "git_diff_check": "pass",
+    "frozen_base_blobs": "match"
+  },
+  "limitations": [
+    "Windows default Bash failed three launcher tests during path and argument handling. Unmodified Linux suite passed under WSL.",
+    "No NPU execution or new quality, speed or deployment decision."
+  ],
+  "preserved": [
+    "Both HYPIC iteration branches",
+    "Standalone 310P3 feedback branch and its separate integration requirements"
+  ]
 }
