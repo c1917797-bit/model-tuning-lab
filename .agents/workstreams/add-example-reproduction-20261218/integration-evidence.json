@@ -1,0 +1,14 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "not-ready",
+  "target_parent": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
+  "gates": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_add_example_reproduction.py",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p 'test_*.py'",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "git diff --check"
+  ],
+  "via_workstream": "work/add-example-reproduction-20261218"
+}
