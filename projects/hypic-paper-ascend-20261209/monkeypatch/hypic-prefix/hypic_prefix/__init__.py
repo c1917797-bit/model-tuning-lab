@@ -42,7 +42,14 @@ def _enable(args):
     args.enable_prefix_caching = False
     args.mamba_cache_mode = "none"
     args.async_scheduling = True
-    args.enable_chunked_prefill = True
+    # v0.30 caps the waiting allocation at the long-prefill threshold
+    # before deciding whether a partial batch remainder may be consumed.
+    # Preserve a deliberate aligned native cap on both sides of the test.
+    from .scheduler import fixed_boundary
+    if not (getattr(args,"enable_hypic_aligned",False)
+            and getattr(args,"enable_chunked_prefill",None) is False
+            and fixed_boundary(getattr(args,"long_prefill_token_threshold",0))):
+        args.enable_chunked_prefill = True
 
 
 def _runtime():

@@ -33,7 +33,7 @@ def diff(x,y):
     return next((i for i,(l,r) in enumerate(zip(x,y),1) if l!=r),1+min(len(x),len(y)))
 
 
-def scan(p):
+def scan(p, free=None):
     la=read(p/"launch.json")
     arm=la["arm"]
     test((p/"exit_code").read_text().strip()=="0" and (p/"cases/complete").exists()
@@ -43,15 +43,22 @@ def scan(p):
     staged=arm=="A" and (p/"observe/admission.jsonl").exists()
     release=la["wheel"]=="d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6"
     scripts=release_sources(base) if release else (sources(base) if aligned else {})
+    if free is not None:
+        test(not staged and not (p/"observe/release.jsonl").exists(),"order replay not allowed")
+        scripts=free["scripts"]
     if staged:
         scripts["compare_trace.py"]=observer(base)
     for k,file in (("observer","compare_trace.py"),("client","compare_long.py"),("launcher","hypic_auto_service.py")):
         src=scripts.get(file,(base/file).read_text())
         test(la[k]==sha256(src.encode()).hexdigest(),"unrecognized "+k)
-    test((arm=="A" and la["wheel"] is None and "hypic_prefix" not in la["plugin_list"]) or
-         (arm=="B" and la["wheel"]==("d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6" if release and aligned else
-                                     "e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1" if aligned
-                                     else "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93")), "unexpected wheel")
+    if free is not None:
+        test(arm in ("A","B") and la["wheel"]==(free["wheel"] if arm=="B" else None),"wheel identity")
+        test(("hypic_prefix" in la["plugin_list"].split(","))==(arm=="B"),"wrong general plugin")
+    else:
+        test((arm=="A" and la["wheel"] is None and "hypic_prefix" not in la["plugin_list"]) or
+             (arm=="B" and la["wheel"]==("d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6" if release and aligned else
+                                         "e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1" if aligned
+                                         else "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93")), "unexpected wheel")
     la["staged"]=staged
     la["release"]=release
     prompts={r["index"]:r["prompt"] for r in protocol()}
@@ -66,11 +73,14 @@ def scan(p):
     expected.extend(("wave",q) for q in prompts)
     if aligned and not release:
         expected.extend((k,q) for q in prompts if q!=30 for k in ("ref","pair"))
+    if free is not None:
+        expected=[("cold",30),("hot",30)] if arm=="B" else [("split",30)]
+        expected.extend((phase,q) for phase in free["phases"] for q in prompts)
     test(len(sched)==(len(expected) if arm=="B" else 0),"unexpected scheduler entry")
     for phase,q in expected:
         name=f"{phase}-{q}"
         raw=read(p/"cases"/(name+".request"))
-        if phase in ("full","ref"):
+        if phase in ("full","ref","native","control"):
             test(raw.pop("cache_salt")=="hypic-diagnostic-bypass","unexpected salt")
         test(raw==dict(model="qwen38-27b",prompt=prompts[q],max_tokens=1024,seed=0,temperature=0,
                  stream=False,ignore_eos=False,return_token_ids=True),"unmatched prompt or sampling")
@@ -83,7 +93,7 @@ def scan(p):
              (finish=="stop" or (finish=="length" and len(ids)==1024)),"response failed")
         if arm=="B":
             event,=[s for s in sched if match(s["request_id"],data["id"])]
-            mode={"full":"native","ref":"native","cold":"cold"}.get(phase,"hot")
+            mode="native" if phase in ("full","ref","native","control") else ("cold" if phase=="cold" else "hot")
             test(mode==event["mode"] and event["num_computed_tokens"]==(16384 if mode=="hot" else 0)
                  and event["prefix_tokens"]==(0 if mode=="native" else 16384),"scheduler route "+name)
             token=key(event["request_id"])
@@ -112,6 +122,9 @@ def scan(p):
                         name,=[k for k,v in result.items() if v["rid"]==t]
                     else:
                         name="split-30" if not order else "wave-"+str(rec["q"])
+                        if free is not None and order:
+                            wave=free["phases"][(len(order)-1)//len(prompts)]
+                            name=wave+"-"+str(rec["q"])
                     test(name not in order.values() and result[name]["q"]==rec["q"],"trace assignment")
                     if rank==0:
                         result[name]["rid"]=t
@@ -139,7 +152,8 @@ def scan(p):
                 test(len(e["hashes"])==128,"state coverage")
                 obj["states"].append((rank,e["start"]+e["n"],e["hashes"]))
         if arm=="B":
-            test(reads==Counter(k for k in result if k.startswith(("hot-","wave-","pair-"))),"incomplete byte readback")
+            test(reads==Counter(k for k in result if k.startswith(
+                ("hot-","wave-","pair-","first-","second-"))),"incomplete byte readback")
     for name,obj in result.items():
         valid=[x[0] for x in obj["steps"] if x[0]>0]
         test(valid[:len(obj["ids"])]==list(range(1,len(obj["ids"])+1)), "incomplete decode "+name)

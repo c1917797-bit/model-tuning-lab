@@ -34,7 +34,8 @@ class CLI(unittest.TestCase):
 
         self.engine=Engine
         for item in (patch.dict(os.environ,{"HYPIC_TRACE_DIR":str(self.log)},clear=True),
-                     patch.dict(sys.modules,{"vllm.engine.arg_utils":SimpleNamespace(EngineArgs=Engine)}),
+                     patch.dict(sys.modules,{"vllm.engine.arg_utils":SimpleNamespace(EngineArgs=Engine),
+                                             "temp_hypic_cli":plugin}),
                      patch.object(plugin,"version",return_value="0.30.0+local"),
                      patch.object(plugin,"_runtime")):
             item.start()
@@ -66,6 +67,11 @@ class CLI(unittest.TestCase):
         self.assertTrue(args.enable_hypic_aligned and not args.enable_hypic)
         self.assertEqual(os.environ["HYPIC_NATIVE_BOUNDARIES"],"1")
         self.plugin._runtime.assert_called_once()
+
+    def test_respect_fixed_threshold(self):
+        args=self.parse("--enable-hypic-aligned")
+        args.long_prefill_token_threshold=16384
+        self.assertFalse(self.engine.from_cli_args(args).enable_chunked_prefill)
 
     def test_incompatible_inputs(self):
         for k,v in (("tensor_parallel_size",2),("data_parallel_size",2),("speculative_config",{"method":"mtp"}),

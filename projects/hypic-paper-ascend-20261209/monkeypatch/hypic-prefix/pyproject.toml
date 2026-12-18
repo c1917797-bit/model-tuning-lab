@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hypic-prefix"
-version = "0.2.0.dev3"
+version = "0.2.0.dev4"
 description = "Automatic multi-prefix state reuse for the vLLM-Ascend V1 hybrid runner"
 requires-python = ">=3.10"
 

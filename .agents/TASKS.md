@@ -6,12 +6,13 @@
 |---|---|---|---|---|
 | TARGET | 两档整模无损加速 | 进行中 | [本月目标](INFERENCE_GOAL.md) 2026-12-18 至 2027-01-18，Qwen3.8-27B，vLLM-Ascend 0.30.0 原生 MTP1 | 各自做三轮正式配对，各自吞吐至少提升 30% 且精度无损。15% 仅为精度评测启动条件 |
 | Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [Q32 协议](INFERENCE_GOAL.md) 历史热前缀和独立图回放不能代替本轮 | 核验基线、真实并发与候选接管，先过长程，再三轮配对 |
-| Q64 | 64K 输入、512 输出、BS32 | 容量预检 | [Q64 协议](INFERENCE_GOAL.md) 无共享时 32 条全驻留的注意力 KV 每卡约 32.25 GiB | 保持 32 路同时放行，核对实际共享、排队、重算和物理容量，完成该档独立验收 |
-| H-LONG | HYPIC 自动前缀长回答 | 同调度通过 | [长程复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) dev3 独立单题 1024/1024，同排布八路 8037/8037。dev2 自由并发仍为 0/8 | 保留自由调度失败。若要覆盖不同排布，须验证调度稳定性和分块成本 |
-| H-WHEEL | 独立安装和多前缀 | 阶段通过 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev3 添加对齐开关及碎片保护，已独立加载复核 | 尚未支持部署基线 MTP1 与 APC 共存，保留适配与净收益验证任务 |
+| Q64 | 64K 输入、512 输出、BS32 | 原生容量诊断排队 | [已冻结自然长文](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 的 32 路公共前缀为 19。全部独占 KV 每卡约 32.25 GiB | 32 路同时放行，核对实际共享、排队、重算和物理容量，再做该档独立验收 |
+| H-LONG | HYPIC 自动前缀长回答 | 自由调度未通过 | [长程复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) 同排布 8037/8037。[自由调度](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 分离预填充后第 30 题 512 项末态一致，A 重复 0/8，全部从第 2 步 logits 开始不同 | 核验自然到达的物理行布局。继续保留原始失败和正式部署准入 |
+| H-WHEEL | 独立安装和多前缀 | 试验版 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev4 保留显式原生切块设置 | 独立 wheel 不安装诊断调度器，尚须处理部署基线 MTP1 与 APC 共存 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
-| SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [真机首测](../projects/sparse-prefix-ascend/SPC_030.md) 学习选点少复用 768 个 token。[2,086 题离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 在 2560 阈值下按文档顺序复用 25.56%，乱序 0.77% | 下一步比较原生默认、原生 2560 和候选 2560，核算分块额外成本，再决定是否扩大测速 |
+| SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [既有离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 依赖顺序。[目标输入核算](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) Q32 上在原生 APC 后最多多省 1.54% 预填充行 | 不单独启动此配置三轮测速。保留真实多前缀负载的选点研究 |
+| PPAS | P-PAS 压力下的预填充预算 | 诊断排队 | [原生图与单插件入口](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 原机已修复指标采集器并模拟复核 | 核对接管次数、全批步数、墙钟、34 条完整输出和清理。无净收益就停止扩测 |
 | BOLE | BOLE 递推替代与动态调度 | 待恢复 | [接管和失败记录](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 曾有数值拒绝与部分接管 | 新实现先查同输入下真实替代比例、连续状态和设备耗时。保持原门槛，混合预填充走原生，复用已证实的 A |
 | DELTA | DeltaLog 独立数值路径 | 等待新实现 | [N16 下界](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 0.00307437 超过 0.00303 | 仅在累积或状态实现有实质变化后比较第一处分歧。保持原返回类型和参考判据 |
 | BD | BOLE 与 DeltaLog 联合接管 | 待恢复 | [逐版本复核](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 旧轻量版第 490 个 token 与其他版本失败分列 | 按具体版本定位首个分歧状态，严格版作正对照。通过长程且有增量空间再做配对 |

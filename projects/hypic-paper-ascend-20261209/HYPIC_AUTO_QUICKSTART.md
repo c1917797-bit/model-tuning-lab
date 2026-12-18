@@ -35,6 +35,10 @@ vllm serve "$MODEL" --host 127.0.0.1 --port 8000 --served-model-name qwen38-27b 
 
 设备验证范围和复跑方式见[长程报告](reports/HYPIC_LONG_DIAG_030.md)。请按 wheel 摘要区分版本。之前的速度数字只属于原实验。
 
+## 当前源码的 dev4 诊断版
+
+`0.2.0.dev4` 的原机 wheel SHA-256 为 `d0b5bc806e7157d7d1c377241b9a036e393133a3a16a6031524331d20d63dc07`。本页开头两段安装示例保留历史包版本。使用当前构建物时安装相应 wheel，开关不变。对齐模式会保留显式关闭 chunked prefill 且提供受支持阈值的组合，用于独立服务对照。固定块长加严格通信实测未能解决自由调度问题。详见[自由调度诊断](reports/HYPIC_FREE_030.md)。调度实验与观测工具在 validation 下，独立 wheel 不安装这些工具。此版本没有通过 MTP1 与 APC 共存验证。
+
 ## 使用边界
 
 - 双包兼容范围为 0.30.0，单机单前端、V1、spawn、TP4、PP1、DP1。验证模型为 BF16、16 层注意力和 48 层 GDN 带卷积，FP32 SSM 状态。KV 页长 128、每秩 1 个 KV 头、维度 256。当前不支持 MTP、LoRA、KV 传输或多机。启用时打开异步和分块预填充，关闭原生 APC 及 Mamba 前缀缓存。

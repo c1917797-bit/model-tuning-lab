@@ -218,6 +218,21 @@ class AdmissionTest(unittest.TestCase):
                 target._schedule(self.s,altered,self.s._hypic_prefix_session,"waiting",False)
             self.native("shrink")
 
+    def test_fixed_native_cap_is_opt_in(self):
+        self.s.scheduler_config.enable_chunked_prefill=False
+        self.s.scheduler_config.long_prefill_token_threshold=N
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="0"):
+            self.assertFalse(target._supported(self.s))
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.assertTrue(target._supported(self.s))
+            self.ready()
+            self.assertEqual(self.admit(request("hot-fixed")).num_scheduled_tokens["hot-fixed"],N)
+            self.assertEqual(self.item("hot-fixed")["mode"],"hot")
+            for width in (0,128,1025,16385,None):
+                self.assertFalse(target.fixed_boundary(width))
+            self.s.max_num_scheduled_tokens=N-1
+            self.assertFalse(target._supported(self.s))
+
     def ready(self):
         self.admit(request("seed"))
         self.acknowledge("seed")

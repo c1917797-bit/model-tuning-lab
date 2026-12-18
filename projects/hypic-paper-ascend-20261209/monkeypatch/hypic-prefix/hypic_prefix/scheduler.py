@@ -33,13 +33,22 @@ def _eligible(req):
     return True
 
 
+def fixed_boundary(width):
+    return type(width) is int and MIN_PREFIX<=width<=MAX_PREFIX and width%ALIGN==0
+
+
 def _supported(sched):
     parallel = sched.parallel_config
     return (
         parallel.tensor_parallel_size == 4 and parallel.pipeline_parallel_size == 1
         and parallel.data_parallel_size == 1
         and sched.dcp_world_size == sched.pcp_world_size == 1
-        and sched.scheduler_config.enable_chunked_prefill
+        and (sched.scheduler_config.enable_chunked_prefill or (
+            os.environ.get("HYPIC_NATIVE_BOUNDARIES")=="1"
+            and fixed_boundary(sched.scheduler_config.long_prefill_token_threshold)
+            and min(sched.max_num_scheduled_tokens,sched.scheduler_config.max_num_batched_tokens)
+                >= sched.scheduler_config.long_prefill_token_threshold
+        ))
         and sched.scheduler_config.async_scheduling
         and sched.scheduler_config.long_prefill_token_threshold != 1
         and min(sched.max_num_scheduled_tokens, sched.scheduler_config.max_num_batched_tokens) > 1

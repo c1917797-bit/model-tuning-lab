@@ -1,0 +1,13 @@
+{
+  "id": "exp-20261218-hypic-free-030",
+  "status": "running",
+  "objective": "Localize naturally scheduled token differences without forcing entry order or supplying answers. Compare native repeats, hits and bypasses. Keep common-stack trials separate.",
+  "source": "d8a01a96657f3274568d025fe524efc2fc4bb3b4",
+  "stack": "yyp physical 2-5 via shared MAIN queue. Qwen3.8-27B BF16 V1 TP4 vLLM 0.30.0+empty Ascend 0.30.0 FP32 SSM. Same on-host fixture as exp-20261218-hypic-aligned-030.",
+  "diagnostic": "8 x 32768, normal EOS max 1024. No MTP/APC. Never count this as Q32/Q64 speed or MTP1 admission.",
+  "dev3": "d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6",
+  "receipt": "07c8, 07ce, 07d7, 07db, 07ff, 0808. The 08 launcher has target PID 20165, start ticks 666235923, consult MAIN and stage receipts first.",
+  "dev4": "d0b5bc806e7157d7d1c377241b9a036e393133a3a16a6031524331d20d63dc07",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md",
+  "related": "Q32 scheduling probe 0838 and Q64 native capacity 083a are separate, not HYPIC acceptance."
+}
