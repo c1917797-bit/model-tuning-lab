@@ -1,5 +1,39 @@
 {
   "task_id": "ref-retention-20261218",
-  "status": "pending",
-  "target_parent": "78f5f9caa5db13d2fd50a015276214b9a43fb4be"
+  "status": "ready",
+  "validated_source": "f98298924bc11cfb9988a0dc96e7e2b95c4e2bf9",
+  "target_parent": "bec9e3c904d2521044c14781cacc8f847def8e6a",
+  "initial_base": "78f5f9caa5db13d2fd50a015276214b9a43fb4be",
+  "index_ref": "refs/tags/archive/index-20261218",
+  "index": {
+    "commit": "aedb28db18027d23ff51d5f22b877a1310ead9db",
+    "tag": "86b6663b076dd6daee2d6159145d41a54540cd3a",
+    "sha256": "b86f69acd40e6a183668277c9bf64543cc9279ae0a68432b237c5958a221e5a6",
+    "refs": 56,
+    "unique_tips": 54,
+    "parents": 21,
+    "annotated": 49
+  },
+  "prior_refs": {
+    "heads": 13,
+    "tags": 67
+  },
+  "plan": {
+    "retire_heads": {
+      "refs/heads/paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted": "97a374e95eef267d0c03f896fae37aa1ee2508c5",
+      "refs/heads/work/cannbot-operator-evidence-20261217": "dc7730deee9d07ab4d5eb72f15dee6271680c9b5",
+      "refs/heads/work/qwen36-damp-ascend-20261006": "3938ee438410e592b91d97edb10ace7ea8c028de"
+    },
+    "retire_archive_tags": 53,
+    "retained_protected_tags": 14,
+    "expected_heads": 10,
+    "expected_tags": 15
+  },
+  "verification": [
+    "Initial 80-ref bundle verified offline. A separate empty bare repository fetched only the new tag from GitHub.",
+    "56 names recovered with exact original object IDs. Unknown names and overwriting a ref were rejected. Connectivity check passed.",
+    "Verified CannBot in main, Sparse Prefix at the retained paper-result tag, DAMP contained in the yyp continuation. Original histories remain available through the independent tag.",
+    "Main advanced to include 310P3. Reconciled the navigation, rechecked 30-skill structure and verified 56 archived objects. No device action or experiment regrade."
+  ],
+  "cleanup": "After integration compare each remote ref with the exact archived oid and remove only that set atomically. Check live remote names independently of this plan."
 }
