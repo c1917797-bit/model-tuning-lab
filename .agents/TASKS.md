@@ -7,8 +7,8 @@
 | TARGET | 两档整模无损加速 | 进行中 | [本月目标](INFERENCE_GOAL.md) 2026-12-18 至 2027-01-18，Qwen3.8-27B，vLLM-Ascend 0.30.0 原生 MTP1 | 各自做三轮正式配对，各自吞吐至少提升 30% 且精度无损。15% 仅为精度评测启动条件 |
 | Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [Q32 协议](INFERENCE_GOAL.md) 历史热前缀和独立图回放不能代替本轮 | 核验基线、真实并发与候选接管，先过长程，再三轮配对 |
 | Q64 | 64K 输入、512 输出、BS32 | 容量预检 | [Q64 协议](INFERENCE_GOAL.md) 无共享时 32 条全驻留的注意力 KV 每卡约 32.25 GiB | 保持 32 路同时放行，核对实际共享、排队、重算和物理容量，完成该档独立验收 |
-| H-LONG | HYPIC 自动前缀长回答 | 进行中 | [旧挑战](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md) 0/8 逐条完全相同。独立原生 16K 分块已解释题 30 第三个 token | 对照同调度原生逐项复核单请求与八路并发，独立列出自由调度结果 |
-| H-WHEEL | 独立安装和多前缀 | 进行中 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) 旧版支持自动双槽和单开关 | 修复预算碎片造成的阻塞，按最终 wheel 摘要绑定设备验证。保留关闭开关的原生路径 |
+| H-LONG | HYPIC 自动前缀长回答 | 同调度通过 | [长程复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) dev3 独立单题 1024/1024，同排布八路 8037/8037。dev2 自由并发仍为 0/8 | 保留自由调度失败。若要覆盖不同排布，须验证调度稳定性和分块成本 |
+| H-WHEEL | 独立安装和多前缀 | 阶段通过 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev3 添加对齐开关及碎片保护，已独立加载复核 | 尚未支持部署基线 MTP1 与 APC 共存，保留适配与净收益验证任务 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
 | SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [真机首测](../projects/sparse-prefix-ascend/SPC_030.md) 学习选点少复用 768 个 token。[2,086 题离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 在 2560 阈值下按文档顺序复用 25.56%，乱序 0.77% | 下一步比较原生默认、原生 2560 和候选 2560，核算分块额外成本，再决定是否扩大测速 |

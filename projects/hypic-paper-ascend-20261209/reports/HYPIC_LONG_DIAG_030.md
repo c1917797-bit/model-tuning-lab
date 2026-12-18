@@ -48,4 +48,49 @@ B2 记录八条热命中的首次放行组为 `[55] [118] [107,30] [83,13] [88,1
 
 **dev2 八路受控长回答通过。** A3 和 B2 的 8 条实际排布、全部 8037 个输出 ID 以及结束原因一致。第 101 题在 869 个输出正常结束，其余 7 道达到 1024 上限。八道题的前五步 logits 摘要相同，第 30 题 32K 状态变化为 0/512。对同一个 B2，换成自由到达的原生 A1 结果为 0/8。该组证据支持“计算排布造成了可复现的输出差异”，没有证明任意排布都无损。
 
-[复核步骤](../validation/prefix_long/README.md)使用的在机汇总为 long01/checked03.json，SHA-256 为 `7f1a99565176d17a4fe6f08b92fc7515f26ab92ad151056874804dfaafda3f33`。dev3 的独立回归单列，未继承 dev2 的验收。
+**最终 wheel dev3 复验通过。** B4 只从 B2 提取相同的题号分组，复用 A3 原生对照。独立单题 1024/1024，八路 8037/8037，结束方式、实际计算排布、前五步 logits 摘要及第 30 题的 512 份末端状态均一致。9 条热请求逐秩回读，每条每秩 128 份状态。整轮执行与复核均返回 0，调度所有者已释放。B4 没有重复其余七道串行题或未门控的自由并发。这项受控通过不能覆盖 dev2 的自由调度失败，也不能证明原生整段与分段等价。调度器的碎片、短尾和最终宽度负例另由单元测试覆盖。
+
+下一步对照[本月两档部署目标](../../../.agents/INFERENCE_GOAL.md)。保持原生 MTP1 与 APC 时，当前插件的自动前缀路径不能直接接入。应先定位原生已复用区间之外的预填充与混合批开销，保留原始同时放行结果。
+
+## 在机核查方法
+
+代码和 wheel 独立。[验证步骤和输入依赖](../validation/prefix_long/README.md)列出了如何在隔离目录重建实验。复核本次结果使用已保留的原始服务目录，执行以下命令无需上卡。不得复制 prompts、原始应答及状态。
+
+```bash
+set -euo pipefail
+D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
+R=$(dirname "$D")
+cd "$D/long01"
+A1="$R/hauto-A-long01.HfHEPb8j"
+B1="$R/hauto-B-long01.H1iu28Yx"
+B2="$R/hauto-B-long02.sTdTsyT4"
+A3="$R/hauto-A-long03.Vt7xUNJw"
+B4="$R/hauto-B-long04.54HxqyeM"
+for p in "$A1" "$B1" "$B2" "$A3" "$B4"
+do
+  idx="$PWD/$(basename "$p").evidence"
+  (cd "$p" && grep -qx 0 exit_code && sha256sum --quiet -c "$idx")
+done
+python3 -B audit_release.py "$B1" "$A1" | sha256sum
+python3 -B audit_release.py "$B2" "$A1" | sha256sum
+python3 -B accept_release.py "$B2" "$A3" | sha256sum
+python3 -B accept_release.py "$B4" "$A3" | sha256sum
+```
+
+在机保留早期审计文件，带 release 后缀的脚本对应仓库最终版 `audit_aligned.py` 和 `accept.py`。首次两项用于发现差异。后两项额外检查零首差、相同结束原因、相同实际排布、最初五步 logits 摘要及第 30 题的边界状态，未通过时返回非零。以相应证据清单为准，不能仅凭服务退出码验收。
+
+| 项目 | SHA-256 |
+|---|---|
+| 8 题 active.json | `22e701f019a144c625000737c47bf3200c391bbd87667828aab24c891572ac90` |
+| dev1 wheel | `8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93` |
+| dev2 wheel（源码 ffac6506） | `e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1` |
+| dev3 wheel | `d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6` |
+| A1 / 0737 清单 | `b522e42914fe38eb0df4d2c4a549f24dfef629b85c0386c3bbd36fe879ef347b` |
+| B1 / 0734 清单 | `b0340eb1828b233f7d41b598607b4014d843fac61f2544e6251bb0f6e1294024` |
+| B2 / 076d 清单 | `27376201453fbb6ec07cca78fca463f46f986e1adf5651f7e3fb43f62ea6c792` |
+| A3 / 077d 清单 | `ae5b11710512530af5838aa81f1e30d4759d1700ed18655d2bf966a7a441cd05` |
+| B4 / 078f 清单 | `a11242593c36345dc3b14ef807de70e0a3ee11b282593fcaf1bf46a15e2584f4` |
+| B1 对 A1 | `0a3d23eab0e0d2385af5242598b02837dc60ca79d894f5bf141b46b77f0abff4` |
+| B2 对 A1 | `63af65088c8ae4eacdf8e6a2e11171a4a3d58f4e0f855da80edf1a9d3a34acff` |
+| B2 对 A3 | `7f1a99565176d17a4fe6f08b92fc7515f26ab92ad151056874804dfaafda3f33` |
+| B4 对 A3 | `cdf6b81a6487033c26d9c7ed107ab2edec84c758c9183395eb9b38d6824493a5` |

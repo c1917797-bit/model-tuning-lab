@@ -1,0 +1,51 @@
+{
+  "id": "exp-20261218-hypic-aligned-030",
+  "status": "completed",
+  "objective": "Disentangle forced chunking, cache restore and batching effects on long answers. Retain the original failed comparisons.",
+  "model": "Qwen3.8-27B BF16, FP32 recurrent state, vLLM 0.30.0+empty / Ascend 0.30.0, yyp 2-5 TP4, no MTP or APC",
+  "protocol": "8 x 32768, one 16384 token common prefix, EOS enabled, max 1024, temperature 0, seed 0. Compare all output IDs, finish reason, geometry, five logits hashes, rank-level restore and q30 state hashes.",
+  "setup": "Same positions and prompts, fresh A without HYPIC. A3 takes only order and cohorts from B2. Separate serial and concurrent diagnostic groups.",
+  "wheels": {
+    "dev1": "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93",
+    "dev2": "e14db8e40538452ac4c02959fb24bd0454bdfd73bf998d5d6edd1a2c4b0f89f1",
+    "dev3": "d3019a88ed575f2c5eac32e9f2262346a31cdfe4b89bf5fe8dfd5eb74f669df6"
+  },
+  "scope": "Numerical diagnosis only. No timing, cross-position or arbitrary-schedule claim.",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md",
+  "results": {
+    "dev1_first_difference_1_based": 3,
+    "dev2_serial": {
+      "exact": 8,
+      "tokens": 7968
+    },
+    "dev2_uncontrolled": {
+      "exact": 0,
+      "requests": 8
+    },
+    "dev2_matched": {
+      "exact": 8,
+      "tokens": 8037
+    },
+    "dev3_serial": {
+      "exact": 1,
+      "tokens": 1024
+    },
+    "dev3_matched": {
+      "exact": 8,
+      "tokens": 8037
+    }
+  },
+  "evidence": {
+    "A1": "0737",
+    "B1": "0734",
+    "B2": "076d",
+    "A3": "077d",
+    "B4": "078f",
+    "audit": "07a1",
+    "matched_by_sha256": [
+      "7f1a99565176d17a4fe6f08b92fc7515f26ab92ad151056874804dfaafda3f33",
+      "cdf6b81a6487033c26d9c7ed107ab2edec84c758c9183395eb9b38d6824493a5"
+    ]
+  },
+  "decision": "Accept for matched-schedule diagnostics only. Retain the unrestricted failure. No credit toward the 32K and 64K deployment goals."
+}
