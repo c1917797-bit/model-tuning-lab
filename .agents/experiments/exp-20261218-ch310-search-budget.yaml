@@ -1,0 +1,19 @@
+schema: model-tuning-experiment/v1
+id: exp-20261218-ch310-search-budget
+workstream: work/ch310-search-budget-1218
+decision: inconclusive
+objective: Test for higher confirmed benefit using fewer trials and fewer search card-seconds.
+scope: Joint efficiency target missed in this sample. No general causal claim.
+hardware: Ascend 310P3 device 0, serial worker
+image: sha256:55ee074900d54f461b93390aa6405a0d43e39a42576a3208ef471cbcc7fb4daf
+framework: torch 2.9.0 with torch_npu 2.9.0.post9, CANN 9.2.0
+model: Three residual blocks with four gated branches each, FP16, 512 channels, 128 logits
+dataset: Synthetic weights 84711, input seeds 5013-5015 and 71392-71394
+protocol: .agents/evals/search-budget/protocol.txt
+report: .agents/evals/search-budget/README.md
+evidence: .agents/evals/search-budget/pilot.json
+raw_archive_sha256:
+  A.tar.gz: A854B27D1E91A84E0CB0779788D3DF017AE26F877FE6C13CA54DD2AF3709A07F
+  B.tar.gz: 8CC1532CE6E76CD970C8EF455CE332A543A59AB837D30FD40E41800E96220CAC
+retention: Local archives outside Git through review.
+rollback: Worker stopped, both devices idle, no treatment enabled in the runtime.
