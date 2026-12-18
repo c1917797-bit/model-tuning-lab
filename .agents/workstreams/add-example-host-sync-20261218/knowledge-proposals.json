@@ -1,5 +1,14 @@
 {
+  "schema": "mst-knowledge-proposals/v1",
   "proposals": [
-    "Route new operators by observed latency boundary. Retain the successful fixed-address path and the failed event replication with their conditions."
-  ]
+    {
+      "classification": "Existing skill update",
+      "trigger": "New ACLNN operator or fast kernel with a slow caller",
+      "different_action": "Use the real runner for a one-change comparison with per-call validation before copying any historical tuning choices.",
+      "destination": "examples/aclnn-quickstart/README.md",
+      "verification": "Check the negative control and paired means and tails. Measure the new workload separately.",
+      "integration_decision": "proposed"
+    }
+  ],
+  "global_handoff_owner": "integrator"
 }

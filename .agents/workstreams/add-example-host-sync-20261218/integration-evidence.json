@@ -1,4 +1,17 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "not-ready"
+  "state": "ready",
+  "validated_source": "a4b78e04ebc5a81594d7216140fc1ed4e15e038e",
+  "source_tree": "f100f9cabb2457fbafcc37488a31e80f7c44919e",
+  "validated_product": "a4b78e04ebc5a81594d7216140fc1ed4e15e038e",
+  "product_tree": "f100f9cabb2457fbafcc37488a31e80f7c44919e",
+  "target_parent": "cc2cfc1986937f784498206bef1f3b531c1a1757",
+  "via_workstream": "work/add-example-host-sync-20261218",
+  "gates": [
+    "python -B scripts/verify_main.py",
+    "python -B -m unittest discover -s tests -p test_aclnn_quickstart.py",
+    "git diff --cached --check",
+    "git diff --check"
+  ],
+  "evidence": "76 offline tests and 30 skills passed. Compiled a CPU negation trial with an intentional wrong result and checked stream order, cleanup and unsupported fast mode with a mock. Verified the six measured sources, four archive hashes, both timing batches, both transfer batches and 1045 profiled calls. No new NPU run."
 }
