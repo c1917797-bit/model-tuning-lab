@@ -7,8 +7,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Dedicated governance checkout",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "original_base": "f3e8fa7dd5897c05280a6d2ab9d24edea6127b62",
   "objective": "Consolidate four archives under one exact tag with direct recovery in a fresh clone. Preserve all six study results and the four branch names.",
   "boundaries": [
@@ -89,7 +89,8 @@
       "refs/tags/archive/qwen-20261218": "4b61222fcbc7a6c9ec642faa240bef21e49db912",
       "refs/tags/archive/research-history-20261218": "1bc2af629e9e7eff4c9e3347d17159536993231c"
     },
-    "temporary_branch": "Retire the exact temporary tip only after its verified integration into remote main."
+    "temporary_branch": "Retire the exact temporary tip only after its verified integration into remote main.",
+    "tag_oid": "6be33b6fc1fbd2b4aef4726130a24f0c70c1dc5c"
   },
-  "resume": "Recover old annotated objects from the new archive alone and check reachability before retiring the exact old names."
+  "resume": "After confirming the exact integration tree on main and the replacement on GitHub, retire only the four predecessor tag names and the merged temporary branch. Preserve independent work."
 }

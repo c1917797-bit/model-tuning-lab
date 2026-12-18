@@ -1,5 +1,22 @@
 {
   "task_id": "archive-history-20261218",
-  "status": "not-ready",
-  "target_parent": "f3e8fa7dd5897c05280a6d2ab9d24edea6127b62"
+  "status": "ready",
+  "target_parent": "f3e8fa7dd5897c05280a6d2ab9d24edea6127b62",
+  "validated_source": "d2ff32537f743bb6763ee55ea42f7b635b4fd155",
+  "archive_tag": "refs/tags/archive/history-20261218",
+  "archive_oid": "6be33b6fc1fbd2b4aef4726130a24f0c70c1dc5c",
+  "index_commit": "9adfb9e36dc3cb4ea391601f794e841cc50afc87",
+  "index_sha256": "532cb8041b46742a136de8d393286998adbde1a0c036639c94e49bacdd38bf78",
+  "original_bundle_sha256": "304bcfd1c8e0fcd65890597de907f3710dffbc39e4ea437090d7a1dfd861eb2e",
+  "initial_reachable": 2976,
+  "initial_depending_on_archives": 1558,
+  "missing_commits": 0,
+  "local_and_remote_drills": "Each fresh bare repository fetched only the aggregate tag and restored all 73 names. All 61 annotated objects matched byte-for-byte, all target IDs matched, strict fsck passed.",
+  "fresh_clone": "Isolated clone of the projected seven-tag layout without old names passed verify, list and all four lookups. Four archive regressions and seven Qwen tests passed without modifying the clone.",
+  "gates": [
+    "git diff --check",
+    "Registry tests 10/10",
+    "Structural validation of 30 registered skills"
+  ],
+  "scope": "Git records only. No device or model acceptance changes. Other workstreams may publish in parallel."
 }
