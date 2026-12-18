@@ -67,9 +67,11 @@ For performance work, also use:
 - `ascend-benchmark-evidence`
 
 For accuracy, semantic-quality, deterministic-canary, or lossless claims, also
-use `ascend-model-quality-evaluation`. Its default Paper-to-Ascend quality
-ruler uses a 2048-token natural-stopping cap and requires a fresh baseline when
-that cap or any evaluator invariant changes.
+use [ascend-model-quality-evaluation](../ascend-model-quality-evaluation/SKILL.md).
+Select its thinking-mode profile for both arms before testing. Verify
+[baseline compatibility](../ascend-benchmark-evidence/SKILL.md#baseline-reuse)
+separately for quality and performance. A fixed-length timing run cannot
+stand in for natural-stop quality evidence.
 
 When the task is to reproduce a prior paper/practice result, historical ruler,
 or adoption claim, use `paper-to-ascend-reproduction` to freeze the scientific

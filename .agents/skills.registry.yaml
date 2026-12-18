@@ -45,7 +45,7 @@ skills:
   - id: ascend-model-quality-evaluation
     path: .agents/skills/ascend-model-quality-evaluation
     status: experimental
-    purpose: Produce reproducible paired Ascend model-quality evidence with a 2048-token quality cap and measured baseline variability.
+    purpose: Compare paired model quality under a frozen thinking mode, output cap and measured baseline variability.
     triggers:
       - test Ascend model accuracy or quality
       - compare baseline and candidate quality
@@ -297,56 +297,152 @@ skills:
   - id: mst-agentsmd-authoring
     path: .agents/skills/mst-agentsmd-authoring
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Write a concise repository entry point that delegates procedures to scoped skills.
+    triggers:
+      - write or revise AGENTS.md
+      - 编写仓库入口规则
+    scope:
+      - AGENTS.md
   - id: mst-experience-ingestion
     path: .agents/skills/mst-experience-ingestion
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Classify verified successes and failures and route reusable lessons to their owner.
+    triggers:
+      - ingest maintenance lessons
+      - 沉淀成功失败经验
+    scope:
+      - .agents/experiments/**
+      - .agents/evals/**
+      - .agents/skills/**
+      - .agents/workstreams/**
   - id: mst-git-checkpoint-policy
     path: .agents/skills/mst-git-checkpoint-policy
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Apply the confirmed commit and push policy and choose the correct checkpoint branch.
+    triggers:
+      - select a Git checkpoint
+      - 选择提交和推送策略
+    scope:
+      - .agents/git-policy.yaml
+      - .agents/workstreams/**
+      - AGENTS.md
   - id: mst-loop-engineering-framework
     path: .agents/skills/mst-loop-engineering-framework
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Design a repeatable work loop with explicit goals, independent checks and stop conditions.
+    triggers:
+      - design a controlled iteration loop
+      - 设计迭代闭环与防跑偏规则
+    scope:
+      - .agents/workstreams/**
+      - .agents/evals/**
+      - .agents/HANDOFF.md
   - id: mst-maintainer-handoff
     path: .agents/skills/mst-maintainer-handoff
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Keep the integrated status, evidence, next actions and recovery commands current.
+    triggers:
+      - refresh the maintainer handoff
+      - 更新维护者交接
+    scope:
+      - .agents/HANDOFF.md
+      - .agents/workstreams/**/HANDOFF.md
   - id: mst-parallel-workstreams
     path: .agents/skills/mst-parallel-workstreams
     status: experimental
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Isolate concurrent tasks and coordinate claims, resource leases and serialized integration.
+    triggers:
+      - coordinate branches and worktrees
+      - 治理分支与工作树
+    scope:
+      - .agents/workstreams/**
+      - .agents/git-policy.yaml
+      - docs/ACTIVE_WORKSTREAMS.md
   - id: mst-practice-iteration-planning
     path: .agents/skills/mst-practice-iteration-planning
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Break a validation goal into measurable milestones with evidence and dependencies.
+    triggers:
+      - plan validation milestones
+      - 拆分验证目标和里程碑
+    scope:
+      - .agents/evals/practice-iterations/**
+      - .agents/workstreams/**
   - id: mst-repo-onboarding
     path: .agents/skills/mst-repo-onboarding
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Orient a new or returning maintainer after a clone, handoff or structural change.
+    triggers:
+      - resume after cloning
+      - 接手仓库或恢复上下文
+    scope:
+      - AGENTS.md
+      - .agents/HANDOFF.md
+      - .agents/skills.registry.yaml
+      - README.md
   - id: mst-repo-transformation
     path: .agents/skills/mst-repo-transformation
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Plan or apply adoption of a maintainer skill tree in an existing repository.
+    triggers:
+      - adopt a maintainer skill tree
+      - 将已有仓库改造为技能驱动维护
+    scope:
+      - AGENTS.md
+      - .agents/**
   - id: mst-runtime-skill-boundary
     path: .agents/skills/mst-runtime-skill-boundary
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Separate product and tenant capabilities from instructions for repository maintainers.
+    triggers:
+      - separate runtime and maintainer skills
+      - 区分运行时技能和维护者技能
+    scope:
+      - runtime-skills/**
+      - src/**
+      - .agents/skills/**
   - id: mst-skill-governor
     path: .agents/skills/mst-skill-governor
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Review changes to existing skills and decide when to add, replace or deprecate one.
+    triggers:
+      - govern maintainer skills
+      - 治理维护者技能
+    scope:
+      - .agents/skills.registry.yaml
+      - .agents/skills/**
   - id: mst-skill-tree-design
     path: .agents/skills/mst-skill-tree-design
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Design a minimal initial set of distinct skills, triggers and scopes.
+    triggers:
+      - design the initial skill tree
+      - 设计初始技能树
+    scope:
+      - .agents/skills.registry.yaml
+      - .agents/skills/**
   - id: mst-tool-adapter-boundary
     path: .agents/skills/mst-tool-adapter-boundary
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Keep editor and agent adapters thin and point them to canonical repository instructions.
+    triggers:
+      - review tool adapters
+      - 治理工具适配层
+    scope:
+      - .codex/**
+      - .cursor/**
+      - .opencode/**
+      - AGENTS.md
   - id: mst-transformation-verification
     path: .agents/skills/mst-transformation-verification
     status: stable
-    purpose: Generated from repository-transformation-v0.1.
+    purpose: Verify that the entry point, registry, skill files and handoff agree after a change.
+    triggers:
+      - verify the maintainer skill tree
+      - 校验维护者技能树
+    scope:
+      - AGENTS.md
+      - .agents/skills.registry.yaml
+      - .agents/skills/**
+      - scripts/validate-mst.sh
+      - scripts/check_skill_registry.py

@@ -16,6 +16,20 @@ numerical results and repeated device measurements from
 [ascend-operator-optimization](../ascend-operator-optimization/SKILL.md).
 Use the actual model workload here to establish service impact.
 
+## Baseline reuse
+
+Before scheduling a benchmark or quality run, check for existing accepted
+baseline evidence. Compare the frozen baseline source, model and tokenizer,
+runtime image, drivers, topology, binding, isolation, service settings, inputs
+and order, generation options, concurrency, warmups, repetitions, scoring and
+measurement method. Verify raw hashes, coverage and release evidence.
+Record the source run IDs and the comparison in the current handoff.
+
+Reuse a complete match unless the protocol requires a new interleaved or
+contemporaneous control. On drift or missing proof, record the mismatch and
+measure the required control under the new contract. Keep old evidence intact.
+A matching host name alone cannot establish compatibility.
+
 ## Protocol
 
 1. Freeze model and tokenizer revisions, dtype or quantization, batch and
@@ -25,7 +39,7 @@ Use the actual model workload here to establish service impact.
 3. Run correctness gates first: load success, output validity, numerical or
    task-quality tolerance, deterministic checks where applicable, and expected
    NPU execution.
-4. Measure baseline and candidate with the same commands and controlled order.
+4. Compare baseline and candidate under matching commands and controlled order.
    Use explicit warmups, multiple measured repetitions, and report dispersion.
 5. Separate these evidence classes:
    - cold/startup: import, model load, compile, first token, first request;

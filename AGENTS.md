@@ -24,7 +24,10 @@ Before changing code:
    `ascend-inference-tuning-loop`, `ascend-performance-optimization`, and
    `ascend-benchmark-evidence`.
    When accepting or rejecting an accuracy or model-quality claim, also use
-   `ascend-model-quality-evaluation`.
+   `ascend-model-quality-evaluation`. Check baseline compatibility before
+   scheduling either suite. For a missing operator or a measured kernel
+   bottleneck, use `ascend-operator-optimization` and verify model impact
+   separately. A routine reproduction does not require a separate kernel run.
    Deliver new local inference-runtime techniques first as a removable,
    disabled-by-default plugin or monkeypatch against the unchanged official
    image; use `runtime-monkeypatch-delivery` for packaging, activation proof,
