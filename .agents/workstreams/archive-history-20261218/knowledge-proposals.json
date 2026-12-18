@@ -1,0 +1,6 @@
+{
+  "task_id": "archive-history-20261218",
+  "proposals": [
+    "Use a single flat index and verify recovery from a fresh clone without local legacy tags."
+  ]
+}
