@@ -15,15 +15,16 @@ unknown. Do not compare its speed to the unrelated mRoPE workload.
 
 ## Validated product
 
-`f1fe79d5fa45b736233a6b8e2c00c7dcdbe8cad0` passed the 30-skill structural check,
-nine new CPU controls, nine historical operator checks and seven lesson tests.
-The ten local CSV replays and both confirmation outcomes matched the
-external campaign. A deliberate revision mismatch was rejected.
+`a8d80a7507a30e6c08e2e998ad17ef15e8d20491` passed the 30-skill structural check,
+13 standalone CPU controls, nine historical operator checks and seven lesson
+tests. The ten local CSV replays, nine valid reports, both confirmation
+outcomes and five-size means matched the external campaign. A deliberate
+revision mismatch was rejected. The offline preflight caught the passing
+but unscorable 65536-element case in all ten early reports.
 
 ## Next action
 
-Revalidate the added score preflight and case evidence before integration.
-Fetch the updated tip, check
+The workstream is ready for serialized integration. Fetch its tip, check
 the target against `14bdbfe4ff40ae8acd80153a79378820191d8117` and re-run
 [the declared gates](task.json). Keep the original mRoPE decision and
 the boundary between host execution and offline lesson capture.
