@@ -32,9 +32,13 @@ def _enable(args):
         else:
             _OWNER = tempfile.TemporaryDirectory(prefix="vllm-hypic-")
             directory = Path(_OWNER.name).resolve()
+        aligned=bool(getattr(args,"enable_hypic_aligned",False))
         os.environ.update(X_PREFIX_DIR=str(directory),HYPIC_ACTIVE_PID=str(os.getpid()),
+                          HYPIC_NATIVE_BOUNDARIES="1" if aligned else "0",
                           VLLM_USE_V2_MODEL_RUNNER="0",VLLM_WORKER_MULTIPROC_METHOD="spawn")
         _LOG.info("HYPIC enabled: TP4, automatic prefixes, 2 slots, APC and MTP off")
+        if aligned:
+            _LOG.info("HYPIC aligned admission: reuse native prefill boundaries only")
     args.enable_prefix_caching = False
     args.mamba_cache_mode = "none"
     args.async_scheduling = True
@@ -74,13 +78,16 @@ def register():
         @wraps(add)
         def options(parser):
             parser = add(parser)
-            parser.add_argument("--enable-hypic",action="store_true",
-                                help="Use HYPIC auto prefix reuse (Ascend Qwen3.8 TP4, replaces APC)")
+            modes = parser.add_mutually_exclusive_group()
+            modes.add_argument("--enable-hypic",action="store_true",
+                               help="Use HYPIC auto prefix reuse (Ascend Qwen3.8 TP4, replaces APC)")
+            modes.add_argument("--enable-hypic-aligned",action="store_true",
+                               help="Use HYPIC only at native prefill chunk boundaries (Ascend TP4)")
             return parser
 
         @wraps(parse)
         def configure(cls,args):
-            if getattr(args,"enable_hypic",False):
+            if getattr(args,"enable_hypic",False) or getattr(args,"enable_hypic_aligned",False):
                 _enable(args)
                 _runtime()
             return parse(cls,args)

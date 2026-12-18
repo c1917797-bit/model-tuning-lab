@@ -144,6 +144,41 @@ class AdmissionTest(unittest.TestCase):
             self.assertIs(Scheduler.schedule, installed)
         self.s = Scheduler()
 
+    def test_aligned_never_inserts_an_artificial_boundary(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.max_num_scheduled_tokens=self.s.scheduler_config.max_num_batched_tokens=40960
+            self.s.budget=40960
+            self.assertEqual(self.admit(request("unsplit")).num_scheduled_tokens["unsplit"],2*N)
+            self.native("unsplit")
+            self.s.scheduler_config.long_prefill_token_threshold=8193
+            self.assertEqual(self.admit(request("odd")).num_scheduled_tokens["odd"],8193)
+            self.native("odd")
+
+    def test_aligned_real_chunk_then_reuse(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.scheduler_config.long_prefill_token_threshold=N
+            self.ready()
+            r=request("hot")
+            self.assertEqual(self.admit(r).num_scheduled_tokens["hot"],N)
+            self.assertEqual(self.item("hot")["mode"],"hot")
+            self.s.scheduler_config.long_prefill_token_threshold=N//2
+            q=request("new-depth")
+            self.assertEqual(self.admit(q).num_scheduled_tokens["new-depth"],N//2)
+            self.assertEqual(self.item("new-depth")["mode"],"cold")
+
+    def test_aligned_defers_a_fragmented_suffix(self):
+        with patch.dict(os.environ,HYPIC_NATIVE_BOUNDARIES="1"):
+            self.s.scheduler_config.long_prefill_token_threshold=N
+            self.ready()
+            self.s.budget=8190
+            hot=request("retry")
+            self.assertFalse(self.admit(hot).num_scheduled_tokens)
+            self.assertEqual(hot.num_computed_tokens,0)
+            self.native("retry")
+            self.s.budget=N
+            self.assertEqual(self.s.schedule().num_scheduled_tokens["retry"],N)
+            self.assertEqual(self.item("retry")["mode"],"hot")
+
     def ready(self):
         self.admit(request("seed"))
         self.acknowledge("seed")

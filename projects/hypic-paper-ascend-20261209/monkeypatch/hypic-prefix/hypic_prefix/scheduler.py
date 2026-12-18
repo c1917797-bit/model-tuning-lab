@@ -60,6 +60,7 @@ class _Session:
         self.history = OrderedDict()  # digest only, never raw IDs
         self.epoch = 0
         self.trace = os.environ.get("HYPIC_TRACE") == "1"
+        self.aligned = os.environ.get("HYPIC_NATIVE_BOUNDARIES") == "1"
         if any(directory.glob("*.ready")):
             raise RuntimeError("stale HYPIC session")
         self.tickets = directory / "tickets"
@@ -86,6 +87,11 @@ class _Session:
         # If two prompts share a shorter aligned span, compute that boundary
         # on the second prompt, then reuse it on subsequent arrivals.
         ids = req.prompt_token_ids
+        # A forced cut changes recurrent rounding even before the first hit.
+        # In aligned mode never shorten an otherwise unsplit native prefill,
+        # round a chunk down to a page, or choose a shallower learned depth.
+        if self.aligned and (maximum > MAX_PREFIX or maximum % ALIGN or len(ids) < maximum + 2):
+            return None
         n = min(maximum, len(ids)-2, MAX_PREFIX) // ALIGN * ALIGN
         if n < MIN_PREFIX:
             return None
@@ -96,6 +102,8 @@ class _Session:
         live = sorted(self.entries.values(), key=lambda x:x["tokens"], reverse=True)
         for entry in live:
             size, slot = entry["tokens"], entry["slot"]
+            if self.aligned and size != n:
+                continue
             if size > n or hashlib.sha256(raw[:4*size]).hexdigest() != entry["prefix"]:
                 continue
             if slot not in ready or any(x["slot"]==slot and x["mode"]=="cold" for x in selected.values()):
@@ -108,6 +116,12 @@ class _Session:
         if not (free or victims):
             return None
         slot = (free or victims)[0]
+        if self.aligned:
+            digest = hashlib.sha256(raw).hexdigest()
+            if any(x["prefix"]==digest for x in selected.values()):
+                return None
+            self.epoch += 1
+            return dict(mode="cold", slot=slot, epoch=self.epoch, prefix=digest, tokens=n, seen=[])
         chain = hashlib.sha256(raw[:4*(MIN_PREFIX-ALIGN)])
         seen = []
         hit = None
@@ -212,10 +226,18 @@ def _schedule(sched, native, session, waiting_status, throttle_prefills):
     def limit(req,start,count):
         n = reserve(req,start,count)
         item = selected.get(req.request_id)
+        if item and item["mode"]=="hot" and session.aligned:
+            # Do not let a leftover token budget split the reused suffix again.
+            # A zero reservation defers this waiting request to the next step.
+            wanted = min(limit_tokens, req.num_tokens-start)
+            if n < wanted:
+                return 0
         if item and item["mode"]=="hot" and n==1:
             return 0
         if item and item["mode"]=="cold" and start==0:
-            return min(n,item["tokens"])
+            # Keep the native decision when an active batch left less room.
+            # record() drops the ticket for a partial boundary.
+            return n if session.aligned else min(n,item["tokens"])
         return n
 
     try:

@@ -61,6 +61,12 @@ class CLI(unittest.TestCase):
         self.assertTrue(self.log.is_dir())
         self.plugin._runtime.assert_called_once()
 
+    def test_aligned_flag(self):
+        args=self.engine.from_cli_args(self.parse("--enable-hypic-aligned"))
+        self.assertTrue(args.enable_hypic_aligned and not args.enable_hypic)
+        self.assertEqual(os.environ["HYPIC_NATIVE_BOUNDARIES"],"1")
+        self.plugin._runtime.assert_called_once()
+
     def test_incompatible_inputs(self):
         for k,v in (("tensor_parallel_size",2),("data_parallel_size",2),("speculative_config",{"method":"mtp"}),
                     ("enable_lora",True),("kv_transfer_config",{"enabled":True})):
