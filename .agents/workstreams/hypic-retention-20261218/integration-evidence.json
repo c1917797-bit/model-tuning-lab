@@ -1,0 +1,21 @@
+{
+  "task_id": "hypic-retention-20261218",
+  "status": "merged",
+  "validated_source": "d1e329cb92309dcb6c9bff99c6d0151d0f10aacf",
+  "target_parent": "e96336f8c5303b3dbb7d0c08422b41e5509337ff",
+  "archive_tag": "archive/hypic-20261218",
+  "tag_oid": "fa4ee899800df68a785b715822769e4a97ef3ea7",
+  "index_commit": "c468b7feb074a7af4fffd14b87720c6e87cc6c9c",
+  "ordered_parents": {
+    "work/hypic-independent-20261013": "aef65a06677d34eabeeb7701b2283de39d993434",
+    "work/hypic-npu03-cpu-binding-fix-20261007": "ac44722b6d4c18af564728981eaed7629948dcea"
+  },
+  "checks": [
+    "Fetched only the new tag into an empty bare repository and verified branches.json.",
+    "Recreated each local branch at its exact starting SHA. Verified handoffs and the historical evaluator used by the December evidence. Git connectivity passed.",
+    "Verified both original heads in the pre-existing offline bundle. No open PRs at review.",
+    "Structural validation passed for 30 Skills. No benchmark or hardware operations."
+  ],
+  "retirement": "After main is published, compare and remove only the two unchanged October branch names. Preserve all earlier tags and the ongoing yyp branch.",
+  "source_tip": "8a8d7a4113e5d8325d156f42f41b9a7172c87220"
+}

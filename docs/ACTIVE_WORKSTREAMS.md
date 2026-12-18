@@ -2,14 +2,42 @@
 
 用 `git ls-remote --heads origin` 查询实时分支。Git 分支、主机工作树和任务执行状态应分别核实。分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
-## 2026-12-18 集中归档与恢复
+## HYPIC 当前入口与十月历史恢复 · 2026-12-18
+
+继续迭代请用 [yyp 接续分支](https://github.com/c1917797-bit/model-tuning-lab/tree/work/qwen36-yyp-maintainer-resume-20261202/projects/hypic-paper-ascend-20261209)，先读该分支的 `.agents/TASKS.md` 和项目报告。后续实验以实际分支进度为准。
+
+本次按维护者最新要求，用一个独立归档标签保留两条十月历史，取代原先保留两个分支名的决定。两个旧分支均有独立提交，未将实验代码合入 main。原论文结果标签和现有历史标签保持不变。
+
+| 证据 | 已确认的范围 |
+| --- | --- |
+| [自动前缀三轮性能](https://github.com/c1917797-bit/model-tuning-lab/blob/d8a01a96657f3274568d025fe524efc2fc4bb3b4/projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) | Qwen3.8-27B BF16，vLLM-Ascend 0.30.0，TP4，关闭 MTP 和原生 APC。32K 输入含同位置共享 16K，固定输出 1024，并发上限 16。三轮平均吞吐 118.81 → 164.04 token/s，提升 38.06%。 |
+| [精度复核](https://github.com/c1917797-bit/model-tuning-lab/blob/d8a01a96657f3274568d025fe524efc2fc4bb3b4/projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md) | 127 题三轮总分 165/381 → 172/381。只有两次请求实际恢复前缀，分数不能证明命中路径普遍无损。 |
+| [受控长答](https://github.com/c1917797-bit/model-tuning-lab/blob/d8a01a96657f3274568d025fe524efc2fc4bb3b4/projects/hypic-paper-ascend-20261209/reports/HYPIC_LONG_DIAG_030.md) | 后续 dev3 复验单题 1024/1024、相同调度八路 8037/8037 输出 token 一致。保留 dev2 自由调度的差异。dev3 复验不用于计时。 |
+
+同位置共享热前缀已有工程收益。论文中的跨位置非连续片段、边界修复以及原生 MTP1 与 APC 共存的部署收益仍需分别验证。
+
+| 原分支 | 归档父提交 | 历史结论 |
+| --- | --- | --- |
+| `work/hypic-independent-20261013` | `^1` · `aef65a06` | 独立研究窗口结束，完整目标未完成 |
+| `work/hypic-npu03-cpu-binding-fix-20261007` | `^2` · `ac44722b` | 六阶段性能完成，保留质量拒绝及部分 Skill 验收结论。十二月项目仍可按提交号查询历史评测器 |
+
+在新克隆中执行前两行可核对完整提交号。只在需要恢复旧线时选择对应的 `git branch` 命令。创建本地分支不会切换工作树或推送到远端。
+
+```sh
+git fetch --no-tags origin tag archive/hypic-20261218
+git show archive/hypic-20261218:branches.json
+git branch work/hypic-independent-20261013 'archive/hypic-20261218^1'
+git branch work/hypic-npu03-cpu-binding-fix-20261007 'archive/hypic-20261218^2'
+```
+
+## 历史快照 · 2026-12-18 首轮集中归档与恢复
 
 核对实时数量用 `git ls-remote --refs --heads --tags origin`。本次治理前为 13 个分支、67 个标签。按以下清单清理后应剩 10 个分支、15 个标签。其他任务新增的引用不在本次范围内。
 
-**继续使用的分支**
+**首轮治理时保留的分支**
 
 - `main` 存放已集成的维护规则和复用经验。
-- `work/hypic-independent-20261013`、`work/hypic-npu03-cpu-binding-fix-20261007` 均保留用于迭代。
+- 首轮保留的两个 HYPIC 分支，后续已由本页开头的专项归档规则接管。
 - `work/qwen36-yyp-maintainer-resume-20261202` 接续 DAMP 和后续实验。`22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。先核对主机最新工作树。
 - `work/310p3-msprof-feedback-20261217` 的 `aa7e8192` 已进入 `main`。[310P3 算子案例](../.agents/skills/ascend-operator-optimization/references/standalone-310p3.md) 记录了计分失败、采集缺失和切块方案的实测对比。
 - `work/qwen35-experience-ingestion-20260909`、`work/qwen35-performance-delivery` 分别保留经验与性能交付记录。
@@ -48,7 +76,7 @@ python -B scripts/restore_archive.py --restore refs/heads/work/qwen36-damp-ascen
 
 ## 历史快照 · 2026-12-09 治理后保留的 10 个分支
 
-按用户追加指示，**两个 HYPIC 分支继续保留用于迭代，均不归档、不删除**。
+当时按用户指示保留两个 HYPIC 分支。最新处置与恢复方式见本页开头。
 本轮只将已关闭的 DRRQR 无训练研究范围转为精确提交归档标签。
 具体来源、恢复命令和执行条件见 [后续收敛记录](BRANCH_RETENTION_20261209.md)。
 

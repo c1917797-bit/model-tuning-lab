@@ -9,7 +9,12 @@
 - The governance snapshot and retention decisions are in
   `docs/REPOSITORY_GOVERNANCE_20261209.md`; current entry points are in
   `docs/ACTIVE_WORKSTREAMS.md`.
-- All HYPIC branches and tags remain available. Retain the independent
+- Continue HYPIC on `work/qwen36-yyp-maintainer-resume-20261202` under
+  `projects/hypic-paper-ascend-20261209`. Preserve the two October histories
+  at `archive/hypic-20261218`. This replaces the earlier instruction to
+  keep both branch names. Follow the [recovery guide](../docs/ACTIVE_WORKSTREAMS.md)
+  for exact commits and the separate performance, quality and long-answer results.
+- Retain the independent
   `archive/index-20261218` tag. It preserves 53 older archive tags and the
   exact CannBot, Sparse Prefix and DAMP tips. Run
   `python -B scripts/restore_archive.py --list` to resolve retired names.
@@ -51,7 +56,7 @@ restrictions are not universal Dense/MoE/MTP rules.
   The mandatory YAML check covers routing and file identity for 30 skills.
   Reuse audited baselines only under matching contracts. Select a paired
   [quality profile](skills/ascend-model-quality-evaluation/references/quality-test-contract.md)
-  before scoring. Preserve prior HYPIC decisions and both iteration branches.
+  before scoring. Preserve the scope of each historical HYPIC decision.
 
 - Integrated [Ascend operator optimization](skills/ascend-operator-optimization/SKILL.md)
   from `dc7730deee9d07ab4d5eb72f15dee6271680c9b5`. Use it for a paper's
@@ -96,9 +101,8 @@ Do not resume an old paper run merely because it appears in the historical log.
 4. For further branch reduction, prove final task state, main reachability or
    explicit archive retention, and exact remote tag before removing a name.
    Reclaim local trees only after checking modifications, processes and mounts.
-   Keep `work/hypic-independent-20261013` and
-   `work/hypic-npu03-cpu-binding-fix-20261007` available for iteration; their
-   historical terminal device records are not permission to retire the branches.
+   For HYPIC, keep the current yyp line and read the October archive by
+   commit when comparing historical evidence. Do not restart old device jobs.
 
 ## 6. Validation Commands
 

@@ -1,0 +1,9 @@
+{
+  "task_id": "hypic-retention-20261218",
+  "proposals": [
+    {
+      "destination": "docs/ACTIVE_WORKSTREAMS.md",
+      "reason": "Route current HYPIC work to the December project, separate benchmark results and map both historical branches to exact commits."
+    }
+  ]
+}

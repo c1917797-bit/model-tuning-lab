@@ -1,0 +1,71 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "hypic-retention-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T14:10:18Z",
+  "branch": "codex/hypic-retention-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated governance checkout",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "integrated_source": "8a8d7a4113e5d8325d156f42f41b9a7172c87220",
+  "refreshed_base": "e96336f8c5303b3dbb7d0c08422b41e5509337ff",
+  "original_base": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
+  "objective": "Retain the current December HYPIC line and retire only superseded October branch names after independent, exact-tip recovery.",
+  "boundaries": [
+    "No other work branch, existing tag, worktree or hardware changes. No change to scientific decisions.",
+    "Current user direction supersedes the older requirement to retain both October branch names. Keep commits and evidence."
+  ],
+  "frozen_git_blobs": {
+    "docs/ACTIVE_WORKSTREAMS.md": "e10ff7da662f7569a530bd77512d1ce02518d1c5",
+    ".agents/HANDOFF.md": "9ff7a643fe3c700cb1c8698417d7a68e96b00367",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "c47b989bc006561d347e0fbfe5d59026fb8e91e0"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/hypic-retention-20261218/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "HYPIC retention and recovery",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "Two frozen October refs and one new archive tag",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "git diff --check",
+    "git rev-list --parents -n 1 archive/hypic-20261218"
+  ],
+  "retention": {
+    "tag": "archive/hypic-20261218",
+    "parents_in_order": {
+      "work/hypic-independent-20261013": "aef65a06677d34eabeeb7701b2283de39d993434",
+      "work/hypic-npu03-cpu-binding-fix-20261007": "ac44722b6d4c18af564728981eaed7629948dcea"
+    },
+    "keep_branch": "work/qwen36-yyp-maintainer-resume-20261202",
+    "december_evidence": "d8a01a96657f3274568d025fe524efc2fc4bb3b4",
+    "temporary_branch": "Retire after the merged source is reachable from remote main."
+  },
+  "resume": "Verify exact tag parents in a fresh repository, merge recovery instructions, then remove only unchanged October heads with an atomic compare-and-delete."
+}
