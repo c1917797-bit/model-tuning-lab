@@ -1,7 +1,8 @@
-"""Offline replay of committed evidence. Fetch the named tag before running."""
+"""Offline replay of committed evidence. Read the original Qwen tag through the unified archive."""
 import json
 import re
 import subprocess
+import sys
 import unittest
 from decimal import Decimal
 from pathlib import Path
@@ -26,9 +27,12 @@ class QwenEvidence(unittest.TestCase):
         cls.lessons, cls.delivery, cls.switch = cls.tips.values()
 
     def test_exact_parents_and_dependency(self):
-        self.assertEqual(git("rev-parse", TAG).strip(), "4b61222fcbc7a6c9ec642faa240bef21e49db912")
-        self.assertEqual(git("rev-list", "--parents", "-1", TAG).split()[1:], list(self.tips.values()))
-        self.assertEqual(json.loads(git("show", TAG + ":branches.json"))["branches"], self.tips)
+        archived = json.loads(subprocess.check_output(
+            [sys.executable, "-B", "scripts/restore_archive.py", "--resolve", TAG], cwd=ROOT))
+        self.assertEqual(archived["oid"], "4b61222fcbc7a6c9ec642faa240bef21e49db912")
+        commit = archived["commit"]
+        self.assertEqual(git("rev-list", "--parents", "-1", commit).split()[1:], list(self.tips.values()))
+        self.assertEqual(json.loads(git("show", commit + ":branches.json"))["branches"], self.tips)
         task = ".agents/workstreams/qwen35-experience-ingestion-20260909/task.json"
         dep = json.loads(git("show", self.lessons + ":" + task))["dependencies"]
         self.assertEqual([self.tips[name] for name in dep], [self.delivery])

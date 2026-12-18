@@ -11,37 +11,65 @@
 | `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted` | SlimInfer 已做 NPU 影子选择验证，尚需真实恢复路径和性能验证 |
 | `work/tail-replay-qwen36-ascend-piercing-20260914` | Tail-Replay 仍需真实缓存命中、TTFT 和端到端 GSM8K 配对验证 |
 
-### Qwen 历史分支归档
+## 当前的 7 个标签
 
-使用 [Qwen 成功与失败案例](../.agents/skills/ascend-benchmark-evidence/references/qwen-delivery-and-switch.md)和[回放测试](../.agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py)。本轮只将可复用的维护经验合入 main。历史实现、拒绝结果和未完成验证保存在 `archive/qwen-20261218`，不改动任何设备或主机工作树。
+保留 6 个 `paper-result/*` 论文结论标签和 1 个 [总归档](https://github.com/c1917797-bit/model-tuning-lab/tree/9adfb9e36dc3cb4ea391601f794e841cc50afc87) `archive/history-20261218`。用 `git ls-remote --refs --tags origin` 查询远端。旧克隆中的本地标签可以保留。
+
+在完整克隆的仓库根目录执行以下只读命令。第一条验证总归档，第二条列出全部 73 个旧名和提交，第三条返回一个旧名对应的原始对象 ID、提交和类型。无需先恢复旧标签。
+
+```sh
+python -B scripts/restore_archive.py --verify
+python -B scripts/restore_archive.py --list
+python -B scripts/restore_archive.py --resolve refs/tags/archive/qwen-20261218
+```
+
+若克隆时跳过了标签，执行 `git fetch --no-tags origin tag archive/history-20261218`。浅克隆需先补全历史。脚本固定了带注释标签的对象 ID 和索引摘要，校验失败时请先核查仓库和标签来源。
+
+| 旧入口 | 总归档父提交 | 可直接查询和恢复的历史 |
+| --- | --- | --- |
+| `archive/hypic-20261218` | `^1` | 2 个 HYPIC 分支 |
+| `archive/index-20261218` | `^2` | 53 个历史标签和 3 个分支 |
+| `archive/qwen-20261218` | `^3` | 3 个 Qwen 分支 |
+| `archive/research-history-20261218` | `^4` | 5 个历史归档和 3 个 DASC 检查点 |
+
+表中的 4 个旧入口本身也在索引中。共 65 个标签和 8 个分支。需要恢复某个旧名时使用 `--restore` 和列表中的完整引用。以下示例只创建本地标签。指定多个旧名时，如有任一同名引用，整批取消。脚本不会推送或切换分支。
+
+```sh
+python -B scripts/restore_archive.py --restore refs/tags/checkpoint/dasc-qwen36-scheduler-awareness-validated-20260916
+```
+
+总归档只保留 Git 历史，不包含未纳入仓库的主机文件或模型权重。旧名中的实验状态对应当时的证据，后续结论请查项目记录。
+
+## Qwen 历史分支归档
+
+使用 [Qwen 成功与失败案例](../.agents/skills/ascend-benchmark-evidence/references/qwen-delivery-and-switch.md)和[回放测试](../.agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py)。本轮只将可复用的维护经验合入 main。历史实现、拒绝结果和未完成验证保存在总归档的第三个父提交，不改动任何设备或主机工作树。
 
 | 原分支 | 归档父提交 | 后续处理 |
 | --- | --- | --- |
-| `work/qwen35-experience-ingestion-20260909` | `^1` · `620983e2` | 按归档版本回放历史验收器。其只读交付证据依赖用下行的精确提交定位，保留历史报告引用的更早版本 |
-| `work/qwen35-performance-delivery` | `^2` · `d54e0123` | 保留 T32 首字收益、T36 未过逐字门槛和 T37 拒绝，未晋级整套交付 |
-| `work/qwen38-nvfp4-ascend-910b4-20260910` | `^3` · `dc2bfdf7` | 保留 BF16 单模型 GSM8K。规范化切换评估的终态需先查原始证据，不能按分支名推断模型或宣布完成 |
+| `work/qwen35-experience-ingestion-20260909` | `^3^1` · `620983e2` | 按归档版本回放历史验收器。其只读交付证据依赖用下行的精确提交定位，保留历史报告引用的更早版本 |
+| `work/qwen35-performance-delivery` | `^3^2` · `d54e0123` | 保留 T32 首字收益、T36 未过逐字门槛和 T37 拒绝，未晋级整套交付 |
+| `work/qwen38-nvfp4-ascend-910b4-20260910` | `^3^3` · `dc2bfdf7` | 保留 BF16 单模型 GSM8K。规范化切换评估的终态需先查原始证据，不能按分支名推断模型或宣布完成 |
 
-新克隆若未获取标签，先执行第一行。第二行列出完整提交号，第三行从 Git 记录复核结论，不访问设备。
+第一行列出旧分支提交，第二行直接从总归档复核历史结论，不访问设备。
 
 ```sh
-git fetch --no-tags origin tag archive/qwen-20261218
-git show archive/qwen-20261218:branches.json
+git show 'archive/history-20261218^3:branches.json'
 python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
 ```
 
 需要接续历史工作时，只选对应的一行创建本地分支。命令不会覆盖现有同名分支或切换当前工作树。
 
 ```sh
-git branch work/qwen35-experience-ingestion-20260909 'archive/qwen-20261218^1'
-git branch work/qwen35-performance-delivery 'archive/qwen-20261218^2'
-git branch work/qwen38-nvfp4-ascend-910b4-20260910 'archive/qwen-20261218^3'
+python -B scripts/restore_archive.py --restore refs/heads/work/qwen35-experience-ingestion-20260909
+python -B scripts/restore_archive.py --restore refs/heads/work/qwen35-performance-delivery
+python -B scripts/restore_archive.py --restore refs/heads/work/qwen38-nvfp4-ascend-910b4-20260910
 ```
 
 ## HYPIC 当前入口与十月历史恢复 · 2026-12-18
 
 继续迭代请用 [yyp 接续分支](https://github.com/c1917797-bit/model-tuning-lab/tree/work/qwen36-yyp-maintainer-resume-20261202/projects/hypic-paper-ascend-20261209)，先读该分支的 `.agents/TASKS.md` 和项目报告。后续实验以实际分支进度为准。
 
-本次按维护者最新要求，用一个独立归档标签保留两条十月历史，取代原先保留两个分支名的决定。两个旧分支均有独立提交，未将实验代码合入 main。原论文结果标签和现有历史标签保持不变。
+总归档第一个父提交保留两条十月历史。两个旧分支均有独立提交，未将实验代码合入 main。原论文结果标签保持不变。
 
 | 证据 | 已确认的范围 |
 | --- | --- |
@@ -53,16 +81,15 @@ git branch work/qwen38-nvfp4-ascend-910b4-20260910 'archive/qwen-20261218^3'
 
 | 原分支 | 归档父提交 | 历史结论 |
 | --- | --- | --- |
-| `work/hypic-independent-20261013` | `^1` · `aef65a06` | 独立研究窗口结束，完整目标未完成 |
-| `work/hypic-npu03-cpu-binding-fix-20261007` | `^2` · `ac44722b` | 六阶段性能完成，保留质量拒绝及部分 Skill 验收结论。十二月项目仍可按提交号查询历史评测器 |
+| `work/hypic-independent-20261013` | `^1^1` · `aef65a06` | 独立研究窗口结束，完整目标未完成 |
+| `work/hypic-npu03-cpu-binding-fix-20261007` | `^1^2` · `ac44722b` | 六阶段性能完成，保留质量拒绝及部分 Skill 验收结论。十二月项目仍可按提交号查询历史评测器 |
 
-在新克隆中执行前两行可核对完整提交号。只在需要恢复旧线时选择对应的 `git branch` 命令。创建本地分支不会切换工作树或推送到远端。
+第一行可核对完整提交号。只在需要恢复旧线时选择对应的 `--restore` 命令。创建本地分支不会切换工作树或推送到远端。
 
 ```sh
-git fetch --no-tags origin tag archive/hypic-20261218
-git show archive/hypic-20261218:branches.json
-git branch work/hypic-independent-20261013 'archive/hypic-20261218^1'
-git branch work/hypic-npu03-cpu-binding-fix-20261007 'archive/hypic-20261218^2'
+git show 'archive/history-20261218^1:branches.json'
+python -B scripts/restore_archive.py --restore refs/heads/work/hypic-independent-20261013
+python -B scripts/restore_archive.py --restore refs/heads/work/hypic-npu03-cpu-binding-fix-20261007
 ```
 
 ## 历史快照 · 2026-12-18 首轮集中归档与恢复
@@ -86,19 +113,7 @@ git branch work/hypic-npu03-cpu-binding-fix-20261007 'archive/hypic-20261218^2'
 | `paper-to-ascend/sparse-prefix-caching-qwen38-result-mixed-not-promoted` | `97a374e9` | 同提交的 `paper-result/sparse-prefix-caching-qwen38-mixed-not-promoted`，保留未完成验证 |
 | `work/qwen36-damp-ascend-20261006` | `3938ee43` | 是 yyp 接续分支 `22ef44bb` 的祖先，未整体合入 main |
 
-**标签保留规则**
-
-保留 6 个论文结论标签、3 个 DASC 检查点、3 个 HYPIC 专项归档、2 个 12 月 9 日的归档和新索引 `archive/index-20261218`。索引单独保留上述 3 个分支和 53 个旧归档标签的精确对象，包含 49 个带注释标签的原始内容。索引历史独立于 main。归档不会改变实验结论、主机工作树或设备授权。
-
-**从新克隆恢复**
-
-在仓库根目录执行以下命令。第一条只获取索引及其历史，后两条只读。
-
-```sh
-git fetch --no-tags origin tag archive/index-20261218
-python -B scripts/restore_archive.py --verify
-python -B scripts/restore_archive.py --list
-```
+首轮曾将 53 个旧标签和 3 个分支集中保存到 `archive/index-20261218`，其中 49 个带注释的标签保留了原始对象。当前统一使用页首的总归档命令查询或恢复。
 
 旧文档中已移除的归档名可从列表查询。只读查看时用列表中的提交号执行 `git show`。若脚本依赖原名，用列表第一列的完整引用恢复到本地。
 
@@ -107,7 +122,7 @@ python -B scripts/restore_archive.py --restore refs/tags/archive/renamed-2026091
 python -B scripts/restore_archive.py --restore refs/heads/work/qwen36-damp-ascend-20261006
 ```
 
-[恢复脚本](../scripts/restore_archive.py)不会覆盖同名引用、切换工作树或推送到远端。已有本地旧标签可以继续使用。请勿批量清除本机标签。索引对象及演练结果见[验收记录](../.agents/workstreams/ref-retention-20261218/integration-evidence.json)。
+[恢复脚本](../scripts/restore_archive.py)不会覆盖同名引用、切换工作树或推送到远端。已有本地旧标签可以继续使用。请勿批量清除本机标签。首轮索引对象及演练结果见[历史验收记录](../.agents/workstreams/ref-retention-20261218/integration-evidence.json)。
 
 ## 历史快照 · 2026-12-09 治理后保留的 10 个分支
 
@@ -130,9 +145,8 @@ python -B scripts/restore_archive.py --restore refs/heads/work/qwen36-damp-ascen
 selection-shadow NPU 验证；其旧名称不能作为“完全没有上卡”的结论。
 当时 Sparse Prefix 和 Tail-Replay 均保留分支。12 月 18 日起，Sparse Prefix 的验证义务随精确提交归档。
 
-DRRQR 的全部历史保留于
-`archive/retired-20261209/paper-to-ascend/drrqr-qwen38-result-not-met`；
-它仍可用于查阅和恢复，不进入当前分支清单。此举不是删除主机上的工作树。
+DRRQR 的旧归档可从总索引中按以下名称查询或恢复。
+`archive/retired-20261209/paper-to-ascend/drrqr-qwen38-result-not-met`。
 
 ## 历史快照：第一轮治理开始时
 
