@@ -1,0 +1,65 @@
+id: exp-20261218-add-example-host-sync
+kind: standalone_aclnn_host_study
+date: "2026-12-18"
+status: measured
+decision: "Trial faster synchronization first on a measured wait path. Evaluate reuse and polling separately."
+scope:
+  model: none
+  framework: ACLNN C++17 single-thread serial
+  device: Ascend 310P3
+  device_id: 0
+  driver: 26.2.rc1
+  cann: 9.2.0
+  compiler: g++ 11.4
+  platform: Linux aarch64
+  image: quay.io/ascend/torch-npu:2.9.0.post9-cann9.2.0-310p-ubuntu22.04-py3.12
+  operator: ops-transformer@8fc72845036185b5b24fc6769a7e87c924301421
+  patch: examples/add-example-310p3/winner.patch
+  tiling_source_sha256: 542cb3bed1fe9194d4f6f6bb9bc2da3fc7960f662dfe21c9e7ab25428a8e7af5
+  installed_tiling_library_sha256: af12c29e07d3658b268ea1caac0a1640d1d3c824d39a42cf872e0d792e0a9b19
+  contention: Other resident processes, no exclusive-load guarantee
+protocol:
+  inputs: "Two contiguous FP32 ND [N,1,1,1] inputs, elementwise CPU addition"
+  cases: [1024, 4096, 16384, 65536, 1048576]
+  weights: equal
+  warmups: 3
+  clock: CLOCK_MONOTONIC_RAW
+  statistic: "Ratio of means. Inclusive P95. Pair within process, round and shape."
+  resident: "Host preparation per call through stream completion and release. No timing events, setup or transfers."
+  transfer: "Synchronous H2D twice, call with sync, D2H once. Mutate inputs and verify every result outside timing."
+  reuse: "One repeatable executor per fixed tensor set and context, 16777216 bytes per workspace."
+  plain: "Normal stream, query and allocate per call"
+  fast_only: "Same as plain with ACL_STREAM_FAST_SYNC"
+  fast_reuse: "Fast stream, fixed executor and workspace"
+  poll_reuse: "Normal stream, fixed executor and workspace, at most 32 queries then mandatory sync"
+  script: examples/add-example-310p3/host-sync/run.sh
+  sources: examples/add-example-310p3/host-sync/SHA256SUMS
+  report: examples/add-example-310p3/host-sync/report.md
+evidence:
+  earlier_tiling_only_event:
+    groups: 4
+    us: [54.416, 54.614]
+    faster_groups: 2
+    decision: "Historical event improvement did not repeat. Short-case device task medians improved in 16 of 16 pairs."
+  resident:
+    - {processes: 6, rounds_per_process: 2, samples: 240, plain: 113.29875, fast_only: 55.11656, fast_reuse: 46.43407, poll_reuse: 43.89207, drop_pct: 61.26, mean_wins: 60, p95_wins: 60}
+    - {processes: 3, rounds_per_process: 2, samples: 400, plain: 95.087, fast_only: 47.450, fast_reuse: 40.025, poll_reuse: 37.002, drop_pct: 61.09, mean_wins: 30, p95_wins: 30}
+  transfer:
+    - {rounds: 8, modes: 4, samples: 64, plain: 659.029, fast_reuse: 592.210, drop_pct: 10.14, mean_wins: 39, p95_wins: 37}
+    - {rounds: 6, modes: 3, samples: 64, plain: 1179.626, fast_reuse: 1034.699, poll_reuse: 1052.924, drop_pct: 12.29, mean_wins: 29, p95_wins: 26}
+  msprof:
+    tasks_with_warmups: [345, 700]
+    second_capture_nonwarm_per_mode: 160
+    plain: {task_us: 4.779, wait_us: 99.807, sync_us: 99.092}
+    poll_reuse: {task_us: 4.964, wait_us: 32.418, sync_us: 6.452, query_us: 22.056, queries: 11.919}
+  negative:
+    - "Pinning the fast reuse caller to CPU 1 won only 4/12 rounds."
+    - "Largest transfer case regressed once in each batch. Do not promise uniform gains."
+    - "Eight submissions per wait measure throughput. Exclude from single-call latency."
+  archive_sha256:
+    raw-310p3.tar.gz: e5f54f6d4ef44af69af07cf2ee0f484603b43c3a122a42d3faa34b474a096575
+    retest.tar.gz: 1eed3b4941f0287e55f83686f171c1176d236ec5769e812e8b6ac7e051a46e9e
+    poll-validation.tar.gz: 304eddd8f622b4ea6da21f5c3df339c1a4b0b9f6cfeebfb9db7e4ac2ab4aa848
+    poll-trace.tar.gz: 99c9bb2554cb40991d7377f5c0df873d6fee99f18c476040fb8306da156b229e
+rollback: "Return to the ordinary synchronized caller. Drain and destroy plans before tensors, streams and context."
+limits: "No new official score, concurrent reuse, service latency, model quality or throughput claim."

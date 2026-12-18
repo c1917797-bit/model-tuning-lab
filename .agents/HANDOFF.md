@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- For a new operator start with the [first paired experiment](../examples/aclnn-quickstart/README.md).
+  The [310P3 host study](../examples/add-example-310p3/host-sync/report.md)
+  separates device work, caller waiting and transfers. [Offline checks](workstreams/add-example-host-sync-20261218/integration-evidence.json)
+  cover the templates and archived evidence. Confirm new operators on their own workloads.
 - [Main offline verification](workstreams/main-health-20261218/integration-evidence.json)
   covers Skill structure, navigation, archive integrity, the monkeypatch launcher
   and CPU regressions. Windows tests use Git Bash and the test interpreter.
