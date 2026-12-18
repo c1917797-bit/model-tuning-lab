@@ -1,0 +1,94 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "main-health-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T18:57:29.149765+00:00",
+  "original_base": "5c8bb986d550842dafaffd34204d67b293b5c2d3",
+  "branch": "codex/main-health-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated existing governance checkout",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Give a new maintainer one offline main check and current entry points. Keep historical resources and outcomes scoped.",
+  "boundaries": [
+    "Preserve all original tags and parallel branches. No NPU or deployment work. Do not edit historical evidence."
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/HANDOFF.md": "b28f1681a8334d50fb8b78b9c6b46e0c17c7cb03",
+    ".agents/skills.registry.yaml": "b3d18eccf0088fea5e6c490f47bd916d0a2d7d89",
+    ".agents/skills/mst-maintainer-handoff/SKILL.md": "f9eba56e3048643163342b1bab024632929b382c",
+    "scripts/restore_archive.py": "ebbbc647c144419ea03d0df9b9e71ace65e50a8d",
+    "scripts/validate-mst.sh": "4ae7b59e96e461f5e042be03a2dc5a066a3ee8b4",
+    "pyproject.toml": "78cc492f68de356ea1e01ba88e6d63ae3a3e7293",
+    "README.md": "782904da601baae6f963de0ecf71ffd08f86a7db",
+    "docs/RUNBOOK.md": "76c980d6c1a276aadbb65615a4b4112028e2fbe8",
+    "docs/ACTIVE_WORKSTREAMS.md": "b4accad526cace2ffac5046717cae5c781cab6a7",
+    "tests/test_validate_monkeypatch_package.py": "6f76de37d02cc9a2da83d89859d36a4ec3cc995e"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "docs/RUNBOOK.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/verify_main.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_verify_main.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_validate_monkeypatch_package.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Main onboarding, historical pointers and recovery",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "name": "Repository git policy",
+      "mode": "read"
+    },
+    {
+      "type": "semantic",
+      "name": "Offline main verification",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "Local CPU tests",
+      "mode": "shared"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B scripts/verify_main.py",
+    "git diff --check"
+  ],
+  "retention": {
+    "temporary_branch": "Remove only this temporary branch by exact object ID after remote main contains the tested merge."
+  },
+  "resume": "Review active entry points, run CPU checks in isolation, verify integrated main and confirm no unrelated remote changes were made by this work."
+}
