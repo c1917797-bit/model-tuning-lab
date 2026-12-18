@@ -1,0 +1,26 @@
+{
+  "id": "exp-20261218-sparse-prefix-030",
+  "status": "active",
+  "source": "https://arxiv.org/abs/2605.05219",
+  "objective": "Reopen the failed 0.23 partial-prefix checkpoint path on a distinct 0.30 TP4 implementation. Test distribution-aware sparse placement against a strong two-slot policy. Do not mix with HYPIC fixed-prefix performance.",
+  "eligibility": {
+    "model": "Qwen3.8 27B BF16 (config 191e0af2), 16 attention and 48 recurrent+conv layers, FP32 Mamba state",
+    "inference": "No weight changes. Fit checkpoint positions from a disjoint prefix-depth histogram only.",
+    "mechanism": "Use real prefill boundaries to populate the new HYPIC runtime, verify recurrent/conv state and exact KV pages on all ranks. Duplicate KV per slot, not a shared dense KV store. Checkpoint priming costs excluded from token opportunity, no performance claim.",
+    "baseline": "Same 2 slots (512 MiB/slot/rank), native vs fixed [8192,12288] vs integer DP. Actual allocations reported. No APC or MTP. Original installation is untouched.",
+    "stack": "yyp, physical 2-5 via MAIN exclusive window, vLLM 0.30.0+empty + Ascend 0.30.0, PID and free loopback port per run; native CPU policy unchanged.",
+    "safety": "The old 7/8 replay failures remain. Check emitted IDs, per-rank restoration, repeated hit, eviction, misses. First probe alone cannot establish long-state equivalence or justify deployment.",
+    "decision": "Gate on exact saved state readback and output, then on holdout opportunity vs a competitive fixed policy. Do not run three throughput pairs if the hit budget cannot plausibly improve. No credit vs no-cache alone."
+  },
+  "data": {
+    "source": "Reconstructed 22 forced-choice cases in source order. Keep the tokenized question intact. Cut the synthetic shared document to obtain 24576 total IDs.",
+    "training": "Even positions in 22-case list (0,2,...,20). No labels. Bin exact LCP by 128.",
+    "evaluation": "Odd positions in 22-case list (1,3,...,21). One split only, exploratory. Inspect nominal replay before device trial.",
+    "history": "Original 22/22 score agreement used a different, 32768-token same-offset prompt. Do not transfer that result."
+  },
+  "preflight": {
+    "nominal_fixed": 106496,
+    "nominal_distribution_aware": 105728,
+    "decision": "Fewer covered tokens on this split. Run an isolated NPU restoration probe only. No full performance round or performance claim."
+  }
+}
