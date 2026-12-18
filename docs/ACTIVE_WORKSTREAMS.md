@@ -4,12 +4,27 @@
 
 ## 四个常驻分支 · 2026-12-18
 
+这里列出长期接续入口。其他任务可能临时创建工作分支，实时清单以远端查询为准。
+
 | 分支 | 接续范围 |
 | --- | --- |
 | `main` | 已集成的维护者 Skill、验收用例、案例和归档索引 |
 | `work/qwen36-yyp-maintainer-resume-20261202` | Qwen3.8 无损吞吐、HYPIC、Sparse Prefix 等当前任务。先读该分支的任务台账 |
 | `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted` | SlimInfer 已做 NPU 影子选择验证，尚需真实恢复路径和性能验证 |
 | `work/tail-replay-qwen36-ascend-piercing-20260914` | Tail-Replay 仍需真实缓存命中、TTFT 和端到端 GSM8K 配对验证 |
+
+## 论文结论
+
+下表按论文标签冻结时的证据整理。点击论文名可查看对应提交中的原始记录。后续实验请查所属分支，避免把不同模型、卡组和输出上限的结果合并计算。
+
+| 论文与证据 | 结果范围 | 标签后缀，统一加 `paper-result/` |
+| --- | --- | --- |
+| [HYPIC](https://github.com/c1917797-bit/model-tuning-lab/blob/fcaed3caf4a61a79bc191d7d074bb031b5206e9a/.agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/COMPLETION_AUDIT.md) | TP4 历史配置通过，未观察到实质质量回退。十月复测与后续 HYPIC 实验按各自合同判定。 | `hypic-qwen36-tp4-adopted` |
+| [DRRQR](https://github.com/c1917797-bit/model-tuning-lab/blob/9eed2e0e996994874ef987ee98c8cfe1127e768a/projects/drror_vllm_ascend/docs/experiments/qwen38-drrqr-correctness-20260908/DRRQR_ASCEND_BOUNDED_CONCLUSION_20260913.md) | 无训练方案的可比吞吐提升 4.75%，未达 10% 联合目标。 | `drrqr-qwen38-joint-target-not-met` |
+| [Dynamic MoE](https://github.com/c1917797-bit/model-tuning-lab/blob/55cc0a23a549d5bb36d2e2684d873272cb79d565/.agents/workstreams/exp-20260904-dynamic-moe-paper-to-ascend/HANDOFF.md) | 当时的 Dense 目标不适用，保留被拒实现供审计。 | `dynamic-moe-qwen38-implementation-rejected` |
+| [ShortGPT](https://github.com/c1917797-bit/model-tuning-lab/blob/17f0a98e759246512d8844120da51e670ede6902/.agents/workstreams/exp-20260905-qwen35-shortgpt/HANDOFF.md) | 移除 8 层后语义质量回退，停止进一步裁剪。 | `shortgpt-qwen35-semantic-rejected` |
+| [SlimInfer](https://github.com/c1917797-bit/model-tuning-lab/blob/822231451916206dcc60f12341871619f2a4472c/docs/SLIMINFER_RUNTIME_METADATA_CANARY_20260914.md) | 在设备上核对元数据后转向 Tail-Replay。该标签没有剪枝收益证据。 | `sliminfer-qwen36-no-npu-pivoted` |
+| [Sparse Prefix Caching](https://github.com/c1917797-bit/model-tuning-lab/blob/97a374e95eef267d0c03f896fae37aa1ee2508c5/.agents/workstreams/qwen35-sparse-prefix-reproduction/HANDOFF.md) | 受控问答 12/12 配对一致，混合负载收益和全量精度未确证。 | `sparse-prefix-caching-qwen38-mixed-not-promoted` |
 
 ## 当前的 7 个标签
 
@@ -91,6 +106,9 @@ git show 'archive/history-20261218^1:branches.json'
 python -B scripts/restore_archive.py --restore refs/heads/work/hypic-independent-20261013
 python -B scripts/restore_archive.py --restore refs/heads/work/hypic-npu03-cpu-binding-fix-20261007
 ```
+
+<details>
+<summary>历次分支治理记录与主机历史快照（仅供追溯）</summary>
 
 ## 历史快照 · 2026-12-18 首轮集中归档与恢复
 
@@ -193,6 +211,8 @@ DRRQR、Sparse Prefix Caching、SlimInfer 的旧 `work/*` 名称已有对应的
 
 上述数量只覆盖已定位的这个仓库，不宣称整个物理主机仅有一个工作区。
 旧 chicaihong01 主机工作树及其是否仍被任务使用，尚未重新核实。
+
+</details>
 
 ## 接续与归档规则
 

@@ -16,6 +16,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 VALIDATOR = REPO / "scripts/validate_monkeypatch_package.py"
 TEMPLATE = REPO / ".agents/skills/runtime-monkeypatch-delivery/assets/template"
+sys.path.insert(0, str(REPO / "scripts"))
+try:
+    from verify_main import bash_path
+finally:
+    sys.path.pop(0)
+
+
+def launcher_env(directory: Path) -> dict:
+    """Bind the unmodified Bash launcher to this test interpreter on Windows."""
+    env = os.environ.copy()
+    if os.name == "nt":
+        # A Windows venv usually supplies python.exe, but no python3 command.
+        (directory / "python3").write_bytes(b'#!/bin/bash\nexec "$MTL_TEST_PYTHON" "$@"\n')
+        env["MTL_TEST_PYTHON"] = Path(sys.executable).as_posix()
+        env["PATH"] = str(directory) + os.pathsep + env["PATH"]
+        env.pop("PYTHONPATH", None)
+    return env
 
 
 class PackageValidatorTests(unittest.TestCase):
@@ -109,10 +126,13 @@ class PackageValidatorTests(unittest.TestCase):
 
     def test_same_wrapper_switches_treatment_without_changing_command(self) -> None:
         self.valid_fixture()
-        command = ("bash", str(self.package / "run_with_patch.sh"),
-                   sys.executable, "-c", "print('request-ok')")
+        # Use a real service entry point so Bash cannot reinterpret Python quotes.
+        service = self.root / "request.py"
+        service.write_text("print('request-ok')\n", encoding="utf-8")
+        command = (bash_path(), (self.package / "run_with_patch.sh").as_posix(),
+                   Path(sys.executable).as_posix(), service.as_posix())
         for switch in (None, "0", "1"):
-            env = os.environ.copy()
+            env = launcher_env(self.root)
             if switch is None:
                 env.pop("MODEL_TUNING_RUNTIME_PATCH_ENABLE", None)
             else:
@@ -133,9 +153,9 @@ class PackageValidatorTests(unittest.TestCase):
 
     def worker_failure_command(self) -> tuple:
         # Wrapper preflight succeeds; only the actual service interpreter fails.
-        return ("bash", str(self.package / "run_with_patch.sh"), "bash", "-c",
+        return (bash_path(), (self.package / "run_with_patch.sh").as_posix(), "bash", "-c",
                 'export MTL_TEST_ACTIVATION_FAIL=1; exec "$1" -c '
-                '\'print("WORKER_REQUEST_OK")\'', "worker-probe", sys.executable)
+                '\'print("WORKER_REQUEST_OK")\'', "worker-probe", Path(sys.executable).as_posix())
 
     def inject_worker_failure(self) -> None:
         manifest = self.valid_fixture()
@@ -150,7 +170,7 @@ class PackageValidatorTests(unittest.TestCase):
 
     def test_enabled_worker_failure_stops_service_body(self) -> None:
         self.inject_worker_failure()
-        env = os.environ.copy()
+        env = launcher_env(self.root)
         env.pop("MTL_TEST_ACTIVATION_FAIL", None)
         env["MODEL_TUNING_RUNTIME_PATCH_ENABLE"] = "1"
         result = subprocess.run(self.worker_failure_command(), cwd=REPO, env=env,
@@ -161,7 +181,7 @@ class PackageValidatorTests(unittest.TestCase):
 
     def test_disabled_worker_ignores_broken_treatment(self) -> None:
         self.inject_worker_failure()
-        env = os.environ.copy()
+        env = launcher_env(self.root)
         env.pop("MTL_TEST_ACTIVATION_FAIL", None)
         env["MODEL_TUNING_RUNTIME_PATCH_ENABLE"] = "0"
         result = subprocess.run(self.worker_failure_command(), cwd=REPO, env=env,
