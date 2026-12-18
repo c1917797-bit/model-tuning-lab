@@ -128,7 +128,11 @@ def start(ctx,mode,proof):
     check_site(root,files)
     h.write(root/"ENTRY_PLAN.json",plan)
     env = dict(ctx.env,**additions)
-    until = min(time.clock_gettime(time.CLOCK_BOOTTIME)+1710,
+    # The transport keeps its 1500 s cap after readiness and subtracts
+    # another 180 s for shutdown. Verification needs a separate startup
+    # allowance for the model and graph build. Keep timing unchanged.
+    stage_seconds = 2100 if mode=="verify" else 1710
+    until = min(time.clock_gettime(time.CLOCK_BOOTTIME)+stage_seconds,
                 read(ctx.scope/"window.json")["boottime_stop_seconds"]-100)
     proc = None
 

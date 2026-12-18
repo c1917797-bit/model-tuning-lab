@@ -633,6 +633,40 @@
         "preemption_counter": null
       },
       "decision": "Q32 positive diagnostic only. Retained native control. Different live arrival order. 18/32 exact. No accuracy or formal claim."
+    },
+    {
+      "run": "q38tw-long03.kdcP1P7i",
+      "exit": 1,
+      "server_exit": 0,
+      "source": "tw42",
+      "stage_sha256sums": "1a53720b6a7d4a55bc87832fe2598a0f4145c184c2d54f4855bea0b8a9be9f0e",
+      "complete": false,
+      "completed_requests": 23,
+      "timeout": 9,
+      "completed_selected_steps": 260,
+      "preemptions": 0,
+      "decision": "Stopped by client timeout at 96.53% of prompt rows. No accepted throughput. Rebudget startup in tw44 only for verify, keep 1500 s client cap and 180 s cleanup."
+    },
+    {
+      "run": "q38tw-order01.VyPK1jXx",
+      "source": "tw43",
+      "exit": 0,
+      "server_exit": 0,
+      "stage_sha256sums": "77770cd56995a25d2a724b4cf7c11ec43f7d468dc8288684125e5e2ef273ab6d",
+      "audit": "tw43/q38tw-order01.json",
+      "evidence_sha256": "24a0a80b87c4c79f191ef91e6a7e34cf7a9297ad7011229b7c94443daa77c532",
+      "sha256": "3e3e75366f0fa1d89b9b4c0083aaaf894d50ba8ce59e719fe808817aced811dd",
+      "plugin": {
+        "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+        "tw_live.py": "dacca55148ad9e2ee0e83ccbb2c92ce5006fe773bdc4edbe8789dca76a259184",
+        "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+      },
+      "first_hit_per_rank": 63,
+      "output_match": 16384,
+      "requests_match": 32,
+      "step_geometry_matches": 329,
+      "observed_order_equal": true,
+      "decision": "30 ms ordered arrivals, 34/34 exact including warmups, matching SSE widths and step geometry. Correctness diagnostic only. No proof of server-internal slot parity, no throughput."
     }
   ],
   "formal_pairs": {
