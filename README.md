@@ -1,10 +1,28 @@
 # Model Tuning Lab
 
-**面向昇腾的论文复现、推理性能优化与证据驱动的维护者 Skill 库。**
+面向昇腾推理优化的维护者工具库。用 **30 个仓库级 Skill** 规划论文复现、定位瓶颈、验证性能与质量，并交付可回退的运行时补丁。具体模型实现和在测候选由各实验分支维护。
 
-本仓库把论文分析、模型适配、源码定位、实验验证、运行时补丁交付和经验沉淀组织成可接手、可追溯的工作流程。目标不是“生成一段代码”，而是在真实模型与设备上证明修改生效、收益成立、质量满足约定，并能安全回退。
+| 我想做什么 | 从哪里开始 |
+| --- | --- |
+| 接手当前任务 | [维护者交接](.agents/HANDOFF.md) · [分支与归档导航](docs/ACTIVE_WORKSTREAMS.md) · [操作手册](docs/RUNBOOK.md) |
+| 查论文穿刺结论 | [六篇论文的结果与证据](docs/ACTIVE_WORKSTREAMS.md#论文结论) · [成功与失败经验](docs/LESSONS_LEARNED.md) |
+| 查历史分支、恢复旧标签 | [统一恢复工具](scripts/restore_archive.py) · [归档说明](docs/ACTIVE_WORKSTREAMS.md#当前的-7-个标签) |
+| 选择或维护 Skill | [维护者规则](AGENTS.md) · [注册表](.agents/skills.registry.yaml) · [Skill 治理](.agents/skills/mst-skill-governor/SKILL.md) |
 
-当前 `main` 的核心是 **30 个仓库级 Skill**、实验与交接规范、证据校验工具及补丁模板。它不是开箱即用的训练框架或模型服务；具体模型实现和尚未通过验收的候选由各自实验分支维护。
+## 新电脑首次检查
+
+使用完整 Git 克隆、Python 3.10+ 和 Bash。Windows 使用 Git for Windows 自带的 Git Bash，可直接在 PowerShell 执行。建议在独立的 Python 环境中安装依赖。
+
+```sh
+git clone https://github.com/c1917797-bit/model-tuning-lab.git
+cd model-tuning-lab
+python -m pip install "PyYAML>=6,<7"
+python -B scripts/verify_main.py
+```
+
+[离线检查](scripts/verify_main.py) 校验 Skill 结构、入口文档链接和归档完整性，运行仓库 CPU 测试及四组历史回放。它不会连接主机、启动模型或占用 NPU。通过后可确认维护工具在当前克隆可用，设备收益和模型精度仍要查对应实验的证据。
+
+已安装依赖时只需执行最后一行。只想看历史清单可运行 `python -B scripts/restore_archive.py --list`。如果克隆时使用了 `--no-tags`，先执行 `git fetch origin --tags`，补齐总归档和论文标签。浅克隆还需补全历史。
 
 ## 能支持哪些工作
 
@@ -53,6 +71,8 @@ AGENTS.md                         维护者职责、边界和必读入口
   workstreams/                    已入仓的任务记录、复现工具与证据索引
 docs/                             操作手册、经验与分支治理记录
 scripts/
+  verify_main.py                   一次运行本地检查和 CPU 回放
+  restore_archive.py               只读查询历史或按名称恢复到本地
   validate-mst.sh                  Skill Tree 结构校验
   bootstrap-host-test-env.sh       目标主机 CPU 单测环境准备
 pyproject.toml                    Python 版本与测试依赖声明
@@ -63,7 +83,7 @@ src/、tests/                      通用源码目录与仓库回归测试
 实验专用校验器和历史复现脚本位于相应 `.agents/workstreams/` 中，不是通用模型服务 API。补丁模板位于 [runtime-monkeypatch-delivery/assets/template](.agents/skills/runtime-monkeypatch-delivery/assets/template)；它需要实现具体修改并填充真实清单，不能直接当作已验证优化启用。
 
 <details>
-<summary>完整 Skill 清单：16 个昇腾 / 论文 / 交付 Skill，14 个维护治理 Skill</summary>
+<summary>展开完整 Skill 清单（16 个昇腾、论文与交付 Skill，14 个维护治理 Skill）</summary>
 
 ### 昇腾、论文与交付
 
@@ -105,20 +125,7 @@ src/、tests/                      通用源码目录与仓库回归测试
 
 </details>
 
-## 开始使用
-
-```bash
-git clone https://github.com/c1917797-bit/model-tuning-lab.git
-cd model-tuning-lab
-git status --short --branch
-git worktree list --porcelain
-# 在当前 Python 虚拟环境中准备校验依赖，已安装时可跳过
-python -m pip install "PyYAML>=6,<7"
-sh scripts/validate-mst.sh
-python -B -m unittest discover -s tests -p test_skill_registry.py
-```
-
-先读 [AGENTS.md](AGENTS.md)、[当前交接](.agents/HANDOFF.md)、[Skill 注册表](.agents/skills.registry.yaml) 和 [接手手册](docs/RUNBOOK.md)，再按任务选取最小 Skill 组合。结构校验通过只证明维护者资产满足结构规则，不代表模型性能或精度已通过。
+## 任务路由
 
 | 维护任务 | 优先使用的 Skill | 应交付的结果 |
 | --- | --- | --- |
@@ -127,8 +134,6 @@ python -B -m unittest discover -s tests -p test_skill_registry.py
 | 治理远端分支与工作树 | [mst-parallel-workstreams](.agents/skills/mst-parallel-workstreams/SKILL.md) | 核对远端提交、保留策略和占用情况 |
 | 沉淀成功与失败经验 | [mst-experience-ingestion](.agents/skills/mst-experience-ingestion/SKILL.md) | 证据来源、适用边界、下次行动和验证方法 |
 | 更新交接 | [mst-maintainer-handoff](.agents/skills/mst-maintainer-handoff/SKILL.md) | 已合入成果、待验证项和恢复命令 |
-
-Windows 下的 monkeypatch 启动器回归依赖 Linux Bash 和 Python 3。可在 WSL 的仓库目录运行 `python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py`。
 
 在 Ascend 310P3 上复现一次已通过复测的算子优化，见 [add_example 完整案例](examples/add-example-310p3/README.md)。案例包含中英文报告、平台和切块补丁、msprof 采集适配器以及离线校验与上机对比命令。
 
@@ -173,7 +178,7 @@ Clone 可以带走 Skill、治理规则和已入仓证据，但不会自动安�
 
 仓库已有一个可追溯的历史正例：**HYPIC-only 对无前缀缓存基线**，在冻结的 Qwen3.6-27B / TP4 / 4×910B4 / 40960 token 调度预算下完成 18 个计划单元及独立审计；记录的平均 TTFT 降低 43.6345%、TPOT 降低 18.9911%、输出吞吐提升 36.0663%。LongBench-v2 和 GSM8K 均值分别变化 -0.2625、-0.1516 个百分点，落在当时观测的基线三轮波动范围内，结论仅为该冻结配置下未观察到实质质量回退。
 
-这是历史测试口径，不是当前 Qwen3.5 性能任务的 P95 验收，也不证明任意模型或流量均无损。其历史质量上限为 1024 token，不能改写成新的 2048-token 结果。参见 [完整决策](.agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/decision-hypic-formal-npu4-7-tp4-b40960.json) 和 [完成审计](.agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/COMPLETION_AUDIT.md)。同一方法的其他配置仍可能被拒绝或证据不足，不应混用分母或汇总收益。
+该历史测试限定了模型和流量条件，不能用于判定其他任务的 P95 门槛或无损性。其历史质量上限为 1024 token，不能改写成新的 2048-token 结果。参见 [完整决策](.agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/decision-hypic-formal-npu4-7-tp4-b40960.json) 和 [完成审计](.agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/COMPLETION_AUDIT.md)。同一方法的其他配置仍可能被拒绝或证据不足，不应混用分母或汇总收益。
 
 接手和追溯入口：
 

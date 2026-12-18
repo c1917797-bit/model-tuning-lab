@@ -3,57 +3,46 @@
 Use this runbook with `AGENTS.md`, `.agents/HANDOFF.md`, the relevant
 branch-local workstream handoff, and the narrow maintainer skills.
 
-## 1. Start-of-turn sequence
+## 1. Start a maintenance session
 
-1. Read `AGENTS.md`.
-2. Read `.agents/HANDOFF.md`.
-3. Run `git worktree list --porcelain`.
-4. For every active `work/*` tree, read its `task.json` and `HANDOFF.md` before
-   touching claimed files or resources.
-5. Run `git status --short --branch` and `git log -8 --decorate --oneline`.
-6. Select only the narrow skills needed for the task.
+Read [AGENTS.md](../AGENTS.md), the [handoff](../.agents/HANDOFF.md) and
+[branch and archive guide](ACTIVE_WORKSTREAMS.md). Use the
+[registry](../.agents/skills.registry.yaml) to select the narrowest applicable
+skills. Verify the current checkout before changing anything.
 
-For performance work, always include:
+```sh
+git status --short --branch
+git worktree list --porcelain
+git log -8 --decorate --oneline
+python -B scripts/verify_main.py
+```
 
-- `ascend-npu-environment-orientation`
-- `ascend-inference-tuning-loop`
-- `ascend-benchmark-evidence`
+A full clone needs Git, Bash and Python 3.10+ with PyYAML 6. The last command
+runs the local structural, archive, guide and CPU checks. On native Windows
+use Git for Windows. If the archive is missing, see [recovery](ACTIVE_WORKSTREAMS.md).
+To check live remote names separately, run `git ls-remote --refs --heads --tags origin`.
 
-## 2. Current resource warning at this handoff
+Read each affected workstream's task file, handoff and resource claims before
+editing. Counts in archived manifests describe their own revisions. If a
+new branch appears, compare its scope with yours before integration.
 
-At the 2026-09-07 live check, the unrelated
-`vllm-ep-310p-research-910b-monitor` container was not an idle monitor. It
-ran a TP2/EP W8A8 Qwen3-30B-A3B vLLM service on physical NPU0/1 while mapping
-device nodes NPU0-7. It is not part of either Qwen3.5 workstream and blocks a
-safe NPU0-3 TP4 launch. Do not stop it without explicit owner/user
-authorization; re-check its exact container ID, command, process tree, and NPU
-workers because this snapshot can expire.
+## 2. Choose the evidence required
 
-The Qwen3.5 performance workstream may use physical NPU0-3 only after an
-exclusive live lease is proven. The Qwen3.5 Paper-to-Ascend workstream
-currently owns no NPU or port lease. NPU4-7 remain excluded from both tasks
-unless a future explicit lease changes that boundary.
+| Question | Start with | What to verify |
+| --- | --- | --- |
+| Can I use a host or card? | [Host maintenance](../.agents/skills/chicaihong01-host-maintenance/SKILL.md) and [environment](../.agents/skills/ascend-npu-environment-orientation/SKILL.md) | Fresh route, target identity, authorization, physical process ownership and ports |
+| Where is the bottleneck? | [Tuning loop](../.agents/skills/ascend-inference-tuning-loop/SKILL.md) and [optimization](../.agents/skills/ascend-performance-optimization/SKILL.md) | Model architecture, real execution path and measured share of latency |
+| Can a candidate be accepted? | [Benchmark evidence](../.agents/skills/ascend-benchmark-evidence/SKILL.md) and [model quality](../.agents/skills/ascend-model-quality-evaluation/SKILL.md) | Comparable baselines, separate performance and quality decisions, rollback |
+| Is the patch active? | [Runtime delivery](../.agents/skills/runtime-monkeypatch-delivery/SKILL.md) | Source and patch identity, worker activation, disabled control and clean restart |
 
-Historical resource snapshot follows.
-
-At the 2026-09-04 live check:
-
-- `qwen38_eval_baseline` was serving on `127.0.0.1:8200`.
-- physical NPU4-7 were occupied by its four TP workers at about 29 GiB process
-  memory each and roughly 31.8 GiB HBM usage/device;
-- `qwen38_eval_client_run1` was running;
-- NPU0-3 had no NPU processes;
-- port 8100 was not listening;
-- ordinary `MemAvailable` was about 64 GiB;
-- `Hugetlb` remained about 1.9 TiB.
-
-This is **snapshot evidence, not a permanent reservation**. Re-check live state
-before every action. Do not interfere with NPU4-7 while the prefix-cache
-workstream owns that resource.
+Use existing baselines when the task contract and environment match. Preserve
+partial or rejected evidence under the original conditions. A device mapping
+alone does not establish current usage. Recheck actual workers, claims and
+the authorized scope. Do not stop unrelated services or adjust shared pools.
 
 ## 3. Live environment orientation
 
-Capture at minimum:
+After confirming the current host route and access scope, collect these read-only facts.
 
 ```sh
 hostname
@@ -260,6 +249,7 @@ Before opening a paper implementation workstream, answer these in Git:
 6. **Resource isolation:** reserve a concrete NPU/port/CPU set and prove it live
    before baseline and candidate runs.
 
-For the current dense target, the active Paper-to-Ascend candidate is exact
-speculative decoding using the checkpoint's built-in Qwen3.5 MTP head. Dynamic
-MoE remains a superseded audit exemplar, not an active optimization path.
+Choose a candidate from the current task's checkpoint and measured bottleneck.
+Earlier Qwen3.5 MTP and Dynamic MoE decisions belong to those experiments.
+The [September resource snapshots and original scope](https://github.com/c1917797-bit/model-tuning-lab/blob/5c8bb986d550842dafaffd34204d67b293b5c2d3/docs/RUNBOOK.md)
+are retained for historical comparisons. They confer no device lease.
