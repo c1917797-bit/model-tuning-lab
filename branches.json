@@ -1,0 +1,13 @@
+{
+  "purpose": "Preserve Qwen3.5 research and Qwen3.8 switch evidence for inspection. No promotion or deployment.",
+  "branches": {
+    "work/qwen35-experience-ingestion-20260909": "620983e207f9f18d77717e392f39043b20c1a6f0",
+    "work/qwen35-performance-delivery": "d54e01238820773eddf8f56b36f45d13e0e5c06c",
+    "work/qwen38-nvfp4-ascend-910b4-20260910": "dc2bfdf7b28b74eac603dc1b35b9c13f000564e8"
+  },
+  "disposition": [
+    "Reusable rules selectively revalidated for main",
+    "Historical performance work retained with rejections",
+    "Partial model comparison. Normalized run terminal state unknown."
+  ]
+}
