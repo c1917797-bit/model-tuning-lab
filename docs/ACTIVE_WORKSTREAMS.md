@@ -10,8 +10,8 @@
 
 - `main` 存放已集成的维护规则和复用经验。
 - `work/hypic-independent-20261013`、`work/hypic-npu03-cpu-binding-fix-20261007` 均保留用于迭代。
-- `work/qwen36-yyp-maintainer-resume-20261202` 接续 DAMP 和后续实验。先核对主机最新工作树。
-- `work/310p3-msprof-feedback-20261217` 独立维护。集成时核对实时 tip 和本分支的验收要求。
+- `work/qwen36-yyp-maintainer-resume-20261202` 接续 DAMP 和后续实验。`22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。先核对主机最新工作树。
+- `work/310p3-msprof-feedback-20261217` 的 `aa7e8192` 已进入 `main`。[310P3 算子案例](../.agents/skills/ascend-operator-optimization/references/standalone-310p3.md) 记录了计分失败、采集缺失和切块方案的实测对比。
 - `work/qwen35-experience-ingestion-20260909`、`work/qwen35-performance-delivery` 分别保留经验与性能交付记录。
 - `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted`、`work/qwen38-nvfp4-ascend-910b4-20260910`、`work/tail-replay-qwen36-ascend-piercing-20260914` 保留各自的独立工作。
 

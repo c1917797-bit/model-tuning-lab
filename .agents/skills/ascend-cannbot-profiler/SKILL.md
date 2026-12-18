@@ -41,6 +41,12 @@ If the evidence points to an operator change, hand the call site, trace,
 actual shapes and attributes, dispatch counts and exposed time to
 [ascend-operator-optimization](../ascend-operator-optimization/SKILL.md).
 Keep collection and bottleneck attribution here.
+For standalone Ascend C runs, verify the actual collector path. A populated
+device description or a nonzero case budget can coexist with no counters.
+The [310P3 example](../ascend-operator-optimization/references/standalone-310p3.md)
+shows how to validate a task-based PipeUtilization export and attach the
+accepted and latest measurements to the next Codex decision. Keep operator
+event time, profiled task duration and service latency separate.
 
 ## Known target-host references
 

@@ -40,6 +40,10 @@ If identity differs, preserve the old root and resolve the mismatch first.
    Give each case a unique ID. Include common, tail, boundary and fallback
    cases. Fix workload weights, warmups, repeats, timing boundary, targets,
    score rule, regression limits and stop budget before generating candidates.
+   For standalone CannBot, [check the scoring domain](references/cannbot-workflow.md)
+   before releasing a retry budget. Report the first failing case even when
+   the operator passed its oracle. Confirm the actual coding provider and
+   separate new implementations from evaluations and confirmation runs.
 2. Run an independent CPU or trusted device oracle on deterministic inputs.
    Specify each output's comparison domain, tolerance and strictness, exact
    passthrough bits, NaN/Inf policy and mutable state. Test an intentional
@@ -63,7 +67,15 @@ what measurement would disprove it.
 | Reduction dominates | Change reduction order or vectorization | Check accumulation precision, cancellation, masks and extreme inputs |
 
 For CannBot use the [workflow runbook](references/cannbot-workflow.md).
-Otherwise change only the authorized operator seam in a workstream. Build for
+For 310P/310P3 standalone runs, missing counters or contradictory task and
+event timings, consult the [310P3 decisions and counterexamples](references/standalone-310p3.md)
+before choosing a kernel change. Score
+without profiling, then measure the same installed binary separately.
+Check that both the proposed change and its implementation cite measured
+values from the right parent and latest trial. Keep failed builds out of
+the measured history even when they consume a budget slot.
+
+For a manual experiment, change only the authorized operator seam in a workstream. Build for
 the actual SoC into an isolated install prefix, save the binary hash, prove
 the loaded package and dispatch with a tiny device case, then run all oracle
 and boundary checks. Reject compile, dispatch, correctness and coverage errors

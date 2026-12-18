@@ -8,6 +8,9 @@ from decimal import Decimal
 from pathlib import Path
 
 
+BASELINE_FACTORS = {"3ed2864": Decimal(1), "ba2de6e": Decimal("0.7")}
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -55,31 +58,42 @@ def measure(path, operator, targets):
     return times
 
 
+def score_inputs(spec, scoring_revision):
+    """Derive the scoring anchors without replacing the frozen raw measurements."""
+    operator = spec["operator"]
+    require(isinstance(operator, str) and operator.strip(), "invalid operator")
+    rows = cases(spec, operator)
+    factor = BASELINE_FACTORS[scoring_revision]
+    baselines = {k: factor * number(r["baseline_us"], "baseline_us", positive=True)
+                 for k, r in rows.items()}
+    targets = {k: number(row["target_us"], "target_us", positive=True)
+               for k, row in rows.items()}
+    return operator, baselines, targets
+
+
+def score_denominator(elapsed, anchor, target):
+    return elapsed + anchor - 2 * target
+
+
 def replay_score(times, baselines, targets):
-    """Standalone anchor formula in microseconds at CannBot master 3ed2864."""
+    """Replay the standalone formula with the selected scoring anchors in microseconds."""
     ratios = []
     for key, elapsed in times.items():
         anchor, target = baselines[key], targets[key]
         require(anchor > target, f"invalid positive anchors for {key}")
-        denominator = elapsed + anchor - 2 * target
+        denominator = score_denominator(elapsed, anchor, target)
         require(denominator > 0, f"bad score denominator for {key}")
         ratios.append((anchor - target) / denominator)
     return 50 + 50 * sum(ratios) / len(ratios)
 
 
-def audit(campaign, root, cycle):
+def audit(campaign, root, cycle, scoring_revision="3ed2864"):
     raw = campaign.read_bytes()
     spec = decode(raw)
     state = decode((root / "optimization/state.json").read_bytes())
     require(hashlib.sha256(raw).hexdigest() == state["inputs"]["campaign_sha256"],
             "campaign digest differs from pinned input")
-    operator = spec["operator"]
-    require(isinstance(operator, str) and operator.strip(), "invalid operator")
-    rows = cases(spec, operator)
-    baselines = {k: number(r["baseline_us"], "baseline_us", positive=True)
-                 for k, r in rows.items()}
-    targets = {k: number(row["target_us"], "target_us", positive=True)
-               for k, row in rows.items()}
+    operator, baselines, targets = score_inputs(spec, scoring_revision)
     require(1 <= cycle <= len(state["cycles"]), "cycle out of range (one-based)")
     record = state["cycles"][cycle - 1]
     check, result = record["confirmation"], record["acceptance"]
@@ -116,6 +130,7 @@ def audit(campaign, root, cycle):
     require(result["status"] == expected, "score status disagrees with decimal comparison")
     return {
         "scope": "CRC measurement and confirmation only",
+        "scoring_revision": scoring_revision,
         "cycle": cycle,
         "operator": operator,
         "scores": scores,
@@ -141,9 +156,11 @@ def main():
     parser.add_argument("--campaign", required=True, type=Path)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--cycle", type=int, required=True, help="one-based cycle number")
+    parser.add_argument("--scoring-revision", choices=BASELINE_FACTORS, default="3ed2864",
+                        help="CannBot baseline factor: 3ed2864 (default) uses 1, ba2de6e uses 0.7")
     args = parser.parse_args()
     try:
-        summary = audit(args.campaign, args.root, args.cycle)
+        summary = audit(args.campaign, args.root, args.cycle, args.scoring_revision)
     except (OSError, KeyError, TypeError, ValueError, ArithmeticError, IndexError) as exc:
         parser.error(f"cannot audit evidence: {exc}")
     print(json.dumps(summary, default=str, indent=2))

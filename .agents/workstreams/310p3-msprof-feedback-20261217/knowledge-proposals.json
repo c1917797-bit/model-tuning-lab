@@ -1,0 +1,46 @@
+{
+  "schema": "mst-knowledge-proposals/v1",
+  "proposals": [
+    {
+      "classification": "Existing skill update",
+      "trigger": "A standalone campaign has no device counters in the controller prompt.",
+      "different_action": "Use a separate capture on the same installed build and feed the verified parent and most recent measurements into both roles.",
+      "destination": ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md",
+      "verification": "Compare all five measured decisions with both source CSV digests.",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Eval or verification case",
+      "trigger": "Replaying an official standalone confirmation from a different CannBot commit.",
+      "different_action": "Pin the scoring revision before replay. Check both promotion and rejection without modifying anchors.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py",
+      "verification": "test_score_revision.py, the existing controls and two device confirmations.",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Tool adapter note",
+      "trigger": "An AddExample export contains warmups or data from the wrong launch.",
+      "different_action": "Check serial task identity and per-shape coverage before producing medians. Keep the tool offline.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py",
+      "verification": "test_msprof.py and independent replay of ten exports.",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Eval or verification case",
+      "trigger": "Baseline passes its oracle but the standalone score is missing.",
+      "different_action": "Check the pinned scoring domain offline before another evaluation. Separate attempts from new candidates and preserve incompatible campaigns.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/check_score_inputs.py",
+      "verification": "Replay ten failing measurements and strict, legacy and reconfigured controls in test_score_inputs.py.",
+      "integration_decision": "accepted"
+    },
+    {
+      "classification": "Existing skill update",
+      "trigger": "Faster profiled task, slower ACL event or no counters despite requested profiling.",
+      "different_action": "Check actual capture coverage. Preserve the rejected queue result and test guarded host tiling separately from large inputs.",
+      "destination": ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md",
+      "verification": "Check the 4096-element paired counterexample and recompute the five-size means outside confirmation.",
+      "integration_decision": "accepted"
+    }
+  ],
+  "global_handoff_owner": "integrator"
+}

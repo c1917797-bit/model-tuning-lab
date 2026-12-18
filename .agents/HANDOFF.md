@@ -33,6 +33,13 @@ restrictions are not universal Dense/MoE/MTP rules.
 
 ## 3. Recent Progress
 
+- Integrated the [310P3 standalone case](skills/ascend-operator-optimization/references/standalone-310p3.md)
+  from `aa7e81920c6aa91f5377e9f7c36227ae4a56abe5`. Check the first unscorable
+  baseline before retrying and verify real counter coverage. The selected
+  short-block change passed confirmation but missed the 85-point target.
+  Keep the [offline evidence](experiments/exp-20261217-add-example-310p3.yaml)
+  separate from live device workflows and model adoption.
+
 - Integrated [Skill governance](workstreams/skill-governance-20261218/integration-evidence.json).
   The mandatory YAML check covers routing and file identity for 30 skills.
   Reuse audited baselines only under matching contracts. Select a paired
@@ -73,8 +80,7 @@ Do not resume an old paper run merely because it appears in the historical log.
 ## 5. Next Actions
 
 1. Reconcile the current yyp checkout with the published continuation before
-   any cleanup. Review the separate 310P3 feedback branch against the latest
-   main and rerun its own gates before integration.
+   any cleanup.
 2. Revalidate reusable lessons on `work/qwen35-experience-ingestion-20260909`
    for selective integration; keep its experimental dependencies separate.
 3. Inventory the original host when it is reachable. Original chicaihong01
@@ -99,6 +105,7 @@ python -B -m unittest discover -s tests -p test_skill_registry.py
 python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
 python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
+python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p "test_*.py"
 git diff --check
 ```
 
