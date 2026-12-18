@@ -1,4 +1,40 @@
 {
+  "reconciliation": "Parallel ACLNN quickstart and host synchronization study merged into the workstream. Confirmed the upstream operator entry is unchanged and added its new routing test.",
   "task_id": "skill-acceptance-20261218",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "7b8c30dd30baa39ac13562ef57ea1706b84f5cd1",
+  "validated_source": "d13d36eac2d76cb45c9968b84d844c6fbd613d94",
+  "scope": "Offline discovery and one observed decision per registered skill, including counterexamples. Historical labels remain scoped to their original versions.",
+  "environment": "Windows, Git Bash, CPython 3.12.14, PyYAML 6.0.3",
+  "baseline": "70 CPU tests, no registry-wide decision replay. Historical HYPIC records cover 29 skills. The standalone operator has a separate experiment.",
+  "verification": {
+    "offline_tests": 87,
+    "test_groups": {
+      "tests": 51,
+      "historical_lessons": 7,
+      "operator_evidence": 9,
+      "msprof_310p3": 13,
+      "qwen": 7
+    },
+    "registered": 30,
+    "routes": 30,
+    "decisions": 30,
+    "counterexamples": 30,
+    "archived_refs": 73,
+    "workstream_guide_links": 128,
+    "historical_labels": {
+      "partial-evidence": 16,
+      "operator-record": 1,
+      "verified": 13
+    },
+    "changed_skill_text": 19,
+    "archive_evidence_links": 390,
+    "unique_archive_files": 250
+  },
+  "correction": "The first full check rejected an abbreviated ownership boundary. Restored the required target-repository clause and reran all checks without relaxing the validator.",
+  "limitations": [
+    "Explicit phrase routing does not test free-form model interpretation.",
+    "Observations were replayed from committed records. No new NPU, service, quality, performance or deployment evidence.",
+    "The operator case checks counts. It cannot certify raw traces or the campaign target."
+  ]
 }
