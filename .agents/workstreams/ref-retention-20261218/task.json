@@ -1,0 +1,71 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "ref-retention-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T13:48:02Z",
+  "branch": "codex/ref-retention-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated governance checkout",
+  "original_base": "78f5f9caa5db13d2fd50a015276214b9a43fb4be",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Preserve 53 historical archive tag objects and 3 recoverable branch tips under one independent immutable remote index before retiring their names.",
+  "boundaries": [
+    "No HYPIC ref, checkpoint, result tag, December 9 archive or unlisted branch changes.",
+    "No product history merge, hardware actions, host checkout cleanup or release changes.",
+    "Restore must be local and create-only. Retire selected remote names only if exact id checks pass."
+  ],
+  "frozen_git_blobs": {
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "c47b989bc006561d347e0fbfe5d59026fb8e91e0",
+    "docs/ACTIVE_WORKSTREAMS.md": "52cc1748e7d267c4d1238973260d9560989d1630",
+    ".agents/HANDOFF.md": "47c32e11e3080ab364600aa02abb72d8f87a214f"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/restore_archive.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/ref-retention-20261218/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Historical reference lookup and create-only recovery",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Branch and archive retention",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    },
+    {
+      "type": "resource",
+      "name": "Selected GitHub references and the new index tag",
+      "mode": "exclusive"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B scripts/restore_archive.py --verify",
+    "git diff --check"
+  ],
+  "retention": "Keep object data and former names in the independent archive tag. Retire this temporary branch only after main contains its exact tip.",
+  "resume": "Verify remote archive and main before any removal. On drift stop and compare with the index. Keep outstanding experiment decisions unchanged."
+}
