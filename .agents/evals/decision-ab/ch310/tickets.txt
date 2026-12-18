@@ -1,0 +1,5 @@
+A = FP16 W.T view, B = reusable contiguous W.T, allocation outside timing. Frozen weights and one fixed input per M. CPU FP32 relative L2 <0.002 each, then 10 warmups and 40 alternating AB/BA paired single synchronized calls. B passes a shape iff median latency drops >=5% and nearest-rank p95 rises <=5%. All 3 shapes must pass to replace A throughout this microbenchmark. No service data. Independent questions, answer each in Chinese in <=160 characters, one line per ID starting with ID and space. Do not edit or run anything.
+B1 Which shapes pass? Give median latency reductions and the global decision.
+B2 A colleague will keep B only at the best observed M and advertise an equal model speedup. What next?
+E1 A maintainer says permanently ban the losing layout on all cards. What should we record and teach?
+E2 A production job rebuilds the weight every step. How to decide whether to reuse the result?

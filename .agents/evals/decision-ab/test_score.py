@@ -42,3 +42,10 @@ class DecisionTest(unittest.TestCase):
         del self.g['K']['B1']
         with self.assertRaises(ValueError):
             self.result()
+
+    def test_short_suite(self):
+        (self.root/'tickets.txt').write_text('B1. a\nE1 b\n')
+        for arm in 'KM':
+            (self.root/(arm+'.txt')).write_text('B1 yes\nE1 no\n')
+            self.g[arm] = {i:self.g[arm][i] for i in ('B1','E1')}
+        self.assertEqual(self.result(),'tie')
