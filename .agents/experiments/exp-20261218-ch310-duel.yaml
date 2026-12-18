@@ -1,0 +1,17 @@
+schema: model-tuning-experiment/v1
+id: exp-20261218-ch310-duel
+workstream: work/ch310-duel-1218
+decision: inconclusive
+scope: Both selected classifiers passed. No demonstrated advantage of the skill revision.
+objective: Compare independent tuning decisions, forward latency and synchronized single-device time.
+hardware: Ascend 310P3 device 0, aarch64, one serial worker
+image: sha256:55ee074900d54f461b93390aa6405a0d43e39a42576a3208ef471cbcc7fb4daf
+framework: torch 2.9.0 with torch_npu 2.9.0.post9, CANN 9.2.0
+model: seeded dual projection 512 to 512 per branch, ReLU sum, 128 logits, FP16
+dataset: synthetic fixed weights seed 20261218, exploration seed 1218, holdout seed 41183
+protocol: .agents/evals/tuning-duel/protocol.txt
+evidence: .agents/evals/tuning-duel/pilot.json
+report: .agents/evals/tuning-duel/README.md
+raw_archive_sha256: 982975efdd8b3a8f1bf3c399f08619db28279739bd64724f2beb46a50f290373
+retention: Local pairs.tar.gz outside Git, retain through review.
+rollback: Worker stopped, both NPUs idle. No deployed treatment.
