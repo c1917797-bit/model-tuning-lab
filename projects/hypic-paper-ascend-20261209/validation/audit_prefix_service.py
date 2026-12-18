@@ -110,7 +110,11 @@ def paired(a,b,manifest,wheel):
     second,expected = service(b,"B")
     require(args==second and empty is None and not (a/"prefix").exists() and
             expected == sha(wheel.read_bytes()), "unmatched environment or code")
-    report = audit(a/"waves",b/"waves",manifest)
+    if read(a/"waves"/"config.json")["sampling"].get("ignore_eos") is True:
+        from audit_fixed_prefix_waves import audit as inspect_responses
+    else:
+        inspect_responses = audit
+    report = inspect_responses(a/"waves",b/"waves",manifest)
     require(report["manifest_sha256"] == args["manifest"] and report["client_sha256"] == args["client"],
             "benchmark identity")
     hits = verify_workers(b,wheel)

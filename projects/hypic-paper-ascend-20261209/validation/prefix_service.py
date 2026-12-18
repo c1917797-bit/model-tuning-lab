@@ -34,12 +34,13 @@ def main():
     parser.add_argument("--budget", type=int, default=40960)
     parser.add_argument("--memory", default="0.90")
     parser.add_argument("--rounds", default="3")
+    parser.add_argument("--fixed", action="store_true", help="force all 1024 output tokens")
     args = parser.parse_args()
     base = Path(__file__).resolve().parent
     evidence = Path(os.environ["QWEN_RUN_EVIDENCE"])
     model = (base/"model").resolve()
     fixture = base/"manifest.json"
-    waves = base/"prefix_waves.py"
+    waves = base/("fixed_prefix_waves.py" if args.fixed else "prefix_waves.py")
     check(sha(args.plan)=="9a23d6d012a5472958b8d328217ddd07961dbf5b9ab6eaa47d4bf5a459df7d4d" and
           sha(fixture)=="bc570005943d291dabdbe72e78026924c903130aa44bf54669c21955c7ee2f7d" and
           sha(model/"config.json")=="191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab" and
