@@ -96,7 +96,7 @@ skills:
   - id: ascend-operator-optimization
     path: .agents/skills/ascend-operator-optimization
     status: experimental
-    purpose: Turn a measured Ascend operator gap into a built and tested kernel with explicit model re-entry gates.
+    purpose: Find the measured ACLNN host, transfer or kernel bottleneck and test one change with explicit model re-entry gates.
     triggers:
       - optimize an Ascend C operator or fused kernel
       - reproduce a paper kernel on Ascend
@@ -104,10 +104,14 @@ skills:
       - audit an operator candidate against real cases and repeat measurements
       - 昇腾算子优化
       - Ascend310P3 standalone Codex feedback and CRC score replay
+      - 新算子的第一轮对照、ACLNN 主机调度与同步优化
+      - kernel faster but ACLNN caller still waits
       - 310P3 逐轮采集与算子复测
       - 310P 算子基线精度通过但无法计分、重复测试或 standalone 跳过 msprof
       - 论文复现中的算子融合与内核调优
     scope:
+      - examples/aclnn-quickstart/**
+      - examples/add-example-310p3/**
       - .agents/skills/ascend-operator-optimization/**
       - .agents/experiments/**
       - .agents/workstreams/**

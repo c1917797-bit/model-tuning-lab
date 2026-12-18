@@ -1,0 +1,108 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "add-example-host-sync-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T20:58:20Z",
+  "branch": "work/add-example-host-sync-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Temporary named worktree",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "original_base": "cc2cfc1986937f784498206bef1f3b531c1a1757",
+  "objective": "Give a new ACLNN operator a short path to its first matched optimization test. Preserve the 310P3 host study and measured code as supporting evidence.",
+  "boundaries": [
+    "Offline validation only. No device, service or plugin changes.",
+    "No raw logs, generated profiles, binaries, private paths or credentials.",
+    "Keep the historical campaign, independent rerun and host comparison distinct."
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "b3d18eccf0088fea5e6c490f47bd916d0a2d7d89",
+    ".agents/skills/ascend-operator-optimization/SKILL.md": "70ff49da53ca822337e9ea65aed8d350db8276b8",
+    ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md": "941763ecfd32c5edb3b673eb5794f676900f36ef",
+    "examples/add-example-310p3/README.md": "9c1651af8940db34c671194f7ec67083c8658c75",
+    "examples/add-example-310p3/SHA256SUMS": "0917291f48b5c55e370c1eb0a5d5ee2b5f0bec6b",
+    "README.md": "ae354b2c410635860b58687ae8cf3724f2df0c94"
+  },
+  "dependencies": [
+    "add-example-reproduction-20261218"
+  ],
+  "claims": [
+    {
+      "type": "file",
+      "path": ".agents/workstreams/add-example-host-sync-20261218",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-operator-optimization",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "examples/add-example-310p3/README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "examples/add-example-310p3/host-sync",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "examples/aclnn-quickstart",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/experiments/exp-20261218-add-example-host-sync.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_aclnn_quickstart.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "ACLNN operator triage and first paired trial",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Operator skill entry and 310P3 host path evidence",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "CPU only",
+      "mode": "shared"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    }
+  ],
+  "validation_commands": [
+    "python -B scripts/verify_main.py",
+    "python -B -m unittest discover -s tests -p test_aclnn_quickstart.py",
+    "git diff --cached --check",
+    "git diff --check"
+  ],
+  "resource_leases": [],
+  "retention": "Retire just this temporary branch and its clean worktree after main contains the verified merge. Preserve history on main without a new tag.",
+  "resume": "Use examples/aclnn-quickstart for the next operator. Verify on the actual device before adoption."
+}

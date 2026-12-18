@@ -1,0 +1,14 @@
+{
+  "schema": "mst-knowledge-proposals/v1",
+  "proposals": [
+    {
+      "classification": "Existing skill update",
+      "trigger": "New ACLNN operator or fast kernel with a slow caller",
+      "different_action": "Use the real runner for a one-change comparison with per-call validation before copying any historical tuning choices.",
+      "destination": "examples/aclnn-quickstart/README.md",
+      "verification": "Check the negative control and paired means and tails. Measure the new workload separately.",
+      "integration_decision": "accepted"
+    }
+  ],
+  "global_handoff_owner": "integrator"
+}

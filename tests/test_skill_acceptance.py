@@ -41,6 +41,8 @@ class AcceptanceTests(unittest.TestCase):
 
     def test_neighbors_own_distinct_actions(self):
         examples = [
+            ("examples/aclnn-quickstart/README.md", "kernel faster but ACLNN caller still waits",
+             "ascend-operator-optimization"),
             ("docs/plan.md", "Paper-to-Ascend", "paper-to-ascend"),
             ("docs/plan.md", "PAPER-to-Ascend   report", "paper-to-ascend-reporting"),
             ("docs/plan.md", "论文复现实验", "paper-to-ascend-reproduction"),

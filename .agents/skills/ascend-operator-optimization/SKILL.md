@@ -1,6 +1,6 @@
 ---
 name: ascend-operator-optimization
-description: Use when reproducing a paper requires an Ascend operator, fusion or kernel change, when optimizing a measured Ascend C hot path, or when running and checking a CannBot kernel-target-driven-rsi campaign. Use ascend-cannbot-profiler for attribution alone.
+description: Use for a new ACLNN operator, host dispatch or stream synchronization bottleneck, when reproducing a paper requires an Ascend operator, fusion or kernel change, when optimizing a measured Ascend C hot path, or when running and checking a CannBot kernel-target-driven-rsi campaign. Use ascend-cannbot-profiler for attribution alone.
 ---
 
 # Ascend operator optimization
@@ -8,6 +8,25 @@ description: Use when reproducing a paper requires an Ascend operator, fusion or
 Produce a reproducible operator comparison and a decision about testing the
 exact binary in the model. A standalone task may stop at the operator decision.
 Keep the mechanism, measured outcome and permitted claim separate.
+
+## Start with a new operator
+
+Open the [first paired experiment](../../../examples/aclnn-quickstart/README.md)
+before replaying any historical case. Use the actual runner and a common plus
+a boundary input. Check the oracle with a deliberate error. Pick the caller's
+metric and measure baseline noise before spending a candidate. Match the
+installed implementation, process, case, completion point and data movement.
+
+1. Profile separately. Associate the real API, stream and task group. Separate
+   host preparation, exposed device work, post-submit wait and transfers.
+   Count polling inside the wait. Keep the primary measurement unprofiled.
+2. Choose one change. For serial waiting try a supported stream policy first.
+   For setup cost test workspace reuse and only then a repeatable executor.
+   For copies test residency. For exposed kernel cost proceed below.
+3. Alternate A/B and B/A, change inputs and verify every result. Recheck
+   mean, P95, CPU cost and memory in fresh processes. Stop on mismatch or a
+   missed guardrail. Keep a working fallback and record the next hypothesis.
+   An asynchronous service needs its own workload measurement.
 
 ## 1. Find the work worth changing
 
