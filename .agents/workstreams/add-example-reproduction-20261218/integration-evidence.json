@@ -1,0 +1,19 @@
+{
+  "schema": "mst-integration-evidence/v1",
+  "state": "merged",
+  "validated_source": "8f038eb46a07ccf00440c083b97011cdc719eefb",
+  "source_tree": "83b50904c447c0fc933972c4b2545ad3e76c7f0a",
+  "validated_product": "fa098aa08c6f495767906914b847fb2747e862e0",
+  "product_tree": "2ffe67252f049b2ac3efe0dce0bfe8759fb4690c",
+  "evidence": "37 CPU tests and 30 skills passed. Both patches applied to upstream 8fc728450 and reproduced the measured host file digests. Both report tables, five archived inputs, nine event/profile/CSV triples and the two confirmation outcomes matched. No fresh device run.",
+  "target_parent": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
+  "gates": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_add_example_reproduction.py",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p 'test_*.py'",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "git diff --check"
+  ],
+  "via_workstream": "work/add-example-reproduction-20261218"
+}

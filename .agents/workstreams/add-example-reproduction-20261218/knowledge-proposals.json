@@ -1,0 +1,14 @@
+{
+  "schema": "mst-knowledge-proposals/v1",
+  "proposals": [
+    {
+      "classification": "Example repository pattern",
+      "trigger": "Reproduce the 310P3 AddExample decision from source.",
+      "different_action": "Pin the original inputs, compile a local profiling runner in a fresh copy and compare the selected patch against the same ported baseline.",
+      "destination": "examples/add-example-310p3/README.md",
+      "verification": "Use the case tests and a clean, offline replay of the archived evidence.",
+      "integration_decision": "accepted"
+    }
+  ],
+  "global_handoff_owner": "integrator"
+}

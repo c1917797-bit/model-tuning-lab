@@ -130,6 +130,8 @@ python -B -m unittest discover -s tests -p test_skill_registry.py
 
 Windows 下的 monkeypatch 启动器回归依赖 Linux Bash 和 Python 3。可在 WSL 的仓库目录运行 `python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py`。
 
+在 Ascend 310P3 上复现一次已通过复测的算子优化，见 [add_example 完整案例](examples/add-example-310p3/README.md)。案例包含中英文报告、平台和切块补丁、msprof 采集适配器以及离线校验与上机对比命令。
+
 复现论文涉及算子优化时，可以直接使用这条指令。
 
 > 用 `paper-to-ascend` 核对论文方法和模型执行路径。若缺少对应算子，先实现正确性对照。若已有算子是实测热点，用 `ascend-operator-optimization` 提取真实形状和属性，从 CANN 官方主仓调用 CannBot workflow harness，构建并复测一个候选。分别报告精度、逐例时延、采纳结果和整模收益。已有任务先核对状态和原基线，避免重复启动。

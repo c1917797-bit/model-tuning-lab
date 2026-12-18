@@ -34,6 +34,12 @@ restrictions are not universal Dense/MoE/MTP rules.
 
 ## 3. Recent Progress
 
+- The [310P3 AddExample reproduction package](../examples/add-example-310p3/README.md)
+  includes both reports, platform and optimization patches, and the original
+  evaluation and profiling inputs. See [integration checks](workstreams/add-example-reproduction-20261218/integration-evidence.json).
+  The new comparison runner has CPU checks only. Historical device results
+  and the separate official confirmation remain scoped to the recorded run.
+
 - Integrated the [310P3 standalone case](skills/ascend-operator-optimization/references/standalone-310p3.md)
   from `aa7e81920c6aa91f5377e9f7c36227ae4a56abe5`. Check the first unscorable
   baseline before retrying and verify real counter coverage. The selected
@@ -107,6 +113,7 @@ python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
 python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
 python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p "test_*.py"
+python -B -m unittest discover -s tests -p test_add_example_reproduction.py
 git diff --check
 ```
 

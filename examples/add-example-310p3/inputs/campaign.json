@@ -1,0 +1,136 @@
+{
+  "evaluation_backend": "standalone",
+  "campaign_id": "add-example-310p",
+  "operator": "AddExample",
+  "description": "Elementwise add y = x1 + x2 for two identical-shape FP32 4-D tensors [N,1,1,1] (tiling enforces 4-D; N is the element count). Require exact FP32 equality with CPU elementwise addition.",
+  "soc": "Ascend310P3",
+  "cann_version": "9.2.0",
+  "device": "0",
+  "adapter": "profile_adapter.py",
+  "adapter_sha256": "77bc837bf978794dbd557b91dca8bed29dc2dafdef4632f88699d418126a107a",
+  "cases": [
+    {
+      "case_id": "fp32-1024",
+      "input_shape": [
+        [
+          1024,
+          1,
+          1,
+          1
+        ],
+        [
+          1024,
+          1,
+          1,
+          1
+        ]
+      ],
+      "dtype": [
+        "float32",
+        "float32"
+      ],
+      "attrs": {},
+      "baseline_us": 72.553,
+      "target_us": 25.393549999999998
+    },
+    {
+      "case_id": "fp32-4096",
+      "input_shape": [
+        [
+          4096,
+          1,
+          1,
+          1
+        ],
+        [
+          4096,
+          1,
+          1,
+          1
+        ]
+      ],
+      "dtype": [
+        "float32",
+        "float32"
+      ],
+      "attrs": {},
+      "baseline_us": 85.462,
+      "target_us": 29.9117
+    },
+    {
+      "case_id": "fp32-16384",
+      "input_shape": [
+        [
+          16384,
+          1,
+          1,
+          1
+        ],
+        [
+          16384,
+          1,
+          1,
+          1
+        ]
+      ],
+      "dtype": [
+        "float32",
+        "float32"
+      ],
+      "attrs": {},
+      "baseline_us": 81.672,
+      "target_us": 28.585199999999997
+    },
+    {
+      "case_id": "fp32-65536",
+      "input_shape": [
+        [
+          65536,
+          1,
+          1,
+          1
+        ],
+        [
+          65536,
+          1,
+          1,
+          1
+        ]
+      ],
+      "dtype": [
+        "float32",
+        "float32"
+      ],
+      "attrs": {},
+      "baseline_us": 84.84,
+      "target_us": 29.694
+    },
+    {
+      "case_id": "fp32-1048576",
+      "input_shape": [
+        [
+          1048576,
+          1,
+          1,
+          1
+        ],
+        [
+          1048576,
+          1,
+          1,
+          1
+        ]
+      ],
+      "dtype": [
+        "float32",
+        "float32"
+      ],
+      "attrs": {},
+      "baseline_us": 82.156,
+      "target_us": 28.7546
+    }
+  ],
+  "target_score": 85,
+  "max_candidates": 11,
+  "max_cycles": 10
+}

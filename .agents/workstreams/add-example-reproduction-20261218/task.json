@@ -1,0 +1,87 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "add-example-reproduction-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T13:59:06Z",
+  "branch": "work/add-example-reproduction-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Temporary named worktree",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "original_base": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
+  "objective": "Publish the complete AddExample reports, selected patch and msprof adapter with a reproducible 310P3 procedure.",
+  "boundaries": [
+    "No remote device execution or upstream plugin edits",
+    "Keep raw profiles, binaries, host identifiers and credentials outside Git",
+    "Keep the historical measured score and its missed target"
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/experiments/exp-20261217-add-example-310p3.yaml": "c97670df7dbd44e0a8975899e908d24ad1ca0e0c",
+    ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md": "7b9bc471c361c6786dd0108cd19a07c9374b0ad5",
+    "README.md": "de5b1e08a1da3a9b4beed01b9e0b04a4603e7e84"
+  },
+  "dependencies": [
+    "310p3-msprof-feedback-20261217"
+  ],
+  "claims": [
+    {
+      "type": "file",
+      "path": ".agents/workstreams/add-example-reproduction-20261218",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "examples/add-example-310p3",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_add_example_reproduction.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Standalone AddExample reproduction",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "310P3 AddExample case files",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "CPU only",
+      "mode": "shared"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    }
+  ],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_add_example_reproduction.py",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p 'test_*.py'",
+    "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
+    "git diff --check"
+  ],
+  "resource_leases": [],
+  "retention": "Keep the full source history on main. Retire only this temporary branch and its clean worktree after confirming the exact merge. No tag.",
+  "resume": "Start from examples/add-example-310p3 on main. Keep new builds separate and retain historical scores unchanged."
+}
