@@ -7,10 +7,10 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Independent named worktree",
-  "execution_state": "completed",
-  "integration_state": "ready",
+  "execution_state": "active",
+  "integration_state": "needs-revalidation",
   "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
-  "objective": "Teach the existing operator skill how to use separate msprof evidence on standalone Ascend310P3, including revision-specific confirmation replay.",
+  "objective": "Teach the existing operator skill to detect unscorable 310P3 baselines, check standalone msprof coverage and use accepted and rejected candidates in the next decision.",
   "boundaries": [
     "No upstream CannBot edits or auto-deployment",
     "No infrastructure addresses, credentials or raw captures in Git",

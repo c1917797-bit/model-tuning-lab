@@ -94,6 +94,7 @@ skills:
       - 昇腾算子优化
       - Ascend310P3 standalone Codex feedback and CRC score replay
       - 310P3 逐轮采集与算子复测
+      - 310P 算子基线精度通过但无法计分、重复测试或 standalone 跳过 msprof
       - 论文复现中的算子融合与内核调优
     scope:
       - .agents/skills/ascend-operator-optimization/**

@@ -58,13 +58,30 @@ def measure(path, operator, targets):
     return times
 
 
+def score_inputs(spec, scoring_revision):
+    """Derive the scoring anchors without replacing the frozen raw measurements."""
+    operator = spec["operator"]
+    require(isinstance(operator, str) and operator.strip(), "invalid operator")
+    rows = cases(spec, operator)
+    factor = BASELINE_FACTORS[scoring_revision]
+    baselines = {k: factor * number(r["baseline_us"], "baseline_us", positive=True)
+                 for k, r in rows.items()}
+    targets = {k: number(row["target_us"], "target_us", positive=True)
+               for k, row in rows.items()}
+    return operator, baselines, targets
+
+
+def score_denominator(elapsed, anchor, target):
+    return elapsed + anchor - 2 * target
+
+
 def replay_score(times, baselines, targets):
     """Replay the standalone formula with the selected scoring anchors in microseconds."""
     ratios = []
     for key, elapsed in times.items():
         anchor, target = baselines[key], targets[key]
         require(anchor > target, f"invalid positive anchors for {key}")
-        denominator = elapsed + anchor - 2 * target
+        denominator = score_denominator(elapsed, anchor, target)
         require(denominator > 0, f"bad score denominator for {key}")
         ratios.append((anchor - target) / denominator)
     return 50 + 50 * sum(ratios) / len(ratios)
@@ -76,14 +93,7 @@ def audit(campaign, root, cycle, scoring_revision="3ed2864"):
     state = decode((root / "optimization/state.json").read_bytes())
     require(hashlib.sha256(raw).hexdigest() == state["inputs"]["campaign_sha256"],
             "campaign digest differs from pinned input")
-    operator = spec["operator"]
-    require(isinstance(operator, str) and operator.strip(), "invalid operator")
-    rows = cases(spec, operator)
-    factor = BASELINE_FACTORS[scoring_revision]
-    baselines = {k: factor * number(r["baseline_us"], "baseline_us", positive=True)
-                 for k, r in rows.items()}
-    targets = {k: number(row["target_us"], "target_us", positive=True)
-               for k, row in rows.items()}
+    operator, baselines, targets = score_inputs(spec, scoring_revision)
     require(1 <= cycle <= len(state["cycles"]), "cycle out of range (one-based)")
     record = state["cycles"][cycle - 1]
     check, result = record["confirmation"], record["acceptance"]

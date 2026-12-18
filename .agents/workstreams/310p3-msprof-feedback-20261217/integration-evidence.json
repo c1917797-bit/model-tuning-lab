@@ -1,6 +1,6 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "ready",
+  "state": "needs-revalidation",
   "target_parent": "14bdbfe4ff40ae8acd80153a79378820191d8117",
   "validated_product": "f1fe79d5fa45b736233a6b8e2c00c7dcdbe8cad0",
   "product_tree": "5c0ccb4054ad1f8c14fbad044cc0640dc979d2cc",

@@ -24,6 +24,22 @@
       "destination": ".agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py",
       "verification": "test_msprof.py and independent replay of ten exports.",
       "integration_decision": "proposed"
+    },
+    {
+      "classification": "Eval or verification case",
+      "trigger": "Baseline passes its oracle but the standalone score is missing.",
+      "different_action": "Check the pinned scoring domain offline before another evaluation. Separate attempts from new candidates and preserve incompatible campaigns.",
+      "destination": ".agents/skills/ascend-operator-optimization/scripts/check_score_inputs.py",
+      "verification": "Replay ten failing measurements and strict, legacy and reconfigured controls in test_score_inputs.py.",
+      "integration_decision": "proposed"
+    },
+    {
+      "classification": "Existing skill update",
+      "trigger": "Faster profiled task, slower ACL event or no counters despite requested profiling.",
+      "different_action": "Check actual capture coverage. Preserve the rejected queue result and test guarded host tiling separately from large inputs.",
+      "destination": ".agents/skills/ascend-operator-optimization/references/standalone-310p3.md",
+      "verification": "Check the 4096-element paired counterexample and recompute the five-size means outside confirmation.",
+      "integration_decision": "proposed"
     }
   ],
   "global_handoff_owner": "integrator"

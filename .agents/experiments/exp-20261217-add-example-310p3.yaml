@@ -47,11 +47,33 @@ protocol:
   max_cycles: 10
   target_score: 85
   audit: python3 .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py --root "$root" --campaign "$campaign" --cycle 3 --scoring-revision ba2de6e
+prior_runs:
+  # Separate inputs and budgets. These are diagnostic examples, excluded from the final comparison.
+  invalid_score:
+    source: crc-codex/assessment-20261217.json
+    sha256: 566fe1cee5bdb5d33c0c3136b471de3cf57a93630e0b305910cd43dc3be14cc9
+    baseline_attempts: 10
+    passed_case_checks: 50
+    new_candidates: 0
+    scored_reports: 0
+    witness: {case_id: fp32-65536, first_elapsed_us: 55.297, elapsed_must_exceed_us: 57.692}
+    action: Check the score domain on the first report before allowing unchanged retries.
+  controller_without_counters:
+    source: crc-official-310p-35/profiling-audit.json
+    sha256: 83b7e2053aa56d4047d6ce2464ce0f849c27d45d57d5f10251790c9741145a54
+    requested_device_profile_cases: 1
+    msprof_present: true
+    proposals: 6
+    proposals_with_device_evidence: 0
+    cause: The standalone branch in staged.py returned before invoking the built-in collector.
+    action: Check the actual capture and role inputs. A valid tool path and config cannot establish coverage.
 evidence:
   attempts: 10
   accounting: One baseline, five candidate attempts including a failed build, four confirmation remeasurements
   elapsed_scope: About 42 minutes from harness execution session start to provider shutdown, excluding the preflight probe
   valid_reports: 9
+  source: crc-msprof-310p/workflow-evidence.json
+  sha256: 788421c8b5e45201eaf88c8503f1f0b86d2f15753ca56653a0ade5915d059c53
   passed_case_checks: 45
   trace_count: 9
   feedback: All five proposals and five implementation replies cited measured values with matching CSV markers
@@ -62,6 +84,20 @@ evidence:
     - {cycle: 3, change: Two tiles per aligned short block, outcome: accepted, margin: 2.65914464249589}
     - {cycle: 4, change: Full-width vector repeats, outcome: not_improved, score: 79.34156890342}
     - {cycle: 5, change: Input lookahead, outcome: not_improved, score: 78.28315015303065}
+  cycle_2_counterexample:
+    case_id: fp32-4096
+    report_index_per_version: 2
+    parent: {task_median_us: 8.229, event_mean_us: 48.492, csv_sha256: e1ad987f410abf1ae00e588d3e5d89a3d31d57955848b801c0ebd0fd2f857093}
+    candidate: {task_median_us: 6.042, event_mean_us: 52.111, csv_sha256: 9f5b6bc4653acdb183c13c011c404f0baa07bc8678eafcb030a143029552f18d}
+    action: Retain separate queues. The task improvement did not survive at the scored boundary.
+  descriptive:
+    scope: Equal weight per size across all three baseline and both selected reports. No effect on confirmation.
+    first_baseline_us: [46.495, 51.180, 50.225, 50.438, 55.892]
+    baseline_mean_us: 53.648
+    selected_mean_us: 47.119
+    latency_reduction_percent: 12.17
+    valid_profiled_tasks: 1035
+    tasks_after_warmup: 900
   cycle_3:
     parent_reports: [2, 3]
     parent_scores: [75.27210709440689, 77.08664167498257]
@@ -75,6 +111,8 @@ evidence:
     candidate_below_target_both_runs: []
     parent_last_task_us: [8.281, 8.281, 8.281, 8.281, 11.771]
     candidate_last_task_us: [2.500, 2.474, 2.500, 5.156, 11.914]
+    last_scalar_us_4096: {parent: 6.674, candidate: 1.3025}
+    last_candidate_mte2_ratio_1048576: 0.8635
     parent_last_csv_sha256: 2c2c0e04d409f6409d87fe4369f74094a9cf30a4c93f84ad8bc9e6cd47f80ec2
     candidate_last_csv_sha256: 9280f740bbe4a69788e9beadb17a353a045f59808c56880fa54e33350d8de5cd
   publication:

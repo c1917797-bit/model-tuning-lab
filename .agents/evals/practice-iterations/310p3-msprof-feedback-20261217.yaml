@@ -12,6 +12,9 @@ changes:
   - type: validation
     description: Reject ambiguous AddExample traces and replay only an explicitly selected CRC revision.
     files: [.agents/skills/ascend-operator-optimization/scripts/summarize_add_msprof.py, .agents/skills/ascend-operator-optimization/scripts/audit_confirmation.py, .agents/experiments/exp-20261217-add-example-310p3.yaml]
+  - type: validation
+    description: Diagnose score failures before confirmation and separate the early baseline retries from the two later campaigns.
+    files: [.agents/skills/ascend-operator-optimization/scripts/check_score_inputs.py, .agents/workstreams/310p3-msprof-feedback-20261217/test_score_inputs.py, .agents/skills/ascend-operator-optimization/references/cannbot-workflow.md]
 validation_commands:
   - bash scripts/validate-mst.sh
   - python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p "test_*.py"
@@ -23,6 +26,10 @@ validation_scope: >
   the hashes, shapes and metric medians from the independent device-side parser.
   With ba2de6e, cycle 2 returned 1 and cycle 3 returned 0. Selecting 3ed2864
   on the cycle 3 fixture returned 2. Existing mRoPE controls still use 3ed2864.
+  The offline preflight detected every invalid 65536-element baseline
+  and confirmed all nine valid reports in the revised setup. All six
+  earlier standalone proposals lacked hardware evidence. The 4096-element
+  counterexample and five-size descriptive means matched the exported data.
   This skill change ran no NPU jobs. Raw traces stay outside Git.
 lessons_ingested:
   - lesson: A device description can contain no measurements. Validate hardware evidence separately and match it to both agent roles.
@@ -37,3 +44,9 @@ lessons_ingested:
   - lesson: Preserve compiler failures and repeated negative comparisons alongside the accepted source.
     destination: .agents/experiments/exp-20261217-add-example-310p3.yaml
     severity: medium
+  - lesson: Stop identical retries when the first passing baseline is outside the scoring domain. Separate build attempts, repeats and new implementations.
+    destination: .agents/skills/ascend-operator-optimization/scripts/check_score_inputs.py
+    severity: high
+  - lesson: A faster profiled task can coincide with a slower ACL event. Preserve both measurements when changing the next hypothesis.
+    destination: .agents/skills/ascend-operator-optimization/references/standalone-310p3.md
+    severity: high

@@ -22,7 +22,8 @@ external campaign. A deliberate revision mismatch was rejected.
 
 ## Next action
 
-The workstream is ready for serialized integration. Fetch its tip, check
+Revalidate the added score preflight and case evidence before integration.
+Fetch the updated tip, check
 the target against `14bdbfe4ff40ae8acd80153a79378820191d8117` and re-run
 [the declared gates](task.json). Keep the original mRoPE decision and
 the boundary between host execution and offline lesson capture.
