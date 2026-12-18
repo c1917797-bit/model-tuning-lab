@@ -108,6 +108,29 @@ before calling a stored decision independently verified.
 See [case evidence](../paper-ingestion/references/selection-baseline-lessons.md)
 when separating historical and fresh Qwen performance claims.
 
+## Model switches and interrupted evaluations
+
+- Link the artifact revision and weight inventory to the actual loaded model,
+  then to the served alias. An architecture class or alias alone is ambiguous.
+  Finish heavy file hashing outside timed windows. Assign one owner to a
+  matrix. Mark overlapping cells, retain their artifacts and replace only
+  affected cells when the frozen protocol permits. Recompute from the
+  accepted cell hashes.
+- If a prompt repair changes even empty turns, retain the original dataset,
+  freeze the new bytes and row mapping, and compare both arms on that version.
+  Never combine a pre-repair control with a repaired candidate.
+- On interruption, distinguish the controller exit, service health, client
+  completion and scorer coverage. Verify cache integrity and exact sample IDs
+  before resuming. Count unique answers per scoring filter. A healthy server,
+  a successful exit or an intact partial cache cannot establish a full score.
+- With empty reference answers, report deterministic drift separately from
+  semantic correctness. For a requested semantic guarantee, freeze a paired
+  review rubric, cover the required population and retain disagreements.
+  Keep one-token EOS completions in TTFT counts and report missing TPOT
+  intervals instead of inserting zero.
+
+See [Qwen controls, switch evidence and replay](references/qwen-delivery-and-switch.md).
+
 ## Additional review traps
 
 - Throughput alone can hide latency or correctness regressions.

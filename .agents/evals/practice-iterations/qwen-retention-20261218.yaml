@@ -1,0 +1,37 @@
+schema: mst-practice-iteration/v1
+id: qwen-retention-20261218
+repository: model-tuning-lab
+status: done
+date: 2026-12-18
+validated_commit: e671fbf3e3b29050322e99971c3a1ed86634a32c
+stage_goal: Review historical Qwen claims before retiring their Git branch names.
+changes:
+  - type: skill
+    description: Separate prefill gains, residual decode budget, target-stack safety and incomplete comparisons.
+    files: [.agents/skills/ascend-benchmark-evidence/SKILL.md, .agents/skills/ascend-inference-tuning-loop/SKILL.md]
+  - type: validation
+    description: Recompute latency thresholds and check the provenance of both GSM8K extraction scores.
+    files: [.agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py]
+validation_commands:
+  - git fetch --no-tags origin tag archive/qwen-20261218
+  - python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
+  - python -B -m unittest discover -s tests -p test_skill_registry.py
+  - bash scripts/validate-mst.sh
+  - git diff --check
+validation_scope: Offline replay of versioned summaries and historical counters. Device artifacts not remeasured.
+lessons_ingested:
+  - lesson: A changed warm control cannot establish candidate gain. Exclude overlapping weight audits and builds.
+    trigger: Identical controls differ or timing overlaps resource-intensive inventory.
+    action: Retain original cell hashes and isolate warm state, actual model identity and interference before comparison.
+    destination: .agents/skills/ascend-benchmark-evidence/SKILL.md
+    severity: high
+  - lesson: Component latency and final delivery have distinct acceptance criteria.
+    trigger: Prefill passes while decode misses or an activated patch changes deterministic output.
+    action: Recompute the gap before rounding, reject failed equivalence and verify rollback before a successor.
+    destination: .agents/skills/ascend-inference-tuning-loop/SKILL.md
+    severity: high
+  - lesson: Preserve the scoring population when a model evaluation is interrupted or inputs change.
+    trigger: Model switch with two extraction filters, a partial cache or a repaired dataset.
+    action: Count by sample identity, separate operational interruptions and pair only matching dataset revisions.
+    destination: .agents/skills/ascend-benchmark-evidence/SKILL.md
+    severity: high

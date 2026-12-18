@@ -2,6 +2,41 @@
 
 用 `git ls-remote --heads origin` 查询实时分支。Git 分支、主机工作树和任务执行状态应分别核实。分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
+## 四个常驻分支 · 2026-12-18
+
+| 分支 | 接续范围 |
+| --- | --- |
+| `main` | 已集成的维护者 Skill、验收用例、案例和归档索引 |
+| `work/qwen36-yyp-maintainer-resume-20261202` | Qwen3.8 无损吞吐、HYPIC、Sparse Prefix 等当前任务。先读该分支的任务台账 |
+| `paper-to-ascend/sliminfer-qwen36-result-no-npu-pivoted` | SlimInfer 已做 NPU 影子选择验证，尚需真实恢复路径和性能验证 |
+| `work/tail-replay-qwen36-ascend-piercing-20260914` | Tail-Replay 仍需真实缓存命中、TTFT 和端到端 GSM8K 配对验证 |
+
+### Qwen 历史分支归档
+
+使用 [Qwen 成功与失败案例](../.agents/skills/ascend-benchmark-evidence/references/qwen-delivery-and-switch.md)和[回放测试](../.agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py)。本轮只将可复用的维护经验合入 main。历史实现、拒绝结果和未完成验证保存在 `archive/qwen-20261218`，不改动任何设备或主机工作树。
+
+| 原分支 | 归档父提交 | 后续处理 |
+| --- | --- | --- |
+| `work/qwen35-experience-ingestion-20260909` | `^1` · `620983e2` | 按归档版本回放历史验收器。其只读交付证据依赖用下行的精确提交定位，保留历史报告引用的更早版本 |
+| `work/qwen35-performance-delivery` | `^2` · `d54e0123` | 保留 T32 首字收益、T36 未过逐字门槛和 T37 拒绝，未晋级整套交付 |
+| `work/qwen38-nvfp4-ascend-910b4-20260910` | `^3` · `dc2bfdf7` | 保留 BF16 单模型 GSM8K。规范化切换评估的终态需先查原始证据，不能按分支名推断模型或宣布完成 |
+
+新克隆若未获取标签，先执行第一行。第二行列出完整提交号，第三行从 Git 记录复核结论，不访问设备。
+
+```sh
+git fetch --no-tags origin tag archive/qwen-20261218
+git show archive/qwen-20261218:branches.json
+python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
+```
+
+需要接续历史工作时，只选对应的一行创建本地分支。命令不会覆盖现有同名分支或切换当前工作树。
+
+```sh
+git branch work/qwen35-experience-ingestion-20260909 'archive/qwen-20261218^1'
+git branch work/qwen35-performance-delivery 'archive/qwen-20261218^2'
+git branch work/qwen38-nvfp4-ascend-910b4-20260910 'archive/qwen-20261218^3'
+```
+
 ## HYPIC 当前入口与十月历史恢复 · 2026-12-18
 
 继续迭代请用 [yyp 接续分支](https://github.com/c1917797-bit/model-tuning-lab/tree/work/qwen36-yyp-maintainer-resume-20261202/projects/hypic-paper-ascend-20261209)，先读该分支的 `.agents/TASKS.md` 和项目报告。后续实验以实际分支进度为准。

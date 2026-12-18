@@ -39,6 +39,17 @@ restrictions are not universal Dense/MoE/MTP rules.
 
 ## 3. Recent Progress
 
+- Keep four long-lived heads for main, yyp, SlimInfer and Tail-Replay.
+  See [branch navigation](../docs/ACTIVE_WORKSTREAMS.md) for exact names.
+  [Qwen evidence](skills/ascend-benchmark-evidence/references/qwen-delivery-and-switch.md)
+  preserves T32's TTFT win, the T36 TPOT shortfall and the rejected T37
+  backport. The BF16 model comparison has a single-arm GSM8K score and
+  incomplete switch evidence. No runtime was promoted.
+- Preserve `archive/qwen-20261218`. Its first, second and third parents are
+  the experience, delivery and switch commits. Resolve the old experience
+  branch's read-only delivery dependency at `d54e0123` for the final
+  findings. Use each older packet's own commit for historical replay.
+
 - The [310P3 AddExample reproduction package](../examples/add-example-310p3/README.md)
   includes both reports, platform and optimization patches, and the original
   evaluation and profiling inputs. See [integration checks](workstreams/add-example-reproduction-20261218/integration-evidence.json).
@@ -93,8 +104,9 @@ Do not resume an old paper run merely because it appears in the historical log.
 
 1. Reconcile the current yyp checkout with the published continuation before
    any cleanup.
-2. Revalidate reusable lessons on `work/qwen35-experience-ingestion-20260909`
-   for selective integration; keep its experimental dependencies separate.
+2. If the BF16 model comparison is reopened, inspect its original manifests
+   and release evidence before scheduling any missing work. The normalized
+   performance arm has no confirmed terminal result in the archive.
 3. Inventory the original host when it is reachable. Original chicaihong01
    topology paths were absent during this review; yyp is a container view with
    different visible paths, and physical-host equivalence has not been proved.
@@ -113,6 +125,9 @@ git worktree list --porcelain
 # Requires PyYAML 6. Run launcher tests under Linux or WSL.
 bash scripts/validate-mst.sh
 python -B -m unittest discover -s tests -p test_skill_registry.py
+# For the historical Qwen replay, fetch the archive if missing.
+git fetch --no-tags origin tag archive/qwen-20261218
+python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
 python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
 python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py

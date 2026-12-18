@@ -1,0 +1,38 @@
+# Qwen 推理优化与模型切换复盘
+
+这些历史结果来自三个归档提交。用于判断下一次该验证什么，不直接作为新环境基线。下文复核的是已提交的报告和摘要，原始设备日志未在本轮重新测量。
+
+## 先核对基线和门槛
+
+- [早期交接证据](https://github.com/c1917797-bit/model-tuning-lab/blob/620983e207f9f18d77717e392f39043b20c1a6f0/docs/handovers/qwen35-mtp-off/evidence.json)的 T14 两轮都属于对照组。c1 TTFT P95 从 6461.675 降到 840.460 ms，不能归功于候选技术。复验时分开记录启动、编译、预热、首次新形状和热请求。T15 服务退出码为 0，检查目录未找到 benchmark JSON，保留未完成结论。
+- 9 月 9 日交接快照采用 40% / 20% 的降幅要求。后续[交付合同与实测摘要](https://github.com/c1917797-bit/model-tuning-lab/blob/d54e01238820773eddf8f56b36f45d13e0e5c06c/qwen35-performance-optimization/QWEN35_PERFORMANCE_LESSONS.md)要求 TTFT P95 降低至少 20%、TPOT P95 降低至少 10%。引用门槛时绑定合同版本。早期 T20 的 6310.576 → 808.224 ms 属于另一组对照，不能和下表叠加。
+- [模型身份与干扰案例](https://github.com/c1917797-bit/model-tuning-lab/blob/620983e207f9f18d77717e392f39043b20c1a6f0/docs/LESSONS_LEARNED.md)中，Qwen3.8 复用了 Qwen3.5 的服务别名和架构类。先从运行进程反查挂载路径、来源及权重索引，再核对分片。把大文件校验和编译移出计时段。保留受干扰单元的原件与原因，按冻结协议补测，禁止择优替换。
+
+## Qwen3.5 的成功组件和失败组合
+
+Qwen3.5-27B BF16，vLLM-Ascend 0.23.0，TP4，关闭 MTP，query rewrite。下表均为 c1 的 32 请求筛选，按自然 EOS 结束。完整合同还要求 c1、c5、c8、c16 各三轮、零错误和质量验收。
+
+| 方案 | TTFT P95（ms） | TPOT P95（ms） | 可复用结论 |
+| --- | ---: | ---: | --- |
+| v14 对照 | 841.073 | 28.909 | 两行候选各与这一对照比较 |
+| [T32 融合 GDN 预填充](https://github.com/c1917797-bit/model-tuning-lab/blob/d54e01238820773eddf8f56b36f45d13e0e5c06c/qwen35-performance-optimization/T32_UPSTREAM_FUSED_GDN_PREFILL_FINDINGS.md) | 617.432 | 28.276 | 首字延迟降 26.59%，保留预填充组件。逐字延迟未过门槛 |
+| [T36 组合](https://github.com/c1917797-bit/model-tuning-lab/blob/d54e01238820773eddf8f56b36f45d13e0e5c06c/qwen35-performance-optimization/T36_UPSTREAM_FUSED_GDN_DECODE_FINDINGS.md) | 615.101 | 26.529 | 融合解码有实测收益，但逐字延迟仅降 8.23%，组合未通过 |
+
+TPOT 上限为 28.909 × 0.90 = 26.0181 ms/token。T36 仍差 **0.5109 ms/token**。下一方案要扣除集成开销，再判断可消除的时间能否填补缺口。按阶段、秩和流取关键路径时间区间的并集，避免重复计算重叠的 AICPU、AI Core 与通信时长。若独立算子预算不足，不扩大到全矩阵。
+
+### 下次如何筛选
+
+1. **先验证实际执行。** [T27–T29](https://github.com/c1917797-bit/model-tuning-lab/blob/d54e01238820773eddf8f56b36f45d13e0e5c06c/qwen35-performance-optimization/QWEN35_PERFORMANCE_LESSONS.md) 的算子数值对照、公共 ACL 接口和张量生命周期处理可供复用。先对齐负载、布局、队列及符号形状，再证明真实请求在各秩命中。区分首次捕获、图回放和回退。多秩自定义通信需验证缓冲区归属、轮次、全秩一致决策、超时退出和回收。
+2. **在首次可定位的数值偏差处停止。** [11 月投影检查](https://github.com/c1917797-bit/model-tuning-lab/blob/620983e207f9f18d77717e392f39043b20c1a6f0/.agents/skills/chicaihong01-host-maintenance/references/qwen35-v023-runtime-lessons.md)在单卡顺序回放四份权重分片建立了参考。原生 rank 0 在 M=1 时 QKVZ 有 2/4096 个 BF16 值不同，BA 为 0/24。复用同一参考定位首差，不能把协议计数正常当作数值通过，也不能外推到实时 TP4。
+3. **区分激活、行为和交付。** [T37 工作区复用](https://github.com/c1917797-bit/model-tuning-lab/blob/d54e01238820773eddf8f56b36f45d13e0e5c06c/qwen35-performance-optimization/T37_PA_WORKSPACE_REUSE_FINDINGS.md)已在四个秩激活，但同一确定性提示生成长度从 104 变为 113，响应摘要也改变。正式 c1 在 900 秒内未出结果。这足以拒绝该版本的等价性主张。参考答案为空，无法据此断定哪个答案更好。恢复保留版本，只有在更改兼容性假设后再验证流顺序、缓冲区生命周期和同提示完成时限。
+
+## Qwen3.8 模型切换的证据边界
+
+[最后交接](https://github.com/c1917797-bit/model-tuning-lab/blob/dc2bfdf7b28b74eac603dc1b35b9c13f000564e8/.agents/workstreams/exp-20260910-qwen38-nvfp4-ascend-910b4/HANDOFF.md)的实际任务是比较 Qwen3-32B 与 Qwen3.8-27B BF16。分支名中的 NVFP4 不能用作本次量化结论。
+
+- GSM8K 单模型完整计分。Qwen3.8 严格提取 1282/1319（97.19%），宽松提取 1283/1319（97.27%）。2638 条日志来自同一批输出的两种过滤器。以题目 ID 去重，分别报告，不翻倍计数，也不据此宣布模型切换胜出。
+- MMLU 主动暂停前保存了 26841 条缓存记录。恢复时先验证缓存、身份与完整题单，区分操作性中断和模型出错。MMLU、HumanEval 和双模型结论仍缺完整证据。
+- 规范化副本从 357 行中的 252 行移除了 530 个空助手轮次。保留原始输入，两个模型均使用同一新摘要，核对逐行差异与顺序，先过 32 行有效性筛选。旧对照不能混入新配对。
+- 交接仅记录规范化性能首轮启动，**终态未核实**。恢复前核对原运行目录、服务身份、完成清单和资源释放记录。既不凭历史进程号判断当前占用，也不因缺少结论而重复启动。只在已确认的缺口上继续。
+
+[本地恢复说明](../../../../docs/ACTIVE_WORKSTREAMS.md) · [可复核的历史案例](../../../workstreams/qwen-retention-20261218/test_qwen_lessons.py)

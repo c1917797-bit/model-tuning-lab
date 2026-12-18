@@ -1,0 +1,98 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "qwen-retention-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T14:25:19Z",
+  "branch": "codex/qwen-retention-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated governance checkout",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "integrated_source": "e5cfad9e9de054072b7d0150a6991268e5d96ab2",
+  "original_base": "452e6d240ab976d028880659c9ef1f961222a9c9",
+  "objective": "Keep main, yyp, SlimInfer and Tail-Replay. Ingest bounded Qwen3.5 and Qwen3.8 lessons and retire three historical names after fresh recovery.",
+  "boundaries": [
+    "No experimental implementation merge, runtime changes, host cleanup or new NPU use. Do not promote incomplete work.",
+    "Retain all prior tags and the four remaining heads. Retire only the exact archived tips."
+  ],
+  "frozen_git_blobs": {
+    "docs/ACTIVE_WORKSTREAMS.md": "9d3d57a0876390b552e16990e46c9fb72549cfa2",
+    ".agents/HANDOFF.md": "4bbf287678475bff3d99eb3bfb82c3fc38cdab6e",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "b53e6f45b9363ca484cc45d6bc138be7a4758941",
+    ".agents/skills/mst-experience-ingestion/SKILL.md": "19c77677ea4024e9e15e7538e569772d029dafb0",
+    ".agents/skills/ascend-benchmark-evidence/SKILL.md": "ac37a0330905b4351616a9052e5d5da293a376b9",
+    ".agents/skills/ascend-inference-tuning-loop/SKILL.md": "010d1a8bd5ab21fcdff6c50e3bad74f974ccae8d"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-benchmark-evidence/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-inference-tuning-loop/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/qwen-retention-20261218/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/evals/practice-iterations/qwen-retention-20261218.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Paired measurement and closed route lessons",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Model switch evidence and archive recovery",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "Three Qwen historical refs and a new archive tag",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py",
+    "git diff --check"
+  ],
+  "retention": {
+    "tag": "archive/qwen-20261218",
+    "parents_in_order": {
+      "work/qwen35-experience-ingestion-20260909": "620983e207f9f18d77717e392f39043b20c1a6f0",
+      "work/qwen35-performance-delivery": "d54e01238820773eddf8f56b36f45d13e0e5c06c",
+      "work/qwen38-nvfp4-ascend-910b4-20260910": "dc2bfdf7b28b74eac603dc1b35b9c13f000564e8"
+    },
+    "temporary_branch": "Remove after verifying the exact tip in remote main."
+  },
+  "resume": "Check original tips, remote archive and evidence. Publish the tested main before atomic compare-and-delete. Record unfinished work as such."
+}
