@@ -24,7 +24,7 @@ but unscorable 65536-element case in all ten early reports.
 
 ## Next action
 
-The workstream is ready for serialized integration. Fetch its tip, check
-the target against `14bdbfe4ff40ae8acd80153a79378820191d8117` and re-run
+Main added registry governance after the original review. Check the target
+against `78f5f9caa5db13d2fd50a015276214b9a43fb4be` and re-run
 [the declared gates](task.json). Keep the original mRoPE decision and
 the boundary between host execution and offline lesson capture.

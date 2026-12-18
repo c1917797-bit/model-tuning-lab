@@ -1,11 +1,12 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "ready",
-  "target_parent": "14bdbfe4ff40ae8acd80153a79378820191d8117",
+  "state": "needs-revalidation",
+  "target_parent": "78f5f9caa5db13d2fd50a015276214b9a43fb4be",
   "validated_product": "a8d80a7507a30e6c08e2e998ad17ef15e8d20491",
   "product_tree": "a437ffedc734676639b491e70ee8745346b860d8",
   "gates": [
     "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
     "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p \"test_*.py\"",
     "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
     "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",

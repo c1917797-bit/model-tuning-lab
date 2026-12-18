@@ -20,9 +20,15 @@ Use this reference when creating or reviewing a concrete quality experiment.
 
 ## Frozen generation profile
 
+Use the first profile by default. Select exactly one complete profile for
+both arms before scoring. The second profile shares one budget across
+thinking and answer tokens. Preserve natural EOS in either mode.
+
+### Thinking disabled
+
 ```json
 {
-  "max_output_tokens": 2048,
+  "max_output_tokens": 1024,
   "ignore_eos": false,
   "seed": 0,
   "temperature": 0,
@@ -32,8 +38,23 @@ Use this reference when creating or reviewing a concrete quality experiment.
 }
 ```
 
-Record any additional sampling and stopping parameters. A changed field creates
-a new ruler and requires a fresh baseline.
+### Thinking enabled
+
+```json
+{
+  "max_output_tokens": 2048,
+  "ignore_eos": false,
+  "seed": 0,
+  "temperature": 0,
+  "enable_thinking": true,
+  "concurrency": 32,
+  "repetitions_per_arm_and_dataset": 3
+}
+```
+
+Record additional sampling and stopping parameters and verify their effective
+values. A changed field invalidates comparison with the previous profile.
+Use only baseline runs that match the selected profile and environment.
 
 ## Per-run evidence
 
@@ -67,7 +88,9 @@ variability, paired samples, dataset size, and critical-category gates.
 
 ## Lifecycle
 
-Performance and quality use separate service lifecycles:
+Keep performance and quality services separate. When reusing an audited
+baseline, link its three repetitions and release proof and skip steps 2–3.
+Otherwise complete all five steps.
 
 1. finish performance and stop that service;
 2. start the frozen quality baseline, wait for health, record identity, warm up

@@ -8,7 +8,7 @@
   "remote": "origin",
   "worktree": "Independent named worktree",
   "execution_state": "completed",
-  "integration_state": "ready",
+  "integration_state": "needs-revalidation",
   "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
   "objective": "Teach the existing operator skill to detect unscorable 310P3 baselines, check standalone msprof coverage and use accepted and rejected candidates in the next decision.",
   "boundaries": [
@@ -86,6 +86,7 @@
   ],
   "validation_commands": [
     "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
     "python -B -m unittest discover -s .agents/workstreams/310p3-msprof-feedback-20261217 -p \"test_*.py\"",
     "python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py",
     "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
