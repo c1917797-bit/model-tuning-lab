@@ -344,6 +344,37 @@ class BoundaryTest(unittest.TestCase):
         self.assertFalse(self.ready.exists())
         self.assertEqual([r["event"] for r in self.events()], ["init"])
 
+    def test_native_cache_writer_expands_the_actual_kernel_pages(self):
+        module = self.bridge.fa[0]
+        self.runner.device = "cpu"
+        self.bridge.fa = [module]
+        module.kv_cache = tuple(torch.zeros((258, 128, 1, 256), dtype=torch.bfloat16)
+                                for _ in range(2))
+        left = torch.arange(128).flip(0)
+        right = torch.arange(129, 257)
+        pages = [left, right]
+        pair = tuple(torch.full((128,128,1,256), float(i), dtype=torch.bfloat16) for i in (3,7))
+        self.bridge.payload = {module:pair}
+        calls = []
+
+        def write(key,value,key_cache,value_cache,slot_mapping):
+            self.assertEqual(slot_mapping.dtype, torch.int32)
+            self.assertEqual(tuple(key.shape), (16384,1,256))
+            for source, pool in ((key, key_cache),(value, value_cache)):
+                pool.view(-1,1,256).index_copy_(0,slot_mapping.long(),source)
+            calls.append(slot_mapping)
+        writer = NS(DeviceOperator=NS(reshape_and_cache=write))
+        with patch.dict(sys.modules, {"vllm_ascend.device.device_op":writer}):
+            self.bridge.restore_attention({module:pages})
+        self.assertEqual(len(calls), 2)
+        for i, offsets in enumerate(calls):
+            self.assertTrue(torch.equal(offsets.reshape(-1,128)[:,0].long(),128*pages[i]))
+        for source, pool in zip(pair, module.kv_cache):
+            for dest in pages:
+                self.assertTrue(torch.equal(source,pool.index_select(0,dest)))
+            self.assertFalse(pool[128].any())
+            self.assertFalse(pool[-1].any())
+
     def test_forward_failure_never_publishes_and_clears_active(self):
         self.arrange(False)
         step = schedule(request("seed"))

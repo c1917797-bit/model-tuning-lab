@@ -1,9 +1,9 @@
 {
   "id": "exp-20261218-hypic-shared-prefix-030",
   "status": "active",
-  "objective": "Independent HYPIC zero-offset shared segment. Reproduce the reported 40 x C16 wave throughput and latency changes on the user-selected stack. Performance only.",
+  "objective": "Independent HYPIC zero-offset shared segment. Reproduce the reported 40 x C16 wave throughput and latency changes on the user-selected stack. Then evaluate LongBench v2 on a reconstructed list, with a separate activation check.",
   "stack": "yyp, physical 2-5 via MAIN, four Ascend 910B4, TP4, Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty + vLLM-Ascend 0.30.0, FP32 Mamba state",
-  "scope": "Same engine, data and knobs. Native APC and MTP off in both arms. A has no add-on. B uses only the standalone hypic_prefix plugin. No change to numerical acceptance; no task accuracy evaluation.",
+  "scope": "Same engine, data and knobs. Native APC and MTP off in both arms. A has no add-on. B uses only the standalone hypic_prefix plugin. No change to numerical acceptance.",
   "report_reference": "https://gitee.com/xj_zhang2024/hypic_vllm_ascend/blob/0a6fa34242870346e90e6064a99698cdc2a7d928/docs/HYPIC_DEPLOYMENT_SUMMARY.md",
   "target": "Author-reported three-run mean throughput +35.9%, mean TTFT -40.8%, mean TPOT -19.4%, elapsed -26.4%. No single-request E2E was published. Reference is Qwen3.5 TP2 on 910C, Ascend 0.23.0rc1. No direct absolute-speed comparison.",
   "protocol": "42 prompts of length 32768 sharing 16384 initial IDs. Two warmups of one token. Barrier waves 16,16,8. Three rounds per process, A then B. Source workload permits EOS before 1024. Separately test min=max=1024 with EOS disabled.",
@@ -14,7 +14,70 @@
   "controller": "hypic-c16-v030.ij5eJbRr/prefix38",
   "first_attempt": {
     "A": "prefix38-A-01.185d79s3",
-    "B": "prefix38-B-01.*"
+    "B": "prefix38-B-01.lMltItHd"
   },
-  "evidence": "Each stage must terminate cleanly. Rebuild rates from events and output counts. Validate worker ranks against scheduler admissions. Disclose early EOS. Never use public QA results as proof of cache hits."
+  "evidence": "Each stage must terminate cleanly. Rebuild rates from events and output counts. Validate worker ranks against scheduler admissions. Disclose early EOS. Never use public QA results as proof of cache hits.",
+  "performance": {
+    "normal": {
+      "wheel_sha256": "3894576ae6f98817e9941fe45f95acfa70d7233dbd528afe19248154d137ce88",
+      "measured_hits": [
+        40,
+        40,
+        40
+      ],
+      "matching_outputs": 54,
+      "relative_pct": {
+        "output_tokens_per_s": 34.5627,
+        "ttft_s": -40.484,
+        "tpot_s": -15.0601,
+        "e2e_s": -27.784,
+        "wall_s": -26.2541
+      },
+      "audit_sha256": "662a53ac45580b61545d36fe787163a57f48bddbd7c805c7c4d2c9faca0bbf04"
+    },
+    "fixed01": {
+      "wheel_sha256": "3894576ae6f98817e9941fe45f95acfa70d7233dbd528afe19248154d137ce88",
+      "measured_hits": [
+        40,
+        40,
+        40
+      ],
+      "matching_outputs": 46,
+      "relative_pct": {
+        "output_tokens_per_s": 34.3176,
+        "ttft_s": -39.8133,
+        "tpot_s": -18.7746,
+        "e2e_s": -25.8999,
+        "wall_s": -25.5297
+      },
+      "audit_sha256": "d31374746fb0afba64948b4cfb3589b6a0a7c49c89844ebf3ef428ffea02e495"
+    },
+    "fixed02": {
+      "wheel_sha256": "a8e82ff6a967ed8227c79985565a99bd9f9083a94344239775c4098547adb59d",
+      "measured_hits": [
+        40,
+        40,
+        40
+      ],
+      "matching_outputs": 47,
+      "relative_pct": {
+        "output_tokens_per_s": 36.2664,
+        "ttft_s": -42.3641,
+        "tpot_s": -19.1476,
+        "e2e_s": -27.0105,
+        "wall_s": -26.5974
+      },
+      "audit_sha256": "f1aa3091ff74e1f2b4ef8ae296f969f8080425338bafca30e700f9275b9c44e3"
+    }
+  },
+  "performance_decision": "Throughput delta within two percentage points of +35.9%. Dev1 (natural EOS) TPOT reduction misses by 4.34 pp. Dev2 fixed-length hit path tested separately. No proof of exact sequence equivalence.",
+  "quality": {
+    "scope": "dev1 service, no MTP or APC, LongBench v2 AIS-style chat 127 x 3, 16 clients, cap 1024, thinking off. 8 separate forced-hit trials for both versions, no mixing.",
+    "eligibility": "No natural prompt has 32768 tokens. Check actual admissions, per-rank restore events and readbacks independently.",
+    "proxy_ordered_ids_sha256": "1771c888a20e46ab471fb39d7fdf306de7b7032bc32ad232a24bb83eeb0b6a90",
+    "status": "running",
+    "a": "prefixqa-A-02.sn0zORjP",
+    "queue": "prefixqa-B-02",
+    "threshold": "Report percentage points and relative loss. Require relative loss <= 1%. No general lossless claim."
+  }
 }

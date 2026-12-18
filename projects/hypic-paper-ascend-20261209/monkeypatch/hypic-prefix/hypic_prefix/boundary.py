@@ -125,7 +125,7 @@ class Boundary:
             size = k[0].numel()//256
             require(size > 0 and LENGTH % size == 0, "unaligned KV page")
             table = meta[module.layer_name].block_tables
-            key = (table.data_ptr(), size, k.shape[0], tuple(table.stride()))
+            key = (table.data_ptr(), size, k.shape[0], tuple(table.stride()), tuple(table.shape))
             if key not in cache:
                 pages = table[:max(rows)+1, :LENGTH//size]
                 cpu = pages.tolist()
@@ -153,11 +153,37 @@ class Boundary:
             f.write(self.key)
         temp.rename(self.base/f"rank-{self.rank}.ready")
 
-    def restore(self, ids, dest):
+    def restore_attention(self, dest):
+        # Use the same paged KV writer as the model. The same destination
+        # table is shared by many layers, so expand its pages only once.
+        from vllm_ascend.device.device_op import DeviceOperator
+
+        offsets = self.torch.arange(128, dtype=self.torch.int32, device=self.runner.device)
+        slots = {}
         for layer in self.fa:
-            for t, saved in zip(layer.kv_cache, self.payload[layer], strict=True):
-                for pages in dest[layer]:
-                    t.index_copy_(0, pages, saved)
+            k, v = layer.kv_cache
+            require(k.shape[1:] == v.shape[1:] == (128, 1, 256)
+                    and k.dtype == v.dtype == self.torch.bfloat16, "native KV geometry")
+            source_k, source_v = self.payload[layer]
+            key = source_k.view(LENGTH, 1, 256)
+            value = source_v.view(LENGTH, 1, 256)
+            for pages in dest[layer]:
+                if id(pages) not in slots:
+                    slots[id(pages)] = (pages.int()[:, None]*128 + offsets).reshape(-1)
+                DeviceOperator.reshape_and_cache(key=key, value=value, key_cache=k,
+                                                 value_cache=v, slot_mapping=slots[id(pages)])
+
+    def restore(self, ids, dest):
+        device = self.fa[0].kv_cache[0].device.type
+        if device == "npu":
+            self.restore_attention(dest)
+        else:
+            # Offline CPU test oracle.
+            require(device == "cpu", "unsupported KV device")
+            for layer in self.fa:
+                for t, saved in zip(layer.kv_cache, self.payload[layer], strict=True):
+                    for pages in dest[layer]:
+                        t.index_copy_(0, pages, saved)
         for layer in self.gdn:
             for t, saved in zip(layer.kv_cache, self.payload[layer], strict=True):
                 for slot in dest[layer]:
@@ -174,6 +200,7 @@ class Boundary:
             self.first = False
             self.emit("readback", request=ticket(ids[0]), checked=len(checks))
         self.emit("restore", requests=list(map(ticket, ids)), prefix=self.key, tokens=LENGTH,
+                  kv_writer="reshape_and_cache" if device == "npu" else "test_oracle",
                   kv=len(self.fa), recurrent=len(self.gdn), conv=len(self.gdn))
 
     def forward(self, call, *args, **kwargs):

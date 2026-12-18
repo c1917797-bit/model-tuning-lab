@@ -1,5 +1,7 @@
 # HYPIC 从论文到 Ascend 的独立实现
 
+[同位置 16K 公共前缀实现](monkeypatch/hypic-prefix/) · [性能报告与复现](reports/HYPIC_SHARED_PREFIX_030.md)。Qwen3.8 / 0.30、TP4、32K 输入、C16，MTP 与 APC 均关。正常 EOS 三轮 +34.56%，固定 1024 的新版三轮 +36.27%。
+
 [Qwen3.8 / 0.30 恢复历史 C16 配置的一对实测](reports/HYPIC_V2P2_C16_030.md) 输出吞吐 +35.79%，完整输出 0/40 一致。
 
 **当前交付**　[运行代码](monkeypatch/v2p2/) · [独立验证报告与复现命令](reports/HYPIC_V2P2_VALIDATION.md) · [归档与复核工具](archive/v2p2/)
