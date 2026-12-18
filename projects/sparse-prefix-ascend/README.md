@@ -1,5 +1,7 @@
 # Sparse Prefix Ascend plugin
 
+[Ascend 0.30 reopening and measured checkpoint coverage](SPC_030.md) is a separate integration. It uses the automatic HYPIC wheel and a frozen trial plan. The opt-in variables below describe the historical 0.23 path only.
+
 This is an explicit opt-in research adapter for arXiv:2605.05219. It implements
 the paper's distribution-aware checkpoint placement and a bounded atomic
 coexistence protocol for native full-attention KV plus HYPIC GDN/conv

@@ -1,6 +1,6 @@
 {
   "id": "exp-20261218-sparse-prefix-030",
-  "status": "active",
+  "status": "completed",
   "source": "https://arxiv.org/abs/2605.05219",
   "objective": "Reopen the failed 0.23 partial-prefix checkpoint path on a distinct 0.30 TP4 implementation. Test distribution-aware sparse placement against a strong two-slot policy. Do not mix with HYPIC fixed-prefix performance.",
   "eligibility": {
@@ -22,5 +22,91 @@
     "nominal_fixed": 106496,
     "nominal_distribution_aware": 105728,
     "decision": "Fewer covered tokens on this split. Run an isolated NPU restoration probe only. No full performance round or performance claim."
-  }
+  },
+  "device_probe": {
+    "exact_all": 34,
+    "mismatch": [],
+    "hot_mismatch": [],
+    "checkpoint_use": {
+      "fixed": {
+        "8192": 7,
+        "12288": 4
+      },
+      "dp": {
+        "8448": 7,
+        "11648": 4
+      }
+    },
+    "details": {
+      "fixed": {
+        "repeat_stable": true,
+        "normal_stops": 11
+      },
+      "dp": {
+        "repeat_stable": true,
+        "normal_stops": 11
+      }
+    },
+    "within_arm": {
+      "A": 11,
+      "B": 11
+    },
+    "numeric_probe_ok": true,
+    "improves_coverage": false,
+    "gain_reused": -768,
+    "hindsight_same_slots": {
+      "reused": 113280,
+      "positions": [
+        8576,
+        13312
+      ]
+    },
+    "hindsight_same_slots_and_kv": {
+      "reused": 108160,
+      "positions": [
+        8576,
+        10880
+      ]
+    },
+    "results": {
+      "fixed": {
+        "n": 11,
+        "A": 6,
+        "B": 6,
+        "exact": 11,
+        "reused": 106496
+      },
+      "dp": {
+        "n": 11,
+        "A": 6,
+        "B": 6,
+        "exact": 11,
+        "reused": 105728
+      },
+      "fixed_repeat": {
+        "n": 3,
+        "A": 0,
+        "B": 0,
+        "exact": 3,
+        "reused": 24576
+      },
+      "dp_repeat": {
+        "n": 3,
+        "A": 0,
+        "B": 0,
+        "exact": 3,
+        "reused": 25344
+      }
+    },
+    "payload_bytes_per_rank": {
+      "1": 239812608,
+      "2": 172703744,
+      "3": 55263232,
+      "4": 55263232,
+      "5": 229326848,
+      "6": 176898048
+    }
+  },
+  "decision": "A/B exact for 34 short probes. No gain in held-out coverage over a strong fixed policy. Do not spend three performance pairs without new evidence. No throughput or lossless claim.",
+  "report": "projects/sparse-prefix-ascend/SPC_030.md"
 }

@@ -18,12 +18,15 @@ def require(ok, note):
         raise ValueError(note)
 
 
-def load(archive, tokenizer):
+def load(archive, tokenizer, split="dev"):
     require(sha256(archive.read_bytes()).hexdigest()=="58552970c3dc4fe199654579e9f74139becd90fca61ddc2eb0b0d82cbb437341",
             "expected original QuALITY v1.0.1 archive")
+    digests={"dev":"99852d874994078e4b4112b71ceca4dd35aa3a24ff6d3a35c051be25295b4fef",
+             "train":"4011e9952d5395beb8ff7637b963481a400630c1bbe2f40dc0d83f5d59f926ed"}
+    require(split in digests,"unknown split")
     with zipfile.ZipFile(archive) as z:
-        data=z.read("QuALITY.v1.0.1.htmlstripped.dev")
-    require(sha256(data).hexdigest()=="99852d874994078e4b4112b71ceca4dd35aa3a24ff6d3a35c051be25295b4fef","dev digest")
+        data=z.read("QuALITY.v1.0.1.htmlstripped."+split)
+    require(sha256(data).hexdigest()==digests[split],"split digest")
     require(sha256(tokenizer.read_bytes()).hexdigest()=="0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
             "target tokenizer")
     tk=Tokenizer.from_file(str(tokenizer))

@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-18
 
+- [Sparse Prefix Caching 首测](../projects/sparse-prefix-ascend/SPC_030.md) 在 Qwen3.8 / 0.30、TP4 上确认不同深度的四秩恢复。两个方案各 11 道独立短答及重复、建档和驱逐共 34/34 与原生一致。DP 在留出题少复用 768 个 token，暂停整模测速。QuALITY 离线回放、真实命中与吞吐须分开。
+
 - [HYPIC 0.2.0.dev1](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 在独立 wheel 加 `--enable-hypic` 下完成热共享前缀三轮。Qwen3.8 / 0.30、TP4、32K/1024、16/16/8、关闭 MTP 与 APC。吞吐 +38.06%，TTFT −44.49%，TPOT −19.66%，请求 E2E −28.07%。首 token 120/120，完整 45/120。35 条多前缀及短答计分请求序列和结束原因均相同。只作该负载结果，未确认长程无损。
 
 - [HYPIC 精度与命中](../projects/hypic-paper-ascend-20261209/reports/HYPIC_SHARED_PREFIX_QUALITY_030.md) 三轮 127 题重建集原生 165/381，dev1 173/381。含两道试跑的 383 条调度行为 native，不支持归因到复用。另测四秩实命中，dev2 在 22 道单选短答中 22/22 序列相同，8 道长回答 0/8 相同，最早第 3 个生成 token 分歧。下一步优先用真实调度核对第 3 个 token 前的状态和 logits，并加入必须读取缓存内容才能作答的问题。

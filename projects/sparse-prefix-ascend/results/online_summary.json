@@ -1,0 +1,212 @@
+{
+  "dev": {
+    "shuffled": [
+      {
+        "allocated_positions": {
+          "absolute": 3338,
+          "balanced": 3845,
+          "block": 95054,
+          "document": 4172,
+          "relative": 4066,
+          "tail": 4172,
+          "tail_guard": 4172
+        },
+        "input_tokens": 12300140,
+        "last_K": 1,
+        "n": 2086,
+        "requests": {
+          "absolute": 22,
+          "balanced": 22,
+          "block": 22,
+          "document": 22,
+          "relative": 22,
+          "tail": 22,
+          "tail_guard": 22
+        },
+        "reused": {
+          "absolute": 98048,
+          "balanced": 86528,
+          "block": 129024,
+          "document": 128896,
+          "relative": 125440,
+          "tail": 129024,
+          "tail_guard": 128512
+        }
+      },
+      {
+        "allocated_positions": {
+          "absolute": 3330,
+          "balanced": 3845,
+          "block": 95054,
+          "document": 4172,
+          "relative": 4149,
+          "tail": 4172,
+          "tail_guard": 4172
+        },
+        "input_tokens": 12300140,
+        "last_K": 35,
+        "n": 2086,
+        "requests": {
+          "absolute": 536,
+          "balanced": 542,
+          "block": 542,
+          "document": 542,
+          "relative": 542,
+          "tail": 540,
+          "tail_guard": 542
+        },
+        "reused": {
+          "absolute": 2521856,
+          "balanced": 2078976,
+          "block": 3111424,
+          "document": 3110272,
+          "relative": 3026048,
+          "tail": 3097472,
+          "tail_guard": 3083008
+        }
+      }
+    ],
+    "source": [
+      {
+        "allocated_positions": {
+          "absolute": 3344,
+          "balanced": 3845,
+          "block": 95054,
+          "document": 4172,
+          "relative": 4120,
+          "tail": 4172,
+          "tail_guard": 4172
+        },
+        "input_tokens": 12300140,
+        "last_K": 1,
+        "n": 2086,
+        "requests": {
+          "absolute": 1856,
+          "balanced": 1856,
+          "block": 1856,
+          "document": 1856,
+          "relative": 1856,
+          "tail": 1843,
+          "tail_guard": 1856
+        },
+        "reused": {
+          "absolute": 9332224,
+          "balanced": 7136384,
+          "block": 10676352,
+          "document": 10672896,
+          "relative": 10438656,
+          "tail": 10605440,
+          "tail_guard": 10579712
+        }
+      },
+      {
+        "allocated_positions": {
+          "absolute": 3352,
+          "balanced": 3845,
+          "block": 95054,
+          "document": 4172,
+          "relative": 4120,
+          "tail": 4172,
+          "tail_guard": 4172
+        },
+        "input_tokens": 12300140,
+        "last_K": 35,
+        "n": 2086,
+        "requests": {
+          "absolute": 1856,
+          "balanced": 1856,
+          "block": 1856,
+          "document": 1856,
+          "relative": 1856,
+          "tail": 1852,
+          "tail_guard": 1856
+        },
+        "reused": {
+          "absolute": 9378688,
+          "balanced": 7158912,
+          "block": 10678400,
+          "document": 10672896,
+          "relative": 10480384,
+          "tail": 10657920,
+          "tail_guard": 10606208
+        }
+      }
+    ]
+  },
+  "auto": {
+    "source": {
+      "n": 2086,
+      "total": 12300140,
+      "modes": {
+        "cold": 304,
+        "hot": 1782
+      },
+      "reused": 10257920
+    },
+    "shuffled": {
+      "n": 2086,
+      "total": 12300140,
+      "modes": {
+        "cold": 2054,
+        "hot": 32
+      },
+      "reused": 188416
+    }
+  },
+  "one_slot_train": {
+    "shuffled": {
+      "kv_tokens_at_insert": {
+        "back1": 14715520,
+        "back2": 14392576,
+        "document": 14830976,
+        "learned": 14781824,
+        "tail": 15038464
+      },
+      "n": 2523,
+      "requests": {
+        "all_blocks": 12,
+        "back1": 12,
+        "back2": 12,
+        "document": 12,
+        "learned": 11,
+        "tail": 7
+      },
+      "reused": {
+        "all_blocks": 79616,
+        "back1": 78720,
+        "back2": 77184,
+        "document": 79488,
+        "learned": 71040,
+        "tail": 41344
+      },
+      "total": 15207015
+    },
+    "source": {
+      "kv_tokens_at_insert": {
+        "back1": 14715520,
+        "back2": 14392576,
+        "document": 14830976,
+        "learned": 14652544,
+        "tail": 15038464
+      },
+      "n": 2523,
+      "requests": {
+        "all_blocks": 2223,
+        "back1": 2194,
+        "back2": 2221,
+        "document": 2223,
+        "learned": 2202,
+        "tail": 861
+      },
+      "reused": {
+        "all_blocks": 13076480,
+        "back1": 12787072,
+        "back2": 12674560,
+        "document": 13072512,
+        "learned": 12781952,
+        "tail": 5100032
+      },
+      "total": 15207015
+    }
+  }
+}
