@@ -8,7 +8,9 @@ below validate exported copies offline. They are not dependencies of the
 device job and cannot change its selection or verdict.
 
 The [measured example](../../../experiments/exp-20261217-add-example-310p3.yaml)
-covers an FP32 AddExample fixture. Adapt the capture and parser together for
+covers an FP32 AddExample fixture. See the [reproduction guide](../../../../examples/add-example-310p3/README.md)
+for the full reports, both patches and original adapter sources. The direct
+two-build comparison does not issue a workflow verdict. Adapt the capture and parser together for
 any different operator. Keep the [official workflow](cannbot-workflow.md)
 responsible for scoring, recovery, selection and independent verification.
 

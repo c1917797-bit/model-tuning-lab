@@ -7,8 +7,9 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Dedicated governance checkout",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "in-progress",
+  "integration_state": "needs-revalidation",
+  "refreshed_base": "e96336f8c5303b3dbb7d0c08422b41e5509337ff",
   "original_base": "dc7be1f8eba70e07c9c31649b6d72bc9f25d00af",
   "objective": "Retain the current December HYPIC line and retire only superseded October branch names after independent, exact-tip recovery.",
   "boundaries": [

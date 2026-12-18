@@ -1,0 +1,17 @@
+--- a/examples/add_example/op_host/add_example_tiling.cpp
++++ b/examples/add_example/op_host/add_example_tiling.cpp
+@@ -145,6 +145,14 @@
+     uint64_t tilingKey = 0;
+     // 区分dtype走不同得tiling key分支.
+     if (dataType == ge::DT_FLOAT) {
++        // BUFFER_NUM=2 turns one tile pair into two 32-byte-aligned DMA transfers per tensor.
++        constexpr int64_t maxBlockElements = 8192;
++        constexpr int64_t pairAlignment = 2 * (32 / sizeof(float));
++        const int64_t blockElements = totalIdx / BLOCK_DIM;
++        if (blockElements > 0 && blockElements <= maxBlockElements && totalIdx % BLOCK_DIM == 0 &&
++            blockElements % pairAlignment == 0) {
++            tiling->tileNum = 1;
++        }
+         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+         context->SetTilingKey(tilingKey);
+     } else if (dataType == ge::DT_INT32) {

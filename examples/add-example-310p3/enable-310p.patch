@@ -1,0 +1,8 @@
+--- a/examples/add_example/op_host/add_example_def.cpp
++++ b/examples/add_example/op_host/add_example_def.cpp
+@@ -50,4 +50,5 @@
+         this->AICore().AddConfig("ascend910_93", aicoreConfig);
+         this->AICore().AddConfig("ascend950", aicoreConfig);
++        this->AICore().AddConfig("ascend310p", aicoreConfig); // 310P support enabler (campaign baseline patch)
+     }
+ };
