@@ -1,0 +1,2 @@
+# The archived adapter's SHA-256 includes its final blank line. The case test checks its exact bytes.
+inputs/profile_adapter.py whitespace=-blank-at-eof
