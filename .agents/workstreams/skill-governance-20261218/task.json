@@ -1,0 +1,100 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "skill-governance-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T13:21:26Z",
+  "branch": "codex/skill-governance-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated clean governance checkout",
+  "execution_state": "active",
+  "integration_state": "pending",
+  "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
+  "objective": "Make maintainer skills discoverable, enforce registry consistency and align quality profiles on GitHub main.",
+  "boundaries": [
+    "No device work, source changes to inference, historical regrading or changes to existing remote work branches.",
+    "Global handoff belongs to the serialized integrator."
+  ],
+  "frozen_git_blobs": {
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "a5e8aa0f18208ff8a3699c777f81c728494a8b39",
+    "AGENTS.md": "4d83309e9751b6972e6844b8ecf9492c45bd6b45",
+    "scripts/validate-mst.sh": "a9d2a0b34bd66567e71cf40c08799495861b5d70"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "AGENTS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/mst-skill-governor/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-model-quality-evaluation/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/ascend-benchmark-evidence/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/paper-to-ascend/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/*registry*",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/validate-mst.sh",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_skill_registry.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "pyproject.toml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/skill-governance-20261218/**",
+      "mode": "exclusive"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "git diff --check"
+  ],
+  "retention": "Retain records in main. Retire only this temporary branch once the exact tip is merged and verified on origin/main.",
+  "resume": "Check the fetched main and work tip, rerun validation and preserve independent HYPIC and operator workstreams."
+}
