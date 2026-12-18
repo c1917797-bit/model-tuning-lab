@@ -8,7 +8,7 @@
   "remote": "origin",
   "worktree": "Independent named worktree",
   "execution_state": "completed",
-  "integration_state": "needs-revalidation",
+  "integration_state": "ready",
   "original_base": "14bdbfe4ff40ae8acd80153a79378820191d8117",
   "objective": "Teach the existing operator skill to detect unscorable 310P3 baselines, check standalone msprof coverage and use accepted and rejected candidates in the next decision.",
   "boundaries": [

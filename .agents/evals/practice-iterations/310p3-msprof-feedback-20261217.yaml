@@ -3,7 +3,7 @@ id: 310p3-msprof-feedback-20261217
 repository: model-tuning-lab
 status: done
 date: 2026-12-17
-validated_commit: a8d80a7507a30e6c08e2e998ad17ef15e8d20491
+validated_commit: 5d722f570d8285166066ad6386c7f97c2821cc14
 stage_goal: Make standalone performance feedback traceable without changing CannBot or introducing a maintainer dependency on device.
 changes:
   - type: skill

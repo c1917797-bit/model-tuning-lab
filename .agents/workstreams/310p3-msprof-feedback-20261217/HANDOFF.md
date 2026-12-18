@@ -15,8 +15,8 @@ unknown. Do not compare its speed to the unrelated mRoPE workload.
 
 ## Validated product
 
-`a8d80a7507a30e6c08e2e998ad17ef15e8d20491` passed the 30-skill structural check,
-13 standalone CPU controls, nine historical operator checks and seven lesson
+`5d722f570d8285166066ad6386c7f97c2821cc14` passed the 30-skill structural check,
+10 registry tests, 13 standalone CPU controls, nine historical operator checks and seven lesson
 tests. The ten local CSV replays, nine valid reports, both confirmation
 outcomes and five-size means matched the external campaign. A deliberate
 revision mismatch was rejected. The offline preflight caught the passing

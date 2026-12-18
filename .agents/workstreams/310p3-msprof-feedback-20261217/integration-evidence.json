@@ -1,9 +1,9 @@
 {
   "schema": "mst-integration-evidence/v1",
-  "state": "needs-revalidation",
+  "state": "ready",
   "target_parent": "78f5f9caa5db13d2fd50a015276214b9a43fb4be",
-  "validated_product": "a8d80a7507a30e6c08e2e998ad17ef15e8d20491",
-  "product_tree": "a437ffedc734676639b491e70ee8745346b860d8",
+  "validated_product": "5d722f570d8285166066ad6386c7f97c2821cc14",
+  "product_tree": "e3376f133b21b0a10a53d0afc6c7107abc4a4840",
   "gates": [
     "bash scripts/validate-mst.sh",
     "python -B -m unittest discover -s tests -p test_skill_registry.py",
@@ -12,6 +12,6 @@
     "python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py",
     "git diff --check"
   ],
-  "evidence": "29 CPU checks and structural validation passed. Offline replay matched ten CSVs, nine unprofiled reports, both confirmation outcomes and the five-size means. The early ten unscorable attempts and six missing profiles belong to separate runs.",
+  "evidence": "39 CPU checks and structural validation passed after merging registry governance. Offline replay matched ten CSVs, nine unprofiled reports, both confirmation outcomes and the five-size means. The early ten unscorable attempts and six missing profiles belong to separate runs.",
   "via_workstream": "work/310p3-msprof-feedback-20261217"
 }
