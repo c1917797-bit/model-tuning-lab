@@ -73,6 +73,22 @@ condition predicts a different result. For a build or activation failure,
 repair and probe that phase first. A different workload may justify a retry.
 If there is no relevant history, mark it unknown. Re-rank after each result.
 
+### Reopening a rejected treatment
+
+Match the actual transformation, including layout, fusion and operand path,
+even when the proposed patch uses another API name. For a comparable,
+activated loss against the best eligible implementation, keep that route
+closed until you can name a verified change that invalidates the loss or a
+new measurement contradicting its cause. Cite the old comparison, new
+evidence and the observable that would reverse the decision. A new seed,
+unused budget or theoretical launch count alone cannot reopen it.
+
+For example, after a fused bias treatment loses on the same packed path,
+require a changed lowering or profile evidence of avoidable bias cost large
+enough to matter. Test the changed premise first. A failure to activate
+instead calls for a targeted activation check. Apply these restrictions to
+the failed mechanism only. A successful alternative can still be transferred.
+
 For every candidate, record the causal chain:
 
 `measured symptom -> attributed cause -> changed seam -> expected local delta

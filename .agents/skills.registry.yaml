@@ -114,6 +114,7 @@ skills:
     triggers:
       - start or resume an inference optimization
       - 分配调优预算、决定是否早停并核算每卡秒收益
+      - 与当前最佳实现比较边际收益并动态分配剩余实验预算
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
       - bound recoverable E2E opportunity before implementation
@@ -208,6 +209,7 @@ skills:
     triggers:
       - optimize Ascend inference performance
       - 按预期收益与成本排序优化假设并复用负结果
+      - 核查已失败优化路径是否有新证据允许重试
       - turn profiler evidence into an optimization
       - choose or implement a performance treatment
       - Dense MoE or MTP performance optimization

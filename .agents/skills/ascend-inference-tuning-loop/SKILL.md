@@ -88,6 +88,27 @@ that reduction by search cost. Use zero credited gain for rejected candidates,
 unknown for missing evidence or zero cost. Report raw gain and cost alongside
 the ratio. A high ratio cannot waive correctness or tail gates.
 
+### Reallocate after each observation
+
+Track the frozen control for absolute acceptance and the best eligible
+candidate for replacement. With comparable paired speedups S_old and S_new,
+incremental latency reduction is 1 - S_old/S_new. For example, 1.50x to
+1.53x saves 1.96%, below a 3% hurdle. A baseline win alone cannot displace
+the incumbent. If control drift or variation could erase the margin, use
+a direct paired check when it can change the choice and fits the budget.
+Otherwise retain the incumbent and report uncertainty.
+
+Reserve independent confirmation first. Give the next search slot to one
+open mechanism only when observed evidence supports enough remaining
+avoidable time to clear the hurdle. Rank by conservative incremental gain
+per remaining device-second spent on that route. Update cost estimates
+from comparable attempts, separating compilation. For an uncertain but
+plausible route, fund only the cheapest discriminating check and charge it
+to search. If no check can change the choice, release unused slots. Do not
+spend one slot per idea by default. Record the chosen or skipped route,
+supporting observation, remaining budget and stop condition. When no
+candidate qualifies, retain baseline or repair a specific failed gate.
+
 - `accepted`: correctness passes and predeclared performance/resource
   thresholds are met across comparable repetitions.
 - `rejected`: measurement is valid but thresholds are not met.
