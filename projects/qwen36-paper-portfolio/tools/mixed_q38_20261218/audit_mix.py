@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import json
+from math import isfinite
 import statistics
 import tempfile
 from mp_run import helpers, stage, HERE
@@ -69,20 +70,43 @@ def candidate(h, audit, root, spec):
                 measured_apc=16128,**metrics,**diag),dict(plan,ceiling=8064),rows
 
 
-def timing(root):
+def _frame(e, sampled):
+    values = e["ms"]
+    if (sampled and not values) or any(not isinstance(times, list) or not times or
+                         any(type(t) not in (int, float) or not isfinite(t) or t < 0 for t in times)
+                         for times in values.values()):
+        raise ValueError("missing or invalid timer events")
+    timed = {k: len(v) for k, v in values.items()}
+    elapsed = {k: sum(v) for k, v in values.items()}
+    frame = dict(step=e["number"], forward_ms=e["forward_ms"],
+                 decode=len(e["lengths"])-len(e["pre"]),
+                 prefill_rows=sum(e["lengths"][j] for j in e["pre"]))
+    if not sampled:
+        return dict(frame, counts=timed, total_ms=elapsed)
+    counts = e["counts"]
+    # mixed_fx_time always times i=0. At offset zero the first extra is i=8.
+    first_extra = e["number"] % 8 or 8
+    if (not isinstance(counts, dict) or set(counts) != set(timed) or
+            any(type(n) is not int or n <= 0 or timed[k] != 1+len(range(first_extra, n, 8))
+                for k, n in counts.items())):
+        raise ValueError("FX timer count disagrees with rotating offset")
+    return dict(frame, counts=counts, sample_counts=timed, sample_ms=elapsed)
+
+
+def timing(root, sampled=None):
     by_rank=[]
     for rank in range(4):
         rows=[json.loads(line) for line in (root/f"timing-{rank}.jsonl").read_bytes().splitlines()]
-        seq=[(e["number"],e["lengths"],e["starts"]) for e in rows]
+        seq=[(e["number"],e["lengths"],e["starts"],e["pre"]) for e in rows]
         if (not rows or len(set(r[0] for r in seq))!=len(seq)
                 or (rank and seq!=previous) or not all(e["rank"]==rank for e in rows)):
             raise ValueError("invalid or unmatched sample")
         previous=seq
-        by_rank.append([dict(step=e["number"],forward_ms=e["forward_ms"],
-                         decode=len(e["lengths"])-len(e["pre"]),
-                         prefill_rows=sum(e["lengths"][j] for j in e["pre"]),
-                         counts={k:len(v) for k,v in e["ms"].items()},
-                         total_ms={k:sum(v) for k,v in e["ms"].items()}) for e in rows])
+        if sampled is None:
+            sampled = "counts" in rows[0]
+        if any(("counts" in e) != sampled for e in rows):
+            raise ValueError("timer sampling format changed")
+        by_rank.append([_frame(e, sampled) for e in rows])
     return by_rank
 
 
@@ -102,7 +126,8 @@ if __name__=="__main__":
     result["measured_exact"]=32-sum(x["key"].startswith("request-") for x in result["first_differences"])
     result["plugins"]=[x["key"] for x in spec["plugins"]]
     if "q38_mixed_time" in result["plugins"]:
-        result["event_times"]=timing(a.stage/"candidate/q38_mixed_time")
+        probe, = [x["module"] for x in spec["plugins"] if x["key"] == "q38_mixed_time"]
+        result["event_times"]=timing(a.stage/"candidate/q38_mixed_time", sampled=probe=="mixed_fx_time")
     if spec.get("ordered_ms"):
         from ordered_client import verify_order
         h.check(b[1]["simultaneous"] is False

@@ -1,6 +1,7 @@
 # 维护者接续 · 2026-12-18
 
-- [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) · Q32 真机 GDN 混合预填充适配段耗时降低 10.19%，每秩约省 0.647 秒。Attention 直写逐位通过，未证明整模加速。保留自由调度 23/32。HYPIC 修复编译图挂接，有序长程 34/34，实际投影 32 条，7 次 BA 整帧回退，未跳过整层。先查报告内新标签与原机回执，继续核对自由调度与单插件性能。
+- [TokenWeave 的真实 TP4 分片实验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/README.md) · 论文两段流水的前提。整块原生对齐，2 种行数 × 6 种连续切法全部失败。独立保留 12 个可观察归约区间，6 个整行组合 × 2 处 × 4 秩全部逐位恢复。分区保证逐位一致后，设备端串行仍多耗时 0.380–0.391 ms/次。下一步验证原文交错执行后的完整投影区间。仅可作为组合项。不得将归约通过计为整模无损。
+- [混合批实测](../projects/qwen36-paper-portfolio/tools/mixed_q38_20261218/README.md) · HYPIC 有序 34/34，自由计量 20/32，首差均在纯解码。Q32 前缀外没有 32-token 连续重复片段。GDN 固定布局有序 34/34，自由 21/32，单轮 +1.11%。[HA-NPU 布局规划](../projects/qwen36-paper-portfolio/tools/ha_npu_20261218/README.md)在留出样本比固定慢 2.33%，停止该项。无新增正式配对或精度。
 
 - [Q32 原生图与 P-PAS](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 单轮 132.28 → 129.21 token/s，计量仅 25/32 完全一致。停止该限流参数。原生混合批 87.72 秒。[Q64 原生](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 单轮 37.82 token/s，客户端 32 路、在跑峰值 11，混合批 363.74 秒。先压缩混合批计算量和访存成本。两档各自均无三轮与下游精度结论，本阶段四卡已释放。
 

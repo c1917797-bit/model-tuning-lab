@@ -91,11 +91,516 @@
       "drafts": 8208,
       "accepted": 8115,
       "decision": "Ordered output and matching group widths passed. Partial layer-zero reuse only. Not simultaneous or formal, no proof of identical A worker slots."
+    },
+    {
+      "run": "q38mix-fiav201.EG0sweuO",
+      "audit": "mixed05/q38mix-fiav201.json",
+      "sha256": "ba254f80746b29cb6bc2d09882c6f9e36762501ad4f5c69af4c6d320bcf74e9b",
+      "fia_verdict_sha256": "fa1fc369f69f6dff45550ed253d7c48e2095f88e9c44146e01142711931b408e",
+      "measured_exact": 24,
+      "mixed_steps": 70,
+      "checked_calls_per_rank": 70,
+      "bf16_per_rank": 784736256,
+      "v2_v1_median_ab": [
+        0.997485,
+        0.995375,
+        0.995817,
+        0.996553
+      ],
+      "v2_v1_median_ba": [
+        1.003323,
+        1.005053,
+        1.003354,
+        1.005939
+      ],
+      "decision": "Sampled byte equivalence. Order-dependent effect with opposite signs across all ranks. Stop expansion. Model consumed native FIA v1."
+    },
+    {
+      "run": "q38mix-gdnorder01.jIe38eL9",
+      "audit": "mixed07/q38mix-gdnorder01.json",
+      "sha256": "e712177689f831fa55a20fa3e346f120eaabc49a96b6e7424cd4b7bacf036e86",
+      "ordered_gap_ms": 30,
+      "measured_exact": 32,
+      "exact_streams": 34,
+      "decision": "Ordered release, exact SSE widths, geometry and tokens. Eligible for a single free diagnostic only."
+    },
+    {
+      "run": "q38mix-gdnclean01.cFI8kTJL",
+      "audit": "mixed07/q38mix-gdnclean01.json",
+      "sha256": "b05d71ddf601820f282210df4e57e10ab778e86659f4cf827acc1f56ec32840d",
+      "plugin": "gdn_candidate",
+      "plugin_sha256": "938faf05f09af84f7b12fa2ffc98b28e8b55f548758bc2961b0bb6aa0cbed4ff",
+      "simultaneous": true,
+      "measured_exact": 21,
+      "wall_s": 122.49048032,
+      "output_tps": 133.75733328171833,
+      "ttft_ms": 49213.76498875,
+      "tpot_ms": 132.79160818248533,
+      "e2e_ms": 117070.4757071875,
+      "mixed_s": 86.89575,
+      "peak_running": 32,
+      "preemptions": 0,
+      "apc_hit_tokens": 516096,
+      "output_change_pct": 1.1146367835550786,
+      "latency_decrease_pct": [
+        0.8089168986629147,
+        0.8546561371949313,
+        0.8354230787857797
+      ],
+      "decision": "One diagnostic, not reliable evidence of a net speedup. Free order diverged. No formal run."
+    },
+    {
+      "run": "q38mix-free01.VzrmUB8Y",
+      "audit": "mixed09/q38mix-free01.json",
+      "sha256": "d5a5ec48fa047df499c09c0a933b007131341e7c9f8275d90ac7456ea86b6a3b",
+      "coexist_verdict_sha256": "f42db1547bf79e3af6261d548ee5283848c0ae83f55ce60685c2e7dc3e62a525",
+      "sample_verdict_sha256": "c5f8b0fa9033f8a1d40d05e284c0a383e5858f9586423354aaa48a8124e2d460",
+      "arrival_audit": "mixedReview01/arrival-comparison.json",
+      "arrival_sha256": "8ad1f9b1dd843e4b48d1272fa86418a47b31bbe6f57e798af3bc0aba68f857a0",
+      "measured_exact": 20,
+      "exact_streams": 22,
+      "simultaneous": true,
+      "full_layer_skips": 0,
+      "ba_frame_rejections": 7,
+      "drafts": 8222,
+      "accepted": 8102,
+      "first_diff_pure_decode": 12,
+      "first_diff_slot_changed": 12,
+      "first_diff_acceptance_flips": 10,
+      "decision": "Ordered pass did not transfer to simultaneous release. No evidence that this is attributable to a particular op. No performance claim."
+    },
+    {
+      "run": "q38mix-bound01.nryp1FRS",
+      "stage_sha256sums": "02c24f539b83859d3c8c7a63e59ae0f5e057c0f4d26a981a28d915e5d6f93f8c",
+      "exit": 1,
+      "decision": "First mixed step reached 48 receiving layers. Step 2 TorchDispatchMode incompatible with triton_kernel_wrapper_functional. No timing verdict."
+    },
+    {
+      "run": "q38mix-ha01.yFyNhr9z",
+      "stage_sha256sums": "fc86d14b613655f82ac78a42b5b1f2f155d3937c575e172d19cd1b73e4c94ce0",
+      "exit": 1,
+      "decision": "FLA stable rejected an unlabelled workspace query with 161002. This receipt cannot identify the layout."
+    },
+    {
+      "run": "q38mix-tw01.fCPDC4EI",
+      "audit": "mixed11/q38mix-tw01.json",
+      "sha256": "7293bb9d6abf074f7e806d4d56289891f4dd20f08271487184dcab3ecc6bac59",
+      "capture_plan_sha256": "b983f7424807a3780fd593ae28aca4880bb692828dfdea60ed1cd3ae7c8db1a2",
+      "measured_exact": 18,
+      "decision": "Capture only. No replacement in the serving model. Timing excluded."
+    },
+    {
+      "run": "q38mix-twr01.MjOA0CJh",
+      "audit": "mixed11/q38mix-twr01.json",
+      "sha256": "7a7aaf59499a4fa21709eba3eb22399db9ab564842d3fad126d7e7558700fadc",
+      "diagnostic_only": true,
+      "frames": [
+        {
+          "baseline_exact": true,
+          "max_bad_words_by_role_including_two_controls": {
+            "down_proj": [
+              0,
+              0,
+              12745827,
+              12570925,
+              12395194,
+              12219091,
+              12043129,
+              11547716
+            ],
+            "o_proj": [
+              0,
+              0,
+              12706223,
+              12524094,
+              12340518,
+              12160351,
+              11978180,
+              11461613
+            ]
+          },
+          "rows": 7184,
+          "step": 17,
+          "tested_splits": [
+            3592,
+            3656,
+            3720,
+            3784,
+            3848,
+            4104
+          ],
+          "viable_splits": []
+        },
+        {
+          "baseline_exact": true,
+          "max_bad_words_by_role_including_two_controls": {
+            "down_proj": [
+              0,
+              0,
+              12796317,
+              12618715,
+              12441292,
+              12264178,
+              12085992,
+              11583313
+            ],
+            "o_proj": [
+              0,
+              0,
+              12724921,
+              12542737,
+              12359212,
+              12177630,
+              11994268,
+              11474707
+            ]
+          },
+          "rows": 7200,
+          "step": 35,
+          "tested_splits": [
+            3600,
+            3664,
+            3728,
+            3792,
+            3856,
+            4112
+          ],
+          "viable_splits": []
+        }
+      ],
+      "plan_sha": "a5f79ae387491b0cc8340fef32222a6b21cb2851bc5dbdd1a63ebeba5de789bc",
+      "reports": [
+        "7f0aa373ab1e9e929c5f3663452e775576f2dd07f45091d667c753462d8d21bd",
+        "10f719136e879e5bcdbe12000ac8d1faa3abefd384fcce515501da4c4ddf7112",
+        "d5310dfa1cbf09821bbfb51439b188b88240ff7ec0dd73f7dc1ca6ee3f825813",
+        "388f6be5a85377b898ebd0401ef5789312eb562176cefaf18f83cf38203b58f1"
+      ],
+      "status": "veto_for_at_least_one_shape",
+      "decision": "Two whole controls agree on both shapes. No contiguous cut reproduces both reductions exactly at TP4."
+    },
+    {
+      "run": "q38mix-ha02.Wv79s5G7",
+      "audit": "mixed12/q38mix-ha02.json",
+      "sha256": "123240b640bcab1595a93bdb978c233229bd3c209bbdbc781496916a0af71089",
+      "measured_exact": 22,
+      "review": "mixed12/dp-reviewed.json",
+      "review_sha256": "8c7326447db804bcfac7e200d17d939f021d23e4143d092586287ca5aa32b2e5",
+      "calibration": 32,
+      "deployment_safe": true,
+      "deployment_scope": "frozen table on sampled keys only; all served outputs are native",
+      "formal": false,
+      "heldout_ms": {
+        "HHK": 87.0446994304657,
+        "THK": 88.65660035610199,
+        "planned": 89.0735193490982
+      },
+      "heldout_non_native_exact": true,
+      "heldout_non_native_frames": 35,
+      "heldout_seen_frames": 35,
+      "heldout_specialized_exact": true,
+      "heldout_specialized_frames": 11,
+      "holdout": 37,
+      "mismatch_frames": {
+        "HHK": 0,
+        "HHV": 0,
+        "HTK": 0,
+        "HTV": 0,
+        "THK": 0,
+        "THV": 0,
+        "TTK": 0,
+        "TTV": 0
+      },
+      "selected_counts": {
+        "HHK": 24,
+        "HTK": 11,
+        "THK": 2
+      },
+      "selected_mismatch_steps": [],
+      "selected_rejected_at": {},
+      "served": "native",
+      "tp4_selected_exact": true,
+      "tp4_selected_exact_scope": "held-out shadow samples including native fallback",
+      "unseen_shapes": 2,
+      "warm": 1,
+      "wins_vs_fixed": 4,
+      "workspace_rejected_at": {
+        "HHV": 1,
+        "HTV": 1,
+        "THV": 1,
+        "TTV": 1
+      },
+      "decision": "Plan increases sampled held-out time 2.33% vs fixed HHK. No promotion."
+    },
+    {
+      "run": "q38mix-twp01.RfqjYTTj",
+      "audit": "mixed11/q38mix-twp01.json",
+      "sha256": "585212a1d2e51826134165288122644751fa0d0abd8868587fc115105be3cc2f",
+      "diagnostic_only": true,
+      "every_shape_has_exact_split": true,
+      "frames": [
+        {
+          "boundaries": [
+            0,
+            3065216,
+            6130432,
+            9195520,
+            12260736,
+            15325952,
+            18391040,
+            21456256,
+            24521472,
+            27586560,
+            30651776,
+            33716992,
+            36782080
+          ],
+          "confirmed": true,
+          "rows": 7184,
+          "step": 17,
+          "trials": [
+            {
+              "cut": 3656,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 12524094
+            },
+            {
+              "cut": 3720,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 12340518
+            },
+            {
+              "cut": 3848,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 11978180
+            },
+            {
+              "cut": 4104,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 11461613
+            }
+          ]
+        },
+        {
+          "boundaries": [
+            0,
+            3072000,
+            6144000,
+            9216000,
+            12288000,
+            15360000,
+            18432000,
+            21504000,
+            24576000,
+            27648000,
+            30720000,
+            33792000,
+            36864000
+          ],
+          "confirmed": true,
+          "rows": 7200,
+          "step": 35,
+          "trials": [
+            {
+              "cut": 3600,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 12724921
+            },
+            {
+              "cut": 3792,
+              "exact": true,
+              "permuted_max_bad": 0,
+              "plain_min_bad": 12177630
+            }
+          ]
+        }
+      ],
+      "plan_sha": "a5f79ae387491b0cc8340fef32222a6b21cb2851bc5dbdd1a63ebeba5de789bc",
+      "reports": [
+        "68a52d215ee1b86ef0dcc983f95ee3b03ec03e5582012f410f1bc1d304e0f354",
+        "b0f161edba7657eccdf45c28ac195ad5a5c17ae21e9cd7465898bfeda2c7822b",
+        "75adc518874eb9dc080ddca07b1f543aae38dd600d5bb9f7d55a1bd6ffa47db7",
+        "db674e70297e58e06e2a40666a670181d9de285e90e3c52cfaf995bc1780a62d"
+      ],
+      "decision": "Position-dependent reductions. Preserving 12 empirical zones aligns both TP4 reductions for six tested whole-row permutations. No full pipeline or throughput measurement."
+    },
+    {
+      "run": "q38mix-twc01.pUN0rTN4",
+      "audit": "mixed11/q38mix-twc01.json",
+      "sha256": "0f3e7f7c868fefb22445c2a91e842a68d62e2d1547b7c3d040434adc6d75f02f",
+      "diagnostic_only": true,
+      "measurements": [
+        {
+          "cut": 3656,
+          "gather_restore_ms": 0.36483999341726303,
+          "native_ab_ms": 2.43300998210907,
+          "native_ba_ms": 2.439739942550659,
+          "native_ms": 2.4354299306869507,
+          "role": "o_proj",
+          "rows": 7184,
+          "serial_ab_ms": 2.8244099617004395,
+          "serial_ba_ms": 2.8266700506210327,
+          "step": 17,
+          "two_serial_ms": 2.8266700506210327,
+          "two_sum_ms": 2.4934200048446655
+        },
+        {
+          "cut": 3656,
+          "gather_restore_ms": 0.35353000462055206,
+          "native_ab_ms": 2.4349900484085083,
+          "native_ba_ms": 2.4466400146484375,
+          "native_ms": 2.438689947128296,
+          "role": "down_proj",
+          "rows": 7184,
+          "serial_ab_ms": 2.820210099220276,
+          "serial_ba_ms": 3.065150022506714,
+          "step": 17,
+          "two_serial_ms": 2.825500011444092,
+          "two_sum_ms": 2.499239921569824
+        },
+        {
+          "cut": 3600,
+          "gather_restore_ms": 0.3429499939084053,
+          "native_ab_ms": 2.4419599771499634,
+          "native_ba_ms": 2.442259907722473,
+          "native_ms": 2.4422099590301514,
+          "role": "o_proj",
+          "rows": 7200,
+          "serial_ab_ms": 2.890600085258484,
+          "serial_ba_ms": 2.8259600400924683,
+          "step": 35,
+          "two_serial_ms": 2.8259600400924683,
+          "two_sum_ms": 2.500640034675598
+        },
+        {
+          "cut": 3600,
+          "gather_restore_ms": 0.33288999646902084,
+          "native_ab_ms": 2.440869927406311,
+          "native_ba_ms": 2.4383100271224976,
+          "native_ms": 2.4395999908447266,
+          "role": "down_proj",
+          "rows": 7200,
+          "serial_ab_ms": 2.8197999000549316,
+          "serial_ba_ms": 2.8175400495529175,
+          "step": 35,
+          "two_serial_ms": 2.8197999000549316,
+          "two_sum_ms": 2.4999399185180664
+        }
+      ],
+      "pairs": 12,
+      "plan_sha": "a5f79ae387491b0cc8340fef32222a6b21cb2851bc5dbdd1a63ebeba5de789bc",
+      "reports": [
+        "83e4a9e8a1dc363e442ed45c59fdcbc1dc125b6316b1a4547c3427e7e2f84fc9",
+        "13d131f4d6509d1b1f3980037e9ce37237d5442992a4a6bc50c26bd0a307260b",
+        "e6060ca8e54e23baecdfb8fa850e3ed6fe3dcddf24b962a8e0afb9e4766423c0",
+        "49005092f78e8d830f849e879756a2e428733a39457e68dd50073ef740a8a172"
+      ],
+      "warm": 2,
+      "decision": "All tested device results exact. Before overlap the two sums and reordering cost 0.380 to 0.391 ms more per sampled native reduction. Requires measured device pipeline and same-input projections."
     }
   ],
   "formal_pairs": {
     "q32": 0,
     "q64": 0
   },
-  "accuracy": "Not started; new candidates have not reached the formal +15% throughput gate."
+  "accuracy": "Not started; new candidates have not reached the formal +15% throughput gate.",
+  "segment_screen": {
+    "audit": "mixedReview01/segments01.json",
+    "sha256": "d6f605ad070e85362d81dac70852f63aba7c7f69a2db78c0a69df72870845926",
+    "scope": "Remove shared prefix on both sides. Count query positions covered by exact windows at any offset in a different request. Optimistic reuse only.",
+    "inputs": {
+      "32768": {
+        "prompts": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
+        "requests_sha": "6e26721302b63399efe441e7495bda82a514fc5df57b65fa87f529e4e0b7a7ef",
+        "nonprefix": {
+          "begin": 16384,
+          "rows": 524288,
+          "coverage": {
+            "16": {
+              "warm_rows": 489676,
+              "any_other_rows": 523776,
+              "warm_requests": 32,
+              "any_other_requests": 32
+            },
+            "32": {
+              "warm_rows": 0,
+              "any_other_rows": 0,
+              "warm_requests": 0,
+              "any_other_requests": 0
+            }
+          }
+        },
+        "measured_apc": 16128
+      },
+      "65536": {
+        "prompts": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+        "requests_sha": "52c3603b4a9572dd91ce1d636cbe95ae65b995550e603d31259f82b551285b2d",
+        "nonprefix": {
+          "begin": 19,
+          "rows": 2096544,
+          "coverage": {
+            "16": {
+              "warm_rows": 67402,
+              "any_other_rows": 234184,
+              "warm_requests": 32,
+              "any_other_requests": 32
+            },
+            "32": {
+              "warm_rows": 66890,
+              "any_other_rows": 229608,
+              "warm_requests": 32,
+              "any_other_requests": 32
+            },
+            "64": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "128": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "256": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "512": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "1024": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "2048": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            },
+            "4096": {
+              "warm_rows": 65304,
+              "any_other_rows": 195370,
+              "warm_requests": 1,
+              "any_other_requests": 3
+            }
+          }
+        },
+        "measured_apc": 0
+      }
+    }
+  }
 }

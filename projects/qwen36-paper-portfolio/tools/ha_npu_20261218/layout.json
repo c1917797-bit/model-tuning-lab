@@ -1,0 +1,15 @@
+{
+  "plugins": [
+    {
+      "key": "q38_ha_layout",
+      "module": "ha_layout",
+      "files": [
+        "ha_layout.py",
+        "gdn_prefill_probe.py"
+      ],
+      "env": {
+        "Q38_HA_LAYOUT": "$TRACE"
+      }
+    }
+  ]
+}
