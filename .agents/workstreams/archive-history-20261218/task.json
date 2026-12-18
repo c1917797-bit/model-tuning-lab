@@ -1,0 +1,97 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "archive-history-20261218",
+  "owner": "Codex",
+  "created_at": "2026-12-18T14:50:59.803755+00:00",
+  "branch": "codex/archive-history-20261218",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated governance checkout",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "original_base": "f3e8fa7dd5897c05280a6d2ab9d24edea6127b62",
+  "objective": "Consolidate four archives under one exact tag with direct recovery in a fresh clone. Preserve all six study results and the four branch names.",
+  "boundaries": [
+    "Only main advances. No new experiments or changes to verdicts. No change to other branch tips."
+  ],
+  "frozen_git_blobs": {
+    "docs/ACTIVE_WORKSTREAMS.md": "b66106cc2a8c15486a3b3552981d5f8685eb7ee4",
+    "scripts/restore_archive.py": "e66d7ba8eaebc2c1c27eced76b87694d4d6d2eb7",
+    ".agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py": "afa8f0b5a1b005fe8eefb419e871023ff14ff1d6",
+    ".agents/evals/practice-iterations/qwen-retention-20261218.yaml": "cbff3a838f305fd36380b79557bc1b75fab6a824",
+    ".agents/HANDOFF.md": "6952c87c9cf10fb1015ef4a70c161983a99573e2",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "c47b989bc006561d347e0fbfe5d59026fb8e91e0"
+  },
+  "claims": [
+    {
+      "type": "file",
+      "path": "docs/ACTIVE_WORKSTREAMS.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/restore_archive.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_restore_archive.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/evals/practice-iterations/qwen-retention-20261218.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "name": "Archive recovery and offline verification",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "name": "Direct recovery without legacy names",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "name": "Four archive tags to one",
+      "mode": "exclusive"
+    },
+    {
+      "type": "strategy",
+      "path": ".agents/git-policy.yaml",
+      "mode": "read"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "bash scripts/validate-mst.sh",
+    "python -B scripts/restore_archive.py --verify",
+    "python -B -m unittest discover -s tests -p test_restore_archive.py",
+    "python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py",
+    "python -B -m unittest discover -s tests -p test_skill_registry.py",
+    "git diff --check"
+  ],
+  "retention": {
+    "tag": "archive/history-20261218",
+    "predecessors": {
+      "refs/tags/archive/hypic-20261218": "fa4ee899800df68a785b715822769e4a97ef3ea7",
+      "refs/tags/archive/index-20261218": "86b6663b076dd6daee2d6159145d41a54540cd3a",
+      "refs/tags/archive/qwen-20261218": "4b61222fcbc7a6c9ec642faa240bef21e49db912",
+      "refs/tags/archive/research-history-20261218": "1bc2af629e9e7eff4c9e3347d17159536993231c"
+    },
+    "temporary_branch": "Retire the exact temporary tip only after its verified integration into remote main.",
+    "tag_oid": "6be33b6fc1fbd2b4aef4726130a24f0c70c1dc5c"
+  },
+  "resume": "After confirming the exact integration tree on main and the replacement on GitHub, retire only the four predecessor tag names and the merged temporary branch. Preserve independent work.",
+  "integrated_source": "65e273157b172492b9fde197d706240e2f942483"
+}

@@ -13,7 +13,7 @@ changes:
     description: Recompute latency thresholds and check the provenance of both GSM8K extraction scores.
     files: [.agents/workstreams/qwen-retention-20261218/test_qwen_lessons.py]
 validation_commands:
-  - git fetch --no-tags origin tag archive/qwen-20261218
+  - python -B scripts/restore_archive.py --verify
   - python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
   - python -B -m unittest discover -s tests -p test_skill_registry.py
   - bash scripts/validate-mst.sh

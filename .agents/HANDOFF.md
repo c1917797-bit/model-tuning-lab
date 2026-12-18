@@ -9,17 +9,18 @@
 - The governance snapshot and retention decisions are in
   `docs/REPOSITORY_GOVERNANCE_20261209.md`; current entry points are in
   `docs/ACTIVE_WORKSTREAMS.md`.
+- Use `archive/history-20261218` for the four historical archive roots.
+  In a full clone, `python -B scripts/restore_archive.py --verify` checks
+  65 tag names and 8 branch names without creating any local refs. Use
+  `--list` to see the names and `--resolve FULL_REF` to retrieve a commit.
+  Former archive names are lookup keys. Fetch only the aggregate tag if
+  needed. See the [recovery guide](../docs/ACTIVE_WORKSTREAMS.md) and
+  [verification record](workstreams/archive-history-20261218/integration-evidence.json).
+  Historical decisions and device permissions stand.
 - Continue HYPIC on `work/qwen36-yyp-maintainer-resume-20261202` under
-  `projects/hypic-paper-ascend-20261209`. Preserve the two October histories
-  at `archive/hypic-20261218`. This replaces the earlier instruction to
-  keep both branch names. Follow the [recovery guide](../docs/ACTIVE_WORKSTREAMS.md)
-  for exact commits and the separate performance, quality and long-answer results.
-- Retain the independent
-  `archive/index-20261218` tag. It preserves 53 older archive tags and the
-  exact CannBot, Sparse Prefix and DAMP tips. Run
-  `python -B scripts/restore_archive.py --list` to resolve retired names.
-  See [recovery instructions](../docs/ACTIVE_WORKSTREAMS.md) and check live
-  refs before resuming. Historical decisions and device permissions stand.
+  `projects/hypic-paper-ascend-20261209`. The two October histories are
+  under the first parent of the aggregate. Check live branch state before
+  resuming or comparing performance, quality and long-answer results.
 - Historical global handoff remains recoverable from the starting main commit.
   Its September task counts, branch names and hardware occupancy are historical.
 
@@ -45,7 +46,8 @@ restrictions are not universal Dense/MoE/MTP rules.
   preserves T32's TTFT win, the T36 TPOT shortfall and the rejected T37
   backport. The BF16 model comparison has a single-arm GSM8K score and
   incomplete switch evidence. No runtime was promoted.
-- Preserve `archive/qwen-20261218`. Its first, second and third parents are
+- The third parent of the aggregate preserves the former Qwen archive.
+  Its first, second and third parents are
   the experience, delivery and switch commits. Resolve the old experience
   branch's read-only delivery dependency at `d54e0123` for the final
   findings. Use each older packet's own commit for historical replay.
@@ -125,8 +127,9 @@ git worktree list --porcelain
 # Requires PyYAML 6. Run launcher tests under Linux or WSL.
 bash scripts/validate-mst.sh
 python -B -m unittest discover -s tests -p test_skill_registry.py
-# For the historical Qwen replay, fetch the archive if missing.
-git fetch --no-tags origin tag archive/qwen-20261218
+# A full clone includes the archive. No legacy names are needed.
+python -B scripts/restore_archive.py --verify
+python -B -m unittest discover -s tests -p test_restore_archive.py
 python -B -m unittest discover -s .agents/workstreams/qwen-retention-20261218 -p test_qwen_lessons.py
 python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
