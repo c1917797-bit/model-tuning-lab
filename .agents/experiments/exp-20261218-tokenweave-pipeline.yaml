@@ -667,6 +667,705 @@
       "step_geometry_matches": 329,
       "observed_order_equal": true,
       "decision": "30 ms ordered arrivals, 34/34 exact including warmups, matching SSE widths and step geometry. Correctness diagnostic only. No proof of server-internal slot parity, no throughput."
+    },
+    {
+      "run": "q38tw-long04.FaM4WW16",
+      "exit": 0,
+      "server_exit": 0,
+      "source": "tw44",
+      "stage_sha256sums": "b5d9705e78b39d034266581120e1947080d0c323bb8312868774429de1578885",
+      "evidence_sha256": "e672a6a93fe2e9a62b46608d3473e2a58b7b42af6be5d7cc668b89bd7681287f",
+      "sha256": "cbe4586b8118012d4a4ccabf8bef0c66bece6e90da949ee55c286f82746707c5",
+      "audit": "tw44/q38tw-long04-audit.json",
+      "details": {
+        "A": {
+          "arm": "native",
+          "bypassed_steps": 25,
+          "e2e_ms": 323586.901939375,
+          "eligible_steps": 272,
+          "generation_replays": [],
+          "geometry": {
+            "capture_reported": true,
+            "context_rows": 2097152,
+            "context_steps": 307,
+            "excess_context_rows": 0,
+            "full_mtp1_ticks": 0,
+            "graph_logged": true,
+            "peak_generation_requests": 11,
+            "pure_decode_widths": {
+              "1": 7,
+              "2": 12,
+              "3": 2,
+              "4": 20,
+              "5": 12,
+              "6": 8,
+              "7": 16,
+              "8": 16,
+              "9": 2,
+              "10": 175,
+              "11": 361
+            },
+            "steps": 938,
+            "warmup_context_rows": 131072
+          },
+          "geometry_sha256": "b16c7728b937a712c4dcb2826b573416f8a9844ff36a9dde2350514098bc73bd",
+          "measured_apc": 0,
+          "mixed_s": 363.7398100000001,
+          "mixed_steps": 297,
+          "mixed_total": 2022202,
+          "output_tok_s": 37.81748232744226,
+          "peak_http_inflight": 32,
+          "pressure": {
+            "apc_hits": 0,
+            "apc_queries": 2097152,
+            "kv_peak_sampled": 0.9566630552546046,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 11,
+            "sample_count": 430,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "release_spread_ms": 3.39281,
+          "selected_rows": {
+            "7170": 8,
+            "7172": 8,
+            "7174": 8,
+            "7176": 8,
+            "7178": 8,
+            "7180": 8,
+            "7182": 8,
+            "7184": 16,
+            "7186": 73,
+            "7188": 105,
+            "7298": 1,
+            "7300": 1,
+            "7302": 1,
+            "7304": 1,
+            "7306": 1,
+            "7308": 1,
+            "7310": 1,
+            "7312": 4,
+            "7314": 11
+          },
+          "selected_total": 1956948,
+          "step_s": 421.9335500000003,
+          "tpot_ms": 216.16251554488747,
+          "ttft_ms": 213127.6895253125,
+          "wall_s": 433.23878248,
+          "warm_apc": [
+            0,
+            0
+          ]
+        },
+        "B": {
+          "arm": "candidate",
+          "bypassed_steps": 23,
+          "e2e_ms": 1001480.4481984375,
+          "eligible_steps": 273,
+          "generation_replays": [],
+          "geometry": {
+            "capture_reported": true,
+            "context_rows": 2097152,
+            "context_steps": 306,
+            "excess_context_rows": 0,
+            "full_mtp1_ticks": 0,
+            "graph_logged": true,
+            "peak_generation_requests": 10,
+            "pure_decode_widths": {
+              "1": 19,
+              "2": 197,
+              "3": 2,
+              "4": 16,
+              "5": 1,
+              "6": 8,
+              "7": 7,
+              "8": 17,
+              "9": 4,
+              "10": 570
+            },
+            "steps": 1147,
+            "warmup_context_rows": 131072
+          },
+          "geometry_sha256": "bf55e5b562bcf944b1cfdede117edf4ee2e8ae623c93e0732e27735521bad137",
+          "measured_apc": 0,
+          "mixed_s": 1294.8633900000007,
+          "mixed_steps": 296,
+          "mixed_total": 2021727,
+          "output_tok_s": 11.913710918025798,
+          "peak_http_inflight": 32,
+          "pressure": {
+            "apc_hits": 0,
+            "apc_queries": 2097152,
+            "kv_peak_sampled": 0.9570917759237187,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 10,
+            "sample_count": 1362,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "release_spread_ms": 3.46412,
+          "selected_rows": {
+            "7170": 8,
+            "7172": 8,
+            "7174": 8,
+            "7176": 8,
+            "7178": 8,
+            "7180": 8,
+            "7182": 19,
+            "7184": 80,
+            "7186": 104,
+            "7298": 1,
+            "7300": 1,
+            "7302": 1,
+            "7304": 1,
+            "7306": 1,
+            "7308": 1,
+            "7310": 5,
+            "7312": 11
+          },
+          "selected_total": 1963722,
+          "step_s": 1363.4384700000066,
+          "tpot_ms": 620.3872073886986,
+          "ttft_ms": 684462.4425746875,
+          "wall_s": 1375.22222192,
+          "warm_apc": [
+            0,
+            0
+          ]
+        },
+        "diagnostic_only": true,
+        "exact_streams": 6,
+        "first_differences": [
+          {
+            "first_difference": 216,
+            "key": "request-00"
+          },
+          {
+            "first_difference": 1,
+            "key": "request-01"
+          },
+          {
+            "first_difference": 23,
+            "key": "request-02"
+          },
+          {
+            "first_difference": 57,
+            "key": "request-03"
+          },
+          {
+            "first_difference": 351,
+            "key": "request-04"
+          },
+          {
+            "first_difference": 60,
+            "key": "request-05"
+          },
+          {
+            "first_difference": 128,
+            "key": "request-06"
+          },
+          {
+            "first_difference": 8,
+            "key": "request-07"
+          },
+          {
+            "first_difference": 117,
+            "key": "request-08"
+          },
+          {
+            "first_difference": 46,
+            "key": "request-12"
+          },
+          {
+            "first_difference": 334,
+            "key": "request-13"
+          },
+          {
+            "first_difference": 66,
+            "key": "request-14"
+          },
+          {
+            "first_difference": 178,
+            "key": "request-15"
+          },
+          {
+            "first_difference": 366,
+            "key": "request-16"
+          },
+          {
+            "first_difference": 23,
+            "key": "request-17"
+          },
+          {
+            "first_difference": 38,
+            "key": "request-18"
+          },
+          {
+            "first_difference": 147,
+            "key": "request-19"
+          },
+          {
+            "first_difference": 155,
+            "key": "request-20"
+          },
+          {
+            "first_difference": 134,
+            "key": "request-21"
+          },
+          {
+            "first_difference": 147,
+            "key": "request-22"
+          },
+          {
+            "first_difference": 123,
+            "key": "request-23"
+          },
+          {
+            "first_difference": 1,
+            "key": "request-24"
+          },
+          {
+            "first_difference": 60,
+            "key": "request-26"
+          },
+          {
+            "first_difference": 10,
+            "key": "request-27"
+          },
+          {
+            "first_difference": 142,
+            "key": "request-28"
+          },
+          {
+            "first_difference": 19,
+            "key": "request-29"
+          },
+          {
+            "first_difference": 26,
+            "key": "request-30"
+          },
+          {
+            "first_difference": 220,
+            "key": "request-31"
+          }
+        ],
+        "formal_comparison": false,
+        "manifest_sha256": "e672a6a93fe2e9a62b46608d3473e2a58b7b42af6be5d7cc668b89bd7681287f",
+        "measured_exact": 4,
+        "mode": "verify",
+        "owner": "q38tw-long04.FaM4WW16",
+        "plugin_hashes": {
+          "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+          "tw_live.py": "dacca55148ad9e2ee0e83ccbb2c92ce5006fe773bdc4edbe8789dca76a259184",
+          "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+        },
+        "prompts_sha": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+        "verification": null,
+        "workers": {
+          "boundary_scope": [
+            "res2",
+            "norm2",
+            "q"
+          ],
+          "first_hit_only": false,
+          "mode": "verify",
+          "observed_layers_per_rank": 17199,
+          "observed_steps_per_rank": 273,
+          "same_input_boundary_checks": 206388,
+          "trace_sha256": {
+            "rank-0.jsonl": "47eeccbae3b42fa69ea8f6f8432b3fe83438e701395e60a378c2ed1412d02923",
+            "rank-1.jsonl": "8f57e885f1aaa2d7dcc10a3e5e30ac33fb93b9b59c54f84dd1ebeead0239ee94",
+            "rank-2.jsonl": "31026b9b9bf6bffe2fc18fe3cc607a45056c37ba518fbe2a280df1f64860b73a",
+            "rank-3.jsonl": "a36302f1a68be00ae5360257ac4b76e2b4178bf75499a65ad9680f452b043d01"
+          }
+        }
+      },
+      "arrival_sha256": "54e63f5653e8133e50a5852167b68c18ab7e814a9a31c435f2b32e25cbba6569",
+      "arrival": {
+        "causal_attribution": false,
+        "difference_at_first_width_change": 7,
+        "diverged_with_equal_widths": 0,
+        "first_token_differences": 2,
+        "measured_exact": 4,
+        "order": {
+          "first": {
+            "pair_inversions": 211,
+            "same_position": 3
+          },
+          "submit": {
+            "pair_inversions": 192,
+            "same_position": 14
+          }
+        },
+        "same_schedule_certified": false
+      },
+      "decision": "Verified Q64 selected boundaries. Free order remains different."
+    },
+    {
+      "run": "q38tw-longb04.M8AJi22o",
+      "exit": 0,
+      "server_exit": 0,
+      "source": "tw44",
+      "stage_sha256sums": "3575c477be903155a4543e6ec279dce567707e182987c9cca5b4235b6422f14a",
+      "evidence_sha256": "3ccf9d4889578a695f03d66f36b7dd9fa316be47a7770a13ae9a302799efa306",
+      "sha256": "f0acbccf578cab3e51b866bab49aa7f8fb02eb1f85c78ed99ffc4009f6a88935",
+      "audit": "tw44/q38tw-longb04-audit.json",
+      "details": {
+        "A": {
+          "arm": "native",
+          "bypassed_steps": 25,
+          "e2e_ms": 323586.901939375,
+          "eligible_steps": 272,
+          "generation_replays": [],
+          "geometry": {
+            "capture_reported": true,
+            "context_rows": 2097152,
+            "context_steps": 307,
+            "excess_context_rows": 0,
+            "full_mtp1_ticks": 0,
+            "graph_logged": true,
+            "peak_generation_requests": 11,
+            "pure_decode_widths": {
+              "1": 7,
+              "2": 12,
+              "3": 2,
+              "4": 20,
+              "5": 12,
+              "6": 8,
+              "7": 16,
+              "8": 16,
+              "9": 2,
+              "10": 175,
+              "11": 361
+            },
+            "steps": 938,
+            "warmup_context_rows": 131072
+          },
+          "geometry_sha256": "b16c7728b937a712c4dcb2826b573416f8a9844ff36a9dde2350514098bc73bd",
+          "measured_apc": 0,
+          "mixed_s": 363.7398100000001,
+          "mixed_steps": 297,
+          "mixed_total": 2022202,
+          "output_tok_s": 37.81748232744226,
+          "peak_http_inflight": 32,
+          "pressure": {
+            "apc_hits": 0,
+            "apc_queries": 2097152,
+            "kv_peak_sampled": 0.9566630552546046,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 11,
+            "sample_count": 430,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "release_spread_ms": 3.39281,
+          "selected_rows": {
+            "7170": 8,
+            "7172": 8,
+            "7174": 8,
+            "7176": 8,
+            "7178": 8,
+            "7180": 8,
+            "7182": 8,
+            "7184": 16,
+            "7186": 73,
+            "7188": 105,
+            "7298": 1,
+            "7300": 1,
+            "7302": 1,
+            "7304": 1,
+            "7306": 1,
+            "7308": 1,
+            "7310": 1,
+            "7312": 4,
+            "7314": 11
+          },
+          "selected_total": 1956948,
+          "step_s": 421.9335500000003,
+          "tpot_ms": 216.16251554488747,
+          "ttft_ms": 213127.6895253125,
+          "wall_s": 433.23878248,
+          "warm_apc": [
+            0,
+            0
+          ]
+        },
+        "B": {
+          "arm": "candidate",
+          "bypassed_steps": 19,
+          "e2e_ms": 303481.234066875,
+          "eligible_steps": 275,
+          "generation_replays": [],
+          "geometry": {
+            "capture_reported": true,
+            "context_rows": 2097152,
+            "context_steps": 304,
+            "excess_context_rows": 0,
+            "full_mtp1_ticks": 0,
+            "graph_logged": true,
+            "peak_generation_requests": 10,
+            "pure_decode_widths": {
+              "1": 28,
+              "2": 178,
+              "3": 5,
+              "4": 13,
+              "5": 13,
+              "6": 7,
+              "7": 16,
+              "8": 6,
+              "9": 8,
+              "10": 564
+            },
+            "steps": 1142,
+            "warmup_context_rows": 131072
+          },
+          "geometry_sha256": "244d5997fd7799c4ac49c707a7b9aeca81b9a399897c69b5932ac6b2b97195b5",
+          "measured_apc": 0,
+          "mixed_s": 345.90711,
+          "mixed_steps": 294,
+          "mixed_total": 2021675,
+          "output_tok_s": 38.54541157382244,
+          "peak_http_inflight": 32,
+          "pressure": {
+            "apc_hits": 0,
+            "apc_queries": 2097152,
+            "kv_peak_sampled": 0.9283236994219654,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 10,
+            "sample_count": 422,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "release_spread_ms": 3.46603,
+          "selected_rows": {
+            "7170": 8,
+            "7172": 8,
+            "7174": 8,
+            "7176": 8,
+            "7178": 8,
+            "7180": 8,
+            "7182": 16,
+            "7184": 92,
+            "7186": 95,
+            "7298": 1,
+            "7300": 1,
+            "7302": 1,
+            "7304": 1,
+            "7306": 1,
+            "7308": 1,
+            "7310": 4,
+            "7312": 14
+          },
+          "selected_total": 1978336,
+          "step_s": 413.3449999999996,
+          "tpot_ms": 189.74256862524462,
+          "ttft_ms": 206522.615090625,
+          "wall_s": 425.05707764,
+          "warm_apc": [
+            0,
+            0
+          ]
+        },
+        "changes": {
+          "e2e_ms": {
+            "delta": -20105.667872499966,
+            "improvement_pct": 6.213375063081761
+          },
+          "output_tok_s": {
+            "delta": 0.7279292463801852,
+            "improvement_pct": 1.9248485133870563
+          },
+          "tpot_ms": {
+            "delta": -26.419946919642854,
+            "improvement_pct": 12.222261039591109
+          },
+          "ttft_ms": {
+            "delta": -6605.0744346875,
+            "improvement_pct": 3.0991160507574667
+          }
+        },
+        "diagnostic_only": true,
+        "exact_streams": 5,
+        "first_differences": [
+          {
+            "first_difference": 216,
+            "key": "request-00"
+          },
+          {
+            "first_difference": 1,
+            "key": "request-01"
+          },
+          {
+            "first_difference": 23,
+            "key": "request-02"
+          },
+          {
+            "first_difference": 101,
+            "key": "request-03"
+          },
+          {
+            "first_difference": 59,
+            "key": "request-04"
+          },
+          {
+            "first_difference": 9,
+            "key": "request-05"
+          },
+          {
+            "first_difference": 111,
+            "key": "request-06"
+          },
+          {
+            "first_difference": 27,
+            "key": "request-07"
+          },
+          {
+            "first_difference": 15,
+            "key": "request-08"
+          },
+          {
+            "first_difference": 272,
+            "key": "request-09"
+          },
+          {
+            "first_difference": 366,
+            "key": "request-11"
+          },
+          {
+            "first_difference": 57,
+            "key": "request-12"
+          },
+          {
+            "first_difference": 27,
+            "key": "request-13"
+          },
+          {
+            "first_difference": 25,
+            "key": "request-14"
+          },
+          {
+            "first_difference": 239,
+            "key": "request-15"
+          },
+          {
+            "first_difference": 99,
+            "key": "request-17"
+          },
+          {
+            "first_difference": 146,
+            "key": "request-18"
+          },
+          {
+            "first_difference": 147,
+            "key": "request-19"
+          },
+          {
+            "first_difference": 106,
+            "key": "request-20"
+          },
+          {
+            "first_difference": 104,
+            "key": "request-21"
+          },
+          {
+            "first_difference": 247,
+            "key": "request-22"
+          },
+          {
+            "first_difference": 152,
+            "key": "request-23"
+          },
+          {
+            "first_difference": 187,
+            "key": "request-24"
+          },
+          {
+            "first_difference": 428,
+            "key": "request-26"
+          },
+          {
+            "first_difference": 10,
+            "key": "request-27"
+          },
+          {
+            "first_difference": 474,
+            "key": "request-28"
+          },
+          {
+            "first_difference": 16,
+            "key": "request-29"
+          },
+          {
+            "first_difference": 402,
+            "key": "request-30"
+          },
+          {
+            "first_difference": 219,
+            "key": "request-31"
+          }
+        ],
+        "formal_comparison": false,
+        "manifest_sha256": "3ccf9d4889578a695f03d66f36b7dd9fa316be47a7770a13ae9a302799efa306",
+        "measured_exact": 3,
+        "mode": "measure",
+        "observed_saving_s": 8.181704840000009,
+        "owner": "q38tw-longb04.M8AJi22o",
+        "plugin_hashes": {
+          "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+          "tw_live.py": "dacca55148ad9e2ee0e83ccbb2c92ce5006fe773bdc4edbe8789dca76a259184",
+          "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+        },
+        "prompts_sha": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+        "verification": {
+          "exact_streams": 6,
+          "manifest_sha256": "e672a6a93fe2e9a62b46608d3473e2a58b7b42af6be5d7cc668b89bd7681287f",
+          "measured_exact": 4,
+          "owner": "q38tw-long04.FaM4WW16",
+          "plugin_hashes": {
+            "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+            "tw_live.py": "dacca55148ad9e2ee0e83ccbb2c92ce5006fe773bdc4edbe8789dca76a259184",
+            "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+          }
+        },
+        "workers": {
+          "boundary_scope": [],
+          "first_hit_only": true,
+          "mode": "measure",
+          "observed_layers_per_rank": 63,
+          "observed_steps_per_rank": 1,
+          "same_input_boundary_checks": 0,
+          "trace_sha256": {
+            "rank-0.jsonl": "31be238fc63bb9a2e6236c01b370d70c052509fc6f4a4901da86397d8e53bde4",
+            "rank-1.jsonl": "ec75148401539f5b422c58f800b0e34720ce9a145afb8089b4c12080dcb50d4b",
+            "rank-2.jsonl": "c29d9ea4e3bd1faff0234150581dac576ad4eb45576a0cab5330380c997d1bcf",
+            "rank-3.jsonl": "458e8b94d8f782b15bf61e3071c29a4317d9bce702d74e052b9aa2072991a423"
+          }
+        }
+      },
+      "arrival_sha256": "77c48c5c81783beb27185277a18bca57c7e4659bc68cb137180fd102fa6a3af9",
+      "arrival": {
+        "causal_attribution": false,
+        "difference_at_first_width_change": 6,
+        "diverged_with_equal_widths": 0,
+        "first_token_differences": 1,
+        "measured_exact": 3,
+        "order": {
+          "first": {
+            "pair_inversions": 217,
+            "same_position": 1
+          },
+          "submit": {
+            "pair_inversions": 130,
+            "same_position": 19
+          }
+        },
+        "same_schedule_certified": false
+      },
+      "decision": "Q64 one service comparison. All timing shapes seen in verification. No lossless, formal or downstream claim."
     }
   ],
   "formal_pairs": {
