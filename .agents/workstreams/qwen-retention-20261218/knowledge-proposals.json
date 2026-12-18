@@ -1,0 +1,13 @@
+{
+  "task_id": "qwen-retention-20261218",
+  "proposals": [
+    {
+      "destination": "Existing skill update",
+      "reason": "Preserve separate controls, measured gaps and interrupted evaluation boundaries."
+    },
+    {
+      "destination": "Eval or verification case",
+      "reason": "Replay fixed historical claims without devices."
+    }
+  ]
+}
