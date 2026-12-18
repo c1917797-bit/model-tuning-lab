@@ -9,13 +9,17 @@ Canonical sources:
 
 - Skill registry: `.agents/skills.registry.yaml`
 - Current handoff: `.agents/HANDOFF.md`
+- Open and paused work: `.agents/TASKS.md`
 - Maintainer skills: `.agents/skills/**/SKILL.md`
 - Experiment records: `.agents/experiments/**`
 
 Before changing code:
 
 1. Identify the task type and target path.
-2. Read `.agents/HANDOFF.md` for current status and next actions.
+2. Read `.agents/TASKS.md` and `.agents/HANDOFF.md` for current status and next
+   actions. Append new goals, retain earlier tasks and check live receipts before
+   reporting active work. Record the next action or resumption condition for each
+   unfinished task. Run `python3 -B scripts/check-task-ledger.py` after edits.
 3. For work bound to `chicaihong01`, use
    `chicaihong01-host-maintenance` before remote or NPU actions.
 4. Select the smallest relevant maintainer skills.
