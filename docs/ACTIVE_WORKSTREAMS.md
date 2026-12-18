@@ -1,9 +1,16 @@
 # 分支与工作区入口
 
-核对日期：2026-12-09。此文件区分 **Git 分支、主机工作树、任务执行状态**；
-分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
+用 `git ls-remote --heads origin` 查询实时分支。Git 分支、主机工作树和任务执行状态应分别核实。分支存在或提交较旧均不能证明任务正在运行，也不能单凭年龄删除工作树。
 
-## 当前保留分支：本轮收敛后 10 个
+## 2026-12-18 远端核对
+
+治理开始时有 13 个远端分支。下方 12 月 9 日的 10 个分支仍在，另有以下三个。
+
+- `work/qwen36-yyp-maintainer-resume-20261202` 的 `22ef44bb` 包含已记录的主机快照 `d8c3ffd1`。恢复时先核对主机当前 HEAD。
+- `work/cannbot-operator-evidence-20261217` 的 `dc7730de` 已进入 `main`。
+- `work/310p3-msprof-feedback-20261217` 的 `da6e124a` 尚待独立集成。复核该分支的任务合同及证据后再合入。
+
+## 2026-12-09 治理后保留的 10 个分支
 
 按用户追加指示，**两个 HYPIC 分支继续保留用于迭代，均不归档、不删除**。
 本轮只将已关闭的 DRRQR 无训练研究范围转为精确提交归档标签。
@@ -58,7 +65,7 @@ DRRQR、Sparse Prefix Caching、SlimInfer 的旧 `work/*` 名称已有对应的
 `paper-to-ascend/*` 名称；按上表定位，再读取该分支自己的 task.json 和 HANDOFF。
 任务合同、质量阈值及资源授权只在所属任务范围内适用。
 
-## 本轮实查的 yyp 工作区
+## 2026-12-09 实查的 yyp 工作区
 
 - 用户指定的入口：`yyp/ma`；`mb`、`mc` 也返回相同主机名及系统特征。
 - 该节点为容器视图，主机名 `chicaihong`，约 1 TiB 内存；旧 `/cache` 和
@@ -66,8 +73,8 @@ DRRQR、Sparse Prefix Caching、SlimInfer 的旧 `work/*` 名称已有对应的
 - 找到仓库：`/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab`。
 - 该仓库登记 **1 个工作树**，工作区干净；分支
   `work/qwen36-yyp-maintainer-resume-20261202`，快照 `d8c3ffd1`。
-- 此分支没有 upstream，比已发布 DAMP 提交 `6124711b` 多 330 个提交。
-  同名分支不在本次 GitHub 清单中；应先审查并发布/备份，不能清理。
+- 当时此分支没有 upstream，比已发布 DAMP 提交 `6124711b` 多 330 个提交。
+  12 月 18 日已核实远端包含该快照，主机当前的跟踪配置和未提交改动仍需现场核对。
 - 这里的最新交接包含 Qwen3.8 / BOLE / DeltaLog 等分支实验，不能算作
   `main` 已集成成果，也不授权本轮启动或终止任何实验。
 

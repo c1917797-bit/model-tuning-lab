@@ -25,7 +25,7 @@ if [[ ! -x "$env_dir/bin/python" ]]; then
     "$uv_bin" venv --python 3.11 "$env_dir"
 fi
 
-host_deps=("numpy>=1.26,<3" "pytest>=8,<9" "torch==2.4.1")
+host_deps=("numpy>=1.26,<3" "pytest>=8,<9" "PyYAML>=6,<7" "torch==2.4.1")
 "$uv_bin" pip install --python "$env_dir/bin/python" "${host_deps[@]}"
 
 env PYTHONPATH="$repo_root/src${PYTHONPATH:+:$PYTHONPATH}" "$env_dir/bin/python" -c 'import numpy, pytest, torch; print(f"python deps ready: torch={torch.__version__} numpy={numpy.__version__} pytest={pytest.__version__}")'

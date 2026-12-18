@@ -25,22 +25,14 @@ done
 count=$(find .agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f | wc -l | tr -d ' ')
 [ "$count" -gt 0 ] || fail "no .agents/skills/*/SKILL.md files found"
 
-missing_frontmatter=0
-for file in $(find .agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f | sort); do
-  head -n 1 "$file" | grep -q '^---$' || {
-    echo "FAIL: $file missing YAML frontmatter delimiter" >&2
-    missing_frontmatter=1
-  }
-  grep -q '^name:' "$file" || {
-    echo "FAIL: $file missing name frontmatter" >&2
-    missing_frontmatter=1
-  }
-  grep -q '^description:' "$file" || {
-    echo "FAIL: $file missing description frontmatter" >&2
-    missing_frontmatter=1
-  }
-done
-[ "$missing_frontmatter" -eq 0 ] || exit 1
+# Check real YAML, including both directions of registry membership.
+if [ -n "${PYTHON:-}" ]; then
+  "$PYTHON" -B scripts/check_skill_registry.py
+elif command -v python >/dev/null 2>&1 && python -c 'import sys; sys.exit(sys.version_info.major != 3)' 2>/dev/null; then
+  python -B scripts/check_skill_registry.py
+else
+  python3 -B scripts/check_skill_registry.py
+fi
 
 
 
@@ -102,10 +94,6 @@ if [ -x ./scripts/validate-workstream-governance.sh ]; then
   ./scripts/validate-workstream-governance.sh >/dev/null
 fi
 
-# Registry <-> filesystem consistency (additive lint).
-if [ -x ./scripts/check-registry-consistency.sh ]; then
-  ./scripts/check-registry-consistency.sh >/dev/null
-fi
 
 # Continuity trailer contract on HEAD (skillsgit v2 standard; non-blocking
 # warning because historical commits predate the trailer baseline).

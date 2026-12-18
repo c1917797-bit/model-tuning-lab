@@ -1,0 +1,13 @@
+{
+  "task_id": "skill-governance-20261218",
+  "proposals": [
+    {
+      "destination": "maintainer skill",
+      "reason": "The registry lacks actionable routes and its optional checker is absent."
+    },
+    {
+      "destination": "quality contract",
+      "reason": "The current non-thinking default is stale. Preserve historical evaluation budgets."
+    }
+  ]
+}

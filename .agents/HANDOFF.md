@@ -2,7 +2,7 @@
 
 ## 0. Status
 
-- Last reviewed on 2026-12-17. This file describes integrated repository truth.
+- Last reviewed on 2026-12-18. This file describes integrated repository truth.
 - Governance starting main: `23ec33d7d692bb77d17fb5b81aabacf57adad5c7`.
 - Main contains 30 maintainer Skills. Validate functionality separately from
   structure. Keep branch-only experiments and partial evaluations scoped.
@@ -33,6 +33,12 @@ restrictions are not universal Dense/MoE/MTP rules.
 
 ## 3. Recent Progress
 
+- Integrated [Skill governance](workstreams/skill-governance-20261218/integration-evidence.json).
+  The mandatory YAML check covers routing and file identity for 30 skills.
+  Reuse audited baselines only under matching contracts. Select a paired
+  [quality profile](skills/ascend-model-quality-evaluation/references/quality-test-contract.md)
+  before scoring. Preserve prior HYPIC decisions and both iteration branches.
+
 - Integrated [Ascend operator optimization](skills/ascend-operator-optimization/SKILL.md)
   from `dc7730deee9d07ab4d5eb72f15dee6271680c9b5`. Use it for a paper's
   missing primitive or a measured hot kernel after attribution. The
@@ -40,7 +46,7 @@ restrictions are not universal Dense/MoE/MTP rules.
   reproduces a rejected comparison from four device reports. The operator
   requires separate oracle, workflow and model checks before adoption.
 
-- Reconciled stale branch navigation against 12 pre-governance GitHub heads.
+- On December 9, reconciled branch navigation against 12 pre-governance GitHub heads.
   All 11 non-main tips contained commits outside main; no blanket merge or
   deletion is appropriate.
 - Integrated the bounded lesson-record supplement from exact source
@@ -52,8 +58,9 @@ restrictions are not universal Dense/MoE/MTP rules.
 - User-selected yyp inspection found one registered model-tuning-lab worktree
   at `/home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab`, clean at
   `d8c3ffd1fa1baba0eb1a419410ab36cf2697f44a` on
-  `work/qwen36-yyp-maintainer-resume-20261202`, without an upstream. It is 330
-  commits ahead of published DAMP `6124711b`; preserve and review publication.
+  `work/qwen36-yyp-maintainer-resume-20261202` without an upstream at that time.
+  On December 18, remote tip `22ef44bb` contained that exact snapshot.
+  Check the live host for later changes and upstream configuration.
   Its Qwen3.8/BOLE/DeltaLog observations are branch truth, not main acceptance.
 
 ## 4. Current Action
@@ -65,7 +72,9 @@ Do not resume an old paper run merely because it appears in the historical log.
 
 ## 5. Next Actions
 
-1. Review and publish/back up the yyp continuation branch before any cleanup.
+1. Reconcile the current yyp checkout with the published continuation before
+   any cleanup. Review the separate 310P3 feedback branch against the latest
+   main and rerun its own gates before integration.
 2. Revalidate reusable lessons on `work/qwen35-experience-ingestion-20260909`
    for selective integration; keep its experimental dependencies separate.
 3. Inventory the original host when it is reachable. Original chicaihong01
@@ -84,7 +93,10 @@ Do not resume an old paper run merely because it appears in the historical log.
 git status --short --branch
 git fetch origin --prune
 git worktree list --porcelain
+# Requires PyYAML 6. Run launcher tests under Linux or WSL.
 bash scripts/validate-mst.sh
+python -B -m unittest discover -s tests -p test_skill_registry.py
+python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py
 python -B -m unittest discover -s .agents/workstreams/lesson-records-20261013 -p test_lesson_records.py
 python -B -m unittest discover -s .agents/workstreams/cannbot-operator-evidence-20261217 -p test_operator_evidence.py
 git diff --check

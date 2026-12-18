@@ -29,7 +29,9 @@
 5. **判定与交付**：按预先约定的性能、质量、稳定性及回退门槛，记录 `accepted`、`rejected`、`inconclusive` 或 `failed`；只交付通过完整门槛的精确版本。
 6. **诊断、反思与复用**：未通过时定位首个失败环节，保留证据并恢复安全代码；将可重复的经验沉淀到 Skill、验证案例或规则中，再指导下一轮候选选择。
 
-性能和精度使用独立测试口径。性能需覆盖任务要求的并发、上下文、输出长度和多轮对照；质量需冻结数据、提示词、评分器、停止条件与采样参数。质量 Skill 默认采用每组、每数据集三轮和 2048-token 自然停止上限；具体任务可以冻结更严格的规则。GSM8K、MMLU、HumanEval 等测试应按任务和模型能力选用，不应把某项历史验收当成所有任务的固定配置。
+性能和精度分别验证。性能按任务冻结并发、上下文、输出长度和轮次。精度按[质量合同](.agents/skills/ascend-model-quality-evaluation/references/quality-test-contract.md)选择模式，默认关闭思考，最多输出 1024 token。开启思考时，推理与答案合计最多 2048 token。两组模式和上限一致，允许自然结束，每组每个数据集默认三轮。数据集按任务和模型能力选择。
+
+先按[基线复用条件](.agents/skills/ascend-benchmark-evidence/SKILL.md#baseline-reuse)核对环境、源码、测试口径和原始证据。完全匹配且无需同期交错对照时，复用已有基线。历史结论保留当时的配置和判定。
 
 ### 经验如何转化为能力
 
@@ -55,7 +57,7 @@ scripts/
   bootstrap-host-test-env.sh       目标主机 CPU 单测环境准备
 pyproject.toml                    Python 版本与测试依赖声明
 configs/                          配置目录及待安装插件清单
-src/、tests/                      主分支通用源码与测试目录，目前为占位
+src/、tests/                      通用源码目录与仓库回归测试
 ```
 
 实验专用校验器和历史复现脚本位于相应 `.agents/workstreams/` 中，不是通用模型服务 API。补丁模板位于 [runtime-monkeypatch-delivery/assets/template](.agents/skills/runtime-monkeypatch-delivery/assets/template)；它需要实现具体修改并填充真实清单，不能直接当作已验证优化启用。
@@ -110,10 +112,23 @@ git clone https://github.com/c1917797-bit/model-tuning-lab.git
 cd model-tuning-lab
 git status --short --branch
 git worktree list --porcelain
+# 在当前 Python 虚拟环境中准备校验依赖，已安装时可跳过
+python -m pip install "PyYAML>=6,<7"
 sh scripts/validate-mst.sh
+python -B -m unittest discover -s tests -p test_skill_registry.py
 ```
 
 先读 [AGENTS.md](AGENTS.md)、[当前交接](.agents/HANDOFF.md)、[Skill 注册表](.agents/skills.registry.yaml) 和 [接手手册](docs/RUNBOOK.md)，再按任务选取最小 Skill 组合。结构校验通过只证明维护者资产满足结构规则，不代表模型性能或精度已通过。
+
+| 维护任务 | 优先使用的 Skill | 应交付的结果 |
+| --- | --- | --- |
+| 接手已有仓库 | [mst-repo-onboarding](.agents/skills/mst-repo-onboarding/SKILL.md) | 当前分支、任务状态和恢复入口 |
+| 治理维护者 Skill | [mst-skill-governor](.agents/skills/mst-skill-governor/SKILL.md) | 明确触发条件、适用路径和回归用例 |
+| 治理远端分支与工作树 | [mst-parallel-workstreams](.agents/skills/mst-parallel-workstreams/SKILL.md) | 核对远端提交、保留策略和占用情况 |
+| 沉淀成功与失败经验 | [mst-experience-ingestion](.agents/skills/mst-experience-ingestion/SKILL.md) | 证据来源、适用边界、下次行动和验证方法 |
+| 更新交接 | [mst-maintainer-handoff](.agents/skills/mst-maintainer-handoff/SKILL.md) | 已合入成果、待验证项和恢复命令 |
+
+Windows 下的 monkeypatch 启动器回归依赖 Linux Bash 和 Python 3。可在 WSL 的仓库目录运行 `python3 -B -m unittest discover -s tests -p test_validate_monkeypatch_package.py`。
 
 复现论文涉及算子优化时，可以直接使用这条指令。
 

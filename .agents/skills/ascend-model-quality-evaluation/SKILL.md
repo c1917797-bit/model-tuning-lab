@@ -1,6 +1,6 @@
 ---
 name: ascend-model-quality-evaluation
-description: Use to design, run, compare, or review Ascend inference accuracy and model-quality evaluations; freeze a paired baseline/candidate ruler, use a 2048-token quality cap, measure baseline variability, and prevent performance evidence from being relabeled as quality evidence.
+description: Use for Ascend accuracy and model-quality decisions. Freeze paired thinking modes and output caps, measure baseline variability and separate quality from performance.
 ---
 
 # Ascend Model Quality Evaluation
@@ -18,22 +18,25 @@ Unless the owning experiment freezes a stricter dataset-specific contract, use:
 
 - baseline and candidate evaluated on the same dataset files, sample IDs,
   order, prompts, chat template, tokenizer, postprocessor, and scorer;
-- `max_output_tokens=2048`;
-- natural stopping with `ignore_eos=false`; 2048 is a cap, not a requirement
-  that every sample generate 2048 tokens;
-- `seed=0`, `temperature=0`, and thinking disabled;
+- default with thinking disabled, `enable_thinking=false`, `max_output_tokens=1024`
+- with thinking enabled, `enable_thinking=true`, `max_output_tokens=2048`
+- natural stopping with `ignore_eos=false`. The cap covers reasoning and final
+  answer together. Keep the actual output length and finish reason.
+- `seed=0` and `temperature=0`
 - concurrency 32 and three complete repetitions per arm and dataset;
 - a fresh service lifecycle for quality after performance measurement;
 - LongBench-v2 and GSM8K when reproducing the current HYPIC ruler; include
   NIAH+ or CEval only when their authoritative frozen files and scorers exist.
 
-Changing the output cap, concurrency, dataset revision, evaluator, prompt,
-postprocessor, stopping behavior, or generation settings creates a new ruler.
-Re-run its baseline; do not pool it with the old ruler.
+Freeze one profile for both arms. Verify the effective chat template,
+request and service settings. If the requested mode cannot be established,
+record the limitation and withhold a mode-specific verdict.
 
-The completed historical HYPIC evidence used a 1024-token cap. Preserve it as
-historical evidence. Never rewrite or relabel those measurements as 2048-token
-results.
+Use the [baseline reuse check](../ascend-benchmark-evidence/SKILL.md#baseline-reuse)
+before scheduling a run. Include the evaluator, scorer, postprocessing,
+mode, cap, stopping behavior and per-sample evidence in the comparison.
+Preserve the historical HYPIC 1024-token run and the r19 non-thinking
+2048-token run under their original contracts and decisions. Never pool them.
 
 ## Protocol
 
@@ -49,7 +52,7 @@ results.
 4. Run a deterministic short canary before the full suite. For outputs of at
    most 512 tokens where deterministic execution is expected, require zero
    within-arm variance and exact baseline/candidate token equality.
-5. Measure the baseline three times to establish its own NPU variability.
+5. Verify three matching baseline runs or measure them if missing or invalid.
    Record per-sample results, aggregate score, run-to-run range, failures,
    timeouts, retries, finish reasons, and length-limit rate.
 6. Stop the service used for performance or baseline work. Start the exact
@@ -76,7 +79,7 @@ A quality pass requires all applicable conditions:
 - treatment activation and physical Ascend execution are proven.
 
 If a required dataset is missing, the service changes identity during the run,
-the 2048-token cap is not actually applied, or artifacts disagree, fail closed
+the selected mode or cap is not actually applied, or artifacts disagree, fail closed
 as `invalid` or `inconclusive`; do not substitute another dataset silently.
 
 ## Evidence and claims

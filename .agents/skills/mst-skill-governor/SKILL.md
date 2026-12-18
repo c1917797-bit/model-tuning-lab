@@ -60,10 +60,13 @@ When this governor changes the skill tree, the destination of the change is reco
 
 ## Verification
 
-- Registry has no duplicate skill IDs (`grep -c` on id fields).
-- All registry paths resolve to existing `SKILL.md` files.
-- New or changed skill has valid frontmatter (`name` and `description`).
-- `scripts/validate-mst.sh` passes after the change.
+- Run `sh scripts/validate-mst.sh`. Its registry check requires PyYAML 6
+  and checks unique IDs and YAML keys, canonical paths, lifecycle status,
+  concrete purposes, triggers, scopes and matching SKILL.md frontmatter.
+- Run `python -B -m unittest discover -s tests -p test_skill_registry.py`.
+- Try a representative user request and a neighboring task. Check that the
+  triggers select the intended skill and that the scope fits the files.
+  Passing structural checks alone does not establish functional acceptance.
 - A reason for the change is recorded (repeated failure, missing step, etc.).
 
 ## Anti-patterns
