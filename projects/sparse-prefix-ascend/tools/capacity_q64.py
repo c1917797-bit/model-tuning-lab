@@ -52,6 +52,10 @@ def adapt(wire, verifier, alias, rows):
     # These are process-local client modules, never the engine or the on-disk files.
     for mod in (wire, verifier):
         check(mod.INPUT == 32768 and getattr(mod, "OUTPUT", OUTPUT) == OUTPUT, "transport drift")
+    # return_token_ids includes the prompt IDs on the first SSE event.
+    # Increase the per-line transport bound only, keep the 8 MiB stream cap.
+    check(wire.SSE_LINE_MAX == 256 * 1024 and wire.SSE_FILE_MAX == 8 * 2**20, "SSE bounds drift")
+    wire.SSE_LINE_MAX = 1024 * 1024
     wire.INPUT = verifier.INPUT = LENGTH
     for row in (rows[0], rows[2]):
         body = wire.request_body(alias, row)
@@ -306,6 +310,7 @@ def main():
     plan = dict(arm="A", argv=argv, pins=pins, formal_comparison=False, simultaneous=True,
                 profiling=False, port=port, ceiling=a.ceiling, plugins=run.BASE, plugin_sha=None,
                 input_override=[32768, LENGTH], window_sha=run.sha(window),
+                sse_line_max=wire.SSE_LINE_MAX, sse_file_max=wire.SSE_FILE_MAX,
                 base_env_sha=env_sha if live else old["base_env_sha"])
     if live:
         stop_at = min(time.clock_gettime(time.CLOCK_BOOTTIME) + 1710,

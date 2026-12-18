@@ -13,13 +13,14 @@ class Capacity(unittest.TestCase):
         run = NS(command=Mock(return_value=["--max-model-len", "33280", "--max-num-seqs", "32"]))
         self.assertEqual(q.command(run, [], 7000, 8064)[1], "66048")
         run.command.assert_called_once_with([], 7000, 8064, "FULL_DECODE_ONLY")
-        wire, reader = NS(INPUT=32768, OUTPUT=512), NS(INPUT=32768)
+        wire, reader = NS(INPUT=32768, OUTPUT=512, SSE_LINE_MAX=262144, SSE_FILE_MAX=8388608), NS(INPUT=32768)
         wire.request_body = lambda name, ids: json.dumps(dict(
             model=name, prompt=ids, temperature=0, top_p=1, seed=0, n=1, min_tokens=512,
             max_tokens=512, ignore_eos=True, stream=True, return_token_ids=True,
             stream_options={"include_usage": True}))
         q.adapt(wire, reader, "q", [[1], [2], [3]])
         self.assertEqual((wire.INPUT, reader.INPUT), (65536, 65536))
+        self.assertEqual((wire.SSE_LINE_MAX, wire.SSE_FILE_MAX), (1048576, 8388608))
         with self.assertRaises(ValueError):
             q.adapt(wire, reader, "q", [[1]]*3)
 

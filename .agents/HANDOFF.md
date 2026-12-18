@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-18
 
+- [Q32 原生图与 P-PAS](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 单轮 132.28 → 129.21 token/s，计量仅 25/32 完全一致。停止该限流参数。原生混合批 87.72 秒。[Q64 原生](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 单轮 37.82 token/s，客户端 32 路、在跑峰值 11，混合批 363.74 秒。先压缩混合批计算量和访存成本。两档各自均无三轮与下游精度结论，本阶段四卡已释放。
+
 - [HYPIC 自然调度长答](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) · 08 在相同成员的八路自然到达测试中通过。分离预填充解决第 30 题末态差异，再按提示摘要调整已经放行的执行器行位置。两轮跨服务 15912/15912。仅 dev4 wheel 不含公共调度及行重排扩展，无部署吞吐结论。
 - [前缀上界与真实 64K 输入](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) · Q32 当前 16K 槽位最多额外复用 8192 行。Q64 已按原文顺序冻结 2+32 条，完整输入公共前缀为 19。另见 [P-PAS 的 Q32 预填充预算](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md)。
 

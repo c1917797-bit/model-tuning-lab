@@ -5,14 +5,14 @@
 | ID | 任务 | 状态 | 最新证据或暂停原因 | 下一步和恢复条件 |
 |---|---|---|---|---|
 | TARGET | 两档整模无损加速 | 进行中 | [本月目标](INFERENCE_GOAL.md) 2026-12-18 至 2027-01-18，Qwen3.8-27B，vLLM-Ascend 0.30.0 原生 MTP1 | 各自做三轮正式配对，各自吞吐至少提升 30% 且精度无损。15% 仅为精度评测启动条件 |
-| Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [Q32 协议](INFERENCE_GOAL.md) 历史热前缀和独立图回放不能代替本轮 | 核验基线、真实并发与候选接管，先过长程，再三轮配对 |
-| Q64 | 64K 输入、512 输出、BS32 | 原生容量诊断排队 | [已冻结自然长文](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 的 32 路公共前缀为 19。全部独占 KV 每卡约 32.25 GiB | 32 路同时放行，核对实际共享、排队、重算和物理容量，再做该档独立验收 |
+| Q32 | 32K 输入、512 输出、BS32 | 待正式验证 | [图模式单轮诊断](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 原生 A 为 132.28 token/s，其中混合步耗时 87.72 秒 | 该轮估计 30% 需净省 28.58 秒，优先减混合批成本。候选长程通过后再做三轮正式对照 |
+| Q64 | 64K 输入、512 输出、BS32 | 原生容量实测通过 | [自然输入与容量](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) 原生单轮 37.82 token/s，HTTP 32，在跑峰值 11，抢占 0，APC 命中 0 | 压缩 363.74 秒的混合批耗时，需净省约 99.98 秒。待候选与独立三轮验收 |
 | H-LONG | HYPIC 自动前缀长回答 | 八路固定成员通过 | [自然到达复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 在线分离预填充及放行后重排行，两轮跨服务 15912/15912，A/A、B/B 各 8/8 | 双臂都改了执行条件。尚须验证不同成员、错峰及部署栈，保留无改动 A 对照 |
 | H-WHEEL | 独立安装和多前缀 | 试验版 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev4 保留显式原生切块设置 | 独立 wheel 不安装诊断调度器，尚须处理部署基线 MTP1 与 APC 共存 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |
 | H-DEPLOY | HYPIC 原生 MTP1 与 APC 对照 | 待恢复 | [同顺序复验](../projects/hypic-paper-ascend-20261209/reports/HYPIC_BS32_ORDER_AND_BUDGET.md) 旧路径可复用空间不足 | 找到扣除原生 APC 后仍有增量的实现，再按 32K/512、BS32 同时放行协议验证。禁止用无 MTP 的实验替代 |
 | SPC | Sparse Prefix Caching 多深度选点 | 已完成离线筛选 | [既有离线回放](../projects/sparse-prefix-ascend/ALIGNED_030.md) 依赖顺序。[目标输入核算](../projects/sparse-prefix-ascend/APC_HEADROOM_030.md) Q32 上在原生 APC 后最多多省 1.54% 预填充行 | 不单独启动此配置三轮测速。保留真实多前缀负载的选点研究 |
-| PPAS | P-PAS 压力下的预填充预算 | 诊断排队 | [原生图与单插件入口](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 原机已修复指标采集器并模拟复核 | 核对接管次数、全批步数、墙钟、34 条完整输出和清理。无净收益就停止扩测 |
+| PPAS | P-PAS 压力下的预填充预算 | 本参数停止扩测 | [原生图与单插件单轮](../projects/qwen36-paper-portfolio/tools/q38_monthly_20261218/README.md) 在原生 MTP1 与 APC 上，吞吐 132.28 → 129.21，计量 25/32 完全一致 | 混合批从 70 增至 117 步，未减少总输入行。改测混合步实际成本，保持原生图 A |
 | BOLE | BOLE 递推替代与动态调度 | 待恢复 | [接管和失败记录](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 曾有数值拒绝与部分接管 | 新实现先查同输入下真实替代比例、连续状态和设备耗时。保持原门槛，混合预填充走原生，复用已证实的 A |
 | DELTA | DeltaLog 独立数值路径 | 等待新实现 | [N16 下界](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 0.00307437 超过 0.00303 | 仅在累积或状态实现有实质变化后比较第一处分歧。保持原返回类型和参考判据 |
 | BD | BOLE 与 DeltaLog 联合接管 | 待恢复 | [逐版本复核](workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md) 旧轻量版第 490 个 token 与其他版本失败分列 | 按具体版本定位首个分歧状态，严格版作正对照。通过长程且有增量空间再做配对 |
