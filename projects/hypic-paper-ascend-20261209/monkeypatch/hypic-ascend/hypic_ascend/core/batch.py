@@ -99,6 +99,15 @@ class BatchHYPIC:
                                 "prompt_tokens": len(state.prompt_token_ids)}
         size = len(resident)
         actual = attention.num_actual_tokens
+        if (w.modern and w.native_decode_graphs
+                and str(w.forward_context().cudagraph_runtime_mode) == "FULL"):
+            # The 0.30 FIA common metadata may include dummy tokens. The
+            # scheduler, active GDN rows and native positions must still agree.
+            if (actual not in (size, count) or recurrent.num_actual_tokens not in (size, count)
+                    or recurrent.num_decode_tokens != size or recurrent.num_decodes != size
+                    or recurrent.num_prefills or any(n != 1 for n in schedule.num_scheduled_tokens.values())):
+                raise ValueError("0.30 graph active decode rows do not match the served schedule")
+            actual = size
         padding = count - actual
         if padding:
             # A full native decode graph replays padded rows: the served schedule is a
@@ -141,11 +150,19 @@ class BatchHYPIC:
         )):
             return original(count, ids, positions, intermediate, embedded, **kwargs)
         metadata = w.metadata()
-        if w.modern:
+        mixed = w.modern and w.native_decode_graphs and not w.mtp
+        if w.modern and not mixed:
             recurrent = w.gdn_meta(next(iter(w.gdn_layers)), metadata)
             if not pure_prompt(schedule, recurrent, count):
                 return self.native_mtp(original, count, ids, positions, intermediate, embedded, metadata, kwargs)
         rows = self.frame(count, positions, metadata)
+        if mixed and str(w.forward_context().cudagraph_runtime_mode) == "FULL":
+            # The first decode after reuse must read the published cache even
+            # when all Python layer calls are bypassed by native graph replay.
+            before = self.before(rows, metadata)
+            result = original(count, ids, positions, intermediate, embedded, **kwargs)
+            self.after(rows, metadata, before, canonical=all(not r.is_prompt for r in rows), compact=False)
+            return result
         tokens = ids if ids is not None else w.runner.input_ids.gpu[:count]
         if (intermediate is not None or tokens.numel() != count or ((ids is None) == (embedded is None))
                 or (embedded is not None and embedded.shape[0] != count)):
@@ -153,7 +170,8 @@ class BatchHYPIC:
         eligible = {}
         for row in rows:
             req = tagged.get(row.request_id)
-            if req is None or row.native_decode or not row.is_prompt:
+            if (req is None or row.native_decode or not row.is_prompt
+                    or (mixed and row.request_id in self.reused)):
                 continue
             resolved = resolve(req, w.capsules, row.logical_start, row.logical_end)
             if resolved is None:
@@ -162,7 +180,7 @@ class BatchHYPIC:
             if actual != req.ids[row.logical_start:row.logical_end]:
                 raise RuntimeError("HYPIC received token rows different from the prompt")
             eligible[row.request_id] = resolved
-        if w.modern and len(eligible) != len(rows):
+        if w.modern and not mixed and len(eligible) != len(rows):
             # Leave all cold and mixed work to the native implementation.
             eligible.clear()
         signature = hashlib.sha256(json.dumps(
@@ -174,13 +192,13 @@ class BatchHYPIC:
             eligible = {}
         else:
             w.capsules.touch(eligible[row.request_id][1].digest for row in rows if row.request_id in eligible)
-        if w.modern and any(row.request_id in self.reused for row in rows):
+        if w.modern and not mixed and any(row.request_id in self.reused for row in rows):
             # One v2p2 reuse per request, including in runs without readback.
             return self.native_mtp(original, count, ids, positions, intermediate, embedded, metadata, kwargs)
         before = self.before(rows, metadata)
         canonical = not eligible and all(row.native_decode and not row.is_prompt for row in rows)
         if not eligible:
-            if w.modern:
+            if w.modern and not mixed:
                 for key in tagged:
                     self.event(key, "native_prefill_no_complete_tile")
             result = original(count, ids, positions, intermediate, embedded, **kwargs)
@@ -229,8 +247,7 @@ class BatchHYPIC:
                     raise RuntimeError("final mixed cache differs from each layer's verified staged bytes")
                 self.pending[stage.rows.request_id] = Handoff(stage.request, stage.plan, state_slots, snap,
                                                               state_slots, snap, stage.rows.logical_end)
-            if w.modern:
-                self.reused.add(stage.rows.request_id)
+            self.reused.add(stage.rows.request_id)
             self.hit_receipt(stage, len(stages), sum(item.rows.native_decode for item in stages))
         self.after(rows, metadata, before, canonical=False, compact=True)
         if w.mtp:

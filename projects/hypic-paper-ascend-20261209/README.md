@@ -1,5 +1,7 @@
 # HYPIC 从论文到 Ascend 的独立实现
 
+[Qwen3.8 / 0.30 恢复历史 C16 配置的一对实测](reports/HYPIC_V2P2_C16_030.md) 输出吞吐 +35.79%，完整输出 0/40 一致。
+
 **当前交付**　[运行代码](monkeypatch/v2p2/) · [独立验证报告与复现命令](reports/HYPIC_V2P2_VALIDATION.md) · [归档与复核工具](archive/v2p2/)
 
 Qwen3.8 / 0.30 / MTP1 的[独立插件](monkeypatch/hypic-ascend/)和[本次复验](reports/HYPIC_V2P2_RELOAD_030.md)已归档。旧版的 +38.04% 只对应 0.23 特定异步热文档负载。0.30 两条热文档均命中，首 token 更快，输出一致性失败。下文早期版本记录只对应当时状态。

@@ -1,0 +1,22 @@
+{
+  "id": "exp-20261218-hypic-v2p2-c16-030",
+  "status": "rejected",
+  "objective": "Reproduce archived HYPIC v2p2 as an independently installed extension on 0.30 with the original 40 hot-document requests, concurrency 16, fixed 1024 outputs, no MTP and native decode graphs.",
+  "origin": "68d9211c857dffb5ce2231c561ac5056c2af44c5",
+  "machine": "yyp, physical NPU 2-5 via MAIN, four Ascend 910B4 in logical order 0-3. Qwen3.8-27B BF16 6e218df9, vLLM 0.30.0+empty and vLLM-Ascend 0.30.0, FP32 Mamba state.",
+  "protocol": "Async rolling 16, legacy 3072 common prefix primed by 3073 input, separate 16384 document, cases 1-40 at 32768/1024, APC align, no MTP, FULL_DECODE_ONLY [1,2,4,8,16]. One matched independent native service and plugin service. Keep all failures.",
+  "scope": "Historical engineering reproduction only. Not a BS32 MTP1 claim. Numerical acceptance unchanged. Compare each output ID, do not report lossless for any mismatch. Report observed hits and graph evidence separately.",
+  "input_sha256": "82b82a0bf20f1838735983bd5f43216daeb203f72f5288e6c9c0dba481182932",
+  "metric": "40960 / (latest terminal event minus earliest measured submission) in seconds. Report B/A - 1 also for mean TTFT, TPOT and E2E; speed target +38.04%.",
+  "controller": "hypic-c16-v030.ij5eJbRr",
+  "restart": "Inspect MAIN evidence and operator receipts per attempt before retry. Do not rerun a completed control unless the common configuration changed.",
+  "stage": "complete_single_pair_divergent",
+  "reason": "Reached +35.79% throughput on the original shifted segment workload. Full streams 0/40 identical. No waiver. Not a shared-prefix result.",
+  "receipts": [
+    "hypic-c16A-01.9KIfnUpX",
+    "hypic-c16B-01.fZCBHsc5"
+  ],
+  "wheel_sha256": "328db2ac2c75a9325fdae6b0940063603257f44d926fc9339c86c461eec4fb3c",
+  "audit_sha256": "aa7272e3c1f75c5b3746b03ca2ecd823c9b5059114f72e8fce9735c0e6459c8a",
+  "report": "projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_C16_030.md"
+}

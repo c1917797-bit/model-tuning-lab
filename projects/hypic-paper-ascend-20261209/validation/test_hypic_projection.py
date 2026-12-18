@@ -73,6 +73,7 @@ class Votes:
 
 
 class Worker:
+    modern, native_decode_graphs = True, False
     layer_methods = WorkerHYPIC.layer_methods
     agree = WorkerHYPIC.agree
     rank, physical = 0, 2

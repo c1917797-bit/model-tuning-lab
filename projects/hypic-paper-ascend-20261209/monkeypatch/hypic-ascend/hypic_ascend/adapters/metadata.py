@@ -33,6 +33,10 @@ def native_decode_view(original):
     conv = copy(decode.causal_conv1d)
     conv.query_start_loc = conv.query_start_loc[:count + 1]
     conv.cache_indices = conv.cache_indices[:count]
+    # 0.30's _normalize_causal_cache_indices uses the first non-spec
+    # block-table column. Check it against the actual SSM destination.
+    if conv.cache_indices.ndim == 2:
+        conv.cache_indices = conv.cache_indices[:, 0].contiguous()
     decode.causal_conv1d = conv
     view.non_spec_decode_metadata = decode
     if (not torch.equal(conv.query_start_loc, view.non_spec_query_start_loc)

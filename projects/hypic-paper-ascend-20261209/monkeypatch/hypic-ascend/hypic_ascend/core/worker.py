@@ -156,14 +156,22 @@ class WorkerHYPIC:
         self.qualify = config["qualify"]
         self.native_decode_graphs = bool(config.get("native_decode_graphs", False))
         self.graph_receipts = set()
+        self.graph_sha256 = None
         if self.native_decode_graphs:
             from vllm_ascend.compilation.acl_graph import ACLGraphWrapper
 
             compilation = runner.compilation_config
-            if (runner.model_config.enforce_eager or compilation.mode != 0
+            if self.modern:
+                from ..adapters.v030 import GRAPH
+                self.graph_sha256 = GRAPH
+            else:
+                self.graph_sha256 = NATIVE_GRAPH_SHA256
+            if (runner.model_config.enforce_eager or compilation.mode != (3 if self.modern else 0)
+                    or config["mode"] != "v2p2" or self.mtp
+                    or type(runner.model) is not ACLGraphWrapper
                     or str(compilation.cudagraph_mode) != "FULL_DECODE_ONLY"
-                    or file_hash(inspect.getsourcefile(ACLGraphWrapper)) != NATIVE_GRAPH_SHA256):
-                raise RuntimeError("HYPIC graph mode requires the pinned native decode-only wrapper and no torch.compile")
+                    or file_hash(inspect.getsourcefile(ACLGraphWrapper)) != self.graph_sha256):
+                raise RuntimeError("HYPIC v2p2 requires the pinned native decode-only graph wrapper without MTP")
             self.GraphWrapper = ACLGraphWrapper
         self.allow_native_prefix = config.get("allow_native_prefix", False)
         if self.allow_native_prefix and runner.cache_config.mamba_cache_mode != "align":
@@ -203,6 +211,7 @@ class WorkerHYPIC:
         self.output.mkdir(mode=0o700, parents=True, exist_ok=True)
         with (self.output / f"worker-{self.rank}.json").open("x", encoding="utf-8") as file:
             json.dump({"rank": self.rank, "adapter": config["adapter"], "mtp": self.mtp, "mode": config["mode"],
+                       "native_decode_graphs": self.native_decode_graphs, "native_graph_sha256": self.graph_sha256,
                        "model_config_sha256": self.model_config_sha256, "upstream": config["upstream"], "source_sha256": self.provenance.producer_sha256,
                        "physical_npu": self.physical, "serving_pid": os.getpid(),
                        "gdn_layers": list(self.gdn_layers), "fa_layers": list(self.fa_layers)}, file)
@@ -293,7 +302,7 @@ class WorkerHYPIC:
                 or output_ptr == 0 or entry.output.data_ptr() != output_ptr or result.data_ptr() != output_ptr):
             raise RuntimeError("native decode did not return the admitted graph's output storage")
         role = ("hypic" if self.batch is not None and any(
-            rid in self.batch.known and self.batch.known[rid].mode == "hit"
+            rid in self.batch.reused
             for rid in self.schedule.num_scheduled_tokens) else "native")
         key = role, actual, padded
         if key in self.graph_receipts:
@@ -301,7 +310,7 @@ class WorkerHYPIC:
         row = {"event": "native_aclgraph_replay", "request_role": role, "rank": self.rank,
                "serving_pid": os.getpid(), "physical_npu": self.physical,
                "source_sha256": self.provenance.producer_sha256,
-               "native_graph_sha256": NATIVE_GRAPH_SHA256, "runtime_mode": "FULL",
+               "native_graph_sha256": self.graph_sha256, "runtime_mode": "FULL",
                "actual_rows": actual, "padded_rows": padded, "graph_id": id(graph),
                "entry_output_ptr": output_ptr, "returned_output_ptr": result.data_ptr(),
                "request_ids": sorted(self.schedule.num_scheduled_tokens,
@@ -350,6 +359,15 @@ class WorkerHYPIC:
     @contextmanager
     def layer_methods(self, attribute, replacements):
         with_saved = []
+        # A compiled prefill would bypass the transient Python layer methods.
+        # Enter the upstream eager path only while those methods are installed.
+        context = None
+        if self.modern and self.native_decode_graphs:
+            context = self.forward_context()
+            if str(context.cudagraph_runtime_mode) != "NONE":
+                raise RuntimeError("HYPIC layer overrides may only run on eager prefill")
+            saved_skip = context.skip_compiled
+            context.skip_compiled = True
         try:
             for layer, replacement in replacements:
                 exists = attribute in layer.__dict__
@@ -358,6 +376,8 @@ class WorkerHYPIC:
                 setattr(layer, attribute, MethodType(replacement(previous), layer))
             yield
         finally:
+            if context is not None:
+                context.skip_compiled = saved_skip
             for layer, exists, previous in reversed(with_saved):
                 if exists:
                     setattr(layer, attribute, previous)

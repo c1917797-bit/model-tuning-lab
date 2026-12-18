@@ -26,8 +26,11 @@ def compare(archive, installed):
     for path in sorted(installed.rglob("*.py")):
         digest.update(path.relative_to(installed).as_posix().encode() + b"\0" +
                       hashlib.sha256(path.read_bytes()).digest())
-    if digest.hexdigest() != "9fa75d60e0dfb59c0edf230a440ed3ec54a44373e47f5aa94feb58dde625b54c":
-        raise ValueError("expected the tested dev5 wheel source")
+    if digest.hexdigest() not in {
+        "9fa75d60e0dfb59c0edf230a440ed3ec54a44373e47f5aa94feb58dde625b54c",
+        "1b3e25aeaca9b09fbbb62c390b63bbaab5b96769f390743d2979223a404867b6",
+    }:
+        raise ValueError("expected the tested dev5 or dev6 wheel source")
     result = {}
     for name in ("gdn", "fa", "batch"):
         old = archive/("vllm_hypic_"+name+".py")
