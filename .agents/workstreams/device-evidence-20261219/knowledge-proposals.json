@@ -1,4 +1,9 @@
 {
   "task_id": "device-evidence-20261219",
-  "status": "pending"
+  "status": "proposed",
+  "lessons": [
+    "Pair on index when sample_id is constant.",
+    "Report scheduler and hit regime separately.",
+    "Require a return to native before certifying uninstall."
+  ]
 }

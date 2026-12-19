@@ -8,8 +8,8 @@
   "created_at": "2026-12-19T08:53:28.669214+00:00",
   "original_base": "f2f4113ca5779ae1a38c242d9a8ec984a60dd957",
   "worktree": "Reused dedicated governance checkout",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Verify retained device measurements on cch910, preserve version boundaries and update host routing.",
   "boundaries": [
     "Read-only host evidence review. Preserve historical verdicts and other branches. No device replay."
@@ -123,5 +123,7 @@
     ".agents/skills/mst-tool-adapter-boundary/SKILL.md": "bf3b70bccafd5d264ed6ab767022eb96d450a4e6",
     ".agents/skills/mst-transformation-verification/SKILL.md": "a46ba351d5eeb9088ea7bcc9b63c0379be7f5edc"
   },
-  "resume": "Read local handoff and source-bound receipts before integration."
+  "resume": "Review docs/DEVICE_EVIDENCE.md before any new work.",
+  "validated_source": "835c8681bc40ff17d38859093129c7b2996a9cb1",
+  "target_parent": "f2f4113ca5779ae1a38c242d9a8ec984a60dd957"
 }

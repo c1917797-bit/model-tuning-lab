@@ -1,4 +1,19 @@
 {
   "task_id": "device-evidence-20261219",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "f2f4113ca5779ae1a38c242d9a8ec984a60dd957",
+  "validated_source": "835c8681bc40ff17d38859093129c7b2996a9cb1",
+  "project_tree": "8e36ca50b475ec5ca79a614d161aa31fcdbcb8b6",
+  "receipt_blob": "82ff7642a6eea4df708ae1f5ceb5d2651779dd18",
+  "checks": [
+    "109 offline tests",
+    "337664 matched layer receipts",
+    "480 timed requests",
+    "two reload probes"
+  ],
+  "limitations": [
+    "full audit_pairs timed out",
+    "no native restart after uninstall",
+    "no new device test or deployment approval"
+  ]
 }
