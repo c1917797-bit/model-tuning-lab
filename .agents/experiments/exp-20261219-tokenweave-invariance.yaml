@@ -62,7 +62,7 @@
     "free_admission": false,
     "gate": false
   },
-  "next": "Independently replay one naturally scheduled query order, verify the ALT direct residual path, and test Q destination mapping and VTC GDN separately.",
+  "next": "Reverse the free Q64 observation, audit VTC GDN and Q buffer placement, then verify the Q64 ALT22 residual change before performance.",
   "apc_control": {
     "owner": "tw22-fa.0WFO64IN",
     "op": "0ee2",
@@ -727,5 +727,178 @@
   "prepared": {
     "first_seen_entry": "d17cc3d53603d97d7525db689229026b8604763c5d073fdb11abc9395ef21955",
     "qout_replay_plan": "7fb14c3d9fb8e294b70477b6a3c08acab85269a7248dd27f7e9c0345ac09c94c"
-  }
+  },
+  "replay_native": {
+    "owner": "tw22-nr.qeLzp1kt",
+    "op": "0f67",
+    "evidence_sha": "28489ce2a9a9ad1d2d0ead5048e960bbde9728ff9b7add8c80ed4a808357e9c0",
+    "report_sha": "ce49faa7c7bfc911aa694ae269d2171c868a9370c444fb9487feb9b1800213e6",
+    "src": "tw22-nb.3xU6ee9C",
+    "source_plan": "29289a902f1bd7b85d1a199a6fbce9495d05cec4abcb836a9142abd39e0772fc",
+    "rc": 0,
+    "formal": false,
+    "free_pair": false,
+    "gate": {
+      "coverage": true,
+      "events": true,
+      "first_hidden": true,
+      "first_logits": true,
+      "layout": true,
+      "output": true
+    },
+    "role": "Aobs",
+    "api": {
+      "all_queued_in_dispatch_order": true,
+      "api_sha256": "df2284870888f1eff97e316731bb751f8bb50d91388f1e1256a13e0b6360769b",
+      "complete_single_wave": true,
+      "configured_window_ms": 750,
+      "core_sha256": "a366bd67774349337fe7d333075250161e5c4a9955f8e2a1867d164d394c3e44",
+      "enqueue_vs_worker_first_seen": 0,
+      "max_timer_overrun_ms": 0,
+      "max_visible_span_ms": 532.76593,
+      "measured_core_span_ms": 1202.08058,
+      "measured_host_dispatch_span_ms": 87.0577,
+      "measured_max_window_ms": 532.79258,
+      "measured_waves": [
+        32
+      ],
+      "moved_in_api": 32,
+      "verified_native_enqueues": 34
+    },
+    "peak": 11,
+    "steps_total": 1508,
+    "steps_measured": 948,
+    "drafts": 8653,
+    "accepted": 7681,
+    "warm": 2,
+    "full": 32,
+    "alignment": {
+      "accepted": 16384,
+      "draft": 16384,
+      "length": 16384,
+      "mixed": 16384,
+      "offset": 16384,
+      "role": 16384,
+      "rows": 16384,
+      "slot": 16384,
+      "start": 16384,
+      "step": 16384,
+      "width": 16384
+    },
+    "initial": {
+      "same_chunks": 32,
+      "same_first_token": 32,
+      "same_hidden": 32,
+      "same_last_chunk": 32,
+      "same_last_offset": 32,
+      "same_last_placement": 32,
+      "same_last_shape": 32,
+      "same_last_slot": 32,
+      "same_logits": 32,
+      "same_margin": 32,
+      "same_prefill_placement": 32,
+      "same_top1": 32,
+      "same_top2_set": 32
+    },
+    "apc": 0,
+    "preemptions": 0,
+    "layout": "ac9eebaba446dd9afff9df8455a099f1cec4eb0dc572643efa8016ef7f5fa486"
+  },
+  "pv32": {
+    "owner": "tw22-pv32.jnokrMpP",
+    "op": "0f48",
+    "evidence_sha": "5e8010e28077f7a10bfe73ccf9d4e8f9e530d37b558d2a4623265ba457f4389e",
+    "report_sha": "1f6a60f7996841ab9475153eac297d76a4bbb8669835d2110e60757b323630a3",
+    "http_sha": "d7af1a011c0c66dec83647ad9b5620188c107a59c8ba0391b8e17cc351cd3a5d",
+    "http_rc": 2,
+    "mode": "verify",
+    "mixed": 70,
+    "eligible_steps": 68,
+    "boundary": 51408,
+    "free_http_exact": 20,
+    "formal": false,
+    "extra_sha": "2acfeaf55b378123bef546ddefb98da1e556a3958f50f5aaa5c1d9e1f6e4a6ad",
+    "actual_input_checks": 51408
+  },
+  "pm32": {
+    "owner": "tw22-pm32.cN7PeKbe",
+    "op": "0f79",
+    "evidence_sha": "f4e811161f7d8b470eda8250ac155d7c72da96780690b69beb00ce61c5508e0a",
+    "report_sha": "0b5dfc2bafc59ff5ec77b76c31da5a42dfca899a191728fb917a30efb5b352bc",
+    "http_sha": "3d056086dfc3a7c4e8ab93497a6b2a042c997dbe7f5b7d47aa0772c3f44ccc69",
+    "http_rc": 2,
+    "mode": "measure",
+    "mixed": 70,
+    "eligible_steps": 68,
+    "boundary": 0,
+    "free_http_exact": 24,
+    "formal": false,
+    "same_pins_as_verify": true,
+    "uncovered_rows": [],
+    "A": {
+      "arm": "A",
+      "diagnostic_only": true,
+      "warm_apc": [
+        0,
+        16128
+      ],
+      "measured_apc": 16128,
+      "admitted_clips": 0,
+      "wall_s": 123.85580427,
+      "output_tok_s": 132.2828598672988,
+      "release_to_submit_ms": 0.08068,
+      "first_submit_wall_s": 123.85572359,
+      "ttft_ms": 49615.1099978125,
+      "tpot_ms": 133.93630301614482,
+      "e2e_ms": 118056.7490346875,
+      "release_spread_ms": 3.21328,
+      "graph_mode_logged": true,
+      "capture_reported": true,
+      "full_decode_steps": 185,
+      "measured_steps": 329,
+      "context_steps": 73,
+      "context_s": 91.53946000000002,
+      "pure_decode_s": 28.90556,
+      "outside_steps_s": 3.410784270000022
+    },
+    "B": {
+      "arm": "B",
+      "diagnostic_only": true,
+      "warm_apc": [
+        0,
+        16128
+      ],
+      "measured_apc": 16128,
+      "wall_s": 114.69842093,
+      "output_tok_s": 142.8441635652429,
+      "release_to_submit_ms": 0.08547,
+      "first_submit_wall_s": 114.69833546,
+      "ttft_ms": 44906.8152853125,
+      "tpot_ms": 125.3637373110323,
+      "e2e_ms": 108967.8682209375,
+      "release_spread_ms": 3.37152,
+      "graph_mode_logged": true,
+      "capture_reported": true,
+      "full_decode_steps": 185,
+      "measured_steps": 329,
+      "context_steps": 73,
+      "context_s": 82.25467999999996,
+      "pure_decode_s": 28.912319999999998,
+      "outside_steps_s": 3.531420929999996
+    },
+    "gain_vs_native": {
+      "output_tok_s": 7.983879172659858,
+      "ttft_ms": 9.489638766713583,
+      "tpot_ms": 6.40047956533426,
+      "e2e_ms": 7.698738859122322
+    },
+    "gain_vs_three": {
+      "output_tok_s": 2.5007549770458493,
+      "ttft_ms": 1.382067084114269,
+      "tpot_ms": 2.282161604468258,
+      "e2e_ms": 1.913221553306177
+    },
+    "budget_short_s": 19.42472533769231
+  },
+  "pv64_plan": "d3dc751f0e5c1d7520f12f438272541fcc28188257a2cdac84b72314fa103c7e"
 }

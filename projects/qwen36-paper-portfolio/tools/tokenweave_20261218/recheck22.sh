@@ -106,6 +106,24 @@ PY
             python3 -B "$D/tw22paper/alt22_deploy.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
             sha256sum "$tag-extra.json"
         fi ;;
+      pv64|pm64)
+        cd "$D/tw22alt";closed "$tag"
+        python3 -B "$D/tw22paper/alt22_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/alt22-plan.json"
+        common=("${opts[@]}" --lists "$PWD")
+        if [[ "$arg" = pv64 ]];then
+            entry=(python3 -B "$D/tw21paper/q64_budget21.py")
+            args=(--deploy "$PWD" --manifest-sha256 8b868c02348c3b11c73c0f23a90ad252e7f132e0cb7b7fb6e851201d28fed24c --mode verify "${common[@]}")
+            python3 -B "$D/tw22paper/alt22_deploy.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
+            sha256sum "$tag-extra.json"
+        else
+            entry=(python3 -B "$PWD/q64_live.py")
+            args=(--mode measure "${common[@]}" --verified "$R"/tw22-pv64.*)
+        fi
+        "${entry[@]}" plan "${args[@]}" |cmp - "$tag-plan.json"
+        (rc=0; "${entry[@]}" audit "${args[@]}" --owner "$owner" || rc=$?
+          [[ "$rc" = 0 || "$rc" = 2 ]]
+          [[ "$rc" = "$(cat "$tag-http-exit")" ]]) |cmp - "$tag.json"
+        sha256sum "$tag.json" ;;
       qo)
         cd "$D/tw22paper";closed "$tag"
         python3 -B qout22.py "$C" |cmp - "$tag-plan.json"
