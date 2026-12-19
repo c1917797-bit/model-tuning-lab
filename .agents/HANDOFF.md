@@ -26,6 +26,11 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Historical workflow replay](../docs/SKILL_REPLAY.md) checks the 16 earlier
+  partial cases against real contracts, outcomes and controller receipts.
+  [Scope and version evidence](workstreams/skill-replay-20261219/integration-evidence.json)
+  separates CPU replacement from unverified native uninstall and restart.
+  Keep quality rejection, performance gains and C3 limitations separate.
 - [Skill acceptance](../docs/SKILL_ACCEPTANCE.md) covers a scoped request,
   a recorded decision and a counterexample for each of the 30 entries.
   [Integration evidence](workstreams/skill-acceptance-20261218/integration-evidence.json)

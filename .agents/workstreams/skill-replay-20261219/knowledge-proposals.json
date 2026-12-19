@@ -1,0 +1,19 @@
+{
+  "task_id": "skill-replay-20261219",
+  "status": "accepted",
+  "proposals": [
+    {
+      "destination": "5-eval-or-verification-case",
+      "trigger": "Single observations can miss cross-run identity, stage order and rollback failures.",
+      "action": "Review versioned contracts, numerical rows, controller receipts and Git changes together. Reject contradictory evidence.",
+      "verification": "python -B scripts/replay_skill_workflows.py --json"
+    },
+    {
+      "destination": "5-eval-or-verification-case",
+      "trigger": "An activated worker or matching predictions could mask an incorrect canary.",
+      "action": "Compare both answers to the reference, separate release from readiness, and check a real CPU replacement in isolation.",
+      "verification": "python -B -m unittest discover -s tests -p test_skill_replay.py"
+    }
+  ],
+  "source_tip": "910e9cb23a33537137ae09c1df30aaa790662102"
+}
