@@ -457,5 +457,342 @@
     "gdn": "00395d296755c56f2620030506e4352d3562c5f0637bbbf8a809238222988372",
     "q64_plan": "380dc04fc8d8a412191cbb5bc35102dc6c675ac7aac954667fd93e50857d6626",
     "q64_gdn_plan": "609345705c950bba46d4fa2620228ad28c5d8d4c16aa49f9d51f4efd49395bed"
-  }
+  },
+  "preconnect": {
+    "owners": [
+      "tw21-fan1.xIMahTYH",
+      "tw21-fan2.rZuL3FW6"
+    ],
+    "ops": [
+      "0da8",
+      "0daf"
+    ],
+    "evidence_sha": [
+      "b24e514c08f4f14fdf36f67f599e16c3019ed557834810155bf3a90985211432",
+      "230d49985a1d0286c1c6359da0cfdbcfb21ca26b139318791cfc3868a81eb575"
+    ],
+    "reports": [
+      "6431e501bc39a659033e78e15ed0a931da646e3c6e6bedac8b15cc5552c016c3",
+      "c7009b13f52eb3f6afd8230138301df7a5888a8a3eda05c3f07ec4a13bb9b669"
+    ],
+    "pair_sha": "e951a0ad59e96d4630b00a728511ad26d6a834269fb12cef7b1e643e71080af4",
+    "pair_rc": 2,
+    "exact": 19,
+    "first_token_exact": 32,
+    "release_to_all_sent_ms": [
+      4.63889,
+      4.5746
+    ],
+    "original_free_native_AA": 20,
+    "across_four": 13,
+    "independent_stable_mismatches_ALTverify": [
+      [
+        7,
+        184
+      ],
+      [
+        11,
+        136
+      ]
+    ],
+    "invariance_sha": "3012b2847e7b67ec3276cfe82491cc4241dbab5199b7be3eb09f9a4a93dabdc7",
+    "formal": false
+  },
+  "tri_verify32": {
+    "owner": "tw21-tv32.1Qv5300M",
+    "op": "0e20",
+    "admission_only_retry": "0dd5",
+    "evidence_sha": "dcb2845e23e705cfb4f56d311871ccacfe6308c3e51e8760e498dd7d710fbf63",
+    "report_sha": "122fdbb18615974fe2c322dded908facbf1178bd77e0524e7ac73cbd377583ba",
+    "http_sha": "86fda3b0cde94c49355ef12c8c8fc7114a6c73e14a18c4e579af8a2e0bbb139e",
+    "boundary_checks": 51408,
+    "eligible_steps": 68,
+    "k": [
+      2304,
+      2688
+    ],
+    "free_http_exact": 24,
+    "first": [
+      [
+        "request-10",
+        184
+      ],
+      [
+        "request-13",
+        424
+      ],
+      [
+        "request-14",
+        136
+      ],
+      [
+        "request-21",
+        280
+      ],
+      [
+        "request-23",
+        352
+      ],
+      [
+        "request-26",
+        280
+      ],
+      [
+        "request-27",
+        328
+      ],
+      [
+        "request-30",
+        184
+      ]
+    ],
+    "formal": false
+  },
+  "tri_measure32": {
+    "owner": "tw21-tm32.G2RPiC8z",
+    "op": "0e30",
+    "previous_wait_expired": "0de7",
+    "evidence_sha": "674951d60d7998094052d44ff15a36117dd940d25ab06789e38cce2a74ab7e91",
+    "report_sha": "f937d39e9871983f3b39270431a38a31565250f522c9c085261631ab74576dc5",
+    "http_sha": "0460ad7bd46a779f7ccbc94ad4a74f5d14bec241aab2f8b28b4af2fea7f4aa26",
+    "eligible_steps": 68,
+    "same_pins_as_verify": true,
+    "uncovered_rows": [],
+    "free_http_exact": 23,
+    "first": [
+      [
+        "request-06",
+        136
+      ],
+      [
+        "request-10",
+        184
+      ],
+      [
+        "request-13",
+        424
+      ],
+      [
+        "request-20",
+        280
+      ],
+      [
+        "request-21",
+        136
+      ],
+      [
+        "request-23",
+        40
+      ],
+      [
+        "request-25",
+        328
+      ],
+      [
+        "request-26",
+        352
+      ],
+      [
+        "request-30",
+        184
+      ]
+    ],
+    "formal": false,
+    "A": {
+      "arm": "A",
+      "diagnostic_only": true,
+      "warm_apc": [
+        0,
+        16128
+      ],
+      "measured_apc": 16128,
+      "admitted_clips": 0,
+      "wall_s": 123.85580427,
+      "output_tok_s": 132.2828598672988,
+      "release_to_submit_ms": 0.08068,
+      "first_submit_wall_s": 123.85572359,
+      "ttft_ms": 49615.1099978125,
+      "tpot_ms": 133.93630301614482,
+      "e2e_ms": 118056.7490346875,
+      "release_spread_ms": 3.21328,
+      "graph_mode_logged": true,
+      "capture_reported": true,
+      "full_decode_steps": 185,
+      "measured_steps": 329,
+      "context_steps": 73,
+      "context_s": 91.53946000000002,
+      "pure_decode_s": 28.90556,
+      "outside_steps_s": 3.410784270000022
+    },
+    "B": {
+      "arm": "B",
+      "diagnostic_only": true,
+      "warm_apc": [
+        0,
+        16128
+      ],
+      "measured_apc": 16128,
+      "wall_s": 117.5667474,
+      "output_tok_s": 139.35913310807476,
+      "release_to_submit_ms": 0.0886,
+      "first_submit_wall_s": 117.5666588,
+      "ttft_ms": 45536.155501875,
+      "tpot_ms": 128.2915579892368,
+      "e2e_ms": 111093.32975,
+      "release_spread_ms": 3.26225,
+      "graph_mode_logged": true,
+      "capture_reported": true,
+      "full_decode_steps": 185,
+      "measured_steps": 329,
+      "context_steps": 73,
+      "context_s": 83.60457999999998,
+      "pure_decode_s": 30.5032,
+      "outside_steps_s": 3.4589673999999206
+    },
+    "throughput_gain_pct": 5.349350057803859,
+    "latency_improvement_pct": {
+      "ttft_ms": 8.22119410017903,
+      "tpot_ms": 4.214499653785131,
+      "e2e_ms": 5.89836611767236
+    },
+    "gain_vs_two_piece_pct": 0.16946517991363041
+  },
+  "mask": {
+    "owner": "tw21-mask.4ReMzm45",
+    "op": "0e49",
+    "previous_wait_expired": "0dfe",
+    "evidence_sha": "78e511748b131ee19fa09d17802c66925f3f178b4455d1db05bcd3b31d6403c5",
+    "report_sha": "a96ca55abe12ea672afb67aa124e95e6dd0d30406fa2f3d610e103add6b3677f",
+    "audit_rc": 2,
+    "checks": 51408,
+    "exact": 19,
+    "rank": {
+      "first": 17371,
+      "other": 5,
+      "tied_second": 32
+    },
+    "counts": {
+      "changed_target_rows": 8746,
+      "changed_winners": 5,
+      "emitted_target_rows": 8746,
+      "mask_observed_on_exception": 5,
+      "masked_columns": 17492,
+      "matched_return_scores": 17408,
+      "post_mask_target_is_max": 8746,
+      "prior_matches_HTTP": 8746,
+      "processor_calls": 841,
+      "raw_exceptions": 5,
+      "target_rows": 8746,
+      "unresolved": 0
+    },
+    "exceptions": [
+      [
+        "request-11",
+        136,
+        true
+      ],
+      [
+        "request-14",
+        184,
+        false
+      ],
+      [
+        "request-19",
+        136,
+        true
+      ],
+      [
+        "request-21",
+        208,
+        true
+      ],
+      [
+        "request-23",
+        136,
+        true
+      ]
+    ],
+    "post_target_selection_matches": true,
+    "bonus_observed": false,
+    "formal": false
+  },
+  "observed_windows": {
+    "report_sha": "67ba038a5d7dbbfd8630a149b59503fb0d5df08ebf7d644ef2800fb0e10a16fa",
+    "script_sha": "aec7ab2be5e4450d1d2396e090261b6af8572db8fbc5297391f4802c10c54a76",
+    "exact_by_pair": {
+      "Aobs_Bobs": 20,
+      "Aobs_free": 19,
+      "Aobs_mask": 19,
+      "Bobs_free": 20,
+      "Bobs_mask": 18,
+      "free_mask": 19
+    },
+    "same_local_cut_by_pair": {
+      "Aobs_Bobs": 0,
+      "Aobs_free": 0,
+      "Aobs_mask": 0,
+      "Bobs_free": 0,
+      "Bobs_mask": 0,
+      "free_mask": 0
+    },
+    "free_mask": {
+      "same_local_at_least_one": {
+        "first_mismatches_in_window": 0,
+        "matched_decode_positions": 474,
+        "matched_forward_pairs": 237,
+        "requests_with_window": 1
+      },
+      "same_strong_at_least_one": {
+        "first_mismatches_in_window": 0,
+        "matched_decode_positions": 0,
+        "matched_forward_pairs": 0,
+        "requests_with_window": 0
+      },
+      "different_before": {
+        "any": {
+          "at": 0,
+          "before": 13,
+          "earliest_output": 1,
+          "not_observed": 0
+        },
+        "margin": {
+          "at": 0,
+          "before": 13,
+          "earliest_output": 1,
+          "not_observed": 0
+        },
+        "pair": {
+          "at": 0,
+          "before": 13,
+          "earliest_output": 7,
+          "not_observed": 0
+        },
+        "unique_winner": {
+          "at": 13,
+          "before": 0,
+          "earliest_output": 136,
+          "not_observed": 0
+        }
+      },
+      "exact_also_changed": 19,
+      "first_margin_changes": [
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        3,
+        1,
+        2,
+        1,
+        1
+      ]
+    },
+    "causal": false
+  },
+  "recheck_actions_32": "tm32 mask windows stable",
+  "next": "Q64 three-piece diagnostic. Investigate final prefill and first sampler with row placement controls."
 }

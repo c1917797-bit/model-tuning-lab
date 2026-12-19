@@ -74,6 +74,31 @@ for what in "$@"; do
       closed tw21-mask
       io_or_diff python3 -B mask21.py audit --helpers "$D/pressure02" --workspace "${WORKSPACE:?runtime source root}" --owner "$owner" |cmp - tw21-mask-audit.json
       sha256sum tw21-mask-audit.json ;;
+    tv32|tm32)
+      cd "$D/tw21tl"
+      tag=tw21-$what
+      closed "$tag"
+      python3 -B audit_live.py "$owner" "$tag.json" |cmp - "$tag-audit.json"
+      sha256sum "$tag.json" "$tag-audit.json" ;;
+    tv64|tm64)
+      cd "$D/tw21tl"
+      tag=tw21-$what
+      closed "$tag"
+      common=(--helpers "$D/pressure02" --frozen "$D/natural-q64.QArrOr70/private/frozen.json" --lists "$PWD")
+      if [[ "$what" = tv64 ]];then
+        io_or_diff python3 -B "$D/tw21paper/q64_budget21.py" audit --deploy "$PWD" --manifest-sha256 5a09b4ec6b2abe04f1addeb5686308a9ad4c10c3f3391a5baafa4fb2a044901d --mode verify "${common[@]}" --owner "$owner" |cmp - "$tag.json"
+      else
+        io_or_diff python3 -B q64_live.py audit --mode measure "${common[@]}" --verified "$R"/tw21-tv64.* --owner "$owner" |cmp - "$tag.json"
+      fi
+      sha256sum "$tag.json" ;;
+    windows)
+      cd "$D/tw19wd"
+      python3 -B window21.py --helpers "$D/pressure02" --workspace "${WORKSPACE:?runtime source root}" --mask-sha a96ca55abe12ea672afb67aa124e95e6dd0d30406fa2f3d610e103add6b3677f --detail |cmp - tw21-window.json
+      sha256sum tw21-window.json ;;
+    stable)
+      cd "$D/tw19wd"
+      python3 -B invariance21.py "$D/pressure02" |cmp - tw21-invariance2.json
+      sha256sum tw21-invariance2.json ;;
     fan1|fan2)
       cd "$D/tw19wd"
       tag=tw21-$what
