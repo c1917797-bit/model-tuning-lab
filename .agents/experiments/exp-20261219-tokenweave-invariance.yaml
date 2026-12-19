@@ -1,0 +1,66 @@
+{
+  "id": "exp-20261219-tokenweave-invariance",
+  "status": "in_progress",
+  "goal": ".agents/INFERENCE_GOAL.md",
+  "deadline_utc_exclusive": "2026-12-20T16:00:00Z",
+  "parent": "22ef910e8cc256c217753f0c063e07ad5a4fd609",
+  "prior": "exp-20261219-alt-mixed",
+  "model": "Qwen3.8-27B BF16",
+  "stack": "vLLM and vLLM-Ascend 0.30.0, MTP1 + APC + FULL_DECODE_ONLY",
+  "scope": "yyp TP4 910B4 physical 2..5, MAIN, independent stages, 32768 or 65536 prompt + 512 output, 2 warm-ups, 32 simultaneous requests",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/INVARIANCE22.md",
+  "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck22.sh",
+  "precision_gate": "original BF16 bitwise with finite checks; independent complete token IDs retained",
+  "formal_pairs": {
+    "q32": 0,
+    "q64": 0
+  },
+  "downstream_accuracy": false,
+  "tri_base": "5a09b4ec6b2abe04f1addeb5686308a9ad4c10c3f3391a5baafa4fb2a044901d",
+  "tri64_prior_report": "3efc80ee347c29781f08808812bb582e2c227f5a305a2b9bffef813b651020fd",
+  "ordered": {
+    "owner": "tw22-w64.XOqBA54W",
+    "operation": "0ed5",
+    "ordered_a": "tw19-wda.LnOJYWUo",
+    "evidence_sha": "c81e18d1a519289afe8a30f06a9495b26f3dbd425f0bc0ffb6cd85751d3c479e",
+    "report_sha": "144ecbdadac390acc22e856258dfbdbc46f3c04ca8b059b02bdac91bc2840b83",
+    "entry_sha": "4bb4b849ae747ca132561768ad90a9195f68aeeb1a9239cf932ee6c4d90e907e",
+    "template_sha": "234d4ca0bd9e56eb32288dcd6ef7ded9c6fdba93c6e9cfb31c245daa45c9c077",
+    "emp": {
+      "measured_exact": 32,
+      "warm_exact": 2,
+      "same_sampler_layout": true,
+      "same_actual_enqueue_order": true,
+      "sampler_peaks": [
+        11,
+        11
+      ],
+      "first_token_differences": 0,
+      "measured_sampler_alignment": {
+        "proposed_in_either": 8659,
+        "same_acceptance": 8659,
+        "same_draft": 8659,
+        "same_role": 16384,
+        "same_step_slot_offset": 16384,
+        "tokens": 16384
+      }
+    },
+    "unseen": [],
+    "steps": 272,
+    "pressure": {
+      "apc_hits": 0,
+      "apc_queries": 2097152,
+      "kv_peak_sampled": 0.9899103139013453,
+      "preemptions": 0,
+      "recomputed_metric": null,
+      "running_peak_sampled": 11,
+      "sample_count": 400,
+      "sample_failures": 0,
+      "waiting_peak_sampled": 31
+    },
+    "free_admission": false,
+    "gate": false
+  },
+  "next": "Unsorted 64K request-04 and request-01 first-output probes. Compare final prefill state, scores, chunking and placement. Replay three-piece residual hand-off."
+}
