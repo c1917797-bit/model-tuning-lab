@@ -350,5 +350,410 @@
       "f79be437a327fde38ebc92ae5ce7e3ed61e63aea7cb17c958d2e6e55ff2f64d9",
       "715bfa47c44d11031bd736fa76c6bbd3c71a1952f5b803fabd4ae0e736850491"
     ]
+  },
+  "diagnostics": {
+    "A64_2": {
+      "owner": "tw19-a64-r2.nlf841SX",
+      "report_sha256": "cf9f638327b57e0b3cea53110bc476ceaa45a110f227cb9ac71557b92320b0f0",
+      "tri64m6_sha256": "6b7b0cc37a4d5f5cc1de69260195e4616b48d899287931ddf8790c6723e47999",
+      "control": {
+        "causal_attribution": false,
+        "draft_acceptance_observed": false,
+        "earliest_token_on_common_prefix": {
+          "A1_differs": 11,
+          "A2_differs": 9,
+          "B_differs": 11,
+          "all_equal": 1
+        },
+        "formal_performance": false,
+        "index_base": 1,
+        "measured_sequence": {
+          "A1_differs": 2,
+          "A2_differs": 1,
+          "B_differs": 3,
+          "all_distinct": 25,
+          "all_equal": 1
+        },
+        "native_AA_varies": true,
+        "order": [
+          "A1",
+          "A2",
+          "B"
+        ],
+        "pairs": {
+          "A1_A2": {
+            "first_geometry_difference": 277,
+            "first_token_differences": 1,
+            "measured_exact": 4,
+            "packet_relation": {
+              "exact_equal_widths": 2,
+              "exact_width_change": 2,
+              "width_change_after": 13,
+              "width_change_at": 7,
+              "width_change_before": 8
+            },
+            "packets_at_first_difference": {
+              "first->first": 1,
+              "pair_end->pair_end": 14,
+              "pair_start->single": 4,
+              "single->pair_end": 2,
+              "single->pair_start": 6,
+              "single->single": 1
+            },
+            "warm_exact": 2
+          },
+          "A1_B": {
+            "first_geometry_difference": 277,
+            "first_token_differences": 0,
+            "measured_exact": 2,
+            "packet_relation": {
+              "exact_equal_widths": 2,
+              "width_change_after": 15,
+              "width_change_at": 6,
+              "width_change_before": 9
+            },
+            "packets_at_first_difference": {
+              "pair_end->pair_end": 13,
+              "pair_end->single": 2,
+              "pair_start->single": 4,
+              "single->pair_end": 1,
+              "single->pair_start": 4,
+              "single->single": 6
+            },
+            "warm_exact": 2
+          },
+          "A2_B": {
+            "first_geometry_difference": 280,
+            "first_token_differences": 1,
+            "measured_exact": 3,
+            "packet_relation": {
+              "exact_equal_widths": 1,
+              "exact_width_change": 2,
+              "width_change_after": 15,
+              "width_change_at": 8,
+              "width_change_before": 6
+            },
+            "packets_at_first_difference": {
+              "first->first": 1,
+              "pair_end->pair_end": 13,
+              "pair_start->single": 4,
+              "single->pair_end": 1,
+              "single->pair_start": 6,
+              "single->single": 4
+            },
+            "warm_exact": 2
+          }
+        },
+        "protocol": {
+          "bs": 32,
+          "input": 65536,
+          "output": 512,
+          "request_set_sha256": "52c3603b4a9572dd91ce1d636cbe95ae65b995550e603d31259f82b551285b2d"
+        },
+        "runs": {
+          "A1": {
+            "excess_generation_steps": 0,
+            "mixed_steps": 297,
+            "owner": "q64cap-A-natural02.yGux2Bo8",
+            "packet_widths": {
+              "1": 1020,
+              "2": 7682
+            },
+            "plan_sha256": "4112c3594c9f31dcc2102e99402e7721666a776c8a852ebc1f653056f537ab51",
+            "sse_set_sha256": "8686398f7c84b32c476169f9fbd9f2648262968e0410a7f7b9c25470a48e71d3",
+            "steps": 938,
+            "submit_spread_ms": 3.49347
+          },
+          "A2": {
+            "excess_generation_steps": 0,
+            "mixed_steps": 289,
+            "owner": "tw19-a64-r2.nlf841SX",
+            "packet_widths": {
+              "1": 1010,
+              "2": 7687
+            },
+            "plan_sha256": "af2498002a3412fb38b305b4841d02be589ae0024f3eff1c3e101e5041577a00",
+            "sse_set_sha256": "95125d3243ea51b258140d09d23715a4ed6f58eb5d7fd53c6af7d42254d4eb56",
+            "steps": 938,
+            "submit_spread_ms": 3.58142
+          },
+          "B": {
+            "excess_generation_steps": 0,
+            "mixed_steps": 293,
+            "owner": "tw19-m6.mZ1XiAhV",
+            "packet_widths": {
+              "1": 1062,
+              "2": 7661
+            },
+            "plan_sha256": "d35113dab064e9c9b7a4d8c4fa332a474b5cc057a36b8a11e907a2cc8eab25ad",
+            "sse_set_sha256": "d3422a11c80de7402cb20c6e9ce1ce6e023084be5bdd8d9e65fe3b647e51555e",
+            "steps": 930,
+            "submit_spread_ms": 3.49706
+          }
+        },
+        "same_schedule_certified": false,
+        "where_natives_disagree_first_B_matches_by_HTTP_rank": {
+          "farther": 7,
+          "nearer": 12,
+          "tie": 1
+        },
+        "worker_slots_observed": false
+      }
+    },
+    "observed32": {
+      "Aobs": {
+        "owner": "tw19-obs32a.FJ0XuUzu",
+        "matched_http_tokens": 17408,
+        "accepted": 8111,
+        "drafts": 8212,
+        "layout_sha256": "dc4c99b791a9f8ad62096c689bf5d44f08645c0844c275b9e42523925f63261e"
+      },
+      "Bobs": {
+        "owner": "tw19-obs32b.PHAZrmTx",
+        "matched_http_tokens": 17408,
+        "accepted": 8089,
+        "drafts": 8236,
+        "layout_sha256": "99b0f7d82661cade20f943e5fc7a1ac6781dedc98d63897ffe0a85152e3921f2"
+      },
+      "counts": {
+        "acceptance_relation": {
+          "after": 3,
+          "at": 9,
+          "exact_equal": 20
+        },
+        "draft_relation": {
+          "after": 12,
+          "exact_equal": 20
+        },
+        "first_difference_locations": {
+          "different_slot_decode": 12
+        },
+        "first_difference_mod24": {
+          "0": 1,
+          "1": 1,
+          "6": 1,
+          "13": 1,
+          "16": 7,
+          "18": 1
+        },
+        "first_difference_roles": {
+          "accepted->rejected": 4,
+          "bonus->bonus": 2,
+          "rejected->accepted": 5,
+          "rejected->rejected": 1
+        },
+        "first_emitted_slots": {
+          "different_diverged": 12,
+          "different_exact": 18,
+          "same_exact": 2
+        },
+        "first_geometry_difference": 264,
+        "first_sampler_layout_difference": 521,
+        "first_token_differences": 0,
+        "measured_exact": 20,
+        "packet_relation": {
+          "exact_equal_widths": 20,
+          "width_change_after": 3,
+          "width_change_at": 9
+        },
+        "packets_at_first_difference": {
+          "pair_end->pair_end": 2,
+          "pair_start->single": 4,
+          "single->pair_start": 5,
+          "single->single": 1
+        },
+        "slot_relation": {
+          "before": 12,
+          "exact_changed": 19,
+          "exact_equal": 1
+        },
+        "warm_exact": 2
+      },
+      "receipt_sha256": "ec3a57355034351d9e4c68c1eb78822d3fde6f8411dca82f40d6faf4ab561b8a"
+    },
+    "reformer2048": {
+      "owner": "tw19-ffn2.iN0MbogX",
+      "report_sha256": "2b250d43aafd9f01808b760036523f14c889e3980ee540a314b301bb8d260c68",
+      "exact_capture_replay": true,
+      "peak_saved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "decision": "reject on latency"
+    },
+    "preserve": {
+      "owner": "tw19-pre.pxBG0qHl",
+      "report_sha256": "2ce044ddac8ce020a54a3fa2a78f52a2bec9824d9465b2a602db22fbb8dd5f07",
+      "tw_wins": 2,
+      "pairs": 32,
+      "decision": "reject on latency"
+    },
+    "depth": {
+      "owner": "tw19-depth.bcsSU6jK",
+      "deployment": "db3f0d65fe1d5dcf3e7baf661d3cbba309aadf1fd214412cfb60ecaa4964dd09",
+      "report_sha256": "98c83eb13079bbfc85ff3cfa620e6e7dd87551cb7b9a5c2b4b1ef1f36c92d59e",
+      "checks": 2880,
+      "wins": 48,
+      "pairs": 48,
+      "projection_saving_pct": 0.63298,
+      "verify32": {
+        "result": {
+          "boundary_checks": 51408,
+          "eligible_steps": 68,
+          "formal": false,
+          "generation_replays": [],
+          "measured_http_exact": 19,
+          "mode": "verify",
+          "owner": "tw19-dv32.bL0pfovu",
+          "pins": {
+            "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+            "tw_lean.py": "5fe1cccf33b1098af31cfbb355638db419fa12ed542772514043362afb7e8db0",
+            "tw_live.py": "4d1633f04ff3acb3a90685ab75d6d0a767c4d87b5c51134dfa9fd0468332a1be",
+            "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+          },
+          "report_sha256": "2642846cba675bacbde4e8830e6dbf2b1994fd9907c6b9a6047a02749f6c7ca0",
+          "selected_rows": [
+            7170,
+            7172,
+            7174,
+            7176,
+            7178,
+            7180,
+            7182,
+            7184,
+            7186,
+            7188,
+            7190,
+            7192,
+            7194,
+            7196,
+            7198,
+            7200,
+            7202,
+            7204,
+            7206,
+            7208,
+            7210,
+            7212,
+            7214,
+            7216,
+            7218,
+            7220,
+            7222,
+            7224,
+            7226,
+            7228,
+            7682,
+            7684,
+            7686,
+            7688,
+            7690,
+            7692,
+            7694,
+            7696,
+            7698,
+            7700,
+            7702,
+            7704,
+            7706,
+            7708,
+            7710,
+            7712,
+            7714,
+            7716,
+            7718,
+            7720,
+            7722,
+            7724,
+            7726,
+            7728,
+            7730,
+            7732,
+            7734,
+            7736,
+            7738,
+            7740
+          ],
+          "structural_hits_per_rank": 4284,
+          "total_mixed": 70,
+          "true_same_input_check": true
+        },
+        "sha256": "e84fd3f818b31498c087ba18209adc81b6a4d007d1e5ac7e74a1eeffe9f8d773"
+      }
+    }
+  },
+  "depth_measure32": {
+    "owner": "tw19-dm32.5gEXJsR0",
+    "report_sha256": "7dcb01125c7a505481a7463eb40eee91717308db731dcac8ea29ae28b0007e7e",
+    "entry_check_sha256": "1abc9dfcc91f573394b7d40f75032a510b55dd8ebc6af1b8c1a827859700b1c9",
+    "second_control_audit_sha256": "17daaadc6fc99480d1c5622c54a1b8470d678cbd1a87e59f1eef07803d6bacce",
+    "matches_against_native_repeats": [
+      20,
+      21
+    ],
+    "unverified_rows": [],
+    "eligible_steps": 68,
+    "input": 32768,
+    "output": 512,
+    "requests": 32,
+    "A": {
+      "admitted_clips": 0,
+      "arm": "A",
+      "capture_reported": true,
+      "context_s": 91.53946000000002,
+      "context_steps": 73,
+      "diagnostic_only": true,
+      "e2e_ms": 118056.7490346875,
+      "first_submit_wall_s": 123.85572359,
+      "full_decode_steps": 185,
+      "graph_mode_logged": true,
+      "measured_apc": 16128,
+      "measured_steps": 329,
+      "output_tok_s": 132.2828598672988,
+      "outside_steps_s": 3.410784270000022,
+      "pure_decode_s": 28.90556,
+      "release_spread_ms": 3.21328,
+      "release_to_submit_ms": 0.08068,
+      "tpot_ms": 133.93630301614482,
+      "ttft_ms": 49615.1099978125,
+      "wall_s": 123.85580427,
+      "warm_apc": [
+        0,
+        16128
+      ]
+    },
+    "B": {
+      "arm": "B",
+      "capture_reported": true,
+      "context_s": 87.82757999999998,
+      "context_steps": 73,
+      "diagnostic_only": true,
+      "e2e_ms": 114251.435111875,
+      "first_submit_wall_s": 119.71561848,
+      "full_decode_steps": 188,
+      "graph_mode_logged": true,
+      "measured_apc": 16128,
+      "measured_steps": 335,
+      "output_tok_s": 136.85756034420464,
+      "outside_steps_s": 3.451129959999875,
+      "pure_decode_s": 28.437,
+      "release_spread_ms": 3.3777,
+      "release_to_submit_ms": 0.09148,
+      "tpot_ms": 130.33455892857143,
+      "ttft_ms": 47650.2374453125,
+      "wall_s": 119.71570996,
+      "warm_apc": [
+        0,
+        16128
+      ]
+    },
+    "throughput_change_pct": 3.4582715262544195,
+    "latency_reduction_pct": {
+      "e2e_ms": 3.223292148841417,
+      "tpot_ms": 2.689147009783621,
+      "ttft_ms": 3.9602301649369065
+    }
   }
 }
