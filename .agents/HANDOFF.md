@@ -26,6 +26,9 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [December device evidence](../docs/DEVICE_EVIDENCE.md) covers retained
+  throughput, GSM8K and service switching on distinct versions. Native
+  uninstall and restart remain open. Resolve ch310 for 310 and cch910 for 910.
 - [Historical workflow replay](../docs/SKILL_REPLAY.md) checks the 16 earlier
   partial cases against real contracts, outcomes and controller receipts.
   [Scope and version evidence](workstreams/skill-replay-20261219/integration-evidence.json)

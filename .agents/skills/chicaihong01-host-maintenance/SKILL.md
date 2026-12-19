@@ -1,6 +1,6 @@
 ---
 name: chicaihong01-host-maintenance
-description: Use before maintaining code, inspecting runtime state, or running Ascend experiments on chicaihong01; resolve the live AWMCP peer, prove the route and target, enter the canonical remote repository, and keep verification credentials out of Git.
+description: Use before maintaining code, inspecting runtime state, or running Ascend experiments on Ascend 310 or 910 hosts; resolve the live AWMCP peer, prove the route and target, enter the canonical remote repository, and keep verification credentials out of Git.
 ---
 
 # chicaihong01 Host Maintenance
@@ -11,7 +11,15 @@ environment safely. The local clone carries governance and discovery knowledge;
 the canonical target-host checkout and live machine state produce authoritative
 code, runtime, and performance evidence.
 
-## Canonical target
+## Current targets
+Resolve AWMCP node `ch310` for 310 and `cch910` for 910. Select the live
+`ma` child only after checking topology. Require force_direct and peer_direct
+on these gateways. Confirm accelerator model, device mapping, Git remote,
+checkout and source identity for the task. Do not infer the available cards
+or checkout path from the previous host. For read-only replay use
+`git --no-optional-locks status -sb` and omit fetch on shared checkouts.
+
+## Historical target (only on explicit request)
 - AWMCP topology path: `chicaihong01/ma`.
 - Canonical target repository:
   `/opt/host/vnf/austinov/model-tuning-lab`.
@@ -38,7 +46,7 @@ arguments. A clone intentionally does not contain the credential.
    skills.
 2. Confirm the AWMCP connector is available and obtain `AWMCP_VERIFY` through
    the approved runtime channel.
-3. Resolve the merged AWMCP topology afresh. Prefer `chicaihong01/ma`.
+3. Resolve the merged AWMCP topology afresh. Select the requested device family above.
    Use `mb` or `mc` only when explicitly allowed for this task and when the
    host identity, repository, source and physical resource mapping independently
    match. Honor a pinned node. A similar name is insufficient. Stop on ambiguity.
@@ -51,7 +59,7 @@ arguments. A clone intentionally does not contain the credential.
    the selected topology path before continuing.
 6. Run `a_status` against the resolved peer.
 7. Accept the target only when the response identifies the intended peer and
-   `routeDecision` is `peer_direct` or `upstream_local_peer`.
+   `routeDecision` is `peer_direct` for a direct gateway route.
 8. Use `a_exec` or the narrow filesystem action against that same peer to
    enter the canonical repository. A local clone is not target-device proof.
 9. If the canonical repository is missing or resolves unexpectedly, stop and
@@ -59,7 +67,7 @@ arguments. A clone intentionally does not contain the credential.
 
 ## Start-of-turn remote orientation
 
-From the canonical target repository, capture at minimum:
+From the verified checkout, capture relevant state. Omit fetch for read-only inspection.
 
 ```sh
 git fetch origin

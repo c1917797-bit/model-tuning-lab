@@ -1,0 +1,10 @@
+{
+  "task_id": "device-evidence-20261219",
+  "status": "accepted",
+  "lessons": [
+    "Pair on index when sample_id is constant.",
+    "Report scheduler and hit regime separately.",
+    "Require a return to native before certifying uninstall."
+  ],
+  "source_tip": "eee7140f8b1c656f07ae725d814f06147b2f4d7f"
+}

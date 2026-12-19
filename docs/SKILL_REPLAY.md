@@ -57,6 +57,8 @@ r19 质量按原合同关闭思考，最大输出 2048、自然结束、并发 3
 
 ## 证据入口
 
+另见 [12 月设备记录复核](DEVICE_EVIDENCE.md)。这些结果不能替代 10 月版本的卸载与重启证据。
+
 - [同源码六阶段报告](https://github.com/c1917797-bit/model-tuning-lab/blob/ac44722b6d4c18af564728981eaed7629948dcea/.agents/workstreams/hypic-npu03-cpu-binding-fix-20261007/HYPIC_CURRENT_SOURCE_PERFORMANCE_FINAL_20261013.md) 与 [r19 质量报告](https://github.com/c1917797-bit/model-tuning-lab/blob/ac44722b6d4c18af564728981eaed7629948dcea/.agents/workstreams/hypic-npu03-cpu-binding-fix-20261007/HYPIC_R19_FINAL_QUALITY_REPORT_20261012.md)
 - [CPU 绑核独立决策](https://github.com/c1917797-bit/model-tuning-lab/blob/090892bc43dbcdc9a0db76815fd83651f6cc698c/.agents/experiments/exp-20261007-hypic-npu03-cpu-binding-fix.yaml) 与 [交接修复](https://github.com/c1917797-bit/model-tuning-lab/commit/494771a8157624d659f562837f380f166f499d8d)
 - [原生生命周期终态](https://github.com/c1917797-bit/model-tuning-lab/blob/ac44722b6d4c18af564728981eaed7629948dcea/.agents/workstreams/hypic-npu03-cpu-binding-fix-20261007/OPERATIONAL_LIFECYCLE_TERMINAL_20261013.md) 与 [维护者修复证据](../.agents/workstreams/skill-repairs-20261013/integration-evidence.json)
