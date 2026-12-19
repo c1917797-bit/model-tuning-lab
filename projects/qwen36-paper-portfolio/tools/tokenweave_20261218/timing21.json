@@ -1,0 +1,20 @@
+{
+  "plugins": [
+    {
+      "key": "q38_weave",
+      "module": "timing21",
+      "files": [
+        "timing21.py",
+        "tw_lean.py",
+        "tw_live.py",
+        "tw_capture.py",
+        "tw_stream.py"
+      ],
+      "env": {
+        "Q38_WEAVE_DIR": "$TRACE",
+        "Q38_WEAVE_MODE": "measure",
+        "Q38_TIMING": "$TRACE"
+      }
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "id": "exp-20261219-alt-mixed",
+  "status": "in_progress",
+  "goal": ".agents/INFERENCE_GOAL.md",
+  "deadline_utc_exclusive": "2026-12-20T16:00:00Z",
+  "parent": "321739d982f2070e110b41d8d2ced52c3562ce78",
+  "prior": "exp-20261219-tokenweave-memory",
+  "model": "Qwen3.8-27B BF16",
+  "stack": "vLLM and vLLM-Ascend 0.30.0, MTP1 + APC + FULL_DECODE_ONLY",
+  "scope": "yyp TP4 910B4 physical 2..5, MAIN, independent stages, 32768 or 65536 prompt + 512 output, 2 warm-ups, 32 simultaneous requests",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck21.sh",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/MIXED21.md",
+  "baseline": {
+    "q32": "ppas-q32-A-probe02.zpMY6PPS",
+    "q64": "q64cap-A-natural02.yGux2Bo8",
+    "alt_sha": "f57065e79ddd85a8240efa0fc5c4750b289fb376bae894c60bae2afa0c489a09"
+  },
+  "precision_gate": "original BF16 bitwise with finite checks; independent complete token IDs retained",
+  "formal_pairs": {
+    "q32": 0,
+    "q64": 0
+  },
+  "downstream_accuracy": false,
+  "taso": {
+    "owner": "tw21-q.mMWZnzvA",
+    "op": "0d1c",
+    "evidence_sha": "8c3d673c8a50b81d271e64ff9e0ce0e3d8d2499537ffe1c64a97b5f4dc108280",
+    "report_sha": "e4fc9f11d8fe09670f83a748fe930f3f03892cba9eb3d9adfb0f791941f75c05",
+    "pin": "062a9782abe13bf7479efe058a3882290a21194a4dae1da937fbedf8cff6fbc4",
+    "exact": 1920,
+    "observed_concurrent_external_process": true,
+    "decision": "defer; screening only",
+    "frames": [
+      {
+        "rows": 7184,
+        "step": 17,
+        "median_time_reduction_pct": -2.8749610240939028,
+        "paired_ms_saved": -0.342315673828125,
+        "paired_wall_ms_saved": -0.33737749999999966,
+        "peak_bytes_saved": 0,
+        "wall_wins": 0,
+        "wins": 0
+      },
+      {
+        "rows": 7200,
+        "step": 35,
+        "median_time_reduction_pct": -2.7591719046082375,
+        "paired_ms_saved": -0.3283576965332031,
+        "paired_wall_ms_saved": -0.33010416666666575,
+        "peak_bytes_saved": 0,
+        "wall_wins": 2,
+        "wins": 2
+      },
+      {
+        "rows": 7722,
+        "step": 48,
+        "median_time_reduction_pct": -2.790202475851844,
+        "paired_ms_saved": -0.35677973429361975,
+        "paired_wall_ms_saved": -0.3555774999999999,
+        "peak_bytes_saved": 0,
+        "wall_wins": 0,
+        "wins": 0
+      },
+      {
+        "rows": 7218,
+        "step": 55,
+        "median_time_reduction_pct": -2.791289438767053,
+        "paired_ms_saved": -0.3316446940104167,
+        "paired_wall_ms_saved": -0.32998083333333383,
+        "peak_bytes_saved": 0,
+        "wall_wins": 0,
+        "wins": 0
+      }
+    ]
+  },
+  "prior_controls": {
+    "historical_AB": "tw21-sched-pre2.json",
+    "audit_sha": "b318e176b5bf873bbf08da5163f9038e05bc0e3be3f920778e9f4ef7cf44b414",
+    "unmodified_native_witnesses": 5,
+    "alt_verify_first_mismatches": 11,
+    "first_pre_sha": "3ecbaca6edb324a933ddad88a061ae2342c6c55e90fa2e39357157420bf0b921",
+    "worker_AB": {
+      "same_chunks_by_ordinal": 32,
+      "same_chunks_by_prompt": 8,
+      "same_local_shape_by_prompt": 2,
+      "same_prompt_at_ordinal": 2
+    }
+  },
+  "native_return": {
+    "owner": "tw21-free.FpkQgSJb",
+    "op": "0d4f",
+    "first_attempt": "0d2c reservation conflict, no owner",
+    "evidence_sha": "a9a61f3ad2e77321b8f805ec04e6e930ddf2ccefd03176606206329f3b866432",
+    "audit_sha": "b352d046853cc3c9ac86d1758740a2f5c4cfc09110e62452780ebc90d93e1d57",
+    "secondary_sha": "6f923e72258c1de8375c0551615cbcafd91c9a96b046a0e2432637b7207fb8bf",
+    "audit_rc": 2,
+    "checks": 51408,
+    "returns": 34544,
+    "residual_links": 16864,
+    "requests_equal_vs_Aobs": 19,
+    "warm_equal": 2,
+    "raw_ranks": {
+      "first": 17393,
+      "tied_second": 13,
+      "other": 2
+    },
+    "first_mismatch_in_decode": 13,
+    "previous_draft_unchanged": 13,
+    "pre_mixed_chunks_same": 8,
+    "pre_mixed_ordinal_same": 32,
+    "isolated_first_choices_consistent_with_min_tokens": [
+      [
+        "request-18",
+        208
+      ],
+      [
+        "request-21",
+        136
+      ]
+    ],
+    "raw_gate": false,
+    "diagnostic": true
+  },
+  "timing": {
+    "op": "0d5e",
+    "superseded_waiter": "0d57 preflight already recorded, no device",
+    "owner": "tw21-time.gwhhWpqf",
+    "evidence_sha": "88c024f453b65eff529b37d8b5c20cd57d9bb355259c6670ec002b49432ef896",
+    "report_sha": "1430f2b8302516c8bfdeabe633a5137f0ea64eda15d912ec0a05895f505664a3",
+    "http_sha": "6cb69d5fe7f64fdeac897b5ad2a110cf95bc38cae86f17d8b7e4aae8307fad3c",
+    "steps": [
+      2,
+      8,
+      17,
+      26,
+      35,
+      44,
+      53,
+      62,
+      69
+    ],
+    "rows": [
+      7170,
+      7176,
+      7184,
+      7192,
+      7200,
+      7208,
+      7216,
+      7224,
+      5438
+    ],
+    "alt_steps": [
+      2,
+      8,
+      17,
+      26,
+      35,
+      44,
+      53,
+      62
+    ],
+    "measured_http_exact": 23,
+    "mean_forward_ms": 1115.0991821289062,
+    "main_pct": {
+      "gap_before_mlp0": 9.312587705541711,
+      "gap_before_mlp1": 0.0017229404706204084,
+      "gap_before_q0": 0.001724259216188498,
+      "gap_before_q1": 4.211910385426493,
+      "gather0": 0.16753008263420077,
+      "handoff_and_gather1": 0.2965442368342544,
+      "mlp.0": 28.464668409678,
+      "mlp.1": 27.93356488894715,
+      "o.0": 2.7534000271653754,
+      "o.1": 2.9537826864652583,
+      "q.0": 8.826733001979468,
+      "q.1": 7.145572961615247,
+      "restore": 7.9302586291143875
+    },
+    "forward_pct": {
+      "attention": 15.122396000342155,
+      "fia_path": 15.010889551315723,
+      "fla_call": 7.898046675183328,
+      "fla_kernel": 6.82949011312808,
+      "gdn_core": 13.532034350876325,
+      "projection": 59.85146449860536
+    },
+    "sampled_projection_ms": 11.8483850620687,
+    "comm_inclusive_ms": 6.466933355666697,
+    "formal": false
+  }
+}
