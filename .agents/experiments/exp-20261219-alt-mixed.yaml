@@ -794,5 +794,621 @@
     "causal": false
   },
   "recheck_actions_32": "tm32 mask windows stable",
-  "next": "Q64 three-piece diagnostic. Investigate final prefill and first sampler with row placement controls."
+  "next": "Trace Q64 request-04 from the final prompt chunk through first sampling. Use request-01 as an A/A instability control. Same-order and free-schedule gates remain separate. Focus on mixed-step time with native GDN.",
+  "tri_verify64": {
+    "owner": "tw21-tv64.0fPp4vaU",
+    "op": "0e4e",
+    "evidence_sha": "e50b138b7de2a0b7b153cf486a5088a41ae5358f9df2db61ed0c6423f935ff5a",
+    "report_sha": "3efc80ee347c29781f08808812bb582e2c227f5a305a2b9bffef813b651020fd",
+    "audit_rc": 2,
+    "scope": [
+      "res2",
+      "norm2",
+      "q"
+    ],
+    "boundary_checks": 205632,
+    "eligible_steps": 272,
+    "k": [
+      2304
+    ],
+    "free_http_exact": 5,
+    "first": [
+      [
+        "request-00",
+        216
+      ],
+      [
+        "request-01",
+        1
+      ],
+      [
+        "request-02",
+        96
+      ],
+      [
+        "request-03",
+        109
+      ],
+      [
+        "request-04",
+        1
+      ],
+      [
+        "request-06",
+        111
+      ],
+      [
+        "request-07",
+        8
+      ],
+      [
+        "request-08",
+        15
+      ],
+      [
+        "request-11",
+        366
+      ],
+      [
+        "request-12",
+        314
+      ],
+      [
+        "request-13",
+        39
+      ],
+      [
+        "request-14",
+        25
+      ],
+      [
+        "request-15",
+        230
+      ],
+      [
+        "request-16",
+        95
+      ],
+      [
+        "request-18",
+        38
+      ],
+      [
+        "request-19",
+        147
+      ],
+      [
+        "request-20",
+        16
+      ],
+      [
+        "request-21",
+        104
+      ],
+      [
+        "request-22",
+        408
+      ],
+      [
+        "request-23",
+        306
+      ],
+      [
+        "request-24",
+        187
+      ],
+      [
+        "request-26",
+        60
+      ],
+      [
+        "request-27",
+        122
+      ],
+      [
+        "request-28",
+        474
+      ],
+      [
+        "request-29",
+        19
+      ],
+      [
+        "request-30",
+        12
+      ],
+      [
+        "request-31",
+        251
+      ]
+    ],
+    "verification_time_only": {
+      "auditor_sha256": "df9b2b522a3a8e63cddffa0005de18be94a32e666773658791d739c07745438a",
+      "cap_sha256": "bb59ac2d69953b766ba598706f0b8595eddafbdcb4d76b8481e91e210b6ffd7b",
+      "collect_seconds": 2250,
+      "effective_source_sha256": "308901e2b8714da95842d074619eb4d74fb4fd95e620f0c418871b08ad0b03a8",
+      "manifest_sha256": "5a09b4ec6b2abe04f1addeb5686308a9ad4c10c3f3391a5baafa4fb2a044901d",
+      "mp_sha256": "72a7e1d54dc00076aa1e3f2f1a02c0ee5e19c804942367c532de3c10165ccfca",
+      "original_collect_seconds": 1500,
+      "original_source_sha256": "35d185409e9f6be50a96a272920d1f9893d569c0eecca377563be60a47b29018",
+      "original_stage_seconds": 2100,
+      "schema": "q64.verify.budget21.v1",
+      "stage_seconds": 2850,
+      "wrapper_sha256": "75a494749b9f6b7ecf8c1fe884b03872c0e20cb9ff5bd30c5bf980ec831fa4a3"
+    },
+    "pressure": {
+      "apc_hits": 0,
+      "apc_queries": 2097152,
+      "kv_peak_sampled": 0.9899103139013453,
+      "preemptions": 0,
+      "recomputed_metric": null,
+      "running_peak_sampled": 11,
+      "sample_count": 1343,
+      "sample_failures": 0,
+      "waiting_peak_sampled": 31
+    },
+    "formal": false
+  },
+  "tri_measure64": {
+    "owner": "tw21-tm64.Vwju6asK",
+    "op": "0e83",
+    "report_sha": "f3c88ba9cc44047c30d98aa950134908ad81676a5d491c6ad98fea6286103418",
+    "evidence_sha": "fea434f0fd2bf793ba4878a4fb7837b3cb84152eae75b2d939c6805c33de61a6",
+    "verify_evidence_sha": "e50b138b7de2a0b7b153cf486a5088a41ae5358f9df2db61ed0c6423f935ff5a",
+    "audit_rc": 2,
+    "formal": false,
+    "eligible_steps": 272,
+    "first_hit_only": true,
+    "free_http_exact": 4,
+    "first": [
+      [
+        "request-00",
+        216
+      ],
+      [
+        "request-01",
+        1
+      ],
+      [
+        "request-02",
+        8
+      ],
+      [
+        "request-03",
+        57
+      ],
+      [
+        "request-04",
+        1
+      ],
+      [
+        "request-05",
+        9
+      ],
+      [
+        "request-06",
+        363
+      ],
+      [
+        "request-07",
+        27
+      ],
+      [
+        "request-08",
+        15
+      ],
+      [
+        "request-10",
+        292
+      ],
+      [
+        "request-12",
+        459
+      ],
+      [
+        "request-13",
+        27
+      ],
+      [
+        "request-14",
+        25
+      ],
+      [
+        "request-16",
+        286
+      ],
+      [
+        "request-17",
+        23
+      ],
+      [
+        "request-18",
+        11
+      ],
+      [
+        "request-19",
+        147
+      ],
+      [
+        "request-20",
+        16
+      ],
+      [
+        "request-21",
+        134
+      ],
+      [
+        "request-22",
+        125
+      ],
+      [
+        "request-23",
+        152
+      ],
+      [
+        "request-24",
+        187
+      ],
+      [
+        "request-26",
+        60
+      ],
+      [
+        "request-27",
+        10
+      ],
+      [
+        "request-28",
+        142
+      ],
+      [
+        "request-29",
+        19
+      ],
+      [
+        "request-30",
+        26
+      ],
+      [
+        "request-31",
+        219
+      ]
+    ],
+    "same_pins_as_verify": true,
+    "uncovered_rows": [],
+    "A": {
+      "arm": "native",
+      "bypassed_steps": 25,
+      "e2e_ms": 323586.901939375,
+      "eligible_steps": 272,
+      "generation_replays": [],
+      "geometry": {
+        "capture_reported": true,
+        "context_rows": 2097152,
+        "context_steps": 307,
+        "excess_context_rows": 0,
+        "full_mtp1_ticks": 0,
+        "graph_logged": true,
+        "peak_generation_requests": 11,
+        "pure_decode_widths": {
+          "1": 7,
+          "2": 12,
+          "3": 2,
+          "4": 20,
+          "5": 12,
+          "6": 8,
+          "7": 16,
+          "8": 16,
+          "9": 2,
+          "10": 175,
+          "11": 361
+        },
+        "steps": 938,
+        "warmup_context_rows": 131072
+      },
+      "geometry_sha256": "b16c7728b937a712c4dcb2826b573416f8a9844ff36a9dde2350514098bc73bd",
+      "measured_apc": 0,
+      "mixed_s": 363.7398100000001,
+      "mixed_steps": 297,
+      "mixed_total": 2022202,
+      "output_tok_s": 37.81748232744226,
+      "peak_http_inflight": 32,
+      "pressure": {
+        "apc_hits": 0,
+        "apc_queries": 2097152,
+        "kv_peak_sampled": 0.9566630552546046,
+        "preemptions": 0,
+        "recomputed_metric": null,
+        "running_peak_sampled": 11,
+        "sample_count": 430,
+        "sample_failures": 0,
+        "waiting_peak_sampled": 31
+      },
+      "release_spread_ms": 3.39281,
+      "selected_rows": {
+        "7170": 8,
+        "7172": 8,
+        "7174": 8,
+        "7176": 8,
+        "7178": 8,
+        "7180": 8,
+        "7182": 8,
+        "7184": 16,
+        "7186": 73,
+        "7188": 105,
+        "7298": 1,
+        "7300": 1,
+        "7302": 1,
+        "7304": 1,
+        "7306": 1,
+        "7308": 1,
+        "7310": 1,
+        "7312": 4,
+        "7314": 11
+      },
+      "selected_total": 1956948,
+      "step_s": 421.9335500000003,
+      "tpot_ms": 216.16251554488747,
+      "ttft_ms": 213127.6895253125,
+      "wall_s": 433.23878248,
+      "warm_apc": [
+        0,
+        0
+      ]
+    },
+    "B": {
+      "arm": "candidate",
+      "bypassed_steps": 19,
+      "e2e_ms": 297213.9066303125,
+      "eligible_steps": 272,
+      "generation_replays": [],
+      "geometry": {
+        "capture_reported": true,
+        "context_rows": 2097152,
+        "context_steps": 301,
+        "excess_context_rows": 0,
+        "full_mtp1_ticks": 0,
+        "graph_logged": true,
+        "peak_generation_requests": 11,
+        "pure_decode_widths": {
+          "1": 2,
+          "2": 23,
+          "3": 8,
+          "4": 6,
+          "5": 13,
+          "6": 8,
+          "7": 11,
+          "8": 11,
+          "9": 15,
+          "10": 169,
+          "11": 374
+        },
+        "steps": 941,
+        "warmup_context_rows": 131072
+      },
+      "geometry_sha256": "f34bfb1ae0c25dd2bdd04a29ae60606688dbaabe3218057dad4b853ac88116b6",
+      "measured_apc": 0,
+      "mixed_s": 330.32577999999995,
+      "mixed_steps": 291,
+      "mixed_total": 2021979,
+      "output_tok_s": 40.74556506020565,
+      "peak_http_inflight": 32,
+      "pressure": {
+        "apc_hits": 0,
+        "apc_queries": 2097152,
+        "kv_peak_sampled": 0.9899103139013453,
+        "preemptions": 0,
+        "recomputed_metric": null,
+        "running_peak_sampled": 11,
+        "sample_count": 400,
+        "sample_failures": 0,
+        "waiting_peak_sampled": 31
+      },
+      "release_spread_ms": 3.43858,
+      "selected_rows": {
+        "7170": 8,
+        "7172": 8,
+        "7174": 8,
+        "7176": 8,
+        "7178": 8,
+        "7180": 8,
+        "7182": 8,
+        "7184": 23,
+        "7186": 102,
+        "7188": 66,
+        "7298": 1,
+        "7300": 1,
+        "7302": 1,
+        "7304": 1,
+        "7306": 1,
+        "7308": 1,
+        "7310": 1,
+        "7312": 8,
+        "7314": 10
+      },
+      "selected_total": 1957232,
+      "step_s": 390.7572900000001,
+      "tpot_ms": 196.61138370291096,
+      "ttft_ms": 196745.3365721875,
+      "wall_s": 402.10511195,
+      "warm_apc": [
+        0,
+        0
+      ]
+    },
+    "changes": {
+      "e2e_ms": {
+        "delta": -26372.995309062477,
+        "improvement_pct": 8.150204829367148
+      },
+      "output_tok_s": {
+        "delta": 2.928082732763393,
+        "improvement_pct": 7.742669666400892
+      },
+      "tpot_ms": {
+        "delta": -19.551131841976513,
+        "improvement_pct": 9.044644855604766
+      },
+      "ttft_ms": {
+        "delta": -16382.352953125024,
+        "improvement_pct": 7.686637522141082
+      }
+    },
+    "gain_vs_two_piece_pct": 1.7707455633852787,
+    "remaining_wall_s_to_30": 68.84451004230766
+  },
+  "repeat_prefix": {
+    "report_sha": "6a76f8f671d3395d62a76356c8a6492555075f1dd1547a134d374c06e0209cb2",
+    "period": 24,
+    "discovered_on": "Q32 A1_A2",
+    "q32": {
+      "pair": {
+        "after_repeat": 12007,
+        "compared_output_positions": 13567,
+        "exact": 20,
+        "first_after_repeat": 12,
+        "first_token_mismatch": 0,
+        "mismatches": 12,
+        "only_A_continues": 8,
+        "only_B_continues": 4,
+        "requests_with_repeat": 32,
+        "shortest_period_24": 12
+      },
+      "tri_m": {
+        "after_repeat": 12312,
+        "compared_output_positions": 13840,
+        "exact": 23,
+        "first_after_repeat": 8,
+        "first_token_mismatch": 0,
+        "mismatches": 9,
+        "only_A_continues": 3,
+        "only_B_continues": 5,
+        "requests_with_repeat": 31,
+        "shortest_period_24": 7
+      },
+      "witness": {
+        "counts": {
+          "A2_also_emitted": 3,
+          "A2_diverged_earlier": 1,
+          "exact": 23,
+          "same_prefix_unwitnessed": 5
+        },
+        "first_output_unwitnessed": []
+      }
+    },
+    "q64": {
+      "pair": {
+        "after_repeat": 0,
+        "compared_output_positions": 6460,
+        "exact": 4,
+        "first_token_mismatch": 1,
+        "mismatches": 28,
+        "requests_with_repeat": 0
+      },
+      "tri_m": {
+        "after_repeat": 0,
+        "compared_output_positions": 5105,
+        "exact": 4,
+        "first_token_mismatch": 2,
+        "mismatches": 28,
+        "requests_with_repeat": 0
+      },
+      "witness": {
+        "counts": {
+          "A2_also_emitted": 9,
+          "A2_diverged_earlier": 6,
+          "exact": 4,
+          "same_prefix_unwitnessed": 13
+        },
+        "first_output_unwitnessed": [
+          "request-04"
+        ]
+      }
+    },
+    "causal": false
+  },
+  "initial_choice": {
+    "report_sha": "d248af12425c7e082342e9ad6ef0179c0d387c4ae4b1d490137aa5f175b4612a",
+    "acceptance": false,
+    "causal": false,
+    "first_output_groups": {
+      "request-01": [
+        [
+          "A1"
+        ],
+        [
+          "A2",
+          "Aobs",
+          "Bobs",
+          "alt_m",
+          "alt_v",
+          "tri_m",
+          "tri_v"
+        ]
+      ],
+      "request-04": [
+        [
+          "A1",
+          "A2",
+          "Aobs",
+          "Bobs",
+          "alt_m"
+        ],
+        [
+          "alt_v",
+          "tri_m",
+          "tri_v"
+        ]
+      ],
+      "request-08": [
+        [
+          "A1",
+          "A2",
+          "alt_m",
+          "alt_v",
+          "tri_m",
+          "tri_v"
+        ],
+        [
+          "Aobs",
+          "Bobs"
+        ]
+      ],
+      "request-23": [
+        [
+          "A1",
+          "A2",
+          "Aobs",
+          "Bobs",
+          "tri_m",
+          "tri_v"
+        ],
+        [
+          "alt_m",
+          "alt_v"
+        ]
+      ],
+      "request-30": [
+        [
+          "A1",
+          "A2",
+          "Aobs",
+          "Bobs",
+          "alt_v",
+          "tri_m",
+          "tri_v"
+        ],
+        [
+          "alt_m"
+        ]
+      ]
+    },
+    "ordered_only": [
+      "Aobs",
+      "Bobs"
+    ],
+    "ordered_sha256": "6d5ca30963cb155f46881f3ac052f3a9a7add23e1342d8dc7f822807dfddfae2",
+    "period_sha256": "6a76f8f671d3395d62a76356c8a6492555075f1dd1547a134d374c06e0209cb2"
+  },
+  "recheck_actions_64": "tv64 tm64 period initial"
 }

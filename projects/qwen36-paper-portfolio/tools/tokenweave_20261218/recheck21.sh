@@ -91,6 +91,14 @@ for what in "$@"; do
         io_or_diff python3 -B q64_live.py audit --mode measure "${common[@]}" --verified "$R"/tw21-tv64.* --owner "$owner" |cmp - "$tag.json"
       fi
       sha256sum "$tag.json" ;;
+    initial)
+      cd "$D/tw19wd"
+      python3 -B initial21.py "$PWD" |cmp - tw21-initial.json
+      sha256sum tw21-initial.json ;;
+    period)
+      cd "$D/tw19wd"
+      python3 -B period21.py "$R" --mask tw21-mask.4ReMzm45 --tri64 tw21-tv64.0fPp4vaU tw21-tm64.Vwju6asK |cmp - tw21-period.json
+      sha256sum tw21-period.json ;;
     windows)
       cd "$D/tw19wd"
       python3 -B window21.py --helpers "$D/pressure02" --workspace "${WORKSPACE:?runtime source root}" --mask-sha a96ca55abe12ea672afb67aa124e95e6dd0d30406fa2f3d610e103add6b3677f --detail |cmp - tw21-window.json
