@@ -72,6 +72,18 @@ PY
         (rc=0; python3 -B strict22.py "$C" "$owner/results" || rc=$?; [[ "$rc" = "$(cat "$owner/exit_code")" ]]) |cmp - "$tag-audit.json"
         cmp "$tag-audit.json" "$owner/results/verdict.json"
         sha256sum "$list" "$tag-audit.json" ;;
+      nr|ns)
+        cd "$D/tw19wd";closed "$tag"
+        echo 'd17cc3d53603d97d7525db689229026b8604763c5d073fdb11abc9395ef21955  natural22.py'|sha256sum --quiet -c -
+        source_args=(--free-role Bobs --source "$R"/tw22-nb.*)
+        if [[ "$arg" = ns ]]; then source_args=(--free-role Aobs --source "$R"/tw22-na.*);fi
+        python3 -B natural22.py plan "${opts[@]}" "${source_args[@]}" |cmp - "$tag-plan.json"
+        replay python3 -B natural22.py audit "${opts[@]}" "${source_args[@]}" --owner "$owner" |cmp - "$tag-audit.json"
+        sha256sum "$tag-audit.json" ;;
+      prefix)
+        cd "$D/tw19wd"
+        python3 -B prefix22.py "${opts[@]}" --a "$R"/tw22-na.* --b "$R"/tw22-nb.* --report tw22-nb-audit.json |cmp - tw22-prefix.json
+        sha256sum tw22-prefix.json ;;
       layout)
         cd "$D/tw19wd"
         python3 -B layout22.py "${opts[@]}" --a "$R"/tw22-na.* --b "$R"/tw22-nb.* --report tw22-nb-audit.json |cmp - tw22-layout.json
@@ -94,6 +106,11 @@ PY
             python3 -B "$D/tw22paper/alt22_deploy.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
             sha256sum "$tag-extra.json"
         fi ;;
+      qo)
+        cd "$D/tw22paper";closed "$tag"
+        python3 -B qout22.py "$C" |cmp - "$tag-plan.json"
+        python3 -B qout22.py "$C" "$owner/results" |cmp - "$tag-audit.json"
+        sha256sum "$tag-audit.json" ;;
       edge)
         cd "$D/tw22paper";closed "$tag"
         python3 -B alt22_replay.py "$C" |cmp - "$tag-plan.json"

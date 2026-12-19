@@ -62,7 +62,7 @@
     "free_admission": false,
     "gate": false
   },
-  "next": "Reacquire a comparable Q64 observed reference. Diagnose row sensitivity separately. Test the direct ALT handoff and VTC output placement.",
+  "next": "Independently replay one naturally scheduled query order, verify the ALT direct residual path, and test Q destination mapping and VTC GDN separately.",
   "apc_control": {
     "owner": "tw22-fa.0WFO64IN",
     "op": "0ee2",
@@ -340,5 +340,392 @@
   "deployment": {
     "alt": "8b868c02348c3b11c73c0f23a90ad252e7f132e0cb7b7fb6e851201d28fed24c",
     "vtc": "3e929ab5932bbc50bd5062a036b6ceea9a5988d629eb4a34b1776dcf1a10d5bc"
+  },
+  "strict": {
+    "owner": "tw22-strict.hxiiyxHy",
+    "op": "0f26",
+    "evidence_sha": "41cb1886ec04675564bee77eabe728baabdd6a0e2f134fc0d2efee8762faa9f8",
+    "report_sha": "7c045f19905955798ec66fd69223fcc1fda6039b2f6eb3e7c50a0a40771288b8",
+    "pin": "0e2ceecd61c3871eee306cb849f8bf681a3f1573855ab408beae2e514a66941c",
+    "rc": 2,
+    "rows_per_mode": 58648,
+    "first_failed_gate": {
+      "edge": "ar1",
+      "first_col": 0,
+      "first_row": 0,
+      "layer": 3,
+      "mode": "identity",
+      "rows": 7184,
+      "step": 17
+    },
+    "gates": {
+      "strict_identity_vs_capture": false,
+      "strict_vs_capture": false,
+      "strict_vs_identity": true,
+      "strict_vs_true_same_placement": false,
+      "true_identity_vs_capture": true
+    },
+    "strict_activation_independently_proven": false,
+    "by_mode": {
+      "identity": {
+        "strict_vs_capture": 58648,
+        "strict_vs_identity": 0,
+        "strict_vs_true_same_placement": 58648,
+        "true_vs_capture": 0,
+        "true_vs_identity": 0
+      },
+      "within": {
+        "strict_vs_capture": 58648,
+        "strict_vs_identity": 0,
+        "strict_vs_true_same_placement": 58648,
+        "true_vs_capture": 0,
+        "true_vs_identity": 0
+      },
+      "shift2": {
+        "strict_vs_capture": 58648,
+        "strict_vs_identity": 0,
+        "strict_vs_true_same_placement": 58648,
+        "true_vs_capture": 232,
+        "true_vs_identity": 232
+      },
+      "quarter": {
+        "strict_vs_capture": 58648,
+        "strict_vs_identity": 0,
+        "strict_vs_true_same_placement": 58648,
+        "true_vs_capture": 58648,
+        "true_vs_identity": 58648
+      }
+    }
+  },
+  "native": {
+    "owner": "tw22-na.SlzDKwOY",
+    "op": "0f1d",
+    "evidence_sha": "ad72231ffc56dac52574b5230324440757b676b8cfde918f34fb093b903c7b32",
+    "report_sha": "748c80f3544eaeca63532d14549c36aacd7d50191e8e46e43d5b7e309ebd4a8c",
+    "rc": 0,
+    "cache_comparison": "b5c309617af3542436aaf6257cb5da68d55475467afba27bf6ebb1dcb7971465",
+    "vs_A1": {
+      "matched_tokens": 6122,
+      "requests": 32,
+      "same_all_tokens": 3,
+      "same_cached": 32,
+      "same_first_token": 30,
+      "total_tokens": 16384
+    },
+    "vs_fa": {
+      "matched_tokens": 7148,
+      "requests": 32,
+      "same_all_tokens": 4,
+      "same_cached": 31,
+      "same_chunks": 9,
+      "same_first_token": 31,
+      "same_hidden": 2,
+      "same_last_placement": 7,
+      "same_logits": 2,
+      "same_margin": 12,
+      "same_prefill_placement": 2,
+      "same_raw_top1": 31,
+      "total_tokens": 16384
+    },
+    "focus": {
+      "request-01": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 1,
+        "matched_tokens": 5,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": false
+      },
+      "request-04": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 57,
+        "matched_tokens": 59,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": true
+      },
+      "request-15": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 151,
+        "matched_tokens": 158,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": true
+      },
+      "request-26": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 472,
+        "matched_tokens": 471,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": true
+      }
+    },
+    "pressure": {
+      "apc_hits": 0,
+      "apc_queries": 2097152,
+      "kv_peak_sampled": 0.9566630552546046,
+      "preemptions": 0,
+      "recomputed_metric": null,
+      "running_peak_sampled": 11,
+      "sample_count": 432,
+      "sample_failures": 0,
+      "waiting_peak_sampled": 31
+    }
+  },
+  "free": {
+    "owner": "tw22-nb.3xU6ee9C",
+    "op": "0f2e",
+    "rc": 2,
+    "evidence_sha": "26d3c7827a76ebf90dddf3ca89f709ec74bf48e6bf2ed1bd86a35e55b9f2c884",
+    "report_sha": "b23a479ae395c259c1bf0651b2791eed2db5f07ca2242a1dd26b946b2e604a80",
+    "layout_sha": "cd538428bc43aebcd05251d1bd058e5cee7d6f02a207509dee0ddb4c2e73ea87",
+    "prefix_sha": "d8cd97807af18ae757ebf118071f889d4f469131ba5537832123dd2cb479636b",
+    "exact": 6,
+    "warm": 2,
+    "first": {
+      "same_chunks": 11,
+      "same_first_token": 31,
+      "same_hidden": 3,
+      "same_last_chunk": 32,
+      "same_last_offset": 7,
+      "same_last_placement": 7,
+      "same_last_shape": 7,
+      "same_last_slot": 8,
+      "same_logits": 3,
+      "same_margin": 14,
+      "same_prefill_placement": 3,
+      "same_top1": 32,
+      "same_top2_set": 32
+    },
+    "shapes": [],
+    "pressure": {
+      "apc_hits": 0,
+      "apc_queries": 2097152,
+      "kv_peak_sampled": 0.9899103139013453,
+      "preemptions": 0,
+      "recomputed_metric": null,
+      "running_peak_sampled": 11,
+      "sample_count": 401,
+      "sample_failures": 0,
+      "waiting_peak_sampled": 31
+    },
+    "dsteps": 272,
+    "mixed": 294,
+    "steps": 948,
+    "difference": {
+      "choice_rank": [
+        "tied_second",
+        "top1"
+      ],
+      "chunk_sizes": [
+        [
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          896,
+          128
+        ],
+        [
+          2688,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          7168,
+          5376,
+          128
+        ]
+      ],
+      "last_placement": [
+        {
+          "flat": 18,
+          "offset": 18,
+          "q": 128,
+          "query_rows": 7314,
+          "score_rows": 20,
+          "slot": 9,
+          "width": 11
+        },
+        {
+          "flat": 17,
+          "offset": 7184,
+          "q": 128,
+          "query_rows": 7312,
+          "score_rows": 18,
+          "slot": 9,
+          "width": 10
+        }
+      ],
+      "margin": [
+        0,
+        0.25
+      ],
+      "same_chunks": false,
+      "same_first_token": false,
+      "same_hidden": false,
+      "same_last_chunk": true,
+      "same_last_offset": false,
+      "same_last_placement": false,
+      "same_last_shape": false,
+      "same_last_slot": true,
+      "same_logits": false,
+      "same_margin": false,
+      "same_prefill_placement": false,
+      "same_top1": true,
+      "same_top2_set": true,
+      "unique_top1": [
+        false,
+        true
+      ]
+    },
+    "strata": {
+      "all": {
+        "first_diff": 1,
+        "full_diff": 26,
+        "hidden_diff": 29,
+        "logits_diff": 29,
+        "total": 32
+      },
+      "chunk_different": {
+        "first_diff": 1,
+        "full_diff": 17,
+        "hidden_diff": 21,
+        "logits_diff": 21,
+        "total": 21
+      },
+      "chunk_same": {
+        "first_diff": 0,
+        "full_diff": 9,
+        "hidden_diff": 8,
+        "logits_diff": 8,
+        "total": 11
+      },
+      "different_hidden": {
+        "first_diff": 1,
+        "full_diff": 24,
+        "hidden_diff": 29,
+        "logits_diff": 29,
+        "total": 29
+      },
+      "different_logits": {
+        "first_diff": 1,
+        "full_diff": 24,
+        "hidden_diff": 29,
+        "logits_diff": 29,
+        "total": 29
+      },
+      "history_different": {
+        "first_diff": 1,
+        "full_diff": 24,
+        "hidden_diff": 29,
+        "logits_diff": 29,
+        "total": 29
+      },
+      "history_same": {
+        "first_diff": 0,
+        "full_diff": 2,
+        "hidden_diff": 0,
+        "logits_diff": 0,
+        "total": 3
+      },
+      "last_row_and_shape_different": {
+        "first_diff": 1,
+        "full_diff": 20,
+        "hidden_diff": 25,
+        "logits_diff": 25,
+        "total": 25
+      },
+      "last_row_and_shape_same": {
+        "first_diff": 0,
+        "full_diff": 6,
+        "hidden_diff": 4,
+        "logits_diff": 4,
+        "total": 7
+      },
+      "same_hidden": {
+        "first_diff": 0,
+        "full_diff": 2,
+        "hidden_diff": 0,
+        "logits_diff": 0,
+        "total": 3
+      },
+      "same_logits": {
+        "first_diff": 0,
+        "full_diff": 2,
+        "hidden_diff": 0,
+        "logits_diff": 0,
+        "total": 3
+      }
+    },
+    "first_output_groups": {
+      "request-01": [
+        [
+          "A1"
+        ],
+        [
+          "A2",
+          "alt_m",
+          "alt_v",
+          "new_A",
+          "new_B",
+          "tri_m",
+          "tri_v"
+        ]
+      ],
+      "request-04": [
+        [
+          "A1",
+          "A2",
+          "alt_m",
+          "new_A",
+          "new_B"
+        ],
+        [
+          "alt_v",
+          "tri_m",
+          "tri_v"
+        ]
+      ],
+      "request-23": [
+        [
+          "A1",
+          "A2",
+          "new_B",
+          "tri_m",
+          "tri_v"
+        ],
+        [
+          "alt_m",
+          "alt_v",
+          "new_A"
+        ]
+      ]
+    }
+  },
+  "prepared": {
+    "first_seen_entry": "d17cc3d53603d97d7525db689229026b8604763c5d073fdb11abc9395ef21955",
+    "qout_replay_plan": "7fb14c3d9fb8e294b70477b6a3c08acab85269a7248dd27f7e9c0345ac09c94c"
   }
 }
