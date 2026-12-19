@@ -62,5 +62,283 @@
     "free_admission": false,
     "gate": false
   },
-  "next": "Unsorted 64K request-04 and request-01 first-output probes. Compare final prefill state, scores, chunking and placement. Replay three-piece residual hand-off."
+  "next": "Reacquire a comparable Q64 observed reference. Diagnose row sensitivity separately. Test the direct ALT handoff and VTC output placement.",
+  "apc_control": {
+    "owner": "tw22-fa.0WFO64IN",
+    "op": "0ee2",
+    "evidence_sha": "fabde404b4a1b04a43d6ab89f3b6cc58c166c8a75c9486d9ea28afdd1db3133a",
+    "original_rc": 1,
+    "original_failure": "raw response or APC",
+    "supplement_sha": "dfbe92467ff2fd4043203eaf08e181b1cccb93814345c1cdf45eba63c868f2e0",
+    "supplement_rc": 2,
+    "cache": {
+      "apc_hits": 64512,
+      "apc_queries": 2097152,
+      "cache_block_owner_proven": false,
+      "hits": {
+        "request-26": {
+          "cached_tokens": 64512,
+          "compatible_prior": [
+            {
+              "common_prefix": 65052,
+              "covered_by_step": 884,
+              "key": "request-15",
+              "last_prefill_step": 886,
+              "prior_cached": 0
+            }
+          ],
+          "first_step": 894,
+          "uncached_rows": 1024
+        }
+      },
+      "measured_cached": 64512,
+      "nominal_measured_rows": 2097152,
+      "observed_context_rows": 2032640,
+      "original_zero_apc_rejected": [
+        "request-26"
+      ],
+      "shared_15_26": 65052,
+      "warmup_context_rows": 131072
+    },
+    "against_A1": {
+      "changed_apc": {
+        "matched_tokens": 426,
+        "requests": 1,
+        "same_all_tokens": false,
+        "same_cached": false,
+        "same_first_token": true,
+        "total_tokens": 512
+      },
+      "measured": {
+        "matched_tokens": 7449,
+        "requests": 32,
+        "same_all_tokens": 6,
+        "same_cached": 31,
+        "same_first_token": 31,
+        "total_tokens": 16384
+      },
+      "same_apc": {
+        "matched_tokens": 7023,
+        "requests": 31,
+        "same_all_tokens": 6,
+        "same_cached": 31,
+        "same_first_token": 30,
+        "total_tokens": 15872
+      },
+      "warmups": {
+        "matched_tokens": 1024,
+        "requests": 2,
+        "same_all_tokens": 2,
+        "same_cached": 2,
+        "same_first_token": 2,
+        "total_tokens": 1024
+      }
+    },
+    "focus": {
+      "request-01": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 257,
+        "matched_tokens": 266,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": true
+      },
+      "request-04": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": null,
+        "matched_tokens": 512,
+        "same_all_tokens": true,
+        "same_cached": true,
+        "same_first_token": true
+      },
+      "request-15": {
+        "cached": [
+          0,
+          0
+        ],
+        "first_difference": 178,
+        "matched_tokens": 178,
+        "same_all_tokens": false,
+        "same_cached": true,
+        "same_first_token": true
+      },
+      "request-26": {
+        "cached": [
+          0,
+          64512
+        ],
+        "first_difference": 423,
+        "matched_tokens": 426,
+        "same_all_tokens": false,
+        "same_cached": false,
+        "same_first_token": true
+      }
+    },
+    "stopped_before_device": "0f06"
+  },
+  "edge": {
+    "owner": "tw22-edge.kkrmA9PD",
+    "op": "0eeb",
+    "evidence_sha": "8d1be4562034fb5f7cccbf0677eaf8fb487bfab0ac141e35a37d13919d886b5e",
+    "report_sha": "18fe851a5ac8dd314cfb17ed0cae4a4655371742b41c89ad29b746ee40df56e4",
+    "pin": "fc020de9bd48ee80a8284397d14b833052d35626f3d08f516150d82603916828",
+    "exact": 1920,
+    "frames": [
+      {
+        "arms": {
+          "pieces": {
+            "median_burst_ms": 67.60152816772461,
+            "median_ms": 11.266921361287435,
+            "median_wall_ms": 11.292786666666668,
+            "peak_bytes": 327963648,
+            "retained_peak_bytes": 1362295808
+          },
+          "three": {
+            "median_burst_ms": 69.15007019042969,
+            "median_ms": 11.525011698404947,
+            "median_wall_ms": 11.551666666666666,
+            "peak_bytes": 327963648,
+            "retained_peak_bytes": 1357869568
+          }
+        },
+        "comparisons": {
+          "pieces_vs_three": {
+            "median_time_reduction_pct": 2.239393276739432,
+            "paired_ms_saved": 0.25992902119954425,
+            "paired_wall_ms_saved": 0.25894416666666675,
+            "peak_bytes_saved": 0,
+            "wall_wins": 12,
+            "wins": 12
+          }
+        },
+        "layer": 3,
+        "piece_rows": [
+          2304,
+          2304,
+          2576
+        ],
+        "rows": 7184,
+        "step": 17
+      },
+      {
+        "arms": {
+          "pieces": {
+            "median_burst_ms": 66.2951774597168,
+            "median_ms": 11.049196243286133,
+            "median_wall_ms": 11.080346666666667,
+            "peak_bytes": 329257472,
+            "retained_peak_bytes": 1328200192
+          },
+          "three": {
+            "median_burst_ms": 67.87957000732422,
+            "median_ms": 11.31326166788737,
+            "median_wall_ms": 11.339691666666667,
+            "peak_bytes": 329257472,
+            "retained_peak_bytes": 1324593152
+          }
+        },
+        "comparisons": {
+          "pieces_vs_three": {
+            "median_time_reduction_pct": 2.3341228405490244,
+            "paired_ms_saved": 0.26744715372721356,
+            "paired_wall_ms_saved": 0.26400583333333305,
+            "peak_bytes_saved": 0,
+            "wall_wins": 12,
+            "wins": 12
+          }
+        },
+        "layer": 2,
+        "piece_rows": [
+          2304,
+          2304,
+          2592
+        ],
+        "rows": 7200,
+        "step": 35
+      },
+      {
+        "arms": {
+          "pieces": {
+            "median_burst_ms": 73.25509262084961,
+            "median_ms": 12.209182103474935,
+            "median_wall_ms": 12.234091666666666,
+            "peak_bytes": 346841088,
+            "retained_peak_bytes": 1456969728
+          },
+          "three": {
+            "median_burst_ms": 74.86489868164062,
+            "median_ms": 12.477483113606771,
+            "median_wall_ms": 12.5028075,
+            "peak_bytes": 346841088,
+            "retained_peak_bytes": 1460054528
+          }
+        },
+        "comparisons": {
+          "pieces_vs_three": {
+            "median_time_reduction_pct": 2.150281492581241,
+            "paired_ms_saved": 0.2685114542643229,
+            "paired_wall_ms_saved": 0.269283333333334,
+            "peak_bytes_saved": 0,
+            "wall_wins": 12,
+            "wins": 12
+          }
+        },
+        "layer": 19,
+        "piece_rows": [
+          2688,
+          2688,
+          2346
+        ],
+        "rows": 7722,
+        "step": 48
+      },
+      {
+        "arms": {
+          "pieces": {
+            "median_burst_ms": 66.38235092163086,
+            "median_ms": 11.063725153605143,
+            "median_wall_ms": 11.088159999999998,
+            "peak_bytes": 329257472,
+            "retained_peak_bytes": 1329766912
+          },
+          "three": {
+            "median_burst_ms": 68.05532836914062,
+            "median_ms": 11.342554728190104,
+            "median_wall_ms": 11.369239166666665,
+            "peak_bytes": 329257472,
+            "retained_peak_bytes": 1327081472
+          }
+        },
+        "comparisons": {
+          "pieces_vs_three": {
+            "median_time_reduction_pct": 2.4582607822202007,
+            "paired_ms_saved": 0.26527150472005206,
+            "paired_wall_ms_saved": 0.26759999999999895,
+            "peak_bytes_saved": 0,
+            "wall_wins": 12,
+            "wins": 12
+          }
+        },
+        "layer": 14,
+        "piece_rows": [
+          2304,
+          2304,
+          2610
+        ],
+        "rows": 7218,
+        "step": 55
+      }
+    ],
+    "formal": false
+  },
+  "deployment": {
+    "alt": "8b868c02348c3b11c73c0f23a90ad252e7f132e0cb7b7fb6e851201d28fed24c",
+    "vtc": "3e929ab5932bbc50bd5062a036b6ceea9a5988d629eb4a34b1776dcf1a10d5bc"
+  }
 }

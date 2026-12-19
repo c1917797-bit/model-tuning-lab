@@ -45,6 +45,55 @@ PY
         if [[ "$arg" = fb ]]; then arm=(Bobs --control "$R"/tw22-fa.*);fi
         replay python3 -B first22.py audit "${arm[@]}" "${opts[@]}" --owner "$owner" |cmp - "$tag-audit.json"
         sha256sum "$tag-audit.json" ;;
+      na|nb)
+        cd "$D/tw19wd";closed "$tag"
+        echo '6c6092192a9e18ea58baca303d7c50e17dce6cadf69fb80a58f00eea066cab51  first22.py'|sha256sum --quiet -c -
+        arm=(Aobs)
+        if [[ "$arg" = nb ]]; then arm=(Bobs --control "$R"/tw22-na.*);fi
+        replay python3 -B first22.py audit "${arm[@]}" "${opts[@]}" --owner "$owner" |cmp - "$tag-audit.json"
+        sha256sum "$tag-audit.json" ;;
+      fa-cache|na-cache|nb-cache)
+        cd "$D/tw19wd"
+        closed tw22-fa
+        extra=()
+        if [[ "$arg" = na-cache ]];then extra=(--other "$R"/tw22-na.*);fi
+        if [[ "$arg" = nb-cache ]];then extra=(--other "$R"/tw22-nb.* --other-role Bobs);fi
+        echo 'a438803075e9e4c3589fc16ed5baba588735a741ba4ee4c260e0ce7ff5ac4919  apc22.py'|sha256sum --quiet -c -
+        (rc=0; python3 -B apc22.py "${opts[@]}" --owner "$owner" "${extra[@]}" || rc=$?; [[ "$rc" = 2 ]]) |cmp - "$tag.json"
+        sha256sum "$tag.json" ;;
+      strict)
+        cd "$D/tw22route"
+        stages=("$R/$tag".*); [[ ${#stages[@]} = 1 ]]
+        owner=${stages[0]}
+        list="$PWD/$(basename "$owner").evidence"
+        (cd "$owner";grep -Eqx '[02]' exit_code;sha256sum --quiet -c SHA256SUMS
+         sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum |cmp - "$list")
+        python3 -B strict22.py "$C" |cmp - "$tag-plan.json"
+        (rc=0; python3 -B strict22.py "$C" "$owner/results" || rc=$?; [[ "$rc" = "$(cat "$owner/exit_code")" ]]) |cmp - "$tag-audit.json"
+        cmp "$tag-audit.json" "$owner/results/verdict.json"
+        sha256sum "$list" "$tag-audit.json" ;;
+      layout)
+        cd "$D/tw19wd"
+        python3 -B layout22.py "${opts[@]}" --a "$R"/tw22-na.* --b "$R"/tw22-nb.* --report tw22-nb-audit.json |cmp - tw22-layout.json
+        sha256sum tw22-layout.json ;;
+      vv32|vm32|pv32|pm32)
+        case "$arg" in
+            v*) lane=vtc ;;
+            p*) lane=alt ;;
+        esac
+        cd "$D/tw22$lane"
+        closed "$tag"
+        python3 -B "$D/tw22paper/${lane}22_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/${lane}22-plan.json"
+        python3 -B audit_live.py "$owner" "$tag.json" |cmp - "$tag-audit.json"
+        sha256sum "$tag.json" "$tag-audit.json"
+        if [[ "$lane" = vtc ]]; then
+            python3 -B vtc22_audit.py "$owner" "$tag-audit.json" |cmp - "$tag-extra.json"
+            python3 -B "$D/tw22paper/vtc22_coverage.py" "$owner" "$tag-audit.json" "$tag-extra.json" |cmp - "$tag-coverage.json"
+            sha256sum "$tag-extra.json" "$tag-coverage.json"
+        elif [[ "$arg" = pv32 ]]; then
+            python3 -B "$D/tw22paper/alt22_deploy.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
+            sha256sum "$tag-extra.json"
+        fi ;;
       edge)
         cd "$D/tw22paper";closed "$tag"
         python3 -B alt22_replay.py "$C" |cmp - "$tag-plan.json"
