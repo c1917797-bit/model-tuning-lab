@@ -8,8 +8,8 @@
   "created_at": "2026-12-19T08:30:39.744730+00:00",
   "original_base": "7f781b8d787134b5e14005acb6a0c3bb10ebfc61",
   "worktree": "Reused dedicated governance checkout",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Replay the sixteen partial workflows on retained real evidence and test missing or inconsistent inputs.",
   "boundaries": [
     "Offline review only. Preserve historical verdicts and other branches. No device replay."
@@ -113,5 +113,7 @@
     ".agents/skills/mst-tool-adapter-boundary/SKILL.md": "bf3b70bccafd5d264ed6ab767022eb96d450a4e6",
     ".agents/skills/mst-transformation-verification/SKILL.md": "a46ba351d5eeb9088ea7bcc9b63c0379be7f5edc"
   },
-  "resume": "Read local handoff and source-bound receipts before integration."
+  "resume": "Check remote tip, main drift and evidence-only changes. Run all checks on staged merge.",
+  "validated_source": "44c095462ff52095c6b9a86d57814aac6b0049c1",
+  "target_parent": "7f781b8d787134b5e14005acb6a0c3bb10ebfc61"
 }

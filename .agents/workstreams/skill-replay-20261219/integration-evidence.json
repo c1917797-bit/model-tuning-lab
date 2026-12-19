@@ -1,4 +1,142 @@
 {
   "task_id": "skill-replay-20261219",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "7f781b8d787134b5e14005acb6a0c3bb10ebfc61",
+  "validated_source": "44c095462ff52095c6b9a86d57814aac6b0049c1",
+  "archive": "ac44722b6d4c18af564728981eaed7629948dcea",
+  "source_root": ".agents/workstreams/hypic-npu03-cpu-binding-fix-20261007/",
+  "scope": "historical record replay only",
+  "environment": {
+    "os": "Windows",
+    "python": "3.12.14",
+    "yaml": "6.0.3"
+  },
+  "verification": {
+    "tests": 104,
+    "added": 17,
+    "archived_refs": 73,
+    "workstream_links": 136,
+    "scoped_replays": 16,
+    "commands": [
+      "python -B scripts/replay_skill_workflows.py",
+      "python -B scripts/verify_main.py",
+      "git diff --cached --check"
+    ]
+  },
+  "skill_text_sha256": {
+    "chicaihong01-host-maintenance": "c00f47e6bb1d3569000db301c25be388792bf502de8af8065b4045ecf461e84e",
+    "ascend-npu-environment-orientation": "aaac71cfb2531687f355aaabe6e30151f41b0bb89d5fc824931df9c8081483df",
+    "ascend-architecture-fit": "c112d969d9aa3ddc32a78db32e20cc5938c82114925861e9506fadab49ccbc60",
+    "ascend-source-map": "08f178d2136bcf610db58bf2e5727ac70417a2940e2ae9ffdea1fa85c92bb609",
+    "ascend-canary-implementation": "e6cf7657d07147f6e368d043767c99058e8a872a7d82780c30b6f04b1e2d80fd",
+    "ascend-cannbot-profiler": "546f6f0db3578dfacb0160ac6ecda37fc0442382d8c77ace6b37860e727f5b89",
+    "ascend-benchmark-evidence": "7fa0ad7d7ef69ad5069ab56d55d60384931feb49725cc995c44a2a2511a64776",
+    "ascend-model-quality-evaluation": "c4a6ed7f556c01d48790bec6a8bc3bdd3915a487730febd7a60cea76547c8124",
+    "ascend-performance-optimization": "87fdaf66eabc3a38750e6652a4f7540bcb2c4218a37f16ae6aea44ec8dffa6e0",
+    "ascend-inference-tuning-loop": "8384de009c79e60c6d80c83fa70a0cf5d68d00415454a0b9bb8e35aaed51c218",
+    "runtime-monkeypatch-delivery": "a59a64526d13636ae0ccee5a31edb899e7e9964403de6be3c4c8dc29a51e18da",
+    "paper-to-ascend-reproduction": "e68e8af731203a58719b839472744dc029aa871e36236c2eca4b4caa92134927",
+    "paper-to-ascend-reporting": "5e23dd6f71a537b5582bbad66e4dbc867fa5f94d9ca1ce6070a7271e057cbad4",
+    "paper-to-ascend": "e6d0547935cf135700203567f510678ebf96b1d81ef8d291e7bf94575c42f67b",
+    "mst-experience-ingestion": "d1bef440de73fc18a5f3a76220d01fe040867c882466223f1895726c04209b5b",
+    "mst-loop-engineering-framework": "2270f6eea90f29c6a0f5c9b1306a9fd6abc0e9c34fe32512385e3f3487a3a4c7"
+  },
+  "observed": {
+    "cpu_loader": [
+      "default-off",
+      "enabled-worker-pid",
+      "disabled",
+      "replacement-after-removal"
+    ],
+    "performance": {
+      "metrics": {
+        "tpot": {
+          "medians": [
+            74.7991,
+            58.3311
+          ],
+          "change_pct": -22.0163,
+          "sample_sd": [
+            0.4905,
+            0.0705
+          ]
+        },
+        "ttft_p95": {
+          "medians": [
+            89.4044,
+            45.0214
+          ],
+          "change_pct": -49.643,
+          "sample_sd": [
+            0.5208,
+            0.2613
+          ]
+        },
+        "throughput": {
+          "medians": [
+            102.065,
+            134.475
+          ],
+          "change_pct": 31.7543,
+          "sample_sd": [
+            0.8541,
+            0.1742
+          ]
+        }
+      },
+      "scored": 240,
+      "hot": 120,
+      "guards": 1006,
+      "phase_order": [
+        "no-cache/screen",
+        "hypic-only/screen",
+        "hypic-only/repeat2",
+        "no-cache/repeat2",
+        "no-cache/repeat3",
+        "hypic-only/repeat3"
+      ],
+      "raw_responses_rehashed": false,
+      "skill_sha256": "7fa0ad7d7ef69ad5069ab56d55d60384931feb49725cc995c44a2a2511a64776"
+    },
+    "quality": {
+      "longbench": {
+        "correct": [
+          227,
+          219
+        ],
+        "responses_per_arm": 381,
+        "delta_pp": -2.099738,
+        "aggregate_within_range": false,
+        "recorded_verdict": "REJECT_OR_QUALIFY"
+      },
+      "gsm8k": {
+        "correct": [
+          3838,
+          3840
+        ],
+        "responses_per_arm": 3957,
+        "delta_pp": 0.050543,
+        "aggregate_within_range": true,
+        "recorded_verdict": "PASS"
+      },
+      "heat_proofs": 134,
+      "changed_questions": 21,
+      "response_losses": 23,
+      "response_gains": 15,
+      "raw_rescored": false,
+      "skill_sha256": "c4a6ed7f556c01d48790bec6a8bc3bdd3915a487730febd7a60cea76547c8124"
+    },
+    "native_lifecycle": {
+      "native_switch": "enabled and disabled observed",
+      "native_semantics": "failed",
+      "operational_retry": "aborted before health",
+      "native_uninstall_restart": "unproven",
+      "deploy": false,
+      "skill_sha256": "a59a64526d13636ae0ccee5a31edb899e7e9964403de6be3c4c8dc29a51e18da"
+    }
+  },
+  "limitations": [
+    "Both AWMCP gateways returned missing for the three target paths. No current NPU or host availability claim.",
+    "No external raw data, live workload, new NPU uninstall, or C3 validation. No archival verdict overwritten. No production authorization."
+  ]
 }
