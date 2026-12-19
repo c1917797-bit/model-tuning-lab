@@ -29,12 +29,13 @@ for what in "$@"; do
       python3 -B free21_witness.py --helpers "$D/pressure02" |cmp - tw21-first-pre.json
       python3 -B sched21.py --helpers "$D/pressure02" --detail |cmp - tw21-sched-pre2.json
       sha256sum tw21-first-pre.json tw21-sched-pre2.json ;;
-    q|tail)
+    q|tail|tri)
       cd "$D/tw21paper"
       tag="tw21-$what"
       closed "$tag"
       replay=paper21_replay.py
       if [[ "$what" = tail ]];then replay=tail21_replay.py;fi
+      if [[ "$what" = tri ]];then replay=tri21_replay.py;fi
       python3 -B "$replay" "$C" "$owner/results" |cmp - "$tag-audit.json"
       sha256sum "$tag-audit.json" ;;
     free)
@@ -68,6 +69,11 @@ for what in "$@"; do
         io_or_diff python3 -B gdn21_audit.py tw21-gv32-audit.json tw21-gm32-audit.json |cmp - tw21-gm32-coverage.json
         sha256sum tw21-gm32-coverage.json
       fi ;;
+    mask)
+      cd "$D/tw19wd"
+      closed tw21-mask
+      io_or_diff python3 -B mask21.py audit --helpers "$D/pressure02" --workspace "${WORKSPACE:?runtime source root}" --owner "$owner" |cmp - tw21-mask-audit.json
+      sha256sum tw21-mask-audit.json ;;
     fan1|fan2)
       cd "$D/tw19wd"
       tag=tw21-$what
