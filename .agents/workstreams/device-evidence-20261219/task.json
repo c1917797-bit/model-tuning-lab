@@ -1,0 +1,127 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "device-evidence-20261219",
+  "branch": "codex/device-evidence-20261219",
+  "owner": "Codex",
+  "target_branch": "main",
+  "remote": "origin",
+  "created_at": "2026-12-19T08:53:28.669214+00:00",
+  "original_base": "f2f4113ca5779ae1a38c242d9a8ec984a60dd957",
+  "worktree": "Reused dedicated governance checkout",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Verify retained device measurements on cch910, preserve version boundaries and update host routing.",
+  "boundaries": [
+    "Read-only host evidence review. Preserve historical verdicts and other branches. No device replay."
+  ],
+  "claims": [
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "tests/test_device_evidence.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/verify_device_evidence.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "docs/DEVICE_EVIDENCE.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "docs/SKILL_REPLAY.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/chicaihong01-host-maintenance/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "README.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/verify_main.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/workstreams/device-evidence-20261219"
+    },
+    {
+      "type": "strategy",
+      "key": "real workflow replay",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "key": "scoped workflow verdicts",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "key": "retained experiment acceptance",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "key": "dedicated governance checkout",
+      "mode": "exclusive"
+    }
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "retention": "Remove only this temporary branch by exact merged tip after remote verification.",
+  "validation_commands": [
+    "python -B scripts/verify_device_evidence.py",
+    "python -B scripts/verify_main.py",
+    "git diff --cached --check"
+  ],
+  "frozen_git_blobs": {
+    "AGENTS.md": "9f91a2dbd2f1901e1f8f2fa70bc7925cd7755fe9",
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/HANDOFF.md": "955ef3faea5dd7c9c5586f88a9a7678cd2f3cf60",
+    ".agents/skills.registry.yaml": "9d063ce27e525cbef07293de5339ae538be7e212",
+    "docs/SKILL_ACCEPTANCE.md": "68a4142722a269916d31ddcd7d288829e1d02d06",
+    "scripts/check_skill_acceptance.py": "fdf6e7dc7f0db78ced97ec07124d3600b9a6f9fb",
+    "scripts/verify_main.py": "c104e2dbb1e14f1d12b12fc4b06619b4006657c5",
+    ".agents/skills/chicaihong01-host-maintenance/SKILL.md": "a78f23fd3b1a3fa1fce5736ba5159410e80ee4e0",
+    ".agents/skills/ascend-benchmark-evidence/SKILL.md": "94584e51d37253ed93ac26c7b4d846aa2f49e6bd",
+    ".agents/skills/ascend-model-quality-evaluation/SKILL.md": "62755c89649d8bbec81af6bf136c633141c36247",
+    ".agents/skills/ascend-cannbot-profiler/SKILL.md": "535f4a645b6afc52fe375b97fb1531ad9b907d04",
+    ".agents/skills/ascend-operator-optimization/SKILL.md": "c2bd6278d2b9030b88bd0f2bec9a0c9ae1f97cc0",
+    ".agents/skills/ascend-inference-tuning-loop/SKILL.md": "e33c1fd718f0ba04bd513945931f3cbb2e21b9ac",
+    ".agents/skills/ascend-npu-environment-orientation/SKILL.md": "5faa0a8a588a63f78caaee49cf917508fff0a859",
+    ".agents/skills/paper-ingestion/SKILL.md": "69edbce77685c9ae4cc20a22bbca403bbbd4e390",
+    ".agents/skills/ascend-architecture-fit/SKILL.md": "c8da4422b492bb6ca1ae6b40bb2563bd412dde79",
+    ".agents/skills/ascend-source-map/SKILL.md": "7aac2fc220ef5191b0de224615fc2cb17de347ce",
+    ".agents/skills/ascend-canary-implementation/SKILL.md": "07dceac8c65c9d1696d8e2fa5543d9b8784a7628",
+    ".agents/skills/ascend-performance-optimization/SKILL.md": "d53b2bb41a128ffa35542462b3b4f80e8748c6f8",
+    ".agents/skills/runtime-monkeypatch-delivery/SKILL.md": "5ac9f8b07d8e092dcba7e1b0cfd5423469534666",
+    ".agents/skills/paper-to-ascend-reproduction/SKILL.md": "12a24e91e745e429ad12d990abfe3b265a354f37",
+    ".agents/skills/paper-to-ascend-reporting/SKILL.md": "7902b3f9c96ebd6b77a35b328333ad3834fe4a9f",
+    ".agents/skills/paper-to-ascend/SKILL.md": "02bc0b7efb84c74b16826f46adea8de691e5f29b",
+    ".agents/skills/mst-agentsmd-authoring/SKILL.md": "930e8c7be4eda4c4ec63ae02aaab8911afa69e30",
+    ".agents/skills/mst-experience-ingestion/SKILL.md": "19c77677ea4024e9e15e7538e569772d029dafb0",
+    ".agents/skills/mst-git-checkpoint-policy/SKILL.md": "5a01e5c20a9581b6a1ad2308320fd42bced25c0e",
+    ".agents/skills/mst-loop-engineering-framework/SKILL.md": "1611385530fbb7004ae4aee7219782b426a52b0e",
+    ".agents/skills/mst-maintainer-handoff/SKILL.md": "f9eba56e3048643163342b1bab024632929b382c",
+    ".agents/skills/mst-parallel-workstreams/SKILL.md": "23dfbbb45a77f3814ed7fedc928f890437f600d9",
+    ".agents/skills/mst-practice-iteration-planning/SKILL.md": "7c2ead745202f6cf0814b1597bb32dad1a333226",
+    ".agents/skills/mst-repo-onboarding/SKILL.md": "bb36ee4efb4f54b32dfee2978c0affe99ba76f77",
+    ".agents/skills/mst-repo-transformation/SKILL.md": "05eeae22e7d3086d708e5678cb014a9830c0a902",
+    ".agents/skills/mst-runtime-skill-boundary/SKILL.md": "6a999cdfafbdc32325060d3955705167f2e125da",
+    ".agents/skills/mst-skill-governor/SKILL.md": "02f4f6915e1e607b3ebbff95f0a19beb6b104772",
+    ".agents/skills/mst-skill-tree-design/SKILL.md": "8f731c5dd5e57c7837a5ed2caab95b5fd41448e8",
+    ".agents/skills/mst-tool-adapter-boundary/SKILL.md": "bf3b70bccafd5d264ed6ab767022eb96d450a4e6",
+    ".agents/skills/mst-transformation-verification/SKILL.md": "a46ba351d5eeb9088ea7bcc9b63c0379be7f5edc"
+  },
+  "resume": "Read local handoff and source-bound receipts before integration."
+}
