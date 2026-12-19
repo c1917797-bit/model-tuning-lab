@@ -1,5 +1,7 @@
 # 维护者 Skill 验收
 
+历史标签为部分验证的 16 项已有[真实工作流回放和证据边界](SKILL_REPLAY.md)。运行 `python -B scripts/replay_skill_workflows.py --json` 可查看分项结果。
+
 查看某项技能时，先查当前版本的判断用例，再决定是否还需要主机、服务或数据集证据。
 
 ```sh
