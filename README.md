@@ -147,6 +147,8 @@ src/、tests/                      通用源码目录与仓库回归测试
 
 > 先读取 AGENTS.md、.agents/HANDOFF.md 和 .agents/skills.registry.yaml，按 mst-repo-onboarding 核对当前分支、工作树及任务状态。继承已有证据和续跑点，不重新开始历史实验；机器相关工作按 chicaihong01-host-maintenance 在目标主机执行。任务是：〈填写具体任务及验收标准〉。
 
+[设备证据复核](docs/DEVICE_EVIDENCE.md) 分开记录历史数据与当前验收缺口。
+
 Clone 可以带走 Skill、治理规则和已入仓证据，但不会自动安装 AWMCP / 外部插件、准备模型数据或建立设备权限。[插件清单](configs/maintainer-plugins.md) 是待安装参考，不是当前安装状态。
 
 ### 主机上的 CPU 单测
@@ -169,7 +171,7 @@ Clone 可以带走 Skill、治理规则和已入仓证据，但不会自动安�
 
 兼容路径为 `/cache/austinov/model-tuning-lab`。本机 Clone 便于阅读和准备材料，不能替代目标主机的代码与设备证据。
 
-- 按 [主机维护 Skill](.agents/skills/chicaihong01-host-maintenance/SKILL.md) 动态解析 AWMCP 拓扑。默认规范节点是 `chicaihong01/ma`；其他节点需明确授权并重新核实目标身份，不能硬编码旧 peer ID。
+- 按 [主机维护 Skill](.agents/skills/chicaihong01-host-maintenance/SKILL.md) 动态解析 AWMCP 拓扑。310 使用 `ch310`，910 使用 `cch910`，每次重新解析 ma；其他节点需明确授权并重新核实目标身份，不能硬编码旧 peer ID。
 - 远程操作前加载 `host-development`，确认目标 peer 和直接路由证明。认证值只通过连接器的 `verify` 字段传入，不写进仓库、示例、日志或交接。
 - 分配设备前同时核对 Docker `HostConfig.Devices.PathOnHost`、物理 `npu-smi` 进程与协作锁。容器内逻辑 `0,1,2,3` 可能映射到其他物理卡，不能单独作为占用证据。
 - 卡号、端口、内存和容器状态是实时事实；旧交接中的快照不是当前资源授权。不要停止他人服务或调整 HugeTLB、驱动等共享资源来“排除阻塞”。
