@@ -1,0 +1,292 @@
+{
+  "id": "exp-20261221-tokenweave-placement",
+  "status": "in_progress",
+  "started": "2026-12-20T19:34:41Z",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "parent": "8d6bc2134f8a6e4cfb77b37163743b3c2aae215e",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "scope": "Follow-up after weekly cutoff. Neither extends hardware authorization nor changes the gate.",
+  "prior": "exp-20261220-tokenweave-state",
+  "hypotheses": [
+    "replay one BA element at all physical rows, compare to precise independent reference",
+    "test geometry-only alignment and cyclic shifts through GDN",
+    "try XY-Serve selective mappings under original 3-piece schedule",
+    "resolve ordered Q32 failure without relaxing thresholds"
+  ],
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER25.md",
+  "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck25.sh",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "plan_note": "For po/na, pin is the SHA256 of the entire plan file. For other stages it is the embedded canonical pin.",
+  "stages": {
+    "po": {
+      "operation": "exec-000000000000037d",
+      "directory": "tw19wd",
+      "pin": "892c25c896ac7249fdea8d3f54b0cb0605800c11fe62f1a14487d5d7eed46802",
+      "owner": "tw25-po.xAz1vZwc",
+      "admission": "tp4-tw25-po.n35jbam0",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "bfc06493ac1610a5a61e86c4d73b979732228b16cbe30030e052266db26d8e16",
+      "all_files_sha256": "d7097e9f6a9cc8ff3df61607e2d437143b0be082f510a6b713531ada8d50f7cd",
+      "audit_sha256": "bd60988ed1907278c0f18830ab03f17d7a74616f69435945502ec93c1c6a32e5"
+    },
+    "row": {
+      "operation": "exec-0000000000000381",
+      "directory": "tw19wd",
+      "pin": "4428838e900ca0d0ff955fd9bf2e41d4bca9811a7794fa9a99f836b91526c0ef",
+      "owner": "tw25-row.XMYzqhGd",
+      "admission": "tp4-tw25-row.1u_qurgw",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "29ca9056ae106df0669539f47b9d2e73ffc86022893893a3d6523fbd94aea89c",
+      "all_files_sha256": "399c54dd3894075ab16d1ce83413acb7f873fc31dde2f727becb92449f160860",
+      "audit_sha256": "0f185bd4d4979aa69cdcbb9d45d85110ced919ee10162e032fe68b04d36eccdc"
+    },
+    "sm": {
+      "operation": "exec-0000000000000384",
+      "directory": "tw25sm.rJMc0ClF",
+      "pin": "2755330961fca96b668cc9e99161068897864df807b9abfab66a63dc97875b27",
+      "owner": "tw25-sm.2twuHIYP",
+      "admission": "tp4-tw25-sm.1p5oppkf",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "beadd0f154bbe229090527d2a7574f0f68ccfdd20cd3009f6ffc71daf89fb253",
+      "all_files_sha256": "ba7f31b4ebc300b8e1223c5a5b56cd2f0640e119d25ad72f88d2f8949e43e3b6",
+      "audit_sha256": "63a5237af804b10a0f7da662498eb9f18411f28e3212f0ee17e6cdcc69fcfe21"
+    },
+    "g": {
+      "operation": "exec-0000000000000386",
+      "directory": "tw19wd",
+      "pin": "79ae22508cec2ba10600b1b4ed854cbe60952e57b5e2dfff8e87af0b7a99a857",
+      "owner": "tw25-g.RnxrHrSX",
+      "admission": "tp4-tw25-g.sv_e7xtu",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "abd8bfe69d5c3f31d6c4c462a18ce2a21981e002c81e02df45c223d5ca834bd1",
+      "all_files_sha256": "14aa0a2ad5ee2390d3d03e6d55e8283396b691a3cb6a1a486d79405d8e28e7a1",
+      "audit_sha256": "b5b8d8c466ddeb85d94b4419aa4421369e6890b4e232afcd67169572451c8706"
+    },
+    "na": {
+      "operation": "exec-000000000000038d",
+      "directory": "tw19wd",
+      "pin": "da40f60205edf1492fc167dbd95c34da1b2aa6613914f7e36a1836f0f0b81dc1",
+      "owner": "tw25-na.yRAsD4M9",
+      "admission": "tp4-tw25-na.nsmzausn",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "7688ee18a7bfa0feb03f4880afc988e2bd350a6d41b6ae8205a979f70f38a2c2",
+      "all_files_sha256": "7d8dc7ba5ae6ae1c0f0f8fded49ace0f8b742540b16800b8288a3f3a2fb9ea2a",
+      "audit_sha256": "ea97ffbae2e42d87f913961607d21d06bdc1926d94843e375486cb455ad33c17"
+    },
+    "k": {
+      "operation": "exec-0000000000000396",
+      "directory": "tw19wd",
+      "pin": "3fdcb89850612feb975c10b4741a9f301caa00a2160825294b2c12ade8315dd1"
+    },
+    "a": {
+      "operation": "exec-00000000000003a0",
+      "directory": "tw19wd",
+      "pin": "5d13bbab789703e9d03bad9703310766a022f976c0ae95596ba29c23748a4be7"
+    },
+    "j": {
+      "operation": "exec-00000000000003a1",
+      "directory": "tw25join.ncf2QqoL",
+      "pin": "240d3d6c23b695671735885df2a9668b93290bc834b2a1bacb08d59507159125"
+    },
+    "h": {
+      "operation": "exec-00000000000003ab",
+      "directory": "tw19wd",
+      "pin": "f855b0464ba574cb53a6326dc8f0529ce5215212405279b036151d52817c82ca"
+    }
+  },
+  "diagnostic_q32": {
+    "A1": "tw19-obs32a.FJ0XuUzu",
+    "parent": "tw22-so32.2l5cJgF3",
+    "parent_receipt": "13962b853fceee630c9e02bb8e4a1a95defb8ea24141196ff63d0f5c9f4dbb94",
+    "A1_A2_exact": 32,
+    "A1_parent_exact": 32,
+    "A1_full_only_exact": 31,
+    "A2_full_only_exact": 31,
+    "first": [
+      "request-26",
+      487
+    ],
+    "sampler_step": 827,
+    "full_only_admitted": false
+  },
+  "request_28": {
+    "prompt_row": 51949,
+    "rank": 1,
+    "column": 14,
+    "logical_offset": 2669,
+    "A_R_rows": [
+      2689,
+      2687
+    ],
+    "bits": [
+      "0x3f13",
+      "0x3f12"
+    ],
+    "midpoint_fp32_ulp": -1.6982421875,
+    "first_fla_row": 51952,
+    "first_fla_changed_count": 100621,
+    "state_changed_per_segment": [
+      16384,
+      16383,
+      16384,
+      16384
+    ],
+    "verified_token_cause": false
+  },
+  "row_screen": {
+    "ceil16": {
+      "changed_control": 28,
+      "converged_A": 123,
+      "converged_R": 115,
+      "match_A": 151,
+      "match_R": 137,
+      "matches_both": 131,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 139,
+      "touched": 120
+    },
+    "ceil4": {
+      "changed_control": 3,
+      "converged_A": 141,
+      "converged_R": 142,
+      "match_A": 170,
+      "match_R": 175,
+      "matches_both": 169,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 143,
+      "touched": 80
+    },
+    "native": {
+      "changed_control": 0,
+      "converged_A": 143,
+      "converged_R": 143,
+      "match_A": 176,
+      "match_R": 176,
+      "matches_both": 176,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 143,
+      "touched": 0
+    },
+    "roll16": {
+      "changed_control": 28,
+      "converged_A": 123,
+      "converged_R": 115,
+      "match_A": 151,
+      "match_R": 137,
+      "matches_both": 131,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 139,
+      "touched": 120
+    },
+    "roll4": {
+      "changed_control": 3,
+      "converged_A": 141,
+      "converged_R": 142,
+      "match_A": 170,
+      "match_R": 175,
+      "matches_both": 169,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 143,
+      "touched": 80
+    },
+    "to64": {
+      "changed_control": 69,
+      "converged_A": 79,
+      "converged_R": 74,
+      "match_A": 90,
+      "match_R": 88,
+      "matches_both": 85,
+      "original_same": 143,
+      "prefix_drift": 0,
+      "prefix_tested": 120,
+      "stable": 162,
+      "touched": 120
+    }
+  },
+  "continuous": {
+    "ceil4": [
+      111,
+      159,
+      163,
+      172,
+      109,
+      107,
+      123,
+      124,
+      10,
+      80,
+      10
+    ],
+    "native": [
+      105,
+      176,
+      176,
+      176,
+      105,
+      105,
+      119,
+      120,
+      0,
+      0,
+      0
+    ],
+    "roll4": [
+      111,
+      159,
+      163,
+      172,
+      109,
+      107,
+      123,
+      124,
+      10,
+      80,
+      10
+    ]
+  },
+  "fla_fields": [
+    "stable",
+    "matches_both",
+    "match_A",
+    "match_R",
+    "converged_A",
+    "converged_R",
+    "out_stable",
+    "final_stable",
+    "propagated_without_current_change",
+    "touched",
+    "spill"
+  ],
+  "smooth25": {
+    "exact_ABC": 3408,
+    "D_mismatch": 67233,
+    "admitted": false
+  },
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "free_exact_passed": false,
+  "new_throughput_claim": false,
+  "task_accuracy_run": false
+}

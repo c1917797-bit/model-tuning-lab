@@ -37,6 +37,8 @@ def show_goal():
     if len(lines)!=2 or {l.split("|")[1].strip() for l in lines}!={"Q32","Q64"}:
         raise ValueError("expected separate Q32 and Q64 goals")
     print(state,start,"to",end,"UTC")
+    if state=="REVIEW" and "## 跨周接续" in goal:
+        print("CONTINUE follow-up, separate receipts, check device authorization independently")
     for line in lines:
         ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
         if not (model and quality and min(map(int,(prompt,output,bs)))>0 and

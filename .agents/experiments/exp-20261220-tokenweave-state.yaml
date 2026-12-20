@@ -503,7 +503,7 @@
     "z_native_same_right": 4,
     "z_native_stable": 0
   },
-  "switch_diagnostic": {
+  "q32": {
     "verify": {
       "total": 32,
       "exact": 19,
@@ -616,7 +616,7 @@
       "eligible_holdout"
     ]
   },
-  "q32": {
+  "switch_diagnostic": {
     "changes": {
       "request-15": {
         "both": 0,
