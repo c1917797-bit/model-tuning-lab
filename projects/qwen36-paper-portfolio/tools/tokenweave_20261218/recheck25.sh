@@ -87,3 +87,65 @@ assert p["Bobs"]["owner"]!=b["Bobs"]["owner"]
 assert not b["replay_exact"] and b["alignment"]["http"]["measured_exact"]==31
 print("same Aobs, ordered parent 32/32 and full-only child 31/32")
 PY
+
+cd "$R"
+sha256sum --quiet -c - <<'HASH'
+ae2e1fea19aace31ff99e5395ee22005405d40b225e538c5cae9e87f97581940  .main-state/tp4-tw25-k.4l5ixpye/native_exit.json
+92cf11d0ebdeb6855574236ea999b91943e7a7a55fc35dae9c834fe30bb5c58c  tw25-k.eSCFB818/npu-before.txt
+d78d2418de191b521329f8695f8867688f7d1834f3172601d4f206c1bac4b0c4  tw25-k.eSCFB818/owner.pid
+5595c249ef66ed50192b3d163d3cd0c71bdbddc6e3934f73802c229365dd1a48  tw25-k.eSCFB818/owner.procstat
+b478c72128cd05c8050983d319882cfd584e8c94666d0a445210e4873903c34d  tw25-k.eSCFB818/started_target_clock
+e48face25954febc788a34cba0ce9b7a0d836118d78a769d8ab8c61f1b592709  tw25-trans.physical-5.jxqENrq7/SHA256SUMS
+HASH
+[[ ! -e tw25-k.eSCFB818/exit_code && ! -e tw25-k.eSCFB818/results ]]
+(cd tw25-trans.physical-5.jxqENrq7;grep -qx 1 exit_code;sha256sum --quiet -c SHA256SUMS;grep -q 'KeyError: 7186' stderr.log)
+cd "$D/tw19wd"
+tag=tw25-tr
+closed 0 "$tag"
+sha256sum --quiet -c - <<'HASH'
+655e198917fe3250c3fef616d3c17ae59806f9d93fd8220e5ccb42d6f1f01efc  ../../tw25-tr.physical-5.GmuuChPW/SHA256SUMS
+d11ddea68b4b8be2adcadc7ce276760b8655563415f7aa75bfbccd5fb3c1eb51  tw25-tr.physical-5.GmuuChPW.evidence
+ea7a560652f4684211e85cb0156a89e49416443754fdd32042d5ce3db9c7d243  tw25-tr-audit.json
+HASH
+pin=26ca646bddaf5d78a6bb0e260835092694e96514d91f80de8cb01ba02dbcb82d
+[[ "$(python3 -B transfer25r.py plan)" == "$pin" ]]
+python3 -B transfer25r.py audit --pin "$pin" --owner "$owner" |cmp - "$tag-audit.json"
+sha256sum "$tag-audit.json"
+cd "$D/tw19wd"
+tag=tw25-s
+closed 0 "$tag"
+sha256sum --quiet -c - <<'HASH'
+2612f18e919571753e4ea5efa093a9b22b02bd580d309f5ff31a299fe1473105  ../../tw25-s.physical-5.UBw0XIOS/SHA256SUMS
+7697bd4190880f3f95a9c7174e7dfc5cc720c0fb24ecac5203ddbd655f46f18b  tw25-s.physical-5.UBw0XIOS.evidence
+6e294936b0bec92e742ee217949bd15c89ac4337b91436867045223daf953191  tw25-s-clean.json
+HASH
+pin=e5c4de063e2f230119215002a2358613e3f0e9cd79d211c299b8ee8c3a26b604
+[[ "$(python3 -B single25.py plan)" == "$pin" ]]
+python3 -B single25.py audit --pin "$pin" --owner "$owner" |cmp - "$tag-clean.json"
+sha256sum "$tag-clean.json"
+echo 'd6fa800217bfba7b4a751a32abc3583cebab2da76e8fd1713e4ed4e9ae12685b  tw25-whole-clean.json'|sha256sum --quiet -c -
+python3 -B whole25.py "$R/tw25-g.RnxrHrSX" 6e294936b0bec92e742ee217949bd15c89ac4337b91436867045223daf953191 "$owner" |cmp - tw25-whole-clean.json
+cd "$D/tw19wd"
+tag=tw25-ksr
+closed 0 "$tag"
+sha256sum --quiet -c - <<'HASH'
+ed4bd5f30d11a53999cb9f99589e47a6bf151557fdc70ad45dd7d8c6236dcd1f  ../../tw25-ksr.physical-5.5ebLZmwL/SHA256SUMS
+a88031d18c691a45225f5fec0f5c9fc033f0d575473025ab0fd62c167c1732b3  tw25-ksr.physical-5.5ebLZmwL.evidence
+da5ebc20005c9735ef2dcd752dd36ce803137ac2a66f0ddef26546a67457cba0  tw25-ksr-audit.json
+HASH
+pin=2280a90d55224b14c0fe2d14cf6c1014540273e1f3de106773eecbea338a1809
+[[ "$(python3 -B ksolo25.py plan)" == "$pin" ]]
+python3 -B ksolo25.py audit --pin "$pin" --owner "$owner" --helpers "$D/tw25sm.rJMc0ClF" --stream "$D/tw22stack" |cmp - "$tag-audit.json"
+sha256sum "$tag-audit.json"
+cd "$D/tw25join.ncf2QqoL"
+tag=tw25-ms
+closed 0 "$tag"
+sha256sum --quiet -c - <<'HASH'
+18f898700ab6112695d9b0ea601de584c8dfe62971c0f4799b2e12d37423ebb8  ../../tw25-ms.physical-5.nHc90x8V/SHA256SUMS
+7dbe1a4f68ed449f0fbe0d25ffde4e860a3a457928ccc8d9edf453695e0c8f42  tw25-ms.physical-5.nHc90x8V.evidence
+671d05759f50f4bb99560445259fd34979571387f35a88b553866fa2f16c0974  tw25-ms-audit.json
+HASH
+pin=d1761560cb5bd772f666ec41f7fe50cdc8011719bd9e4919c2c4e5b047b325ae
+[[ "$(python3 -B mergesolo25.py plan --root "$C")" == "$pin" ]]
+python3 -B mergesolo25.py audit --pin "$pin" --owner "$owner" --root "$C" |cmp - "$tag-audit.json"
+sha256sum "$tag-audit.json"
