@@ -113,6 +113,17 @@ PY
         python3 -B vtc22_audit.py "$owner" "$tag-audit.json" |cmp - "$tag-extra.json"
         python3 -B "$D/tw22paper/vtc22b_coverage.py" "$owner" "$tag-audit.json" "$tag-extra.json" |cmp - "$tag-coverage.json"
         sha256sum "$tag.json" "$tag-audit.json" "$tag-extra.json" "$tag-coverage.json" ;;
+      sv32|sm32)
+        cd "$D/tw22stack";closed "$tag"
+        python3 -B "$D/tw22paper/stack22.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/stack22-plan.json"
+        python3 -B audit_live.py "$owner" "$tag.json" |cmp - "$tag-audit.json"
+        python3 -B vtc22_audit.py "$owner" "$tag-audit.json" |cmp - "$tag-extra.json"
+        python3 -B "$D/tw22paper/stack22_coverage.py" "$owner" "$tag-audit.json" "$tag-extra.json" |cmp - "$tag-coverage.json"
+        if [[ "$arg" = sv32 ]]; then
+            python3 -B "$D/tw22paper/stack22.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-input.json"
+            sha256sum "$tag-input.json"
+        fi
+        sha256sum "$tag.json" "$tag-audit.json" "$tag-extra.json" "$tag-coverage.json" ;;
       vv32-zero)
         cd "$D/tw22vtc";tag=tw22-vv32;closed "$tag"
         python3 -B "$D/tw22paper/vtc22_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/vtc22-plan.json"
@@ -143,6 +154,29 @@ PY
           [[ "$rc" = 0 || "$rc" = 2 ]]
           [[ "$rc" = "$(cat "$tag-http-exit")" ]]) |cmp - "$tag.json"
         sha256sum "$tag.json" ;;
+      sv64|sm64)
+        cd "$D/tw22stack64";closed "$tag"
+        python3 -B "$D/tw22paper/stack64_deploy22.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/stack64-plan.json"
+        common=("${opts[@]}" --lists "$PWD")
+        if [[ "$arg" = sv64 ]];then
+            entry=(python3 -B "$D/tw22paper/stack64_budget22.py")
+            args=(--deploy "$PWD" --manifest-sha256 bc29b8d5f1f6aa7289caff9b97c73b444a6da08bb077d601f4cdee16c6332873 --mode verify "${common[@]}")
+            python3 -B "$D/tw22paper/stack64_deploy22.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
+            sha256sum "$tag-extra.json"
+        else
+            entry=(python3 -B "$PWD/q64_live.py")
+            args=(--mode measure "${common[@]}" --verified "$R"/tw22-sv64.*)
+        fi
+        "${entry[@]}" plan "${args[@]}" |cmp - "$tag-plan.json"
+        (rc=0; "${entry[@]}" audit "${args[@]}" --owner "$owner" || rc=$?
+          [[ "$rc" = 0 || "$rc" = 2 ]]
+          [[ "$rc" = "$(cat "$tag-http-exit")" ]]) |cmp - "$tag.json"
+        python3 -B "$D/tw22paper/stack64_coverage22.py" projection "$owner" "$tag.json" |cmp - "$tag-projection.json"
+        python3 -B vtc22_audit.py "$owner" "$tag-projection.json" |cmp - "$tag-vtc.json"
+        (rc=0; python3 -B "$D/tw22paper/stack64_coverage22.py" "$owner" "$tag.json" "$tag-vtc.json" || rc=$?
+          [[ "$rc" = 0 || "$rc" = 2 ]]
+          [[ "$rc" = "$(cat "$tag-coverage-exit")" ]]) |cmp - "$tag-coverage.json"
+        sha256sum "$tag.json" "$tag-projection.json" "$tag-vtc.json" "$tag-coverage.json" ;;
       qo)
         cd "$D/tw22paper";closed "$tag"
         python3 -B qout22.py "$C" |cmp - "$tag-plan.json"
