@@ -56,7 +56,7 @@
     "guard_shapes": 25,
     "guard_source": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
   },
-  "next": "Investigate the 16 first-layer preprojection mismatches despite equal logical chunks in the same captured data. No timing substitution, no threshold change.",
+  "next": "request-28: inspect first-block convolution and recurrent-state carry into equal-placement anchor 57343. request-03: compare processed target scores before 371 while tracking batch layout. Keep request-25 as control.",
   "gv": {
     "owner": "tw23-gv.5kpROBEu",
     "sha": {
@@ -3371,19 +3371,178 @@
   "local_tests": {
     "unittest_discover": 399,
     "q64_and_paper21": 13,
-    "exit": 0
+    "exit": 0,
+    "extra_prefix_controls": 3
   },
   "target_recheck": {
     "sections": "gv pa pb tree gm sv ra triangle chunks sm xy go",
     "op": "exec-00000000000001ba",
-    "rc": 0
+    "rc": 0,
+    "controls_op": "exec-00000000000001e4",
+    "controls_rc": 0,
+    "can_op": "exec-000000000000020e",
+    "can_rc": 0
   },
   "can": {
+    "cases": {
+      "measure": [
+        {
+          "direct": 48,
+          "fallback": {},
+          "guard_checks": 0,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            20,
+            896,
+            0,
+            20
+          ],
+          "step": 1
+        },
+        {
+          "direct": 0,
+          "fallback": {
+            "unverified_shape": 48
+          },
+          "guard_checks": 0,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            18,
+            896,
+            0,
+            18
+          ],
+          "step": 2
+        },
+        {
+          "direct": 48,
+          "fallback": {},
+          "guard_checks": 0,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            20,
+            896,
+            0,
+            20
+          ],
+          "step": 3
+        }
+      ],
+      "verify": [
+        {
+          "direct": 48,
+          "fallback": {},
+          "guard_checks": 48,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            20,
+            896,
+            0,
+            20
+          ],
+          "step": 1
+        },
+        {
+          "direct": 0,
+          "fallback": {
+            "unverified_shape": 48
+          },
+          "guard_checks": 0,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            18,
+            896,
+            0,
+            18
+          ],
+          "step": 2
+        },
+        {
+          "direct": 48,
+          "fallback": {},
+          "guard_checks": 48,
+          "independent_checks": 48,
+          "padding_rows": 7,
+          "readbacks": 1,
+          "shape": [
+            20,
+            896,
+            0,
+            20
+          ],
+          "step": 3
+        }
+      ]
+    },
+    "channels": [
+      2,
+      128
+    ],
+    "device_execution": true,
     "formal": false,
-    "status": "no_device_result_in_this_checkpoint",
-    "first_plan_exit": 2,
+    "index_dtype": "int64",
+    "layout_sha256": "023cc5e7df5aab47741e411c7199aceb5db3203cd8fd91e3d6fe0792358ae4fe",
+    "live_model_numerical_pass": false,
+    "logical": 0,
+    "manifest_sha256": "8730495af68be76e51d25af45156876e48ef7587d58e8193782782c2860b644c",
+    "mechanism_passed": true,
+    "mock_gdn": true,
+    "mock_receivers": true,
+    "mock_scheduler": true,
+    "model_loaded": false,
+    "module_sha256": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c",
+    "order": [
+      [
+        20,
+        896,
+        0,
+        20
+      ],
+      [
+        18,
+        896,
+        0,
+        18
+      ],
+      [
+        20,
+        896,
+        0,
+        20
+      ]
+    ],
+    "payload_dtype": "bfloat16",
+    "performance": false,
+    "physical": 2,
+    "pid": 1110211,
+    "scope": "synthetic single-device guard mechanism",
+    "source_sha256": "b1b0f1635a9ee349bd2d11af48ce32d1aba930d225ce6744928a80fac12582be",
+    "synthetic_inputs": true,
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7",
+    "owner": "tw23-can.physical-2.1E1DZERP",
     "op": "exec-00000000000001c0",
     "via": "awmcpru",
+    "sha": {
+      "stdout": "7035a0070a3811f41b15940072254207626a703238cb4062ac4f7a67b2f8abeb",
+      "manifest": "bfa07ab66da289339a00a1e81379ecaf2be9242c32f60f92e04a9907bf99ae19",
+      "plan": "111e253292a3a7553e7d99c2aabba63d120ea4d9262ef35bdc92d6c2df999628"
+    },
+    "preflight": {
+      "op": "exec-0000000000000147",
+      "exit": 2,
+      "reason": "TP4-only wait flag removed, no payload launched"
+    },
     "priority_deferrals": [
       {
         "op": "exec-0000000000000176",
@@ -3395,6 +3554,119 @@
         "via": "awmcp",
         "exit": 75
       }
-    ]
+    ],
+    "owner_exit": 0
+  },
+  "controls": {
+    "causal": false,
+    "controls": {
+      "request-02": {
+        "event_changes": {
+          "acceptance": 194,
+          "draft": 194,
+          "placement": 195,
+          "role": 194
+        },
+        "first_changed_frame": 1,
+        "first_different_output": 275,
+        "positions": [],
+        "same_first_hidden": true,
+        "same_first_logits": true,
+        "same_physical": true
+      },
+      "request-03": {
+        "event_changes": {
+          "acceptance": null,
+          "draft": null,
+          "placement": null,
+          "role": null
+        },
+        "first_changed_frame": 1,
+        "first_different_output": 371,
+        "positions": [],
+        "same_first_hidden": true,
+        "same_first_logits": true,
+        "same_physical": true
+      },
+      "request-15": {
+        "first_changed_ranks": [
+          0,
+          1,
+          2
+        ],
+        "first_different_output": 187,
+        "positions": [
+          65535
+        ],
+        "same_current_placement": false,
+        "same_physical": false
+      },
+      "request-24": {
+        "first_different_output": 7,
+        "positions": [],
+        "same_physical": false
+      },
+      "request-25": {
+        "event_changes": {
+          "acceptance": null,
+          "draft": null,
+          "placement": 4,
+          "role": null
+        },
+        "first_changed_frame": 1,
+        "first_different_output": null,
+        "positions": [],
+        "same_first_hidden": true,
+        "same_first_logits": true,
+        "same_physical": true
+      },
+      "request-28": {
+        "first_changed_ranks": [
+          1
+        ],
+        "first_different_output": 355,
+        "positions": [
+          57343,
+          64511,
+          65408,
+          65535
+        ],
+        "same_current_placement": true,
+        "same_physical": false
+      },
+      "request-30": {
+        "first_changed_ranks": [
+          2,
+          3
+        ],
+        "first_different_output": 401,
+        "positions": [
+          7167,
+          14335,
+          21503,
+          28671,
+          35839,
+          43007,
+          50175,
+          57343,
+          64511,
+          65408,
+          65535
+        ],
+        "same_current_placement": false,
+        "same_physical": false
+      }
+    },
+    "formal": false,
+    "pins": {
+      "prefix22.py": "e65673f953a1dcb71774ee30662dbdcf7915f83bbd552a0c1be699eda4a7a733",
+      "probe23.py": "0e56fd106358106348c2d27ba6daaf2d671ed38dc06d5a339001484b7a32edfd",
+      "tw23-chunks.json": "5cff9bc9a83c5a72033c31b3ff3d69d82610fef80a2556190cdd0d5b25424cd8",
+      "tw23-pb-audit.json": "502b0b82d94059b7e887d75ba944346900d665dd29d816926a5993369f632a0d"
+    },
+    "source": "3275b9e4d2f8540e125664730dc0e3e8fd0e0a0e85dfeef304e7cdecd3a67441",
+    "sha": "e9ab04640be49bcfc840ef359556489f5da81c5e81dde68411de4ced7ddb7bbd",
+    "op": "exec-00000000000001e3",
+    "rechecked": true
   }
 }

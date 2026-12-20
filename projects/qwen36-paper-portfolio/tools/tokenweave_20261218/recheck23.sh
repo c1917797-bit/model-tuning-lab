@@ -84,6 +84,10 @@ for arg in "$@"; do
         python3 -B "$PWD/replay23.py" plan "${args[@]}" |cmp - "$tag-plan.json"
         replay python3 -B "$PWD/replay23.py" audit "${args[@]}" --owner "$owner" |cmp - "$tag-audit.json"
         sha256sum "$tag-plan.json" "$tag-audit.json" ;;
+      controls)
+        cd "$D/tw19wd"
+        python3 -B prefix23.py "${opts[@]}" |cmp - tw23-controls.json
+        sha256sum tw23-controls.json ;;
       go)
         cd "$D/tw19wd";closed "$tag"
         args=("${opts[@]}")
