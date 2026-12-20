@@ -101,6 +101,7 @@
       "reports": {
         "device24-plan.json": "93e87b7cb3a25a33bac955f04da99c40d68641a4645388c96e9ad6f7fdee7bf8",
         "tw24-e3-audit.json": "c2c200f23ba74d3fe8d3c79153f8a00d9c605e2b52ebedd5821130febfe316df",
+        "tw24-e3-placement.json": "eb8e1b7fb1b05866ec6db0d353c5bbf2c8efd98917d6c279e621708f999cd1d8",
         "tw24-e3-locations.json": "17165a2a779a5d14e35fdc2cfc9abc51452b1e32d4ff5e22b6e5b684ad1422e0",
         "tw24-e3-strict.json": "f7db983f30f17ca1fe02c18ac68a099ab614ec512c952b05afbdc0f3dc126515"
       },
@@ -259,6 +260,7 @@
     "reopened": "exec-0000000000000361",
     "new_gate": "exec-0000000000000369",
     "strict": "exec-000000000000036a",
+    "placement": "exec-0000000000000377",
     "attribution": "exec-000000000000036d"
   },
   "independent_native": {

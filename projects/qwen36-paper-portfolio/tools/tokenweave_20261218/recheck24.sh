@@ -100,6 +100,10 @@ python3 -B manifest24.py strict 6a6c8d13c392a42538cb797cf7eb31b56531bb4527bc5aca
 sha256sum tw24-e3-strict.json
 python3 -B attribution24.py |cmp - tw24-e3-locations.json
 sha256sum tw24-e3-locations.json
+echo "f460cfd82ae5fb1c025d68eff88f5d14420e84a05a238f05be3c21e749de34c2  placement24.py" |sha256sum --quiet -c -
+echo "eb8e1b7fb1b05866ec6db0d353c5bbf2c8efd98917d6c279e621708f999cd1d8  tw24-e3-placement.json" |sha256sum --quiet -c -
+python3 -B placement24.py . |cmp - tw24-e3-placement.json
+sha256sum tw24-e3-placement.json
 
 export Q38_BA_FMT=2
 cd "$D/tw24norm"
