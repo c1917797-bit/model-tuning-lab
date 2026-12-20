@@ -106,6 +106,25 @@ PY
             python3 -B "$D/tw22paper/alt22_deploy.py" proof "$D/tw21tl" "$PWD" --owner "$owner" |cmp - "$tag-extra.json"
             sha256sum "$tag-extra.json"
         fi ;;
+      rv32|rm32)
+        cd "$D/tw22v2";closed "$tag"
+        python3 -B "$D/tw22paper/vtc22b_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/vtc22b-plan.json"
+        python3 -B audit_live.py "$owner" "$tag.json" |cmp - "$tag-audit.json"
+        python3 -B vtc22_audit.py "$owner" "$tag-audit.json" |cmp - "$tag-extra.json"
+        python3 -B "$D/tw22paper/vtc22b_coverage.py" "$owner" "$tag-audit.json" "$tag-extra.json" |cmp - "$tag-coverage.json"
+        sha256sum "$tag.json" "$tag-audit.json" "$tag-extra.json" "$tag-coverage.json" ;;
+      vv32-zero)
+        cd "$D/tw22vtc";tag=tw22-vv32;closed "$tag"
+        python3 -B "$D/tw22paper/vtc22_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/vtc22-plan.json"
+        python3 -B audit_live.py "$owner" "$tag.json" |cmp - "$tag-audit.json"
+        (rc=0; python3 -B vtc22_audit.py "$owner" "$tag-audit.json" || rc=$?; [[ "$rc" = 2 ]]) |cmp - "$tag-extra.json"
+        python3 -B - "$tag-extra.json" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d["mode"]=="verify" and d["steps"]>0 and d["direct_calls"]==d["verified_calls"]==0
+assert sum(d["fallback_per_rank"].values())==48*d["steps"]
+PY
+        sha256sum "$tag.json" "$tag-audit.json" "$tag-extra.json" ;;
       pv64|pm64)
         cd "$D/tw22alt";closed "$tag"
         python3 -B "$D/tw22paper/alt22_deploy.py" check "$D/tw21tl" "$PWD" |cmp - "$D/tw22paper/alt22-plan.json"
