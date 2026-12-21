@@ -1,14 +1,14 @@
 schema: model-tuning-experiment/v1
 id: exp-20261221-qwen38-rebuild
-status: running
-decision: pending
+status: completed
+decision: accepted
 owner: model-tuning-lab
 hypothesis: Rebuilding the archived source preserves the numerical contract and the minimum throughput gain on each workload.
 objective: Qualify exactly the 910B4 project tree and its maintainer guidance for integration. No service deployment.
 git:
   branch: work/qwen38-stable30-20261221
   base_commit: fcbde0ee6e9e34824cf878a98c884d8527f6d96b
-  stage_commits: [270c884ec3cce308e13a9c61e890286898121529, 4843eddec46f1e71e92785333c53cc4101a76a5e]
+  stage_commits: [270c884ec3cce308e13a9c61e890286898121529, 4843eddec46f1e71e92785333c53cc4101a76a5e, f7c0f1bc3f5ec78307265d07be678ae1038309f9]
   project_tree: 1e6e0021aff7b94e15cce6196519e4f21ea39243
 environment:
   source_commit: 270c884ec3cce308e13a9c61e890286898121529
@@ -55,11 +55,59 @@ results:
   baseline: Arm 5 remeasured alongside the candidate. Historical timing excluded.
   candidate: Stable30 from the submitted Git project tree with a newly linked QKV bridge.
   cold: {}
-  steady: {}
+  steady:
+    policy_sha256: 2bfe13ce1a88d4f40fa39bed67bde91aa55bcdbfa4fc467ecff368982e105fc8
+    guard: 92e726849eda166dcf6e3c26be2064120c79d48edbd9f07090d27ef8489a42ab
+    pairs: 20
+    qualified: 20
+    passed: true
+    compared_tokens: 23488
+    token_mismatches: 0
+    qkv_bf16_elements: 93239967744
+    floor_pct: 32.697017
+    pooled_gain_pct: 36.934291
+    workloads:
+      b4s:
+        pairs: 6
+        baseline_mean_ms: 1532.175968
+        candidate_mean_ms: 1145.771335
+        gain_pct: 33.724411
+        floor_pct: 32.697017
+        compared_tokens: 480
+        timing_sha256: 5b7b8bafadb08ab98db9781212e2a95822c40a078b2924447ff425eb452b36c0
+        audit_sha256: 08fb50ab566cf5191a7ca18a61d0cf664d8fd2da90fb8884e014e37535f7c94f
+      b4b:
+        pairs: 4
+        baseline_mean_ms: 23717.56803
+        candidate_mean_ms: 17187.79577
+        gain_pct: 37.990748
+        floor_pct: 37.545612
+        compared_tokens: 11264
+        timing_sha256: 188bcc21b210185664309ab326ce486158873d89936d4abc36706e8fb9533ce4
+        audit_sha256: 77df018360e611735cf7f095c6a4b048b4845cb753eee8979226fb89f89b7a6a
+      b8s:
+        pairs: 6
+        baseline_mean_ms: 2222.011362
+        candidate_mean_ms: 1647.42776
+        gain_pct: 34.87762
+        floor_pct: 33.358409
+        compared_tokens: 480
+        timing_sha256: c3b61fc83fc10dc743f06eddb9eecf89826886d94cda5b3e009444b2500ac78c
+        audit_sha256: 22c7b6763f1ed5cd6f2ace69c3583c0526aabc4b74d12dcff5e3111eecc4c269
+      b8b:
+        pairs: 4
+        baseline_mean_ms: 44868.49373
+        candidate_mean_ms: 32821.643823
+        gain_pct: 36.703981
+        floor_pct: 36.426069
+        compared_tokens: 11264
+        timing_sha256: b91a710b4a9f79356d76c4a7b79d94d4ec122ae12918206becf074b566923d23
+        audit_sha256: 4cb9fed9f991fb0527c0ca6a61370fc835e075fb6c48f74fa002c9b6fb1f7820
   boundary:
     - Original helper probes and extended signed-zero probes executed in separate single-card admissions.
     - The first orchestrator process could not import PyYAML. It ended before any task dispatch. The existing host YAML installation was used for the launcher.
-  lifecycle: {shared_image_modified: false, service_deployment: false}
+    - Some vLLM shutdowns reported worker termination after the grace period. All native owners exited zero and each device check showed no remaining processes.
+  lifecycle: {shared_image_modified: false, service_deployment: false, workflow_exit: 0, confirm: pass, confirm_retries: 0, released_stages: 9}
   resources: {device_objects: 15, host_bridges: 7, fixed_qkv_device_input: true}
   operator_checks:
     - {cases: 12, elements: 46824960, bit_mismatches: 0}
@@ -75,6 +123,16 @@ results:
     token_mismatches: 0
     admissions_released: 5
 artifacts:
+  - path: external/qwen38-910-270c884e-verification.zip
+    sha256: 90dd76a930e9fcb41efec9130849916a6bb6b86cc82be4c6b1e4a575eaea8a75
+  - path: external/verified.json
+    sha256: 78cc8eaff42c69e6f6de54faeb8e047c666810b707c1c7eea2fa44d08b01f9cb
+  - path: external/matrix.json
+    sha256: f0635fbb8e5c3f4b5349a29c010a31abc11717268110e5e84007f5628b00d71f
+  - path: external/fresh.json
+    sha256: 90279202c3c87fadec42628776bf78da7d404da5ff2d41f63ec39a81ef38a209
+  - path: external/work30/.workflow/status.json
+    sha256: 6b244494172d1a37ce6fcce1fdddc7d88d7810b234e9440019a2dd7e0c5c63f4
   - path: external/fixed-qkv-object
     sha256: f8ebef9264c2c4b27e769503260f5d25fbd9c8632e50dd5a582371661cb865ae
   - path: external/build01/artifacts.sha256
@@ -82,8 +140,11 @@ artifacts:
   - path: external/build01/runtime/q38fix.so
     sha256: bd8ab2f2c04e759f24ce92b5340bf951f946b98ce20565130e7bd23c1274e3ce
   - path: .agents/workstreams/qwen38-stable30-20261221/rebuild31-preflight/README.md
-decision_reason: Both operator probes and the three independent TP4 numerical stages passed. Long-input qualification is pending.
-next_loop: Validate all four paired workloads. Keep the primary branch unchanged until all checks pass.
+decision_reason: >
+  The 910B4 run and local replay independently passed 20 of 20 exact pairs, all four groups and the pooled result.
+  The lowest throughput gain was 32.697017 percent. All 23,488 compared token IDs matched.
+  Precision and performance approval covers only the frozen offline protocol. It does not establish a service quality or deployment decision.
+next_loop: Evaluate service workloads, task quality, restart and rollback separately before production use.
 rollback:
   command: End the owned stage and leave the official image unchanged. Do not activate the isolated runtime.
   verified: false
