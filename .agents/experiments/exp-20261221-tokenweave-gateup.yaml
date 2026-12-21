@@ -1,0 +1,430 @@
+{
+  "id": "exp-20261221-tokenweave-gateup",
+  "status": "in_progress",
+  "parent": "e726e5724a43de65e5ebb69888b2eaa4b827e2b3",
+  "started": "2026-12-21T20:21:58Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER28.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "workload": "Independent Q32/Q64. BF16 TP4, 32 simultaneous requests × 512. Native MTP1 APC FULL_DECODE_ONLY. Reuse 27 deployed C and 4 archived 32K mixed frames.",
+  "lease": "MAIN TP4 releases after each owner, boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "scope": "TokenWeave + ALT + VTC + XY-Serve, independent adaptations. No custom kernels. Change only input layout of native GateUp weights or dependency on communication completion within the projection chain.",
+  "fit": "Dense SwiGLU (M,5120)x(5120,8704) on each TP rank. Standard linear in three chunks. At 4.93-5.35 ms of ~11 ms this offers local headroom, not proof of recovering the 16.765s and 49.376s gaps. Test interference at the barrier and retain activation order, K grouping and BA order.",
+  "protocol": "Gate on all 11 exact tensors before timing and outputs during paired bursts. Max-rank wall/device, 12 pairs/frame. 0.261 ms minimum on both clocks per frame, no peak rise, require replication on held-out frames and full model before claims. Startup prepack separately, exclude per-step repacking. No promotion of a path that needs duplicate resident weights without budget.",
+  "numerics": "Original gates. Explicitly distinguish free native, scheduled native and C. Inspect Q32 tail and native 823rd attention repetitions under diagnostics only. Q64 remains an independent goal. No precision, cache, threshold or decode change.",
+  "stages": [
+    {
+      "operation": "exec-00000000000005a6",
+      "directory": "tw28share.MZBU4C6M",
+      "tag": "tw28-share",
+      "precheck": "exec-00000000000005a5",
+      "entry": "share28",
+      "after": null,
+      "plan_pin": "ebc0cddab18dca27936e11041064e32775c71d88d19ef9c791844cd3ec68ad0c",
+      "owner": "tw28-share.8gNeU6XW",
+      "admission": "tp4-tw28-share.1hf_ic87",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "668c594b3f3d7b368bf7105f0a89f88d3f95cc9739ad65d39ecf3e4d250b2408",
+      "all_files_sha256": "322b84421f752b93c2d57c769311f4f977f34df196076ddd6de3c3ab3abab88b",
+      "reports": {
+        "tw28-share-plan.json": "540f35d464baa90ff1e673e3f51c29b65ef993360bcf36c4d1a46caaa4517bfd",
+        "tw28-share-audit.json": "90b504a2fe1c1a0f3520f9493d629c88f31c067a2c15e7c4729f4b28b1530823"
+      }
+    },
+    {
+      "operation": "exec-00000000000005ac",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-nz",
+      "precheck": "exec-00000000000005aa",
+      "entry": "tile28",
+      "after": "share",
+      "plan_pin": "c0faf8a234a04ed26c08e4423d4442ceba17362a9543504f8773d3ae575e5324",
+      "owner": "tw28-nz.QMlkNuys",
+      "admission": "tp4-tw28-nz.4m_oiphq",
+      "owner_exit": 1,
+      "audit_exit": null,
+      "owner_manifest": "2ab8feaf8f9f7e127a0bf94afcd9d9b437cf73873ab42d644537a7dd67505f65",
+      "all_files_sha256": "1052bf35bfb4177a78c6db7949d39195f3da8776a6ef0267c452fa766ab8a436",
+      "reports": {
+        "tw28-nz-plan.json": "843ffb0b554f4d8a89fb6f0455951df3d96ac5607eeac165b8ffd20e67d01fe1"
+      },
+      "reason": "allow_internal_format was False in isolated replay. Activation check caught no NZ. Independent internal28 stage."
+    },
+    {
+      "operation": "exec-00000000000005b1",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-kn",
+      "precheck": "exec-00000000000005ad",
+      "entry": "tile28",
+      "after": "nz",
+      "plan_pin": "14b45578cf549b2f53124b71fe38c1ee404f273e8c74c44f18fbedc562afbd56",
+      "owner": "tw28-kn.9jIqPRHk",
+      "admission": "tp4-tw28-kn.3yqc1ggx",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "1ced86df6f547aef35fd5e9f9a2fc13246d2560dbe4f280c2697e7d1aadd4059",
+      "all_files_sha256": "5225c3feef8c367a31ff282943f508e33b82acd3f218cb57436344e68591709a",
+      "reports": {
+        "tw28-kn-plan.json": "b039d1b6dc1d421761768c96445b84a33038a6a936bf143b58cbed891f89a6b6",
+        "tw28-kn-audit.json": "308874920385864759d3769962f400c6abe469260016004425543015ecfb605e"
+      }
+    },
+    {
+      "operation": "exec-00000000000005b2",
+      "directory": "tw19wd",
+      "tag": "tw28-la",
+      "precheck": "exec-00000000000005b0",
+      "entry": "q32live28.py",
+      "after": "kn",
+      "owner": "tw28-la.VdaNQQl5",
+      "admission": "tp4-tw28-la.z9goap9f",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "e7e9a51cd95f44d19f326a5855435100e53672f1d18c44ffc8287cb3d56fc96f",
+      "all_files_sha256": "3bff5f3948d865875ce8231cfe2a830ba969f3e00fa0a31d502d6a940e62aaf4",
+      "reports": {
+        "tw28-la-plan.json": "4106ddd413e9c39b4729e716623f6c7e069d33a8429f24ee5ea070e604749c6b",
+        "tw28-la-audit.json": "3beb88e9007916927fe5d500d489b445a5b2b4a3382d676ee44855ca5c81f66c"
+      }
+    }
+  ],
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "task_accuracy_run": false,
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "pending": [
+    {
+      "operation": "exec-00000000000005b8",
+      "directory": "tw19wd",
+      "tag": "tw28-lc",
+      "precheck": "exec-00000000000005b6",
+      "entry": "q32live28.py",
+      "after": "la"
+    },
+    {
+      "operation": "exec-00000000000005be",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-internal",
+      "precheck": "exec-00000000000005bc",
+      "entry": "internal28",
+      "after": "lc",
+      "plan_pin": "a0d6b704ba82a7aba28e2bdf3ff2151e58a9773c6301e5e385a3911c543f7e02"
+    },
+    {
+      "operation": "exec-00000000000005c1",
+      "directory": "tw19wd",
+      "tag": "tw28-drift",
+      "precheck": "exec-00000000000005bf",
+      "entry": "drift28.py",
+      "after": "internal"
+    },
+    {
+      "operation": "exec-00000000000005c5",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-front",
+      "precheck": "exec-00000000000005c4",
+      "entry": "front28",
+      "after": "drift",
+      "plan_pin": "64c18d1e39fccbd81d4831ce1ac40a4becf898f67e9a056a769ceaeb76864e40"
+    }
+  ],
+  "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
+  "shadowed_predecessor": {
+    "tag": "tw28-transpose",
+    "operation": "exec-00000000000005a9",
+    "exit": 1,
+    "owner": null,
+    "cause": "Second wait check referenced tw27-share. Failed before MAIN. Corrected both checks and admitted tw28-kn under a fresh name."
+  },
+  "share": {
+    "checks": 4544,
+    "wait_intervals": 14976,
+    "scope": "Diagnostic intervention vs C. E=instrumented C, F=instrumented D. Positive paired_saved denotes savings. No formal speed credit.",
+    "frames": [
+      {
+        "rows": 7184,
+        "wall_ms": -1.2257775000000013,
+        "device_ms": -1.2246551513671884,
+        "wins": 0,
+        "peak_saved_bytes": 0,
+        "observations": {
+          "before_gate0": {
+            "E": 0.5085799396038055,
+            "F": 2.450610041618347,
+            "paired_saved": -1.9248099327087402
+          },
+          "extra_wait": {
+            "E": 0,
+            "F": 1.9634699821472168,
+            "paired_saved": -1.9634699821472168
+          },
+          "gate_up.0": {
+            "E": 1.673110008239746,
+            "F": 1.223289966583252,
+            "paired_saved": 0.445389986038208
+          },
+          "gate_ar.0": {
+            "E": 1.4156299233436584,
+            "F": 0,
+            "paired_saved": 1.4156299233436584
+          },
+          "main_wait": {
+            "E": 0.5094800889492035,
+            "F": 2.4515100717544556,
+            "paired_saved": -1.9248104095458984
+          },
+          "gate_up.1": {
+            "E": 1.5348299741744995,
+            "F": 1.5415199995040894,
+            "paired_saved": -0.005339980125427246
+          },
+          "gate_up.2": {
+            "E": 1.6905799508094788,
+            "F": 1.7079299688339233,
+            "paired_saved": -0.0036200284957885742
+          },
+          "down.0": {
+            "E": 0.7924499809741974,
+            "F": 0.5507400035858154,
+            "paired_saved": 0.2376600205898285
+          },
+          "before_q": {
+            "E": 0.0005397796630859375,
+            "F": 0.0005397796630859375,
+            "paired_saved": 0
+          }
+        }
+      },
+      {
+        "rows": 7200,
+        "wall_ms": -1.2229924999999993,
+        "device_ms": -1.222260157267253,
+        "wins": 0,
+        "peak_saved_bytes": 0,
+        "observations": {
+          "before_gate0": {
+            "E": 0.5266899764537811,
+            "F": 2.478289872407913,
+            "paired_saved": -1.9289100468158722
+          },
+          "extra_wait": {
+            "E": 0,
+            "F": 1.9669399857521057,
+            "paired_saved": -1.9669399857521057
+          },
+          "gate_up.0": {
+            "E": 1.6777200102806091,
+            "F": 1.2228599786758423,
+            "paired_saved": 0.453279972076416
+          },
+          "gate_ar.0": {
+            "E": 1.4178999066352844,
+            "F": 0,
+            "paired_saved": 1.4178999066352844
+          },
+          "main_wait": {
+            "E": 0.557520180940628,
+            "F": 2.4814192950725555,
+            "paired_saved": -1.8624502122402191
+          },
+          "gate_up.1": {
+            "E": 1.5338299870491028,
+            "F": 1.541729986667633,
+            "paired_saved": -0.007000088691711426
+          },
+          "gate_up.2": {
+            "E": 1.6898300051689148,
+            "F": 1.705489993095398,
+            "paired_saved": -0.007260024547576904
+          },
+          "down.0": {
+            "E": 0.7977100014686584,
+            "F": 0.5515199899673462,
+            "paired_saved": 0.24032998085021973
+          },
+          "before_q": {
+            "E": 0.0005407333374023438,
+            "F": 0.0005402565002441406,
+            "paired_saved": 9.5367431640625e-7
+          }
+        }
+      },
+      {
+        "rows": 7722,
+        "wall_ms": -1.2900566666666675,
+        "device_ms": -1.291523615519206,
+        "wins": 0,
+        "peak_saved_bytes": 0,
+        "observations": {
+          "before_gate0": {
+            "E": 0.6395299434661865,
+            "F": 2.6336299180984497,
+            "paired_saved": -1.9992199838161469
+          },
+          "extra_wait": {
+            "E": 0,
+            "F": 2.0152400732040405,
+            "paired_saved": -2.0152400732040405
+          },
+          "gate_up.0": {
+            "E": 1.930840015411377,
+            "F": 1.4084999561309814,
+            "paired_saved": 0.5199899673461914
+          },
+          "gate_ar.0": {
+            "E": 1.6547499299049377,
+            "F": 0,
+            "paired_saved": 1.6547499299049377
+          },
+          "main_wait": {
+            "E": 0.6404287815093994,
+            "F": 2.634530186653137,
+            "paired_saved": -1.999220460653305
+          },
+          "gate_up.1": {
+            "E": 1.7589200139045715,
+            "F": 1.7766199707984924,
+            "paired_saved": -0.017709970474243164
+          },
+          "gate_up.2": {
+            "E": 1.6344000101089478,
+            "F": 1.6371099948883057,
+            "paired_saved": -0.005070030689239502
+          },
+          "down.0": {
+            "E": 0.8355599939823151,
+            "F": 0.6404400169849396,
+            "paired_saved": 0.1936800181865692
+          },
+          "before_q": {
+            "E": 0.0005397796630859375,
+            "F": 0.0005397796630859375,
+            "paired_saved": 0
+          }
+        }
+      },
+      {
+        "rows": 7218,
+        "wall_ms": -1.2352599999999994,
+        "device_ms": -1.2390467325846348,
+        "wins": 0,
+        "peak_saved_bytes": 0,
+        "observations": {
+          "before_gate0": {
+            "E": 0.520980030298233,
+            "F": 2.47775998711586,
+            "paired_saved": -1.9495599865913391
+          },
+          "extra_wait": {
+            "E": 0,
+            "F": 1.9760299921035767,
+            "paired_saved": -1.9760299921035767
+          },
+          "gate_up.0": {
+            "E": 1.6789999604225159,
+            "F": 1.2224400043487549,
+            "paired_saved": 0.45538002252578735
+          },
+          "gate_ar.0": {
+            "E": 1.4175599813461304,
+            "F": 0,
+            "paired_saved": 1.4175599813461304
+          },
+          "main_wait": {
+            "E": 0.5397792160511017,
+            "F": 2.4786602556705475,
+            "paired_saved": -1.891789585351944
+          },
+          "gate_up.1": {
+            "E": 1.5375099778175354,
+            "F": 1.5407599806785583,
+            "paired_saved": -0.0002499818801879883
+          },
+          "gate_up.2": {
+            "E": 1.6986199617385864,
+            "F": 1.7037000060081482,
+            "paired_saved": -0.005620002746582031
+          },
+          "down.0": {
+            "E": 0.7886200249195099,
+            "F": 0.5517600178718567,
+            "paired_saved": 0.23442000150680542
+          },
+          "before_q": {
+            "E": 0.0005407333374023438,
+            "F": 0.0005407333374023438,
+            "paired_saved": 9.5367431640625e-7
+          }
+        }
+      }
+    ],
+    "eligible": false
+  },
+  "transposed": {
+    "checks": 2272,
+    "frames": [
+      {
+        "rows": 7184,
+        "pair": "T_vs_C",
+        "wall_ms": 0.04670500000000022,
+        "device_ms": 0.04407310485839844,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7200,
+        "pair": "T_vs_C",
+        "wall_ms": 0.03572999999999915,
+        "device_ms": 0.0349877675374346,
+        "wins": 11,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7722,
+        "pair": "T_vs_C",
+        "wall_ms": 0.021969166666667483,
+        "device_ms": 0.023667017618814512,
+        "wins": 9,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7218,
+        "pair": "T_vs_C",
+        "wall_ms": 0.04293083333333403,
+        "device_ms": 0.04055658976237009,
+        "wins": 11,
+        "peak_saved_bytes": 0
+      }
+    ],
+    "eligible": false
+  },
+  "native_large": {
+    "first_layer_rows": 7700,
+    "padding": 0,
+    "endpoint": true,
+    "original_layout_and_events": true,
+    "exact_sequences": 32
+  },
+  "rechecked": [
+    {
+      "args": "share nz kn",
+      "operation": "exec-00000000000005c9",
+      "exit": 0
+    },
+    {
+      "args": "la",
+      "operation": "exec-00000000000005cc",
+      "exit": 0
+    }
+  ],
+  "next": "Check lc/internal/drift/front by operation and owner before admission. Confirm real BF16 worker placement, observe unstable native FIA and strict mixed costs. Preserve C."
+}

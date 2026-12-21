@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Read-only on yyp, using the existing immutable owner directories.
+set -euo pipefail
+D=$(realpath "${D:?directory holding tw19wd and the tw28 experiment folders}")
+R=$(dirname "$D")
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+C="$R/q38tw-frame03.RBT4Om1Z/candidate"
+
+closed() {
+    local expected=$1 tag=$2 stages=("$R/$2".*)
+    [[ ${#stages[@]} = 1 && -d "${stages[0]}" ]]
+    owner=${stages[0]}
+    list="$PWD/$(basename "$owner").evidence"
+    (cd "$owner";grep -qx "$expected" exit_code;sha256sum --quiet -c SHA256SUMS
+     sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum |cmp - "$list")
+    sha256sum "$list"
+}
+n=$(realpath "$D"/../../../../vllm-ascend030-runtime.ZmIQP1Jk)
+r="$R"
+for stage in "${@:?stage required}";do
+    cd "$D/tw19wd"
+    tag=tw28-$stage
+    unset Q38_TILE28
+    case "$stage" in
+      la|lc|drift)
+        closed 0 "$tag"
+        refs=()
+        if [[ $stage = drift ]];then
+            entry=drift28.py
+            args=(A --helpers "$D/pressure02" --workspace "$n/rootfs/vllm-workspace")
+            sha256sum --quiet -c - <<'HASH'
+e8466b7929fcc00118cb7e7446b2865c8c0d63900c4a463c5c29a1e368158a6a  drift28.py
+ca5cc017ee36dd46d7e13d261843c0e05dd9db1752a14bc6295f8294408d9341  drift28_probe.py
+HASH
+        else
+            entry=q32live28.py
+            args=(A --helpers "$D/pressure02" --control "$r"/tw27-na32.* --candidate "$r"/tw27-nc32.*)
+            if [[ $stage = lc ]];then
+                args[0]=C
+                refs=(--other "$r"/tw28-la.*)
+            fi
+            sha256sum --quiet -c - <<'HASH'
+28217e105a681b0cf3b8ab71275df6312ed1e57e5a956b86401d8553dd98cd3e  q32live28.py
+HASH
+        fi
+        python3 -B "$PWD/$entry" plan "${args[@]}" |cmp - "$tag-plan.json"
+        code=$(cat "$tag-audit-exit")
+        [[ $code = 0 || $code = 2 ]]
+        verify() {
+            local rc=0
+            python3 -B "$PWD/$entry" audit "${args[@]}" --owner "$owner" "${refs[@]}" || rc=$?
+            [[ $rc = "$code" ]]
+        }
+        verify |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json"
+        continue ;;
+      share)
+        cd "$D/tw28share.MZBU4C6M"
+        entry=share28.py
+        pin=ebc0cddab18dca27936e11041064e32775c71d88d19ef9c791844cd3ec68ad0c ;;
+      kn)
+        cd "$D/tw28tile.b18k3LoO"
+        entry=tile28.py
+        pin=14b45578cf549b2f53124b71fe38c1ee404f273e8c74c44f18fbedc562afbd56
+        export Q38_TILE28=T ;;
+      nz)
+        cd "$D/tw28tile.b18k3LoO"
+        entry=tile28.py
+        pin=c0faf8a234a04ed26c08e4423d4442ceba17362a9543504f8773d3ae575e5324
+        export Q38_TILE28=Z ;;
+      internal)
+        cd "$D/tw28tile.b18k3LoO"
+        entry=internal28.py
+        pin=a0d6b704ba82a7aba28e2bdf3ff2151e58a9773c6301e5e385a3911c543f7e02
+        export Q38_TILE28=Z ;;
+      front)
+        cd "$D/tw28tile.b18k3LoO"
+        entry=front28.py
+        pin=64c18d1e39fccbd81d4831ce1ac40a4becf898f67e9a056a769ceaeb76864e40 ;;
+      *) echo "Unknown stage" >&2;exit 1 ;;
+    esac
+    python3 -B "$entry" "$C" |cmp - "$tag-plan.json"
+    if [[ $stage = nz ]];then
+        closed 1 "$tag"
+        grep -qm1 'NZ not active' "$owner/stderr.log"
+        grep -qm1 'allow_internal_format=False' "$owner/stderr.log"
+        sha256sum "$tag-plan.json"
+        continue
+    fi
+    closed 0 "$tag"
+    python3 -B "$entry" "$C" "$owner/results" --pin "$pin" |cmp - "$tag-audit.json"
+    sha256sum "$tag-plan.json" "$tag-audit.json"
+done
