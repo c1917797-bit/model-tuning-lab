@@ -20,6 +20,12 @@ W="$D"/../../../../vllm-ascend030-runtime.ZmIQP1Jk/rootfs/vllm-workspace
 W=$(realpath "$W")
 cd "$D"
 sha256sum --quiet -c - <<'HASH'
+cc35d41fc3af8ec20f72b8330751eb5798f304530e01dfd274b90d3a9cc268fa  tw19wd/fence26.py
+a7f9730dee3c81b3f0d17c277c3971927799194c18b6d0be3c22f4f1f6b1d335  tw19wd/repeat26.py
+6d9ec610c4e6b83b9663e9844d0f618200510aa605679298ed563340d324786b  tw19wd/repeat26_probe.py
+654668b8d39f2c33b1613de1b656c1e63607d5857a5ab74cf73698931ec0cf81  tw19wd/focus26.py
+8c6b1236567328688eae5b9dbfc67b46b92e8e408362efe6a04229210250d9e3  tw19wd/focus26_probe.py
+33f4177574a6d5908200490df5e920e8bef6a7859d2d7a29eb0dfcd15a3c81a1  tw19wd/long26_order.py
 e90b824f6edda31cb2b4d2d4ebe929746c9a3bfc981f11330393f3c37a96cf9d  tw19wd/dispatch26.py
 a28308dd4a9072f6c66f7ee15e8ea88cf432a94f87ada0c3029df95d13a2b2fb  tw19wd/dispatch26_probe.py
 c6a6f3958beebc8cfc0fcf9890c13c169c40a65230d6f0c3ba730de085e0466f  tw26overlap.2HLhtGTg/overlap26.py
@@ -69,7 +75,7 @@ for arg in "${@:-}";do
         python3 -B "$entry" "$C"|cmp - plan.json
         python3 -B "$entry" "$C" "$owner/results" --pin "$pin" |cmp - "$tag-audit.json"
         sha256sum "$tag-audit.json" ;;
-      wp|wb|a3|co|ta|tp|da|dp)
+      wp|wb|a3|co|ta|tp|da|dp|fa|fp|ra|sa)
         cd "$D/tw19wd";closed 0 "$tag"
         args=(--helpers "$D/pressure02")
         other=()
@@ -77,7 +83,15 @@ for arg in "${@:-}";do
             entry=cross26_order.py
         else
             args+=(--workspace "$W")
-            if [[ $arg = dp ]];then
+            if [[ $arg = sa ]];then
+                entry=fence26.py;args=(A "${args[@]}")
+            elif [[ $arg = ra ]];then
+                entry=repeat26.py;args=(A "${args[@]}")
+            elif [[ $arg = fp ]];then
+                entry=focus26.py;args=(P "${args[@]}")
+            elif [[ $arg = fa ]];then
+                entry=focus26.py;args=(A "${args[@]}");other=(--parent-owner "$R"/tw26-fp.*)
+            elif [[ $arg = dp ]];then
                 entry=dispatch26.py;args=(P "${args[@]}")
             elif [[ $arg = da ]];then
                 entry=dispatch26.py;args=(A "${args[@]}");other=(--parent-owner "$R"/tw26-dp.*)
@@ -112,6 +126,24 @@ for arg in "${@:-}";do
         python3 -B vtc22_audit.py "$owner" "$tag-audit.json"|cmp - "$tag-extra.json"
         status_is "$(cat "$tag-coverage-exit")" python3 -B "$tool" coverage "${args[@]}" --reports "$owner" "$tag-audit.json" "$tag-extra.json" |cmp - "$tag-coverage.json"
         sha256sum "$tag-plan.json" "$tag.json" "$tag-audit.json" "$tag-extra.json" "$tag-coverage.json" ;;
+      lo)
+        cd "$D/tw19wd";closed 0 "$tag"
+        v=("${opts[@]}" --coverage-pin e1062a0b4622f2c11cd988fa8cabb896856dda9516f854d35be4551eb48bf42e)
+        grep -qx 0 "$tag-plan-exit"
+        python3 -B "$PWD/long26_order.py" plan "${v[@]}" |cmp - "$tag-plan.json"
+        status_is "$(cat "$tag-audit-exit")" python3 -B "$PWD/long26_order.py" audit "${v[@]}" --owner "$owner" |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" ;;
+      lm)
+        cd "$D/tw26c64";closed 0 "$tag"
+        x="$D/tw22paper"
+        python3 -B "$x/long26.py" check "$D/tw23guard64" "$PWD"|cmp - "$x/tw26c64.json"
+        v=(--mode measure "${opts[@]}" --lists "$PWD" --verified "$R"/tw26-lv.*)
+        python3 -B "$PWD/q64_live.py" plan "${v[@]}" |cmp - "$tag-plan.json"
+        status_is "$(cat "$tag-http-exit")" python3 -B "$PWD/q64_live.py" audit "${v[@]}" --owner "$owner"|cmp - "$tag.json"
+        python3 -B "$x/long26.py" projection "$owner" "$tag.json"|cmp - "$tag-projection.json"
+        python3 -B vtc22_audit.py "$owner" "$tag-projection.json"|cmp - "$tag-vtc.json"
+        status_is "$(cat "$tag-coverage-exit")" python3 -B "$x/long26.py" coverage "$owner" "$tag.json" "$tag-vtc.json"|cmp - "$tag-coverage.json"
+        sha256sum "$tag.json" "$tag-projection.json" "$tag-vtc.json" "$tag-coverage.json" ;;
       lv)
         cd "$D/tw26c64";closed 0 "$tag"
         m=ec9fd3e353f3df67153688dd924b458535c989542014aec34e1cfb3ec4f4e67e
