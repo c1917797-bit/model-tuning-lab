@@ -1,0 +1,79 @@
+schema: model-tuning-experiment/v1
+id: exp-20261221-qwen38-rebuild
+status: running
+decision: pending
+owner: model-tuning-lab
+hypothesis: Rebuilding the archived source preserves the numerical contract and the minimum throughput gain on each workload.
+objective: Qualify exactly the 910B4 project tree and its maintainer guidance for integration. No service deployment.
+git:
+  branch: work/qwen38-stable30-20261221
+  base_commit: fcbde0ee6e9e34824cf878a98c884d8527f6d96b
+  stage_commits: [270c884ec3cce308e13a9c61e890286898121529]
+  project_tree: 1e6e0021aff7b94e15cce6196519e4f21ea39243
+environment:
+  source_commit: 270c884ec3cce308e13a9c61e890286898121529
+  model: Qwen3.8-27B
+  model_revision: unknown
+  model_config_sha256: 191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab
+  weight_index_sha256: 77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df
+  tokenizer_revision: unknown
+  tokenizer_json_sha256: 0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3
+  dtype_or_quantization: BF16
+  image_manifest_sha256: 61584d790fa3668e7c43f0eb50a3e3a86d94b3eed15bce5ac82391ed383df229
+  wrapper_sha256: a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773
+  framework_versions:
+    os: openEuler 24.03 LTS-SP3 aarch64
+    gxx: 12.3.1
+    python: 3.12.16
+    torch: 2.10.0+cpu
+    torch_npu: 2.10.0.post7
+    vllm: "0.30.0"
+    vllm_ascend: "0.30.0"
+    cannbot_master: 3ed28649926e25b3ff425b049334026ec2a64d92
+    executor: CannBot workflow-orchestrator with Codex Desktop task bridge
+  cann_driver_firmware: {cann: "9.2.1", driver: "25.5.0", firmware: unknown}
+  hardware_topology: {soc: Ascend910B4, physical: [2, 3, 4, 5], links: HCCS}
+  runtime_topology: {tp: 4, chunked_prefill: true, async_scheduling: false, speculative: false, max_num_batched_tokens: 8064}
+protocol:
+  primary_metric: Output tokens per second for a whole offline batch, including prefill
+  comparison: Same-engine interleaved arm 5 with existing QKV and full-width GDN versus rebuilt combined arm 3
+  workloads: {input_per_request: [4096, 8192], batch: [1, 32], output_per_request: 16, seed: 0, temperature: 0}
+  correctness_guardrails:
+    - Verify the fixed QKV device image. Build all bridges and external device objects in an empty private root.
+    - Use fresh probes, native verifyA and validated verifyB, then three native repeats with the same four-worker settings.
+    - Require zero BF16 bit differences on checked paths and zero generated-token differences versus native for all workload slots.
+    - Keep the original layout and native reference digests. Record all four ranks and require the same build and policy throughout.
+  acceptance_thresholds:
+    - All 20 matched pairs, all four groups and the pooled result must each show at least 30 percent throughput gain.
+    - Use 10 * baseline_ns >= 13 * trial_ns before rounding. Do not select or mix runs.
+  regression_thresholds: [Any changed bit on a checked path, any changed token, any pair below target]
+  abort_conditions: [Incomplete verification, missing worker, changed workload, lost admission, failed owner release]
+  warmup: Three validation slots then four warmup slots before each workload
+  repetitions: {bs1: 6, bs32: 4}
+  command: bash build.sh followed by the staged instructions in rebuild31-preflight/README.md
+results:
+  baseline: Arm 5 remeasured alongside the candidate. Historical timing excluded.
+  candidate: Stable30 from the submitted Git project tree with a newly linked QKV bridge.
+  cold: {}
+  steady: {}
+  boundary:
+    - Original helper probes and extended signed-zero probes executed in separate single-card admissions.
+    - The first orchestrator process could not import PyYAML. It ended before any task dispatch. The existing host YAML installation was used for the launcher.
+  lifecycle: {shared_image_modified: false, service_deployment: false}
+  resources: {device_objects: 15, host_bridges: 7, fixed_qkv_device_input: true}
+  operator_checks:
+    - {cases: 12, elements: 46824960, bit_mismatches: 0}
+    - {cases: 111, elements: 66497536, bit_mismatches: 0}
+artifacts:
+  - path: external/fixed-qkv-object
+    sha256: f8ebef9264c2c4b27e769503260f5d25fbd9c8632e50dd5a582371661cb865ae
+  - path: external/build01/artifacts.sha256
+    sha256: 55742c899e4aa116adaf78fe8b06a9e1c54c532f72ae53c68fcc77127dffb154
+  - path: external/build01/runtime/q38fix.so
+    sha256: bd8ab2f2c04e759f24ce92b5340bf951f946b98ce20565130e7bd23c1274e3ce
+  - path: .agents/workstreams/qwen38-stable30-20261221/rebuild31-preflight/README.md
+decision_reason: Fresh single-card numerical checks passed. Model qualification is pending.
+next_loop: Validate the three independent model stages and four paired workloads. Keep the primary branch unchanged until all checks pass.
+rollback:
+  command: End the owned stage and leave the official image unchanged. Do not activate the isolated runtime.
+  verified: false
