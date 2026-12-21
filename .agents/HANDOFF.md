@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-21
 
-- [自由调度双向核查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER27.md) · 32K 新自由观测 19/32，20 号两边同草稿，至第 280 位原生接受、C 拒绝。历史两组原生受控生成与 64K 13 号 C 计时全等。按[本轮回执](experiments/exp-20261221-tokenweave-free.yaml)核查运行状态，优先检查 a64、sweep、c64、r32 的原操作和设备回执，避免重复启动。两档正式仍 0/3。
+- [自由调度双向核查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER27.md) · 32K 对原生同序 32/32、自由 19/32。64K 自由 2/32，13 号在提示位 0 已有首层归约差异。6 种混合段改动均未过时延和峰值门槛，保留 C。按[本轮回执](experiments/exp-20261221-tokenweave-free.yaml)核查运行状态，优先检查 r64、place、fia 的原操作和设备回执，避免重复启动。两档正式仍 0/3。
 
 - [连续写出与采样分差](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER26.md) · 2–5 卡已按阶段释放，21 个设备回执已收口。保留 BA 行序，两次四卡投影段墙钟降幅 2.29%–3.06%。Q32、Q64 同序各 32/32，自由计时 +10.55%、+13.22%，逐 token 仅 22/32、5/32。20 号第 280 位和 13 号第 27 位优先检查。26 号第 479 位隐态首差与自由样本分开。原生 823 步同批注意力在 3 个层秩位置出现首次与复调差异。未达到 30% 及无损，正式 0/3。先读[原机回执与接续点](experiments/exp-20261221-tokenweave-logical.yaml)，勿重复启动。
 

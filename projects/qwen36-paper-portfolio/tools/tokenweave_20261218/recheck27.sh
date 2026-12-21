@@ -28,6 +28,11 @@ ffce11f2f8b2ff643a7244ba306e3b5977c2557771a355cae7f5e8ce980e2b06  free26_sse.py
 7e8b6790f95990ba9e3eca601645be00fc6814089b5caee058664110e04a541e  q64free27.py
 30be58e0737b3b4938e85ea83e29828e480dfe89065e54f8bf91f4ac5f56e402  fia27.py
 b9c19465722dfeee2aa60777f2960ee6c41005c5c89d2847d431e661ae214fb6  fia27_probe.py
+631573df08b537d53b87494426f68ad352d154b4b3319d41ecb8c2fe9d0fd3a1  geometry27.py
+7371e986b5e7ee17f0c74ba33e8a7bd5b877e216ac28e2c57b6b309e43e6e26c  geom64_27.py
+0175ecc66d860bc4936996e8984b9457053ceb6d57c13b8b88a7e55fa18c0ecb  place27.py
+3df19c45f23ceb33a6c9025070e6219c9372c5ade6a66fec72d758fa0c3f1b6b  place27_owner.sh
+31c578af510bfba08e1d3e955d581a4f1d1720d2d3076447fd121ff3d7c33431  witness27.py
 HASH
 status_is() {
     local expected=$1 rc=0
@@ -41,10 +46,13 @@ for arg in "${@:-}";do
     tag=tw27-$arg
     refs=()
     case "$arg" in
-      mix|sweep)
+      mix|sweep|fold)
         if [[ $arg = mix ]];then
             cd "$D/tw27mix.InmXpi6n"
             pin=a468e02ae6976f341198cdddf629956c9d3629f8d76ea48d2fcf37184392fb69
+        elif [[ $arg = fold ]];then
+            cd "$D/tw27fold.UA4CjuQj"
+            pin=893787f8768176ae1b64dc2274d4f2913b73c29e9e3b197a2ddb15dcb0137f6b
         else
             cd "$D/tw27sweep.Ia37ElNk"
             pin=41cf094e7b101bc9acafa3dc5a694e63465c934e83e30395f6f2b8058f9d07d9
@@ -53,6 +61,41 @@ for arg in "${@:-}";do
         python3 -B "$arg"27.py "$C" | cmp - plan.json
         python3 -B "$arg"27.py "$C" "$owner/results" --pin "$pin" |cmp - "$tag-audit.json"
         sha256sum plan.json "$tag-audit.json"
+        continue ;;
+      geo32|geo64|geo64ord)
+        if [[ $arg = geo32 ]];then
+            output=tw27-geometry32-ordered.json
+            python3 -B "$PWD/geometry27.py" --helpers "$D/pressure02" --control "$R"/tw27-na32.* \
+              --candidate "$R"/tw27-nc32.* --native "$R"/tw27-r32.* |cmp - "$output"
+        else
+            output=tw27-geometry64-free.json
+            if [[ $arg = geo64ord ]];then
+                refs=(--ordered "$R"/tw27-r64.*)
+                output=tw27-geometry64-ordered.json
+            fi
+            python3 -B "$PWD/geom64_27.py" "${q64[@]}" --control "$R"/tw27-a64.* \
+              --candidate "$R"/tw27-c64.* "${refs[@]}" |cmp - "$output"
+        fi
+        sha256sum "$output"
+        continue ;;
+      place)
+        closed 0 "$tag"
+        python3 -B place27.py plan --helpers "$D/pressure02" --control "$R"/tw27-na32.* \
+          --candidate "$R"/tw27-nc32.* --q64-geometry "$PWD/tw27-geometry64-free.json" \
+          --control64 "$R"/tw27-a64.* --candidate64 "$R"/tw27-c64.* --frozen "${q64[3]}" \
+          --coverage-pin "${q64[5]}" |cmp - "$tag-plan.json"
+        pin=$(python3 -B -c 'import json;print(json.load(open("tw27-place-plan.json"))["pin"])')
+        python3 -B place27.py check --plan "$PWD/$tag-plan.json" --pin "$pin"
+        python3 -B place27.py audit --plan "$PWD/$tag-plan.json" --pin "$pin" \
+          --out "$owner/results" |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json"
+        continue ;;
+      witness)
+        code=$(cat tw27-witness-exit)
+        [[ $code = 0 || $code = 2 ]]
+        status_is "$code" python3 -B "$PWD/witness27.py" "${q64[@]}" --control "$R"/tw27-a64.* \
+          --candidate "$R"/tw27-c64.* --ordered "$R"/tw27-r64.* |cmp - tw27-witness.json
+        sha256sum tw27-witness.json
         continue ;;
       history)
         python3 -B case27.py "$R" | sha256sum |grep -Fq f8ce997ac6cdbe3218d52e5c94642c1bacbc1dd7b601749b8b0fd95a18ee5e82
