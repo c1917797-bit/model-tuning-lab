@@ -65,10 +65,13 @@ class Handler(BaseHTTPRequestHandler):
             # Serial or throttled requests must not pass the test.
             self.server.all_received.wait(10)
             # A local response can precede another sender reacquiring the GIL
-            # after sendall. Model a non-instantaneous first token without a
-            # sleep or any intervention in the sender release order.
+            # after sendall. Only the server waits. GetTickCount64 can put
+            # receipts and the reply in one 15.625 ms tick on Windows.
             if not self.server.writes_recorded.wait(10):
                 raise TimeoutError("incomplete sender receipts")
+            tick = time.monotonic_ns()
+            while time.monotonic_ns() == tick:
+                time.sleep(0.001)
         data=b"data: [DONE]\n\n"
         self.send_response(200)
         self.send_header("Content-Length",str(len(data)))

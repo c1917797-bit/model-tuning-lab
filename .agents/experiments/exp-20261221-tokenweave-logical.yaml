@@ -1,0 +1,308 @@
+{
+  "id": "exp-20261221-tokenweave-logical",
+  "status": "in_progress",
+  "started": "2026-12-21T05:58:08Z",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "parent": "2c09ac5cc36b05ef24fd6fdc5a7118946bac04d9",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "scope": "Follow-up after weekly cutoff. Neither extends hardware authorization nor changes the gate.",
+  "prior": "exp-20261221-tokenweave-placement",
+  "hypotheses": [
+    "Contiguous Q and norm2 restoration preserving native BA row order can reduce TP4 projection time.",
+    "Real raw and processed logits can exclude or implicate policy masking at output 487.",
+    "Exact input-boundary checks must be separated from request and schedule invariance."
+  ],
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER26.md",
+  "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck26.sh",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "stages": {
+    "join": {
+      "operation": "exec-00000000000003f1",
+      "directory": "tw25join.ncf2QqoL",
+      "tag": "tw26-join",
+      "owner": "tw26-join.4xXLFVJ5",
+      "admission": "tp4-tw26-join.m89halxh",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "eca3269a689b3da7802e84c6a3f5bcb9d5c4d8ccc4617dc1e8660bc4a386a7a0",
+      "all_files_sha256": "bf170b1249e08d849b495f466c2fe796bbd2c006593c9b70273f3b361d5608f8",
+      "reports": {
+        "tw26-join-audit.json": "a2f6e9ca5bc21ca1be87d082e943de23461bde02da2c4d4f496e904a2bcfac48"
+      },
+      "frame_plan_pin": "240d3d6c23b695671735885df2a9668b93290bc834b2a1bacb08d59507159125"
+    },
+    "piece": {
+      "operation": "exec-00000000000003fe",
+      "directory": "tw26piece.0ipX1643",
+      "tag": "tw26-piece",
+      "owner": "tw26-piece.NIz13zWV",
+      "admission": "tp4-tw26-piece.lpxa7xf5",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "4daa45fce62cc63cbc95890d448c9039b78083f0ec64159277c325ad5d354401",
+      "all_files_sha256": "d8cbdceac2dfdddefa21f1ebe79056a98281c38dd8fa887cce70c99710a5f35f",
+      "reports": {
+        "tw26-piece-audit.json": "2c53025019c373abfcbe2722a09b078ffa0f04b491576fe6cf30cd6cec7fc3ea"
+      },
+      "frame_plan_pin": "ef56a37c6d148d254cedf52f57e9c12907218de683fbab136d9cd86c980a6636"
+    },
+    "wp": {
+      "operation": "exec-00000000000003ff",
+      "directory": "tw19wd",
+      "tag": "tw26-wp",
+      "owner": "tw26-wp.stictSLA",
+      "admission": "tp4-tw26-wp.arz6eyux",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "fdcd7f579174a150d316133b64d8b43083ea8a26eb3f1afce086f1e637a66a27",
+      "all_files_sha256": "f29d390038f067a8aa35b47bc99aea5a04a48c777d89de26c7026e23f0ca1f42",
+      "reports": {
+        "tw26-wp-plan.json": "8615492fe93d1b5117e6e694cb6e5bd0e750ecb5fd7f8d76f611fb918bd62eef",
+        "tw26-wp-audit.json": "12d3b146cb6904e61babcf367fa45370dd40292f3ff209096682173186fa378b"
+      }
+    },
+    "cv": {
+      "operation": "exec-0000000000000404",
+      "directory": "tw26c32",
+      "tag": "tw26-cv",
+      "owner": "tw26-cv.9PbeK9jV",
+      "admission": "tp4-tw26-cv.l_gktxii",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "3bb28940267dc82420b0566bb3e049c37cfd97cbc473e0aea52c0b9426d4ba3c",
+      "all_files_sha256": "bba969b5aa5324ac2157cbf8bdf9123f00e3bc1c4e4e0c5031cfb1683ce909a2",
+      "reports": {
+        "tw26-cv-plan.json": "a1a8dd02e6f3291f674874b75eddf96179d1454948db9e555cf7714b36e75e20",
+        "tw26-cv.json": "d6b0e3aa35c8a067e3ad5953254e975e62cf8ca2019c5dc3cbe40d269e1567ee",
+        "tw26-cv-audit.json": "ff313ec13a20b349d7a03086b810b3f81603ec642c3aa9bf40cf13f5c3e28ef3",
+        "tw26-cv-extra.json": "82048fdbb1e89cc01a1ffbed781a4f4ffd285a5ab5077f4595aec4ffda67817d",
+        "tw26-cv-coverage.json": "aa844f15184d6817ed70f970287dcbef0ddc0b21016d7831127b2de6e669d1f6"
+      }
+    },
+    "wb": {
+      "operation": "exec-0000000000000406",
+      "directory": "tw19wd",
+      "tag": "tw26-wb",
+      "owner": "tw26-wb.bXlnc9HU",
+      "admission": "tp4-tw26-wb.wjieuz3o",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "46126d092b68e5aff5e6536639c80b9a160e5a0dc02bd61f297e0ba8c74aea3e",
+      "all_files_sha256": "aa7645e4adf75643b920dc61d45f482249f95a251e784db240686b42b2038907",
+      "reports": {
+        "tw26-wb-plan.json": "8e6cf305a95559fe38f9187a853884d9d95497a8b3fffd65d7f23c0be405e4b4",
+        "tw26-wb-audit.json": "acc8c95bf23bae4e90ffe576df91682fe8dfd2f7a41cc8e9817caa2d1584d0d4"
+      }
+    }
+  },
+  "pending": {
+    "a3": {
+      "operation": "exec-0000000000000409",
+      "owner": "tw26-a3.mwQNewxF",
+      "state_at_snapshot": "in flight"
+    },
+    "co": {
+      "operation": "exec-000000000000041a",
+      "directory": "tw19wd",
+      "tag": "tw26-co"
+    },
+    "gc": {
+      "operation": "exec-000000000000041d",
+      "directory": "tw26cost.tGuTGiMq",
+      "tag": "tw26-gc"
+    },
+    "tp": {
+      "operation": "exec-0000000000000421",
+      "directory": "tw19wd",
+      "tag": "tw26-tp"
+    },
+    "ta": {
+      "operation": "exec-0000000000000422",
+      "directory": "tw19wd",
+      "tag": "tw26-ta"
+    }
+  },
+  "build": {
+    "Q32": "b3955acc1a0ad7c981bca1f34d300b3122612b4441e822912c431fee11bb6ccc",
+    "Q64": "ec9fd3e353f3df67153688dd924b458535c989542014aec34e1cfb3ec4f4e67e",
+    "parent_q64": "tw23guard64",
+    "ba_order": "logical",
+    "old_join": "No prior owner or successful device receipt, relaunched as tw26-join."
+  },
+  "q32_verify": {
+    "eligible_steps": 68,
+    "same_input_checks": 51408,
+    "boundary_checks": 51408,
+    "direct_gdn_verified": 13440,
+    "free_exact": 23,
+    "first_divergence": [
+      {
+        "key": "request-05",
+        "first_difference": 246
+      },
+      {
+        "key": "request-10",
+        "first_difference": 184
+      },
+      {
+        "key": "request-13",
+        "first_difference": 424
+      },
+      {
+        "key": "request-20",
+        "first_difference": 280
+      },
+      {
+        "key": "request-21",
+        "first_difference": 280
+      },
+      {
+        "key": "request-23",
+        "first_difference": 352
+      },
+      {
+        "key": "request-25",
+        "first_difference": 328
+      },
+      {
+        "key": "request-26",
+        "first_difference": 352
+      },
+      {
+        "key": "request-30",
+        "first_difference": 184
+      }
+    ]
+  },
+  "projection": {
+    "runs": 2,
+    "checks": [
+      3408,
+      3936
+    ],
+    "wall_wins": [
+      45,
+      48
+    ],
+    "device_wins": [
+      48,
+      48
+    ],
+    "frame_ids": [
+      17,
+      35,
+      48,
+      55
+    ],
+    "peak_delta_bytes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "independent_holdout": false,
+    "what_if_only": {
+      "Q32": {
+        "eligible_steps": 68,
+        "hypothetical_remaining_s": 15.977175177692311,
+        "hypothetical_saved_s": 1.5903885899999948,
+        "hypothetical_total_gain_pct": 11.330188620329462,
+        "native_s": 123.85580427,
+        "parent_s": 112.84125936,
+        "remaining_s": 17.567563767692306,
+        "required_ms_per_layer": 4.100738507864684
+      },
+      "Q64": {
+        "eligible_steps": 272,
+        "hypothetical_remaining_s": 50.462407162307706,
+        "hypothetical_saved_s": 6.361554359999979,
+        "hypothetical_total_gain_pct": 12.904040737616306,
+        "native_s": 433.23878248,
+        "parent_s": 390.08456343,
+        "remaining_s": 56.823961522307684,
+        "required_ms_per_layer": 3.316057511806004
+      },
+      "assumed_constant_ms_per_layer": 0.37123916666666545,
+      "frames": [
+        {
+          "device": {
+            "paired_saved_ms": [
+              0.3184089660644531,
+              0.29308191935221384,
+              0.36338043212890625,
+              0.2943267822265625
+            ],
+            "reduction_pct": [
+              2.8763623480133615,
+              2.608556489594027,
+              3.0023719843628283,
+              2.579337201012888
+            ],
+            "wins": 48
+          },
+          "wall": {
+            "paired_saved_ms": [
+              0.3190291666666667,
+              0.27957250000000045,
+              0.36782249999999994,
+              0.26761333333333237
+            ],
+            "reduction_pct": [
+              2.8543592505355653,
+              2.594805886583562,
+              3.0574165473220782,
+              2.2863482099951926
+            ],
+            "wins": 45
+          }
+        },
+        {
+          "device": {
+            "paired_saved_ms": [
+              0.3346710205078125,
+              0.313538233439127,
+              0.37036959330240915,
+              0.311573028564454
+            ],
+            "reduction_pct": [
+              2.9029201286947637,
+              2.7453472592456007,
+              3.03190831035971,
+              2.7706021454808494
+            ],
+            "wins": 48
+          },
+          "wall": {
+            "paired_saved_ms": [
+              0.33418083333333204,
+              0.31154583333333274,
+              0.37123916666666545,
+              0.3116583333333338
+            ],
+            "reduction_pct": [
+              2.8847227630281247,
+              2.734262754884509,
+              3.0332012784936246,
+              2.76939625682614
+            ],
+            "wins": 48
+          }
+        }
+      ],
+      "net_model_result": false,
+      "what_if_only": true
+    }
+  },
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "free_exact_passed": false,
+  "new_throughput_claim": false,
+  "task_accuracy_run": false
+}
