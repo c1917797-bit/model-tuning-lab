@@ -23,13 +23,13 @@ for stage in "${@:?stage required}";do
     unset Q38_TILE28
     C="$R/q38tw-frame03.RBT4Om1Z/candidate"
     case "$stage" in
-      la|lc|drift|exact|pack|stack|long|open|match)
+      la|lc|drift|exact|pack|stack|long|open|match|repeat)
         closed 0 "$tag"
         refs=()
-        if [[ $stage = open || $stage = match ]];then
+        if [[ $stage = open || $stage = match || $stage = repeat ]];then
             entry=open28.py
             args=(F --helpers "$D/pressure02")
-            if [[ $stage = match ]];then
+            if [[ $stage = match || $stage = repeat ]];then
                 args=(R --helpers "$D/pressure02" --candidate "$r"/tw28-open.*)
             fi
             refs=(--control "$r"/tw27-na32.*)
@@ -94,6 +94,39 @@ HASH
             [[ $rc = "$code" ]]
         }
         verify |cmp - "$tag-audit.json"
+        if [[ $stage = repeat ]];then
+            cmp tw28-match-plan.json tw28-repeat-plan.json
+            closed 0 tw28-match
+            closed 0 tw28-open
+            python3 -B - "$D" <<'PY'
+from pathlib import Path
+import json
+import sys
+import open28 as o
+
+D = Path(sys.argv[1])
+root = D.parent
+F = root / "tw28-open.bvBpsSm4"
+ctx, (_, candidate, cf) = o.replay(D / "pressure02", F)
+runs = []
+for name in ("tw28-match.5OrVm6Kt", "tw28-repeat.6SLmOLxG"):
+    p = root / name
+    a = o.native_inspect(ctx, p)
+    o.check(a["first"] == a["dispatched"] == ctx.keys[2:], "admission")
+    rows, _ = o.f.read_trace(ctx, p, a)
+    runs.append((a, rows))
+runs.append((candidate, cf))
+for key, i, j in (("R_R2", 0, 1), ("R_F", 0, 2), ("R2_F", 1, 2)):
+    a, left = runs[i]
+    b, right = runs[j]
+    comp = o.n.comparison(a, b, left, right)
+    diff = comp["alignment"]["http"]
+    print(key, json.dumps(dict(
+        gates=comp["gates"], http_exact=diff["measured_exact"], first=comp["first_fields"],
+        count=comp["scan"]["prefix"]["hidden"], comparable=comp["scan"]["comparable_rows"],
+        strict=all(comp["gates"].values())), sort_keys=True))
+PY
+        fi
         sha256sum "$tag-plan.json" "$tag-audit.json"
         continue ;;
       capture)

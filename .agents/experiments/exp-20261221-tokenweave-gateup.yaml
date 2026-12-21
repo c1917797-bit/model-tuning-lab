@@ -350,6 +350,24 @@
         "tw28-match-plan.json": "12f08afc2de44e620cf23d77b29f0edd554793bb24f39e62de70551caf0c295d",
         "tw28-match-audit.json": "f1f32950af40e14b116d5e8d6b1504504254768d0060a816534f3d1ec8a4cc62"
       }
+    },
+    {
+      "operation": "exec-00000000000006e4",
+      "directory": "tw19wd",
+      "tag": "tw28-repeat",
+      "precheck": "exec-00000000000006d6",
+      "entry": "open28.py",
+      "after": "match",
+      "owner": "tw28-repeat.6SLmOLxG",
+      "admission": "tp4-tw28-repeat.dz36slmg",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "6066462b268d2ec99c35771b4ff4b2a1715b0f466279cb8cf8d8d31ceb190452",
+      "all_files_sha256": "19e0b897cc78ad3e70f7f69aee1dd96829a335bfee67912a78929569a82890cf",
+      "reports": {
+        "tw28-repeat-plan.json": "12f08afc2de44e620cf23d77b29f0edd554793bb24f39e62de70551caf0c295d",
+        "tw28-repeat-audit.json": "710e5b531d980ce5a77a6ce763a027f47d84e60f755fa2ed0c973c720f5f1ad6"
+      }
     }
   ],
   "formal_pairs": {
@@ -726,9 +744,14 @@
       "args": "match",
       "operation": "exec-00000000000006b3",
       "exit": 0
+    },
+    {
+      "args": "repeat",
+      "operation": "exec-000000000000072a",
+      "exit": 0
     }
   ],
-  "next": "Keep the seven free differences. Isolate request-20, positions 505–507 at step 824 in Q32 R vs F with a second unmodified native control in this order. Check attention and O before/after reduction and GateUp on identical inputs. No formal run until gates pass. Cost full mixed attention, GDN and exposed reductions, keep BA order and Q64 fallback. No new Q64 free result.",
+  "next": "Keep the seven free differences. R vs R2 exact for the observed 512 positions did not reproduce F drift. Freeze free F input order. At 15/13/12 active rows (slot 11), separately toggle pack vs the existing combo. Compare the same-step full logical KV, page lifecycle, workspace, attention, O before and after reduction, GateUp on identical inputs. No formal run until gates pass. Cost full mixed attention, GDN and exposed reductions. Keep BA order and Q64 fallback. No new Q64 free result.",
   "native_small": {
     "first_layer_rows": 574,
     "padding": 0,
@@ -1460,6 +1483,103 @@
     "discovery": 743,
     "supplemental": 15,
     "exit": 0,
-    "notes": "CANN installation owner warnings. Desktop bundled Python did not have torch, its failed discovery cannot qualify as a pass."
+    "notes": "CANN installation owner warnings. Desktop bundled Python did not have torch, its failed discovery cannot qualify as a pass.",
+    "local_python39": {
+      "discovery": 743,
+      "supplemental": 15,
+      "exit": 0
+    }
+  },
+  "repeat": {
+    "design": "Independent native regeneration under F admission. Same SHA256 plan as R. No performance rerun. R and R2 have no GateUp pack.",
+    "comparison": {
+      "R_R2": {
+        "comparable": 512,
+        "count": {
+          "count": 0,
+          "first": null,
+          "step": null
+        },
+        "first": {
+          "choice": null,
+          "draft": null,
+          "dtype": null,
+          "flat": null,
+          "hidden": null,
+          "logits": null,
+          "prefix": null,
+          "role": null,
+          "top": null,
+          "width": null
+        },
+        "gates": {
+          "all_events": true,
+          "all_target_rows": true,
+          "complete_http": true,
+          "full_layout": true
+        },
+        "http_exact": 32,
+        "strict": true
+      },
+      "R_F": {
+        "comparable": 512,
+        "count": {
+          "count": 7,
+          "first": 506,
+          "step": 824
+        },
+        "first": {
+          "choice": null,
+          "draft": null,
+          "dtype": null,
+          "flat": null,
+          "hidden": 506,
+          "logits": 506,
+          "prefix": null,
+          "role": null,
+          "top": 507,
+          "width": null
+        },
+        "gates": {
+          "all_events": true,
+          "all_target_rows": false,
+          "complete_http": true,
+          "full_layout": true
+        },
+        "http_exact": 32,
+        "strict": false
+      },
+      "R2_F": {
+        "comparable": 512,
+        "count": {
+          "count": 7,
+          "first": 506,
+          "step": 824
+        },
+        "first": {
+          "choice": null,
+          "draft": null,
+          "dtype": null,
+          "flat": null,
+          "hidden": 506,
+          "logits": 506,
+          "prefix": null,
+          "role": null,
+          "top": 507,
+          "width": null
+        },
+        "gates": {
+          "all_events": true,
+          "all_target_rows": false,
+          "complete_http": true,
+          "full_layout": true
+        },
+        "http_exact": 32,
+        "strict": false
+      }
+    },
+    "cross_check": "exec-0000000000000727",
+    "precheck": "postfinal28 receipt and plan equality verified inside MAIN submission before admission",
+    "causal_attribution": false
   }
 }
