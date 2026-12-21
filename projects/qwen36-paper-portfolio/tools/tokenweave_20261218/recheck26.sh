@@ -20,6 +20,10 @@ W="$D"/../../../../vllm-ascend030-runtime.ZmIQP1Jk/rootfs/vllm-workspace
 W=$(realpath "$W")
 cd "$D"
 sha256sum --quiet -c - <<'HASH'
+e90b824f6edda31cb2b4d2d4ebe929746c9a3bfc981f11330393f3c37a96cf9d  tw19wd/dispatch26.py
+a28308dd4a9072f6c66f7ee15e8ea88cf432a94f87ada0c3029df95d13a2b2fb  tw19wd/dispatch26_probe.py
+c6a6f3958beebc8cfc0fcf9890c13c169c40a65230d6f0c3ba730de085e0466f  tw26overlap.2HLhtGTg/overlap26.py
+cc4ca479a96a9b1e39d2c77f5be26c497855f7ae1cd0fdad57b5dd63fd4639ba  tw26overlap.2HLhtGTg/overlap26_owner.sh
 c0d24288a088a73e2277077330259d98a8101e7844874fef385e27034257643d  tw19wd/witness26.py
 e2772f1ea9811ce016a499746ef300e39e62daa48d321b90b657af8d370d440b  tw19wd/witness26_audit.py
 1b8dbb3fd42ae60cf7fb60064b4d5e1641971922e4560dbb99f1b67a01874046  tw19wd/witness26_probe.py
@@ -47,10 +51,13 @@ status_is() {
 for arg in "${@:-}";do
     tag=tw26-$arg
     case "$arg" in
-      piece|join|gc)
+      piece|join|gc|ov)
         if [[ $arg == join ]];then
             cd "$D/tw25join.ncf2QqoL";entry=join25.py
             pin=240d3d6c23b695671735885df2a9668b93290bc834b2a1bacb08d59507159125
+        elif [[ $arg == ov ]];then
+            cd "$D/tw26overlap.2HLhtGTg";entry=overlap26.py
+            pin=537ac02ad57c2a2bb8a5c7966766ed4a0d6c6a48fb033bca83e50393384dca3e
         elif [[ $arg == gc ]];then
             cd "$D/tw26cost.tGuTGiMq";entry=gatecost26.py
             pin=3a6755fcaf55a2bce10688b97bdb96b18b17e6d9b36a847bc3192c8c022be25c
@@ -62,7 +69,7 @@ for arg in "${@:-}";do
         python3 -B "$entry" "$C"|cmp - plan.json
         python3 -B "$entry" "$C" "$owner/results" --pin "$pin" |cmp - "$tag-audit.json"
         sha256sum "$tag-audit.json" ;;
-      wp|wb|a3|co|ta|tp)
+      wp|wb|a3|co|ta|tp|da|dp)
         cd "$D/tw19wd";closed 0 "$tag"
         args=(--helpers "$D/pressure02")
         other=()
@@ -70,7 +77,11 @@ for arg in "${@:-}";do
             entry=cross26_order.py
         else
             args+=(--workspace "$W")
-            if [[ $arg = tp ]];then
+            if [[ $arg = dp ]];then
+                entry=dispatch26.py;args=(P "${args[@]}")
+            elif [[ $arg = da ]];then
+                entry=dispatch26.py;args=(A "${args[@]}");other=(--parent-owner "$R"/tw26-dp.*)
+            elif [[ $arg = tp ]];then
                 entry=trace26.py;args=(P "${args[@]}")
             elif [[ $arg = ta ]];then
                 entry=trace26.py;args=(A "${args[@]}");other=(--parent-owner "$R"/tw26-tp.*)
