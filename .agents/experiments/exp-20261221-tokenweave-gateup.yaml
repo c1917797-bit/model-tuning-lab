@@ -296,6 +296,60 @@
         "tw28-stack-plan.json": "eb6ceb26edd0a987797bad0c02f43405072aa7e25b990977af725a0a96c06aa7",
         "tw28-stack-audit.json": "cabaabd03c9677184f9c7e00742adff14a82eb84d31caa69207eb1c06abe9d87"
       }
+    },
+    {
+      "operation": "exec-000000000000065d",
+      "directory": "tw19wd",
+      "tag": "tw28-long",
+      "precheck": "exec-0000000000000659",
+      "entry": "long28.py",
+      "after": "stack",
+      "owner": "tw28-long.WgUmK6pu",
+      "admission": "tp4-tw28-long.b88bhjgc",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "b823883259122cb069e3973f2c4586431c550c5939e02a2e3ff46035144d6b95",
+      "all_files_sha256": "1ed3db933d9419ebbf673ebc22e33268321f114d770f7512f3a12ce1bad215ea",
+      "reports": {
+        "tw28-long-plan.json": "11a245ac38044427be36788142886e7441743fe4ac55cc904907c18f0c27514e",
+        "tw28-long-audit.json": "05570edcb6a40cbb921d360b137dc4b27b879f9dd20bd908d8615acd0392172c"
+      }
+    },
+    {
+      "operation": "exec-0000000000000670",
+      "directory": "tw19wd",
+      "tag": "tw28-open",
+      "precheck": "exec-000000000000066f",
+      "entry": "open28.py",
+      "after": "long",
+      "owner": "tw28-open.bvBpsSm4",
+      "admission": "tp4-tw28-open.vwh05ddt",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "38c66dfb124451338b37e015fc36bc466b5cf1fcf36e2cd2d28a6defec3298d8",
+      "all_files_sha256": "8708ffaa4a60b562e754ff5b100bf00c65107c918d87c926a0360121df2b2758",
+      "reports": {
+        "tw28-open-plan.json": "932b915b45d0267d22b5387512b44a570f3375fbca5e96b2643b5508916bcb8c",
+        "tw28-open-audit.json": "8c872dbf58b2b45e3606851855aed0eca62f86450286d6c5ad9d0e6f01599360"
+      }
+    },
+    {
+      "operation": "exec-00000000000006a4",
+      "directory": "tw19wd",
+      "tag": "tw28-match",
+      "precheck": "exec-000000000000066f",
+      "entry": "open28.py",
+      "after": "open",
+      "owner": "tw28-match.5OrVm6Kt",
+      "admission": "tp4-tw28-match.otq7orqz",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "bb994fb1e832310553566e3f59c719f5794f70ee577ee4c2301b67238a287b67",
+      "all_files_sha256": "0cc10e1a36cd298f4c88eb9e09e3778f22256654a211ba8aa9909beae49ac9f4",
+      "reports": {
+        "tw28-match-plan.json": "12f08afc2de44e620cf23d77b29f0edd554793bb24f39e62de70551caf0c295d",
+        "tw28-match-audit.json": "f1f32950af40e14b116d5e8d6b1504504254768d0060a816534f3d1ec8a4cc62"
+      }
     }
   ],
   "formal_pairs": {
@@ -304,32 +358,7 @@
   },
   "task_accuracy_run": false,
   "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
-  "pending": [
-    {
-      "operation": "exec-000000000000065d",
-      "directory": "tw19wd",
-      "tag": "tw28-long",
-      "precheck": "exec-0000000000000659",
-      "entry": "long28.py",
-      "after": "stack"
-    },
-    {
-      "operation": "exec-0000000000000670",
-      "directory": "tw19wd",
-      "tag": "tw28-open",
-      "precheck": "exec-000000000000066f",
-      "entry": "open28.py",
-      "after": "long"
-    },
-    {
-      "operation": "exec-0000000000000671",
-      "directory": "tw19wd",
-      "tag": "tw28-match",
-      "precheck": "exec-000000000000066f",
-      "entry": "open28.py",
-      "after": "open"
-    }
-  ],
+  "pending": [],
   "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
   "shadowed_predecessor": {
     "tag": "tw28-transpose",
@@ -682,9 +711,24 @@
       "args": "stack",
       "operation": "exec-0000000000000669",
       "exit": 0
+    },
+    {
+      "args": "long",
+      "operation": "exec-0000000000000684",
+      "exit": 0
+    },
+    {
+      "args": "open",
+      "operation": "exec-0000000000000692",
+      "exit": 0
+    },
+    {
+      "args": "match",
+      "operation": "exec-00000000000006b3",
+      "exit": 0
     }
   ],
-  "next": "Check long/open/match by original owner, then compare free A vs packed F vs ordered untouched R. Long and free diagnostic steps have no timing credit.",
+  "next": "Keep the seven free differences. Isolate request-20, positions 505–507 at step 824 in Q32 R vs F with a second unmodified native control in this order. Check attention and O before/after reduction and GateUp on identical inputs. No formal run until gates pass. Cost full mixed attention, GDN and exposed reductions, keep BA order and Q64 fallback. No new Q64 free result.",
   "native_small": {
     "first_layer_rows": 574,
     "padding": 0,
@@ -1062,5 +1106,360 @@
     "free": false,
     "formal": false,
     "scope": "first-hit and ordered service verification only. No NZ per-layer boundary credit."
+  },
+  "long": {
+    "http_exact": 32,
+    "measured_tokens": 16384,
+    "event_fields_exact": 11,
+    "roundtrips": 252,
+    "free": false,
+    "formal": false,
+    "same_first_hidden_and_logits": true,
+    "projection_matches": 408,
+    "projection_observed": 408,
+    "guard_rejected_per_rank": {
+      "20,4480,0,20": 48,
+      "20,6272,0,20": 48
+    },
+    "cleanup_exit": 0,
+    "resource_tracker_warning": true,
+    "shm_check": "exec-0000000000000685"
+  },
+  "free": {
+    "measured_exact": 25,
+    "warm_exact": 2,
+    "total_positions": 16384,
+    "differing_positions": 1444,
+    "first_output_differences": 0,
+    "first_sampler_layout_change": 521,
+    "first_batch_draft_change": 523,
+    "first_sampler_output_or_event_change": 523,
+    "request20": {
+      "choices_equal": 512,
+      "hidden_diff": 512,
+      "logits_diff": 512,
+      "comparable_rows": 0
+    },
+    "free_native": "tw27-na32.twKm5Pps",
+    "free_native_manifest_sha256": "21da2ebf1f6659002b9687877589a9b83bc94fc53ff5112da591f7d5ba43abf0",
+    "prior_native_order": [
+      "tw28-capture.DAkiLSgt",
+      "tw28-la.VdaNQQl5",
+      "tw28-lc.kw5rfOiI"
+    ],
+    "prior_native_comparison": "exec-0000000000000698",
+    "full_output_seen_before": [
+      19,
+      27,
+      28
+    ],
+    "different": [
+      {
+        "request": "request-06",
+        "split": 431,
+        "differing_positions": 82,
+        "first_draft_difference": 432,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "bonus",
+          "bonus"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          4,
+          23
+        ],
+        "steps": [
+          748,
+          791
+        ],
+        "first_vs_native_A": [
+          424,
+          null,
+          424
+        ],
+        "first_vs_candidate_F": [
+          424,
+          431,
+          424
+        ]
+      },
+      {
+        "request": "request-07",
+        "split": 184,
+        "differing_positions": 329,
+        "first_draft_difference": 185,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "accepted",
+          "rejected"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          19,
+          8
+        ],
+        "steps": [
+          658,
+          633
+        ],
+        "first_vs_native_A": [
+          null,
+          null,
+          null
+        ],
+        "first_vs_candidate_F": [
+          184,
+          184,
+          184
+        ]
+      },
+      {
+        "request": "request-19",
+        "split": 280,
+        "differing_positions": 228,
+        "first_draft_difference": 137,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "accepted",
+          "rejected"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          9,
+          14
+        ],
+        "steps": [
+          687,
+          698
+        ],
+        "first_vs_native_A": [
+          280,
+          null,
+          136
+        ],
+        "first_vs_candidate_F": [
+          null,
+          280,
+          136
+        ]
+      },
+      {
+        "request": "request-21",
+        "split": 419,
+        "differing_positions": 86,
+        "first_draft_difference": 281,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "bonus",
+          "bonus"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          21,
+          15
+        ],
+        "steps": [
+          783,
+          769
+        ],
+        "first_vs_native_A": [
+          null,
+          null,
+          280
+        ],
+        "first_vs_candidate_F": [
+          419,
+          419,
+          280
+        ]
+      },
+      {
+        "request": "request-26",
+        "split": 136,
+        "differing_positions": 377,
+        "first_draft_difference": 137,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "accepted",
+          "rejected"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          29,
+          17
+        ],
+        "steps": [
+          657,
+          630
+        ],
+        "first_vs_native_A": [
+          160,
+          null,
+          352
+        ],
+        "first_vs_candidate_F": [
+          136,
+          136,
+          136
+        ]
+      },
+      {
+        "request": "request-27",
+        "split": 280,
+        "differing_positions": 231,
+        "first_draft_difference": 281,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "rejected",
+          "accepted"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          24,
+          22
+        ],
+        "steps": [
+          717,
+          713
+        ],
+        "first_vs_native_A": [
+          280,
+          null,
+          280
+        ],
+        "first_vs_candidate_F": [
+          null,
+          280,
+          472
+        ]
+      },
+      {
+        "request": "request-28",
+        "split": 402,
+        "differing_positions": 111,
+        "first_draft_difference": 403,
+        "drafts_equal_at_split": true,
+        "roles": [
+          "rejected",
+          "accepted"
+        ],
+        "first_slot_change": 1,
+        "slots": [
+          27,
+          0
+        ],
+        "steps": [
+          785,
+          794
+        ],
+        "first_vs_native_A": [
+          402,
+          null,
+          402
+        ],
+        "first_vs_candidate_F": [
+          null,
+          402,
+          null
+        ]
+      }
+    ],
+    "strict": false,
+    "formal": false
+  },
+  "queue_timeout": {
+    "operation": "exec-0000000000000671",
+    "audit_exit": null,
+    "process_exit": 1,
+    "tag": "tw28-match",
+    "main_admission": false,
+    "owner": null,
+    "plan_sha256": "12f08afc2de44e620cf23d77b29f0edd554793bb24f39e62de70551caf0c295d",
+    "recheck": "exec-00000000000006a3",
+    "cause": "1200s pre-admit shared flock timed out with external TP4 holding the lock. Plan reused only after cmp. No worker ran."
+  },
+  "match": {
+    "independent_native_R": "first appearance of input only from F",
+    "http_exact": 32,
+    "measured_tokens": 16384,
+    "warm_exact": 2,
+    "event_fields_exact": 11,
+    "full_layout": true,
+    "step_aligned_through": 849,
+    "original_native_A_vs_R": 25,
+    "difference_map_same_as_A_vs_F": true,
+    "changed_positions_A_vs_F": 1444,
+    "changed_positions_A_vs_R": 1444,
+    "changed_positions_R_vs_F": 0,
+    "cross_check": "exec-00000000000006b2",
+    "request20": {
+      "comparable_rows": 512,
+      "hidden_first": 506,
+      "logits_first": 506,
+      "step": 824,
+      "top_first": 507,
+      "hidden_diff": 7,
+      "logits_diff": 7,
+      "choice_diff": 0,
+      "step_recheck": "exec-00000000000006c5",
+      "steps": [
+        823,
+        824,
+        825,
+        826,
+        827
+      ],
+      "active_rows": [
+        15,
+        13,
+        12,
+        12,
+        12
+      ],
+      "slot": 11,
+      "previous": [
+        503,
+        505,
+        507,
+        509,
+        511
+      ],
+      "queries": [
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "witness_only": true
+    },
+    "all_target_rows": false,
+    "replay_exact": false,
+    "formal": false,
+    "causal_attribution": false
+  },
+  "planning_only": {
+    "mixed_steps": 70,
+    "layers": 63,
+    "ms_per_call_range": [
+      0.349,
+      0.367
+    ],
+    "seconds_if_fully_exposed": [
+      1.53909,
+      1.61847
+    ],
+    "Q32_gap_seconds": 16.765
+  },
+  "cross_check": "exec-00000000000006bf",
+  "tests": {
+    "host": "yyp",
+    "source_head": "26b0711bd56bcdc717d1cd87c36f6ff01bb1c138",
+    "operation": "exec-00000000000006b0",
+    "discovery": 743,
+    "supplemental": 15,
+    "exit": 0,
+    "notes": "CANN installation owner warnings. Desktop bundled Python did not have torch, its failed discovery cannot qualify as a pass."
   }
 }
