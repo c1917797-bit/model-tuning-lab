@@ -242,6 +242,42 @@
         "tw28-held-plan.json": "33fd1fd74e243c57f023593b3cbfdd206180f385597220890f450bcc9421595e",
         "tw28-held-audit.json": "bfe84febcd7c5c61bc79364bed55c69690ebcfb383dae1485f93b52bacf69a8e"
       }
+    },
+    {
+      "operation": "exec-00000000000005eb",
+      "directory": "tw19wd",
+      "tag": "tw28-exact",
+      "precheck": "exec-00000000000005ea",
+      "entry": "exact28.py",
+      "after": "held",
+      "owner": "tw28-exact.P8HAmnRi",
+      "admission": "tp4-tw28-exact._32exfc9",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "247ee010b633fd9bee59d64d8b0b0f745cdeffa0cc004e698df6f8d2caa2b359",
+      "all_files_sha256": "56d5ad3496f6e9a1e9e9cdda426bcaa922bc1e9956255b5da4263d4de8812a07",
+      "reports": {
+        "tw28-exact-plan.json": "bf600911d459a699a5f22b22adc79f99da5efa3b150589a3ea01ebfa55f66d0d",
+        "tw28-exact-audit.json": "aa11ed33bf91a9a548e182faac3fdd938edd4bb081f04e3ef3ab831744bdada1"
+      }
+    },
+    {
+      "operation": "exec-0000000000000625",
+      "directory": "tw19wd",
+      "tag": "tw28-pack",
+      "precheck": "exec-0000000000000604",
+      "entry": "pack_live28.py",
+      "after": "exact",
+      "owner": "tw28-pack.2pQLiZdU",
+      "admission": "tp4-tw28-pack.8v37qjas",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "8e5b552ef560d1eb4275b0a573a7630c18da9488a20085a38d99eea311092be2",
+      "all_files_sha256": "e4883ee170dd6e2454b63c2ceef4f3729da4465f1e2c1b2f20d8bea6b9a5b0e0",
+      "reports": {
+        "tw28-pack-plan.json": "516fcef046f6dade47f2582146b7a1947b643dd5bd2ff63f1d72ab703c692de9",
+        "tw28-pack-audit.json": "b33d0a8676afe71b1017a2f61186fe836950b19c8ca9385c10a6b63d15188092"
+      }
     }
   ],
   "formal_pairs": {
@@ -252,28 +288,20 @@
   "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
   "pending": [
     {
-      "operation": "exec-00000000000005eb",
-      "directory": "tw19wd",
-      "tag": "tw28-exact",
-      "precheck": "exec-00000000000005ea",
-      "entry": "exact28.py",
-      "after": "held"
-    },
-    {
-      "operation": "exec-0000000000000625",
-      "directory": "tw19wd",
-      "tag": "tw28-pack",
-      "precheck": "exec-0000000000000604",
-      "entry": "pack_live28.py",
-      "after": "exact"
-    },
-    {
       "operation": "exec-0000000000000630",
       "directory": "tw19wd",
       "tag": "tw28-stack",
       "precheck": "exec-000000000000062e",
       "entry": "stack28.py",
       "after": "pack"
+    },
+    {
+      "operation": "exec-000000000000065d",
+      "directory": "tw19wd",
+      "tag": "tw28-long",
+      "precheck": "exec-0000000000000659",
+      "entry": "long28.py",
+      "after": "stack"
     }
   ],
   "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
@@ -608,9 +636,24 @@
       "args": "spread",
       "operation": "exec-0000000000000627",
       "exit": 0
+    },
+    {
+      "args": "exact",
+      "operation": "exec-000000000000063e",
+      "exit": 0
+    },
+    {
+      "args": "bridge",
+      "operation": "exec-000000000000064b",
+      "exit": 0
+    },
+    {
+      "args": "pack",
+      "operation": "exec-0000000000000656",
+      "exit": 0
     }
   ],
-  "next": "Check exact/pack/stack original operations and owners. Ordered only. No NZ credit for ND coverage. Freeze numerical failures. No timing while full-stack numerical gates unresolved.",
+  "next": "Check stack and long with original operations and owner first. 64K depends on ordered 32K. Evaluate numerical and free gates separately. No prior ND credit for NZ.",
   "native_small": {
     "first_layer_rows": 574,
     "padding": 0,
@@ -909,5 +952,75 @@
     ],
     "operation": "exec-0000000000000620",
     "report_sha256": "a792945d74ceb35385a78f9cdde8b589ab09e912b47aa72c38298b759293c7d1"
+  },
+  "exact": {
+    "http_exact": 31,
+    "request_26_first": 487,
+    "step": 823,
+    "observed_stable": 64,
+    "repeated_stable": 60,
+    "full_slot11_layers": 16,
+    "changes_by_rank_and_layer": {
+      "0/59": [
+        0,
+        1278,
+        0,
+        0,
+        0
+      ],
+      "2/59": [
+        0,
+        512,
+        0,
+        0,
+        0
+      ],
+      "3/35": [
+        0,
+        1791,
+        0,
+        0,
+        0
+      ],
+      "3/63": [
+        255,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "bridge": {
+    "operation": "exec-0000000000000649",
+    "entry": "bridge28.py",
+    "entry_sha256": "659a4c2f12b6887f7467fdf75870531d1c8143926c4fe0cf8461b486624c6bd1",
+    "report_sha256": "0ce481f51ec83567089f1f5f54815688d825186f70c7024fa0b28fe28e6fd98a",
+    "step": 823,
+    "rank": 1,
+    "physical": 3,
+    "layer": 55,
+    "other_ranks_first_projection_difference": "post-reduction",
+    "all_five_match_new_original": true,
+    "full_prior_prefix_compared": false,
+    "causal_attribution": false
+  },
+  "pack_only": {
+    "http_exact": 32,
+    "measured_tokens": 16384,
+    "all_events": true,
+    "order": "A",
+    "target_request_20_all_fields_match": true,
+    "roundtrips": 252,
+    "resident_weights_log_GB_each": 13.4415,
+    "capacity_tokens": 654270,
+    "loaded_layers": [
+      0,
+      62
+    ],
+    "free": false,
+    "formal": false,
+    "config_logs": "exec-0000000000000651",
+    "capacity_log": "exec-0000000000000652"
   }
 }

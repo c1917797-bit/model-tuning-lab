@@ -23,10 +23,18 @@ for stage in "${@:?stage required}";do
     unset Q38_TILE28
     C="$R/q38tw-frame03.RBT4Om1Z/candidate"
     case "$stage" in
-      la|lc|drift|exact|pack|stack)
+      la|lc|drift|exact|pack|stack|long)
         closed 0 "$tag"
         refs=()
-        if [[ $stage = stack ]];then
+        if [[ $stage = long ]];then
+            entry=long28.py
+            args=(--helpers "$D/pressure02" --frozen "$D/natural-q64.QArrOr70/private/frozen.json")
+            sha256sum --quiet -c - <<'HASH'
+be06b057159df73f4ff559de03f610f59050524e3a752a1357c3c01ddfe8df03  long28.py
+44ea8554174a21bd3d8ff737d858793cfb71333a7aabc3639dc68093c3f73b3e  pack28.py
+536c75280deb86c615457e4b8dcc8b7a270b330c97415a6ff7aa177aa7f9618c  pack_live28.py
+HASH
+        elif [[ $stage = stack ]];then
             entry=stack28.py
             args=(--helpers "$D/pressure02")
             sha256sum --quiet -c - <<'HASH'
@@ -104,6 +112,14 @@ HASH
         cd "$D/tw28tile.b18k3LoO"
         entry=range28.py
         pin=dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f ;;
+      bridge)
+        sha256sum --quiet -c - <<'HASH'
+659a4c2f12b6887f7467fdf75870531d1c8143926c4fe0cf8461b486624c6bd1  bridge28.py
+0ce481f51ec83567089f1f5f54815688d825186f70c7024fa0b28fe28e6fd98a  tw28-bridge.json
+HASH
+        python3 -B bridge28.py "$r" |cmp - tw28-bridge.json
+        sha256sum tw28-bridge.json
+        continue ;;
       spread)
         sha256sum --quiet -c - <<'HASH'
 993a0ab4fa6502f1349631497d5ec679479171d1b0908a43ff38583af39f95d2  native_spread28.py

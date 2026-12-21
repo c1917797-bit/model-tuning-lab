@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-21
 
-- [GateUp 与通信竞争](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER28.md) · [本轮阶段与队列](experiments/exp-20261221-tokenweave-gateup.yaml)。原生两种顺序各自全部复现，互比 19/32。第 823 步原生注意力复调 4 处变化。GateUp NZ 初筛及独立留出 96/96 胜出，裁切检查 3,888 项通过。三次原生仅 16/32 全等。先查 exact、pack、stack 原操作和 owner，禁止重复申请。两档正式仍 0/3。
+- [GateUp 与通信竞争](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER28.md) · [本轮阶段与队列](experiments/exp-20261221-tokenweave-gateup.yaml)。原生两种顺序各自全部复现，互比 19/32。第 823 步原生注意力复调 4 处变化。GateUp NZ 初筛及独立留出 96/96 胜出，裁切检查 3,888 项通过。三次原生仅 16/32 全等。仅换权重 32K 同序 32/32。26 号两次原生第 823 步的首个可见投影变化在第 55 层卡 3。先查 stack 和 long 原操作与 owner，禁止重复申请。两档正式仍 0/3。
 
 - [自由调度双向核查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER27.md) · [12 个设备阶段和复判](experiments/exp-20261221-tokenweave-free.yaml)均已收口，2–5 卡已释放。32K、64K 各自同序 32/32。自由仅 19/32、2/32，43 条不同结果均可由原生换序复现。20 号查尾块物理高度，13 号保留 BA 行序。26 号原生第 487 位仍不同，查第 823 步第 23、35 层。6 种混合段改动均淘汰。沿用 C，正式仍 0/3，未测任务精度，禁止将诊断计入收益。
 
