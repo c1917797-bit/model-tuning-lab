@@ -110,6 +110,13 @@ one high score or a successful verifier alone cannot establish adoption.
 
 ## 4. Return to the paper
 
+For TP4 fusion, graph replay, communication overlap or a fluctuating model
+gain, read the [window attribution guide](references/tp4-window-attribution.md).
+Compare absolute times in both arms. Check the actual per-step widths, each
+rank's state updates and every matched repetition before reporting a gain.
+A shorter collective or more overlap can coexist with a slower model.
+
+
 Return the case table, source and binary hashes, command, actual executor,
 oracle and coverage results, repeated measurements, decision, evidence paths
 and rollback. Preserve rejected attempts with the first failed gate and a

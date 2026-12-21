@@ -1,0 +1,91 @@
+schema: model-tuning-experiment/v1
+id: exp-20261221-qwen38-stable30
+status: completed
+decision: accepted
+scope: Historical paired throughput and tested numerical paths only. Reconstruction remains a partial component.
+owner: model-tuning-lab
+hypothesis: Exact-width GDN replay and bounded cross-layer projection work can sustain a 30 percent gain on each paired workload.
+objective: Test one frozen combination against an existing QKV and GDN graph control. No single-kernel attribution.
+git:
+  branch: work/qwen38-stable30-20261221
+  base_commit: fcbde0ee6e9e34824cf878a98c884d8527f6d96b
+  stage_commits: [ee7826e3b9389893ce562ad5f171497c0eb5d11a]
+environment:
+  source_commit: null
+  model: Qwen3.8-27B
+  model_revision: null
+  tokenizer_revision: null
+  dtype_or_quantization: BF16
+  framework_versions:
+    vllm: "0.30.0"
+    vllm_ascend: "0.30.0"
+    cannbot_master: 3ed28649926e25b3ff425b049334026ec2a64d92
+    execution: workflow-orchestrator with provider codex via a desktop task bridge
+  cann_driver_firmware: {cann: "9.2.1", driver: unknown, firmware: unknown}
+  hardware_topology: {soc: Ascend910B4, devices: 4}
+  runtime_topology: {tp: 4, chunked_prefill: true, async_scheduling: false, max_num_batched_tokens: 8064}
+protocol:
+  policy_sha256: 7bc5ce5c820bbf19225cf6910a7d3e9cd7cbdf418506c60900e57319c980afb3
+  entry_sha256: 0adfb9a64b32bd9dfeabd1022d04422dbfb945ae088a819b0c644222ba0ce3d9
+  dataset: Deterministic generated token IDs in bench/qwen38_strict.py prompts. No semantic quality set.
+  inputs: {per_request: [4096, 8192], batch: [1, 32], output: 16, temperature: 0, seed: 0}
+  primary_metric: Output tokens per second over one complete batched generation including prefill
+  controls:
+    semantic: Arm 1 native eager output
+    baseline: Arm 5 existing QKV and original full-width GDN graph policy
+    operators: Arm 19 six operations and layout
+    prior: Arm 21 v22 D with the same two-tail bound as arm 3
+    treatment: Arm 3 stable30
+  correctness_guardrails:
+    - Native BF16 bytes for verified tensors and all-rank projection checks
+    - Check convolution and FP32 SSM state after every verified narrow GDN replay
+    - All generated token IDs equal to eager reference in all slots
+  acceptance_thresholds:
+    - All 20 independent pairs, every workload aggregate and pooled throughput at least 30 percent
+    - Same effective policy, guard and original workload reference. Compare integer nanoseconds before rounding.
+  regression_thresholds: [Any bit mismatch, any changed token, any missing worker, any pair below target]
+  abort_conditions: [Incomplete receipts, OOM, changed workload layout, unknown shape or source]
+  warmup: Three verification slots and four warmup slots before each workload
+  repetitions: {bs1: 6, bs32: 4}
+  command: bash stable30.sh b4s  # Repackaged entry. Run each tag under a separate shared TP4 admission.
+  audit: python -I -B .agents/skills/ascend-operator-optimization/scripts/audit_tp_matrix.py --root "$EVIDENCE"
+results:
+  baseline: Existing optimized common arm. BS32 never enters an exact 32-row pure decode step here.
+  candidate: Stable30 on all four workloads. Both wave arms record a completion event per layer.
+  cold: {}
+  steady:
+    b4s: {pairs: 6, gain_pct: 38.656648, floor_pct: 32.808258}
+    b4b: {pairs: 4, gain_pct: 39.016061, floor_pct: 38.527116}
+    b8s: {pairs: 6, gain_pct: 35.664296, floor_pct: 34.648506}
+    b8b: {pairs: 4, gain_pct: 36.948856, floor_pct: 36.749350}
+    pooled_gain_pct: 37.602086
+    compared_tokens: 23488
+    token_mismatches: 0
+    qkv_bf16_elements: 93239967744
+    narrow_gdn_layer_checks: 5760
+  boundary:
+    - {case: sw4s, decision: rejected, reason: 896-row leading split changed BF16 O at 3584 rows}
+    - {case: es4s, decision: rejected, reason: splitting both projections changed Down at 512 rows}
+    - {case: ds4b, decision: failed, reason: prefill-only profile descriptor rejected a valid 27-row decode window}
+    - {case: h4b, decision: failed, reason: prior-arm warmup OOM and orphan workers after supervisor exit}
+    - {case: f8s, decision: failed, reason: prior-arm OOM at slot 23. Entire matrix restarted after changing queue depth}
+    - {case: fs4s, decision: inconclusive, reason: O-only split added overlap but the profiled 512-row span increased by 2.924 ms}
+    - {case: probe30, decision: partial-component, reason: only the 5248-row case among 17 shapes won on all four ranks}
+  lifecycle: {workflow_exit: 0, shared_install_modified: false, service_restart_verified: false}
+  resources: {ownership_rechecked: true, workers_left: 0, new_benchmark_scheduled: false}
+artifacts:
+  - path: external/qwen38-v30-evidence.zip
+    sha256: 777accbd7968fdb392da75e273be29492b62d4b164460bc1279baa9d2cd0c124
+  - path: external/SHA256SUMS
+    sha256: 8c655c5c68a508da2fa096ed0ec52b39d00ab61f655ba63a77946d06db09ed06
+  - path: projects/qwen38-stable30-20261221/README.md
+  - path: .agents/skills/ascend-operator-optimization/references/tp4-window-attribution.md
+decision_reason: >
+  A single configuration passed all measured numerical and throughput gates.
+  Absolute 4K BS1 candidate latency was effectively unchanged versus historical U.
+  Stable30 reduced 4K BS32 candidate wall time by about one second across sessions.
+  Neither comparison isolates any single treatment. Model quality and promotion remain unverified.
+next_loop: Compare matching builds with only exact-width GDN toggled. Repeat service quality, stop and restart before promotion.
+rollback:
+  command: Stop the owned experiment, remove its per-process hook environment and start the unchanged official image.
+  verified: false

@@ -26,6 +26,12 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Qwen3.8 TP4 checkpoint](../projects/qwen38-stable30-20261221/README.md)
+  records the 20 paired cases and rejected shapes. The
+  [attribution guide](skills/ascend-operator-optimization/references/tp4-window-attribution.md)
+  separates device traces, scheduling delay and end-to-end decisions. Keep
+  the experiment off by default. Service quality and restart remain untested.
+
 - [December device evidence](../docs/DEVICE_EVIDENCE.md) covers retained
   throughput, GSM8K and service switching on distinct versions. Native
   uninstall and restart remain open. Resolve ch310 for 310 and cch910 for 910.

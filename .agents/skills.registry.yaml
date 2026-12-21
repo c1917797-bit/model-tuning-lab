@@ -109,7 +109,10 @@ skills:
       - 310P3 逐轮采集与算子复测
       - 310P 算子基线精度通过但无法计分、重复测试或 standalone 跳过 msprof
       - 论文复现中的算子融合与内核调优
+      - TP4 算子融合、图回放和 AllReduce 重叠后的整模逐轮验收
+      - diagnose intermittent model regressions after an Ascend C fusion
     scope:
+      - projects/qwen38-stable30-20261221/**
       - examples/aclnn-quickstart/**
       - examples/add-example-310p3/**
       - .agents/skills/ascend-operator-optimization/**
