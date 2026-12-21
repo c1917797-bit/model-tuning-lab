@@ -1,0 +1,10 @@
+*.so
+*.o
+*.rel
+obj/
+results/
+logs/
+cache/
+*.dat
+*.jsonl
+*.identity

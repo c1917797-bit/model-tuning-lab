@@ -26,6 +26,17 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Qwen3.8 910B4 rebuild](workstreams/qwen38-stable30-20261221/README.md)
+  passed all 20 matched comparisons with a minimum 32.70% gain, exact checked
+  BF16 results and 23,488 matching output tokens. Use the new preflight
+  steps for fresh bridges. Keep the original archive verifier pinned.
+
+- [Qwen3.8 TP4 checkpoint](../projects/qwen38-stable30-20261221/README.md)
+  records the 20 paired cases and rejected shapes. The
+  [attribution guide](skills/ascend-operator-optimization/references/tp4-window-attribution.md)
+  separates device traces, scheduling delay and end-to-end decisions. Keep
+  the experiment off by default. Service quality and restart remain untested.
+
 - [December device evidence](../docs/DEVICE_EVIDENCE.md) covers retained
   throughput, GSM8K and service switching on distinct versions. Native
   uninstall and restart remain open. Resolve ch310 for 310 and cch910 for 910.

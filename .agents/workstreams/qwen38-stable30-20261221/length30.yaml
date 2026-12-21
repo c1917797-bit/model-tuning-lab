@@ -1,0 +1,58 @@
+workflow: qwen38-v30-variance-and-overlap
+max_parallel: 1
+max_rollbacks: 0
+nodes:
+  - id: profile
+    task_type: normal
+    title: Locate 4K variance on BS1 and BS32
+    goal:
+      - Use rank-local scheduling probes and real msprof windows to separate host stalls, skew across ranks, prefill, mixed and narrow decode steps. Preserve prior evidence and keep profiler timings separate.
+    approach:
+      - Use Qwen3.8 27B BF16 TP4, release vLLM-Ascend 0.30.0 CANN 9.2.1, strict SUM and rotating shared-card scheduling.
+    acceptance:
+      - Require four ranks with token and BF16 checks, checked msprof data and unprofiled workload diagnostics.
+    procedure:
+      - Verify actual receipts. Require four ranks with token and BF16 checks, checked msprof data and unprofiled workload diagnostics.
+    out_of_scope:
+      - Do not modify shared installations, baseline, model, input scheduling, arithmetic precision or device locks.
+    depends_on: []
+    executor: codex-six
+    verifier: codex-review
+    max_retries: 3
+    on_exhaust: exit
+  - id: candidate
+    task_type: normal
+    title: Optimize Ascend C AddRMSNorm and AllReduce overlap
+    goal:
+      - Measure a validated fusion or overlap change on the release hardware, use the device feedback for selection. Reject any byte mismatch before model acceptance.
+    approach:
+      - Use Qwen3.8 27B BF16 TP4, release vLLM-Ascend 0.30.0 CANN 9.2.1, strict SUM and rotating shared-card scheduling.
+    acceptance:
+      - Provide a verified candidate comparison with actual device feedback, including negative findings and projected limits.
+    procedure:
+      - Verify actual receipts. Provide a verified candidate comparison with actual device feedback, including negative findings and projected limits.
+    out_of_scope:
+      - Do not modify shared installations, baseline, model, input scheduling, arithmetic precision or device locks.
+    depends_on: [profile]
+    executor: codex-six
+    verifier: codex-review
+    max_retries: 3
+    on_exhaust: exit
+  - id: confirm
+    task_type: normal
+    title: Confirm a single candidate across all four workloads
+    goal:
+      - Use 4K and 8K per request and 16 output tokens. Measure BS1 six pairs and BS32 four pairs with unchanged policy. Interleave all four controls on identical inputs.
+    approach:
+      - Use Qwen3.8 27B BF16 TP4, release vLLM-Ascend 0.30.0 CANN 9.2.1, strict SUM and rotating shared-card scheduling.
+    acceptance:
+      - Every individual gain, each aggregate and pooled throughput relative to the common reference must reach 30 percent. Verify BF16 and tokens exactly, no exclusions. Reject if any miss.
+    procedure:
+      - Verify actual receipts. Every individual gain, each aggregate and pooled throughput relative to the common reference must reach 30 percent. Verify BF16 and tokens exactly, no exclusions. Reject if any miss.
+    out_of_scope:
+      - Do not modify shared installations, baseline, model, input scheduling, arithmetic precision or device locks.
+    depends_on: [candidate]
+    executor: codex-six
+    verifier: codex-review
+    max_retries: 1
+    on_exhaust: exit
