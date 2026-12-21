@@ -33,6 +33,8 @@ b9c19465722dfeee2aa60777f2960ee6c41005c5c89d2847d431e661ae214fb6  fia27_probe.py
 0175ecc66d860bc4936996e8984b9457053ceb6d57c13b8b88a7e55fa18c0ecb  place27.py
 3df19c45f23ceb33a6c9025070e6219c9372c5ade6a66fec72d758fa0c3f1b6b  place27_owner.sh
 31c578af510bfba08e1d3e955d581a4f1d1720d2d3076447fd121ff3d7c33431  witness27.py
+f0eaebaba553cebabcefc97357ca1cbf40fca4a82fbc35c524fc63e056aafbc1  tail27.py
+5fd171401cc003e3ca8d4cc90e6fddd9398a6e30c9f132bd94cc520f6c438e9c  tail27_owner.sh
 HASH
 status_is() {
     local expected=$1 rc=0
@@ -96,6 +98,13 @@ for arg in "${@:-}";do
         status_is "$code" python3 -B "$PWD/witness27.py" "${q64[@]}" --control "$R"/tw27-a64.* \
           --candidate "$R"/tw27-c64.* --ordered "$R"/tw27-r64.* |cmp - tw27-witness.json
         sha256sum tw27-witness.json
+        continue ;;
+      tail)
+        closed 0 "$tag"
+        pin=68836106de0404f94c86405eebb524e1354d723435b0e6043a9dce0c39f2d4da
+        python3 -B tail27.py plan |cmp - "$tag-plan.json"
+        python3 -B tail27.py audit --pin "$pin" --out "$owner/results" |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json"
         continue ;;
       history)
         python3 -B case27.py "$R" | sha256sum |grep -Fq f8ce997ac6cdbe3218d52e5c94642c1bacbc1dd7b601749b8b0fd95a18ee5e82
