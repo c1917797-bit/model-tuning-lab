@@ -23,10 +23,22 @@ for stage in "${@:?stage required}";do
     unset Q38_TILE28
     C="$R/q38tw-frame03.RBT4Om1Z/candidate"
     case "$stage" in
-      la|lc|drift|exact|pack|stack|long)
+      la|lc|drift|exact|pack|stack|long|open|match)
         closed 0 "$tag"
         refs=()
-        if [[ $stage = long ]];then
+        if [[ $stage = open || $stage = match ]];then
+            entry=open28.py
+            args=(F --helpers "$D/pressure02")
+            if [[ $stage = match ]];then
+                args=(R --helpers "$D/pressure02" --candidate "$r"/tw28-open.*)
+            fi
+            refs=(--control "$r"/tw27-na32.*)
+            sha256sum --quiet -c - <<'HASH'
+cc9fbcb6cb7dcb201101f61e986869a2f23c8dab0df95e8fa47716e41f4003e0  open28.py
+44ea8554174a21bd3d8ff737d858793cfb71333a7aabc3639dc68093c3f73b3e  pack28.py
+536c75280deb86c615457e4b8dcc8b7a270b330c97415a6ff7aa177aa7f9618c  pack_live28.py
+HASH
+        elif [[ $stage = long ]];then
             entry=long28.py
             args=(--helpers "$D/pressure02" --frozen "$D/natural-q64.QArrOr70/private/frozen.json")
             sha256sum --quiet -c - <<'HASH'

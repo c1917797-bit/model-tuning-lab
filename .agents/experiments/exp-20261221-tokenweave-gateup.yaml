@@ -278,6 +278,24 @@
         "tw28-pack-plan.json": "516fcef046f6dade47f2582146b7a1947b643dd5bd2ff63f1d72ab703c692de9",
         "tw28-pack-audit.json": "b33d0a8676afe71b1017a2f61186fe836950b19c8ca9385c10a6b63d15188092"
       }
+    },
+    {
+      "operation": "exec-0000000000000630",
+      "directory": "tw19wd",
+      "tag": "tw28-stack",
+      "precheck": "exec-000000000000062e",
+      "entry": "stack28.py",
+      "after": "pack",
+      "owner": "tw28-stack.t7uYkoTc",
+      "admission": "tp4-tw28-stack.ehyonhuu",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "79f04fbcb9ceb088f319dec70657705f6d9910a06238b98e2b7d51c06f11619f",
+      "all_files_sha256": "fe5821b91bdb1f733b2f5b423a626b15b5c3c01e7f1bbf2309056968ba3983a4",
+      "reports": {
+        "tw28-stack-plan.json": "eb6ceb26edd0a987797bad0c02f43405072aa7e25b990977af725a0a96c06aa7",
+        "tw28-stack-audit.json": "cabaabd03c9677184f9c7e00742adff14a82eb84d31caa69207eb1c06abe9d87"
+      }
     }
   ],
   "formal_pairs": {
@@ -288,20 +306,28 @@
   "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
   "pending": [
     {
-      "operation": "exec-0000000000000630",
-      "directory": "tw19wd",
-      "tag": "tw28-stack",
-      "precheck": "exec-000000000000062e",
-      "entry": "stack28.py",
-      "after": "pack"
-    },
-    {
       "operation": "exec-000000000000065d",
       "directory": "tw19wd",
       "tag": "tw28-long",
       "precheck": "exec-0000000000000659",
       "entry": "long28.py",
       "after": "stack"
+    },
+    {
+      "operation": "exec-0000000000000670",
+      "directory": "tw19wd",
+      "tag": "tw28-open",
+      "precheck": "exec-000000000000066f",
+      "entry": "open28.py",
+      "after": "long"
+    },
+    {
+      "operation": "exec-0000000000000671",
+      "directory": "tw19wd",
+      "tag": "tw28-match",
+      "precheck": "exec-000000000000066f",
+      "entry": "open28.py",
+      "after": "open"
     }
   ],
   "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
@@ -651,9 +677,14 @@
       "args": "pack",
       "operation": "exec-0000000000000656",
       "exit": 0
+    },
+    {
+      "args": "stack",
+      "operation": "exec-0000000000000669",
+      "exit": 0
     }
   ],
-  "next": "Check stack and long with original operations and owner first. 64K depends on ordered 32K. Evaluate numerical and free gates separately. No prior ND credit for NZ.",
+  "next": "Check long/open/match by original owner, then compare free A vs packed F vs ordered untouched R. Long and free diagnostic steps have no timing credit.",
   "native_small": {
     "first_layer_rows": 574,
     "padding": 0,
@@ -1022,5 +1053,14 @@
     "formal": false,
     "config_logs": "exec-0000000000000651",
     "capacity_log": "exec-0000000000000652"
+  },
+  "stack": {
+    "http_exact": 32,
+    "measured_tokens": 16384,
+    "event_fields_exact": 11,
+    "roundtrips": 252,
+    "free": false,
+    "formal": false,
+    "scope": "first-hit and ordered service verification only. No NZ per-layer boundary credit."
   }
 }

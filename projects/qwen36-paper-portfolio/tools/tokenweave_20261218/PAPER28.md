@@ -148,6 +148,12 @@ T 共 2,272 项通过，43/48 胜出，仍未达 0.261 ms。一次排队检查�
 
 64K 用 [long28.py](long28.py) 给原先受保护的组合加载相同主模型布局。保留原始冻结输入、旧 ND 的 25 种验证布局、两次拒绝的形状和首层投影核对。先读组合 32K 的原始终态，若未通过则拒绝启动 64K。任何版本的诊断通过都不能作为吞吐提升结论。
 
+### 32K 组合整模同序通过
+
+[组合服务](stack28.py)使用 0.30.0 的原始运行环境，每秩 63 个 GateUp 权重转换回执与实际采样进程相符。三片 C 和 VTC 验证了实际命中，冻结的独立原生顺序对照下，预热 2/2、计量 32/32 全等。逐项检查 16,384 个输出的草稿、接受结果、宽度、混合标志、行偏移、角色、行数、槽位、起始位置、步号与长度，11 类均全等。该臂的投影事件只记首次命中，旧 ND 同输入覆盖不抵扣 NZ 需要的同输入检查。不把上述通过视作无损验收完成。
+
+[自由与同序对照](open28.py) 的 F 臂只对当前组合加载新布局，不指定 API 顺序。独立 R 臂在原生模型上重新生成，只读取 F 的输入首次出现顺序。完整保留自由原生、自由组合、按序原生三组响应。F 对原生 A 保留最初的 32 条基线，绝不挑选对它最有利的一次原生结果。
+
 ## 在原机复核
 
 各阶段在有效租约内通过 MAIN 独立申请，使用相同镜像文件系统和独立目录。原始张量和输入不出机。先按索引核对当前状态，再用[只读复判](recheck28.sh)检查已完成的回执。脚本退出 0 表示保存的结论复现，含被正确拒绝的实验。实际重新执行须另设目录并重新绑定时窗和摘要。
@@ -155,7 +161,7 @@ T 共 2,272 项通过，43/48 胜出，仍未达 0.261 ms。一次排队检查�
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
 cd /home/chicaihong/ascend/qwen36-resume.61jWrLqC/model-tuning-lab
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh share nz kn la lc internal drift front pulse capture spread range held exact bridge pack
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh share nz kn la lc internal drift front pulse capture spread range held exact bridge pack stack
 ```
 
 投影阶段按脚本中的环境与配置先生成计划，核对 pin，再由 MAIN 运行对应 `*_owner.sh`，依次传同镜像 Python、真帧目录、pin、TW、FFN、深度变体依赖目录。服务阶段由 plan 绑定依赖，MAIN 运行 run，退出后 audit 复读 HTTP、工作进程布局与观测。回退只卸载独立插件。新阶段无法取得严格对照时保留失败，不接受空跑和未命中。
