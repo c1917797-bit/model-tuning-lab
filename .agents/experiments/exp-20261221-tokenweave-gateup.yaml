@@ -93,6 +93,99 @@
         "tw28-la-plan.json": "4106ddd413e9c39b4729e716623f6c7e069d33a8429f24ee5ea070e604749c6b",
         "tw28-la-audit.json": "3beb88e9007916927fe5d500d489b445a5b2b4a3382d676ee44855ca5c81f66c"
       }
+    },
+    {
+      "operation": "exec-00000000000005b8",
+      "directory": "tw19wd",
+      "tag": "tw28-lc",
+      "precheck": "exec-00000000000005b6",
+      "entry": "q32live28.py",
+      "after": "la",
+      "owner": "tw28-lc.kw5rfOiI",
+      "admission": "tp4-tw28-lc.vtodfgrg",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "8abb58f29551cbe4120b73e0d8308c095c9bc189f8a8d25f68b013a7982e5d59",
+      "all_files_sha256": "6aa1221507addab27dcfa169f37e436359da17e7f30cf55acaa74d324ed8567b",
+      "reports": {
+        "tw28-lc-plan.json": "101dd130cd423108a139d4f309e5d831973a4f3407a101b6ed41a69804ccaa40",
+        "tw28-lc-audit.json": "fc19bf5c975f286ae2785822a0a30a29e2e105aa3c040bc9b45dc377dc9af20a"
+      }
+    },
+    {
+      "operation": "exec-00000000000005be",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-internal",
+      "precheck": "exec-00000000000005bc",
+      "entry": "internal28",
+      "after": "lc",
+      "plan_pin": "a0d6b704ba82a7aba28e2bdf3ff2151e58a9773c6301e5e385a3911c543f7e02",
+      "owner": "tw28-internal.dNwCK9oO",
+      "admission": "tp4-tw28-internal.tkr6x_lc",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "3c82ce09d6f54f7d5b2e00f32121f34cd4114d3fc1ec67e72b58b3d5be702d41",
+      "all_files_sha256": "ee7c23cd150252248570254056fa3cb3c73ac842278aed011707c285d84cfa83",
+      "reports": {
+        "tw28-internal-plan.json": "91228421a1d085ae8257082d969569998089d2b106ba8677f4c647531f1ee3f9",
+        "tw28-internal-audit.json": "a88f59a20e55a8802a2272301fdda9f5284a06dd09eea792ee4cab96a1f2ded1"
+      }
+    },
+    {
+      "operation": "exec-00000000000005c1",
+      "directory": "tw19wd",
+      "tag": "tw28-drift",
+      "precheck": "exec-00000000000005bf",
+      "entry": "drift28.py",
+      "after": "internal",
+      "owner": "tw28-drift.XQd0w6Jl",
+      "admission": "tp4-tw28-drift.pjf15urx",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "68561c719183a160d6711e8a19e618dcc13f0d6a6675daf83178b1f0af10eca7",
+      "all_files_sha256": "ff0b4b086bfe46f33eeb048184655345d3b6509047df0006f6979bf0921fac76",
+      "reports": {
+        "tw28-drift-plan.json": "b25666bc8ed7a35ab42550ce0ea1655b154a1ec254de9015fc125bfbd43702d0",
+        "tw28-drift-audit.json": "4d7c67f0f37fadcd8a7ca6073e9aa49340b4d07e14b33bd1d425a627fd02049b"
+      }
+    },
+    {
+      "operation": "exec-00000000000005c5",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-front",
+      "precheck": "exec-00000000000005c4",
+      "entry": "front28",
+      "after": "drift",
+      "plan_pin": "64c18d1e39fccbd81d4831ce1ac40a4becf898f67e9a056a769ceaeb76864e40",
+      "owner": "tw28-front.suq9EEBY",
+      "admission": "tp4-tw28-front.wgigmwh7",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "544e568a3abefda3603340d00cb2da6019f239192f6ae1abd32da190c1611484",
+      "all_files_sha256": "f1d46076cd5b6dd45a910c874d0db15010046368bacd0e81c7cab39bb97cf2ec",
+      "reports": {
+        "tw28-front-plan.json": "a1439c439704856cf543e8c3523911f9c51e36f84502b409e03b01a799f23e61",
+        "tw28-front-audit.json": "81324e507617abd61de333d5ceb405db3a6f051842729c719d99fea6835549d2"
+      }
+    },
+    {
+      "operation": "exec-00000000000005d4",
+      "directory": "tw28share.MZBU4C6M",
+      "tag": "tw28-pulse",
+      "precheck": "exec-00000000000005d3",
+      "entry": "pulse28",
+      "after": "front",
+      "plan_pin": "64724f794b01e86aee3097c9d623db418ba78b0886588ec072d3f63bdce5921a",
+      "owner": "tw28-pulse.WO1nRwxx",
+      "admission": "tp4-tw28-pulse.oi0qjiyf",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "fbade5e8c6afe0fcba335b9a51e8df802d1723146b59367aca74e322007e6bb0",
+      "all_files_sha256": "113f1231dcfe6c9742a309b2e590b45b446446b7d1ef6cf14cc5d0cf6669771d",
+      "reports": {
+        "tw28-pulse-plan.json": "b2f92edd2e679b85cd4f9f0c7516ff7c533b8a537922a1d5d8881c185be57428",
+        "tw28-pulse-audit.json": "ed5495b41dbfcaaecbb9d7fbe0835ff5e57bbea11aa3bcd295f119c5b284488b"
+      }
     }
   ],
   "formal_pairs": {
@@ -103,38 +196,37 @@
   "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
   "pending": [
     {
-      "operation": "exec-00000000000005b8",
+      "operation": "exec-00000000000005dd",
       "directory": "tw19wd",
-      "tag": "tw28-lc",
-      "precheck": "exec-00000000000005b6",
-      "entry": "q32live28.py",
-      "after": "la"
+      "tag": "tw28-capture",
+      "precheck": "exec-00000000000005dc",
+      "entry": "capture28.py",
+      "after": "pulse"
     },
     {
-      "operation": "exec-00000000000005be",
+      "operation": "exec-00000000000005e1",
       "directory": "tw28tile.b18k3LoO",
-      "tag": "tw28-internal",
-      "precheck": "exec-00000000000005bc",
-      "entry": "internal28",
-      "after": "lc",
-      "plan_pin": "a0d6b704ba82a7aba28e2bdf3ff2151e58a9773c6301e5e385a3911c543f7e02"
+      "tag": "tw28-range",
+      "precheck": "exec-00000000000005e0",
+      "entry": "range28",
+      "after": "capture",
+      "plan_pin": "dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f"
     },
     {
-      "operation": "exec-00000000000005c1",
+      "operation": "exec-00000000000005e6",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-held",
+      "precheck": "exec-00000000000005e4",
+      "entry": "held28",
+      "after": "range"
+    },
+    {
+      "operation": "exec-00000000000005eb",
       "directory": "tw19wd",
-      "tag": "tw28-drift",
-      "precheck": "exec-00000000000005bf",
-      "entry": "drift28.py",
-      "after": "internal"
-    },
-    {
-      "operation": "exec-00000000000005c5",
-      "directory": "tw28tile.b18k3LoO",
-      "tag": "tw28-front",
-      "precheck": "exec-00000000000005c4",
-      "entry": "front28",
-      "after": "drift",
-      "plan_pin": "64c18d1e39fccbd81d4831ce1ac40a4becf898f67e9a056a769ceaeb76864e40"
+      "tag": "tw28-exact",
+      "precheck": "exec-00000000000005ea",
+      "entry": "exact28.py",
+      "after": "held"
     }
   ],
   "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
@@ -424,7 +516,230 @@
       "args": "la",
       "operation": "exec-00000000000005cc",
       "exit": 0
+    },
+    {
+      "args": "lc",
+      "operation": "exec-00000000000005d0",
+      "exit": 0
+    },
+    {
+      "args": "internal",
+      "operation": "exec-00000000000005da",
+      "exit": 0
+    },
+    {
+      "args": "drift",
+      "operation": "exec-00000000000005e3",
+      "exit": 0
+    },
+    {
+      "args": "front",
+      "operation": "exec-00000000000005e8",
+      "exit": 0
+    },
+    {
+      "args": "pulse",
+      "operation": "exec-00000000000005ef",
+      "exit": 0
     }
   ],
-  "next": "Check lc/internal/drift/front by operation and owner before admission. Confirm real BF16 worker placement, observe unstable native FIA and strict mixed costs. Preserve C."
+  "next": "Check capture/range/held/exact by original op and owner. Promote no change until independent holdout, shape checks and strict service gates. No duplicate ND residency assumption.",
+  "native_small": {
+    "first_layer_rows": 574,
+    "padding": 0,
+    "endpoint": true,
+    "original_layout_and_events": true,
+    "exact_sequences": 32,
+    "vs_native_large": 19,
+    "request_20_hidden": 1,
+    "choice": 280,
+    "draft": 281,
+    "all_ranks_match_large_ba_only": true
+  },
+  "nz_screen": {
+    "checks": 2272,
+    "holdout_eligible": true,
+    "frames": [
+      {
+        "rows": 7184,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.40047583333333225,
+        "device_ms": 0.4004332224527989,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7200,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.38082499999999975,
+        "device_ms": 0.3858455022176104,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7722,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.41793416666666605,
+        "device_ms": 0.4166914621988935,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7218,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.3778800000000011,
+        "device_ms": 0.3828983306884757,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      }
+    ]
+  },
+  "front": {
+    "checks": 3408,
+    "eligible": false,
+    "frames": [
+      {
+        "rows": 7184,
+        "pair": "J_vs_C",
+        "wall_ms": 0.031211666666666638,
+        "device_ms": 0.0307451883951817,
+        "wins": 10,
+        "peak_saved_bytes": -1910272
+      },
+      {
+        "rows": 7184,
+        "pair": "K_vs_C",
+        "wall_ms": 0.15107833333333254,
+        "device_ms": 0.15140469868977746,
+        "wins": 12,
+        "peak_saved_bytes": 252416
+      },
+      {
+        "rows": 7200,
+        "pair": "J_vs_C",
+        "wall_ms": -0.04679000000000055,
+        "device_ms": -0.04799842834472656,
+        "wins": 0,
+        "peak_saved_bytes": -1361920
+      },
+      {
+        "rows": 7200,
+        "pair": "K_vs_C",
+        "wall_ms": 0.2753800000000002,
+        "device_ms": 0.2727537155151367,
+        "wins": 12,
+        "peak_saved_bytes": -1164288
+      },
+      {
+        "rows": 7722,
+        "pair": "J_vs_C",
+        "wall_ms": 0.011287500000000783,
+        "device_ms": 0.013021469116210938,
+        "wins": 9,
+        "peak_saved_bytes": -8286720
+      },
+      {
+        "rows": 7722,
+        "pair": "K_vs_C",
+        "wall_ms": 0.3964416666666688,
+        "device_ms": 0.3976866404215498,
+        "wins": 12,
+        "peak_saved_bytes": -5936640
+      },
+      {
+        "rows": 7218,
+        "pair": "J_vs_C",
+        "wall_ms": -0.03701333333333423,
+        "device_ms": -0.03746859232584665,
+        "wins": 1,
+        "peak_saved_bytes": -2200576
+      },
+      {
+        "rows": 7218,
+        "pair": "K_vs_C",
+        "wall_ms": 0.28054666666666694,
+        "device_ms": 0.2783635457356768,
+        "wins": 12,
+        "peak_saved_bytes": -1634304
+      }
+    ]
+  },
+  "pulse": {
+    "checks": 4544,
+    "eligible": false,
+    "frames": [
+      {
+        "rows": 7184,
+        "pair": "D_vs_C",
+        "wall_ms": 0.03537916666666696,
+        "device_ms": 0.030816396077473662,
+        "wins": 10,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7200,
+        "pair": "D_vs_C",
+        "wall_ms": 0.014697499999999586,
+        "device_ms": 0.015720367431641513,
+        "wins": 8,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7722,
+        "pair": "D_vs_C",
+        "wall_ms": -0.000016666666667219943,
+        "device_ms": 0.0005976359049482127,
+        "wins": 6,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7218,
+        "pair": "D_vs_C",
+        "wall_ms": 0.028309166666666385,
+        "device_ms": 0.026621500651041075,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      }
+    ]
+  },
+  "drift": {
+    "http_exact": 32,
+    "step": 823,
+    "observed_stable": 64,
+    "repeated_stable": 60,
+    "full_layers": [
+      23,
+      35
+    ],
+    "changes_by_rank_and_layer": {
+      "0/47": [
+        0,
+        767,
+        0,
+        0,
+        0
+      ],
+      "1/55": [
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "2/51": [
+        256,
+        0,
+        0,
+        0,
+        0
+      ],
+      "2/55": [
+        1532,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
 }

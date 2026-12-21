@@ -23,10 +23,16 @@ for stage in "${@:?stage required}";do
     tag=tw28-$stage
     unset Q38_TILE28
     case "$stage" in
-      la|lc|drift)
+      la|lc|drift|exact)
         closed 0 "$tag"
         refs=()
-        if [[ $stage = drift ]];then
+        if [[ $stage = exact ]];then
+            entry=exact28.py
+            args=(A --helpers "$D/pressure02" --workspace "$n/rootfs/vllm-workspace")
+            sha256sum --quiet -c - <<'HASH'
+b9774cd176b75122f70ca092fd22a6277c503d8df139e4dc3f5468df62c535fb  exact28.py
+HASH
+        elif [[ $stage = drift ]];then
             entry=drift28.py
             args=(A --helpers "$D/pressure02" --workspace "$n/rootfs/vllm-workspace")
             sha256sum --quiet -c - <<'HASH'
@@ -55,6 +61,25 @@ HASH
         verify |cmp - "$tag-audit.json"
         sha256sum "$tag-plan.json" "$tag-audit.json"
         continue ;;
+      capture)
+        closed 0 "$tag"
+        unset Q38_TW_LIB Q38_FFN_LIB Q38_VARIANT
+        sha256sum --quiet -c - <<'HASH'
+85813e91bc303307705f2fc03e796bcafdf0a53e540164fcd568edbb06b0ef57  capture28.py
+HASH
+        python3 -B "$PWD/capture28.py" plan --helpers "$D/pressure02" |cmp - "$tag-plan.json"
+        python3 -B "$PWD/capture28.py" audit --helpers "$D/pressure02" --owner "$owner" |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        continue ;;
+      pulse)
+        cd "$D/tw28share.MZBU4C6M"
+        entry=pulse28.py
+        pin=64724f794b01e86aee3097c9d623db418ba78b0886588ec072d3f63bdce5921a ;;
+      range)
+        cd "$D/tw28tile.b18k3LoO"
+        entry=range28.py
+        pin=dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f ;;
       share)
         cd "$D/tw28share.MZBU4C6M"
         entry=share28.py
