@@ -8,7 +8,7 @@ objective: Qualify exactly the 910B4 project tree and its maintainer guidance fo
 git:
   branch: work/qwen38-stable30-20261221
   base_commit: fcbde0ee6e9e34824cf878a98c884d8527f6d96b
-  stage_commits: [270c884ec3cce308e13a9c61e890286898121529]
+  stage_commits: [270c884ec3cce308e13a9c61e890286898121529, 4843eddec46f1e71e92785333c53cc4101a76a5e]
   project_tree: 1e6e0021aff7b94e15cce6196519e4f21ea39243
 environment:
   source_commit: 270c884ec3cce308e13a9c61e890286898121529
@@ -64,6 +64,16 @@ results:
   operator_checks:
     - {cases: 12, elements: 46824960, bit_mismatches: 0}
     - {cases: 111, elements: 66497536, bit_mismatches: 0}
+  preflight:
+    guard: 92e726849eda166dcf6e3c26be2064120c79d48edbd9f07090d27ef8489a42ab
+    workers: 4
+    qkv_calls_including_startup: 8256
+    qkv_elements_including_startup: 4256759808
+    qkv_bit_mismatches: 0
+    check_tokens: 2112
+    native_repeat_tokens: 4224
+    token_mismatches: 0
+    admissions_released: 5
 artifacts:
   - path: external/fixed-qkv-object
     sha256: f8ebef9264c2c4b27e769503260f5d25fbd9c8632e50dd5a582371661cb865ae
@@ -72,8 +82,8 @@ artifacts:
   - path: external/build01/runtime/q38fix.so
     sha256: bd8ab2f2c04e759f24ce92b5340bf951f946b98ce20565130e7bd23c1274e3ce
   - path: .agents/workstreams/qwen38-stable30-20261221/rebuild31-preflight/README.md
-decision_reason: Fresh single-card numerical checks passed. Model qualification is pending.
-next_loop: Validate the three independent model stages and four paired workloads. Keep the primary branch unchanged until all checks pass.
+decision_reason: Both operator probes and the three independent TP4 numerical stages passed. Long-input qualification is pending.
+next_loop: Validate all four paired workloads. Keep the primary branch unchanged until all checks pass.
 rollback:
   command: End the owned stage and leave the official image unchanged. Do not activate the isolated runtime.
   verified: false
