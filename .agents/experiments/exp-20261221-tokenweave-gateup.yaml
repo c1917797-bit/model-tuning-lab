@@ -186,6 +186,62 @@
         "tw28-pulse-plan.json": "b2f92edd2e679b85cd4f9f0c7516ff7c533b8a537922a1d5d8881c185be57428",
         "tw28-pulse-audit.json": "ed5495b41dbfcaaecbb9d7fbe0835ff5e57bbea11aa3bcd295f119c5b284488b"
       }
+    },
+    {
+      "operation": "exec-00000000000005dd",
+      "directory": "tw19wd",
+      "tag": "tw28-capture",
+      "precheck": "exec-00000000000005dc",
+      "entry": "capture28.py",
+      "after": "pulse",
+      "owner": "tw28-capture.DAkiLSgt",
+      "admission": "tp4-tw28-capture.e4m4m8mb",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "f6c5ed2765089d3c8df6545f8ad98fa7a3d03bb2cff51f8048d43883fea3430c",
+      "all_files_sha256": "b57377b56715b528a700c8f10e3f28af4508348d3c5e2db69268fd086c8ea1d9",
+      "reports": {
+        "tw28-capture-plan.json": "d44b64ab9b3cc0de899260a3e24ac193286205c920063f7b98e15a52fb786469",
+        "tw28-capture-audit.json": "d7d5847ab0c4b9c7c13afff0ad521d297d0f0e73da1dee8e0c1650d8cadfad04"
+      }
+    },
+    {
+      "operation": "exec-00000000000005e1",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-range",
+      "precheck": "exec-00000000000005e0",
+      "entry": "range28",
+      "after": "capture",
+      "plan_pin": "dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f",
+      "owner": "tw28-range.Ih6CSEXb",
+      "admission": "tp4-tw28-range.9afbhjgw",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "c64a7b28d8b0384b04d6330c4f4fe61997a60c17218eea29d1630830437e6ceb",
+      "all_files_sha256": "a709ea21426219e0afb2025802941ef5bfe4473943bb0dc0ee7542c1a1189cb8",
+      "reports": {
+        "tw28-range-plan.json": "adc2bedb6b34636a4893d3bf5cd31e1bfac8af238674c46ccaef36d96d6ca5bd",
+        "tw28-range-audit.json": "25bca4025b732f6e310424ffb84f0183e61c28e03918a9086c73f0cc7d9edb50"
+      }
+    },
+    {
+      "operation": "exec-00000000000005e6",
+      "directory": "tw28tile.b18k3LoO",
+      "tag": "tw28-held",
+      "precheck": "exec-00000000000005e4",
+      "entry": "held28",
+      "after": "range",
+      "plan_pin": "964a671b75617b432fababce85f1849f65ea7f89632e26a12a0010ae5e1e7e18",
+      "owner": "tw28-held.XhQwqSbk",
+      "admission": "tp4-tw28-held.jko6mu2f",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "95e81d98e341ed44735ff5b2478e006ce2e452d87fafd60676052bbf0feb7c90",
+      "all_files_sha256": "e92c613d9b04b14b9ca2fb5b9abe4acef51dae4822625523faaa3433b52accef",
+      "reports": {
+        "tw28-held-plan.json": "33fd1fd74e243c57f023593b3cbfdd206180f385597220890f450bcc9421595e",
+        "tw28-held-audit.json": "bfe84febcd7c5c61bc79364bed55c69690ebcfb383dae1485f93b52bacf69a8e"
+      }
     }
   ],
   "formal_pairs": {
@@ -196,37 +252,28 @@
   "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
   "pending": [
     {
-      "operation": "exec-00000000000005dd",
-      "directory": "tw19wd",
-      "tag": "tw28-capture",
-      "precheck": "exec-00000000000005dc",
-      "entry": "capture28.py",
-      "after": "pulse"
-    },
-    {
-      "operation": "exec-00000000000005e1",
-      "directory": "tw28tile.b18k3LoO",
-      "tag": "tw28-range",
-      "precheck": "exec-00000000000005e0",
-      "entry": "range28",
-      "after": "capture",
-      "plan_pin": "dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f"
-    },
-    {
-      "operation": "exec-00000000000005e6",
-      "directory": "tw28tile.b18k3LoO",
-      "tag": "tw28-held",
-      "precheck": "exec-00000000000005e4",
-      "entry": "held28",
-      "after": "range"
-    },
-    {
       "operation": "exec-00000000000005eb",
       "directory": "tw19wd",
       "tag": "tw28-exact",
       "precheck": "exec-00000000000005ea",
       "entry": "exact28.py",
       "after": "held"
+    },
+    {
+      "operation": "exec-0000000000000625",
+      "directory": "tw19wd",
+      "tag": "tw28-pack",
+      "precheck": "exec-0000000000000604",
+      "entry": "pack_live28.py",
+      "after": "exact"
+    },
+    {
+      "operation": "exec-0000000000000630",
+      "directory": "tw19wd",
+      "tag": "tw28-stack",
+      "precheck": "exec-000000000000062e",
+      "entry": "stack28.py",
+      "after": "pack"
     }
   ],
   "recheck": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck28.sh",
@@ -541,9 +588,29 @@
       "args": "pulse",
       "operation": "exec-00000000000005ef",
       "exit": 0
+    },
+    {
+      "args": "capture",
+      "operation": "exec-0000000000000609",
+      "exit": 0
+    },
+    {
+      "args": "range",
+      "operation": "exec-0000000000000614",
+      "exit": 0
+    },
+    {
+      "args": "held",
+      "operation": "exec-0000000000000622",
+      "exit": 0
+    },
+    {
+      "args": "spread",
+      "operation": "exec-0000000000000627",
+      "exit": 0
     }
   ],
-  "next": "Check capture/range/held/exact by original op and owner. Promote no change until independent holdout, shape checks and strict service gates. No duplicate ND residency assumption.",
+  "next": "Check exact/pack/stack original operations and owners. Ordered only. No NZ credit for ND coverage. Freeze numerical failures. No timing while full-stack numerical gates unresolved.",
   "native_small": {
     "first_layer_rows": 574,
     "padding": 0,
@@ -741,5 +808,106 @@
         0
       ]
     }
+  },
+  "capture": {
+    "steps": 70,
+    "plan": "8de30bb4c44de7b838fef9f6df2e55794c4527b10e22a864a2cf04257d2f5e6b",
+    "frames": [
+      [
+        18,
+        7,
+        7696
+      ],
+      [
+        36,
+        6,
+        7712
+      ],
+      [
+        49,
+        23,
+        7212
+      ],
+      [
+        56,
+        18,
+        7218
+      ]
+    ]
+  },
+  "held": {
+    "checks": 2272,
+    "holdout_passed": true,
+    "frames": [
+      {
+        "rows": 7696,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.3666416666666663,
+        "device_ms": 0.36440340677897165,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7712,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.3494141666666657,
+        "device_ms": 0.35013834635416696,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7212,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.35707500000000003,
+        "device_ms": 0.356770197550456,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      },
+      {
+        "rows": 7218,
+        "pair": "Z_vs_C",
+        "wall_ms": 0.3548516666666668,
+        "device_ms": 0.35393333435058594,
+        "wins": 12,
+        "peak_saved_bytes": 0
+      }
+    ]
+  },
+  "shape_sensitivity": {
+    "checks": 3888,
+    "heights_per_frame": 81,
+    "exact": true,
+    "decode_graph": false,
+    "complete_inference": false
+  },
+  "native_variability": {
+    "accuracy": false,
+    "all_equal": 16,
+    "capture_vs_large_order": 22,
+    "capture_vs_small_order": 18,
+    "entry": "993a0ab4fa6502f1349631497d5ec679479171d1b0908a43ff38583af39f95d2",
+    "formal": false,
+    "large_vs_small_order": 19,
+    "neither": 8,
+    "receipts": {
+      "tw28-capture.DAkiLSgt": "b57377b56715b528a700c8f10e3f28af4508348d3c5e2db69268fd086c8ea1d9",
+      "tw28-la.VdaNQQl5": "3bff5f3948d865875ce8231cfe2a830ba969f3e00fa0a31d502d6a940e62aaf4",
+      "tw28-lc.kw5rfOiI": "6aa1221507addab27dcfa169f37e436359da17e7f30cf55acaa74d324ed8567b"
+    },
+    "three_distinct": 5,
+    "requests_20_26": [
+      [
+        280,
+        459,
+        280
+      ],
+      [
+        160,
+        160,
+        352
+      ]
+    ],
+    "operation": "exec-0000000000000620",
+    "report_sha256": "a792945d74ceb35385a78f9cdde8b589ab09e912b47aa72c38298b759293c7d1"
   }
 }

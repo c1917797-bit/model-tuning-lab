@@ -5,7 +5,6 @@ D=$(realpath "${D:?directory holding tw19wd and the tw28 experiment folders}")
 R=$(dirname "$D")
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
-C="$R/q38tw-frame03.RBT4Om1Z/candidate"
 
 closed() {
     local expected=$1 tag=$2 stages=("$R/$2".*)
@@ -22,11 +21,27 @@ for stage in "${@:?stage required}";do
     cd "$D/tw19wd"
     tag=tw28-$stage
     unset Q38_TILE28
+    C="$R/q38tw-frame03.RBT4Om1Z/candidate"
     case "$stage" in
-      la|lc|drift|exact)
+      la|lc|drift|exact|pack|stack)
         closed 0 "$tag"
         refs=()
-        if [[ $stage = exact ]];then
+        if [[ $stage = stack ]];then
+            entry=stack28.py
+            args=(--helpers "$D/pressure02")
+            sha256sum --quiet -c - <<'HASH'
+d935b02c891f8e7569d8404103e37c749fc16e90e3facaaedf53517269c5833c  stack28.py
+44ea8554174a21bd3d8ff737d858793cfb71333a7aabc3639dc68093c3f73b3e  pack28.py
+536c75280deb86c615457e4b8dcc8b7a270b330c97415a6ff7aa177aa7f9618c  pack_live28.py
+HASH
+        elif [[ $stage = pack ]];then
+            entry=pack_live28.py
+            args=(A --helpers "$D/pressure02" --control "$r"/tw27-na32.* --candidate "$r"/tw27-nc32.*)
+            sha256sum --quiet -c - <<'HASH'
+536c75280deb86c615457e4b8dcc8b7a270b330c97415a6ff7aa177aa7f9618c  pack_live28.py
+44ea8554174a21bd3d8ff737d858793cfb71333a7aabc3639dc68093c3f73b3e  pack28.py
+HASH
+        elif [[ $stage = exact ]];then
             entry=exact28.py
             args=(A --helpers "$D/pressure02" --workspace "$n/rootfs/vllm-workspace")
             sha256sum --quiet -c - <<'HASH'
@@ -76,10 +91,27 @@ HASH
         cd "$D/tw28share.MZBU4C6M"
         entry=pulse28.py
         pin=64724f794b01e86aee3097c9d623db418ba78b0886588ec072d3f63bdce5921a ;;
+      held)
+        cd "$D/tw28tile.b18k3LoO"
+        cap=("$r"/tw28-capture.*)
+        [[ ${#cap[@]} = 1 && -d "$cap/candidate" ]]
+        grep -qx 0 "$D/tw19wd/tw28-capture-audit-exit"
+        C="$cap/candidate"
+        entry=held28.py
+        pin=964a671b75617b432fababce85f1849f65ea7f89632e26a12a0010ae5e1e7e18
+        export Q38_TILE28=Z ;;
       range)
         cd "$D/tw28tile.b18k3LoO"
         entry=range28.py
         pin=dbd10acdf7c266d5e205323845b38e2d12035bc90806cadb6a7860a1e0ca399f ;;
+      spread)
+        sha256sum --quiet -c - <<'HASH'
+993a0ab4fa6502f1349631497d5ec679479171d1b0908a43ff38583af39f95d2  native_spread28.py
+a792945d74ceb35385a78f9cdde8b589ab09e912b47aa72c38298b759293c7d1  tw28-native-spread.json
+HASH
+        python3 -B native_spread28.py "$r" |cmp - tw28-native-spread.json
+        sha256sum tw28-native-spread.json
+        continue ;;
       share)
         cd "$D/tw28share.MZBU4C6M"
         entry=share28.py
