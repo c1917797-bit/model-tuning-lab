@@ -101,14 +101,63 @@
         2178896,
         2178897
       ],
-      "asof": "2026-12-22T22:27:29Z",
+      "asof": "2026-12-22T22:35:44Z",
       "watch": "exec-00000000000007af",
-      "state": "observed TP4 workers, no terminal claim"
+      "state": "closed, independently recomputed, handed off",
+      "service_exit": 0,
+      "finish": "2026-12-22T22:35:20Z",
+      "receipt": "exec-00000000000007bf",
+      "controller_handoff": "2026-12-22T22:35:36Z",
+      "audit_exit": 0,
+      "repeat_identical": true,
+      "main_free_at_check": true,
+      "files": {
+        "Aobs.json": "5c54ff64717cbfa0db9e3bfcb5e187957f7fe10ab95dc33b912847257e05c88d",
+        "Aobs.start": "27e0bf775f7ff8c0a50f77cf05f71ec095701114febd85959ce41702745a1abf",
+        "Aobs.evidence": "68594023933768acd2bd348f0ccbcce3031b69762e5ffd6c0dfdfea8e37b0a20",
+        "SHA256SUMS": "f292beb6f335ed966e00a3f674dbd8b634b1fadf343efc5be3519b5f55148833"
+      },
+      "observed": {
+        "active_rows_matched_to_postwrite_per_kv": 200,
+        "all_dependencies_observed": false,
+        "all_versions_readable": false,
+        "calls": 8,
+        "causal_attribution": false,
+        "draft_model_state": false,
+        "formal": false,
+        "full_state_credit": false,
+        "history_rows_per_kv": 3457728,
+        "history_spans_per_kv": 104,
+        "kernel_reads_observed": false,
+        "layers": [
+          3,
+          11
+        ],
+        "numerical_gate_passed": false,
+        "queries": 200,
+        "ranks": 4,
+        "scope": "Q32 NONE, 13 requests, 25 rows, L3/L11, visible FIA boundaries only",
+        "scores": 200,
+        "selected_steps": 1,
+        "slot_masks_or_tables": {
+          "masks": 8,
+          "tables": 104
+        },
+        "steps": [
+          822
+        ],
+        "timing_authorized": false,
+        "unreadable_versions": {
+          "mask": 8,
+          "query": 8
+        }
+      }
     },
     "candidate": {
       "role": "Bobs",
       "tag": "tw69-f1b",
-      "requires": "A service exit 0, A audit exit 0 and bytewise recomputation, at least 310 seconds handoff, new MAIN lease."
+      "requires": "A service exit 0, A audit exit 0 and bytewise recomputation, at least 310 seconds handoff, new MAIN lease.",
+      "earliest_utc": "2026-12-22T22:40:46+00:00"
     },
     "recovery": "Inspect operation, boot and relay69/identity, relay69/exit, owner.procstat, started_target_clock, exit_code, SHA256SUMS, and role audit. Do not retry from a transport timeout. Match ticks before treating a PID as live."
   },
@@ -117,5 +166,5 @@
     "count": 49,
     "command": "python -B -X utf8 -m unittest test_tap69 test_state69 test_row64 test_read69 test_compare64 test_state64 test_lse52 test_depth62 test_cache41"
   },
-  "next": "Reopen each receipt, check S64 row agreement, pair only common pre-decision steps and distinguish physical page placement from changed logical operands. Keep both lossless and performance gates closed."
+  "next": "Do not issue the A run again. Inspect relay69 and tw69-f1b via original operation. A proof was reproduced. Query and mask version counters are unavailable. Keep all original numerical gates closed and distinguish visible operand comparisons from exact equivalence."
 }

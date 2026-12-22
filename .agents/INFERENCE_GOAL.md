@@ -6,7 +6,7 @@
 
 ## 2026-12-22 本周目标复核
 
-[S69 第 3、11 层注意力诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md)和[执行回执](experiments/exp-20261222-tokenweave-fia-boundaries.yaml)记录第 495 位状态分歧的下一项验证。两档正式配对仍为 0/3。先核对四秩中全部 13 条请求的输入、页表和返回值。两次原生也出现过漂移，不能凭输出 ID 全等就放行。
+[S69 第 3、11 层注意力诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md)和[执行回执](experiments/exp-20261222-tokenweave-fia-boundaries.yaml)记录第 495 位状态分歧的下一项验证。第 822 步原生组捕获 8 次调用，服务与审计通过，Q 与掩码版本均不可读。候选待复核，不能认定无损。
 
 [S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 
