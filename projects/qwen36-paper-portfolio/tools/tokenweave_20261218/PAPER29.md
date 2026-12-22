@@ -2,7 +2,7 @@
 
 接续 [PAPER28](PAPER28.md)，[本轮设备与复核索引](../../../../.agents/experiments/exp-20261222-tokenweave-split.yaml)。yyp 物理 2–5，逻辑 0–3，4 张 910B4，沿用已经安装的 vLLM 及 vLLM-Ascend 0.30.0、Qwen3.8-27B BF16、MTP1、APC、FULL_DECODE_ONLY。工作负载为 32 条同时放行、每条生成 512 个 token。32,768 与 65,536 输入独立验收，本轮先定位 32,768 输入的分歧。
 
-[后续独立重算与整模预算](PAPER38.md)
+[后续独立重算与整模预算](PAPER38.md) · [四卡分片差异与终态](PAPER39.md)
 
 ## 任务边界
 
