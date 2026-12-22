@@ -18,6 +18,8 @@ for phase in "${@:?stage required}";do
       bound30|bound30b) entry=bounded30.py; side=P ;;
       abba30|abba30b) entry=interleave30.py; side=P ;;
       fixedc31) entry=fixed31.py; side=C ;;
+      capturec31) entry=capture31.py; side=C ;;
+      capturea31) entry=capture31.py; side=A ;;
       streamc31) entry=stream31.py; side=C ;;
       streama31) entry=stream31.py; side=A ;;
       batcha31) entry=batch31.py; side=A ;;
