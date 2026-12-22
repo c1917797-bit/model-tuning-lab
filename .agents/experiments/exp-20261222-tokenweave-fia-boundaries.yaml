@@ -1,0 +1,121 @@
+{
+  "id": "exp-20261222-tokenweave-fia-boundaries",
+  "status": "running",
+  "parent": "exp-20261222-tokenweave-row-and-stream",
+  "source_parent": "7d06f4a4c6e8e204ae8726a238b3ec33ba68b214",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md",
+  "hypothesis": "At the two attention calls directly upstream of S67 state differences, separate different logical K/V or Q inputs from a changed return with identical observed operands. Observe without forcing an ingress order, token, or alternative kernel.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "S42 symmetric ingress Q32. S64 collection plus actual target L3+L11 FIA calls, 13 requests and 25 rows in eager mode. S58 site on B only. Native stack, unmodified BA and thresholds. No formal or timing credit.",
+  "S69": {
+    "stage": "tw69-fia.vaTsC2S9",
+    "files": {
+      "cache41.py": "5b2eed9061b98ce6e3ec99573f5b3a278ca31cfe51d94e9323a5aa0e3821560c",
+      "cache41_probe.py": "47a174817e2b8c73e87a718f296f0028a98cbb24ae0579dbaa4b7ffdf09fa7d2",
+      "compare64.py": "8db7239b0965de70439ae384f383d276e699e5e00a16196c69db44906d2e4930",
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "free59.py": "96d3ff84f177f0742eb491bcd33b6b035554da3d87c73ff6a56cff01d23eb67d",
+      "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+      "read69.py": "89b3599d03d5874b87705bd4ee2fcae759080a65ff557c3f12ab33c0f150db63",
+      "row64.py": "204ff9568939108f5956dec5a4a038314c0e49f6b8625609d7746139e1f2377d",
+      "state60.py": "82cb0c8f30f28f7a82b3d83cbb123c0c8c0babf355497b66b1bfd6d762e61e78",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "state64.py": "02f29889520cab0fc5d8aee79a410979efdd9ea558be3663bda396a5026b321c",
+      "state69.py": "126997c4b7303f4240b12c89d57e81d69cdd5ba5d38ac4316a08ec56d8b2b322",
+      "tap69.py": "635c7f3b9ef483498d0e9b968b8198eb00c2e86220547261bc544efe68434cdf",
+      "relay69.sh": "f627b51a31c848bea4ef55be20f82c91bd8c415f40e75217f70cbcddabd329e5",
+      "plan.json": "2995c09303e49258ce4018400ec07ad0e50a10b8ee60dc760a092f3ae52978bc",
+      "launch.sha256": "a413ab917163df8ee318a0e83f748315625352c9e0abbfe0dbbf49caa6b9c936"
+    },
+    "planning": "exec-00000000000007a5",
+    "op": "exec-00000000000007a6",
+    "controller": [
+      2178610,
+      703572373
+    ],
+    "predecessor": "tw68-side.BbNlbB8M",
+    "previous_release": "2026-12-22T22:08:07Z",
+    "entry": "relay69.sh",
+    "source_selection_check": "exec-00000000000007ac",
+    "selection_check": {
+      "Aobs": [
+        822
+      ],
+      "Bobs": [
+        822
+      ],
+      "steps": 849,
+      "prior_only": true,
+      "slot": 11,
+      "absolute_position": 33261,
+      "width": 2
+    },
+    "native": {
+      "role": "Aobs",
+      "owner": "tw69-f1a.DwFzXn27",
+      "id": [
+        2178686,
+        703572561
+      ],
+      "main": "tp4-tw69-f1a.s_g0zq2c",
+      "start": "2026-12-22T22:25:44Z",
+      "workers": [
+        2178894,
+        2178895,
+        2178896,
+        2178897
+      ],
+      "asof": "2026-12-22T22:27:29Z",
+      "watch": "exec-00000000000007af",
+      "state": "observed TP4 workers, no terminal claim"
+    },
+    "candidate": {
+      "role": "Bobs",
+      "tag": "tw69-f1b",
+      "requires": "A service exit 0, A audit exit 0 and bytewise recomputation, at least 310 seconds handoff, new MAIN lease."
+    },
+    "recovery": "Inspect operation, boot and relay69/identity, relay69/exit, owner.procstat, started_target_clock, exit_code, SHA256SUMS, and role audit. Do not retry from a transport timeout. Match ticks before treating a PID as live."
+  },
+  "tests": {
+    "passed": true,
+    "count": 49,
+    "command": "python -B -X utf8 -m unittest test_tap69 test_state69 test_row64 test_read69 test_compare64 test_state64 test_lse52 test_depth62 test_cache41"
+  },
+  "next": "Reopen each receipt, check S64 row agreement, pair only common pre-decision steps and distinguish physical page placement from changed logical operands. Keep both lossless and performance gates closed."
+}
