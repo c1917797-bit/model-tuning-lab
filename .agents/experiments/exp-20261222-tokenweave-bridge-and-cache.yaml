@@ -1,0 +1,1053 @@
+{
+  "id": "exp-20261222-tokenweave-bridge-and-cache",
+  "status": "in_progress",
+  "parent": "exp-20261222-tokenweave-state-and-issue",
+  "source_parent": "ca91fcd5ef49e08f7621611feab38a77e63f5d9d",
+  "started": "2026-12-22T21:16:15Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER63.md",
+  "hypothesis": "Test whether the side stream can restore the next layer's norm2 in original logical order and compute intact BA during QKV(Z). Independently compare S60 and S62 target writes up to the first noncomparable step.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "initial": {
+    "goal": "active",
+    "last_commit": "ca91fcd5ef49e08f7621611feab38a77e63f5d9d",
+    "A": "tw60-c1a.XBCWi3SF",
+    "B": "tw62-c1b.CU7LJwmD",
+    "holder": "tp4-tw62-c1b.rvrr5e6u",
+    "controller": "exec-000000000000070d",
+    "ownerPidStart": [
+      2152679,
+      703140252
+    ],
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "earliest": "2026-12-22T21:13:40Z",
+    "actual": "2026-12-22T21:13:41Z"
+  },
+  "rechecks": [
+    "exec-0000000000000717",
+    "exec-0000000000000719",
+    "exec-0000000000000736",
+    "exec-0000000000000747",
+    "exec-000000000000074d"
+  ],
+  "frozen_screen": {
+    "input": "same S61 four Q32 frames on TP4, no inference credit",
+    "min_saved_ms": 0.261,
+    "min_of_12_wins": 7,
+    "positive_each_order": true,
+    "allow_peak_increase": false,
+    "requires_all_frames_for_holdout": true
+  },
+  "S62": {
+    "first_by_layer": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 46,
+      "mode": "FULL",
+      "query_rows": 40,
+      "ranks": [
+        0
+      ],
+      "requests": 20,
+      "step": 805
+    },
+    "owner": "tw62-c1b.CU7LJwmD",
+    "raw_comparison": {
+      "differences": {
+        "conv": 1528,
+        "k": 520,
+        "ssm": 1563,
+        "v": 520
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 46,
+        "rank": 0,
+        "step": 805
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "diagnostic_exit": 2,
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 9,
+        "first": 495
+      }
+    },
+    "coverage": {
+      "direct_calls": 13440,
+      "missing": [],
+      "observed_projection_steps_per_rank": 1,
+      "prior_complete": true,
+      "prior_coverage": "03535a7865a284ad27120f16388c2e73d32e0242eda173881fbfad202754cca3",
+      "prior_owner": "tw58-v1.F6NcRVMw",
+      "unverified_shape_layers": 0
+    },
+    "gates": {
+      "events": true,
+      "layout": true,
+      "output": true,
+      "prior_coverage": true,
+      "request20_sampled_state": false,
+      "worker_order": true
+    },
+    "measured": 32,
+    "depth": {
+      "block_changes": 136,
+      "explained_resets": 136,
+      "prior_mismatches": 136,
+      "rank_depth_mismatches": 0,
+      "requests": 136,
+      "reset_positions": {
+        "33149->33151": 12,
+        "33150->33152": 124
+      },
+      "reset_requests": 136,
+      "reset_slot_intersections": {
+        "1": 136
+      },
+      "slot_changes": 136,
+      "spec_pairs": 34664,
+      "spec_rows": 34800,
+      "transitions": {
+        "1->1": 376,
+        "2->1": 136,
+        "2->2": 34288
+      },
+      "unexplained": 0
+    },
+    "operation": "exec-000000000000070d",
+    "watch": "exec-000000000000071f",
+    "reread": "exec-0000000000000721",
+    "stage": "tw62-state.COqIN3Lw",
+    "hashes": {
+      "SHA256SUMS": "77f10ec1c341bc447beee0203dbf441474690855a5c33d9d6586460eefc12e76",
+      "audit.json": "e427b10c6e6038492b58a23c7d2a27e9d85394024a45c873dc61d1762d57b283",
+      "start": "8685f56e6dd6e42e7d9f53d4d88afc2bf0d42b9136486bdafebbdd498d1c0c7b",
+      "evidence": "471f915193ea16771179f743c78cae76a3354c0149c48a74be50039d6bcb7f5b"
+    },
+    "relay": 2,
+    "close": "2026-12-22T21:22:16Z",
+    "service_exit": 0,
+    "scope": "S42 symmetric transport, both observed. No timing.",
+    "states_equal": false
+  },
+  "trace": {
+    "stage": "tw63-trace.Hwr3YIqK",
+    "operation": "exec-0000000000000723",
+    "files": {
+      "trace63.py": "e06e7469b53aca6d9de6aa42e53fed680272377f88689cd2b7566fa7f030b113",
+      "report.json": "c9fe78a2bb6066249cbd691c15d293967005fd03f64f6adab52ccb93b23736f0"
+    },
+    "exit": 2,
+    "checks": 434688,
+    "comparable": 849,
+    "changed": 13,
+    "logical_aligned": true,
+    "maps": {
+      "compared_rank_steps": 3396,
+      "mapping_hash_differences": 1104,
+      "ssm_index_differences": 1104
+    },
+    "first": {
+      "field": "ssm",
+      "layer": 46,
+      "ranks": [
+        0
+      ],
+      "step": 805
+    },
+    "window": [
+      [
+        805,
+        "FULL",
+        40,
+        20,
+        "ssm",
+        46,
+        {
+          "ssm": 1
+        }
+      ],
+      [
+        807,
+        "FULL",
+        38,
+        19,
+        "ssm",
+        5,
+        {
+          "ssm": 1
+        }
+      ],
+      [
+        812,
+        "FULL",
+        34,
+        17,
+        "ssm",
+        48,
+        {
+          "ssm": 1
+        }
+      ],
+      [
+        822,
+        "NONE",
+        25,
+        13,
+        "ssm",
+        12,
+        {
+          "conv": 39,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        823,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 39,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        824,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        825,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        826,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        827,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        828,
+        "FULL",
+        24,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        829,
+        "NONE",
+        23,
+        12,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        830,
+        "FULL",
+        22,
+        11,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ],
+      [
+        831,
+        "NONE",
+        20,
+        11,
+        "ssm",
+        12,
+        {
+          "conv": 38,
+          "k": 13,
+          "ssm": 39,
+          "v": 13
+        }
+      ]
+    ],
+    "focus822": {
+      "depth": 1,
+      "emitted_positions": [
+        495
+      ],
+      "first_slot_change_ranks": [
+        [],
+        []
+      ],
+      "kv_logical_pages": [
+        259,
+        259
+      ],
+      "matching_ssm_slot_ranks": [],
+      "page_size": 128,
+      "previous_write": 821,
+      "q": 2,
+      "query_row": 22,
+      "request": "request-20",
+      "slot": 11,
+      "start": 33261,
+      "working_block": 37
+    },
+    "scope": "whole batch digests only, not causal"
+  },
+  "span63": {
+    "stage": "tw63-span.wg5vYbOS",
+    "operation": "exec-000000000000071d",
+    "preflight": "exec-000000000000071c",
+    "check": "exec-000000000000072a",
+    "plan": "2dcdde72d61cdb66293cfac3979f939752a3f7d30ed0507612c72f12188a433f",
+    "files": {
+      "bridge63.py": "81d254868ed888427ae5b36b520eae3414e6b764937a0b0d08e4bfebe7ab7b17",
+      "span63.py": "12568c88ce81c79db4efff847dbd0cd4c3f70b234cb5982a97f8fcd336ff1344",
+      "relay63.sh": "9237a00fe6948662ab6ad36cf8e65070c8fe8eebc06f236cfcfd7a1b275bea26",
+      "span63_owner.sh": "d44e596a4d2e949b1f0c962d313e7612c8268a9edda32836898dae5d78499271",
+      "plan.json": "8591fcd3215ee2f1e6dca93817013b89279c1ef02723a2ac3f81fc667339b4f7",
+      "launch.sha256": "63e258ec1bbf0105dc09897a4fb0de947cb4df9b521a9d4ec2f22c92be9c4b34"
+    },
+    "signatures": {
+      "SHA256SUMS": "2ada0d61f45248e1e34801ac50ca7a687d127163df0b049d154930ef05f35dfc",
+      "tw63-s1-plan.json": "8591fcd3215ee2f1e6dca93817013b89279c1ef02723a2ac3f81fc667339b4f7",
+      "tw63-s1-audit.json": "3bda76c900d1f2540e9250a240014c5b5c8fcf017e293b9297a810a68ceb2c4d"
+    },
+    "owner": "tw63-s1.qerGPG7j",
+    "owner_id": [
+      2155435,
+      703225354
+    ],
+    "main": "tp4-tw63-s1.i2oemkl_",
+    "controller": [
+      2154384,
+      703190770
+    ],
+    "utc": [
+      "2026-12-22T21:27:52Z",
+      "2026-12-22T21:28:44Z"
+    ],
+    "service_exit": 0,
+    "relay_exit": 2,
+    "audit_exit": 2,
+    "results": {
+      "attention_executed": false,
+      "ba_bf16_checks": {
+        "preflight": 16,
+        "retained": 96,
+        "timed_tail": 224
+      },
+      "ba_output_captured": false,
+      "ba_reference": "linear(captured logical norm2, independent checkpoint TP4 B/A)",
+      "candidate": "bridge63",
+      "comparison": "goz_bridge63_vs_goz",
+      "eligible_for_holdout": {
+        "Z": false
+      },
+      "exact_ba_checks": 336,
+      "exact_chain_and_ba_checks": 2608,
+      "exact_chain_checks": 2272,
+      "formal": false,
+      "holdout_complete": false,
+      "holdout_passed": null,
+      "model_claim": false,
+      "no_service_credit": true,
+      "online_policy_changed": false,
+      "passed_frames": 0,
+      "preflight_bf16_checks": 352,
+      "q64_measured": false,
+      "ranks_sha256": [
+        "17f4c47a4754683cb3537c431e4a5596abd7cee8d6cedc55548d9d59498a2299",
+        "b599ef0c5b41e7b6b699dde4838b6e92b21954249e41ac00e7cb10857be5d441",
+        "cb5c53eee9c104e7848653885e74babee22ff7d8db02a5443d3f6dd900a04935",
+        "eaca7d31bd2d23273f3137a3a0c7f57afb8552f6e9744d632b0eb39f8e4036fd"
+      ],
+      "recurrence_executed": false,
+      "retained_bf16_checks": 576,
+      "screening_passed": false,
+      "timed_tail_bf16_checks": 1344
+    },
+    "frames": [
+      {
+        "step": 17,
+        "layer": 3,
+        "rows": 7184,
+        "clear": {
+          "Z": false
+        },
+        "wall": 0.07008250000000071,
+        "device": 0.07047303517659564,
+        "wall_pct": 0.6744663288486996,
+        "wins": [
+          12,
+          12
+        ],
+        "peak_saved": -60178944,
+        "peak": {
+          "C": 327963648,
+          "Z": 388142592
+        },
+        "wall_medians": {
+          "C": 10.687215,
+          "Z": 10.615133333333333
+        }
+      },
+      {
+        "step": 35,
+        "layer": 2,
+        "rows": 7200,
+        "clear": {
+          "Z": false
+        },
+        "wall": -0.016901666666666593,
+        "device": -0.020442962646484375,
+        "wall_pct": -0.20805798134237996,
+        "wins": [
+          2,
+          3
+        ],
+        "peak_saved": -59048960,
+        "peak": {
+          "C": 329257472,
+          "Z": 388306432
+        },
+        "wall_medians": {
+          "C": 10.501079166666667,
+          "Z": 10.522927499999998
+        }
+      },
+      {
+        "step": 48,
+        "layer": 19,
+        "rows": 7722,
+        "clear": {
+          "Z": false
+        },
+        "wall": 0.026072500000001497,
+        "device": 0.029346466064453125,
+        "wall_pct": 0.2662096581046436,
+        "wins": [
+          11,
+          11
+        ],
+        "peak_saved": -66479616,
+        "peak": {
+          "C": 346289664,
+          "Z": 412769280
+        },
+        "wall_medians": {
+          "C": 11.516925,
+          "Z": 11.486265833333333
+        }
+      },
+      {
+        "step": 55,
+        "layer": 14,
+        "rows": 7218,
+        "clear": {
+          "Z": false
+        },
+        "wall": -0.026632500000000725,
+        "device": -0.02835496266682913,
+        "wall_pct": -0.34276154199390785,
+        "wins": [
+          3,
+          2
+        ],
+        "peak_saved": -59233280,
+        "peak": {
+          "C": 329257472,
+          "Z": 388490752
+        },
+        "wall_medians": {
+          "C": 10.449198333333332,
+          "Z": 10.485014166666666
+        }
+      }
+    ],
+    "decision": "0/4. Reject S63, no holdout or service.",
+    "timing_scope": "TP4 on Q32 real-frame segment including join and logical BA on GDN frames. No sequence model timing.",
+    "win_order": [
+      "device",
+      "wall"
+    ]
+  },
+  "S64": {
+    "stage": "tw64-row.m7Tzym6M",
+    "operation": "exec-000000000000072b",
+    "inspect": "exec-0000000000000728",
+    "preflight": "exec-0000000000000729",
+    "runtime_pins": "exec-0000000000000735",
+    "controller": [
+      2156636,
+      703236227
+    ],
+    "files": {
+      "cache41.py": "5b2eed9061b98ce6e3ec99573f5b3a278ca31cfe51d94e9323a5aa0e3821560c",
+      "cache41_probe.py": "de3f5f4e2f21d57c70d48eeaee1492cca134771ba633c246bd58f27ac2a90cd0",
+      "compare64.py": "8db7239b0965de70439ae384f383d276e699e5e00a16196c69db44906d2e4930",
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "free59.py": "96d3ff84f177f0742eb491bcd33b6b035554da3d87c73ff6a56cff01d23eb67d",
+      "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+      "row64.py": "204ff9568939108f5956dec5a4a038314c0e49f6b8625609d7746139e1f2377d",
+      "state60.py": "82cb0c8f30f28f7a82b3d83cbb123c0c8c0babf355497b66b1bfd6d762e61e78",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "state64.py": "02f29889520cab0fc5d8aee79a410979efdd9ea558be3663bda396a5026b321c",
+      "relay64.sh": "0179c5ca2053c9d3c1dace49d30cd8121dedf0610f28e5711011e99dc23ca85e",
+      "plan.json": "dc881a848134f32801bd26029ed32dcb606a60e134db70318f74e50dc96fc239",
+      "launch.sha256": "7dd71cf2b7b6026e2ca71294dbca028a21a16cc919a7bc431f5e789eae6baab9"
+    },
+    "scope": "Repeat observed Q32 with rank and request specific row digests. Source CPU buffers already used for full span SHA. No timing.",
+    "handoff_min_seconds": 310,
+    "A": {
+      "stage": "tw64-r1a.2fDZ5e7U",
+      "holder": "tp4-tw64-r1a.mukdqkx8",
+      "owner_id": [
+        2157332,
+        703264619
+      ],
+      "start": "2026-12-22T21:34:24Z",
+      "check": "exec-0000000000000734",
+      "ranks": [
+        2157458,
+        2157459,
+        2157460,
+        2157461
+      ],
+      "watches": [
+        "exec-0000000000000737",
+        "exec-0000000000000746",
+        "exec-0000000000000749"
+      ],
+      "end": "2026-12-22T21:44:44Z",
+      "service_exit": 0,
+      "depth": {
+        "block_changes": 136,
+        "explained_resets": 136,
+        "prior_mismatches": 136,
+        "rank_depth_mismatches": 0,
+        "requests": 136,
+        "reset_positions": {
+          "33149->33151": 12,
+          "33150->33152": 124
+        },
+        "reset_requests": 136,
+        "reset_slot_intersections": {
+          "1": 136
+        },
+        "slot_changes": 136,
+        "spec_pairs": 34664,
+        "spec_rows": 34800,
+        "transitions": {
+          "1->1": 376,
+          "2->1": 136,
+          "2->2": 34288
+        },
+        "unexplained": 0
+      },
+      "row_checks": {
+        "active_target_writes_only": true,
+        "channels": 128,
+        "draft_model_state": false,
+        "first": 782,
+        "formal": false,
+        "full_state_credit": false,
+        "kernel_reads_observed": false,
+        "last": 847,
+        "numerical_gate_passed": false,
+        "ranks": 4,
+        "row_counts": {
+          "conv": 832896,
+          "k": 137856,
+          "ssm": 413568,
+          "v": 137856
+        },
+        "selected_steps": 66,
+        "steps": 849,
+        "timing_authorized": false,
+        "trace_sha256": {
+          "rank-0.jsonl": "4ff2e800e4be051b73c965132d7b1b158cb2878dedfd0d8ecf1021d31701c410",
+          "rank-1.jsonl": "8324ed592f1a790f12b460558add4d7d56f3db319b7ee89827a10a6b710815ec",
+          "rank-2.jsonl": "94a1648993516098a65549d95f76c97910bc5b887d82e35023b55b3b27f5a4f0",
+          "rank-3.jsonl": "60dd2cc4ad98bdd60dfd0daa50d4c2c28b3577f75426ca01cdbcd2b96a13afa7"
+        }
+      },
+      "digests": 1522176,
+      "diagnostic_exit": 0,
+      "reopened_equal": true,
+      "receipts": {
+        "SHA256SUMS": "d9e1a0e671c76471c3dd2f4f379d9f8d039b34b01f7329b95eb3c2e74669f452",
+        "Aobs.json": "b81022a849bc56f108eb5259ff143516b0d227f9fccfc489cf0dd44f293c64a3",
+        "Aobs.start": "608ca3c8b8dd54ecd488078fb25c19cd17dfd3d710b6a4e248e76e0c577d32dd",
+        "Aobs.evidence": "33f082d816904046699d0e99a4ecbbcfd2d77c899e201495037dd473488fb804"
+      },
+      "close_read": "exec-000000000000074c",
+      "independent_reopen": "exec-000000000000074d",
+      "reopened_utc": "2026-12-22T21:46:11Z"
+    },
+    "B": {
+      "stem": "tw64-r1b",
+      "condition": "Aobs diagnostic=0 and independently replayed and closed. MAIN new lease required.",
+      "not_before": "2026-12-22T21:50:10Z",
+      "as_of": "2026-12-22T21:45:00Z",
+      "status": "relay waiting for handoff, no owner observed"
+    },
+    "diagnostic_only": true,
+    "runtime_signatures": {
+      "patch/worker/patch_mamba_utils.py": "a54ad360d5e377e19b50e6bf8bd467fca4ea6e8b330f5f88b1ae99c963b29ec6",
+      "worker/model_runner_v1.py": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e",
+      "ops/triton/mamba/postprocess.py": "e9c7343b8b4dca0efd0c9372fbb10bc65132269c0d078a9ab780296770a5ae9b"
+    },
+    "runtime_note": "Independent readback during A, not integrated into original S64 entry",
+    "runtime_checks": [
+      "exec-0000000000000735",
+      "exec-0000000000000736",
+      "exec-0000000000000747"
+    ],
+    "recovery": "plan64a transport interruption. Reopened and checked existing stage, re-rendered plan before first and only relay. Check relay64 identity, log and exit plus MAIN owner before doing anything else."
+  },
+  "S65": {
+    "stage": "tw65-budget.G2ooYd9s",
+    "operation": "exec-0000000000000733",
+    "files": {
+      "wall65.py": "24e465c55c17bf2c1c949df8389ce5a98812b113486942850e91764c1880c6f5",
+      "report.json": "7e3b24bfbaf5b237caac872d855b4c09ec23c4dec3c48d2ca8daf6d8b7cd09a2"
+    },
+    "Q32": {
+      "A": {
+        "apc": 16128,
+        "counts": {
+          "decode_2x": 228,
+          "decode_other": 28,
+          "mixed_large_even": 68,
+          "mixed_other": 2,
+          "prompt_only": 3
+        },
+        "decode_s": 28.905559999999987,
+        "first_step": 520,
+        "last_step": 848,
+        "log_sha256": "1b76f6f39a77cc16da0228a1ee65e63ffbfcb21674745e67300ce4779f5aeb40",
+        "mixed_s": 87.71937000000003,
+        "seconds": {
+          "decode_2x": 20.230949999999986,
+          "decode_other": 8.674610000000001,
+          "mixed_large_even": 86.43168000000003,
+          "mixed_other": 1.28769,
+          "outside": 3.4107842699999935,
+          "prompt_only": 3.82009
+        },
+        "steps": 329,
+        "wall_s": 123.85580427
+      },
+      "B": {
+        "apc": 16128,
+        "counts": {
+          "decode_2x": 229,
+          "decode_other": 27,
+          "mixed_large_even": 68,
+          "mixed_other": 2,
+          "prompt_only": 3
+        },
+        "decode_s": 29.55063,
+        "first_step": 520,
+        "last_step": 848,
+        "log_sha256": "fbdd41b5ab713b5cae0e6e5c0ce0f59d2e97493c475d6b281868841f997b61db",
+        "mixed_s": 75.13229000000001,
+        "seconds": {
+          "decode_2x": 20.283330000000003,
+          "decode_other": 9.267299999999999,
+          "mixed_large_even": 73.84019,
+          "mixed_other": 1.2920999999999998,
+          "outside": 3.53727271999999,
+          "prompt_only": 3.81837
+        },
+        "steps": 329,
+        "wall_s": 112.03856272
+      },
+      "http_sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd",
+      "measured_exact": 22,
+      "remaining_s": 16.764867127692312,
+      "required_ms_per_selected": 246.542163642534,
+      "required_ms_per_selected_per_15_cycles": 16.4361442428356,
+      "required_pct_if_only_decode": 56.73268937986199,
+      "required_pct_if_only_mixed": 22.313797606451647,
+      "required_pct_if_only_selected": 22.704257840739995,
+      "saved_by_phase_s": {
+        "decode_2x": -0.05238000000001719,
+        "decode_other": -0.5926899999999975,
+        "mixed_large_even": 12.591490000000022,
+        "mixed_other": -0.004409999999999803,
+        "outside": -0.12648844999999653,
+        "prompt_only": 0.0017200000000001658
+      },
+      "saved_s": 11.817241550000011
+    },
+    "Q64": {
+      "A": {
+        "apc": 0,
+        "counts": {
+          "decode_2x": 628,
+          "decode_other": 3,
+          "mixed_large_even": 272,
+          "mixed_other": 25,
+          "prompt_only": 10
+        },
+        "decode_s": 45.014559999999996,
+        "first_step": 560,
+        "last_step": 1497,
+        "log_sha256": "8e0d08c55cba3b3d6236acceaa554013bf138b4b25f806d615bb4f6ee704a674",
+        "mixed_s": 363.73981000000003,
+        "seconds": {
+          "decode_2x": 44.136959999999995,
+          "decode_other": 0.8775999999999999,
+          "mixed_large_even": 348.71804000000003,
+          "mixed_other": 15.021770000000002,
+          "outside": 11.30523248000003,
+          "prompt_only": 13.17918
+        },
+        "steps": 938,
+        "wall_s": 433.23878248
+      },
+      "B": {
+        "apc": 0,
+        "counts": {
+          "decode_2x": 636,
+          "decode_other": 8,
+          "mixed_large_even": 273,
+          "mixed_other": 15,
+          "prompt_only": 10
+        },
+        "decode_s": 47.73791000000001,
+        "first_step": 560,
+        "last_step": 1501,
+        "log_sha256": "2a5d3ba520b651f1b2b0411b4de90e6b96289b306b42c6c1840a4fc24cd03074",
+        "mixed_s": 302.8806900000001,
+        "seconds": {
+          "decode_2x": 45.55134,
+          "decode_other": 2.18657,
+          "mixed_large_even": 291.27767000000006,
+          "mixed_other": 11.603019999999999,
+          "outside": 11.519822869999928,
+          "prompt_only": 12.62785
+        },
+        "steps": 942,
+        "wall_s": 374.76627287
+      },
+      "http_sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0",
+      "measured_exact": 5,
+      "remaining_s": 41.505670962307704,
+      "required_ms_per_selected": 152.03542477035788,
+      "required_ms_per_selected_per_15_cycles": 10.135694984690526,
+      "required_pct_if_only_decode": 86.94488502388919,
+      "required_pct_if_only_mixed": 13.703637218439939,
+      "required_pct_if_only_selected": 14.249520384555293,
+      "saved_by_phase_s": {
+        "decode_2x": -1.4143800000000084,
+        "decode_other": -1.3089700000000002,
+        "mixed_large_even": 57.44036999999997,
+        "mixed_other": 3.418750000000003,
+        "outside": -0.21459038999989843,
+        "prompt_only": 0.5513300000000001
+      },
+      "saved_s": 58.47250961000007
+    },
+    "fixed_other_costs": true,
+    "formal": false,
+    "model_claim": false,
+    "new_inference": false,
+    "definition": "engine iteration elapsed summed per observed class. Residual = HTTP wall minus all measured iterations. Neither attribution to one kernel nor a bound on physical speedup."
+  },
+  "tests": {
+    "python312": 61,
+    "python39": 43,
+    "suites": "test_wall65 test_compare64 test_state64 test_trace63 test_state62 test_depth62 test_state60 test_free42 test_review59 test_cache41 test_span63 test_bridge63 test_issue61 test_joint41 test_row64 test_cache41_probe test_lead66 test_pipeline38",
+    "status": "pass"
+  },
+  "S66": {
+    "stage": "tw66-lead.emgaNn6f",
+    "operation": "exec-0000000000000744",
+    "files": {
+      "lead66.py": "ee6892b6be19dcab15853be353dde6be193ffbeeedfb363e14e04205b88393e8",
+      "wall65.py": "24e465c55c17bf2c1c949df8389ce5a98812b113486942850e91764c1880c6f5",
+      "report.json": "9d42fc39f3920d150ebfbbd63e02a8f691f5dc2b0fb8a49e2af49c2e30b37390"
+    },
+    "actual_readiness_measured": false,
+    "extra_contention_cost_ms": 0,
+    "formal": false,
+    "last_gdn_fully_hidden": true,
+    "new_device_run": false,
+    "order_fixed": true,
+    "q64_clocks_before_s38": true,
+    "tiers": {
+      "Q32": {
+        "enough_alone_in_model": false,
+        "mean_ms": {
+          "contiguous": 5.452038764953613,
+          "early_two": 5.452038764953613,
+          "zoned": 3.199482411442638
+        },
+        "owner": "tw29-cyclec32.eexmHUYx",
+        "remaining_ms": 10.984105477881986,
+        "samples": [
+          {
+            "first_zone_end": 6770,
+            "n": 7176,
+            "saved_ms": {
+              "contiguous": 5.534299850463867,
+              "early_two": 5.534299850463867,
+              "zoned": 3.267872404494014
+            }
+          },
+          {
+            "first_zone_end": 6783,
+            "n": 7190,
+            "saved_ms": {
+              "contiguous": 5.521942138671875,
+              "early_two": 5.521942138671875,
+              "zoned": 3.194842736213701
+            }
+          },
+          {
+            "first_zone_end": 6796,
+            "n": 7204,
+            "saved_ms": {
+              "contiguous": 5.171537399291992,
+              "early_two": 5.171537399291992,
+              "zoned": 3.077044550012971
+            }
+          },
+          {
+            "first_zone_end": 6809,
+            "n": 7218,
+            "saved_ms": {
+              "contiguous": 5.580375671386719,
+              "early_two": 5.580375671386719,
+              "zoned": 3.2581699550498655
+            }
+          }
+        ],
+        "target_ms": 16.4361442428356
+      },
+      "Q64": {
+        "enough_alone_in_model": false,
+        "mean_ms": {
+          "contiguous": 5.400469779968262,
+          "early_two": 5.400469779968262,
+          "zoned": 3.3208493863870494
+        },
+        "owner": "tw29-cyclec35.oAACa8MF",
+        "remaining_ms": 4.735225204722264,
+        "samples": [
+          {
+            "first_zone_end": 6765,
+            "n": 7170,
+            "saved_ms": {
+              "contiguous": 5.3069000244140625,
+              "early_two": 5.3069000244140625,
+              "zoned": 2.9043772489954733
+            }
+          },
+          {
+            "first_zone_end": 6772,
+            "n": 7178,
+            "saved_ms": {
+              "contiguous": 5.387216567993164,
+              "early_two": 5.387216567993164,
+              "zoned": 3.4485701061152056
+            }
+          },
+          {
+            "first_zone_end": 6895,
+            "n": 7312,
+            "saved_ms": {
+              "contiguous": 5.384134292602539,
+              "early_two": 5.384134292602539,
+              "zoned": 2.9887081088592
+            }
+          },
+          {
+            "first_zone_end": 6781,
+            "n": 7188,
+            "saved_ms": {
+              "contiguous": 5.451519012451172,
+              "early_two": 5.451519012451172,
+              "zoned": 3.615786804778736
+            }
+          },
+          {
+            "first_zone_end": 6780,
+            "n": 7186,
+            "saved_ms": {
+              "contiguous": 5.469001770019531,
+              "early_two": 5.469001770019531,
+              "zoned": 3.4343169854936804
+            }
+          },
+          {
+            "first_zone_end": 6780,
+            "n": 7186,
+            "saved_ms": {
+              "contiguous": 5.606769561767578,
+              "early_two": 5.606769561767578,
+              "zoned": 3.7601041679690184
+            }
+          },
+          {
+            "first_zone_end": 6781,
+            "n": 7188,
+            "saved_ms": {
+              "contiguous": 5.412775039672852,
+              "early_two": 5.412775039672852,
+              "zoned": 3.468516484325839
+            }
+          },
+          {
+            "first_zone_end": 6897,
+            "n": 7314,
+            "saved_ms": {
+              "contiguous": 5.185441970825195,
+              "early_two": 5.185441970825195,
+              "zoned": 2.9464151845592426
+            }
+          }
+        ],
+        "target_ms": 10.135694984690526
+      }
+    },
+    "negative_reader": {
+      "stage": "tw66-lead.YWewuZCm",
+      "error": "KeyError 2/attention.end; event is attention.end without a layer prefix",
+      "op": "exec-0000000000000740"
+    },
+    "decision": "Do not launch a standalone early O change. No credit for the hypothetical last transition.",
+    "assumptions": "Each rank measured C. Hold durations and six waits, no cross-rank or contention penalties, O2 after core. Optimistically grant all of the final GDN. Q64 clocks before S38."
+  },
+  "next": "Read relay64 and actual Bobs owner and terminal receipts, compare affected current and draft rows and subsequent history without crediting inferred kernel reads. No new A. Evaluate joint reductions of MLP and communication with actual attention/GDN spans."
+}
