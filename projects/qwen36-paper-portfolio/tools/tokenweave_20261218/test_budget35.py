@@ -26,6 +26,16 @@ class TestBounds(unittest.TestCase):
             self.assertEqual(values,sorted(values))
         self.assertLessEqual(result["joint_fraction"],result["projection_and_communication_fraction"])
 
+    def test_isolated_step_counts(self):
+        rows,stats=self.make()
+        result=b.margins(rows,self.clock,stats,steps=68,gap_s=16.765)
+        self.assertAlmostEqual(result["required_ms"],16765/(68*15))
+        self.assertEqual(result["historical_steps"],68)
+        self.assertEqual(b.margins(rows,self.clock,stats)["historical_steps"],269)
+        for n,gap in [(0,1),(68,0)]:
+            with self.assertRaises(ValueError):
+                b.margins(rows,self.clock,stats,steps=n,gap_s=gap)
+
     def test_rank_mismatch(self):
         rows,stats=self.make()
         stats[4]["slow_rank"]=1

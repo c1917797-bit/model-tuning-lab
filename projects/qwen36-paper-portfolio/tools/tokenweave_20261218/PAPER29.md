@@ -168,7 +168,7 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 [64K 真实首行四卡交叉实验](PAPER34.md)复现两次原生首行的 27 条归约差异。保持逐步 BF16 舍入可实现等价分片归约，实测替换成本未过线。保留 C 和原生通信。
 
-[64K 自由调度周期诊断](cycle35.py)复用已封存的 tw27-a64 原生观察组。候选仍是 C，只增加八个时点的分层设备时钟。独立校验 VTC 实际覆盖，未命中不补造时钟。原机会保留四秩日志。阶段完成后先用下列脚本加参数 cyclec35 复判，再用 [budget35.py](budget35.py) 和原机报告的 SHA-256 计算条件预算。待复核的运行信息在实验台账 pending 和 paper35 中。不能把诊断等同于无观测的整模配对。
+[64K 自由调度周期诊断](PAPER35.md)已完成。原 C 的八步设备时钟齐全，覆盖通过，6/32 条计量请求输出全等。首次审计在第二次适配传输配置时退出 1。[离线复核](recover35.py)保留原始失败并重开两臂，退出 2。四卡已释放。仅用于定位与时间预算。
 
 ## 原机只读复判
 
@@ -176,7 +176,7 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34 cyclec35
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail

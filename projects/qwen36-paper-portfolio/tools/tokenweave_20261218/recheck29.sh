@@ -106,6 +106,33 @@ for phase in "${@:?stage required}";do
     list="$PWD/$(basename "$owner").evidence"
     (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
      sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    if [[ $phase = cyclec35 ]];then
+        # The original owner finished. The first audit re-adapted a one-shot transport.
+        # Retain that exit and compare the offline recovery to its own sealed bytes.
+        sha256sum --quiet -c - <<'HASH'
+667b99be6d2ff5e56d5d83f097e35c4b9eeaf2bf0ab3b472f731497c9555681b  cycle35.py
+7e8b6790f95990ba9e3eca601645be00fc6814089b5caee058664110e04a541e  q64free27.py
+7171ce66de2e37a1303f50676ef51564be490fd6f176144ecbf54510452095ef  cycle32.py
+56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py
+2a7d7e852666eb57c5f0667a2ba02daf41ad91effc35c7db50ed1d29ed035548  tw29-cyclec35-plan.json
+3f361b13274964769438df8815426849413114670bb6813a0b214c8fdd4e0453  recover35.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tw29-cyclec35-audit.json
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  tw29-cyclec35-audit-exit
+c33b08ad96fa1e669d68e904556e0855ea57f17af1e2d74ae7e58658bdd4fefa  tw29-cyclec35-recovered.json
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  tw29-cyclec35-recovered-exit
+HASH
+        grep -qx 1 "$tag-audit-exit"
+        test ! -s "$tag-audit.json"
+        python3 -B "$PWD/$entry" plan "$side" --helpers "$D/pressure02" |cmp - "$tag-plan.json"
+        verify_recovered() {
+            local rc=0
+            python3 -B "$PWD/recover35.py" "$D" || rc=$?
+            [[ $rc = 0 || $rc = 2 ]] && grep -qx "$rc" "$tag-recovered-exit"
+        }
+        verify_recovered |cmp - "$tag-recovered.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" "$tag-recovered.json" "$list"
+        continue
+    fi
     if [[ $phase = rs34 || $phase = reduce34 || $phase = exchange34 || $phase = cost34 ]];then
         if [[ $phase = cost34 ]];then
             sha256sum --quiet -c - <<'HASH'

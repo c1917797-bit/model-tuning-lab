@@ -834,9 +834,7 @@
         "tw29-cost34-plan.json": "f54d4c15e468f524681a16424b818548a4ebe1df9ee5c48df2fff99a36563951",
         "tw29-cost34-audit.json": "081be00b4bfd734672356d8787724ded583eb21e0e1b1d6088e07eb9d03ddb9d"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-cyclec35",
       "side": "Bobs",
@@ -845,9 +843,31 @@
       "precheck": "exec-0000000000001127",
       "pin": "2a7d7e852666eb57c5f0667a2ba02daf41ad91effc35c7db50ed1d29ed035548",
       "pins": "667b99be6d2ff5e56d5d83f097e35c4b9eeaf2bf0ab3b472f731497c9555681b  cycle35.py\n7e8b6790f95990ba9e3eca601645be00fc6814089b5caee058664110e04a541e  q64free27.py\n7171ce66de2e37a1303f50676ef51564be490fd6f176144ecbf54510452095ef  cycle32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py",
-      "operation": "exec-000000000000112e"
+      "operation": "exec-000000000000112e",
+      "owner": "tw29-cyclec35.oAACa8MF",
+      "admission": "tp4-tw29-cyclec35.ge7sf1nn",
+      "owner_exit": 0,
+      "audit_exit": 1,
+      "owner_manifest": "559c1ef81d0c9e3b3d663c6fc9ee74056252de2e01494a197d444be16ca642f3",
+      "all_files_sha256": "6f542bc4f6229a4960781ac945142ec5d0bff2f796572a430cf4a36d3c325df6",
+      "reports": {
+        "tw29-cyclec35-plan.json": "2a7d7e852666eb57c5f0667a2ba02daf41ad91effc35c7db50ed1d29ed035548",
+        "tw29-cyclec35-audit.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "recover35.py": "3f361b13274964769438df8815426849413114670bb6813a0b214c8fdd4e0453",
+        "tw29-cyclec35-audit-exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "tw29-cyclec35-recovered.json": "c33b08ad96fa1e669d68e904556e0855ea57f17af1e2d74ae7e58658bdd4fefa",
+        "tw29-cyclec35-recovered-exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "audit_error": "ValueError: transport drift, adapter applied twice",
+      "offline_recovery": {
+        "script": "recover35.py",
+        "operation": "exec-00000000000011b7",
+        "audit_exit": 2,
+        "reran_inference": false
+      }
     }
   ],
+  "pending": [],
   "rechecked": [
     {
       "tag": "pack",
@@ -1043,6 +1063,12 @@
       "tag": "cost34",
       "op": "exec-00000000000010d6",
       "exit": 0
+    },
+    {
+      "tag": "cyclec35",
+      "op": "exec-00000000000011bf",
+      "exit": 0,
+      "audit": "recovery, original failure retained"
     }
   ],
   "tests": {
@@ -1071,7 +1097,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Reconcile the pending Q64 cyclec35 operation, PID start and owner evidence before any retry. Reopen the four clocks and free IDs against the unmodified A observer. No formal or state pass. Keep C.",
+  "next": "Keep C. Q64 request-22 has 12/12 equal layer-0 anchors but changed first hidden state. Bisect prefill under real placement, compare native at the same schedule independently and keep the free test. Time the 15-cycle GateUp-only NZ diagnostic versus C on real Q64 mixed frames at fixed layout, never promote based on isolated matmuls. Keep BA order and full MTP. Retain the Q32 position-506 state failure.",
   "C": {
     "http": 32,
     "events": true,
@@ -5889,6 +5915,497 @@
     "started_target_utc": "2026-12-22T13:33:04Z",
     "probe": "exec-0000000000001144",
     "formal": false,
-    "accuracy": false
+    "accuracy": false,
+    "finished_evidence_utc": "2026-12-22T13:43:47Z",
+    "release_check": "exec-00000000000011aa",
+    "original_audit_exit": 1,
+    "offline_recovery_exit": 2,
+    "strict": false,
+    "free_pass": false,
+    "reopen": "exec-00000000000011bb",
+    "results": {
+      "actual_history": {},
+      "coverage": true,
+      "eligible": 275,
+      "first": 62,
+      "focus": {
+        "accepted": null,
+        "choice": null,
+        "draft": null,
+        "hidden": 1,
+        "logits": 1,
+        "mixed": 2,
+        "offset": 1,
+        "prefix": null,
+        "role": null,
+        "slot": 1,
+        "start": null,
+        "step": 1,
+        "total_rows": 1,
+        "width_batch": 1
+      },
+      "free_ids_exact": false,
+      "full": {
+        "first_geometry_difference": 288,
+        "first_sampler_layout_difference": 569,
+        "first_token_differences": 2,
+        "measured_exact": 6,
+        "warm_exact": 2
+      },
+      "ids": 6,
+      "initial": {
+        "causal_attribution": false,
+        "formal_performance": false,
+        "measured": 32,
+        "numerical_gate_passed": false,
+        "offset_base": 0,
+        "slot_base": 0,
+        "warmup_first_exact": 2
+      },
+      "means": {
+        "ar_norm_sum": 30.11861546896398,
+        "attention": 10.673524856567383,
+        "attention_cycle": 64.87901532649994,
+        "ba": 0.6224825382232666,
+        "compute_ar_norm_intersection": 26.313563842326403,
+        "consumer_other": 1.6266143321990967,
+        "fia": 10.596932530403137,
+        "fla": 5.634362459182739,
+        "gdn": 7.387364625930786,
+        "merge_norm": 0.773410439491272,
+        "merge_q": 0.7695802450180054,
+        "mlp": 28.60623800754547,
+        "o": 2.6534338637720793,
+        "projection_other": 0.31675869529135525,
+        "q": 8.004676938056946,
+        "wait_sum": 3.570695273578167,
+        "whole": 65.00477981567383
+      },
+      "numerical_gate_passed": false,
+      "owner": "tw29-cyclec35.oAACa8MF",
+      "projection": {
+        "all_reduce": 33,
+        "equal": 34,
+        "input": 317
+      },
+      "served": {
+        "accepted": 7675,
+        "clipped_final_bonus": 0,
+        "eligible_steps": 275,
+        "matched_http_tokens": 17408,
+        "measured_drafts": 8665,
+        "measured_steps": 942,
+        "measured_tokens": 16384,
+        "memory_utilization": 0.94,
+        "mixed_steps": 292,
+        "sampled_peak_matches_sampler": true
+      },
+      "state_coverage": "first emission, request-13 first 48 positions, layer 0 sparse projections",
+      "vtcdirect": 55104,
+      "vtcmissing": 0,
+      "warm": 2
+    },
+    "anchors": {
+      "operation": "exec-00000000000011d3",
+      "audit": "c33b08ad96fa1e669d68e904556e0855ea57f17af1e2d74ae7e58658bdd4fefa",
+      "cases": {
+        "request-01": {
+          "first_acceptance_change": 6,
+          "first_changed_anchor": 0,
+          "first_difference": 1,
+          "first_draft_change": 2,
+          "first_hidden_equal": false,
+          "first_logits_equal": false,
+          "first_slot_change": 1,
+          "prefill_layout_equal": false,
+          "roles": [
+            "prefill",
+            "prefill"
+          ],
+          "same_draft": true
+        },
+        "request-08": {
+          "first_acceptance_change": 2,
+          "first_changed_anchor": 0,
+          "first_difference": 1,
+          "first_draft_change": 2,
+          "first_hidden_equal": false,
+          "first_logits_equal": false,
+          "first_slot_change": 1,
+          "prefill_layout_equal": false,
+          "roles": [
+            "prefill",
+            "prefill"
+          ],
+          "same_draft": true
+        },
+        "request-22": {
+          "first_acceptance_change": 80,
+          "first_changed_anchor": null,
+          "first_difference": 80,
+          "first_draft_change": 81,
+          "first_hidden_equal": false,
+          "first_logits_equal": false,
+          "first_slot_change": 14,
+          "prefill_layout_equal": false,
+          "roles": [
+            "accepted",
+            "rejected"
+          ],
+          "same_draft": true
+        }
+      },
+      "causal_attribution": false,
+      "first_counts": {
+        "same_chunks": 4,
+        "same_first_token": 30,
+        "same_hidden": 1,
+        "same_last_chunk": 32,
+        "same_last_offset": 9,
+        "same_last_placement": 9,
+        "same_last_shape": 9,
+        "same_last_slot": 10,
+        "same_logits": 1,
+        "same_margin": 12,
+        "same_prefill_placement": 1,
+        "same_top1": 32,
+        "same_top2_set": 32
+      },
+      "first_difference_roles": {
+        "accepted->rejected": 8,
+        "bonus->bonus": 11,
+        "prefill->prefill": 2,
+        "rejected->accepted": 1,
+        "rejected->bonus": 1,
+        "rejected->rejected": 3
+      },
+      "first_observed": {
+        "all_reduce": 33,
+        "equal": 34,
+        "input": 317
+      },
+      "first_row": {
+        "all_reduce": 29,
+        "equal": 3
+      },
+      "first_row_vs_full_ids": {
+        "all_reduce_ids_changed": 25,
+        "all_reduce_ids_same": 4,
+        "equal_ids_changed": 1,
+        "equal_ids_same": 2
+      },
+      "first_row_zones": {
+        "changed_zone_changed_sum": 29,
+        "same_zone_same_sum": 3
+      },
+      "formal": false,
+      "owner": "tw29-cyclec35.oAACa8MF",
+      "request13": {
+        "first": "all_reduce",
+        "height": [
+          7176,
+          7314
+        ],
+        "length": [
+          7176,
+          2304
+        ],
+        "local": [
+          3592,
+          146
+        ],
+        "row": [
+          3592,
+          146
+        ],
+        "zone_equal": false
+      },
+      "same_inputs_and_local": {
+        "changed_zone_changed_sum": 33,
+        "same_zone_same_sum": 34
+      },
+      "split_vs_unpadded_estimate": {
+        "match": 349
+      }
+    },
+    "extra_details": [
+      "exec-00000000000011c6",
+      "exec-00000000000011c9"
+    ],
+    "sensitivity": {
+      "q32": {
+        "operation": "exec-000000000000117f",
+        "accuracy": false,
+        "audit": "1fc80144094b6427457038098b80996a211f7f0f40356e8164264d9cfb81cd20",
+        "cycles_per_step": 15,
+        "formal": false,
+        "historical_steps": 68,
+        "joint_fraction": 0.27545506367459893,
+        "owner": "tw29-cyclec32.eexmHUYx",
+        "projection_and_communication_fraction": 0.3928491217084229,
+        "required_ms": 16.436274509803923,
+        "scenarios_ms": {
+          "10": {
+            "attention_gdn_ba": 1.7484028339385969,
+            "communication": 0.482777814567088,
+            "joint": 5.9669531190767895,
+            "mlp": 2.835020437836649,
+            "projection": 3.402590549178422,
+            "projection_and_communication": 4.209183568274607
+          },
+          "20": {
+            "attention_gdn_ba": 3.4968056678771973,
+            "communication": 0.9023799359798428,
+            "joint": 11.933906238153577,
+            "mlp": 5.670040875673294,
+            "projection": 6.565141272917391,
+            "projection_and_communication": 8.408396809361875
+          },
+          "30": {
+            "attention_gdn_ba": 5.245208501815796,
+            "communication": 1.2986566070467234,
+            "joint": 17.900859357230367,
+            "mlp": 8.480691406130788,
+            "projection": 9.652458203397691,
+            "projection_and_communication": 12.575960615649825
+          },
+          "40": {
+            "attention_gdn_ba": 6.993611335754396,
+            "communication": 1.6909772083163226,
+            "joint": 23.867812476307154,
+            "mlp": 8.94629168510437,
+            "projection": 10.256412828713655,
+            "projection_and_communication": 16.73358087986707
+          },
+          "50": {
+            "attention_gdn_ba": 8.739452123641968,
+            "communication": 2.0121399331837893,
+            "joint": 29.834765595383942,
+            "mlp": 8.94629168510437,
+            "projection": 10.583943114615977,
+            "projection_and_communication": 20.891201144084334
+          },
+          "100": {
+            "attention_gdn_ba": 17.45741891860962,
+            "communication": 2.0451344400644302,
+            "joint": 59.53262132965028,
+            "mlp": 8.94629168510437,
+            "projection": 12.221594544127584,
+            "projection_and_communication": 41.5504854619503
+          }
+        },
+        "scope": "Q32 fixed-duration replay. No new service, no throughput claim"
+      },
+      "q64": {
+        "operation": "exec-00000000000011bc",
+        "accuracy": false,
+        "audit": "c33b08ad96fa1e669d68e904556e0855ea57f17af1e2d74ae7e58658bdd4fefa",
+        "coverage": true,
+        "cycles_per_step": 15,
+        "exact_ids": 6,
+        "formal": false,
+        "historical_steps": 269,
+        "joint_fraction": 0.20177093683741987,
+        "means": {
+          "ar_norm_sum": 30.11861546896398,
+          "attention": 10.673524856567383,
+          "attention_cycle": 64.87901532649994,
+          "ba": 0.6224825382232666,
+          "compute_ar_norm_intersection": 26.313563842326403,
+          "consumer_other": 1.6266143321990967,
+          "fia": 10.596932530403137,
+          "fla": 5.634362459182739,
+          "gdn": 7.387364625930786,
+          "merge_norm": 0.773410439491272,
+          "merge_q": 0.7695802450180054,
+          "mlp": 28.60623800754547,
+          "o": 2.6534338637720793,
+          "projection_other": 0.31675869529135525,
+          "q": 8.004676938056946,
+          "wait_sum": 3.570695273578167,
+          "whole": 65.00477981567383
+        },
+        "observed_eligible": 275,
+        "owner": "tw29-cyclec35.oAACa8MF",
+        "projection_and_communication_fraction": 0.29350549122318625,
+        "required_ms": 12.236926889714994,
+        "samples": [
+          {
+            "eligible": 8,
+            "ms": {
+              "ar_norm_sum": 29.516901895403862,
+              "attention": 4.993399620056152,
+              "compute_ar_norm_intersection": 26.631879597902298,
+              "gdn": 7.062259674072266,
+              "mlp": 28.336911916732788,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.7660391330718994,
+              "whole": 57.625999450683594
+            },
+            "n": 7170,
+            "slow": 5
+          },
+          {
+            "eligible": 40,
+            "ms": {
+              "ar_norm_sum": 28.94437836110592,
+              "attention": 13.248419761657715,
+              "compute_ar_norm_intersection": 26.000126540660858,
+              "gdn": 7.294044494628906,
+              "mlp": 28.656011939048767,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.7848125100135803,
+              "whole": 66.61341857910156
+            },
+            "n": 7178,
+            "slow": 4
+          },
+          {
+            "eligible": 72,
+            "ms": {
+              "ar_norm_sum": 28.848248183727264,
+              "attention": 3.0946598052978516,
+              "compute_ar_norm_intersection": 26.733980923891068,
+              "gdn": 7.595680236816406,
+              "mlp": 28.523725748062134,
+              "vtc_marked_layers": 3,
+              "wait_sum": 1.9659700393676758,
+              "whole": 56.428001403808594
+            },
+            "n": 7312,
+            "slow": 4
+          },
+          {
+            "eligible": 104,
+            "ms": {
+              "ar_norm_sum": 29.20162832736969,
+              "attention": 14.861040115356445,
+              "compute_ar_norm_intersection": 26.35785073041916,
+              "gdn": 7.456020355224609,
+              "mlp": 28.579981684684753,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.6949971318244934,
+              "whole": 68.19798278808594
+            },
+            "n": 7188,
+            "slow": 4
+          },
+          {
+            "eligible": 136,
+            "ms": {
+              "ar_norm_sum": 28.109934449195862,
+              "attention": 11.726999282836914,
+              "compute_ar_norm_intersection": 25.648357093334198,
+              "gdn": 7.44219970703125,
+              "mlp": 28.989093780517578,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.306676745414734,
+              "whole": 65.12091827392578
+            },
+            "n": 7186,
+            "slow": 4
+          },
+          {
+            "eligible": 168,
+            "ms": {
+              "ar_norm_sum": 37.50936560332775,
+              "attention": 22.35025978088379,
+              "compute_ar_norm_intersection": 26.120291262865067,
+              "gdn": 7.301479339599609,
+              "mlp": 28.73791742324829,
+              "vtc_marked_layers": 3,
+              "wait_sum": 11.219345092773438,
+              "whole": 84.05021667480469
+            },
+            "n": 7186,
+            "slow": 4
+          },
+          {
+            "eligible": 200,
+            "ms": {
+              "ar_norm_sum": 29.60728232562542,
+              "attention": 12.197820663452148,
+              "compute_ar_norm_intersection": 26.708300843834877,
+              "gdn": 7.460472106933594,
+              "mlp": 28.441723585128784,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.7628955841064453,
+              "whole": 65.40042114257812
+            },
+            "n": 7188,
+            "slow": 5
+          },
+          {
+            "eligible": 232,
+            "ms": {
+              "ar_norm_sum": 29.211184605956078,
+              "attention": 2.915599822998047,
+              "compute_ar_norm_intersection": 26.307723745703697,
+              "gdn": 7.486761093139648,
+              "mlp": 28.584537982940674,
+              "vtc_marked_layers": 3,
+              "wait_sum": 2.06482595205307,
+              "whole": 56.601280212402344
+            },
+            "n": 7314,
+            "slow": 5
+          }
+        ],
+        "scenarios_ms": {
+          "10": {
+            "attention_gdn_ba": 1.8646091222763062,
+            "communication": 0.46559007689357124,
+            "joint": 6.071422132384033,
+            "mlp": 2.8557783707976343,
+            "projection": 3.560159246984405,
+            "projection_and_communication": 4.186289017065429
+          },
+          "20": {
+            "attention_gdn_ba": 3.720086789131165,
+            "communication": 0.8724294666200914,
+            "joint": 12.129639690183105,
+            "mlp": 5.707987159490583,
+            "projection": 6.794549779524097,
+            "projection_and_communication": 8.348512253025547
+          },
+          "30": {
+            "attention_gdn_ba": 5.5747314333915705,
+            "communication": 1.2607072239741637,
+            "joint": 18.187857247982173,
+            "mlp": 8.51745992600918,
+            "projection": 9.899471732939126,
+            "projection_and_communication": 12.506858859059864
+          },
+          "40": {
+            "attention_gdn_ba": 7.428051376342774,
+            "communication": 1.6489849813282467,
+            "joint": 24.245994023047388,
+            "mlp": 9.186072587966919,
+            "projection": 10.4812939546071,
+            "projection_and_communication": 16.662980600027367
+          },
+          "50": {
+            "attention_gdn_ba": 9.279506206512451,
+            "communication": 1.9802134335041046,
+            "joint": 30.30397466267459,
+            "mlp": 9.186072587966919,
+            "projection": 10.805099296267144,
+            "projection_and_communication": 20.817756588046905
+          },
+          "100": {
+            "attention_gdn_ba": 18.53207516670227,
+            "communication": 2.0343375131487846,
+            "joint": 60.43604489811696,
+            "mlp": 9.186072587966919,
+            "projection": 12.42412600456737,
+            "projection_and_communication": 41.448337471927516
+          }
+        },
+        "scope": "conditional fixed-duration replay. Does not predict inter-rank feedback or new schedules"
+      }
+    },
+    "inventory_checked": "exec-00000000000011cc",
+    "tests_local": 52,
+    "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER35.md"
   }
 }

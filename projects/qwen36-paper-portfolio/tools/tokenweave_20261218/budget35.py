@@ -1,7 +1,8 @@
 """Q64 sensitivity on the eight sampled cycles. Requires the sealed audit hash.
 
 Re-evaluate the measured rank paths independently for every perturbation.
-The 269-step count belongs to the earlier uninstrumented single run; do not
+Use --q32 for an independent 68-step baseline. Both step counts (269 and 68)
+belong to earlier uninstrumented single runs. Do not
 multiply this diagnostic's elapsed values into claimed serving throughput.
 """
 import json
@@ -17,7 +18,8 @@ GAP_SECONDS=49.376
 CONTROL="tw27-a64.dBUWCdn5"
 
 
-def margins(rows,clock,stats):
+def margins(rows,clock,stats,*,steps=MEASURED_STEPS,gap_s=GAP_SECONDS):
+    c.check(steps>0 and gap_s>0,"invalid historical budget")
     c.check(len(rows)==4 and all(len(row)==len(stats)>0 for row in rows),"rank clock coverage")
     samples=[]
     for j,s in enumerate(stats):
@@ -36,7 +38,7 @@ def margins(rows,clock,stats):
                     for times,metrics,whole in samples)
 
     c.check(abs(benefit())<1.e-5,"clock origin")
-    target=GAP_SECONDS*1000/(MEASURED_STEPS*CYCLES)
+    target=gap_s*1000/(steps*CYCLES)
     grid={}
     for pct in (10,20,30,40,50,100):
         v=pct/100
@@ -60,13 +62,34 @@ def margins(rows,clock,stats):
 
     return dict(scenarios_ms=grid,required_ms=target,
                 projection_and_communication_fraction=cross(False),joint_fraction=cross(True),
-                historical_steps=MEASURED_STEPS,cycles_per_step=CYCLES)
+                historical_steps=steps,cycles_per_step=CYCLES)
+
+
+def budget32(d):
+    """Use the same scenarios on the archived Q32 run, preserving its own counts."""
+    base=c.run(d)
+    f="tw29-cyclec32-audit.json"
+    rec=json.loads(c.read(d/"tw19wd"/f,c.PINS[f]))
+    info=rec["extra"]["probe"]
+    root=d.parent/rec["owner"]/"Bobs"/"q38_overlap29"
+    logs=[json.loads(c.read(root/f"rank-{i}.json",sha))["frames"]
+          for i,sha in enumerate(info["rank_sha256"])]
+    rows=[[line["ms"] for line in log] for log in logs]
+    x=margins(rows,c.cycle32.summarize,info["samples"],steps=68,gap_s=16.765)
+    s=x["scenarios_ms"]
+    c.check(abs(x["required_ms"]-base["goal_ms"])<1.e-6 and
+            abs(s["30"]["projection_and_communication"]-
+                base["conditional_savings_ms"]["joint_30"])<1.e-5 and
+            abs(s["20"]["mlp"]-base["conditional_savings_ms"]["mlp_20"])<1.e-5,
+            "Q32 reference mismatch")
+    return dict(x,audit=c.PINS[f],owner=rec["owner"],formal=False,accuracy=False,
+                scope="Q32 fixed-duration replay. No new service, no throughput claim")
 
 
 def budget(d,pin):
     wd=d/"tw19wd"
     z.verify()
-    report=json.loads(c.read(wd/"tw29-cyclec35-audit.json",pin))
+    report=json.loads(c.read(wd/"tw29-cyclec35-recovered.json",pin))
     c.check(report["sampled"]==list(z.STEPS) and report["control"]==CONTROL and
             report["diagnostic_only"] and not report["formal"] and not report["timing_gain_claim"],
             "not a cycle diagnostic")
@@ -96,4 +119,6 @@ def budget(d,pin):
 
 
 if __name__=="__main__":
-    print(json.dumps(budget(Path(sys.argv[1]).resolve(),sys.argv[2]),sort_keys=True,allow_nan=False))
+    d=Path(sys.argv[1]).resolve()
+    result=budget32(d) if sys.argv[2]=="--q32" else budget(d,sys.argv[2])
+    print(json.dumps(result,sort_keys=True,allow_nan=False))
