@@ -1,0 +1,199 @@
+{
+  "id": "exp-20261222-tokenweave-native-pool",
+  "status": "running",
+  "parent": "exp-20261222-tokenweave-attention-and-resident-cycle",
+  "source_parent": "7aea4b9ed5e30766dc81d9af46d2c4ac37f40399",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md",
+  "hypothesis": "When visible FIA inputs match, different cache-pool sizes can change active mappings and physical page tables. Test native R at B capacity and compare R/A, R/B and A/B only over their individual common trajectories.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "S69 A and B unchanged, Q32 R diagnostic only. Native argument --num-gpu-blocks-override 892, original S69 observation code and S42 free dispatch. No timing credit or production baselines.",
+  "tests": {
+    "count": 46,
+    "passed": true,
+    "command": "python -B -X utf8 -m unittest test_maps72 test_entry72 test_pool72 test_focus71 test_read69 test_state69 test_compare64 test_blocks50"
+  },
+  "next": "Recheck original verdict, R inventory, observed capacity, per-pair coverage, effective rows, page tables, scores and state. No causal inference from equal capacity or IDs alone.",
+  "S72": {
+    "stage": "tw72-check.KfPX3HKt",
+    "tag": "tw72-p32",
+    "identity": [
+      2196518,
+      703801603
+    ],
+    "entry": "relay72.sh",
+    "op": "exec-0000000000000808",
+    "start": "2026-12-22T23:03:54Z",
+    "watch": "exec-0000000000000809",
+    "plan": "exec-00000000000007ff",
+    "files": {
+      "entry72.py": "20de72bcb024ca1d8978da0b4512cc065dbcb1f7b8d9f9eba4fe64f95e7fde0c",
+      "focus71.py": "cd35bc9b09b1bcc6081d3b8b2d50f6f70f6eeaf7b746ce3141edbfc695aabb75",
+      "pool72.py": "0d53c62565a400bb414815f0caffe4733fbe550a97c11321a6d18ec7b0d0c26f",
+      "relay72.sh": "4d520457694581c8b90fea5995622ac6128b7a2c57029e0804999955b95553e7",
+      "plan.json": "e9dd149f2b12741ca7fe12d2cd7164f95acf646a6e45dd6bcf4e931a44455897",
+      "launch.sha256": "79bcda108558d3f4fb52cc77aa6e502f7f85c4473d7746f0a12ac15b475c1a3d"
+    },
+    "queue": "Wait through S71 relay exit and 310 s handoff. Check current MAIN and device processes. One native control only.",
+    "source_pair": "tw69-fia.vaTsC2S9",
+    "A": "tw69-f1a.DwFzXn27",
+    "B": "tw69-f1b.rzj14RAU",
+    "original_verdict": 2,
+    "plan_and_prior_verdict_reproduced": true,
+    "capacity": {
+      "source_kv_cache_utils_sha256": "2666c9f113584e52e7521058efd2c0d9598544559dc942d3a3da87001a3fedf2",
+      "source": "exec-00000000000007f6",
+      "first_nonunique": "exec-00000000000007f4",
+      "grid": "exec-00000000000007f5",
+      "confirm": "exec-00000000000007fd",
+      "assumptions": "Same scoring length, cache groups and per-request allocation, one reserved block, 65536 ceiling",
+      "tokens": [
+        654270,
+        631611
+      ],
+      "samples": [
+        313,
+        363
+      ],
+      "usage_denominators": [
+        923,
+        891
+      ],
+      "blocks": [
+        924,
+        892
+      ],
+      "per_request": 47
+    },
+    "state": "MAIN admitted, inspect controller and owner before any new action",
+    "maps": {
+      "op": "exec-0000000000000814",
+      "files": {
+        "entry72.py": "20de72bcb024ca1d8978da0b4512cc065dbcb1f7b8d9f9eba4fe64f95e7fde0c",
+        "focus71.py": "cd35bc9b09b1bcc6081d3b8b2d50f6f70f6eeaf7b746ce3141edbfc695aabb75",
+        "maps72.py": "8327199e0aef5841c1093b5d7b061155e52fd8b5af8cc98a543894f4e9e8143b",
+        "pool72.py": "0d53c62565a400bb414815f0caffe4733fbe550a97c11321a6d18ec7b0d0c26f",
+        "recheck72.sh": "7726a2bb1781d9807be617e60f01ef410af5f69abfa21766611933c52431a789",
+        "relay72.sh": "4d520457694581c8b90fea5995622ac6128b7a2c57029e0804999955b95553e7"
+      },
+      "stage": "tw72-offline.7b1bfaMS",
+      "AB": {
+        "prefix": 849,
+        "coverage": {
+          "active_steps": 66,
+          "tap_steps": [
+            822
+          ],
+          "prefix_without_row_maps": 783,
+          "unpaired_active": [
+            0,
+            0
+          ],
+          "unpaired_taps": [
+            0,
+            0
+          ],
+          "full_address_coverage": false
+        },
+        "first": {
+          "step": 782,
+          "layer": 0,
+          "rank": 0,
+          "offset": 0,
+          "field": "gdn_ids"
+        },
+        "fields": {
+          "kv_slots": [
+            137856,
+            137856,
+            {
+              "step": 782,
+              "layer": 3,
+              "rank": 0,
+              "offset": 0
+            }
+          ],
+          "gdn_ids": [
+            413568,
+            287744,
+            {
+              "step": 782,
+              "layer": 0,
+              "rank": 0,
+              "offset": 0
+            }
+          ],
+          "gdn_prior": [
+            209664,
+            0,
+            null
+          ],
+          "effective_table": [
+            104,
+            104,
+            {
+              "step": 822,
+              "layer": 3,
+              "rank": 0,
+              "offset": 0
+            }
+          ],
+          "table_dtype": [
+            8,
+            0,
+            null
+          ],
+          "table_shape": [
+            8,
+            0,
+            null
+          ]
+        }
+      }
+    },
+    "admitted": "2026-12-22T23:13:45Z",
+    "main": "tp4-tw72-p32.t68di7vd",
+    "admit_watch": "exec-0000000000000822",
+    "owner": "tw72-p32.IxvGtXJx",
+    "owner_identity": [
+      2204145,
+      703860703
+    ],
+    "handoff_seconds": 319
+  }
+}

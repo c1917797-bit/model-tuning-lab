@@ -1,6 +1,6 @@
 {
   "id": "exp-20261222-tokenweave-attention-and-resident-cycle",
-  "status": "running",
+  "status": "completed",
   "parent": "exp-20261222-tokenweave-joint-budget",
   "source_parent": "d3aac3167e9a274bd9b2a4a6f88da917fdf307ff",
   "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md",
@@ -48,7 +48,7 @@
     "passed": true,
     "command": "python -B -X utf8 -m unittest test_entry71 test_focus71 test_read69 test_state69 test_render71 test_observe38 test_cycle32 test_cycle35 test_state38 test_joint70 test_cycle71_read test_tap69 test_compare64"
   },
-  "next": "Check B-only receipt and MAIN launch identity. Recompute O2–O6 on four ranks, separate shape matches from trajectory matches, use the measured resident clocks before selecting further optimizations.",
+  "next": "See PAPER72 and PAPER73. Preserve original observer rejection, no service restart. Pursue a joint measured path, no projection-only or writeback-only stage.",
   "S69": {
     "ledger": ".agents/experiments/exp-20261222-tokenweave-fia-boundaries.yaml",
     "stage": "tw69-fia.vaTsC2S9",
@@ -1009,7 +1009,7 @@
     "op": "exec-00000000000007de",
     "start": "2026-12-22T22:46:03Z",
     "watch": "exec-00000000000007df",
-    "state": "MAIN admitted, inspect owner and relay71 before any new action",
+    "state": "closed, original observer-source failure preserved, separate read-only diagnosis rejected lossless admission",
     "entry": "relay71.sh",
     "plan": "exec-00000000000007da",
     "files": {
@@ -1052,6 +1052,159 @@
     "main": "tp4-tw71-c64.e3tqbemf",
     "watch_after_handoff": "exec-00000000000007f8",
     "start_utc": "2026-12-22T22:57:09Z",
-    "handoff_seconds": 312
+    "handoff_seconds": 312,
+    "end_utc": "2026-12-22T23:08:14Z",
+    "service_exit": 0,
+    "original_audit_exit": 1,
+    "relay_exit": 1,
+    "relay_end_utc": "2026-12-22T23:08:26Z",
+    "terminal": "exec-000000000000081a",
+    "terminal_files": {
+      "SHA256SUMS": "a081d4295d64b7d4917b134659d674368a61bd06b9ba4db5ae1497af594dd6e9",
+      "Bobs.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "Bobs.start": "8fe786e1f370c563b8a45eafd4c652de309ca7d06c07d5ca29d8d0930f99c093",
+      "Bobs.evidence": "3559daee1e3de204cd7c679fff2ee9d2de2fa2da47035fa5fc20dd86766220e2"
+    },
+    "reason": "state38.compare requires identical observer files. Candidate adds a 9222 byte clock suffix.",
+    "sources": "exec-000000000000081b",
+    "diagnostic": {
+      "stage": "tw71-read.ziXfSYq9",
+      "op": "exec-000000000000081c",
+      "pins": {
+        "Bobs.evidence": "3559daee1e3de204cd7c679fff2ee9d2de2fa2da47035fa5fc20dd86766220e2",
+        "Bobs.start": "8fe786e1f370c563b8a45eafd4c652de309ca7d06c07d5ca29d8d0930f99c093",
+        "Bobs.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "recover71.py": "eb30144aba99a2eaf11360edb058ca3ef9275b4834aa55b14b44532b87659c59",
+        "report.json": "3d9cbf80e599053b246f8b9162a91e07105348dff9f2c4b026ed51f5d9cc5268"
+      },
+      "observer_A": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+      "observer_B": "23d3dc90fb3069da96c82cba19f43e8c2cc884e281bf08cf52fd49ca0573a59c",
+      "observer_rule": "Full A plus exact pinned extension matches B. Keep unequal sources and failed gate. Reproduce original reader rejection and all other independent comparisons.",
+      "reproduced": true,
+      "recheck": "exec-0000000000000821",
+      "layout_op": "exec-0000000000000820",
+      "steps": [
+        1505,
+        1503
+      ],
+      "first_layout": {
+        "step": 569,
+        "requests": [
+          2,
+          2
+        ],
+        "rows": [
+          8064,
+          8064
+        ],
+        "shape_equal": true,
+        "request_sets_equal": false
+      },
+      "result": {
+        "matched_differences": {},
+        "gates": {
+          "all_sampled_vtc_clocks": true,
+          "all_sampler_rows": false,
+          "committed_state": false,
+          "coverage": true,
+          "outputs": false,
+          "same_observer_source": false
+        },
+        "diagnostic_exit": 2,
+        "matching": 5,
+        "warm": 2,
+        "first": {
+          "fields": [
+            "layout"
+          ],
+          "matched_batch_inputs": false,
+          "step": 569
+        },
+        "aligned": 568,
+        "comparable": 1024,
+        "layout_first": 569,
+        "drafts_first": 579,
+        "output_first": 579,
+        "differences": {
+          "events": 15862,
+          "hidden": 15872,
+          "ids": 11312,
+          "logits": 15872,
+          "unused_bonus": 1640
+        }
+      },
+      "clocks": {
+        "eligible": 271,
+        "rank_sha256": [
+          "dc8490dfbd91db5d2dcac3108c3458b2610fc0f35fef035e47f68a4dcc1e98bc",
+          "a0bdf70d5d0820b5b075365566e17675b1fc7a9bf12f02b40f5b9ed6374f5d20",
+          "c82205f116a620ebf9b22da0177cd519eb3de2ee06875376dfabb25dfeb37c6b",
+          "9428b72c3a5770beb7ba1510f17ff473d8e19ccacf3c019e807ea9defddaa798"
+        ],
+        "mean": {
+          "nested_ms": {
+            "ar_norm_sum": 30.80672011524439,
+            "attention_cycle": 62.65302038192749,
+            "compute_ar_norm_intersection": 26.5675792619586,
+            "fia": 9.96947991847992,
+            "fla": 5.572179555892944,
+            "gate_ar_norm_intersection": 6.203322261571884
+          },
+          "partition_ms": {
+            "attention": 10.108697652816772,
+            "ba": 0.6230118274688721,
+            "consumer_other": 1.715350866317749,
+            "gdn": 7.327117443084717,
+            "merge_norm": 0.7790825366973877,
+            "merge_q": 0.7727779150009155,
+            "mlp": 27.23981899023056,
+            "o": 2.5151896629249677,
+            "projection_other": 0.5759749185526744,
+            "q": 7.328741252422333,
+            "wait_sum": 3.800598628818989
+          },
+          "whole_ms": 62.78636169433594
+        },
+        "old_C": {
+          "nested_ms": {
+            "ar_norm_sum": 30.11861546896398,
+            "attention_cycle": 64.87901532649994,
+            "compute_ar_norm_intersection": 26.313563842326403,
+            "fia": 10.596932530403137,
+            "fla": 5.634362459182739,
+            "gate_ar_norm_intersection": 6.680297166109085
+          },
+          "partition_ms": {
+            "attention": 10.673524856567383,
+            "ba": 0.6224825382232666,
+            "consumer_other": 1.6266143321990967,
+            "gdn": 7.387364625930786,
+            "merge_norm": 0.773410439491272,
+            "merge_q": 0.7695802450180054,
+            "mlp": 28.60623800754547,
+            "o": 2.6534338637720793,
+            "projection_other": 0.31675869529135525,
+            "q": 8.004676938056946,
+            "wait_sum": 3.570695273578167
+          },
+          "whole_ms": 65.00477981567383
+        },
+        "equal_heights": 5,
+        "matched_shapes": 0,
+        "matched_sampler_prefixes": 0,
+        "zero_compute_constant_communication": {
+          "need_more_ms": 0.17702341265441568,
+          "projected_saving_ms": 9.95867157203611,
+          "reaches_without_core_change": false,
+          "required_core_pct": {
+            "attention": 1.8034758511930704,
+            "both": 1.0345283197239041,
+            "fia_fla": 1.1618019547313452,
+            "gdn": 2.4263642728328705
+          }
+        },
+        "measured_wall_change": false
+      }
+    }
   }
 }

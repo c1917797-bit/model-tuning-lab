@@ -1,0 +1,517 @@
+{
+  "id": "exp-20261222-tokenweave-consumer-budget",
+  "status": "completed",
+  "parent": "exp-20261222-tokenweave-attention-and-resident-cycle",
+  "source_parent": "7aea4b9ed5e30766dc81d9af46d2c4ac37f40399",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md",
+  "hypothesis": "Bound possible contributions of consumer-side data movement once projection, exposed communication and the inner FIA/FLA kernels are separated.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Original Q32 unmodified C clocks and resident Q64 S71. Conditional calculations, no inference or performance credit.",
+  "tests": {
+    "count": 40,
+    "command": "python -B -X utf8 -m unittest test_residual73 test_joint70 test_cycle71_read test_entry71 test_render71 test_observe38 test_state38 test_cycle35",
+    "passed": true
+  },
+  "next": "Do not pursue a consumer-only or projection-only experiment. Joint improvement needs core attention, GDN, communication or a measured independent decode contribution.",
+  "S73": {
+    "op": "exec-000000000000081f",
+    "stage": "tw73-screen.opOprF8V",
+    "files": {
+      "Bobs.evidence": "3559daee1e3de204cd7c679fff2ee9d2de2fa2da47035fa5fc20dd86766220e2",
+      "Bobs.start": "8fe786e1f370c563b8a45eafd4c652de309ca7d06c07d5ca29d8d0930f99c093",
+      "Bobs.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "residual73.py": "9c4d27f1fa1c300929dd0b8667bc6361adac97e94fbb0ad0b4cfc798fcc665ab",
+      "screen73.py": "e43ac4dccd1440ab3ca4b822227a693272626dfa13031ce3ba2abd56732b0ecf",
+      "report.json": "afcbba6952486c9d656f9b6d2c7a6f0a3bd2e93554253429b49c514221d84c95"
+    },
+    "reread_op": "exec-0000000000000821",
+    "reread_stage": "tw73-offline.Hl5A0Wh1",
+    "reread_files": {
+      "recheck73.sh": "52c35ad9e2836aaca2c33d3198be089f2b6121bca7502be7656fc81493b09754"
+    },
+    "reproduced": true,
+    "result": {
+      "budget": {
+        "Q32": {
+          "historical_B": "C",
+          "remaining_s": 16.764867127692312,
+          "selected_steps": 68,
+          "target_ms_per_cycle": 16.4361442428356,
+          "target_ms_per_step": 246.54216364253398
+        },
+        "Q64": {
+          "historical_B": "resident",
+          "remaining_s": 41.505670962307704,
+          "selected_steps": 273,
+          "target_ms_per_cycle": 10.135694984690526,
+          "target_ms_per_step": 152.03542477035788
+        }
+      },
+      "formal": false,
+      "new_inference": false,
+      "numerical_gate_passed": false,
+      "source": {
+        "Q32": "1fc80144094b6427457038098b80996a211f7f0f40356e8164264d9cfb81cd20",
+        "Q64": "3d9cbf80e599053b246f8b9162a91e07105348dff9f2c4b026ed51f5d9cc5268"
+      },
+      "throughput_claim": false,
+      "tiers": {
+        "Q32": {
+          "cases": {
+            "183.7+0": {
+              "need_more_ms": 8.601681572385331,
+              "options": {
+                "all": {
+                  "ceiling_ms": 10.535347727899609,
+                  "ceiling_with_fia_fla_ms": 25.469342497949658,
+                  "increment_ms": 2.700885057449341,
+                  "remaining_ms": 5.9007965149359904,
+                  "required_fia_fla_pct": 39.512512274086475,
+                  "required_pct": null
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 7.89911702073103,
+                  "ceiling_with_fia_fla_ms": 22.83311179078108,
+                  "increment_ms": 0.06465435028076172,
+                  "remaining_ms": 8.53702722210457,
+                  "required_fia_fla_pct": 57.16506103053689,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 9.698343781595288,
+                  "ceiling_with_fia_fla_ms": 24.632338551645336,
+                  "increment_ms": 1.8638811111450195,
+                  "remaining_ms": 6.737800461240312,
+                  "required_fia_fla_pct": 45.11720116715878,
+                  "required_pct": null
+                },
+                "merge_q": {
+                  "ceiling_ms": 8.606812266473828,
+                  "ceiling_with_fia_fla_ms": 23.540807036523876,
+                  "increment_ms": 0.7723495960235596,
+                  "remaining_ms": 7.829331976361772,
+                  "required_fia_fla_pct": 52.42624026723206,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 10.470693377618847,
+                  "ceiling_with_fia_fla_ms": 25.404688147668896,
+                  "increment_ms": 2.636230707168579,
+                  "remaining_ms": 5.965450865216752,
+                  "required_fia_fla_pct": 39.94544632732868,
+                  "required_pct": null
+                }
+              },
+              "projected_saving_ms": 7.834462670450268,
+              "rate_tflops": 183.7,
+              "sum_norm_reduction_pct": 0
+            },
+            "200+20": {
+              "need_more_ms": 4.578914994154413,
+              "options": {
+                "all": {
+                  "ceiling_ms": 14.558114306130527,
+                  "ceiling_with_fia_fla_ms": 29.492109076180576,
+                  "increment_ms": 2.700885057449341,
+                  "remaining_ms": 1.8780299367050723,
+                  "required_fia_fla_pct": 12.575536337681115,
+                  "required_pct": null
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 11.921883598961948,
+                  "ceiling_with_fia_fla_ms": 26.855878369011997,
+                  "increment_ms": 0.06465435028076172,
+                  "remaining_ms": 4.5142606438736514,
+                  "required_fia_fla_pct": 30.22808509413153,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 13.721110359826206,
+                  "ceiling_with_fia_fla_ms": 28.655105129876254,
+                  "increment_ms": 1.8638811111450195,
+                  "remaining_ms": 2.7150338830093936,
+                  "required_fia_fla_pct": 18.180225230753422,
+                  "required_pct": null
+                },
+                "merge_q": {
+                  "ceiling_ms": 12.629578844704746,
+                  "ceiling_with_fia_fla_ms": 27.563573614754795,
+                  "increment_ms": 0.7723495960235596,
+                  "remaining_ms": 3.8065653981308536,
+                  "required_fia_fla_pct": 25.489264307543635,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 14.493459955849765,
+                  "ceiling_with_fia_fla_ms": 29.427454725899814,
+                  "increment_ms": 2.636230707168579,
+                  "remaining_ms": 1.942684286985834,
+                  "required_fia_fla_pct": 13.008470390923321,
+                  "required_pct": null
+                }
+              },
+              "projected_saving_ms": 11.857229248681186,
+              "rate_tflops": 200,
+              "sum_norm_reduction_pct": 20
+            },
+            "220+30": {
+              "need_more_ms": 1.5402028472647284,
+              "options": {
+                "all": {
+                  "ceiling_ms": 17.596826453020213,
+                  "ceiling_with_fia_fla_ms": 32.53082122307026,
+                  "increment_ms": 2.7008850574493426,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 57.02585689723492
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 14.960595745851633,
+                  "ceiling_with_fia_fla_ms": 29.894590515901683,
+                  "increment_ms": 0.06465435028076172,
+                  "remaining_ms": 1.4755484969839667,
+                  "required_fia_fla_pct": 9.880467504262924,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 16.759822506715892,
+                  "ceiling_with_fia_fla_ms": 31.69381727676594,
+                  "increment_ms": 1.8638811111450213,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 82.6341786654666
+                },
+                "merge_q": {
+                  "ceiling_ms": 15.66829099159443,
+                  "ceiling_with_fia_fla_ms": 30.60228576164448,
+                  "increment_ms": 0.7723495960235596,
+                  "remaining_ms": 0.7678532512411689,
+                  "required_fia_fla_pct": 5.14164671767503,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 17.53217210273945,
+                  "ceiling_with_fia_fla_ms": 32.4661668727895,
+                  "increment_ms": 2.636230707168581,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 58.424433157779276
+                }
+              },
+              "projected_saving_ms": 14.89594139557087,
+              "rate_tflops": 220,
+              "sum_norm_reduction_pct": 30
+            },
+            "current": {
+              "need_more_ms": 16.4361442428356,
+              "options": {
+                "all": {
+                  "ceiling_ms": 2.700885057449341,
+                  "ceiling_with_fia_fla_ms": 17.60943627357483,
+                  "increment_ms": 2.700885057449341,
+                  "remaining_ms": 13.735259185386258,
+                  "required_fia_fla_pct": 92.12493856903166,
+                  "required_pct": null
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 0.06465435028076172,
+                  "ceiling_with_fia_fla_ms": 14.98634958267212,
+                  "increment_ms": 0.06465435028076172,
+                  "remaining_ms": 16.371489892554838,
+                  "required_fia_fla_pct": null,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 1.8638811111450195,
+                  "ceiling_with_fia_fla_ms": 16.77092719078064,
+                  "increment_ms": 1.8638811111450195,
+                  "remaining_ms": 14.57226313169058,
+                  "required_fia_fla_pct": 97.75295816361904,
+                  "required_pct": null
+                },
+                "merge_q": {
+                  "ceiling_ms": 0.7723495960235596,
+                  "ceiling_with_fia_fla_ms": 15.692790508270264,
+                  "increment_ms": 0.7723495960235596,
+                  "remaining_ms": 15.66379464681204,
+                  "required_fia_fla_pct": null,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 2.636230707168579,
+                  "ceiling_with_fia_fla_ms": 17.543402194976807,
+                  "increment_ms": 2.636230707168579,
+                  "remaining_ms": 13.79991353566702,
+                  "required_fia_fla_pct": 92.56815509870648,
+                  "required_pct": null
+                }
+              },
+              "projected_saving_ms": 0,
+              "rate_tflops": 0,
+              "sum_norm_reduction_pct": 0
+            }
+          },
+          "conditional_only": true,
+          "measured_whole_ms": 62.932769775390625,
+          "notes": [
+            "Each ceiling includes the case projection and SUM+norm savings.",
+            "Options overlap. Never add their ceilings.",
+            "required_pct uniformly shortens only the listed residual intervals.",
+            "remaining_ms is the net gap after fully removing those intervals.",
+            "required_fia_fla_pct then uniformly shortens measured FIA and FLA.",
+            "Null means unreachable even at 100%. Rates and removals are hypothetical."
+          ],
+          "samples": 4,
+          "target_ms": 16.4361442428356,
+          "throughput_claim": false
+        },
+        "Q64": {
+          "cases": {
+            "183.7+0": {
+              "need_more_ms": 3.8721192904216775,
+              "options": {
+                "all": {
+                  "ceiling_ms": 8.913951418107654,
+                  "ceiling_with_fia_fla_ms": 24.10673656181215,
+                  "increment_ms": 2.650375723838806,
+                  "remaining_ms": 1.2217435665828713,
+                  "required_fia_fla_pct": 8.018284291028976,
+                  "required_pct": null
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 6.370228430932666,
+                  "ceiling_with_fia_fla_ms": 21.56175031379579,
+                  "increment_ms": 0.10665273666381836,
+                  "remaining_ms": 3.765466553757859,
+                  "required_fia_fla_pct": 24.73883656784892,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 8.031462809747364,
+                  "ceiling_with_fia_fla_ms": 23.2257122497006,
+                  "increment_ms": 1.7678871154785156,
+                  "remaining_ms": 2.104232174943162,
+                  "required_fia_fla_pct": 13.810043502599001,
+                  "required_pct": null
+                },
+                "merge_q": {
+                  "ceiling_ms": 7.03941156596532,
+                  "ceiling_with_fia_fla_ms": 22.229064724005447,
+                  "increment_ms": 0.7758358716964722,
+                  "remaining_ms": 3.0962834187252053,
+                  "required_fia_fla_pct": 20.345933409407735,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 8.807298681443836,
+                  "ceiling_with_fia_fla_ms": 24.000228902853713,
+                  "increment_ms": 2.543722987174988,
+                  "remaining_ms": 1.3283963032466897,
+                  "required_fia_fla_pct": 8.718244568444788,
+                  "required_pct": null
+                }
+              },
+              "projected_saving_ms": 6.263575694268848,
+              "rate_tflops": 183.7,
+              "sum_norm_reduction_pct": 0
+            },
+            "200+20": {
+              "need_more_ms": 0,
+              "options": {
+                "all": {
+                  "ceiling_ms": 12.98590849245403,
+                  "ceiling_with_fia_fla_ms": 28.30168731904146,
+                  "increment_ms": 2.6754456758499146,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 10.44796822870586,
+                  "ceiling_with_fia_fla_ms": 25.756397462163097,
+                  "increment_ms": 0.1375054121017456,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 12.071376903899647,
+                  "ceiling_with_fia_fla_ms": 27.399588906959913,
+                  "increment_ms": 1.7609140872955322,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "merge_q": {
+                  "ceiling_ms": 11.087488993056752,
+                  "ceiling_with_fia_fla_ms": 26.411159616220772,
+                  "increment_ms": 0.7770261764526367,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 12.848403080352284,
+                  "ceiling_with_fia_fla_ms": 28.17554565687599,
+                  "increment_ms": 2.537940263748169,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                }
+              },
+              "projected_saving_ms": 10.310462816604115,
+              "rate_tflops": 200,
+              "sum_norm_reduction_pct": 20
+            },
+            "220+30": {
+              "need_more_ms": 0,
+              "options": {
+                "all": {
+                  "ceiling_ms": 15.949665496119458,
+                  "ceiling_with_fia_fla_ms": 31.295534020995916,
+                  "increment_ms": 2.671896815299988,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 13.415831634768445,
+                  "ceiling_with_fia_fla_ms": 28.756131790066778,
+                  "increment_ms": 0.1380629539489746,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 15.034216711291272,
+                  "ceiling_with_fia_fla_ms": 30.38222718868238,
+                  "increment_ms": 1.7564480304718018,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "merge_q": {
+                  "ceiling_ms": 14.055154511698682,
+                  "ceiling_with_fia_fla_ms": 29.394146225834906,
+                  "increment_ms": 0.7773858308792114,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 15.811602542170483,
+                  "ceiling_with_fia_fla_ms": 31.158183938598455,
+                  "increment_ms": 2.533833861351013,
+                  "remaining_ms": 0,
+                  "required_fia_fla_pct": 0,
+                  "required_pct": 0
+                }
+              },
+              "projected_saving_ms": 13.27776868081947,
+              "rate_tflops": 220,
+              "sum_norm_reduction_pct": 30
+            },
+            "current": {
+              "need_more_ms": 10.135694984690526,
+              "options": {
+                "all": {
+                  "ceiling_ms": 2.666933536529541,
+                  "ceiling_with_fia_fla_ms": 17.97633469104767,
+                  "increment_ms": 2.666933536529541,
+                  "remaining_ms": 7.4687614481609845,
+                  "required_fia_fla_pct": 48.42857311014086,
+                  "required_pct": null
+                },
+                "attention_minus_fia": {
+                  "ceiling_ms": 0.13921773433685303,
+                  "ceiling_with_fia_fla_ms": 15.444518089294434,
+                  "increment_ms": 0.13921773433685303,
+                  "remaining_ms": 9.996477250353673,
+                  "required_fia_fla_pct": 65.0348644470796,
+                  "required_pct": null
+                },
+                "gdn_minus_fla": {
+                  "ceiling_ms": 1.7549378871917725,
+                  "ceiling_with_fia_fla_ms": 17.094437837600708,
+                  "increment_ms": 1.7549378871917725,
+                  "remaining_ms": 8.380757097498753,
+                  "required_fia_fla_pct": 54.39635002985597,
+                  "required_pct": null
+                },
+                "merge_q": {
+                  "ceiling_ms": 0.7727779150009155,
+                  "ceiling_with_fia_fla_ms": 16.107282161712646,
+                  "increment_ms": 0.7727779150009155,
+                  "remaining_ms": 9.36291706968961,
+                  "required_fia_fla_pct": 60.83872262388468,
+                  "required_pct": null
+                },
+                "merge_q_gdn": {
+                  "ceiling_ms": 2.527715802192688,
+                  "ceiling_with_fia_fla_ms": 17.86593985557556,
+                  "increment_ms": 2.527715802192688,
+                  "remaining_ms": 7.6079791824978376,
+                  "required_fia_fla_pct": 49.300419515930116,
+                  "required_pct": null
+                }
+              },
+              "projected_saving_ms": 0,
+              "rate_tflops": 0,
+              "sum_norm_reduction_pct": 0
+            }
+          },
+          "conditional_only": true,
+          "measured_whole_ms": 62.78636169433594,
+          "notes": [
+            "Each ceiling includes the case projection and SUM+norm savings.",
+            "Options overlap. Never add their ceilings.",
+            "required_pct uniformly shortens only the listed residual intervals.",
+            "remaining_ms is the net gap after fully removing those intervals.",
+            "required_fia_fla_pct then uniformly shortens measured FIA and FLA.",
+            "Null means unreachable even at 100%. Rates and removals are hypothetical."
+          ],
+          "samples": 8,
+          "target_ms": 10.135694984690526,
+          "throughput_claim": false
+        }
+      },
+      "upper_bounds_only": true
+    }
+  }
+}
