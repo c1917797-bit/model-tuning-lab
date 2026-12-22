@@ -1,6 +1,6 @@
 {
   "id": "exp-20261222-tokenweave-fia-boundaries",
-  "status": "running",
+  "status": "completed",
   "parent": "exp-20261222-tokenweave-row-and-stream",
   "source_parent": "7d06f4a4c6e8e204ae8726a238b3ec33ba68b214",
   "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md",
@@ -157,14 +157,43 @@
       "role": "Bobs",
       "tag": "tw69-f1b",
       "requires": "A service exit 0, A audit exit 0 and bytewise recomputation, at least 310 seconds handoff, new MAIN lease.",
-      "earliest_utc": "2026-12-22T22:40:46+00:00"
+      "earliest_utc": "2026-12-22T22:40:46+00:00",
+      "owner": "tw69-f1b.rzj14RAU",
+      "identity": [
+        2181679,
+        703663170
+      ],
+      "main": "tp4-tw69-f1b.cl5ykod0",
+      "start": "2026-12-22T22:40:50Z",
+      "start_watch": "exec-00000000000007c9",
+      "handoff_seconds": 314,
+      "workers": [
+        2181772,
+        2181773,
+        2181774,
+        2181775
+      ],
+      "worker_watch": "exec-00000000000007d3",
+      "end": "2026-12-22T22:51:25Z",
+      "execution_exit": 0,
+      "audit_exit": 2,
+      "relay_exit": 2,
+      "terminal": "2026-12-22T22:51:57Z",
+      "receipt": "exec-00000000000007ed",
+      "files": {
+        "SHA256SUMS": "02717534ceabc858b3f1868b28e2eaf77bb2b4821c1e71820464059c3f25f0b1",
+        "Bobs.evidence": "602c7a233e46c503c8100dc0da152e6f7acb3effa2d8b2cbcc0978ba0b2ae1a8",
+        "Bobs.start": "7c2c38ccb1b33a725d4078cbbfa1fb6f6bb5fb96773b7d4789d1f7d40b175c25",
+        "Bobs.json": "5bfdcc3f553f7b5e1abe0eff72feda243b82b476117e3b813205266223a8fdc9"
+      }
     },
-    "recovery": "Inspect operation, boot and relay69/identity, relay69/exit, owner.procstat, started_target_clock, exit_code, SHA256SUMS, and role audit. Do not retry from a transport timeout. Match ticks before treating a PID as live."
+    "recovery": "Inspect operation, boot and relay69/identity, relay69/exit, owner.procstat, started_target_clock, exit_code, SHA256SUMS, and role audit. Do not retry from a transport timeout. Match ticks before treating a PID as live.",
+    "refocus": ".agents/experiments/exp-20261222-tokenweave-attention-and-resident-cycle.yaml"
   },
   "tests": {
     "passed": true,
     "count": 49,
     "command": "python -B -X utf8 -m unittest test_tap69 test_state69 test_row64 test_read69 test_compare64 test_state64 test_lse52 test_depth62 test_cache41"
   },
-  "next": "Do not issue the A run again. Inspect relay69 and tw69-f1b via original operation. A proof was reproduced. Query and mask version counters are unavailable. Keep all original numerical gates closed and distinguish visible operand comparisons from exact equivalence."
+  "next": "Both original arms closed. See exp-20261222-tokenweave-attention-and-resident-cycle for a bytewise re-audit, Q32 state differences and Q64 owner. No timing or lossless credit."
 }

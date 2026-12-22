@@ -1,0 +1,1057 @@
+{
+  "id": "exp-20261222-tokenweave-attention-and-resident-cycle",
+  "status": "running",
+  "parent": "exp-20261222-tokenweave-joint-budget",
+  "source_parent": "d3aac3167e9a274bd9b2a4a6f88da917fdf307ff",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md",
+  "hypothesis": "Separate attention input changes, returned rows and next-layer state writes in Q32. Recover O2 to O6 intervals in the Q64 S38 placement with the S35 observer schedule.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "S69 A and B have identical observers. S71 Q64 uses the S38 production candidate with the S38 diagnostic, plus 8 sparse event samples. Neither is timed as a production arm. No new native inference.",
+  "tests": {
+    "count": 71,
+    "passed": true,
+    "command": "python -B -X utf8 -m unittest test_entry71 test_focus71 test_read69 test_state69 test_render71 test_observe38 test_cycle32 test_cycle35 test_state38 test_joint70 test_cycle71_read test_tap69 test_compare64"
+  },
+  "next": "Check B-only receipt and MAIN launch identity. Recompute O2–O6 on four ranks, separate shape matches from trajectory matches, use the measured resident clocks before selecting further optimizations.",
+  "S69": {
+    "ledger": ".agents/experiments/exp-20261222-tokenweave-fia-boundaries.yaml",
+    "stage": "tw69-fia.vaTsC2S9",
+    "controller": [
+      2178610,
+      703572373
+    ],
+    "op": "exec-00000000000007a6",
+    "owner_A": "tw69-f1a.DwFzXn27",
+    "B": {
+      "owner": "tw69-f1b.rzj14RAU",
+      "identity": [
+        2181679,
+        703663170
+      ],
+      "main": "tp4-tw69-f1b.cl5ykod0",
+      "start": "2026-12-22T22:40:50Z",
+      "start_watch": "exec-00000000000007c9",
+      "handoff_seconds": 314,
+      "workers": [
+        2181772,
+        2181773,
+        2181774,
+        2181775
+      ],
+      "worker_watch": "exec-00000000000007d3",
+      "end": "2026-12-22T22:51:25Z",
+      "execution_exit": 0,
+      "audit_exit": 2,
+      "relay_exit": 2,
+      "terminal": "2026-12-22T22:51:57Z",
+      "receipt": "exec-00000000000007ed",
+      "files": {
+        "SHA256SUMS": "02717534ceabc858b3f1868b28e2eaf77bb2b4821c1e71820464059c3f25f0b1",
+        "Bobs.evidence": "602c7a233e46c503c8100dc0da152e6f7acb3effa2d8b2cbcc0978ba0b2ae1a8",
+        "Bobs.start": "7c2c38ccb1b33a725d4078cbbfa1fb6f6bb5fb96773b7d4789d1f7d40b175c25",
+        "Bobs.json": "5bfdcc3f553f7b5e1abe0eff72feda243b82b476117e3b813205266223a8fdc9"
+      }
+    }
+  },
+  "focus71": {
+    "stage": "tw71-focus.inndF8Hg",
+    "setup": "exec-00000000000007dd",
+    "op": "exec-00000000000007e2",
+    "files": {
+      "focus71.py": "cd35bc9b09b1bcc6081d3b8b2d50f6f70f6eeaf7b746ce3141edbfc695aabb75",
+      "reread71.py": "820d3203611c0162878b3496ba70288637dd06c3be0d1e2d537df71c441a2590",
+      "launch.sha256": "49d5ff61d51eecb11cdbf7f9d49f2ab0f4232c0b08fff2c6367dc9c96832b486",
+      "report.json": "a847fd936eafde9fc53b855b21ae1a13dd2fa7cc5ba3e4d7c147a255cb7a113e"
+    },
+    "reproduced": true,
+    "review": "exec-00000000000007ef",
+    "selection": {
+      "rows": 25,
+      "requests": 13,
+      "scoresCompared": 200,
+      "tableDifferences": 104
+    },
+    "result": {
+      "audit_sha256": "5bfdcc3f553f7b5e1abe0eff72feda243b82b476117e3b813205266223a8fdc9",
+      "diagnostic_exit": 2,
+      "focus": {
+        "all_dependencies_observed": false,
+        "by_step": [
+          {
+            "first_active_write": {
+              "absolute_input": 33261,
+              "field": "ssm",
+              "layer": 12,
+              "query_row": 22,
+              "rank": 0,
+              "request": "request-20",
+              "role": "target",
+              "slot": 11,
+              "step": 822
+            },
+            "first_focus_write": {
+              "absolute_input": 33261,
+              "field": "ssm",
+              "layer": 12,
+              "query_row": 22,
+              "rank": 0,
+              "request": "request-20",
+              "role": "target",
+              "slot": 11,
+              "step": 822
+            },
+            "focus": {
+              "draft_accepted": [
+                false,
+                false
+              ],
+              "draft_row": 23,
+              "first_output_position": 495,
+              "matches_22_23": true,
+              "request": "request-20",
+              "slot": 11,
+              "start": 33261,
+              "target_row": 22,
+              "width": 2
+            },
+            "inspect_layer": 3,
+            "layers": [
+              {
+                "all_ranks_visible_inputs_equal": false,
+                "all_tables_equal": false,
+                "changed_draft_ranks": [],
+                "changed_score_ranks": [],
+                "changed_target_ranks": [],
+                "layer": 3,
+                "logical_inputs_equal": true,
+                "next_action": "check_physical_table_and_page_layout",
+                "next_layer_changed_ranks": [],
+                "ranks": [
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 2,
+                    "rank": 0,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 3,
+                    "rank": 1,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 4,
+                    "rank": 2,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 5,
+                    "rank": 3,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_ranks_visible_inputs_equal": false,
+                "all_tables_equal": false,
+                "changed_draft_ranks": [
+                  2
+                ],
+                "changed_score_ranks": [
+                  2
+                ],
+                "changed_target_ranks": [
+                  2
+                ],
+                "layer": 11,
+                "logical_inputs_equal": true,
+                "next_action": "check_physical_table_and_page_layout",
+                "next_layer_changed_ranks": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "ranks": [
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 2,
+                    "rank": 0,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 3,
+                    "rank": 1,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": true,
+                      "other_rows": [],
+                      "target": true
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 4,
+                    "rank": 2,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [
+                      22,
+                      23
+                    ],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": false,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {
+                      "table": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 5,
+                    "rank": 3,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": false,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  }
+                ]
+              }
+            ],
+            "next_action": "check_physical_table_and_page_layout",
+            "step": 822
+          }
+        ],
+        "causal_attribution": false,
+        "draft_model_state": false,
+        "exact": false,
+        "focus_request": "request-20",
+        "formal": false,
+        "full_pair_coverage": true,
+        "full_state_credit": false,
+        "inspect_layer": 3,
+        "inspect_step": 822,
+        "kernel_reads_observed": false,
+        "next_action": "check_physical_table_and_page_layout",
+        "numerical_gate_passed": false,
+        "original_row_exact": false,
+        "original_tap_exact": false,
+        "paired_steps": 1,
+        "prefix_steps": 849,
+        "scope": "Q32 NONE, 13 requests, 25 rows, L3/L11, visible FIA boundaries only",
+        "stage": "S71",
+        "stop": null,
+        "timing_authorized": false,
+        "units": "Step and output positions one-based. Layers, slots and query rows zero-based. Arm lists use A, B order. History denotes an active span, not a row witness. First write follows layer, channel, rank, row ordering. No causal or complete dependency inference.",
+        "unreadable_versions": [
+          {
+            "mask": 8,
+            "query": 8
+          },
+          {
+            "mask": 8,
+            "query": 8
+          }
+        ]
+      },
+      "formal": false,
+      "manifests": {
+        "Aobs": "f292beb6f335ed966e00a3f674dbd8b634b1fadf343efc5be3519b5f55148833",
+        "Bobs": "02717534ceabc858b3f1868b28e2eaf77bb2b4821c1e71820464059c3f25f0b1"
+      },
+      "numerical_gate_passed": false,
+      "owners": {
+        "Aobs": "tw69-f1a.DwFzXn27",
+        "Bobs": "tw69-f1b.rzj14RAU"
+      },
+      "timing_authorized": false,
+      "service": {
+        "times": [
+          "2026-12-22T22:35:20Z",
+          "2026-12-22T22:51:25Z"
+        ],
+        "relay_exit": 2,
+        "tap": {
+          "active_rows_matched_to_postwrite_per_kv": 200,
+          "all_dependencies_observed": false,
+          "all_versions_readable": false,
+          "calls": 8,
+          "causal_attribution": false,
+          "draft_model_state": false,
+          "formal": false,
+          "full_state_credit": false,
+          "history_rows_per_kv": 3457728,
+          "history_spans_per_kv": 104,
+          "kernel_reads_observed": false,
+          "layers": [
+            3,
+            11
+          ],
+          "numerical_gate_passed": false,
+          "queries": 200,
+          "ranks": 4,
+          "scope": "Q32 NONE, 13 requests, 25 rows, L3/L11, visible FIA boundaries only",
+          "scores": 200,
+          "selected_steps": 1,
+          "slot_masks_or_tables": {
+            "masks": 8,
+            "tables": 104
+          },
+          "steps": [
+            822
+          ],
+          "timing_authorized": false,
+          "unreadable_versions": {
+            "mask": 8,
+            "query": 8
+          }
+        }
+      },
+      "comparison": {
+        "gates": {
+          "events": true,
+          "layout": true,
+          "output": true,
+          "prior_coverage": true,
+          "request20_sampled_state": false,
+          "worker_order": true
+        },
+        "measured_exact": 32,
+        "warm_exact": 2,
+        "matched_measured": 16384,
+        "first_layout_step_difference": null,
+        "first_worker_rank_difference": null
+      },
+      "request20": {
+        "choice": {
+          "count": 0,
+          "first": null
+        },
+        "draft": {
+          "count": 0,
+          "first": null
+        },
+        "hidden": {
+          "count": 18,
+          "first": 495
+        },
+        "logits": {
+          "count": 18,
+          "first": 495
+        },
+        "prefix": {
+          "count": 0,
+          "first": null
+        },
+        "role": {
+          "count": 0,
+          "first": null
+        },
+        "top": {
+          "count": 9,
+          "first": 495
+        }
+      },
+      "first_by_layer": {
+        "batch_digest": true,
+        "field": "ssm",
+        "layer": 53,
+        "mode": "NONE",
+        "query_rows": 41,
+        "ranks": [
+          0
+        ],
+        "requests": 21,
+        "step": 804
+      },
+      "boundaries": {
+        "all_dependencies_observed": false,
+        "all_versions_readable": false,
+        "by_step": [
+          {
+            "focus": {
+              "first_output_position": 495,
+              "first_row": 22,
+              "request": "request-20",
+              "slot": 11,
+              "start": 33261,
+              "width": 2
+            },
+            "layers": [
+              {
+                "calls": 4,
+                "calls_with_unavailable_version": 4,
+                "changed_scores": 0,
+                "changed_scores_same_logical_inputs": 0,
+                "changed_scores_same_visible_inputs": 0,
+                "first": {
+                  "table": {
+                    "draft_accepted_A": true,
+                    "field": "table",
+                    "first_output_position": 458,
+                    "layer": 3,
+                    "rank": 0,
+                    "request": "request-31",
+                    "same_logical_inputs": true,
+                    "same_table": false,
+                    "slot": 0,
+                    "start": 33224,
+                    "step": 822,
+                    "versions_readable": false,
+                    "width": 2
+                  }
+                },
+                "layer": 3,
+                "same_logical_input_calls": 4,
+                "same_score_calls": 4,
+                "same_table_calls": 0
+              },
+              {
+                "calls": 4,
+                "calls_with_unavailable_version": 4,
+                "changed_scores": 2,
+                "changed_scores_same_logical_inputs": 2,
+                "changed_scores_same_visible_inputs": 0,
+                "first": {
+                  "score": {
+                    "absolute_input": 33261,
+                    "draft_accepted_A": false,
+                    "field": "score",
+                    "first_output_position": 495,
+                    "layer": 11,
+                    "query_row": 22,
+                    "rank": 2,
+                    "request": "request-20",
+                    "role": "target",
+                    "same_logical_inputs": true,
+                    "same_table": false,
+                    "slot": 11,
+                    "start": 33261,
+                    "step": 822,
+                    "versions_readable": false,
+                    "width": 2
+                  },
+                  "table": {
+                    "draft_accepted_A": true,
+                    "field": "table",
+                    "first_output_position": 458,
+                    "layer": 11,
+                    "rank": 0,
+                    "request": "request-31",
+                    "same_logical_inputs": true,
+                    "same_table": false,
+                    "slot": 0,
+                    "start": 33224,
+                    "step": 822,
+                    "versions_readable": false,
+                    "width": 2
+                  }
+                },
+                "layer": 11,
+                "same_logical_input_calls": 4,
+                "same_score_calls": 3,
+                "same_table_calls": 0
+              }
+            ],
+            "step": 822
+          }
+        ],
+        "causal_attribution": false,
+        "changed_by_field": {
+          "score": 2,
+          "table": 104
+        },
+        "comparable": true,
+        "compared_calls": 8,
+        "compared_scores": 200,
+        "draft_model_state": false,
+        "exact": false,
+        "first": {
+          "score": {
+            "absolute_input": 33261,
+            "draft_accepted_A": false,
+            "field": "score",
+            "first_output_position": 495,
+            "layer": 11,
+            "query_row": 22,
+            "rank": 2,
+            "request": "request-20",
+            "role": "target",
+            "same_logical_inputs": true,
+            "same_table": false,
+            "slot": 11,
+            "start": 33261,
+            "step": 822,
+            "versions_readable": false,
+            "width": 2
+          },
+          "table": {
+            "draft_accepted_A": true,
+            "field": "table",
+            "first_output_position": 458,
+            "layer": 3,
+            "rank": 0,
+            "request": "request-31",
+            "same_logical_inputs": true,
+            "same_table": false,
+            "slot": 0,
+            "start": 33224,
+            "step": 822,
+            "versions_readable": false,
+            "width": 2
+          }
+        },
+        "formal": false,
+        "full_pair_coverage": true,
+        "full_state_credit": false,
+        "kernel_reads_observed": false,
+        "numerical_gate_passed": false,
+        "paired_steps": 1,
+        "prefix_steps": 849,
+        "scope": "Q32 NONE, 13 requests, 25 rows, L3/L11, visible FIA boundaries only",
+        "stop": null,
+        "timing_authorized": false,
+        "units": "Steps and output positions one-based. Other indices zero-based. History uses one digest per active prefix per operand and slot. Physical page tables are compared separately from logical content.",
+        "unpaired_selected_steps": [
+          0,
+          0
+        ]
+      }
+    },
+    "first_mapping_check": "exec-00000000000007f1",
+    "first_mapping_step": 574,
+    "first_mapping_scope": "Joint mapping of KV writes and active recurrent indices. Not the first proven physical attention table difference.",
+    "steps_with_distinct_mappings": 276,
+    "capacity_log": "exec-00000000000007ed",
+    "capacity_tokens": [
+      654270,
+      631611
+    ]
+  },
+  "cycles71": {
+    "stage": "tw71-cycles.6JbWRMQw",
+    "tag": "tw71-c64",
+    "controller": [
+      2186259,
+      703694445
+    ],
+    "op": "exec-00000000000007de",
+    "start": "2026-12-22T22:46:03Z",
+    "watch": "exec-00000000000007df",
+    "state": "MAIN admitted, inspect owner and relay71 before any new action",
+    "entry": "relay71.sh",
+    "plan": "exec-00000000000007da",
+    "files": {
+      "cycle71_read.py": "9b62a3d98a0fe18e4334d2dc0baddfd0e114bbe4eaf93fc776746a6bfe7b9a70",
+      "entry71.py": "1a94d4b41a5292f9d06d42c4c47e1a317291af300e10f8a56660d6e3322595fc",
+      "render71.py": "16dec33947348021bddfa53036bf352f1e17da0984b953625e44f340aa2ed26c",
+      "relay71.sh": "ca7d56221b33c55d68bd4a269c71ad2860912f4e83524b3c312f5c1ab449848e",
+      "plan.json": "a0070608fb885bbc083dd78e06b2578136b3eefe6bf991737ba4468ed5c30212",
+      "launch.sha256": "52c0ef26448b1b2fc3dc08e0f1809765f25d063547f42ebb7dee67377b972723"
+    },
+    "native": "tw38-statea.UOtTjDRv",
+    "control_reproduced": "05de29a0d04c645d84af0ca1d65f26dee068939fc865b02107423647b12e4e71",
+    "steps": [
+      8,
+      40,
+      72,
+      104,
+      136,
+      168,
+      200,
+      232
+    ],
+    "observed_interval": "O2 to O6 on each rank",
+    "queue": "Single Bobs owner under MAIN, after relay69/exit, no new A. Release before evidence checks.",
+    "preflight": {
+      "predecessor": "exec-00000000000007c7",
+      "policy_path_failure": "exec-00000000000007c8",
+      "policy_path_fixed": "exec-00000000000007ca",
+      "first_plan": "exec-00000000000007d2",
+      "failed_stage": "tw71-cycles.Q41sC0dO",
+      "differing_fields": "exec-00000000000007d4",
+      "reproduced": "exec-00000000000007d5",
+      "note": "First import picked the wrong sibling policy, rejected. S38 proof modules restored to their original search order. First plan passed but native summary comparison failed on numeric Counter keys re-encoded as strings. Original bytes and JSON semantics both matched after full audit reconstruction. No NPU run in either preflight."
+    },
+    "owner": "tw71-c64.iDbdnObf",
+    "identity": [
+      2188185,
+      703761034
+    ],
+    "main": "tp4-tw71-c64.e3tqbemf",
+    "watch_after_handoff": "exec-00000000000007f8",
+    "start_utc": "2026-12-22T22:57:09Z",
+    "handoff_seconds": 312
+  }
+}

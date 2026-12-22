@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-22
 
-[S69 第 3、11 层注意力诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md)和[执行回执](experiments/exp-20261222-tokenweave-fia-boundaries.yaml)记录第 495 位状态分歧的下一项验证。原生组 `tw69-f1a.DwFzXn27` 服务与复算完成，四卡已释放。查原控制器 `tw69-fia.vaTsC2S9/relay69` 和 `tw69-f1b` 的 MAIN 回执。禁止重发 A。Q 和掩码版本不可读，必须保留证据限制。
+[S69 第 822 步复判与 S71 常驻周期](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)及[回执](experiments/exp-20261222-tokenweave-attention-and-resident-cycle.yaml)。32K 对称放行 32/32 全等，request-20 第 495 位起内部状态仍异。第 11 层物理卡 4 的第 22、23 行 FIA 返回不同。逻辑输入一致，页表不同，拒绝无损。64K 已由 MAIN 启动 `tw71-c64.iDbdnObf`，查 `tw71-cycles.6JbWRMQw/relay71` 与原回执。不要重复 A 或 B。
 
 [S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 

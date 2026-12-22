@@ -1,6 +1,6 @@
 # 昇腾推理任务台账
 
-[S69 第 3、11 层注意力诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER69.md)和[执行回执](experiments/exp-20261222-tokenweave-fia-boundaries.yaml)记录第 495 位状态分歧的下一项验证。Q32 原生组触发预期批次，8 次调用均有记录。控制器已交接，下一项核对候选组。保留原门槛，两档正式 0/3。
+[S69 第 822 步复判与 S71 常驻周期](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)及[回执](experiments/exp-20261222-tokenweave-attention-and-resident-cycle.yaml)。32K 对称放行 32/32 全等，request-20 第 495 位起内部状态仍异。第 11 层物理卡 4 的第 22、23 行 FIA 返回不同。逻辑输入一致，页表不同，拒绝无损。先核对 64K 常驻周期的实际回执，32K 可单列等容量原生诊断。原始 A/B 均保留。
 
 [S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 
