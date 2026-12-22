@@ -1,0 +1,5334 @@
+{
+  "id": "exp-20261222-tokenweave-layer0",
+  "status": "failed",
+  "parent": "exp-20261222-tokenweave-split",
+  "started": "2026-12-22T16:09:17Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER40.md",
+  "source_parent": "a9f90ca4fef02702948cd9628865a8fb34f08268",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner, boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "task_accuracy_run": false,
+  "workload": "Q64 free admission, simultaneous BS32 × 512, 2 warmups + 32 measured. Independent 910 project excluded. Single-card numerical diagnostics on physical 2 are not model-level acceptance.",
+  "scope": "S38 verified local projections versus installed native sampler. Resolve early divergence before timing. Retain the original B role, model, input and gates.",
+  "hypothesis": "Control for the effect of batch layout on the first BA projection, gate and FLA state for request-23. Keep the BA operation in native order in the deployed plugin.",
+  "gate": "No change to the original numerical rule. Neither fixed-height replay nor an ordered native match supersedes unrestricted sampling. No perf credit for observer or replay.",
+  "initial_check": "exec-0000000000000254",
+  "evidence_root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "relay": {
+    "operation": "exec-00000000000001bf",
+    "relay_pid": 2080317,
+    "relay_start_ticks": 701172858,
+    "work": "tw38-oracle.PYEzbwtI",
+    "gap_operation": "exec-000000000000029b",
+    "gap_exit": 0,
+    "dispatch_defer_s": 310,
+    "gap_begin": "2026-12-22T16:24:10.998759Z",
+    "gap_end": "2026-12-22T16:29:20.998891Z",
+    "gap_scope": "Only our dispatcher waited after the model release. Physical 3 left to shared scheduling, three separate single admissions on physical 2. External jobs and locks unchanged.",
+    "exit": 2,
+    "finished": "2026-12-22T16:53:45Z",
+    "verified_idle_physical_2_5": "2026-12-22T16:56:00Z",
+    "verified": "exec-00000000000003e8"
+  },
+  "projection_proof": "cad33a1adc7b40c7c1b4847446be0dc7e97a1cfc5b1dfccaa536d476aef1f6e8",
+  "preflight_B": "exec-000000000000025e",
+  "A": {
+    "owner": "tw38-statea.UOtTjDRv",
+    "request": "tp4-tw38-statea.zde882pf",
+    "identity": [
+      2085579,
+      701331362
+    ],
+    "service": [
+      2085622,
+      701331607
+    ],
+    "workers": [
+      2085771,
+      2085772,
+      2085773,
+      2085774
+    ],
+    "started": "2026-12-22T16:12:12Z",
+    "owner_exit": 0,
+    "audit_exit": 0,
+    "audit_sha256": "05de29a0d04c645d84af0ca1d65f26dee068939fc865b02107423647b12e4e71",
+    "listing": "d98eb913126cb50b91f565ba0480981e83b36154d6379d073db4692e63f4ca69",
+    "committed": 17408,
+    "measured": 16384,
+    "warm": 1024,
+    "steps": 1505,
+    "rejected_bonus": 1003,
+    "clipped_bonus": 0,
+    "logits_dtype": "torch.bfloat16",
+    "recheck": "exec-00000000000002f8",
+    "state_check": "exec-0000000000000325",
+    "ended": "2026-12-22T16:24:10Z"
+  },
+  "B": {
+    "owner": "tw38-stateb.4WBgRcpg",
+    "request": "tp4-tw38-stateb.9_cbaj7b",
+    "identity": [
+      2089574,
+      701435248
+    ],
+    "service": [
+      2089604,
+      701435752
+    ],
+    "workers": [
+      2089663,
+      2089664,
+      2089665,
+      2089666
+    ],
+    "started": "2026-12-22T16:29:31Z",
+    "plan_sha256": "a31e14c43b9aba6c5bdfd3094c22a6d7ce598edcc35951b2077bac84058ace44",
+    "status": "free equality failed, not a timing run",
+    "receipt": "exec-000000000000033f",
+    "ended": "2026-12-22T16:40:27Z",
+    "owner_exit": 0,
+    "audit_exit": 2,
+    "listing": "4b592f924438b1a5de37487c898e2745e234c06342df77b88dd538467257fd06",
+    "audit_sha256": "09d4bf77333ad0739376d2bbd35675156fe69c7753cbf60f8cfdad164c809e93",
+    "audit_reopened": "exec-00000000000003ba",
+    "seal_check": "exec-0000000000000362",
+    "sampling_check": "exec-0000000000000375",
+    "sampler": {
+      "clipped_bonus": 0,
+      "committed": 17408,
+      "formal": false,
+      "inactive_slots": 337,
+      "logits_dtype": "torch.bfloat16",
+      "measured": 16384,
+      "owner": "tw38-stateb.4WBgRcpg",
+      "rejected_bonus": 1104,
+      "scope": "gathered sample rows on rank zero",
+      "source": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+      "steps": 1490,
+      "unused_bonus": 1104,
+      "vocab": 248320,
+      "warmup": 1024
+    },
+    "gates": {
+      "all_sampler_rows": false,
+      "committed_state": false,
+      "coverage": true,
+      "outputs": false
+    },
+    "observed": {
+      "accepted": 7645,
+      "clipped_final_bonus": 0,
+      "depth_deployment": "50d4219b683fb8448987aabdfad89187b79a136d13647bf73aa7a390f704867c",
+      "eligible_steps": 270,
+      "first_trace_sha256": "d83b8d4a7c64dfa0e5e98fca969aaaa5dbb8d16a0b7afdb78520147d69f6da38",
+      "layout_sha256": "e483255a4d3e417f34605a6c105db4b4233f4830a12c6ad316d2119c1922e42d",
+      "matched_http_tokens": 17408,
+      "measured_drafts": 8692,
+      "measured_steps": 930,
+      "measured_tokens": 16384,
+      "memory_utilization": 0.94,
+      "mixed_steps": 292,
+      "owner": "tw38-stateb.4WBgRcpg",
+      "plan_sha256": "cd7ef6f45b88cb602dd7dada7d59b5ba5fe3a4156f4f481cbbb361f89c0429e8",
+      "pressure_sha256": "1f7f68d428f4d660e4fa72b7462e44fc5a68585b4d0f3a1fa8e6b2b0bdb04347",
+      "sampled_peak_matches_sampler": true,
+      "sse_set_sha256": "42e8a77145fd81235ee8655a4acf21208c7a4af3255c8a0202a91b4af053762c",
+      "uncovered_rows": []
+    },
+    "vtc22": {
+      "boundary_checks_in_measure": 0,
+      "completed_steps": 280,
+      "direct_calls": 53760,
+      "inferred_projection_steps": 270,
+      "measured_projection_steps_per_rank": 1,
+      "steps": 292,
+      "unique_shape_layers": 1152,
+      "unverified_shape_layer_count": 0,
+      "unverified_shapes": [],
+      "verified_calls": 0
+    }
+  },
+  "history": {
+    "operation": "exec-0000000000000337",
+    "excluded": [
+      [
+        "tw22-fa.0WFO64IN",
+        "request-26 reused 64512 tokens"
+      ],
+      [
+        "tw24-a.zFSOVSDV",
+        "request-00 response incomplete"
+      ]
+    ],
+    "exclusion_check": "exec-0000000000000273",
+    "check": {
+      "arms": [
+        {
+          "exact_vs_ref": 32,
+          "exact_vs_s38": 5,
+          "owner": "q64cap-A-natural02.yGux2Bo8",
+          "req01": {
+            "first_vs_ref": null,
+            "first_vs_s38": 1,
+            "receipt_rank": 2,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": null,
+            "first_vs_s38": 1,
+            "receipt_rank": 22,
+            "score": null,
+            "submit_rank": 14
+          },
+          "role": "native"
+        },
+        {
+          "exact_vs_ref": 4,
+          "exact_vs_s38": 5,
+          "owner": "tw19-a64-r2.nlf841SX",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 5,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 152,
+            "first_vs_s38": 1,
+            "receipt_rank": 23,
+            "score": null,
+            "submit_rank": 15
+          },
+          "role": "native"
+        },
+        {
+          "exact_vs_ref": 4,
+          "exact_vs_s38": 6,
+          "owner": "tw23-ra.retry1.5eUvYvum",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 106,
+            "receipt_rank": 23,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 123,
+            "first_vs_s38": 1,
+            "receipt_rank": 18,
+            "score": null,
+            "submit_rank": 30
+          },
+          "role": "ordered"
+        },
+        {
+          "exact_vs_ref": 4,
+          "exact_vs_s38": 6,
+          "owner": "tw24-r2.edWxki23",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 106,
+            "receipt_rank": 23,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 123,
+            "first_vs_s38": 1,
+            "receipt_rank": 18,
+            "score": null,
+            "submit_rank": 14
+          },
+          "role": "ordered"
+        },
+        {
+          "exact_vs_ref": 5,
+          "exact_vs_s38": 32,
+          "owner": "tw38-lv.auRzbUnF",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 3,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 24,
+            "score": null,
+            "submit_rank": 14
+          },
+          "role": "verify"
+        },
+        {
+          "exact_vs_ref": 3,
+          "exact_vs_s38": 3,
+          "owner": "tw22-na.SlzDKwOY",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 3,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 2,
+              "first_step": 588,
+              "gap": 0.25,
+              "offset": 4,
+              "query_rows": 7300,
+              "reference_rank_in_native": 2,
+              "target_rank_in_native": 1,
+              "tied_top_two": false,
+              "worker_rank": 3
+            },
+            "submit_rank": 18
+          },
+          "req23": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 87,
+            "receipt_rank": 10,
+            "score": {
+              "chosen_top1": false,
+              "chosen_top2": true,
+              "chunks": 11,
+              "first_slot": 9,
+              "first_step": 652,
+              "gap": 0,
+              "offset": 18,
+              "query_rows": 7314,
+              "reference_rank_in_native": 1,
+              "target_rank_in_native": 2,
+              "tied_top_two": true,
+              "worker_rank": 10
+            },
+            "submit_rank": 29
+          },
+          "role": "observe"
+        },
+        {
+          "exact_vs_ref": 3,
+          "exact_vs_s38": 5,
+          "owner": "tw23-pa.Mv47P7yi",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 3,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 2,
+              "first_step": 588,
+              "gap": 0.25,
+              "offset": 4,
+              "query_rows": 7300,
+              "reference_rank_in_native": 2,
+              "target_rank_in_native": 1,
+              "tied_top_two": false,
+              "worker_rank": 3
+            },
+            "submit_rank": 18
+          },
+          "req23": {
+            "first_vs_ref": 197,
+            "first_vs_s38": 1,
+            "receipt_rank": 26,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 9,
+              "first_step": 1167,
+              "gap": 0.25,
+              "offset": 18,
+              "query_rows": 7314,
+              "reference_rank_in_native": 1,
+              "target_rank_in_native": 2,
+              "tied_top_two": false,
+              "worker_rank": 26
+            },
+            "submit_rank": 13
+          },
+          "role": "observe"
+        },
+        {
+          "exact_vs_ref": 3,
+          "exact_vs_s38": 5,
+          "owner": "tw24-a2.U9Uabg6O",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 3,
+            "score": null,
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 197,
+            "first_vs_s38": 1,
+            "receipt_rank": 26,
+            "score": null,
+            "submit_rank": 14
+          },
+          "role": "ordered"
+        },
+        {
+          "exact_vs_ref": 5,
+          "exact_vs_s38": 4,
+          "owner": "tw27-a64.dBUWCdn5",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 30,
+            "receipt_rank": 4,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 3,
+              "first_step": 597,
+              "gap": 0.125,
+              "offset": 6,
+              "query_rows": 7302,
+              "reference_rank_in_native": 2,
+              "target_rank_in_native": 1,
+              "tied_top_two": false,
+              "worker_rank": 4
+            },
+            "submit_rank": 3
+          },
+          "req23": {
+            "first_vs_ref": 123,
+            "first_vs_s38": 1,
+            "receipt_rank": 9,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 8,
+              "first_step": 642,
+              "gap": 0.125,
+              "offset": 16,
+              "query_rows": 7312,
+              "reference_rank_in_native": 1,
+              "target_rank_in_native": 2,
+              "tied_top_two": false,
+              "worker_rank": 9
+            },
+            "submit_rank": 14
+          },
+          "role": "observe"
+        },
+        {
+          "exact_vs_ref": 2,
+          "exact_vs_s38": 3,
+          "owner": "tw27-r64.2KhiVcmZ",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": null,
+            "receipt_rank": 3,
+            "score": null,
+            "submit_rank": 17
+          },
+          "req23": {
+            "first_vs_ref": 123,
+            "first_vs_s38": 1,
+            "receipt_rank": 24,
+            "score": null,
+            "submit_rank": 28
+          },
+          "role": "ordered"
+        },
+        {
+          "exact_vs_ref": 4,
+          "exact_vs_s38": 4,
+          "owner": "tw38-statea.UOtTjDRv",
+          "req01": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 30,
+            "receipt_rank": 27,
+            "score": {
+              "chosen_top1": true,
+              "chosen_top2": false,
+              "chunks": 11,
+              "first_slot": 9,
+              "first_step": 1182,
+              "gap": 0.125,
+              "offset": 18,
+              "query_rows": 7314,
+              "reference_rank_in_native": 2,
+              "target_rank_in_native": 1,
+              "tied_top_two": false,
+              "worker_rank": 27
+            },
+            "submit_rank": 2
+          },
+          "req23": {
+            "first_vs_ref": 1,
+            "first_vs_s38": 85,
+            "receipt_rank": 14,
+            "score": {
+              "chosen_top1": false,
+              "chosen_top2": true,
+              "chunks": 11,
+              "first_slot": 8,
+              "first_step": 880,
+              "gap": 0,
+              "offset": 16,
+              "query_rows": 7312,
+              "reference_rank_in_native": 1,
+              "target_rank_in_native": 2,
+              "tied_top_two": true,
+              "worker_rank": 14
+            },
+            "submit_rank": 29
+          },
+          "role": "observe"
+        }
+      ],
+      "causal_attribution": false,
+      "descriptive_only": {
+        "native": {
+          "also_seen_full_stream": [
+            1,
+            14
+          ],
+          "also_seen_through_first_change": [
+            0,
+            1,
+            7,
+            14,
+            16,
+            18,
+            19,
+            30
+          ],
+          "owners": 2
+        },
+        "observe": {
+          "also_seen_full_stream": [
+            1,
+            12,
+            14,
+            28,
+            31
+          ],
+          "also_seen_through_first_change": [
+            0,
+            1,
+            2,
+            5,
+            7,
+            8,
+            11,
+            12,
+            14,
+            17,
+            19,
+            20,
+            21,
+            23,
+            28,
+            30,
+            31
+          ],
+          "owners": 4
+        },
+        "ordered": {
+          "also_seen_full_stream": [
+            1,
+            11,
+            16,
+            19,
+            31
+          ],
+          "also_seen_through_first_change": [
+            0,
+            1,
+            5,
+            7,
+            11,
+            12,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            22,
+            30,
+            31
+          ],
+          "owners": 4
+        }
+      },
+      "formal": false,
+      "native_pairs": [
+        {
+          "emission_slot_equal": true,
+          "first_different_chunk": null,
+          "hidden_equal": true,
+          "history_equal": true,
+          "logits_equal": true,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw23-pa.Mv47P7yi"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": true,
+          "top_two_same_set": true,
+          "changed_chunks": 0
+        },
+        {
+          "emission_slot_equal": true,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw23-pa.Mv47P7yi"
+          ],
+          "request": "request-23",
+          "same_choice": false,
+          "sampling_shape_equal": true,
+          "top_two_same_set": true,
+          "changed_chunks": 10,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              7168,
+              9,
+              144,
+              7312,
+              10
+            ],
+            "right": [
+              0,
+              4480,
+              10,
+              2706,
+              7186,
+              11
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw27-a64.dBUWCdn5"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              6272,
+              2,
+              898,
+              7170,
+              3
+            ],
+            "right": [
+              0,
+              5376,
+              3,
+              1796,
+              7172,
+              4
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw27-a64.dBUWCdn5"
+          ],
+          "request": "request-23",
+          "same_choice": false,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              7168,
+              9,
+              144,
+              7312,
+              10
+            ],
+            "right": [
+              0,
+              896,
+              8,
+              6286,
+              7182,
+              9
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              6272,
+              2,
+              898,
+              7170,
+              3
+            ],
+            "right": [
+              0,
+              5376,
+              10,
+              1810,
+              7186,
+              11
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw22-na.SlzDKwOY",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-23",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              7168,
+              9,
+              144,
+              7312,
+              10
+            ],
+            "right": [
+              0,
+              6272,
+              9,
+              912,
+              7184,
+              10
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw23-pa.Mv47P7yi",
+            "tw27-a64.dBUWCdn5"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              6272,
+              2,
+              898,
+              7170,
+              3
+            ],
+            "right": [
+              0,
+              5376,
+              3,
+              1796,
+              7172,
+              4
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw23-pa.Mv47P7yi",
+            "tw27-a64.dBUWCdn5"
+          ],
+          "request": "request-23",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              4480,
+              10,
+              2706,
+              7186,
+              11
+            ],
+            "right": [
+              0,
+              896,
+              8,
+              6286,
+              7182,
+              9
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw23-pa.Mv47P7yi",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              6272,
+              2,
+              898,
+              7170,
+              3
+            ],
+            "right": [
+              0,
+              5376,
+              10,
+              1810,
+              7186,
+              11
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw23-pa.Mv47P7yi",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-23",
+          "same_choice": false,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              4480,
+              10,
+              2706,
+              7186,
+              11
+            ],
+            "right": [
+              0,
+              6272,
+              9,
+              912,
+              7184,
+              10
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": false,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw27-a64.dBUWCdn5",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-01",
+          "same_choice": true,
+          "sampling_shape_equal": false,
+          "top_two_same_set": true,
+          "changed_chunks": 11,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              5376,
+              3,
+              1796,
+              7172,
+              4
+            ],
+            "right": [
+              0,
+              5376,
+              10,
+              1810,
+              7186,
+              11
+            ]
+          }
+        },
+        {
+          "emission_slot_equal": true,
+          "first_different_chunk": 1,
+          "hidden_equal": false,
+          "history_equal": false,
+          "logits_equal": false,
+          "owners": [
+            "tw27-a64.dBUWCdn5",
+            "tw38-statea.UOtTjDRv"
+          ],
+          "request": "request-23",
+          "same_choice": false,
+          "sampling_shape_equal": true,
+          "top_two_same_set": true,
+          "changed_chunks": 10,
+          "first_chunk": {
+            "index": 1,
+            "left": [
+              0,
+              896,
+              8,
+              6286,
+              7182,
+              9
+            ],
+            "right": [
+              0,
+              6272,
+              9,
+              912,
+              7184,
+              10
+            ]
+          }
+        }
+      ],
+      "new_acceptance": false,
+      "same_schedule": false
+    }
+  },
+  "timing_screen": {
+    "source": "exec-0000000000000270",
+    "reopen": "exec-00000000000002ac",
+    "old_hypothesis": "First version assumed equal 2304-row heads in all frames. Rejected. Pinned counts and original width rule verified on the 2688-row group too.",
+    "comparison": "E-only. Fixed event durations, all five later waits removed.",
+    "formal": false,
+    "frames": [
+      {
+        "calls": 288,
+        "max_burst_reduction_ms_per_call": 0.0009004672368367513,
+        "optimistic_wait_ms": 0.0008982419967651367,
+        "piece_height": 2304,
+        "rows": 7184,
+        "screen_0261": false,
+        "typical": {
+          "act_delta": 0.010670185089111328,
+          "addnorm": 1.176769495010376,
+          "down_delta": 0.23605012893676758,
+          "gate_delta": 0.14393997192382812,
+          "mlp_delta": 0.3777197003364563,
+          "other_wait": 0.0009000301361083984,
+          "wait0": 0.5085799396038055
+        }
+      },
+      {
+        "calls": 288,
+        "max_burst_reduction_ms_per_call": 0.04752075672149658,
+        "optimistic_wait_ms": 0.0008998711903889974,
+        "piece_height": 2304,
+        "rows": 7200,
+        "screen_0261": false,
+        "typical": {
+          "act_delta": 0.010889887809753418,
+          "addnorm": 1.1786797642707825,
+          "down_delta": 0.2365199327468872,
+          "gate_delta": 0.1511300802230835,
+          "mlp_delta": 0.3857998847961426,
+          "other_wait": 0.0009009838104248047,
+          "wait0": 0.5266899764537811
+        }
+      },
+      {
+        "calls": 288,
+        "max_burst_reduction_ms_per_call": 0.04456305503845215,
+        "optimistic_wait_ms": 0.0008998314539591471,
+        "piece_height": 2688,
+        "rows": 7722,
+        "screen_0261": false,
+        "typical": {
+          "act_delta": 0.02003002166748047,
+          "addnorm": 1.3070200681686401,
+          "down_delta": 0.1943199634552002,
+          "gate_delta": 0.1691301465034485,
+          "mlp_delta": 0.3774803876876831,
+          "other_wait": 0.0008997917175292969,
+          "wait0": 0.6395299434661865
+        }
+      },
+      {
+        "calls": 288,
+        "max_burst_reduction_ms_per_call": 0.016993482907613117,
+        "optimistic_wait_ms": 0.0008999307950337728,
+        "piece_height": 2304,
+        "rows": 7218,
+        "screen_0261": false,
+        "typical": {
+          "act_delta": 0.009699821472167969,
+          "addnorm": 1.1877197623252869,
+          "down_delta": 0.23318994045257568,
+          "gate_delta": 0.15090978145599365,
+          "mlp_delta": 0.3719003200531006,
+          "other_wait": 0.0009009838104248047,
+          "wait0": 0.520980030298233
+        }
+      }
+    ],
+    "throughput_claim": false,
+    "uninstrumented": false
+  },
+  "single": {
+    "preflight": "exec-00000000000002f2",
+    "rejected_request": [
+      "exec-00000000000002f7",
+      "Unsupported wait-seconds flag on a single request. CLI exited 2 before scheduler admission."
+    ],
+    "root": "tw40-l0.EJVCpQh7",
+    "checked": "exec-000000000000031f",
+    "audit": "exec-000000000000033a",
+    "formal": false,
+    "model_passed": false,
+    "native_repeats": 3,
+    "outcomes": {
+      "aligned": {
+        "admission": false,
+        "local_invariant": false,
+        "observed_matches": 7,
+        "selected_anchors_passed": false
+      },
+      "keep_offset": {
+        "admission": false,
+        "local_invariant": false,
+        "observed_matches": 7,
+        "selected_anchors_passed": false
+      },
+      "native": {
+        "admission": false,
+        "local_invariant": false,
+        "observed_matches": 12,
+        "selected_anchors_passed": true
+      },
+      "pack": {
+        "admission": false,
+        "local_invariant": false,
+        "observed_matches": 7,
+        "selected_anchors_passed": false
+      },
+      "tiled": {
+        "admission": false,
+        "local_invariant": true,
+        "observed_matches": 8,
+        "selected_anchors_passed": false
+      }
+    },
+    "physical": 2,
+    "rank": 0,
+    "results": {
+      "aligned": {
+        "delta": {
+          "ba": {
+            "first": 4650,
+            "rows": 63
+          },
+          "beta": {
+            "first": 29145,
+            "rows": 2
+          },
+          "fla": {
+            "first": 12520,
+            "rows": 18809
+          },
+          "g": {
+            "first": 7713,
+            "rows": 39
+          },
+          "k": {
+            "first": null,
+            "rows": 0
+          },
+          "local": {
+            "first": 12520,
+            "rows": 18421
+          },
+          "norm_in": {
+            "first": null,
+            "rows": 0
+          },
+          "q": {
+            "first": null,
+            "rows": 0
+          },
+          "qkv": {
+            "first": null,
+            "rows": 0
+          },
+          "v": {
+            "first": null,
+            "rows": 0
+          },
+          "x": {
+            "first": 12520,
+            "rows": 18461
+          },
+          "z": {
+            "first": null,
+            "rows": 0
+          }
+        },
+        "final_conv_equal": true,
+        "final_fla_equal": false,
+        "matched": 7,
+        "postgate_and_local_anchor_pairs": 12,
+        "rows": 65536
+      },
+      "keep_offset": {
+        "delta": {
+          "ba": {
+            "first": 477,
+            "rows": 79
+          },
+          "beta": {
+            "first": 29145,
+            "rows": 3
+          },
+          "fla": {
+            "first": 2015,
+            "rows": 24475
+          },
+          "g": {
+            "first": 911,
+            "rows": 42
+          },
+          "k": {
+            "first": null,
+            "rows": 0
+          },
+          "local": {
+            "first": 2015,
+            "rows": 23703
+          },
+          "norm_in": {
+            "first": null,
+            "rows": 0
+          },
+          "q": {
+            "first": null,
+            "rows": 0
+          },
+          "qkv": {
+            "first": null,
+            "rows": 0
+          },
+          "v": {
+            "first": null,
+            "rows": 0
+          },
+          "x": {
+            "first": 2015,
+            "rows": 23752
+          },
+          "z": {
+            "first": null,
+            "rows": 0
+          }
+        },
+        "final_conv_equal": true,
+        "final_fla_equal": false,
+        "matched": 7,
+        "postgate_and_local_anchor_pairs": 12,
+        "rows": 65536
+      },
+      "native": {
+        "delta": {
+          "ba": {
+            "first": 778,
+            "rows": 83
+          },
+          "beta": {
+            "first": 31167,
+            "rows": 4
+          },
+          "fla": {
+            "first": 2015,
+            "rows": 42006
+          },
+          "g": {
+            "first": 911,
+            "rows": 39
+          },
+          "k": {
+            "first": null,
+            "rows": 0
+          },
+          "local": {
+            "first": 2015,
+            "rows": 40902
+          },
+          "norm_in": {
+            "first": null,
+            "rows": 0
+          },
+          "q": {
+            "first": null,
+            "rows": 0
+          },
+          "qkv": {
+            "first": null,
+            "rows": 0
+          },
+          "v": {
+            "first": null,
+            "rows": 0
+          },
+          "x": {
+            "first": 2015,
+            "rows": 41021
+          },
+          "z": {
+            "first": null,
+            "rows": 0
+          }
+        },
+        "final_conv_equal": true,
+        "final_fla_equal": false,
+        "matched": 12,
+        "postgate_and_local_anchor_pairs": 12,
+        "rows": 65536
+      },
+      "pack": {
+        "delta": {
+          "ba": {
+            "first": 4650,
+            "rows": 62
+          },
+          "beta": {
+            "first": 29145,
+            "rows": 3
+          },
+          "fla": {
+            "first": 17556,
+            "rows": 20838
+          },
+          "g": {
+            "first": 8240,
+            "rows": 35
+          },
+          "k": {
+            "first": null,
+            "rows": 0
+          },
+          "local": {
+            "first": 17556,
+            "rows": 20333
+          },
+          "norm_in": {
+            "first": null,
+            "rows": 0
+          },
+          "q": {
+            "first": null,
+            "rows": 0
+          },
+          "qkv": {
+            "first": null,
+            "rows": 0
+          },
+          "v": {
+            "first": null,
+            "rows": 0
+          },
+          "x": {
+            "first": 17556,
+            "rows": 20384
+          },
+          "z": {
+            "first": null,
+            "rows": 0
+          }
+        },
+        "final_conv_equal": true,
+        "final_fla_equal": false,
+        "matched": 7,
+        "postgate_and_local_anchor_pairs": 12,
+        "rows": 65536
+      },
+      "tiled": {
+        "delta": {
+          "ba": {
+            "first": null,
+            "rows": 0
+          },
+          "beta": {
+            "first": null,
+            "rows": 0
+          },
+          "fla": {
+            "first": null,
+            "rows": 0
+          },
+          "g": {
+            "first": null,
+            "rows": 0
+          },
+          "k": {
+            "first": null,
+            "rows": 0
+          },
+          "local": {
+            "first": null,
+            "rows": 0
+          },
+          "norm_in": {
+            "first": null,
+            "rows": 0
+          },
+          "q": {
+            "first": null,
+            "rows": 0
+          },
+          "qkv": {
+            "first": null,
+            "rows": 0
+          },
+          "v": {
+            "first": null,
+            "rows": 0
+          },
+          "x": {
+            "first": null,
+            "rows": 0
+          },
+          "z": {
+            "first": null,
+            "rows": 0
+          }
+        },
+        "final_conv_equal": true,
+        "final_fla_equal": true,
+        "matched": 8,
+        "postgate_and_local_anchor_pairs": 12,
+        "rows": 65536
+      }
+    },
+    "single": true,
+    "throughput_claim": false,
+    "stages": [
+      {
+        "owner": "tw40-l0r0.physical-2.HTtuSZzZ",
+        "seal": "1d93c4aaa489676d5dc307bc85fec74b70fc7405ef225a9894913cef4d8a885f",
+        "dump": "a37de1a2ec43936ab08a17f85e832df2134e67cb8b4004b06f8309c42e1400ca",
+        "source": "7a5732aaee29055e5ce2a64642ac4aa14f1e26ac71d677c38acb3886add37805",
+        "launcher": "b306a5554e08a6214ccee1a15fa342d8d02da99b64785a7583f6e557593ead97",
+        "operation": "exec-00000000000002ff",
+        "request": "single-tw40-l0r0.17qf_rqt",
+        "identity": [
+          2088589,
+          701414662
+        ],
+        "start": "2026-12-22T16:26:05Z",
+        "end": "2026-12-22T16:26:34Z",
+        "exit": 0
+      },
+      {
+        "owner": "tw40-l0shape.physical-2.UYXWM94a",
+        "seal": "5f0a43d766c26c34ad1603f01915a413464564402369ad8ebc8fc962aa4d81a2",
+        "dump": "92457fb2ff49b8a7766cce3b0f158ed8e4e87926033625c8a1606f39318f9dfd",
+        "source": "ea54137fe84a019ce7d5fd28d5a8e29d42e5e46ac11452623e8337433194206b",
+        "launcher": "485e86fd2dc65b1281acb236ac0f55394794ac1eea931f74e424602e066c3875",
+        "operation": "exec-000000000000030c",
+        "request": "single-tw40-l0shape.voszseo5",
+        "identity": [
+          2088843,
+          701422276
+        ],
+        "start": "2026-12-22T16:27:21Z",
+        "end": "2026-12-22T16:27:58Z",
+        "exit": 0
+      },
+      {
+        "owner": "tw40-l0tile.physical-2.3oOISeqp",
+        "seal": "8ddc350b2cdbcfc86a00c9fc4d239dcd9a9a03070d85a4b8f1ec07198b757483",
+        "dump": "1da2d193045ba87978286cf2456ba372099a68c7f8c5c8a175286d4fcda0e174",
+        "source": "78063fd070c4b81b65611a028e7c8bc81aac895f68d38b0bbe6d72784267626f",
+        "launcher": "cfbee8d59457c82b3ddedc011c46c888b36c4a7fbdb13410da5048e1866eafe9",
+        "operation": "exec-0000000000000317",
+        "request": "single-tw40-l0tile.hura2jzy",
+        "identity": [
+          2089120,
+          701428266
+        ],
+        "start": "2026-12-22T16:28:21Z",
+        "end": "2026-12-22T16:28:58Z",
+        "exit": 0
+      }
+    ]
+  },
+  "numerical_gate_passed": false,
+  "formal": false,
+  "throughput_claim": false,
+  "R": {
+    "owner": "tw38-stater.syt2CrZl",
+    "request": "tp4-tw38-stater.7tdy_ehk",
+    "identity": [
+      2092501,
+      701505769
+    ],
+    "service": [
+      2092553,
+      701506642
+    ],
+    "workers": [
+      2092667,
+      2092668,
+      2092669,
+      2092670
+    ],
+    "started": "2026-12-22T16:41:16Z",
+    "plan_sha256": "db88e71eed53be04166165d93b6ca2fe90e5319a29ff1df746f912551dc31190",
+    "status": "ordered equality passed, sampler and observed projections only",
+    "receipt": "exec-000000000000037c",
+    "workers_check": "exec-00000000000003bb",
+    "source": "native, ordered first admission based on B. No IDs, prompts from answers, logits, slots or state injected.",
+    "ended": "2026-12-22T16:53:16Z",
+    "owner_exit": 0,
+    "audit_exit": 0,
+    "listing": "64688fef5045992b4776aec8d08017d89997694fa66a4c70d896be20cbf4c354",
+    "audit_sha256": "1c9fac315578e809b9a743c7a4817463818ae3665d9b7540a917edfd52f484a0",
+    "audit_reopened": "exec-00000000000003d9",
+    "seal_check": "exec-00000000000003be",
+    "sampling_check": "exec-00000000000003e8",
+    "sampler": {
+      "clipped_bonus": 0,
+      "committed": 17408,
+      "formal": false,
+      "inactive_slots": 337,
+      "logits_dtype": "torch.bfloat16",
+      "measured": 16384,
+      "owner": "tw38-stater.syt2CrZl",
+      "rejected_bonus": 1104,
+      "scope": "gathered sample rows on rank zero",
+      "source": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+      "steps": 1490,
+      "unused_bonus": 1104,
+      "vocab": 248320,
+      "warmup": 1024
+    },
+    "gates": {
+      "all_sampler_rows": true,
+      "committed_state": true,
+      "coverage": true,
+      "covered_C": true,
+      "events": true,
+      "first_appearance": true,
+      "first_hidden": true,
+      "first_logits": true,
+      "focus_all_rows": true,
+      "focus_hidden": true,
+      "focus_logits": true,
+      "gdn_coverage": true,
+      "layout": true,
+      "output": true,
+      "outputs": true,
+      "projection_same_after": true,
+      "projection_same_before": true,
+      "projection_same_input": true,
+      "projection_same_placement": true,
+      "warm_first_hidden": true,
+      "warm_first_logits": true
+    },
+    "observed": {
+      "accepted": 7645,
+      "clipped_final_bonus": 0,
+      "depth_deployment": null,
+      "eligible_steps": 270,
+      "first_trace_sha256": "18b4af501e4eb2ffc926dc8bb3a774930337de660acc16c9047441bd535eb16e",
+      "layout_sha256": "e483255a4d3e417f34605a6c105db4b4233f4830a12c6ad316d2119c1922e42d",
+      "matched_http_tokens": 17408,
+      "measured_drafts": 8692,
+      "measured_steps": 930,
+      "measured_tokens": 16384,
+      "memory_utilization": 0.94,
+      "mixed_steps": 292,
+      "owner": "tw38-stater.syt2CrZl",
+      "plan_sha256": "924e24d004bbb7a87154308e933ba2de463f96cef843f3d94391de53403ee112",
+      "pressure_sha256": "aad246790226f5fbeec7043e42f2f2eb19ad99573a83099ea11089067a6d4830",
+      "sampled_peak_matches_sampler": true,
+      "sse_set_sha256": "c4f2bec5730a4fbdfce2b662849920e2d0beebf02a6f89210b075e055d22bb48"
+    },
+    "vtc22": {}
+  },
+  "cross": {
+    "plan": "exec-0000000000000359",
+    "operation": "exec-000000000000035e",
+    "seal_check": "exec-0000000000000371",
+    "audit": "exec-0000000000000384",
+    "owner": "tw40-cross0.physical-2.WborYCAT",
+    "request": "single-tw40-cross0.0xbr0gut",
+    "identity": [
+      2091471,
+      701500916
+    ],
+    "launcher": "8c8b3fc54da8a0ae38b5111b6fbedd5ac2da3e73d24ae135e9fdae2143226d8d",
+    "start": "2026-12-22T16:40:27Z",
+    "end": "2026-12-22T16:40:58Z",
+    "exit": 0,
+    "seal": "2f601704d053e93da55bc930458f5dcaa5c3fe2ffe02ec52da5c780628ccdb60",
+    "dump": "2d6d8b7562f27b8251b75b05e258c76bc81e54d74f536e444024df4ecd102c4b",
+    "report": {
+      "formal": false,
+      "gate_source_then_cuts": true,
+      "native_repeats": 3,
+      "numerical_approval": false,
+      "pairs": {
+        "AA_AR": {
+          "ends": 2,
+          "final_words": 0,
+          "first": null,
+          "nonzero_cuts": 0,
+          "rows": 0,
+          "words": 0
+        },
+        "AA_RA": {
+          "ends": 11,
+          "final_words": 8258,
+          "first": 2015,
+          "nonzero_cuts": 11,
+          "rows": 42006,
+          "words": 148003
+        },
+        "AA_RR": {
+          "ends": 2,
+          "final_words": 8258,
+          "first": 2015,
+          "nonzero_cuts": 2,
+          "rows": 42006,
+          "words": 148003
+        },
+        "AR_RA": {
+          "ends": 2,
+          "final_words": 8258,
+          "first": 2015,
+          "nonzero_cuts": 2,
+          "rows": 42006,
+          "words": 148003
+        },
+        "AR_RR": {
+          "ends": 11,
+          "final_words": 8258,
+          "first": 2015,
+          "nonzero_cuts": 11,
+          "rows": 42006,
+          "words": 148003
+        },
+        "RA_RR": {
+          "ends": 2,
+          "final_words": 0,
+          "first": null,
+          "nonzero_cuts": 0,
+          "rows": 0,
+          "words": 0
+        }
+      },
+      "raw_recomputed": false,
+      "receipt": {
+        "admission": "single-tw40-cross0.0xbr0gut",
+        "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+        "budget": 142,
+        "entry": "8c8b3fc54da8a0ae38b5111b6fbedd5ac2da3e73d24ae135e9fdae2143226d8d",
+        "manifest": "2f601704d053e93da55bc930458f5dcaa5c3fe2ffe02ec52da5c780628ccdb60",
+        "owner": "tw40-cross0.physical-2.WborYCAT",
+        "result": "2d6d8b7562f27b8251b75b05e258c76bc81e54d74f536e444024df4ecd102c4b"
+      },
+      "source": "bef3d287dfa12f441d010a1c45cfeb45f8dd256e21d45c5143fad711adc8329d",
+      "throughput_claim": false
+    },
+    "caveat": "L0 rank 0, A and R denote tw22-na and tw23-pa only. Other rows zeroed, no collectives, unobserved heights assume no extra padding. Do not equate this with state A, B or R."
+  },
+  "tests": {
+    "command": "python -B -X utf8 -m unittest test_screen40 test_first40 test_state38 test_observe38 test_proof38 test_envelope39 test_first22_probe test_q64native27 test_q64free27 test_verify40 test_cross40 test_check_cross40",
+    "passed": 64
+  },
+  "readback": {
+    "diagnostic_only": true,
+    "full_model_state": false,
+    "causal_attribution": false,
+    "formal": false,
+    "phases": {
+      "A": {
+        "owner": "tw38-statea.UOtTjDRv",
+        "audit_exit": 0
+      },
+      "B": {
+        "owner": "tw38-stateb.4WBgRcpg",
+        "audit_exit": 2
+      },
+      "R": {
+        "owner": "tw38-stater.syt2CrZl",
+        "audit_exit": 0
+      }
+    },
+    "not_evaluated": [],
+    "scope": "AB free, RB B admission replay, AR native under two admission orders",
+    "indexing": "step, output position and order ranks from 1. Slot, offset, prompt and score index from 0. Bonus keyed by target.",
+    "first_sampling": {
+      "request-23": {
+        "A": {
+          "submit_rank": 29,
+          "worker_rank": 14,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 6272,
+              "slot": 9,
+              "offset": 912,
+              "rows": 7184,
+              "width": 10
+            },
+            {
+              "start": 6272,
+              "length": 7168,
+              "slot": 9,
+              "offset": 144,
+              "rows": 7312,
+              "width": 10
+            },
+            {
+              "start": 13440,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 20608,
+              "length": 7168,
+              "slot": 9,
+              "offset": 17,
+              "rows": 7185,
+              "width": 10
+            },
+            {
+              "start": 27776,
+              "length": 7168,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 9
+            },
+            {
+              "start": 34944,
+              "length": 7168,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 9
+            },
+            {
+              "start": 42112,
+              "length": 7168,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 9
+            },
+            {
+              "start": 49280,
+              "length": 7168,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 9
+            },
+            {
+              "start": 56448,
+              "length": 7168,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 9
+            },
+            {
+              "start": 63616,
+              "length": 1792,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7184,
+              "width": 10
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 8,
+              "offset": 16,
+              "rows": 7312,
+              "width": 10
+            }
+          ],
+          "first_step": 880,
+          "score_index": 16,
+          "score_rows": 18,
+          "batch": [
+            "request-19",
+            "request-25",
+            "request-18",
+            "request-12",
+            "request-26",
+            "request-11",
+            "request-08",
+            "request-14",
+            "request-23",
+            "request-02"
+          ],
+          "draft_rows": 8,
+          "tied_top": true,
+          "chosen_top1": false
+        },
+        "B": {
+          "submit_rank": 28,
+          "worker_rank": 11,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 6272,
+              "slot": 10,
+              "offset": 914,
+              "rows": 7186,
+              "width": 11
+            },
+            {
+              "start": 6272,
+              "length": 7168,
+              "slot": 10,
+              "offset": 146,
+              "rows": 7314,
+              "width": 11
+            },
+            {
+              "start": 13440,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 20608,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 27776,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 34944,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 42112,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 49280,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 56448,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 63616,
+              "length": 1792,
+              "slot": 10,
+              "offset": 20,
+              "rows": 1812,
+              "width": 11
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 10,
+              "offset": 20,
+              "rows": 148,
+              "width": 11
+            }
+          ],
+          "first_step": 661,
+          "score_index": 20,
+          "score_rows": 21,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07",
+            "request-10",
+            "request-31",
+            "request-03",
+            "request-01",
+            "request-13",
+            "request-16",
+            "request-18",
+            "request-23"
+          ],
+          "draft_rows": 10,
+          "tied_top": true,
+          "chosen_top1": false
+        },
+        "R": {
+          "submit_rank": 28,
+          "worker_rank": 11,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 6272,
+              "slot": 10,
+              "offset": 914,
+              "rows": 7186,
+              "width": 11
+            },
+            {
+              "start": 6272,
+              "length": 7168,
+              "slot": 10,
+              "offset": 146,
+              "rows": 7314,
+              "width": 11
+            },
+            {
+              "start": 13440,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 20608,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 27776,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 34944,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 42112,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 49280,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 56448,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 63616,
+              "length": 1792,
+              "slot": 10,
+              "offset": 20,
+              "rows": 1812,
+              "width": 11
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 10,
+              "offset": 20,
+              "rows": 148,
+              "width": 11
+            }
+          ],
+          "first_step": 661,
+          "score_index": 20,
+          "score_rows": 21,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07",
+            "request-10",
+            "request-31",
+            "request-03",
+            "request-01",
+            "request-13",
+            "request-16",
+            "request-18",
+            "request-23"
+          ],
+          "draft_rows": 10,
+          "tied_top": true,
+          "chosen_top1": false
+        }
+      },
+      "request-01": {
+        "A": {
+          "submit_rank": 2,
+          "worker_rank": 27,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 5376,
+              "slot": 10,
+              "offset": 1810,
+              "rows": 7186,
+              "width": 11
+            },
+            {
+              "start": 5376,
+              "length": 7168,
+              "slot": 10,
+              "offset": 146,
+              "rows": 7314,
+              "width": 11
+            },
+            {
+              "start": 12544,
+              "length": 7168,
+              "slot": 10,
+              "offset": 20,
+              "rows": 7188,
+              "width": 11
+            },
+            {
+              "start": 19712,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 26880,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 34048,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 41216,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 48384,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 55552,
+              "length": 7168,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 10
+            },
+            {
+              "start": 62720,
+              "length": 2688,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7186,
+              "width": 11
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 9,
+              "offset": 18,
+              "rows": 7314,
+              "width": 11
+            }
+          ],
+          "first_step": 1182,
+          "score_index": 18,
+          "score_rows": 20,
+          "batch": [
+            "request-07",
+            "request-29",
+            "request-22",
+            "request-21",
+            "request-06",
+            "request-17",
+            "request-13",
+            "request-20",
+            "request-10",
+            "request-01",
+            "request-24"
+          ],
+          "draft_rows": 9,
+          "tied_top": false,
+          "chosen_top1": true
+        },
+        "B": {
+          "submit_rank": 17,
+          "worker_rank": 7,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 2688,
+              "slot": 6,
+              "offset": 4490,
+              "rows": 7178,
+              "width": 7
+            },
+            {
+              "start": 2688,
+              "length": 7168,
+              "slot": 6,
+              "offset": 138,
+              "rows": 7306,
+              "width": 7
+            },
+            {
+              "start": 9856,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 17024,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 24192,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 31360,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 38528,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 45696,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 52864,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 60032,
+              "length": 5376,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 8
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7308,
+              "width": 8
+            }
+          ],
+          "first_step": 624,
+          "score_index": 12,
+          "score_rows": 14,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07",
+            "request-10",
+            "request-31",
+            "request-03",
+            "request-01",
+            "request-13"
+          ],
+          "draft_rows": 6,
+          "tied_top": true,
+          "chosen_top1": false
+        },
+        "R": {
+          "submit_rank": 19,
+          "worker_rank": 7,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 2688,
+              "slot": 6,
+              "offset": 4490,
+              "rows": 7178,
+              "width": 7
+            },
+            {
+              "start": 2688,
+              "length": 7168,
+              "slot": 6,
+              "offset": 138,
+              "rows": 7306,
+              "width": 7
+            },
+            {
+              "start": 9856,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 17024,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 24192,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 31360,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 38528,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 45696,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 52864,
+              "length": 7168,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 7
+            },
+            {
+              "start": 60032,
+              "length": 5376,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7180,
+              "width": 8
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 6,
+              "offset": 12,
+              "rows": 7308,
+              "width": 8
+            }
+          ],
+          "first_step": 624,
+          "score_index": 12,
+          "score_rows": 14,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07",
+            "request-10",
+            "request-31",
+            "request-03",
+            "request-01",
+            "request-13"
+          ],
+          "draft_rows": 6,
+          "tied_top": true,
+          "chosen_top1": false
+        }
+      },
+      "request-11": {
+        "A": {
+          "submit_rank": 8,
+          "worker_rank": 6,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 3584,
+              "slot": 5,
+              "offset": 3592,
+              "rows": 7176,
+              "width": 6
+            },
+            {
+              "start": 3584,
+              "length": 7168,
+              "slot": 5,
+              "offset": 136,
+              "rows": 7304,
+              "width": 6
+            },
+            {
+              "start": 10752,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 17920,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 25088,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 32256,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 39424,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 46592,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 53760,
+              "length": 7168,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 6
+            },
+            {
+              "start": 60928,
+              "length": 4480,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7178,
+              "width": 7
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 5,
+              "offset": 10,
+              "rows": 7306,
+              "width": 7
+            }
+          ],
+          "first_step": 615,
+          "score_index": 10,
+          "score_rows": 12,
+          "batch": [
+            "request-30",
+            "request-04",
+            "request-00",
+            "request-03",
+            "request-05",
+            "request-11",
+            "request-08"
+          ],
+          "draft_rows": 5,
+          "tied_top": false,
+          "chosen_top1": true
+        },
+        "B": {
+          "submit_rank": 8,
+          "worker_rank": 1,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 8064,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 16128,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 24192,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 32256,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 40320,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 48384,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 56448,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 64512,
+              "length": 896,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 2
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 0,
+              "offset": 0,
+              "rows": 7296,
+              "width": 2
+            }
+          ],
+          "first_step": 570,
+          "score_index": 0,
+          "score_rows": 2,
+          "batch": [
+            "request-11",
+            "request-05"
+          ],
+          "draft_rows": 0,
+          "tied_top": false,
+          "chosen_top1": true
+        },
+        "R": {
+          "submit_rank": 23,
+          "worker_rank": 1,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 8064,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 16128,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 24192,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 32256,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 40320,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 48384,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 56448,
+              "length": 8064,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 1
+            },
+            {
+              "start": 64512,
+              "length": 896,
+              "slot": 0,
+              "offset": 0,
+              "rows": 8064,
+              "width": 2
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 0,
+              "offset": 0,
+              "rows": 7296,
+              "width": 2
+            }
+          ],
+          "first_step": 570,
+          "score_index": 0,
+          "score_rows": 2,
+          "batch": [
+            "request-11",
+            "request-05"
+          ],
+          "draft_rows": 0,
+          "tied_top": false,
+          "chosen_top1": true
+        }
+      },
+      "request-05": {
+        "A": {
+          "submit_rank": 5,
+          "worker_rank": 5,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 4480,
+              "slot": 4,
+              "offset": 2694,
+              "rows": 7174,
+              "width": 5
+            },
+            {
+              "start": 4480,
+              "length": 7168,
+              "slot": 4,
+              "offset": 134,
+              "rows": 7302,
+              "width": 5
+            },
+            {
+              "start": 11648,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 18816,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 25984,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 33152,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 40320,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 47488,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 54656,
+              "length": 7168,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 5
+            },
+            {
+              "start": 61824,
+              "length": 3584,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7176,
+              "width": 6
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 4,
+              "offset": 8,
+              "rows": 7304,
+              "width": 6
+            }
+          ],
+          "first_step": 606,
+          "score_index": 8,
+          "score_rows": 10,
+          "batch": [
+            "request-30",
+            "request-04",
+            "request-00",
+            "request-03",
+            "request-05",
+            "request-11"
+          ],
+          "draft_rows": 4,
+          "tied_top": false,
+          "chosen_top1": true
+        },
+        "B": {
+          "submit_rank": 19,
+          "worker_rank": 2,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 7168,
+              "slot": 1,
+              "offset": 896,
+              "rows": 8064,
+              "width": 2
+            },
+            {
+              "start": 7168,
+              "length": 7168,
+              "slot": 1,
+              "offset": 128,
+              "rows": 7296,
+              "width": 2
+            },
+            {
+              "start": 14336,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 21504,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 28672,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 35840,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 43008,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 50176,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 57344,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 64512,
+              "length": 896,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 3
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7298,
+              "width": 3
+            }
+          ],
+          "first_step": 579,
+          "score_index": 2,
+          "score_rows": 4,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07"
+          ],
+          "draft_rows": 1,
+          "tied_top": false,
+          "chosen_top1": true
+        },
+        "R": {
+          "submit_rank": 4,
+          "worker_rank": 2,
+          "prefill": [
+            {
+              "start": 0,
+              "length": 7168,
+              "slot": 1,
+              "offset": 896,
+              "rows": 8064,
+              "width": 2
+            },
+            {
+              "start": 7168,
+              "length": 7168,
+              "slot": 1,
+              "offset": 128,
+              "rows": 7296,
+              "width": 2
+            },
+            {
+              "start": 14336,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 21504,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 28672,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 35840,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 43008,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 50176,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 57344,
+              "length": 7168,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 2
+            },
+            {
+              "start": 64512,
+              "length": 896,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7170,
+              "width": 3
+            },
+            {
+              "start": 65408,
+              "length": 128,
+              "slot": 1,
+              "offset": 2,
+              "rows": 7298,
+              "width": 3
+            }
+          ],
+          "first_step": 579,
+          "score_index": 2,
+          "score_rows": 4,
+          "batch": [
+            "request-11",
+            "request-05",
+            "request-07"
+          ],
+          "draft_rows": 1,
+          "tied_top": false,
+          "chosen_top1": true
+        }
+      }
+    },
+    "comparisons": {
+      "AB": {
+        "first": {
+          "slot": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "offset": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "hidden": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "logits": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "numeric": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "measured_numeric": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "bonus_hidden": {
+            "request": "request-30",
+            "position": 10,
+            "steps": [
+              575,
+              1201
+            ],
+            "slots": [
+              0,
+              1
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits"
+            ],
+            "aligned_history": false
+          },
+          "bonus_logits": {
+            "request": "request-30",
+            "position": 10,
+            "steps": [
+              575,
+              1201
+            ],
+            "slots": [
+              0,
+              1
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits"
+            ],
+            "aligned_history": false
+          },
+          "draft": {
+            "request": "request-05",
+            "position": 10,
+            "steps": [
+              611,
+              584
+            ],
+            "slots": [
+              4,
+              1
+            ],
+            "roles": [
+              "accepted",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "offset",
+              "output",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "output": {
+            "request": "request-05",
+            "position": 9,
+            "steps": [
+              610,
+              583
+            ],
+            "slots": [
+              4,
+              1
+            ],
+            "roles": [
+              "bonus",
+              "bonus"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "output",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "role": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "accepted": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "bonus_use": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "raw_decision": {
+            "request": "request-11",
+            "position": 110,
+            "steps": [
+              673,
+              628
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "output",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "raw_decision"
+            ],
+            "aligned_history": false
+          },
+          "layout": {
+            "step": 561,
+            "slot": 0,
+            "rows": [
+              {
+                "request": "request-30",
+                "start": 0,
+                "length": 8064,
+                "drafts": 0
+              },
+              {
+                "request": "request-11",
+                "start": 0,
+                "length": 8064,
+                "drafts": 0
+              }
+            ]
+          }
+        },
+        "per_request": {
+          "request-00": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "draft": 282,
+            "output": 299,
+            "role": 300,
+            "accepted": 300,
+            "bonus_use": 300,
+            "raw_decision": 318
+          },
+          "request-01": {
+            "slot": 1,
+            "offset": 1,
+            "output": 1,
+            "hidden": 1,
+            "logits": 1,
+            "draft": 2,
+            "role": 6,
+            "accepted": 6,
+            "bonus_hidden": 6,
+            "bonus_logits": 6,
+            "bonus_use": 6,
+            "raw_decision": 24
+          },
+          "request-02": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8,
+            "output": 22,
+            "role": 23,
+            "accepted": 23,
+            "bonus_use": 23,
+            "draft": 24
+          },
+          "request-03": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 66,
+            "bonus_logits": 66,
+            "output": 99,
+            "draft": 100,
+            "role": 126,
+            "accepted": 126,
+            "bonus_use": 126,
+            "raw_decision": 297
+          },
+          "request-04": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "draft": 21,
+            "role": 21,
+            "accepted": 21,
+            "bonus_use": 21,
+            "output": 59,
+            "raw_decision": 90
+          },
+          "request-05": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "output": 9,
+            "draft": 10,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "role": 32,
+            "accepted": 32,
+            "bonus_use": 32,
+            "raw_decision": 97
+          },
+          "request-06": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 12,
+            "offset": 12,
+            "bonus_hidden": 24,
+            "bonus_logits": 24,
+            "draft": 80,
+            "role": 80,
+            "accepted": 80,
+            "bonus_use": 80,
+            "output": 237,
+            "raw_decision": 240
+          },
+          "request-07": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8,
+            "draft": 58,
+            "output": 58,
+            "role": 94,
+            "accepted": 94,
+            "bonus_use": 94,
+            "raw_decision": 107
+          },
+          "request-08": {
+            "slot": 1,
+            "offset": 1,
+            "output": 1,
+            "hidden": 1,
+            "logits": 1,
+            "draft": 2,
+            "role": 2,
+            "accepted": 2,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "bonus_use": 2,
+            "raw_decision": 58
+          },
+          "request-09": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8
+          },
+          "request-10": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 38,
+            "bonus_logits": 38,
+            "draft": 409,
+            "role": 409,
+            "accepted": 409,
+            "bonus_use": 409
+          },
+          "request-11": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 14,
+            "bonus_logits": 14,
+            "draft": 102,
+            "role": 102,
+            "accepted": 102,
+            "bonus_use": 102,
+            "output": 110,
+            "raw_decision": 110
+          },
+          "request-12": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 14,
+            "bonus_logits": 14,
+            "role": 57,
+            "accepted": 57,
+            "output": 57,
+            "bonus_use": 57,
+            "draft": 58,
+            "raw_decision": 387
+          },
+          "request-13": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "output": 27,
+            "draft": 28,
+            "role": 28,
+            "accepted": 28,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "bonus_use": 28
+          },
+          "request-14": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "output": 29,
+            "draft": 30,
+            "role": 34,
+            "accepted": 34,
+            "bonus_use": 34,
+            "raw_decision": 458
+          },
+          "request-15": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "output": 151,
+            "draft": 152,
+            "role": 152,
+            "accepted": 152,
+            "bonus_use": 152,
+            "raw_decision": 165
+          },
+          "request-16": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 36,
+            "bonus_logits": 36,
+            "draft": 146,
+            "role": 200,
+            "accepted": 200,
+            "bonus_use": 200,
+            "output": 286,
+            "raw_decision": 330
+          },
+          "request-17": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 10,
+            "offset": 10,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "role": 309,
+            "accepted": 309,
+            "output": 309,
+            "bonus_use": 309,
+            "draft": 310,
+            "raw_decision": 321
+          },
+          "request-18": {
+            "hidden": 170,
+            "logits": 170,
+            "bonus_hidden": 170,
+            "bonus_logits": 170,
+            "offset": 340,
+            "slot": 360,
+            "output": 397,
+            "raw_decision": 397,
+            "draft": 398,
+            "role": 402,
+            "accepted": 402,
+            "bonus_use": 402
+          },
+          "request-19": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 22,
+            "bonus_logits": 22,
+            "output": 147,
+            "draft": 150,
+            "role": 150,
+            "accepted": 150,
+            "bonus_use": 150,
+            "raw_decision": 399
+          },
+          "request-20": {
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "offset": 8,
+            "slot": 10,
+            "role": 16,
+            "accepted": 16,
+            "output": 16,
+            "bonus_use": 16,
+            "draft": 17,
+            "raw_decision": 155
+          },
+          "request-21": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "output": 104,
+            "draft": 105,
+            "role": 105,
+            "accepted": 105,
+            "bonus_use": 105,
+            "raw_decision": 176
+          },
+          "request-22": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 4,
+            "offset": 4,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "output": 62,
+            "draft": 63,
+            "role": 63,
+            "accepted": 63,
+            "bonus_use": 63,
+            "raw_decision": 240
+          },
+          "request-23": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "role": 85,
+            "accepted": 85,
+            "output": 85,
+            "bonus_use": 85,
+            "draft": 86,
+            "raw_decision": 225
+          },
+          "request-24": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 12,
+            "offset": 12,
+            "output": 17,
+            "draft": 36,
+            "role": 78,
+            "accepted": 78,
+            "bonus_hidden": 78,
+            "bonus_logits": 78,
+            "bonus_use": 78,
+            "raw_decision": 106
+          },
+          "request-25": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 12,
+            "bonus_logits": 12
+          },
+          "request-26": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 36,
+            "bonus_logits": 36,
+            "draft": 439,
+            "role": 439,
+            "accepted": 439,
+            "bonus_use": 439
+          },
+          "request-27": {
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "offset": 19,
+            "slot": 32,
+            "draft": 105,
+            "output": 105,
+            "role": 121,
+            "accepted": 121,
+            "bonus_use": 121,
+            "raw_decision": 508
+          },
+          "request-28": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 110,
+            "bonus_logits": 110,
+            "output": 474,
+            "raw_decision": 474,
+            "draft": 475,
+            "role": 477,
+            "accepted": 477,
+            "bonus_use": 477
+          },
+          "request-29": {
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "slot": 2,
+            "bonus_hidden": 12,
+            "bonus_logits": 12,
+            "output": 13,
+            "raw_decision": 13,
+            "role": 14,
+            "accepted": 14,
+            "bonus_use": 14,
+            "draft": 15
+          },
+          "request-30": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 10,
+            "bonus_logits": 10,
+            "draft": 279,
+            "role": 279,
+            "accepted": 279,
+            "bonus_use": 279,
+            "output": 397,
+            "raw_decision": 410
+          },
+          "request-31": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 16,
+            "bonus_logits": 16,
+            "output": 219,
+            "raw_decision": 219,
+            "draft": 220,
+            "role": 220,
+            "accepted": 220,
+            "bonus_use": 220
+          }
+        },
+        "sampler_exact": false,
+        "committed_exact": false,
+        "unused_bonus_exact": false,
+        "aligned_through_step": 560,
+        "aligned_committed": 1024,
+        "aligned_differences": {},
+        "layout_equal": false,
+        "warm_exact": 2,
+        "measured_exact": 4,
+        "first_projection_delta": {
+          "request-23": {
+            "prompt_position": 64511,
+            "changed": [
+              "inputs",
+              "local_sums",
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 879,
+                "slot": 8,
+                "row": 911,
+                "start": 63616,
+                "q": 1792,
+                "total": 7184,
+                "split": false,
+                "length": 7184,
+                "piece": 0,
+                "local": 911
+              },
+              {
+                "step": 660,
+                "slot": 10,
+                "row": 915,
+                "start": 63616,
+                "q": 1792,
+                "total": 1812,
+                "split": false,
+                "length": 1812,
+                "piece": 0,
+                "local": 915
+              }
+            ]
+          },
+          "request-01": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 1172,
+                "slot": 10,
+                "row": 1810,
+                "start": 0,
+                "q": 5376,
+                "total": 7186,
+                "split": false,
+                "length": 7186,
+                "piece": 0,
+                "local": 1810
+              },
+              {
+                "step": 614,
+                "slot": 6,
+                "row": 4490,
+                "start": 0,
+                "q": 2688,
+                "total": 7178,
+                "split": true,
+                "length": 2304,
+                "piece": 1,
+                "local": 1454
+              }
+            ]
+          },
+          "request-11": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 605,
+                "slot": 5,
+                "row": 3592,
+                "start": 0,
+                "q": 3584,
+                "total": 7176,
+                "split": false,
+                "length": 7176,
+                "piece": 0,
+                "local": 3592
+              },
+              {
+                "step": 561,
+                "slot": 0,
+                "row": 0,
+                "start": 0,
+                "q": 8064,
+                "total": 8064,
+                "split": false,
+                "length": 8064,
+                "piece": 0,
+                "local": 0
+              }
+            ]
+          },
+          "request-05": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 596,
+                "slot": 4,
+                "row": 2694,
+                "start": 0,
+                "q": 4480,
+                "total": 7174,
+                "split": false,
+                "length": 7174,
+                "piece": 0,
+                "local": 2694
+              },
+              {
+                "step": 569,
+                "slot": 1,
+                "row": 896,
+                "start": 0,
+                "q": 7168,
+                "total": 8064,
+                "split": false,
+                "length": 8064,
+                "piece": 0,
+                "local": 896
+              }
+            ]
+          }
+        },
+        "prefill": {
+          "first_difference_counts": {
+            "projection_sample": 31,
+            "hidden": 31,
+            "logits": 31,
+            "output": 2,
+            "any_output": 28
+          },
+          "groups": {
+            "same_cuts_different_rows": {
+              "requests": 3,
+              "projection_sample": 3,
+              "hidden": 3,
+              "logits": 3,
+              "output": 0,
+              "any_output": 3
+            },
+            "different_cuts": {
+              "requests": 28,
+              "projection_sample": 28,
+              "hidden": 28,
+              "logits": 28,
+              "output": 2,
+              "any_output": 24
+            },
+            "identical_placement": {
+              "requests": 1,
+              "projection_sample": 0,
+              "hidden": 0,
+              "logits": 0,
+              "output": 0,
+              "any_output": 1
+            }
+          },
+          "equal_worker_ranks": 2,
+          "equal_submit_ranks": 5,
+          "scope": "Projection samples anywhere in prompt, first emitted hidden/logits/ID, any ID in 512. Identical placement does not imply identical co-batched requests."
+        },
+        "late_context": {
+          "request-18": {
+            "position": 170,
+            "first_through_position": {
+              "ordered_batch": 1,
+              "geometry": 1
+            },
+            "steps": [
+              {
+                "step": 746,
+                "slot": 9,
+                "offset": 18,
+                "height": 22,
+                "width": 11,
+                "mixed": false,
+                "role": "rejected",
+                "batch": [
+                  {
+                    "request": "request-30",
+                    "start": 65874,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-04",
+                    "start": 65830,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-00",
+                    "start": 65826,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-03",
+                    "start": 65816,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-05",
+                    "start": 65802,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-11",
+                    "start": 65777,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-08",
+                    "start": 65763,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-14",
+                    "start": 65746,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-12",
+                    "start": 65729,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-18",
+                    "start": 65704,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-19",
+                    "start": 65695,
+                    "length": 2,
+                    "drafts": 1
+                  }
+                ]
+              },
+              {
+                "step": 746,
+                "slot": 9,
+                "offset": 18,
+                "height": 22,
+                "width": 11,
+                "mixed": false,
+                "role": "rejected",
+                "batch": [
+                  {
+                    "request": "request-11",
+                    "start": 65863,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-05",
+                    "start": 65852,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-07",
+                    "start": 65828,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-10",
+                    "start": 65824,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-31",
+                    "start": 65799,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-03",
+                    "start": 65779,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-01",
+                    "start": 65766,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-13",
+                    "start": 65746,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-16",
+                    "start": 65732,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-18",
+                    "start": 65704,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-23",
+                    "start": 65688,
+                    "length": 2,
+                    "drafts": 1
+                  }
+                ]
+              }
+            ],
+            "same_draft": true,
+            "same_prefix": true,
+            "same_shape": false,
+            "same_batch": false
+          }
+        }
+      },
+      "RB": {
+        "first": {
+          "layout": null
+        },
+        "per_request": {},
+        "sampler_exact": true,
+        "committed_exact": true,
+        "unused_bonus_exact": true,
+        "aligned_through_step": 1490,
+        "aligned_committed": 17408,
+        "aligned_differences": {},
+        "layout_equal": true,
+        "warm_exact": 2,
+        "measured_exact": 32,
+        "first_projection_delta": {
+          "request-23": null,
+          "request-01": null,
+          "request-11": null,
+          "request-05": null
+        },
+        "prefill": {
+          "first_difference_counts": {
+            "projection_sample": 0,
+            "hidden": 0,
+            "logits": 0,
+            "output": 0,
+            "any_output": 0
+          },
+          "groups": {
+            "identical_placement": {
+              "requests": 32,
+              "projection_sample": 0,
+              "hidden": 0,
+              "logits": 0,
+              "output": 0,
+              "any_output": 0
+            }
+          },
+          "equal_worker_ranks": 32,
+          "equal_submit_ranks": 4,
+          "scope": "Projection samples anywhere in prompt, first emitted hidden/logits/ID, any ID in 512. Identical placement does not imply identical co-batched requests."
+        },
+        "late_context": {}
+      },
+      "AR": {
+        "first": {
+          "slot": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "offset": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "hidden": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "logits": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "numeric": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "measured_numeric": {
+            "request": "request-11",
+            "position": 1,
+            "steps": [
+              615,
+              570
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "prefill",
+              "prefill"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "bonus_hidden": {
+            "request": "request-30",
+            "position": 10,
+            "steps": [
+              575,
+              1201
+            ],
+            "slots": [
+              0,
+              1
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits"
+            ],
+            "aligned_history": false
+          },
+          "bonus_logits": {
+            "request": "request-30",
+            "position": 10,
+            "steps": [
+              575,
+              1201
+            ],
+            "slots": [
+              0,
+              1
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits"
+            ],
+            "aligned_history": false
+          },
+          "draft": {
+            "request": "request-05",
+            "position": 10,
+            "steps": [
+              611,
+              584
+            ],
+            "slots": [
+              4,
+              1
+            ],
+            "roles": [
+              "accepted",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "offset",
+              "output",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "output": {
+            "request": "request-05",
+            "position": 9,
+            "steps": [
+              610,
+              583
+            ],
+            "slots": [
+              4,
+              1
+            ],
+            "roles": [
+              "bonus",
+              "bonus"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "output",
+              "hidden",
+              "logits"
+            ],
+            "aligned_history": false
+          },
+          "role": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "accepted": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "bonus_use": {
+            "request": "request-04",
+            "position": 21,
+            "steps": [
+              590,
+              929
+            ],
+            "slots": [
+              1,
+              9
+            ],
+            "roles": [
+              "rejected",
+              "accepted"
+            ],
+            "changes": [
+              "slot",
+              "draft",
+              "role",
+              "accepted",
+              "offset",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "bonus_use"
+            ],
+            "aligned_history": false
+          },
+          "raw_decision": {
+            "request": "request-11",
+            "position": 110,
+            "steps": [
+              673,
+              628
+            ],
+            "slots": [
+              5,
+              0
+            ],
+            "roles": [
+              "rejected",
+              "rejected"
+            ],
+            "changes": [
+              "slot",
+              "offset",
+              "output",
+              "hidden",
+              "logits",
+              "bonus_hidden",
+              "bonus_logits",
+              "raw_decision"
+            ],
+            "aligned_history": false
+          },
+          "layout": {
+            "step": 561,
+            "slot": 0,
+            "rows": [
+              {
+                "request": "request-30",
+                "start": 0,
+                "length": 8064,
+                "drafts": 0
+              },
+              {
+                "request": "request-11",
+                "start": 0,
+                "length": 8064,
+                "drafts": 0
+              }
+            ]
+          }
+        },
+        "per_request": {
+          "request-00": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "draft": 282,
+            "output": 299,
+            "role": 300,
+            "accepted": 300,
+            "bonus_use": 300,
+            "raw_decision": 318
+          },
+          "request-01": {
+            "slot": 1,
+            "offset": 1,
+            "output": 1,
+            "hidden": 1,
+            "logits": 1,
+            "draft": 2,
+            "role": 6,
+            "accepted": 6,
+            "bonus_hidden": 6,
+            "bonus_logits": 6,
+            "bonus_use": 6,
+            "raw_decision": 24
+          },
+          "request-02": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8,
+            "output": 22,
+            "role": 23,
+            "accepted": 23,
+            "bonus_use": 23,
+            "draft": 24
+          },
+          "request-03": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 66,
+            "bonus_logits": 66,
+            "output": 99,
+            "draft": 100,
+            "role": 126,
+            "accepted": 126,
+            "bonus_use": 126,
+            "raw_decision": 297
+          },
+          "request-04": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "draft": 21,
+            "role": 21,
+            "accepted": 21,
+            "bonus_use": 21,
+            "output": 59,
+            "raw_decision": 90
+          },
+          "request-05": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "output": 9,
+            "draft": 10,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "role": 32,
+            "accepted": 32,
+            "bonus_use": 32,
+            "raw_decision": 97
+          },
+          "request-06": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 12,
+            "offset": 12,
+            "bonus_hidden": 24,
+            "bonus_logits": 24,
+            "draft": 80,
+            "role": 80,
+            "accepted": 80,
+            "bonus_use": 80,
+            "output": 237,
+            "raw_decision": 240
+          },
+          "request-07": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8,
+            "draft": 58,
+            "output": 58,
+            "role": 94,
+            "accepted": 94,
+            "bonus_use": 94,
+            "raw_decision": 107
+          },
+          "request-08": {
+            "slot": 1,
+            "offset": 1,
+            "output": 1,
+            "hidden": 1,
+            "logits": 1,
+            "draft": 2,
+            "role": 2,
+            "accepted": 2,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "bonus_use": 2,
+            "raw_decision": 58
+          },
+          "request-09": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 8,
+            "bonus_logits": 8
+          },
+          "request-10": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 38,
+            "bonus_logits": 38,
+            "draft": 409,
+            "role": 409,
+            "accepted": 409,
+            "bonus_use": 409
+          },
+          "request-11": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 14,
+            "bonus_logits": 14,
+            "draft": 102,
+            "role": 102,
+            "accepted": 102,
+            "bonus_use": 102,
+            "output": 110,
+            "raw_decision": 110
+          },
+          "request-12": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 14,
+            "bonus_logits": 14,
+            "role": 57,
+            "accepted": 57,
+            "output": 57,
+            "bonus_use": 57,
+            "draft": 58,
+            "raw_decision": 387
+          },
+          "request-13": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "output": 27,
+            "draft": 28,
+            "role": 28,
+            "accepted": 28,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "bonus_use": 28
+          },
+          "request-14": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 18,
+            "bonus_logits": 18,
+            "output": 29,
+            "draft": 30,
+            "role": 34,
+            "accepted": 34,
+            "bonus_use": 34,
+            "raw_decision": 458
+          },
+          "request-15": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "output": 151,
+            "draft": 152,
+            "role": 152,
+            "accepted": 152,
+            "bonus_use": 152,
+            "raw_decision": 165
+          },
+          "request-16": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 36,
+            "bonus_logits": 36,
+            "draft": 146,
+            "role": 200,
+            "accepted": 200,
+            "bonus_use": 200,
+            "output": 286,
+            "raw_decision": 330
+          },
+          "request-17": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 10,
+            "offset": 10,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "role": 309,
+            "accepted": 309,
+            "output": 309,
+            "bonus_use": 309,
+            "draft": 310,
+            "raw_decision": 321
+          },
+          "request-18": {
+            "hidden": 170,
+            "logits": 170,
+            "bonus_hidden": 170,
+            "bonus_logits": 170,
+            "offset": 340,
+            "slot": 360,
+            "output": 397,
+            "raw_decision": 397,
+            "draft": 398,
+            "role": 402,
+            "accepted": 402,
+            "bonus_use": 402
+          },
+          "request-19": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 22,
+            "bonus_logits": 22,
+            "output": 147,
+            "draft": 150,
+            "role": 150,
+            "accepted": 150,
+            "bonus_use": 150,
+            "raw_decision": 399
+          },
+          "request-20": {
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "offset": 8,
+            "slot": 10,
+            "role": 16,
+            "accepted": 16,
+            "output": 16,
+            "bonus_use": 16,
+            "draft": 17,
+            "raw_decision": 155
+          },
+          "request-21": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 20,
+            "bonus_logits": 20,
+            "output": 104,
+            "draft": 105,
+            "role": 105,
+            "accepted": 105,
+            "bonus_use": 105,
+            "raw_decision": 176
+          },
+          "request-22": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 4,
+            "offset": 4,
+            "bonus_hidden": 28,
+            "bonus_logits": 28,
+            "output": 62,
+            "draft": 63,
+            "role": 63,
+            "accepted": 63,
+            "bonus_use": 63,
+            "raw_decision": 240
+          },
+          "request-23": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "role": 85,
+            "accepted": 85,
+            "output": 85,
+            "bonus_use": 85,
+            "draft": 86,
+            "raw_decision": 225
+          },
+          "request-24": {
+            "hidden": 1,
+            "logits": 1,
+            "slot": 12,
+            "offset": 12,
+            "output": 17,
+            "draft": 36,
+            "role": 78,
+            "accepted": 78,
+            "bonus_hidden": 78,
+            "bonus_logits": 78,
+            "bonus_use": 78,
+            "raw_decision": 106
+          },
+          "request-25": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 12,
+            "bonus_logits": 12
+          },
+          "request-26": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 36,
+            "bonus_logits": 36,
+            "draft": 439,
+            "role": 439,
+            "accepted": 439,
+            "bonus_use": 439
+          },
+          "request-27": {
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 2,
+            "bonus_logits": 2,
+            "offset": 19,
+            "slot": 32,
+            "draft": 105,
+            "output": 105,
+            "role": 121,
+            "accepted": 121,
+            "bonus_use": 121,
+            "raw_decision": 508
+          },
+          "request-28": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 110,
+            "bonus_logits": 110,
+            "output": 474,
+            "raw_decision": 474,
+            "draft": 475,
+            "role": 477,
+            "accepted": 477,
+            "bonus_use": 477
+          },
+          "request-29": {
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "slot": 2,
+            "bonus_hidden": 12,
+            "bonus_logits": 12,
+            "output": 13,
+            "raw_decision": 13,
+            "role": 14,
+            "accepted": 14,
+            "bonus_use": 14,
+            "draft": 15
+          },
+          "request-30": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 10,
+            "bonus_logits": 10,
+            "draft": 279,
+            "role": 279,
+            "accepted": 279,
+            "bonus_use": 279,
+            "output": 397,
+            "raw_decision": 410
+          },
+          "request-31": {
+            "slot": 1,
+            "offset": 1,
+            "hidden": 1,
+            "logits": 1,
+            "bonus_hidden": 16,
+            "bonus_logits": 16,
+            "output": 219,
+            "raw_decision": 219,
+            "draft": 220,
+            "role": 220,
+            "accepted": 220,
+            "bonus_use": 220
+          }
+        },
+        "sampler_exact": false,
+        "committed_exact": false,
+        "unused_bonus_exact": false,
+        "aligned_through_step": 560,
+        "aligned_committed": 1024,
+        "aligned_differences": {},
+        "layout_equal": false,
+        "warm_exact": 2,
+        "measured_exact": 4,
+        "first_projection_delta": {
+          "request-23": {
+            "prompt_position": 64511,
+            "changed": [
+              "inputs",
+              "local_sums",
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 879,
+                "slot": 8,
+                "row": 911,
+                "start": 63616,
+                "q": 1792,
+                "total": 7184,
+                "split": false,
+                "length": 7184,
+                "piece": 0,
+                "local": 911
+              },
+              {
+                "step": 660,
+                "slot": 10,
+                "row": 915,
+                "start": 63616,
+                "q": 1792,
+                "total": 1812,
+                "split": false,
+                "length": 1812,
+                "piece": 0,
+                "local": 915
+              }
+            ]
+          },
+          "request-01": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 1172,
+                "slot": 10,
+                "row": 1810,
+                "start": 0,
+                "q": 5376,
+                "total": 7186,
+                "split": false,
+                "length": 7186,
+                "piece": 0,
+                "local": 1810
+              },
+              {
+                "step": 614,
+                "slot": 6,
+                "row": 4490,
+                "start": 0,
+                "q": 2688,
+                "total": 7178,
+                "split": false,
+                "length": 7178,
+                "piece": 0,
+                "local": 4490
+              }
+            ]
+          },
+          "request-11": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 605,
+                "slot": 5,
+                "row": 3592,
+                "start": 0,
+                "q": 3584,
+                "total": 7176,
+                "split": false,
+                "length": 7176,
+                "piece": 0,
+                "local": 3592
+              },
+              {
+                "step": 561,
+                "slot": 0,
+                "row": 0,
+                "start": 0,
+                "q": 8064,
+                "total": 8064,
+                "split": false,
+                "length": 8064,
+                "piece": 0,
+                "local": 0
+              }
+            ]
+          },
+          "request-05": {
+            "prompt_position": 0,
+            "changed": [
+              "reduced"
+            ],
+            "placement": [
+              {
+                "step": 596,
+                "slot": 4,
+                "row": 2694,
+                "start": 0,
+                "q": 4480,
+                "total": 7174,
+                "split": false,
+                "length": 7174,
+                "piece": 0,
+                "local": 2694
+              },
+              {
+                "step": 569,
+                "slot": 1,
+                "row": 896,
+                "start": 0,
+                "q": 7168,
+                "total": 8064,
+                "split": false,
+                "length": 8064,
+                "piece": 0,
+                "local": 896
+              }
+            ]
+          }
+        },
+        "prefill": {
+          "first_difference_counts": {
+            "projection_sample": 31,
+            "hidden": 31,
+            "logits": 31,
+            "output": 2,
+            "any_output": 28
+          },
+          "groups": {
+            "same_cuts_different_rows": {
+              "requests": 3,
+              "projection_sample": 3,
+              "hidden": 3,
+              "logits": 3,
+              "output": 0,
+              "any_output": 3
+            },
+            "different_cuts": {
+              "requests": 28,
+              "projection_sample": 28,
+              "hidden": 28,
+              "logits": 28,
+              "output": 2,
+              "any_output": 24
+            },
+            "identical_placement": {
+              "requests": 1,
+              "projection_sample": 0,
+              "hidden": 0,
+              "logits": 0,
+              "output": 0,
+              "any_output": 1
+            }
+          },
+          "equal_worker_ranks": 2,
+          "equal_submit_ranks": 8,
+          "scope": "Projection samples anywhere in prompt, first emitted hidden/logits/ID, any ID in 512. Identical placement does not imply identical co-batched requests."
+        },
+        "late_context": {
+          "request-18": {
+            "position": 170,
+            "first_through_position": {
+              "ordered_batch": 1,
+              "geometry": 1
+            },
+            "steps": [
+              {
+                "step": 746,
+                "slot": 9,
+                "offset": 18,
+                "height": 22,
+                "width": 11,
+                "mixed": false,
+                "role": "rejected",
+                "batch": [
+                  {
+                    "request": "request-30",
+                    "start": 65874,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-04",
+                    "start": 65830,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-00",
+                    "start": 65826,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-03",
+                    "start": 65816,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-05",
+                    "start": 65802,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-11",
+                    "start": 65777,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-08",
+                    "start": 65763,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-14",
+                    "start": 65746,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-12",
+                    "start": 65729,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-18",
+                    "start": 65704,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-19",
+                    "start": 65695,
+                    "length": 2,
+                    "drafts": 1
+                  }
+                ]
+              },
+              {
+                "step": 746,
+                "slot": 9,
+                "offset": 18,
+                "height": 22,
+                "width": 11,
+                "mixed": false,
+                "role": "rejected",
+                "batch": [
+                  {
+                    "request": "request-11",
+                    "start": 65863,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-05",
+                    "start": 65852,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-07",
+                    "start": 65828,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-10",
+                    "start": 65824,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-31",
+                    "start": 65799,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-03",
+                    "start": 65779,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-01",
+                    "start": 65766,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-13",
+                    "start": 65746,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-16",
+                    "start": 65732,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-18",
+                    "start": 65704,
+                    "length": 2,
+                    "drafts": 1
+                  },
+                  {
+                    "request": "request-23",
+                    "start": 65688,
+                    "length": 2,
+                    "drafts": 1
+                  }
+                ]
+              }
+            ],
+            "same_draft": true,
+            "same_prefix": true,
+            "same_shape": false,
+            "same_batch": false
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "A reported cleanup warning from multiprocessing.resource_tracker. Verified owner and independent inventory.",
+    "Installed runtime warned about deprecated Triton and CANN/HDK padding allocation. No kernel changes or stack replacement.",
+    "Any unrestricted difference remains a failure. No performance numbers may be credited from observers, replay or local controls."
+  ],
+  "result": "All scheduled phases finished. Unrestricted A/B failed at 4/32. Ordered R/B 32/32 with sampler and observed projections exact. A/R native 4/32. Full-model KV and GDN state not proven.",
+  "ended": "2026-12-22T16:53:45Z",
+  "measure_plan": {
+    "reads": [
+      "exec-00000000000003f7",
+      "exec-00000000000003fa"
+    ],
+    "plan_only": true,
+    "authorized_run": false,
+    "caller_env_matches_A": true,
+    "prompts_sha": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+    "mode": "measure",
+    "sha256": "662452811e239775bb41cbf5131ce46a9a2da0b2858231144428ff1ef749643c",
+    "executed": false
+  },
+  "next": "Keep the deployed BA order. Audit genuine KV and GDN state changes on matching layouts, keep free admissions separate. No formal run or task benchmark. Screen mixed layer cycles before pursuing S38 speed."
+}
