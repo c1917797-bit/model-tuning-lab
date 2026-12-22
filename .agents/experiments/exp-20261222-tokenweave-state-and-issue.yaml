@@ -1,0 +1,938 @@
+{
+  "id": "exp-20261222-tokenweave-state-and-issue",
+  "status": "in_progress",
+  "parent": "exp-20261222-tokenweave-smoke-and-q32",
+  "source_parent": "ee25bec70189bc0d17b9305012ed6ba306099127",
+  "started": "2026-12-22T20:39:04Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER59.md",
+  "hypothesis": "Compare native alternate outputs and active target writes under the same ingress. Screen the second GateUp before the first Down without altering HCCL issue order.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": false,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "controller_operations": {
+    "st59c": "exec-00000000000006df",
+    "plan59a": "exec-00000000000006e0",
+    "run59a": "exec-00000000000006e1",
+    "anc59a": "exec-00000000000006e2",
+    "issue59a": "exec-00000000000006e7",
+    "plan60a": "exec-00000000000006e8",
+    "dep60a": "exec-00000000000006ea",
+    "e59b": "exec-00000000000006ec",
+    "run60a": "exec-00000000000006ed",
+    "rv59a": "exec-00000000000006ef",
+    "plan61a": "exec-00000000000006f0",
+    "dep61a": "exec-00000000000006f3",
+    "run61a": "exec-00000000000006f4",
+    "watch61a": "exec-00000000000006f5",
+    "check59a": "exec-00000000000006f8",
+    "S61_readback": "exec-000000000000070f",
+    "S61_frames": "exec-0000000000000710",
+    "S62_plan": "exec-000000000000070b",
+    "S62_controller": "exec-000000000000070d"
+  },
+  "S58_readback": {
+    "stage": "tw59-anchor.LOmXz9nT",
+    "hashes": {
+      "anchor59.py": "18b884a05684564b6baa4e72c270541e4f548dd5717c9f2679c816db6322fd6a",
+      "result.json": "f43a32ac864fa0b6b21a55acc2c2833b9a1b561b08a633409d5ea9db62ff6d24"
+    },
+    "request20": {
+      "A": {
+        "exact_V58": false,
+        "first_vs_A": null,
+        "first_vs_V58": 280,
+        "same_alternative": false
+      },
+      "A27": {
+        "exact_V58": true,
+        "first_vs_A": 280,
+        "first_vs_V58": null,
+        "same_alternative": true
+      },
+      "C27": {
+        "exact_V58": false,
+        "first_vs_A": 459,
+        "first_vs_V58": 280,
+        "same_alternative": false
+      },
+      "M26": {
+        "exact_V58": true,
+        "first_vs_A": 280,
+        "first_vs_V58": null,
+        "same_alternative": true
+      },
+      "V26": {
+        "exact_V58": true,
+        "first_vs_A": 280,
+        "first_vs_V58": null,
+        "same_alternative": true
+      },
+      "V58": {
+        "exact_V58": true,
+        "first_vs_A": 280,
+        "first_vs_V58": null,
+        "same_alternative": true
+      },
+      "native28_A": {
+        "exact_V58": true,
+        "first_vs_A": 280,
+        "first_vs_V58": null,
+        "same_alternative": true
+      },
+      "native28_C": {
+        "exact_V58": false,
+        "first_vs_A": 459,
+        "first_vs_V58": 280,
+        "same_alternative": false
+      }
+    },
+    "prior_failures": 13,
+    "matched_first_alternative_native27": 8,
+    "matched_complete_native27": 7,
+    "matched_first_alternative_native27_or_native28_C": 9,
+    "repeated_26_58": [
+      "request-10",
+      "request-20",
+      "request-25",
+      "request-30"
+    ],
+    "never_seen_native_among_repeated": [],
+    "reconstruction_only": {
+      "ba": {
+        "first_pos_rank_col": null,
+        "words": 0
+      },
+      "norm_in": {
+        "first_pos_rank_col": null,
+        "words": 0
+      },
+      "qkv": {
+        "first_pos_rank_col": [
+          32322,
+          0,
+          1885
+        ],
+        "words": 607
+      },
+      "z": {
+        "first_pos_rank_col": [
+          32323,
+          0,
+          61
+        ],
+        "words": 199
+      }
+    },
+    "native28_changed_ranks": {
+      "ba": [],
+      "ba_input": [],
+      "qkv": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "qkvz_input": [],
+      "z": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "notes": [
+      "S28 native A/C replay S27 first appearances. Both match their own source outputs.",
+      "Only native tail digests for [32256,32768). No isolated O or GDN state attribution.",
+      "Only the independent projection reconstruction gives BF16 counts and zero-based coordinates.",
+      "Output positions one-based. Alternate means equal prefix through A vs V58 first difference."
+    ]
+  },
+  "S59": {
+    "stage": "tw59-free.kHFeuo02",
+    "review": "tw59-review.dQpZwX76",
+    "tag": "tw59-b1",
+    "main": "tp4-tw59-b1._uec4g3b",
+    "owner": "tw59-b1.RunUgLIh",
+    "relay": [
+      2146643,
+      702949706
+    ],
+    "pid_ticks": [
+      2146719,
+      702949862
+    ],
+    "started": "2026-12-22T20:41:57Z",
+    "ended": "2026-12-22T20:47:42Z",
+    "exit_code": 0,
+    "audit_exit": 2,
+    "hashes": {
+      "free59.py": "96d3ff84f177f0742eb491bcd33b6b035554da3d87c73ff6a56cff01d23eb67d",
+      "relay59.sh": "eb8c39f677505b57405e6fe9cd0ed0f98708e9aa33fbf5d913704c9ecd195fd7",
+      "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+      "plan.json": "c535edc02e7a0846b14fe179e29ead78ccf68bf0ceb03c5e6ce90724f980fa4c",
+      "launch.sha256": "4cc59323347e88d80a0a50d8f3f0ddd406b0e7ea2d96ef67d1af25ad3aa3ff86",
+      "audit.json": "7eb33fe2cfbb27247464be44ec71394a78c181874f9cfa21799fb932e4687e28",
+      "start": "d6a97a1c8c8fc97ff0b552a223aaf25659fc157daba087cdcc886ad7287e6179",
+      "evidence": "29bc3ca4a7c4aa344dc3c88fd74243b36b329bbae27a79547bf1a5416e355e71",
+      "SHA256SUMS": "45da02bbe4e4425fdb6ba61473f59dd82a7bd834cf807f8b01f0c1558b26633b"
+    },
+    "review_hashes": {
+      "review59.py": "066b280c2a333b6907092a5233adfe6716fdc1d44bf1c0e9dbb798f3c4601847",
+      "result.json": "0a24f613b73e76a8de16f18f274beed81c0b5ea214f3e459954d3ccd7e624b88"
+    },
+    "gates": {
+      "events": true,
+      "layout": true,
+      "output": true,
+      "prior_coverage": true,
+      "request20_sampled_state": false,
+      "worker_order": true
+    },
+    "coverage": {
+      "direct_calls": 13440,
+      "missing_row_heights": 0,
+      "observed_projection_steps_per_rank": 1,
+      "prior_complete": true,
+      "unverified_shape_layers": 0
+    },
+    "steps": 849,
+    "events": 11,
+    "warmup": 1024,
+    "measured": 16384,
+    "apc_hit_per_request": 16128,
+    "context": 532480,
+    "diagnostic_exit": 2,
+    "formal": false,
+    "numerical_gate_passed": false,
+    "owners": [
+      "tw42-f1a.y6P5RMYn",
+      "tw42-f1b.NBWpgswJ",
+      "tw59-b1.RunUgLIh"
+    ],
+    "pair_tokens": {
+      "A_C": 16384,
+      "A_resident": 16384,
+      "C_resident": 16384
+    },
+    "performance_credit": false,
+    "points": {
+      "495": {
+        "absolute_input_position": 33261,
+        "compressed_score_row": 22,
+        "physical_query_row": 22,
+        "role": "rejected",
+        "same_13_request_shape": true,
+        "slot": 11,
+        "step": 822,
+        "total": 25,
+        "width": 13
+      },
+      "506": {
+        "absolute_input_position": 33272,
+        "compressed_score_row": 22,
+        "physical_query_row": 22,
+        "role": "accepted",
+        "same_13_request_shape": false,
+        "slot": 11,
+        "step": 828,
+        "total": 24,
+        "width": 12
+      }
+    },
+    "profiles": {
+      "all_three_equal_positions": {
+        "choice": 512,
+        "draft": 512,
+        "hidden": 494,
+        "logits": 494,
+        "prefix": 512,
+        "role": 512,
+        "top": 502
+      },
+      "order": [
+        "native",
+        "C",
+        "resident"
+      ],
+      "positions": {
+        "choice": {
+          "C_only": [],
+          "all_distinct": [],
+          "native_only": [],
+          "resident_only": []
+        },
+        "draft": {
+          "C_only": [],
+          "all_distinct": [],
+          "native_only": [],
+          "resident_only": []
+        },
+        "hidden": {
+          "C_only": [],
+          "all_distinct": [
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512
+          ],
+          "native_only": [],
+          "resident_only": []
+        },
+        "logits": {
+          "C_only": [],
+          "all_distinct": [
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512
+          ],
+          "native_only": [],
+          "resident_only": []
+        },
+        "prefix": {
+          "C_only": [],
+          "all_distinct": [],
+          "native_only": [],
+          "resident_only": []
+        },
+        "role": {
+          "C_only": [],
+          "all_distinct": [],
+          "native_only": [],
+          "resident_only": []
+        },
+        "top": {
+          "C_only": [
+            505,
+            506
+          ],
+          "all_distinct": [
+            510
+          ],
+          "native_only": [
+            499,
+            507,
+            512
+          ],
+          "resident_only": [
+            495,
+            497,
+            498,
+            503
+          ]
+        }
+      }
+    },
+    "resident_checks": 692
+  },
+  "S60": {
+    "stage": "tw60-state.9idZHFgG",
+    "hashes": {
+      "free59.py": "96d3ff84f177f0742eb491bcd33b6b035554da3d87c73ff6a56cff01d23eb67d",
+      "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+      "state60.py": "82cb0c8f30f28f7a82b3d83cbb123c0c8c0babf355497b66b1bfd6d762e61e78",
+      "cache41.py": "5b2eed9061b98ce6e3ec99573f5b3a278ca31cfe51d94e9323a5aa0e3821560c",
+      "cache41_probe.py": "8bb7bdc2ac9d59e54a1a244242956fbd2f1067acd506613f35c03e93b0e0d28d",
+      "plan.json": "45f38a434885b28b7cecd3b3a63d562126559625583ea9d970fee8e3bb3fed97",
+      "files.sha256": "5deef7e98f0d7c26f73401e547eb2a646bb7d078dfde7780caf9ff1595286fcc",
+      "relay60.sh": "16d58ad2d65cda4e6d8003d0eaf2e444d7efe63e4e90dcd5f6e8e2887d1d9b8a",
+      "launch.sha256": "2d9d5d05f67e8e38e35cfae3879f61030de244ee346e4d52365ed0b93e26a425"
+    },
+    "relay": [
+      2148368,
+      702986537
+    ],
+    "owners_prefix": [
+      "tw60-c1a",
+      "tw60-c1b"
+    ],
+    "gap_seconds": 310,
+    "A": {
+      "owner": "tw60-c1a.XBCWi3SF",
+      "main": "tp4-tw60-c1a.5o2mk44v",
+      "pid_ticks": [
+        2148680,
+        703015528
+      ],
+      "started": "2026-12-22T20:52:54Z",
+      "state": "closed",
+      "service_exit": 0,
+      "ended": "2026-12-22T21:01:45Z",
+      "recheck_ended": "2026-12-22T21:01:56Z",
+      "controller_exit": 2,
+      "files": {
+        "SHA256SUMS": "2da163b302caa97ff55f8f86ba9c484862b6a8ddb8fec25d587b5e567da37cc6",
+        "Aobs.json": "e299100eb9737cfea683622d6ec3384fbffb1cd5631581318172413ea445412f",
+        "Aobs.start": "41ac626cf47ab9dab2c6a737a1b2cd29601a3c8a6daae22a1db3770ac82896c6",
+        "Aobs.evidence": "282660632041fea48ed4bf665253047b6a58c922972e9629e6e6af2b9801e96a"
+      },
+      "cache": {
+        "candidate": false,
+        "draft_model_state": false,
+        "first_depth_mismatches": [
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 197,
+            "rank": 0,
+            "slot": 0,
+            "step": 198
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 456,
+            "rank": 0,
+            "slot": 0,
+            "step": 457
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 715,
+            "rank": 0,
+            "slot": 0,
+            "step": 716
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 718,
+            "rank": 0,
+            "slot": 1,
+            "step": 719
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 720,
+            "rank": 0,
+            "slot": 2,
+            "step": 721
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 722,
+            "rank": 0,
+            "slot": 3,
+            "step": 723
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 724,
+            "rank": 0,
+            "slot": 4,
+            "step": 725
+          },
+          {
+            "actual": 1,
+            "expected": 2,
+            "previous_step": 727,
+            "rank": 0,
+            "slot": 5,
+            "step": 728
+          }
+        ],
+        "formal_performance": false,
+        "graph_internals": false,
+        "hashes": 434688,
+        "layers": 64,
+        "owner": "tw60-c1a.XBCWi3SF",
+        "prior_depth_exact": false,
+        "ranks": 4,
+        "source": "47368c54d09751019c5d0403e67aefa00c29a81932640ad521369c44cda3708e",
+        "steps": 849,
+        "target_active_writes_only": true,
+        "totals_over_ranks": {
+          "conv_rows": 141228,
+          "full": 2940,
+          "full_decode": 2940,
+          "kv_rows": 2397288,
+          "prefill": 324,
+          "prior_mismatches": 136,
+          "spec_rows": 34800,
+          "ssm_rows": 70276,
+          "state_bytes": 2726815531008,
+          "steps_with_shared_bases": 3396
+        },
+        "trace_sha256": {
+          "rank-0.jsonl": "defe22d48dee299a3ea549e5c5eefa0ddce05542dbc1db2a7ed5a639b8b202cd",
+          "rank-1.jsonl": "d9dc942e426077a9e0613402d00b3ca53b88ff4701378d0f7804ed96c94a4a7b",
+          "rank-2.jsonl": "34ae2efe9939d25cfe9e56ffe731252ad300633a997b3740f6218aa76aac7a7b",
+          "rank-3.jsonl": "dd8a8c6caa8689e616985cdd66f1a9f8750277640a65e5550b1b74be504682cf"
+        }
+      },
+      "vs_S42_A": {
+        "exact_512": 32,
+        "focus": {
+          "choice": {
+            "count": 0,
+            "first": null
+          },
+          "draft": {
+            "count": 0,
+            "first": null
+          },
+          "hidden": {
+            "count": 18,
+            "first": 495
+          },
+          "logits": {
+            "count": 18,
+            "first": 495
+          },
+          "prefix": {
+            "count": 0,
+            "first": null
+          },
+          "role": {
+            "count": 0,
+            "first": null
+          },
+          "top": {
+            "count": 7,
+            "first": 495
+          }
+        },
+        "same_layout": true
+      },
+      "vs_S42_B": {
+        "exact_512": 32,
+        "focus": {
+          "choice": {
+            "count": 0,
+            "first": null
+          },
+          "draft": {
+            "count": 0,
+            "first": null
+          },
+          "hidden": {
+            "count": 18,
+            "first": 495
+          },
+          "logits": {
+            "count": 18,
+            "first": 495
+          },
+          "prefix": {
+            "count": 0,
+            "first": null
+          },
+          "role": {
+            "count": 0,
+            "first": null
+          },
+          "top": {
+            "count": 12,
+            "first": 495
+          }
+        },
+        "same_layout": true
+      },
+      "diagnostic_exit": 2
+    },
+    "B": {
+      "state": "not started. S60 raw depth gate failed."
+    },
+    "scope": "Symmetric S42 ingress, target writes only. Native cache receipts missing from previous A. No draft or graph internals and no timing.",
+    "trace_recheck": {
+      "operation": "exec-0000000000000707",
+      "installed_checks": [
+        "exec-0000000000000706",
+        "exec-0000000000000708"
+      ],
+      "readback": "exec-0000000000000702",
+      "per_rank_examples": "rank 0. 8572 2→2, 94 1→1 unchanged, 31 33150→33152 and 3 33149→33151 moved block and changed first slot. All 34 had 2→1."
+    }
+  },
+  "S61": {
+    "stage": "tw61-issue.Qm1FXqza",
+    "hashes": {
+      "issue61.py": "609783ee77a1293746e96d49d5a8e9fdbe77d69aa58ebaad4f31ead4d91b301e",
+      "issue61_owner.sh": "afa16b61108062fec68a754562a150ee7ee5019e394633d988b80bdb06974a29",
+      "plan.json": "4cc246ca6823dfa3647bf7ca08f22483ed283708ded5be81856ec1fd591b534b",
+      "files.sha256": "0d59decfd89d93c52ebc54ec67c9b72773d04c4b786b78005b814a4fff6cd40c",
+      "relay61.sh": "333f5de0d8aac459de44e2af5cf601806856f98970a9438a7175d3d50416b168",
+      "launch.sha256": "12eb6eb2435fd981e980b397f6b102b8c56e39b8d9d6c17b357c4c585652703a"
+    },
+    "relay": [
+      2149592,
+      703027243
+    ],
+    "owners_prefix": [
+      "tw61-s1",
+      "tw61-h1"
+    ],
+    "gap_seconds": 310,
+    "pin": "443e74ad8eea44aef05270b531b7569365533de134b9eae19cd58391b655b130",
+    "screen_gate": {
+      "frames": 4,
+      "comparisons": 2272,
+      "min_ms_both_clocks": 0.261,
+      "min_wins_per_frame": 7,
+      "positive_each_order": true,
+      "peak_increase_allowed": false
+    },
+    "state": "closed, wall and device gains below 0.261 ms on 4/4. No holdout.",
+    "reconstruction": {
+      "stage": "tw59-issue.n0hOiBrk",
+      "hashes": {
+        "issue59.py": "a779489e6c1d492f10fa05fc5c2ed4ba1ed86991ff40a27287c47fa3f54fb584",
+        "issue.json": "5cb4e84fe04bed6a61024cdbcbb26e8dd546c5b3667e07b463a56edfa6b650ae"
+      },
+      "source": "tw43-c1.NoiAPGH6",
+      "projection_only": true,
+      "limitations": [
+        "wall keeps E overhead",
+        "EF order is not a new candidate pair",
+        "no new allocator measurement",
+        "fixed per-rank communication durations",
+        "contention can move to Down1",
+        "no Q64 frames"
+      ],
+      "frames": [
+        {
+          "rows": 7184,
+          "fixed_device_ms": -0.0662765900293986,
+          "optimistic_device_ms": 0.28814828395843506,
+          "optimistic_wall_ms": 0.2881433566411336,
+          "payload_peak_delta_estimate": 12951552
+        },
+        {
+          "rows": 7200,
+          "fixed_device_ms": -0.025861620903015137,
+          "optimistic_device_ms": 0.31367814540863037,
+          "optimistic_wall_ms": 0.31439412349700946,
+          "payload_peak_delta_estimate": 12533760
+        },
+        {
+          "rows": 7722,
+          "fixed_device_ms": 0,
+          "optimistic_device_ms": 0.3496086200078328,
+          "optimistic_wall_ms": 0.3489923906707766,
+          "payload_peak_delta_estimate": 23396352
+        },
+        {
+          "rows": 7218,
+          "fixed_device_ms": -0.06418971220652263,
+          "optimistic_device_ms": 0.2869450648625692,
+          "optimistic_wall_ms": 0.2870191894149787,
+          "payload_peak_delta_estimate": 12063744
+        }
+      ]
+    },
+    "owner": "tw61-s1.rbb35DLy",
+    "main": "tp4-tw61-s1.hba4aqha",
+    "pid_ticks": [
+      2151226,
+      703101246
+    ],
+    "started": "2026-12-22T21:07:11Z",
+    "ended": "2026-12-22T21:08:01Z",
+    "recheck_ended": "2026-12-22T21:08:30Z",
+    "service_exit": 0,
+    "controller_exit": 2,
+    "files": {
+      "SHA256SUMS": "e0bae135d9e15bc864e68f5d22cdf6b3b5f436fafc622c6aecebc162b99452c9",
+      "tw61-s1-plan.json": "4cc246ca6823dfa3647bf7ca08f22483ed283708ded5be81856ec1fd591b534b",
+      "tw61-s1-audit.json": "f67c43352161fd422992fa6b91e78729b7d56af48cac91aa677af2536d15016b"
+    },
+    "receipt": {
+      "candidate": "issue61",
+      "comparison": "goz_issue61_vs_goz",
+      "eligible_for_holdout": {
+        "Z": false
+      },
+      "exact_chain_checks": 2272,
+      "formal": false,
+      "holdout_complete": false,
+      "holdout_passed": null,
+      "model_claim": false,
+      "no_service_credit": true,
+      "online_policy_changed": false,
+      "passed_frames": 0,
+      "preflight_bf16_checks": 352,
+      "q64_measured": false,
+      "ranks_sha256": [
+        "20df9eb56ebfaa4a0fd6598c30fcb883ad1f5968e68830391e3bac75d2046056",
+        "c4f058788eea03650dcb3f0857e1f5d386892ba190b0cec1bc7007f5caaff920",
+        "ce24da8ef39638717ca792ddf33c281001516717d524c070664035bfa277d158",
+        "ecf7317e4a1978d714ddcb8988132d50bf8e201f667b9e4fdcfc2e1b9feae6a8"
+      ],
+      "retained_bf16_checks": 576,
+      "screening_passed": false,
+      "timed_tail_bf16_checks": 1344
+    },
+    "frames": [
+      {
+        "rows": 7184,
+        "layer": 3,
+        "step": 17,
+        "device": 0.12456512451171875,
+        "wall": 0.12668166666666636,
+        "wall_pct": 1.2079665801522421,
+        "wins": [
+          11,
+          11
+        ],
+        "peak_saved": 0,
+        "peak": {
+          "C": 327963648,
+          "Z": 327963648
+        },
+        "wall_medians": {
+          "C": 10.448481666666666,
+          "Z": 10.322267499999999
+        }
+      },
+      {
+        "rows": 7200,
+        "layer": 2,
+        "step": 35,
+        "device": 0.12177785237630268,
+        "wall": 0.11900499999999958,
+        "wall_pct": 1.0915349669096241,
+        "wins": [
+          12,
+          12
+        ],
+        "peak_saved": 0,
+        "peak": {
+          "C": 329257472,
+          "Z": 329257472
+        },
+        "wall_medians": {
+          "C": 10.447901666666667,
+          "Z": 10.333859166666667
+        }
+      },
+      {
+        "rows": 7722,
+        "layer": 19,
+        "step": 48,
+        "device": 0.07097307840983014,
+        "wall": 0.07262916666666719,
+        "wall_pct": 0.6231829305866743,
+        "wins": [
+          12,
+          12
+        ],
+        "peak_saved": 0,
+        "peak": {
+          "C": 346289664,
+          "Z": 346289664
+        },
+        "wall_medians": {
+          "C": 11.289355,
+          "Z": 11.219001666666667
+        }
+      },
+      {
+        "rows": 7218,
+        "layer": 14,
+        "step": 55,
+        "device": 0.1297130584716797,
+        "wall": 0.1304299999999996,
+        "wall_pct": 1.2704193294230892,
+        "wins": [
+          12,
+          12
+        ],
+        "peak_saved": 0,
+        "peak": {
+          "C": 329257472,
+          "Z": 329257472
+        },
+        "wall_medians": {
+          "C": 10.471083333333333,
+          "Z": 10.338056666666667
+        }
+      }
+    ]
+  },
+  "recheck": {
+    "stage": "tw59-recheck.bnUFAaAf",
+    "exit_code": 0,
+    "hashes": {
+      "anchor59.py": "18b884a05684564b6baa4e72c270541e4f548dd5717c9f2679c816db6322fd6a",
+      "issue59.py": "a779489e6c1d492f10fa05fc5c2ed4ba1ed86991ff40a27287c47fa3f54fb584",
+      "review59.py": "066b280c2a333b6907092a5233adfe6716fdc1d44bf1c0e9dbb798f3c4601847",
+      "recheck59.sh": "3bf2754d9069294cffa9484bdc85d276698b81973f1cffcaed6ffc6167166f54"
+    }
+  },
+  "tests": {
+    "py312": 68,
+    "py39_torch": 8
+  },
+  "next_BA_preflight": {
+    "operation": "exec-0000000000000700",
+    "scope": "read-only, checkpoint BF16 B and A tensors only, no service storage format, no devices or performance",
+    "format_verified": false,
+    "local_rank_sha": {
+      "4": [
+        "9de96f309bc2dcc43a205e7f8d00516ecad69da980b7c8ec035473ff9c2cc683",
+        "c48363756132c1783d50cc0e452956c51c040aa3917439b5298a180ddbffff14",
+        "33d9f788bf834b5899e798283a8ee03b1d32e52790f2b284211465d275ec932a",
+        "6c9e64d682dbf3363e1c33c5935f016ca0be098da6c86924d5f75ab3b9f47ef3"
+      ],
+      "8": [
+        "cd8f44b479b6fd7f4614fab197a6bf74890fd862cdbc287770827d83db1b7e03",
+        "ab558675d5be8cb175ac4cb8648095fcb3a96a10caaf3b5570f5b9a6f8691867",
+        "33a6e06cc38c82df42f348370982e0064e4e3cab12e940f44005dffc4f8a3e5a",
+        "77440739db74cc5c26068257102c543286f4b16a4b918142db7f5502eb5232b2"
+      ],
+      "20": [
+        "da196b17e99c39434a484bfc40670c32861b3c15ae74eade6de74e8f98fef614",
+        "c08d1057198aa8ed20c28f8eae03eeb1637c81dd3c41bae9fb4e17f96bf08507",
+        "d650556343edf8bf1b61941267f5cf06c66b5d50aeea80bb4a4f4ba5dd8765b2",
+        "eb2f190358889216a4657b1250b2ca1112f072ceb361be6d7b2c1cca68983eca"
+      ],
+      "24": [
+        "1ca845b4ca7ae86b81860dcef477c75b3644b7ed0b33698f8f59ddac869fc1d9",
+        "f9eda98b6d7abf6c40365d9aa42a9aba3962acaa37aaad31e5ed4d221610e615",
+        "fc981b8ac0db1f5bbde9fe82195e4eaaa4e4f7fd4b2432098edad4eba4957258",
+        "c51a119e5be099958d2d3c6f57d51dfe51c853112a91f93cc6ebe478149f9ba9"
+      ]
+    },
+    "model_index": "77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df",
+    "source_sha": {
+      "4": {
+        "a": "5bd456397980252e77eca90d6972236812e77fef153375b2f1d61fe12936c95a",
+        "b": "e1d8a7f55cafc92896ce201c096d21832cd1cac88c1be75980598f5d78ab82c0"
+      },
+      "8": {
+        "a": "e765660f9b905ede2a752fc05019cfee1a8cc80fd07fccac8515981934c996c8",
+        "b": "e8327e7163c1a2c9db724430e60f9f886cfe09b4364cdfe7dcb34e323f89eba9"
+      },
+      "20": {
+        "a": "b8b86988aed15e54babb9902665d75143a3f44b319af16f7232d36773bc308a2",
+        "b": "43e268d39de515b9d24732ce98db3ea18d62aa4870f40fc5fc57397f6a7b3d5e"
+      },
+      "24": {
+        "a": "4e4dcc8ffe1dfee5481c6982defb34a9ce89eedbc7f185475d5ba383cf573acb",
+        "b": "428b899782d500663b5073c47a0e53182dc1ab1fb2296d937f580d02514f149e"
+      }
+    }
+  },
+  "S62": {
+    "stage": "tw62-state.COqIN3Lw",
+    "native": "tw60-c1a.XBCWi3SF",
+    "hashes": {
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "relay62.sh": "4e43163db23fbe99dbba8da8f865ed2af0dc6edeb923816510731cde9c01f44d",
+      "plan.json": "c1bffb55f0bf9efc3b9954fbc81a3ed97582aa826af17a10dcf88928902d9dbc",
+      "launch.sha256": "442d86f9f54d6ba2775bdc1e515af4469343bd0fd2d3c04a21e2f0ca6642832d"
+    },
+    "relay": [
+      2151478,
+      703106065
+    ],
+    "admit_after": "2026-12-22T21:13:40Z",
+    "B_tag": "tw62-c1b",
+    "state": "queued",
+    "new_native_inference": false,
+    "depth_reconstruction": {
+      "block_changes": 136,
+      "explained_resets": 136,
+      "prior_mismatches": 136,
+      "rank_depth_mismatches": 0,
+      "requests": 136,
+      "reset_positions": {
+        "33149->33151": 12,
+        "33150->33152": 124
+      },
+      "reset_requests": 136,
+      "reset_slot_intersections": {
+        "1": 136
+      },
+      "slot_changes": 136,
+      "spec_pairs": 34664,
+      "spec_rows": 34800,
+      "transitions": {
+        "1->1": 376,
+        "2->1": 136,
+        "2->2": 34288
+      },
+      "unexplained": 0
+    },
+    "prior_exit": 2,
+    "threshold_change": false,
+    "diagnostic_only": true,
+    "recheck": {
+      "stage": "tw62-recheck.yRoJwyzh",
+      "operation": "exec-0000000000000711",
+      "exit": 0,
+      "hashes": {
+        "recheck62.sh": "11e896d622670ad5a59fd23b655c2ec7f98b022d9e71d6ef2cfe99eb1026b8b3"
+      },
+      "scope": "S60 A, S61 screen, S62 plan only"
+    }
+  }
+}
