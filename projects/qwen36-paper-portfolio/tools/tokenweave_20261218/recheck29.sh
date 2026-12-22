@@ -8,6 +8,7 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 for phase in "${@:?stage required}";do
     cd "$D/tw19wd"
     case "$phase" in
+      cyclec35) entry=cycle35.py; side=Bobs ;;
       cost34)
         cd "$D/tw32chain.T1Lr09qH"
         export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"

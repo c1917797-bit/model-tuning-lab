@@ -836,7 +836,18 @@
       }
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "tag": "tw29-cyclec35",
+      "side": "Bobs",
+      "prev": "",
+      "entry": "cycle35.py",
+      "precheck": "exec-0000000000001127",
+      "pin": "2a7d7e852666eb57c5f0667a2ba02daf41ad91effc35c7db50ed1d29ed035548",
+      "pins": "667b99be6d2ff5e56d5d83f097e35c4b9eeaf2bf0ab3b472f731497c9555681b  cycle35.py\n7e8b6790f95990ba9e3eca601645be00fc6814089b5caee058664110e04a541e  q64free27.py\n7171ce66de2e37a1303f50676ef51564be490fd6f176144ecbf54510452095ef  cycle32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py",
+      "operation": "exec-000000000000112e"
+    }
+  ],
   "rechecked": [
     {
       "tag": "pack",
@@ -1060,7 +1071,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Keep C. No local RS or exchange promotion. Preserve native AR and BA order. Test critical-path changes spanning multiple projections and normalizations. To separate schedule from candidate effects, compare full-state replay under matching schedules and keep the simultaneous free test. No cross-order ID or state pass.",
+  "next": "Reconcile the pending Q64 cyclec35 operation, PID start and owner evidence before any retry. Reopen the four clocks and free IDs against the unmodified A observer. No formal or state pass. Keep C.",
   "C": {
     "http": 32,
     "events": true,
@@ -5854,5 +5865,30 @@
       "verified": 39
     },
     "recommendation": "Do not advance the exact exchange to service. Keep C. Seek a joint critical-path reduction or more useful steps beyond the observed projection slices."
+  },
+  "paper35": {
+    "base": "881b73d039c10f906d30c39485fd9e02c7795a2c",
+    "diagnostic": "free Q64 Bobs, same model and service settings, sparse device event probe",
+    "request": "request-13",
+    "control": "tw27-a64.dBUWCdn5",
+    "positions": 48,
+    "eligible": [
+      8,
+      40,
+      72,
+      104,
+      136,
+      168,
+      200,
+      232
+    ],
+    "owner": "tw29-cyclec35.oAACa8MF",
+    "pid": 2043509,
+    "owner_start": 700376535,
+    "admission": "tp4-tw29-cyclec35.ge7sf1nn",
+    "started_target_utc": "2026-12-22T13:33:04Z",
+    "probe": "exec-0000000000001144",
+    "formal": false,
+    "accuracy": false
   }
 }
