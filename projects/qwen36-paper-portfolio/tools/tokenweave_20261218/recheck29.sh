@@ -17,6 +17,8 @@ for phase in "${@:?stage required}";do
         entry=npass29.py ;;
       bound30|bound30b) entry=bounded30.py; side=P ;;
       abba30|abba30b) entry=interleave30.py; side=P ;;
+      streamc31) entry=stream31.py; side=C ;;
+      streama31) entry=stream31.py; side=A ;;
       batcha31) entry=batch31.py; side=A ;;
       batchp31) entry=batch31.py; side=P ;;
       guardc30|repeatc30) entry=guarded30.py; side=C ;;
