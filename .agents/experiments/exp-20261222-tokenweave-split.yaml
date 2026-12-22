@@ -224,9 +224,7 @@
         "tw29-kvnative-plan.json": "a44f1c1eb6acc7a75e375f4557352d9c6416443fb7bd127d179e84fa2ef352a2",
         "tw29-kvnative-audit.json": "ea5c63115e934f9d43cd4f14ded397d6500c7dc8df202c5767debc7f00017f0e"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-kvpack",
       "side": "P",
@@ -235,7 +233,17 @@
       "precheck": "exec-0000000000000893",
       "pin": "85d6da2d8a68b86d452dea727c085cc3bc57cce16f7d9cf3006d425af5ddd2d8",
       "pins": "64821971e0f4d87aeafaa092ed3a344e429ad527a25796e4ba16fbfd81958140  pages29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
-      "operation": "exec-000000000000089f"
+      "operation": "exec-000000000000089f",
+      "owner": "tw29-kvpack.5T4HrlEJ",
+      "admission": "tp4-tw29-kvpack.mx15xh0b",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "be3a98d4ec9923817527b527ce44db1fbe355d399b22ff9a0374c4ef41eb6208",
+      "all_files_sha256": "a12874fe91c3502ade29fa85194cf636966699391f1a64e0f292a91da20973dd",
+      "reports": {
+        "tw29-kvpack-plan.json": "85d6da2d8a68b86d452dea727c085cc3bc57cce16f7d9cf3006d425af5ddd2d8",
+        "tw29-kvpack-audit.json": "f1f6b1cc8c972ef96469804caec99ddcc98bd0c33a23ff2755d7ba281c44ceda"
+      }
     },
     {
       "tag": "tw29-npass",
@@ -246,8 +254,20 @@
       "pin": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
       "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
       "prev": "kvpack",
-      "operation": "exec-00000000000008b5"
-    },
+      "operation": "exec-00000000000008b5",
+      "owner": "tw29-npass.kKrVR9va",
+      "admission": "tp4-tw29-npass.rpzw1jgc",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "80d3fa01f62f72bfd06b08bc1028880b9101cc961ffe0b496a8e69d30cfda120",
+      "all_files_sha256": "81432eb41cc5e31898d8a73376f326c0a2e4f50dc3aa4476546a7948535ff363",
+      "reports": {
+        "tw29-npass-plan.json": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
+        "tw29-npass-audit.json": "63fde6cbc90eb38471854c259b940660c1ffbd735ef293567840afa06f070543"
+      }
+    }
+  ],
+  "pending": [
     {
       "tag": "tw29-stridea",
       "side": "A",
@@ -314,6 +334,16 @@
       "tag": "kvnative",
       "op": "exec-00000000000008d9",
       "exit": 0
+    },
+    {
+      "tag": "kvpack",
+      "op": "exec-00000000000008f4",
+      "exit": 0
+    },
+    {
+      "tag": "npass",
+      "op": "exec-0000000000000902",
+      "exit": 0
     }
   ],
   "tests": {
@@ -342,7 +372,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Keep the paper portfolio separate from the 910 operator task. Verify kvpack, npass, stridea, stridep by original handle and owner. No joint timing or performance claim. Do not retry with identical assumptions.",
+  "next": "Only the paper portfolio. Check stridea and stridep from original handles. Require layers 3 and 7 before any KV inference. Preserve native service and BA row order. No formal run.",
   "C": {
     "http": 32,
     "events": true,
@@ -385,7 +415,61 @@
     "directory": "tw29pass.edrhzi4V",
     "pin": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
     "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
-    "gate": "A/B use NZ. Two ordinary edges >=0.261 ms on both clocks, both orders positive, >=7/12 and no dynamic peak growth. GDN controls and all exact checks required. Projection only."
+    "gate": "A/B use NZ. Two ordinary edges >=0.261 ms on both clocks, both orders positive, >=7/12 and no dynamic peak growth. GDN controls and all exact checks required. Projection only.",
+    "result": {
+      "projection_only": true,
+      "attention_executed": false,
+      "preflight_checks": 352,
+      "exact_output_checks": 2240,
+      "ba_checks_included": 320,
+      "full_norm2_skips_in_bursts": 720,
+      "frames": [
+        {
+          "rows": 7184,
+          "layer": 3,
+          "control": true,
+          "wall_ms_saved": -0.001687,
+          "device_ms_saved": -0.00151,
+          "wall_wins": 5,
+          "device_wins": 6,
+          "peak_bytes_saved": 0
+        },
+        {
+          "rows": 7200,
+          "layer": 2,
+          "control": false,
+          "wall_ms_saved": 0.272909,
+          "device_ms_saved": 0.271659,
+          "wall_wins": 12,
+          "device_wins": 12,
+          "peak_bytes_saved": 0
+        },
+        {
+          "rows": 7722,
+          "layer": 19,
+          "control": true,
+          "wall_ms_saved": -0.001999,
+          "device_ms_saved": 0.001467,
+          "wall_wins": 5,
+          "device_wins": 7,
+          "peak_bytes_saved": 0
+        },
+        {
+          "rows": 7218,
+          "layer": 14,
+          "control": false,
+          "wall_ms_saved": 0.259115,
+          "device_ms_saved": 0.260439,
+          "wall_wins": 12,
+          "device_wins": 12,
+          "peak_bytes_saved": 0
+        }
+      ],
+      "for_holdout": false,
+      "reason": "7218 rows below 0.261 ms on both clocks.",
+      "audit": "exec-0000000000000903",
+      "verification": "exec-0000000000000904"
+    }
   },
   "focus": {
     "operation": "exec-0000000000000884",
@@ -635,6 +719,10 @@
     "expected_per_rank": 16,
     "reported_errors_per_rank": 2,
     "rejected": true,
-    "source_of_error": "2 score.RuntimeError on the 2 KV-observing layers. No use of incomplete probe to decide input equality."
-  }
+    "source_of_error": "2 score.RuntimeError on the 2 KV-observing layers. No use of incomplete probe to decide input equality.",
+    "other_side": "kvpack",
+    "both_sides_incomplete": true,
+    "per_rank_inspection": "exec-0000000000000905"
+  },
+  "portfolio": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PORTFOLIO29.md"
 }
