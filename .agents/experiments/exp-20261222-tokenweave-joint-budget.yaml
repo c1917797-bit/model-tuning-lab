@@ -1,0 +1,415 @@
+{
+  "id": "exp-20261222-tokenweave-joint-budget",
+  "status": "completed",
+  "parent": "exp-20261222-tokenweave-fia-boundaries",
+  "source_parent": "d1fa9b96ad48010028495cf22af18195a34080a9",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md",
+  "hypothesis": "With BA order and all six reduction dependencies retained, how much attention and GDN time must be saved in addition to faster projections and reductions?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Postprocessing original TP4 device event intervals without any new admission, request, training or inference. Does not close S69.",
+  "tests": {
+    "passed": true,
+    "count": 22,
+    "command": "python -B -X utf8 -m unittest test_joint70 test_pipeline38 test_critical33 test_wall65 test_lead66",
+    "environment": "Local Python with torch. The first Python runtime lacked torch for test_pipeline38, so the complete suite was rerun in the torch environment."
+  },
+  "next": "Do not isolate a projection implementation as a standalone solution to Q32. Measure the complete O-to-O cycle on current placement, including the attention/GDN consumer and exposed communication. Avoid recharging S38 gains.",
+  "S70": {
+    "stage": "tw70-joint.XZ2Fufni",
+    "operation": "exec-00000000000007b6",
+    "reread": "exec-00000000000007b7",
+    "terminal": 0,
+    "files": {
+      "joint70.py": "dc73b9de741af9189138628443351d403407b7e04347338308e3ffc1be842567",
+      "report.json": "36cc4e4c5d93e485f0476f335876a7a5185e43c69f7d2d1ac115d843a2a9be1e"
+    },
+    "utc": [
+      "2026-12-22T22:30:42Z",
+      "2026-12-22T22:30:47Z"
+    ],
+    "repeat_identical": true,
+    "case_tuple": [
+      "projected_saving_ms",
+      "need_more_ms",
+      "required_attention_and_gdn_reduction_pct"
+    ],
+    "selected_summary": {
+      "assumptions": [
+        "C measured cycles only. Q64 current target uses S53 wall gaps with pre-S38 C clocks.",
+        "Q64 historical_C is a separate old-C stress test. Do not add S38 savings.",
+        "Rates in dense TFLOP/s per rank. 0.0 keeps original compute. 183.7 is one Down reference.",
+        "Use min(measured time, GFLOP/rate) for each O, MLP including SwiGLU, and QKV(Z).",
+        "zero_duration removes even SwiGLU. Rates are hypothetical, not peak specifications.",
+        "SUM+AddNorm durations shrink uniformly by the indicated percent. Keep order and waits.",
+        "Each core field is an independent equal percentage of that field on all ranks and steps.",
+        "both scales Attention and GDN, fia_fla only their nested kernels. BA and merges fixed.",
+        "No new contention, cross-rank timing feedback, memory or numerical prediction.",
+        "Mean per-cycle savings select the slowest rank per sample. No wall gain inferred.",
+        "Null is unreachable within the stated range. No candidate selected by an output value."
+      ],
+      "formal": false,
+      "measured_s38_cycle": false,
+      "model_claim": false,
+      "new_device_run": false,
+      "numerical_gate_passed": false,
+      "source": "dc73b9de741af9189138628443351d403407b7e04347338308e3ffc1be842567",
+      "tiers": {
+        "Q32": {
+          "audit": "1fc80144094b6427457038098b80996a211f7f0f40356e8164264d9cfb81cd20",
+          "by_comm_reduction_pct": {
+            "0": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    7.834462670450268,
+                    8.601681572385331,
+                    51.01062210742384
+                  ],
+                  "200.0": [
+                    9.369668102255485,
+                    7.066476140580114,
+                    41.90638086292893
+                  ],
+                  "zero_duration": [
+                    12.221594544127584,
+                    4.214549698708016,
+                    24.993578321300447
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": null,
+                "projection_and_comm_can_cover": false,
+                "target_ms": 16.4361442428356
+              }
+            },
+            "20": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    9.896827776654579,
+                    6.53931646618102,
+                    38.78016157541424
+                  ],
+                  "200.0": [
+                    11.857229248681186,
+                    4.578914994154413,
+                    27.15437680017203
+                  ],
+                  "zero_duration": [
+                    18.214657307043677,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 318.09912668541074,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 16.4361442428356
+              }
+            },
+            "30": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    10.563327926975395,
+                    5.872816315860204,
+                    34.82761031482369
+                  ],
+                  "200.0": [
+                    12.81294881275538,
+                    3.6231954300802194,
+                    21.486665308475494
+                  ],
+                  "zero_duration": [
+                    21.21118868850171,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 238.29046497121453,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 16.4361442428356
+              }
+            }
+          },
+          "historical_steps": 68,
+          "mean_logical_gflop_per_rank": 5471.286067200001,
+          "metrics_ms": {
+            "attention": 9.691494464874268,
+            "fia": 9.626840114593506,
+            "fla": 5.307154655456543,
+            "gdn": 7.1710357666015625,
+            "mlp": 28.35020437836647,
+            "o": 2.548455720767379,
+            "q": 7.870977878570557,
+            "wait_sum": 3.286070615053177,
+            "whole": 62.932769775390625
+          },
+          "owner": "tw29-cyclec32.eexmHUYx",
+          "remaining_s": 16.764867127692312,
+          "sample_geometry": [
+            [
+              8,
+              7176,
+              5
+            ],
+            [
+              24,
+              7190,
+              5
+            ],
+            [
+              40,
+              7204,
+              5
+            ],
+            [
+              56,
+              7218,
+              5
+            ]
+          ],
+          "samples": 4,
+          "selected_steps": 68
+        },
+        "Q64": {
+          "audit": "c33b08ad96fa1e669d68e904556e0855ea57f17af1e2d74ae7e58658bdd4fefa",
+          "by_comm_reduction_pct": {
+            "0": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    8.012723386291622,
+                    2.1229715983989035,
+                    11.606414266861975
+                  ],
+                  "200.0": [
+                    9.554029684733322,
+                    0.5816652999572032,
+                    3.197984490543604
+                  ],
+                  "zero_duration": [
+                    12.42412600456737,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 248.51507740095258,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 10.135694984690526
+              },
+              "historical_C": {
+                "cases": {
+                  "183.7": [
+                    8.012723386291622,
+                    4.224203503423372,
+                    23.154336865991354
+                  ],
+                  "200.0": [
+                    9.554029684733322,
+                    2.6828972049816713,
+                    14.750516600906849
+                  ],
+                  "zero_duration": [
+                    12.42412600456737,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": null,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 12.236926889714994
+              }
+            },
+            "20": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    9.902227597288878,
+                    0.23346738740164774,
+                    1.2841396033763885
+                  ],
+                  "200.0": [
+                    11.923190273274873,
+                    0,
+                    0
+                  ],
+                  "zero_duration": [
+                    18.314781830972066,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 185.431424761191,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 10.135694984690526
+              },
+              "historical_C": {
+                "cases": {
+                  "183.7": [
+                    9.902227597288878,
+                    2.334699292426116,
+                    12.841535801999271
+                  ],
+                  "200.0": [
+                    11.923190273274873,
+                    0.31373661644012074,
+                    1.725644082762301
+                  ],
+                  "zero_duration": [
+                    18.314781830972066,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 202.85312528721988,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 12.236926889714994
+              }
+            },
+            "30": {
+              "current": {
+                "cases": {
+                  "183.7": [
+                    10.4911092832726,
+                    0,
+                    0
+                  ],
+                  "200.0": [
+                    12.735094436216164,
+                    0,
+                    0
+                  ],
+                  "zero_duration": [
+                    21.2601097441744,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 181.34725070558488,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 10.135694984690526
+              },
+              "historical_C": {
+                "cases": {
+                  "183.7": [
+                    10.4911092832726,
+                    1.7458176064423938,
+                    9.602512582205236
+                  ],
+                  "200.0": [
+                    12.735094436216164,
+                    0,
+                    0
+                  ],
+                  "zero_duration": [
+                    21.2601097441744,
+                    0,
+                    0
+                  ]
+                },
+                "min_rate_up_to_1000_tflops": 196.105434326455,
+                "projection_and_comm_can_cover": true,
+                "target_ms": 12.236926889714994
+              }
+            }
+          },
+          "historical_steps": 269,
+          "mean_logical_gflop_per_rank": 5485.1600384,
+          "metrics_ms": {
+            "attention": 10.673524856567383,
+            "fia": 10.596932530403137,
+            "fla": 5.634362459182739,
+            "gdn": 7.387364625930786,
+            "mlp": 28.60623800754547,
+            "o": 2.6534338637720793,
+            "q": 8.004676938056946,
+            "wait_sum": 3.570695273578167,
+            "whole": 65.00477981567383
+          },
+          "owner": "tw29-cyclec35.oAACa8MF",
+          "remaining_s": 41.505670962307704,
+          "sample_geometry": [
+            [
+              8,
+              7170,
+              5
+            ],
+            [
+              40,
+              7178,
+              4
+            ],
+            [
+              72,
+              7312,
+              4
+            ],
+            [
+              104,
+              7188,
+              4
+            ],
+            [
+              136,
+              7186,
+              4
+            ],
+            [
+              168,
+              7186,
+              4
+            ],
+            [
+              200,
+              7188,
+              5
+            ],
+            [
+              232,
+              7314,
+              5
+            ]
+          ],
+          "samples": 8,
+          "selected_steps": 273
+        }
+      },
+      "wall_report": "7e3b24bfbaf5b237caac872d855b4c09ec23c4dec3c48d2ca8daf6d8b7cd09a2"
+    }
+  }
+}
