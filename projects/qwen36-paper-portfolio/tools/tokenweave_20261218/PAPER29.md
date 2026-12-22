@@ -166,13 +166,15 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 [本轮投影、注意力与 GDN 对照](PAPER33.md)中，完整大帧通过的布局在小批出现 520 项不一致，停止整模装载。两档整模成绩不变。
 
+[64K 真实首行四卡交叉实验](PAPER34.md)复现两次原生首行的 27 条归约差异。保持逐步 BF16 舍入可实现等价分片归约，实测替换成本未过线。保留 C 和原生通信。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail

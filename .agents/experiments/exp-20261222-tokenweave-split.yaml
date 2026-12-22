@@ -750,6 +750,90 @@
         "tw29-range33-plan.json": "d1bcee07ad90a893da19f76d5f8acede5f244bc13e1dc78e5add94fe0055d47c",
         "tw29-range33-audit.json": "67a3c981efa1f033528e6554889bfc685ef3bcd19c3a97821016a2dcd5abd7cd"
       }
+    },
+    {
+      "tag": "tw29-rs34",
+      "side": "rs_ag_vs_ar",
+      "entry": "rs34.py",
+      "directory": "tw32chain.T1Lr09qH",
+      "pin": "4615f41faa85d6dda9441282925f73f79766b2c5d035afdef899ce01fd0e0aff",
+      "runtime_pin": "e5c757c107fb9980bd8244ca68f57408464d69dddd44c0be1ad8c826ca29a11b",
+      "precheck": "exec-0000000000001070",
+      "prev": "range33",
+      "operation": "exec-0000000000001074",
+      "owner": "tw29-rs34.LcxKccap",
+      "admission": "tp4-tw29-rs34.pokrojab",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "06348e1e808ed60ba92b26e853ae7ebbd020ba0620804943ea48c0e285b7d41d",
+      "all_files_sha256": "f82259d042ae2fbf24798ef1c5bee8c7f27d9a989b116b3e16305a0784d31806",
+      "reports": {
+        "tw29-rs34-plan.json": "4615f41faa85d6dda9441282925f73f79766b2c5d035afdef899ce01fd0e0aff",
+        "tw29-rs34-audit.json": "b5083dbe0ccafa8662ed96f42c4e6c7372a2a61310130d9356e543a7517d6bbf"
+      }
+    },
+    {
+      "tag": "tw29-reduce34",
+      "side": "fixed_local_vs_3_services",
+      "entry": "reduce34.py",
+      "directory": "tw19wd",
+      "pin": "ff4aaecf019cc144c7a0173c19ae98b56c545010cf7a83eb30757046d24fbba7",
+      "runtime_pin": "cf34d31973afca4c2a34442dd1c7a6fa678d05621a4ab97f4a4a63a61f460676",
+      "precheck": "exec-0000000000001083",
+      "prev": "rs34",
+      "operation": "exec-0000000000001087",
+      "owner": "tw29-reduce34.mFntfUHN",
+      "admission": "tp4-tw29-reduce34.0oubrna_",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "472518fb584900e5554c84e2639aeb7d2fae34ae1a913a3dd6c03a76513f52ec",
+      "all_files_sha256": "d2b4cf71f0d5e5df4a384975dfc6322266c0873550862a80be0becc896d2f441",
+      "reports": {
+        "tw29-reduce34-plan.json": "ff4aaecf019cc144c7a0173c19ae98b56c545010cf7a83eb30757046d24fbba7",
+        "tw29-reduce34-audit.json": "514254b53a2b7773223efa2eded4c28917727c4d0386d3b142cc63e29fdf4aae"
+      }
+    },
+    {
+      "tag": "tw29-exchange34",
+      "side": "a2a_zone_bf16_ag_vs_ar",
+      "entry": "exchange34.py",
+      "directory": "tw32chain.T1Lr09qH",
+      "pin": "5599bedd739e149928f69796f0d8c11cf18dc432c66a5f3623be4eb8cd9149ef",
+      "runtime_pin": "63b7b02c1ebb1a36dea5c99961da88806d632d2d20078141a13a916fe5092a8c",
+      "precheck": "exec-00000000000010af",
+      "prev": "reduce34",
+      "operation": "exec-00000000000010b3",
+      "owner": "tw29-exchange34.GhdLfZGs",
+      "admission": "tp4-tw29-exchange34.vruullrq",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "caf906dcb3085b64d5e3b256499a36f1f124e21c2b67c24300bfedf46019168f",
+      "all_files_sha256": "c87f3f469e70a77bce0334c4ff25b95abc5eb31fef576828aa6ef789d37cf871",
+      "reports": {
+        "tw29-exchange34-plan.json": "5599bedd739e149928f69796f0d8c11cf18dc432c66a5f3623be4eb8cd9149ef",
+        "tw29-exchange34-audit.json": "8c783764d298d5041cc778d2eac7b65898eef5d217519b0c10153c642fb82ff3"
+      }
+    },
+    {
+      "tag": "tw29-cost34",
+      "side": "A2A_local_norm_AG_vs_AR_full_norm",
+      "entry": "cost34.py",
+      "directory": "tw32chain.T1Lr09qH",
+      "pin": "f54d4c15e468f524681a16424b818548a4ebe1df9ee5c48df2fff99a36563951",
+      "runtime_pin": "72a7fbabccbdfe811485c86cafc554016df31ccf75579c7958a1da904b19313a",
+      "precheck": "exec-00000000000010c7",
+      "prev": "exchange34",
+      "operation": "exec-00000000000010cb",
+      "owner": "tw29-cost34.3Q6kaXAV",
+      "admission": "tp4-tw29-cost34.ex8qhwl0",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "531701ba1bda842a593444b2b5ca3c160594a172e0d17ac3f07b919f4778b2c6",
+      "all_files_sha256": "b83692583e5e1c4c29f705d8f2555b65375c6e41e85701de0a81349cbf225853",
+      "reports": {
+        "tw29-cost34-plan.json": "f54d4c15e468f524681a16424b818548a4ebe1df9ee5c48df2fff99a36563951",
+        "tw29-cost34-audit.json": "081be00b4bfd734672356d8787724ded583eb21e0e1b1d6088e07eb9d03ddb9d"
+      }
     }
   ],
   "pending": [],
@@ -928,6 +1012,26 @@
       "tag": "range33",
       "op": "exec-0000000000000ff6",
       "exit": 0
+    },
+    {
+      "tag": "rs34",
+      "op": "exec-000000000000108f",
+      "exit": 0
+    },
+    {
+      "tag": "reduce34",
+      "op": "exec-00000000000010df",
+      "exit": 0
+    },
+    {
+      "tag": "exchange34",
+      "op": "exec-00000000000010c3",
+      "exit": 0
+    },
+    {
+      "tag": "cost34",
+      "op": "exec-00000000000010d6",
+      "exit": 0
     }
   ],
   "tests": {
@@ -956,7 +1060,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Reject gdqo across the model, batch-invariant FIA and the VTC copy variant. Use original BA and native MTP batch, require strict controls. Check the first branch at distinct request slots and account for reduction boundaries. Any new path must save full mixed-cycle time on top of C. No free or formal pass.",
+  "next": "Keep C. No local RS or exchange promotion. Preserve native AR and BA order. Test critical-path changes spanning multiple projections and normalizations. To separate schedule from candidate effects, compare full-state replay under matching schedules and keep the simultaneous free test. No cross-order ID or state pass.",
   "C": {
     "http": 32,
     "events": true,
@@ -5415,5 +5519,340 @@
       "count": 35,
       "operation": "exec-0000000000001002"
     }
+  },
+  "paper34": {
+    "parent": "fab88e24631f04bcef1ff7fcbd1d569fddcbb429",
+    "start": "exec-0000000000001048",
+    "window_check": "exec-000000000000104c",
+    "stages": [
+      "rs34",
+      "reduce34",
+      "exchange34",
+      "cost34"
+    ],
+    "snapshot": "exec-0000000000001063",
+    "input_plan": "8a52287a6898e75a29d9c91cfcc016956df13e40231b01fe31c2d0fff6fdf959",
+    "tree_check": "exec-000000000000109d",
+    "tree": "1b7d5c191654b8713620329f449725e0b1207836bd812c60718303573aea82cc",
+    "reduce": {
+      "receipt": "exec-0000000000001090",
+      "accuracy": false,
+      "all_exact": true,
+      "changed": 27,
+      "checks": {
+        "A": 128,
+        "C": 128,
+        "R": 128,
+        "input": 128,
+        "local": 128,
+        "pair": 32,
+        "repeat": 408,
+        "replicas": 306
+      },
+      "failures": [],
+      "focus": {
+        "A_Ar": 2072,
+        "A_R": 2072,
+        "A_Ra": 0,
+        "Ah_Rh": 2127,
+        "Al_Rl": 2280,
+        "R_Ar": 0,
+        "R_C": 0,
+        "R_Ra": 2072
+      },
+      "formal": false,
+      "model_acceptance": false,
+      "pin": "cf34d31973afca4c2a34442dd1c7a6fa678d05621a4ab97f4a4a63a61f460676",
+      "scope": "Q64 first position only, isolated, other rows zero",
+      "unique_local": 1,
+      "versions": {
+        "stack": [
+          "0.30.0+empty",
+          "0.30.0"
+        ],
+        "torch": "2.10.0+cpu",
+        "torch_npu": "2.10.0.post7"
+      },
+      "failure_count": 0
+    },
+    "rs": {
+      "receipt": "exec-000000000000108b",
+      "zones": [
+        6455136,
+        4707089,
+        6380011,
+        6440728,
+        4722869,
+        6463965,
+        6287369,
+        4838740,
+        6438926,
+        6376699,
+        4753602,
+        6283492
+      ],
+      "zeros": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totals": {
+        "ag_vs_ar": {
+          "checks": 16,
+          "examined": 196608000,
+          "failed": 16,
+          "words": 70148626
+        },
+        "ag_vs_capture": {
+          "checks": 16,
+          "examined": 196608000,
+          "failed": 16,
+          "words": 70148626
+        },
+        "ar_vs_capture": {
+          "checks": 24,
+          "examined": 300277760,
+          "failed": 0,
+          "words": 0
+        },
+        "full_vs_capture": {
+          "checks": 8,
+          "examined": 300277760,
+          "failed": 0,
+          "words": 0
+        },
+        "rs_vs_ar": {
+          "checks": 64,
+          "examined": 196608000,
+          "failed": 64,
+          "words": 70148626
+        }
+      },
+      "controls": true,
+      "clock": "2.10.0+cpu"
+    },
+    "exchange": {
+      "receipt": "exec-00000000000010bf",
+      "zones": [],
+      "zeros": [],
+      "totals": {
+        "ag_vs_ar": {
+          "checks": 16,
+          "examined": 196608000,
+          "failed": 0,
+          "words": 0
+        },
+        "ag_vs_capture": {
+          "checks": 16,
+          "examined": 196608000,
+          "failed": 0,
+          "words": 0
+        },
+        "ar_vs_capture": {
+          "checks": 24,
+          "examined": 300277760,
+          "failed": 0,
+          "words": 0
+        },
+        "full_vs_capture": {
+          "checks": 8,
+          "examined": 300277760,
+          "failed": 0,
+          "words": 0
+        },
+        "rs_vs_ar": {
+          "checks": 64,
+          "examined": 196608000,
+          "failed": 0,
+          "words": 0
+        }
+      },
+      "controls": true,
+      "clock": "2.10.0+cpu"
+    },
+    "cost": {
+      "receipt": "exec-00000000000010d8",
+      "accuracy": false,
+      "all_exact": true,
+      "checks": 3584,
+      "eligible_for_chain": false,
+      "formal": false,
+      "measured_pairs": 48,
+      "mismatched_words": 0,
+      "pin": "72a7fbabccbdfe811485c86cafc554016df31ccf75579c7958a1da904b19313a",
+      "rank_files": [
+        "266edea6798f120c83be5234acd512e542f730085e9ac4ec055dc086fa10805d",
+        "d1695ea5940da8a1d0fac07640c6a0b6500c9f2365b6958da0cefd717509ae7b",
+        "035fc614a7718cf57780e76b53f533978745eb38a230eaff68dde66b8baea518",
+        "793b16fd937b93fd250cc10c76b17b2df53c50b6581d6e209517b4653f2d742d"
+      ],
+      "rows": [
+        {
+          "device": {
+            "A": 3.9792600870132446,
+            "B": 3.862619996070862,
+            "by_order": [
+              0.10674011707305908,
+              0.12044012546539307
+            ],
+            "keep": false,
+            "saved": 0.11404013633728027,
+            "wins": 11
+          },
+          "keep": false,
+          "peak": {
+            "A": 205535232,
+            "B": 130554368
+          },
+          "step": 17,
+          "wall": {
+            "A": 4.08669,
+            "B": 4.12524,
+            "by_order": [
+              -0.12987999999999955,
+              -0.02112999999999987
+            ],
+            "keep": false,
+            "saved": -0.03144499999999972,
+            "wins": 6
+          }
+        },
+        {
+          "device": {
+            "A": 3.971619963645935,
+            "B": 3.8237099647521973,
+            "by_order": [
+              0.13931000232696533,
+              0.14088010787963867
+            ],
+            "keep": false,
+            "saved": 0.14088010787963867,
+            "wins": 11
+          },
+          "keep": false,
+          "peak": {
+            "A": 205535232,
+            "B": 130551808
+          },
+          "step": 35,
+          "wall": {
+            "A": 4.086055,
+            "B": 3.9420349999999997,
+            "by_order": [
+              0.13331000000000004,
+              0.12763000000000035
+            ],
+            "keep": false,
+            "saved": 0.12763000000000035,
+            "wins": 10
+          }
+        },
+        {
+          "device": {
+            "A": 4.520230054855347,
+            "B": 4.339890003204346,
+            "by_order": [
+              0.1679399013519287,
+              0.19551992416381836
+            ],
+            "keep": false,
+            "saved": 0.1856999397277832,
+            "wins": 11
+          },
+          "keep": false,
+          "peak": {
+            "A": 237611520,
+            "B": 152377856
+          },
+          "step": 48,
+          "wall": {
+            "A": 4.647399999999999,
+            "B": 4.5060199999999995,
+            "by_order": [
+              0.05687500000000023,
+              0.21132000000000017
+            ],
+            "keep": false,
+            "saved": 0.1369899999999995,
+            "wins": 11
+          }
+        },
+        {
+          "device": {
+            "A": 3.96628999710083,
+            "B": 3.81919002532959,
+            "by_order": [
+              0.14709997177124023,
+              0.13949990272521973
+            ],
+            "keep": false,
+            "saved": 0.1455298662185669,
+            "wins": 11
+          },
+          "keep": false,
+          "peak": {
+            "A": 205535232,
+            "B": 130551808
+          },
+          "step": 55,
+          "wall": {
+            "A": 4.12712,
+            "B": 3.967425,
+            "by_order": [
+              0.12997000000000014,
+              0.14434500000000017
+            ],
+            "keep": false,
+            "saved": 0.12997000000000014,
+            "wins": 9
+          }
+        }
+      ],
+      "scope": "four regular exchanges plus local AddNorm and AG vs native AR and full AddNorm"
+    },
+    "formal": false,
+    "accuracy": false,
+    "sensitivity": {
+      "operation": "exec-00000000000010eb",
+      "comm_only_ms": {
+        "0": 0,
+        "5": 0.2689390085637573,
+        "10": 0.482777814567088,
+        "20": 0.9023799359798428,
+        "30": 1.2986566070467234,
+        "40": 1.6909772083163226,
+        "50": 2.0121399331837893,
+        "100": 2.0451344400644302
+      },
+      "cycle": "tw29-cyclec32.eexmHUYx",
+      "formal": false,
+      "joint_fraction": 0.3928491217084229,
+      "joint_ms": {
+        "0": 0,
+        "5": 2.1053518625674776,
+        "10": 4.209183568274607,
+        "20": 8.408396809361875,
+        "30": 12.575960615649825,
+        "40": 16.73358087986707,
+        "50": 20.891201144084334,
+        "100": 41.5504854619503
+      },
+      "q32_required_ms": 16.436274509803923,
+      "scope": "Q32, all six communications with AddNorm and fixed other durations"
+    },
+    "inventory": {
+      "operation": "exec-00000000000010e6",
+      "verified": 39
+    },
+    "recommendation": "Do not advance the exact exchange to service. Keep C. Seek a joint critical-path reduction or more useful steps beyond the observed projection slices."
   }
 }

@@ -8,6 +8,30 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 for phase in "${@:?stage required}";do
     cd "$D/tw19wd"
     case "$phase" in
+      cost34)
+        cd "$D/tw32chain.T1Lr09qH"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        export Q38_EXCHANGE_TREE="$D/tw22route/tw22-tree-audit.json"
+        C="$r/q38tw-frame03.RBT4Om1Z/candidate"
+        pin=72a7fbabccbdfe811485c86cafc554016df31ccf75579c7958a1da904b19313a
+        entry=cost34.py ;;
+      exchange34)
+        cd "$D/tw32chain.T1Lr09qH"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        export Q38_EXCHANGE_TREE="$D/tw22route/tw22-tree-audit.json"
+        C="$r/q38tw-frame03.RBT4Om1Z/candidate"
+        pin=63b7b02c1ebb1a36dea5c99961da88806d632d2d20078141a13a916fe5092a8c
+        entry=exchange34.py ;;
+      rs34)
+        cd "$D/tw32chain.T1Lr09qH"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        C="$r/q38tw-frame03.RBT4Om1Z/candidate"
+        pin=e5c757c107fb9980bd8244ca68f57408464d69dddd44c0be1ad8c826ca29a11b
+        entry=rs34.py ;;
+      reduce34)
+        C=real34-private.json
+        pin=cf34d31973afca4c2a34442dd1c7a6fa678d05621a4ab97f4a4a63a61f460676
+        entry=reduce34.py ;;
       range33)
         cd "$D/tw32chain.T1Lr09qH"
         export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
@@ -81,6 +105,52 @@ for phase in "${@:?stage required}";do
     list="$PWD/$(basename "$owner").evidence"
     (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
      sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    if [[ $phase = rs34 || $phase = reduce34 || $phase = exchange34 || $phase = cost34 ]];then
+        if [[ $phase = cost34 ]];then
+            sha256sum --quiet -c - <<'HASH'
+0f283f2fe8cb955de87ea5415faac1d09131cedd310fb9383f7828d2e5189dd3  cost34.py
+d6839f9ee730dc486c11efe8a9f846a43d618e7a4dbdd5afc96606b87a576a23  cost34_owner.sh
+HASH
+        elif [[ $phase = exchange34 ]];then
+            sha256sum --quiet -c - <<'HASH'
+ff90e9ea3b76ff44b39d958d4875eb25efdb3e00ebebde9eecc4c40e6a3d0e49  exchange34.py
+a07bd8dab945907babca3ce1c97088a2201a1ec052b45a7e782fa0bbc4a383c2  exchange34_owner.sh
+HASH
+        elif [[ $phase = rs34 ]];then
+            sha256sum --quiet -c - <<'HASH'
+358eccd522dfe6d9c27a12a03c09059012bbff7f3f017569abb8402fed8038e9  rs34.py
+c0308fcc2fd17feb5f37f09d7192b2d9c62d075809f22e2b7cedc74aa3d5d2f5  rs34_owner.sh
+HASH
+        else
+            sha256sum --quiet -c - <<'HASH'
+198c9639f7bd37c132d65f723f731d2bcfa56eb9633c8b63de0cb9c06d6b1086  reduce34.py
+94e9baa138f8e56226dc59e37cdccb6f4f031efc02f9cdb44ece5795f62baa1b  reduce34_owner.sh
+2ee077a069d2586ee656181cd11db866e8e5ae2388c3e032d813602576648ce0  record34.py
+04663a4a2bb19325a8d7b35b91cb0cd9d4683d1a45abe46fe588171e395dbf7a  reconstruct34.py
+HASH
+            python3 -B record34.py "$D"|cmp - "$C"
+            python3 -B - "$owner/results" <<'PY'
+import json
+from pathlib import Path
+import sys
+for i in range(4):
+    p=Path(sys.argv[1])/f"rank-{i}.jsonl"
+    with p.open() as f:
+        head=json.loads(next(f))
+    if head["stack"]!=["0.30.0+empty","0.30.0"] or head["torch_npu"]!="2.10.0.post7":
+        raise RuntimeError("runtime version mismatch")
+PY
+        fi
+        python3 -B "$entry" "$C"|cmp - "$tag-plan.json"
+        verify_34() {
+            local rc=0
+            python3 -B "$entry" "$C" "$owner/results" --pin "$pin" || rc=$?
+            [[ $rc = 0 || $rc = 2 ]] && grep -qx "$rc" "$tag-audit-exit"
+        }
+        verify_34 |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" "$list"
+        continue
+    fi
     if [[ $phase = range33 ]];then
         echo '6659f3f3383e79f4f0887470737a186bc65b054f2ad8ff26bf115567e6e41c05  seed.sha256' |sha256sum --quiet -c -
         sha256sum --quiet -c seed.sha256
