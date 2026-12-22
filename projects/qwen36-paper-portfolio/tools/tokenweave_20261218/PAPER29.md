@@ -127,12 +127,47 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 - 物理 5 的两臂各 16 层中，调用前后目标行的查询、有效 K/V、掩码和页表摘要相同，张量版本无法读取的字段为 Q 和掩码。两臂间历史 K/V、页号与步长均一致。第 3 层目标行输入与输出相同，后面 15 层已出现当前 Q 和当前 K/V 的差异。归约之后的差异不能用于指认下游层。
 - [四秩同步观测](allranks30.py)对各秩独立取得 16 层的两行证据，只保留原始调用和返回值。始终将实际字节对照、版本可读性、其他槽是否完备单独报告。
 
+## 同一时刻覆盖四秩
+
+`alla30` 与 `allp30` 均在实际 32K 长程的第 824 步覆盖 4 秩 × 16 个普通注意力层。32 个 HTTP 请求各 512 个输出，布局、采样事件及所有输出与 R 和 R2 相同。两臂 20 号请求的隐藏态和 logits 从第 506 位不同，前二打分记录从第 507 位改变，均未过原门槛。相同输入和输出流的 21 次服务共有 18 组隐藏态与 logits 轨迹。这里包含不同干预，不能从中估计同配置复现概率。
+
+| 物理卡 | 第 3 层两个目标行输入摘要 | 第 3 层目标行输出 | 首次观测到输入不同的层 |
+|---|---|---|---:|
+| 2 | 相同 | 相同 | 7 |
+| 3 | 相同 | 两行都不同 | 7 |
+| 4 | 相同 | 相同 | 7 |
+| 5 | 相同 | 相同 | 7 |
+
+物理 3 对应 rank 1。两个目标行分别为 506 位和相邻草稿。第 3 层的 Q、该请求可见 K/V、掩码、页表和步长在调用前后及两臂间对齐。所有秩和层都没有观察到目标历史 K/V 差异。两臂各 64 处前后字节摘要均相同。首差落在归约前，后面的输入差异不能回溯成第 3 层的输入差异。
+
+注意力调用还有另外 12 个请求槽。其完整数据未得到同一证明，且 Q 和掩码的版本号不可读。因此交叉核对退出 2，不足以确认底层实现计算错误。单卡上的短合成案例不替代真实第 824 步。
+
+原生臂首个预约四次被拒，未创建模型作业。已核对原计划摘要并在原标签下恢复。恢复后又有一次拒绝，真正准入记录是 `tp4-tw29-alla30.smp4j178`。设备退出与数值审计分开，未抢占外部作业。所有拒绝和成功准入均有索引。
+
+[下一项诊断](guarded30.py)回到三片组合 C。只在该次诊断切换私有查询与掩码，仍使用同一原生注意力接口，不写入答案。这个条件不作为线上按请求或步号打补丁的依据。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
+(
+  set -euo pipefail
+  cd "$D/tw19wd"
+  for pair in live:livepages30 full:fullpages30 all:allranks30; do
+    tag=${pair%:*}
+    code=${pair#*:}
+    sha256sum --quiet -c "tw30-$tag-both.sha256"
+    expected=$(cat "tw30-$tag-both.exit")
+    check_pair() {
+      local status=0
+      python3 -B "$code.py" compare "tw29-${tag}a30-audit.json" "tw29-${tag}p30-audit.json" || status=$?
+      test "$status" = "$expected"
+    }
+    check_pair | cmp - "tw30-$tag-both.json"
+  done
+)
 ```

@@ -445,9 +445,7 @@
         "tw29-fullp30-plan.json": "bf1b77a3d45ae813ecf1a8c6828c3048c9834fc195219f3d590783781b070ee8",
         "tw29-fullp30-audit.json": "79f563471550cfae4728b63e49e3cbb1a81d3f0cd293e4cf7051a92a85d565e7"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-alla30",
       "side": "A",
@@ -456,7 +454,17 @@
       "precheck": "exec-0000000000000a7c",
       "pin": "367645b21b7658b6649b0aff57b194cb407b264c64e6fb5a26cbcb97db6d1072",
       "pins": "7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
-      "operation": "exec-0000000000000a7d"
+      "operation": "exec-0000000000000ab0",
+      "owner": "tw29-alla30.WjlfyQ3F",
+      "admission": "tp4-tw29-alla30.smp4j178",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "aff894f73895b1f1a0c0acefed95ae6844854735a469e192de9dfb957b97e4ff",
+      "all_files_sha256": "d16b52e0c43b3f1b7962ec271d1f75c354999567d6b9d8f854e8778717ca52c8",
+      "reports": {
+        "tw29-alla30-plan.json": "367645b21b7658b6649b0aff57b194cb407b264c64e6fb5a26cbcb97db6d1072",
+        "tw29-alla30-audit.json": "2187594016eea8c79f55457b59a64a97222aa248c4cb79f2516f05411cc5798b"
+      }
     },
     {
       "tag": "tw29-allp30",
@@ -466,9 +474,20 @@
       "precheck": "exec-0000000000000a7f",
       "pin": "0a9f05d8cb42529e61a648847981cd5160e5808bc7fa025c0ca8d593b643964c",
       "pins": "7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
-      "operation": "exec-0000000000000a80"
+      "operation": "exec-0000000000000a80",
+      "owner": "tw29-allp30.aGuNLxdG",
+      "admission": "tp4-tw29-allp30.7bypf8es",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "7f9b86907d823430806605dc2b696a8d2c5f2b65bd0b562d624df6ef8a28204f",
+      "all_files_sha256": "44d5aadc7346ff2f0dc2dc0af15c904361abee5d4c222242a519f6b060f1efeb",
+      "reports": {
+        "tw29-allp30-plan.json": "0a9f05d8cb42529e61a648847981cd5160e5808bc7fa025c0ca8d593b643964c",
+        "tw29-allp30-audit.json": "4e948c74aba697173d63852f18028dcd2e10523f95176cbfbdd390faeabec8d1"
+      }
     }
   ],
+  "pending": [],
   "rechecked": [
     {
       "tag": "pack",
@@ -569,6 +588,16 @@
       "tag": "fullp30",
       "op": "exec-0000000000000a6c",
       "exit": 0
+    },
+    {
+      "tag": "alla30",
+      "op": "exec-0000000000000ac2",
+      "exit": 0
+    },
+    {
+      "tag": "allp30",
+      "op": "exec-0000000000000ad5",
+      "exit": 0
     }
   ],
   "tests": {
@@ -597,7 +626,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Complete the two all-rank observations on MAIN. Keep original outcomes, separate version evidence and never inject cached answers.",
+  "next": "Check a private Q/mask intervention on the three-piece C arm by the original gate. Never use rejected values in a service.",
   "C": {
     "http": 32,
     "events": true,
@@ -965,6 +994,36 @@
       "dir": "tw29-stridep.WZlE1LT2",
       "reason": "Physical 2 still busy. No payload, no owner exit_code. Owner PID gone, confirmed clear before new admission.",
       "npu_before": "d7bcadd732239f54c5e10950367e7826cf21d94ec807b5843f56d3dffa74a0ed"
+    },
+    {
+      "tag": "tw29-alla30",
+      "operation": "exec-0000000000000a7d",
+      "exit": 75,
+      "recheck": "exec-0000000000000aae",
+      "reason": "Another TP4 reservation. No device owner created. The same plan digest was checked again without overwriting the first plan. Four refusals in the first operation and one more before admission.",
+      "denials": [
+        {
+          "id": "tp4-tw29-alla30.vssb9mo2",
+          "hash": "0c82d56de17896448fef82b7b39c5569dbe6713e97007f504775a7ee4d4d0d52"
+        },
+        {
+          "id": "tp4-tw29-alla30.gs8v09_w",
+          "hash": "0dfe7a4e0b4ec15390df6f59316fd9e506cab9da0eb881ff4b0f94df0d51c7f3"
+        },
+        {
+          "id": "tp4-tw29-alla30._wg3lrf6",
+          "hash": "1e14456672a971ca0289c6e0cf61c9909492be1603bae10034faeb4d4bdcf1a8"
+        },
+        {
+          "id": "tp4-tw29-alla30.zepbeqve",
+          "hash": "4931badae77fa8804d16d079a0d59386f8259e021a19d9003b7543678f369423"
+        },
+        {
+          "id": "tp4-tw29-alla30.7rgf6dme",
+          "hash": "c76717d091c3438f9a573aa30449944c3a8802845e4f494a8aeedf74d52d6b23"
+        }
+      ],
+      "same_plan": "367645b21b7658b6649b0aff57b194cb407b264c64e6fb5a26cbcb97db6d1072"
     }
   ],
   "xy30": {
@@ -1783,10 +1842,10 @@
     ],
     "holdout_verifier": "exec-0000000000000a10",
     "tests_final": {
-      "checks": 87,
-      "pass": 87,
-      "operation": "exec-0000000000000a44",
-      "source": "09ad2bde83fb899a36335ee36e840476c007373c"
+      "checks": 90,
+      "pass": 90,
+      "operation": "exec-0000000000000a83",
+      "source": "6cab1ba9de5cc66fb2d1e81f561aefde9fcaee0d"
     },
     "layout": {
       "synthetic": true,
@@ -2214,5 +2273,360 @@
     "cross_operation": "exec-0000000000000a72",
     "sequence_groups": 16,
     "ordered_streams": 19
+  },
+  "all_cross": {
+    "operation": "exec-0000000000000ad7",
+    "result_sha256": "369ec5ad134bd47e0db75755092e68293e42996fe9c972d012231888cbba6328",
+    "exit": 2,
+    "strict": false,
+    "first_layer": 3,
+    "observed_first_physical": 3,
+    "rows": [
+      22,
+      23
+    ],
+    "pre_post_byte_equal": 64,
+    "unreadable": [
+      "query",
+      "mask"
+    ],
+    "history_difference_layers": [],
+    "cross_operation": "exec-0000000000000ad8",
+    "sequence_groups": 18,
+    "ordered_streams": 21,
+    "detail": {
+      "all_other_slots_observed": false,
+      "boundary_comparable": true,
+      "candidate": {
+        "first": {
+          "choice": null,
+          "draft": null,
+          "dtype": null,
+          "flat": null,
+          "hidden": 506,
+          "logits": 506,
+          "prefix": null,
+          "role": null,
+          "top": 507,
+          "width": null
+        },
+        "http": 32,
+        "owner": "tw29-allp30.aGuNLxdG",
+        "same_layout": true,
+        "strict": false
+      },
+      "causal_attribution": false,
+      "comparable": false,
+      "first_by_row": [
+        {
+          "flat": 22,
+          "layer": 3,
+          "ranks": [
+            1
+          ],
+          "stage": "score"
+        },
+        {
+          "flat": 23,
+          "layer": 3,
+          "ranks": [
+            1
+          ],
+          "stage": "score"
+        }
+      ],
+      "first_observed_boundary": {
+        "flat": 22,
+        "layer": 3,
+        "ranks": [
+          1
+        ],
+        "stage": "score"
+      },
+      "kernel_entry_proven": false,
+      "native": {
+        "first": {
+          "choice": null,
+          "draft": null,
+          "dtype": null,
+          "flat": null,
+          "hidden": 506,
+          "logits": 506,
+          "prefix": null,
+          "role": null,
+          "top": 507,
+          "width": null
+        },
+        "http": 32,
+        "owner": "tw29-alla30.WjlfyQ3F",
+        "same_layout": true,
+        "strict": false
+      },
+      "side": [
+        {
+          "rank": 0,
+          "pre_post": 16,
+          "unreadable": [
+            "mask",
+            "query"
+          ],
+          "history_diff": 0,
+          "matching_diff": [],
+          "first_diff": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "first_before": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "seen": [
+            [
+              3,
+              22,
+              [],
+              [],
+              true
+            ],
+            [
+              3,
+              23,
+              [],
+              [],
+              true
+            ]
+          ]
+        },
+        {
+          "rank": 1,
+          "pre_post": 16,
+          "unreadable": [
+            "mask",
+            "query"
+          ],
+          "history_diff": 0,
+          "matching_diff": [
+            [
+              3,
+              22
+            ],
+            [
+              3,
+              23
+            ]
+          ],
+          "first_diff": [
+            [
+              3,
+              []
+            ],
+            [
+              3,
+              []
+            ]
+          ],
+          "first_before": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "seen": [
+            [
+              3,
+              22,
+              [],
+              [],
+              false
+            ],
+            [
+              3,
+              23,
+              [],
+              [],
+              false
+            ]
+          ]
+        },
+        {
+          "rank": 2,
+          "pre_post": 16,
+          "unreadable": [
+            "mask",
+            "query"
+          ],
+          "history_diff": 0,
+          "matching_diff": [],
+          "first_diff": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "first_before": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "seen": [
+            [
+              3,
+              22,
+              [],
+              [],
+              true
+            ],
+            [
+              3,
+              23,
+              [],
+              [],
+              true
+            ]
+          ]
+        },
+        {
+          "rank": 3,
+          "pre_post": 16,
+          "unreadable": [
+            "mask",
+            "query"
+          ],
+          "history_diff": 0,
+          "matching_diff": [],
+          "first_diff": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "first_before": [
+            [
+              7,
+              [
+                "query22",
+                "key.target",
+                "value.target"
+              ]
+            ],
+            [
+              7,
+              [
+                "query23",
+                "key.target",
+                "key.draft",
+                "value.target",
+                "value.draft"
+              ]
+            ]
+          ],
+          "seen": [
+            [
+              3,
+              22,
+              [],
+              [],
+              true
+            ],
+            [
+              3,
+              23,
+              [],
+              [],
+              true
+            ]
+          ]
+        }
+      ]
+    }
   }
 }
