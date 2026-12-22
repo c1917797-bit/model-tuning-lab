@@ -74,6 +74,40 @@ def holdout(owner,suite,rc):
     check(obj["exact_screen"]==passed and rc==(0 if passed else 2),"suite verdict")
 
 
+def new_tiles(owner,tag,card):
+    from xy_review30 import audit
+    data=read(owner/"sweep.json")
+    suite={"next38":"q38","nextl":"llama2","nextq":"qwen2"}[tag]
+    binding=data["binding"]
+    check(data["suite"]==suite and binding["tile"]==[128,256,256] and
+          binding["physical"]==card and binding["logical"]==0 and
+          binding["sources"]=={
+            "xy_linear30.py":"838bedaecfa04c9ed61ec04a27f574f5e0c1fb45d652776125a6e9bea7f4f912",
+            "xy_sweep30.py":"e050c3444a1b8249876b122e410448497c5959c6b49d28d981784f46e77ce484"},
+          "frozen NK sweep")
+    print(json.dumps(audit(data),sort_keys=True))
+
+
+def projections(owner,tag):
+    name={"direct2":"780af6231a3c3c02abda7b1f55945f3217db45ab4212ee257058a9167ae344ad",
+          "direct3":"b98d5689297719f1d2382e3c1b56d6eb5e2d48d7edd7e31fff6b4b56d5ba3433",
+          "direct4":"3fa654ac34bcffb3b42ae3ba98a6a5b7511c907b6dcd7b4f12113330b5d960f0",
+          "direct5":"838bedaecfa04c9ed61ec04a27f574f5e0c1fb45d652776125a6e9bea7f4f912"}[tag]
+    data=read(owner/"frames.json")
+    check(sha(owner/"src"/"xy_linear30.py")==name and
+          sha(owner/"src"/"xy_check30.py")==sha(HERE/"xy_check30.py") and
+          data["complete"] and data["groups"]==[4] and
+          [(r["step"],r["group"]) for r in data["frames"]]==[(i,4) for i in (17,35,48,55)],"projection coverage")
+    print(tag,"exact",data["exact"],"eligible",data["eligible_groups"])
+    for row in data["frames"]:
+        timing=row["timing"]
+        if timing:
+            val=timing["device"]
+            print(row["step"],val["parent_ms"],val["direct_ms"],val["wins"])
+        else:
+            check(not row["preflight"]["exact"],"missing time")
+
+
 def replay(root,t,item):
     tag=item["slug"]
     card=item["card"]
@@ -94,6 +128,10 @@ def replay(root,t,item):
                   if v.is_file() and not v.is_symlink()},"changed files")
     if tag in ("short","decode","edge64") and rc in (0,2):
         holdout(owner,tag,rc)
+    if tag in ("next38","nextl","nextq") and rc==0:
+        new_tiles(owner,tag,card)
+    if tag in ("direct2","direct3","direct4","direct5") and rc==0:
+        projections(owner,tag)
     print(tag,card,"recorded exit",rc)
 
 

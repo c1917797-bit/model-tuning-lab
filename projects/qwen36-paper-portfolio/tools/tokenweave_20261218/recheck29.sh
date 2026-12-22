@@ -17,6 +17,8 @@ for phase in "${@:?stage required}";do
         entry=npass29.py ;;
       bound30|bound30b) entry=bounded30.py; side=P ;;
       abba30|abba30b) entry=interleave30.py; side=P ;;
+      fulla30) entry=fullpages30.py; side=A ;;
+      fullp30) entry=fullpages30.py; side=P ;;
       livea30) entry=livepages30.py; side=A ;;
       livep30) entry=livepages30.py; side=P ;;
       stridea) entry=stride29.py; side=A ;;
