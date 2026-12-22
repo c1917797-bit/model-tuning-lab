@@ -6,9 +6,11 @@
 
 ## 2026-12-22 本周目标复核
 
+[S75–77 注意力与通信](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER77.md)及[回执](experiments/exp-20261222-tokenweave-fia-and-sum.yaml)。四卡同帧回放，原生 33/34,816 次与采集值不同，限核后 39/34,816 次。四种补齐共 1,088/1,088 次不同。HTTP 发送绑核未固定到达顺序。Q32 四帧拆分 SUM 与 AddNorm 的独立估算增量均为零。整模单轮仍为 32K +10.55%、64K +15.60%，还需分别省 16.765 和 41.506 秒。自由调度 22/32、5/32，无损未过，正式各 0/3。
+
 [S71 常驻实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)、[S72 等容量对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md)、[S73 整段预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md)。64K 第 569 步请求集合先变，5/32 完全一致。保留观察器源码不一致的拒绝与离线复核。32K 等容量对照 849 步，输出 32/32 全等，有效页表相同，物理卡 4 第 11 层两行 FIA 仍异。两档无损未过，正式均 0/3。固定通信依赖时，投影单项两档均无法达标。
 
-[S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
+[S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，S71 已用当前常驻版本复核，S73 已联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 
 在当前会话启用长期目标。仓库继续保留跨会话验收依据。开始、切换路线和阶段收尾都更新这张表，核对最新回执，优先报告整模数据。下表更新至 64K 的 [S38 单轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER53.md)，32K 保留[无诊断钩子的单轮历史结果](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER26.md)，仅用于估算差距。[本轮核查与排除项](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER31.md)和[完整混合周期诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER32.md)不计入整模成绩。
 

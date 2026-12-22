@@ -1,8 +1,10 @@
 # 昇腾推理任务台账
 
+[S75–77 注意力与通信](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER77.md)及[回执](experiments/exp-20261222-tokenweave-fia-and-sum.yaml)。四卡同帧回放，原生 33/34,816 次与采集值不同，限核后 39/34,816 次。四种补齐共 1,088/1,088 次不同。HTTP 发送绑核未固定到达顺序。Q32 四帧拆分 SUM 与 AddNorm 的独立估算增量均为零。停止补行、限核、发包绑核和单独拆流。优先找能在原始 BA 行序和完整注意力形状下，同时降低核心计算及通信或解码开销的新机制。保留两档自由调度检查。
+
 [S71 常驻实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)、[S72 等容量对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md)、[S73 整段预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md)。64K 第 569 步请求集合先变，5/32 完全一致。保留观察器源码不一致的拒绝与离线复核。32K 等容量对照 849 步，输出 32/32 全等，有效页表相同，物理卡 4 第 11 层两行 FIA 仍异。停止块数扫描。只在影响准入时查 FIA 执行依赖，性能按 S73 联合筛选，停止单独改拼接与外围搬运。
 
-[S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
+[S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，S71 已用当前常驻版本复核，S73 已联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 
 本表保留该工作区已知的长期目标、未完成事项和已关闭分支。状态取自 2026-12-20 本轮现场与历史回执。进入新会话先核对 [交接](HANDOFF.md) 和最新回执，运行中标记须与同一作业的进程、启动标识或调度记录相符。台账不授予设备使用权。
 
