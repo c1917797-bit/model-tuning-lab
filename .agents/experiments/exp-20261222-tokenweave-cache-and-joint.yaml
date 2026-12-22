@@ -1,0 +1,1249 @@
+{
+  "id": "exp-20261222-tokenweave-cache-and-joint",
+  "status": "in_progress",
+  "parent": "exp-20261222-tokenweave-layer0",
+  "source_parent": "ccbc7e53d3fb824125f80dd6f5c253c47cd4fd63",
+  "started": "2026-12-22T17:04:19Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER41.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner, boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "task_accuracy_run": false,
+  "formal": false,
+  "throughput_claim": false,
+  "initial_check": "exec-000000000000042b",
+  "initial_read_note": "A broken pipe truncated an optional directory listing after checking the three S38 hashes; subsequently reopened by absolute filenames.",
+  "hypothesis": "Test decoupled GEMM and AR partitioning under S38. Observe all active target cache writes in a fresh Q64 candidate and ordered native arm. Measure free ingress sensitivity without shaping user requests.",
+  "joint": {
+    "scope": "Q32 four real mixed frames, projection chain C/Z only. No service credit. Original BA order and six SUM calls.",
+    "source_dir": "tw41-joint.fRoiNzgu",
+    "gate": {
+      "both_clock_ms": 0.261,
+      "min_wins_per_frame": 7,
+      "positive_median_by_order": true,
+      "no_regular_peak_growth": true
+    },
+    "o": {
+      "owner": "tw41-oj.H9nILxwO",
+      "scheduler": "tp4-tw41-oj.rr60f0nn",
+      "identity": [
+        2097757,
+        701672983
+      ],
+      "plan_operation": "exec-0000000000000456",
+      "operation": "exec-000000000000045d",
+      "start": "2026-12-22T17:09:08Z",
+      "end": "2026-12-22T17:09:58Z",
+      "plan": "bd5441d98483aed78e43c525d2d8a19dd367b9a7a0f83bd922856ce381b4f1bd",
+      "seal": "5536773d3681ec59b2443a42a529734f9bcf9403ea263837be0188ee18ae78f8",
+      "summary_sha256": "5ea60c0f3457465305351e84187e2d8baa2c6647fab706f847514c3f4ec3e989",
+      "exit": 0,
+      "audit_exit": 2,
+      "rank_pins": [
+        "2ab6206b3a3fb84345f7da4839c857bde9608b00a4f7202620d3ae883b987ef0",
+        "d7e82c6a472e3f24523760def29f288a870844622971a7398ab5a747d0382a6a",
+        "35599dd8ae5525d019b7ea7e4be8c5acc20d9a6eabca5bbf35997006d6d9e135",
+        "389acd642ffb4e054da9bed5ff9545df3de43dd23e595d1554f0025e88683dfc"
+      ],
+      "screening_passed": false,
+      "control": "join25.C + selective S38 weights in both arms",
+      "exact_checks": 2272,
+      "passed_frames": 0,
+      "holdout": false,
+      "frames": [
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 3,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.470826466878254,
+                  "Z": 10.485475222269695
+                },
+                "median_time_reduction_pct": -0.13990066054268002,
+                "paired_ms": [
+                  -0.022752761840820312,
+                  -0.022706985473632812,
+                  -0.023163477579752012,
+                  -0.022373199462890625,
+                  -0.025543212890625,
+                  -0.011733373006185488,
+                  -0.0074933369954433005,
+                  0.028870264689127012,
+                  -0.03068033854166785,
+                  -0.0025234222412109375,
+                  -0.042643229166666075,
+                  -0.021323521931966738
+                ],
+                "paired_ms_saved": -0.02254009246826172,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.024353345235188506,
+                  "ZC": -0.016528447469076113
+                },
+                "promising": false,
+                "wins": 1
+              },
+              "peak_bytes_saved": 0,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 327963648,
+                "Z": 327963648
+              },
+              "retained_peak_bytes": {
+                "C": 1361411584,
+                "Z": 1361411584
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.498675833333333,
+                  "Z": 10.521431666666667
+                },
+                "median_time_reduction_pct": -0.21674955674966245,
+                "paired_ms": [
+                  -0.020646666666666036,
+                  -0.021755000000000635,
+                  -0.025264999999999205,
+                  -0.08423499999999962,
+                  -0.024603333333335087,
+                  -0.011558333333333337,
+                  -0.0032166666666668675,
+                  0.03304499999999955,
+                  -0.029795000000000016,
+                  -0.011414999999999509,
+                  -0.051763333333333605,
+                  -0.029724999999999113
+                ],
+                "paired_ms_saved": -0.02317916666666786,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.024934166666667146,
+                  "ZC": -0.016656666666666986
+                },
+                "promising": false,
+                "wins": 1
+              }
+            }
+          },
+          "rows": 7184,
+          "step": 17
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 2,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.407088279724121,
+                  "Z": 10.441941579182943
+                },
+                "median_time_reduction_pct": -0.334899623429985,
+                "paired_ms": [
+                  -0.023106892903646425,
+                  -0.12899017333984375,
+                  -0.03857358296712121,
+                  -0.01833343505859375,
+                  -0.03484662373860736,
+                  -0.03728294372558594,
+                  -0.003430048624673887,
+                  -0.024086634318033262,
+                  -0.05740674336751361,
+                  -0.051283518473308476,
+                  -0.03257687886555871,
+                  -0.04671669006347656
+                ],
+                "paired_ms_saved": -0.03606478373209665,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.03371175130208304,
+                  "ZC": -0.04199981689453125
+                },
+                "promising": false,
+                "wins": 0
+              },
+              "peak_bytes_saved": 0,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 329257472,
+                "Z": 329257472
+              },
+              "retained_peak_bytes": {
+                "C": 1327773696,
+                "Z": 1327773696
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.440906666666667,
+                  "Z": 10.478649166666667
+                },
+                "median_time_reduction_pct": -0.3614868057435716,
+                "paired_ms": [
+                  -0.011341666666666583,
+                  -0.12504666666666608,
+                  -0.04783666666666697,
+                  -0.012886666666666713,
+                  -0.03560000000000052,
+                  -0.03150833333333303,
+                  -0.0021116666666660677,
+                  -0.022504999999998887,
+                  -0.057510000000000616,
+                  -0.050068333333333825,
+                  -0.02540666666666702,
+                  -0.06308833333333297
+                ],
+                "paired_ms_saved": -0.033554166666666774,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.03050333333333377,
+                  "ZC": -0.040788333333333426
+                },
+                "promising": false,
+                "wins": 0
+              }
+            }
+          },
+          "rows": 7200,
+          "step": 35
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 19,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 11.225245157877604,
+                  "Z": 11.22613016764323
+                },
+                "median_time_reduction_pct": -0.007884101889787942,
+                "paired_ms": [
+                  0.008373260498046875,
+                  -0.011304219563800899,
+                  -0.001646677652995976,
+                  0.026850382486978575,
+                  -0.01500701904296875,
+                  -0.00997289021809955,
+                  0.006717681884765625,
+                  0.00020345052083392545,
+                  -0.018666585286458925,
+                  -0.0049959818522129495,
+                  -0.0068906148274745505,
+                  0.0038324991861973245
+                ],
+                "paired_ms_saved": -0.0033213297526044627,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.004268646240235263,
+                  "ZC": -0.002396265665689512
+                },
+                "promising": false,
+                "wins": 5
+              },
+              "peak_bytes_saved": -5427712,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 346289664,
+                "Z": 351717376
+              },
+              "retained_peak_bytes": {
+                "C": 1454564352,
+                "Z": 1459992064
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 11.257455833333333,
+                  "Z": 11.258173333333334
+                },
+                "median_time_reduction_pct": -0.006373553764027484,
+                "paired_ms": [
+                  0.01528333333333265,
+                  -0.009709999999998331,
+                  0.002735000000001264,
+                  0.028669999999998197,
+                  -0.014721666666666522,
+                  -0.009399999999999409,
+                  0.005870000000001596,
+                  0.0010266666666662871,
+                  -0.009673333333333645,
+                  0.0025566666666652083,
+                  -0.013771666666668736,
+                  0.015030000000001209
+                ],
+                "paired_ms_saved": 0.0017916666666657477,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.0034691666666661902,
+                  "ZC": 0.0017916666666657477
+                },
+                "promising": false,
+                "wins": 7
+              }
+            }
+          },
+          "rows": 7722,
+          "step": 48
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 14,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.419335047403973,
+                  "Z": 10.456713358561197
+                },
+                "median_time_reduction_pct": -0.3587398906664152,
+                "paired_ms": [
+                  -0.046526590983072325,
+                  -0.02988306681315045,
+                  -0.014986673990884825,
+                  -0.031946818033853575,
+                  -0.04169019063313684,
+                  -0.06616719563802143,
+                  -0.05310376485188861,
+                  -0.026609420776367188,
+                  -0.024350484212240175,
+                  -0.026812871297201113,
+                  -0.043773651123046875,
+                  -0.0220934549967442
+                ],
+                "paired_ms_saved": -0.030914942423502012,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.042731920878091856,
+                  "ZC": -0.02834796905517578
+                },
+                "promising": false,
+                "wins": 0
+              },
+              "peak_bytes_saved": 0,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 329257472,
+                "Z": 329257472
+              },
+              "retained_peak_bytes": {
+                "C": 1329395712,
+                "Z": 1329395712
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.453601666666666,
+                  "Z": 10.492186666666665
+                },
+                "median_time_reduction_pct": -0.36910723433278836,
+                "paired_ms": [
+                  -0.04928500000000113,
+                  -0.028090000000000614,
+                  -0.015579999999999927,
+                  -0.03359500000000004,
+                  -0.04717333333333329,
+                  -0.06480999999999959,
+                  -0.052523333333333255,
+                  -0.02755666666666734,
+                  -0.03142166666666668,
+                  -0.027554999999999552,
+                  -0.029688333333334427,
+                  -0.008943333333334635
+                ],
+                "paired_ms_saved": -0.030555000000000554,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.039297499999999985,
+                  "ZC": -0.027823333333333977
+                },
+                "promising": false,
+                "wins": 0
+              }
+            }
+          },
+          "rows": 7218,
+          "step": 55
+        }
+      ]
+    },
+    "ou": {
+      "owner": "tw41-ouj.j1tiCtg4",
+      "scheduler": "tp4-tw41-ouj.4abqi44a",
+      "identity": [
+        2098110,
+        701683551
+      ],
+      "plan_operation": "exec-0000000000000462",
+      "operation": "exec-000000000000046d",
+      "start": "2026-12-22T17:10:54Z",
+      "end": "2026-12-22T17:11:44Z",
+      "plan": "d366cfae9a280188bc8a0cd18981c6571531796422fa6bffc252626987576af4",
+      "seal": "6a1dbdff304a91274471b439a6ffba1b142e3115fd40020cb5a9f084c41b3b19",
+      "summary_sha256": "e9ba7b7ff92ab34102871c90383e9088fd5fd3dde1b35cd23340be6fc45991d9",
+      "exit": 0,
+      "audit_exit": 2,
+      "rank_pins": [
+        "6f5e556b860de3b2dd2ecc9d555cac3ae7376c7a85044d854c3f1e7bde0ccf27",
+        "76cdabe64555f6a666715b985b4117746f2969afccaf4d77b8c50a6c2cd74dab",
+        "18ea4d062a3fb53aab1436875978adb081450bdf9dfe49641c0e7346e13c62ef",
+        "f86120cfbe75e542ac0dff43bc9e4f858951a71e10cc093dcf06b54545662b80"
+      ],
+      "screening_passed": false,
+      "control": "join25.C + selective S38 weights in both arms",
+      "exact_checks": 2272,
+      "passed_frames": 0,
+      "holdout": false,
+      "frames": [
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 3,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.453633308410645,
+                  "Z": 10.469338417053223
+                },
+                "median_time_reduction_pct": -0.1502358862152109,
+                "paired_ms": [
+                  -0.02744356791178504,
+                  -0.12609291076660156,
+                  0.020732879638671875,
+                  0.004350026448566524,
+                  0.007686614990234375,
+                  -0.007933298746745976,
+                  -0.0043932596842441995,
+                  0.008373260498046875,
+                  0.014959971110027226,
+                  0.0056165059407558005,
+                  -0.0494537353515625,
+                  -0.057979583740234375
+                ],
+                "paired_ms_saved": -0.000021616617838837726,
+                "paired_ms_saved_by_order": {
+                  "CZ": 0.0016466776529950877,
+                  "ZC": -0.001791636149089726
+                },
+                "promising": false,
+                "wins": 6
+              },
+              "peak_bytes_saved": -29100544,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 327963648,
+                "Z": 357064192
+              },
+              "retained_peak_bytes": {
+                "C": 1361411584,
+                "Z": 1389627904
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.485342499999998,
+                  "Z": 10.505486666666666
+                },
+                "median_time_reduction_pct": -0.19211739308151454,
+                "paired_ms": [
+                  -0.03157833333333393,
+                  -0.12273833333333428,
+                  0.026053333333333484,
+                  -0.05328833333333449,
+                  0.006516666666666282,
+                  -0.009651666666666614,
+                  -0.005771666666667841,
+                  0.013003333333331923,
+                  0.013310000000000599,
+                  0.0015316666666649326,
+                  -0.05091333333333381,
+                  -0.026939999999999742
+                ],
+                "paired_ms_saved": -0.007711666666667227,
+                "paired_ms_saved_by_order": {
+                  "CZ": 0.0003724999999992207,
+                  "ZC": -0.018295833333333178
+                },
+                "promising": false,
+                "wins": 5
+              }
+            }
+          },
+          "rows": 7184,
+          "step": 17
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 2,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.412749926249187,
+                  "Z": 10.451863288879395
+                },
+                "median_time_reduction_pct": -0.37562952060923305,
+                "paired_ms": [
+                  -0.05467987060546875,
+                  -0.16412035624186316,
+                  -0.02618344624837121,
+                  -0.09579340616862098,
+                  -0.04287656148274621,
+                  -0.03520647684733014,
+                  -0.025556564331054688,
+                  -0.003659566243488399,
+                  -0.013056437174478575,
+                  -0.047063191731771425,
+                  -0.02303314208984375,
+                  -0.0898869832356759
+                ],
+                "paired_ms_saved": -0.039041519165038174,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.02587000528971295,
+                  "ZC": -0.06847508748372366
+                },
+                "promising": false,
+                "wins": 0
+              },
+              "peak_bytes_saved": -27945984,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 329257472,
+                "Z": 357203456
+              },
+              "retained_peak_bytes": {
+                "C": 1327773696,
+                "Z": 1354999296
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.439294166666667,
+                  "Z": 10.478047499999999
+                },
+                "median_time_reduction_pct": -0.371225608883341,
+                "paired_ms": [
+                  -0.05580833333333324,
+                  -0.1608850000000004,
+                  -0.025106666666665944,
+                  -0.09350333333333438,
+                  -0.04271333333333516,
+                  -0.03632666666666573,
+                  -0.03453666666666777,
+                  -0.0014916666666664469,
+                  -0.011413333333333497,
+                  -0.04640500000000003,
+                  -0.023713333333333253,
+                  -0.09220666666666588
+                ],
+                "paired_ms_saved": -0.039520000000000444,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.029821666666666857,
+                  "ZC": -0.06930583333333296
+                },
+                "promising": false,
+                "wins": 0
+              }
+            }
+          },
+          "rows": 7200,
+          "step": 35
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 19,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 11.25629170735677,
+                  "Z": 11.319366455078125
+                },
+                "median_time_reduction_pct": -0.5603510406551715,
+                "paired_ms": [
+                  -0.07332992553710938,
+                  -0.061342875162759825,
+                  -0.06537246704101562,
+                  -0.053563435872396425,
+                  -0.07189051310221473,
+                  -0.0456568400065116,
+                  -0.06809361775716205,
+                  -0.06061681111653705,
+                  -0.060789744059245976,
+                  -0.07489013671875,
+                  -0.01856358846028705,
+                  -0.0819867451985683
+                ],
+                "paired_ms_saved": -0.06335767110188772,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.06673304239908884,
+                  "ZC": -0.06097984313964844
+                },
+                "promising": false,
+                "wins": 0
+              },
+              "peak_bytes_saved": -30613504,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 346289664,
+                "Z": 376903168
+              },
+              "retained_peak_bytes": {
+                "C": 1454564352,
+                "Z": 1485177856
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 11.282261666666667,
+                  "Z": 11.349521666666664
+                },
+                "median_time_reduction_pct": -0.5961570648437942,
+                "paired_ms": [
+                  -0.07882666666666793,
+                  -0.06033000000000044,
+                  -0.06440999999999875,
+                  -0.054366666666666674,
+                  -0.07461333333333542,
+                  -0.04436666666666689,
+                  -0.06960166666666723,
+                  -0.06521166666666467,
+                  -0.06423166666666447,
+                  -0.08343666666666572,
+                  -0.01454999999999984,
+                  -0.0902666666666665
+                ],
+                "paired_ms_saved": -0.06481083333333171,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.06700583333333299,
+                  "ZC": -0.06277083333333255
+                },
+                "promising": false,
+                "wins": 0
+              }
+            }
+          },
+          "rows": 7722,
+          "step": 48
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "layer": 14,
+          "pairs": {
+            "Z_vs_C": {
+              "candidate": "Z",
+              "control": "C",
+              "device": {
+                "median_ms": {
+                  "C": 10.43786334991455,
+                  "Z": 10.496068318684895
+                },
+                "median_time_reduction_pct": -0.5576329831030069,
+                "paired_ms": [
+                  -0.08699671427408795,
+                  -0.050136566162109375,
+                  -0.03455670674641986,
+                  -0.07100995381673236,
+                  -0.1953398386637364,
+                  -0.03261375427246094,
+                  -0.08244641621907611,
+                  -0.060857137044271425,
+                  -0.06577364603678326,
+                  -0.06347338358561139,
+                  -0.027813593546550663,
+                  -0.06946627298990826
+                ],
+                "paired_ms_saved": -0.06462351481119732,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.07411003112792969,
+                  "ZC": -0.062165260314941406
+                },
+                "promising": false,
+                "wins": 0
+              },
+              "peak_bytes_saved": -28102656,
+              "promising": false,
+              "regular_peak_bytes": {
+                "C": 329257472,
+                "Z": 357360128
+              },
+              "retained_peak_bytes": {
+                "C": 1329395712,
+                "Z": 1356962304
+              },
+              "sample_indices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "wall": {
+                "median_ms": {
+                  "C": 10.467190833333333,
+                  "Z": 10.525792499999998
+                },
+                "median_time_reduction_pct": -0.5598604974320631,
+                "paired_ms": [
+                  -0.09073000000000064,
+                  -0.05036499999999933,
+                  -0.03389333333333333,
+                  -0.07083833333333445,
+                  -0.19905166666666574,
+                  -0.03657166666666711,
+                  -0.0825950000000013,
+                  -0.05972666666666804,
+                  -0.07164333333333239,
+                  -0.059803333333332986,
+                  -0.016439999999999344,
+                  -0.07318833333333252
+                ],
+                "paired_ms_saved": -0.06532083333333372,
+                "paired_ms_saved_by_order": {
+                  "CZ": -0.07711916666666685,
+                  "ZC": -0.05976500000000051
+                },
+                "promising": false,
+                "wins": 0
+              }
+            }
+          },
+          "rows": 7218,
+          "step": 55
+        }
+      ]
+    },
+    "recheck": "exec-00000000000004e0"
+  },
+  "transport": {
+    "scope": "Loopback receipt order with concurrent connections. No engine or performance credit.",
+    "path": "tw41-ingress.JDZwW8iU",
+    "synthetic": {
+      "196608": {
+        "threads": {
+          "runs": 6,
+          "pairs": 15,
+          "mean_same_rank": 0.7333333333333333,
+          "mean_inversions": 238.26666666666668,
+          "max_inversions": 496,
+          "exact_pairs": 0
+        },
+        "pump": {
+          "runs": 6,
+          "pairs": 15,
+          "mean_same_rank": 32,
+          "mean_inversions": 0,
+          "max_inversions": 496,
+          "exact_pairs": 15
+        }
+      },
+      "393216": {
+        "threads": {
+          "runs": 6,
+          "pairs": 15,
+          "mean_same_rank": 1.2666666666666666,
+          "mean_inversions": 243.73333333333332,
+          "max_inversions": 496,
+          "exact_pairs": 0
+        },
+        "pump": {
+          "runs": 6,
+          "pairs": 15,
+          "mean_same_rank": 27.6,
+          "mean_inversions": 3.2,
+          "max_inversions": 496,
+          "exact_pairs": 6
+        }
+      }
+    },
+    "synthetic_operation": "exec-0000000000000476",
+    "real_body": [
+      {
+        "input_tokens": 32768,
+        "independent_connections": 32,
+        "synthetic_http_422": 408,
+        "workload_body_match": true,
+        "collector_metrics": false,
+        "origin": "loopback full-body reads",
+        "worker_observed": false,
+        "model_run": false,
+        "formal": false,
+        "throughput_claim": false,
+        "orders": {
+          "threads": {
+            "runs": 6,
+            "pairs": 15,
+            "mean_same_rank": 0.9333333333333333,
+            "mean_inversions": 245.33333333333334,
+            "max_inversions": 496,
+            "exact_pairs": 0
+          },
+          "pump": {
+            "runs": 6,
+            "pairs": 15,
+            "mean_same_rank": 32,
+            "mean_inversions": 0,
+            "max_inversions": 496,
+            "exact_pairs": 15
+          }
+        }
+      },
+      {
+        "input_tokens": 65536,
+        "independent_connections": 32,
+        "synthetic_http_422": 408,
+        "workload_body_match": true,
+        "collector_metrics": false,
+        "origin": "loopback full-body reads",
+        "worker_observed": false,
+        "model_run": false,
+        "formal": false,
+        "throughput_claim": false,
+        "orders": {
+          "threads": {
+            "runs": 6,
+            "pairs": 15,
+            "mean_same_rank": 1.4,
+            "mean_inversions": 233.13333333333333,
+            "max_inversions": 496,
+            "exact_pairs": 0
+          },
+          "pump": {
+            "runs": 6,
+            "pairs": 15,
+            "mean_same_rank": 24.8,
+            "mean_inversions": 11.333333333333334,
+            "max_inversions": 496,
+            "exact_pairs": 1
+          }
+        }
+      }
+    ],
+    "real_operation": "exec-00000000000004a9",
+    "results": [
+      "ffb68de3eae08d9a4bbe81affa27e6093823caa1d0485b38ca999413209f3f7f",
+      "c2f73f84fe1ee8bc1d6c67464430c65af06611b2e11f528b278ecdd7259798ab"
+    ]
+  },
+  "cache": {
+    "prior_proof": "cad33a1adc7b40c7c1b4847446be0dc7e97a1cfc5b1dfccaa536d476aef1f6e8",
+    "scope": "Q64 B fresh free candidate, R ordered native through independent recomputation. No A replacement. Observe active target-model KV, convolution and SSM after model forward at all layers. Not draft-model internal state.",
+    "rejected_before_admission": {
+      "plan": "exec-0000000000000489",
+      "path": "tw41-cache.9waCjUpe",
+      "failure": "select37 from other directory shadowed the pinned S38 dependency. Original W first on PYTHONPATH resolves it; no weakening of pins."
+    },
+    "runs": [
+      {
+        "path": "tw41-cache.xBF8EqNJ",
+        "prefix": "tw41-c1",
+        "operation": "exec-0000000000000494",
+        "plan_operation": "exec-000000000000048d",
+        "check": "exec-0000000000000498",
+        "files": {
+          "observe41.py": "c97aa1358955b496baedb77977c81e061a0845cc5c0817d63e1acfb05453de28",
+          "cache41.py": "bb50728ff59d5c8af968803f32ab817ea286bc06e84a3832af1a140efa04b759",
+          "cache41_probe.py": "96ed91dc90bd15ec425a4152066751a3a4c6da3d84b143bdf7a043dfd6687f11",
+          "plan-B.json": "5332de76b79b2422b5c369ba41afb095ef4f0535397f4c049380e2685c7e1c2c"
+        },
+        "relay": [
+          2100191,
+          701707593
+        ],
+        "owner": "tw41-c1b.MsQ2usRL",
+        "scheduler": "tp4-tw41-c1b.x_z404qa",
+        "identity": [
+          2100243,
+          701707679
+        ],
+        "service": [
+          2100273,
+          701708187
+        ],
+        "started": "2026-12-22T17:14:55Z",
+        "status": "failed",
+        "description": "Warmup rejected by observer. Repeated cache base pointers identified, not a proof of overlapping writes. Switched to exact active byte ranges, per-group physical mapping and explicit size audit.",
+        "workers": [
+          2100383,
+          2100384,
+          2100385,
+          2100386
+        ],
+        "exit": 1,
+        "ended": "2026-12-22T17:18:20Z",
+        "terminal_check": "exec-00000000000004b5",
+        "seal": "b76c48bec7d6d0b6b6d9b6690f58aaf8640b8ba9f775088e941feefc4192fca2"
+      },
+      {
+        "path": "tw41-cache.w9IZXHfi",
+        "prefix": "tw41-c2",
+        "operation": "exec-00000000000004d2",
+        "plan_operation": "exec-00000000000004cd",
+        "check": "exec-00000000000004d5",
+        "files": {
+          "observe41.py": "c97aa1358955b496baedb77977c81e061a0845cc5c0817d63e1acfb05453de28",
+          "cache41.py": "e572e0e870abdc602e6533488f53a2949250a0dfb2beaacd98b5d4e2d6b54b0b",
+          "cache41_probe.py": "501561dfaf2e73454b9dcc55e42028e878944e726edb6531d51c91d3f7592dbb",
+          "plan-B.json": "618cfde7ef0c768c975f4914de9567d36a7a33edfc356cf668e382e0dae1be8e"
+        },
+        "relay": [
+          2103474,
+          701748430
+        ],
+        "owner": "tw41-c2b.NNmR5DXb",
+        "scheduler": "tp4-tw41-c2b.4iirky4r",
+        "identity": [
+          2103526,
+          701748516
+        ],
+        "service": [
+          2103559,
+          701749024
+        ],
+        "started": "2026-12-22T17:21:43Z",
+        "status": "failed",
+        "description": "Compare actual active byte ranges from all target-model layers. Full B audit required before native ordered replay.",
+        "workers": [
+          2103680,
+          2103681,
+          2103682,
+          2103683
+        ],
+        "workers_checked": "exec-00000000000004ef",
+        "exit": 1,
+        "ended": "2026-12-22T17:28:38Z",
+        "terminal_check": "exec-0000000000000528",
+        "seal_check": "exec-000000000000052a",
+        "seal": "8aa79f677964115e921e5afbbceb44b593747b00107afb14a261558d99eabf26",
+        "valid_prefix": 630,
+        "partial_probe_read": "exec-0000000000000516",
+        "complete_rank_steps_before_abort": 653,
+        "failure": "The observer counted the gap between adjacent strided SSM slots in L0 as written. Observed L0 SSM/conv overlap stopped the run. Not evidence of a model write collision.",
+        "handoff": "Controller already exited before a hold could be applied. No signals sent. MAIN released. No further TP4 admission for at least 310 seconds."
+      },
+      {
+        "path": "tw41-cache.7FXX4Eoi",
+        "prefix": "tw41-c3",
+        "operation": "exec-0000000000000547",
+        "plan_operation": "exec-0000000000000539",
+        "check": "exec-0000000000000552",
+        "files": {
+          "observe41.py": "c5f5ad646af83ec1a8118dd87c9669b5299aa1c89566651aeb54dfa37f0e46c5",
+          "cache41.py": "e572e0e870abdc602e6533488f53a2949250a0dfb2beaacd98b5d4e2d6b54b0b",
+          "cache41_probe.py": "75f8f902f2b410e4d3dd9b4e9c96710861255be822eb72c20750a8bdb789c9cf",
+          "plan-B.json": "70e56274e0ce50acc5f23465e6ef8d634197ab7325eb939c29d27ef88d69ae1a",
+          "study41.sh": "f3ff9cc5386399be6f728f6539a2b590a9589b11b5402835dca8fa28fd68c41e",
+          "relay41.sh": "1107dda9d2792a80e6fafc7bf206b7ebd33b7142f5ac780f8f4fc1ccad766308"
+        },
+        "relay": [
+          2106472,
+          701814886
+        ],
+        "owner": "tw41-c3b.DLbb60jg",
+        "scheduler": "tp4-tw41-c3b.v4ydnt7k",
+        "identity": [
+          2106646,
+          701821377
+        ],
+        "service": [
+          2106678,
+          701821886
+        ],
+        "started": "2026-12-22T17:33:52Z",
+        "status": "running",
+        "description": "Strided SSM disjoint intervals, plain conv metadata binding, mandatory B depth gate for replay and 310s TP4 handoff.",
+        "launch_hash": "c370ffe18bf5f50ac16aa54666c793ef72caec4b54982676fbcb42b82dbb25eb",
+        "launch_check": "exec-000000000000054b",
+        "workers": [
+          2106825,
+          2106826,
+          2106827,
+          2106828
+        ],
+        "workers_checked": "exec-000000000000055a",
+        "snapshot": {
+          "target_utc": "2026-12-22T17:41:15Z",
+          "operation": "exec-0000000000000571",
+          "sampling_steps": 754,
+          "ranks": 4,
+          "target_layers": 64,
+          "digests_per_rank_step": 128,
+          "active_bytes_per_rank": 177461624832,
+          "spec_rows_per_rank": 2066,
+          "prior_depth_mismatches": 0,
+          "completed_receipts": 2,
+          "includes_warmups": true,
+          "closed": false,
+          "comparison_performed": false
+        },
+        "adjacent": {
+          "target_utc": "2026-12-22T17:40:57Z",
+          "check": "exec-000000000000056f",
+          "sample_frames": 694,
+          "main_frames": 134,
+          "first_adjacent_step_over_first_metadata_group": 654,
+          "all_ranks": true,
+          "decode_main": 33,
+          "observed_full_main_decode": 33,
+          "mixed": 91
+        },
+        "notes": "A shell polling loop misread an array path in an earlier snapshot. Statistics above recomputed by direct read of actual owner. Raw records never modified."
+      }
+    ]
+  },
+  "precheck": {
+    "op": "exec-00000000000004da",
+    "report": {
+      "audit_exit": 2,
+      "authorized_run": false,
+      "diagnostic_only": true,
+      "formal": false,
+      "formal_pairs": 0,
+      "formal_performance": false,
+      "full_state_credit": false,
+      "manifest_sha256": "50d4219b683fb8448987aabdfad89187b79a136d13647bf73aa7a390f704867c",
+      "numerical_credit_for_fallback": false,
+      "numerical_gate_passed": false,
+      "proof_sha256": "cad33a1adc7b40c7c1b4847446be0dc7e97a1cfc5b1dfccaa536d476aef1f6e8",
+      "report_sha256": "504dbf169b07503d35f55890342238ae862a3474a054540696329cf6e037d57c",
+      "throughput_claim": false,
+      "verification": {
+        "exact_streams": 7,
+        "manifest_sha256": "22445501f0a687047132de8fbec1d45918d095feb0089c2331d585d89af51d71",
+        "measured_exact": 5,
+        "owner": "tw38-lv.auRzbUnF",
+        "plugin_hashes": {
+          "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+          "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+          "tw_live.py": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+          "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+          "vtc22.py": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
+        }
+      },
+      "verification_free_http_exact": false,
+      "verification_http_exit": 2,
+      "verified_calls": 53952,
+      "verified_steps": 269
+    },
+    "retained_exit": 2
+  },
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "measurement": "4 actual mixed Q32 frames x 12 pairs, 6 calls per burst and two orders after warmup. No kernel changes. Fixed Q64 prompts for target cache evidence. No unapproved cross-host data.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "tests": {
+    "passed": 108,
+    "modules": "test_cache41_probe test_cache41 test_observe41 test_ingress41 test_fan21 test_joint41 test_observe38 test_state38 test_first40 test_proof38 test_wire41 test_measure41 test_pipeline38 test_select37 test_long26 test_free42 test_q32free27 test_q32native27"
+  },
+  "admission42": {
+    "scope": "Q32. One free observed pair with a symmetric change to HTTP socket handling. Neither a formal comparison nor a numerical gate. No output or state injection.",
+    "path": "tw42-free.HZhvNSCt",
+    "plan": "exec-0000000000000558",
+    "operation": "exec-000000000000055e",
+    "prefix": "tw42-f1",
+    "launch_hash": "1b54de809382e63cd12907c897ba3fb92443e02631a8869c4574e7cd49f6b90e",
+    "files": {
+      "free42.py": "85bf2c970c804fea4e3e4cbbff4b9f818d16ef19b8b8e5e38ffc578419f3e77f",
+      "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+      "Aobs-plan.json": "5637d364d620b022af0b2fd8e055b86041d754b8913238836306fa538f2081eb",
+      "Bobs-plan.json": "344af37222133f5b2d07301ca41a4d05f03babaec1dad5261fc15efa6cd07342",
+      "relay42.sh": "f6121579cc26a522f9c16c9200ab02184f0d4021b513a3036ebca09498497601"
+    },
+    "relay": [
+      2107712,
+      701835892
+    ],
+    "status": "waiting for C3 terminal, no device reservation",
+    "check": "exec-0000000000000560",
+    "before": "Tue Dec 22 17:36:30 UTC 2026",
+    "release_seconds": 310,
+    "reuse": "New transport conditions, no matching native diagnostic. One Aobs only together with one Bobs. Never count either as timing.",
+    "candidate_prior": {
+      "verified_direct": 13440,
+      "owner": "tw26-cv.9PbeK9jV"
+    }
+  },
+  "local_sha256_lf": {
+    "cache41.py": "e572e0e870abdc602e6533488f53a2949250a0dfb2beaacd98b5d4e2d6b54b0b",
+    "cache41_probe.py": "75f8f902f2b410e4d3dd9b4e9c96710861255be822eb72c20750a8bdb789c9cf",
+    "free42.py": "85bf2c970c804fea4e3e4cbbff4b9f818d16ef19b8b8e5e38ffc578419f3e77f",
+    "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+    "joint41.py": "abe0c54f3ed3b909afa8006d5fd3e8ea325d0d9bcbc241e2ff866aabe7856249",
+    "joint41_owner.sh": "b723a285438f0072cdfc1ce15f121f8c8bd062f0cf7617475296311eaecec540",
+    "measure41.py": "89833f4aabef968254a40184af6ac5fbf5ee6f059fc3df417d2f92397e9fa682",
+    "observe41.py": "c5f5ad646af83ec1a8118dd87c9669b5299aa1c89566651aeb54dfa37f0e46c5",
+    "relay41.sh": "1107dda9d2792a80e6fafc7bf206b7ebd33b7142f5ac780f8f4fc1ccad766308",
+    "relay42.sh": "f6121579cc26a522f9c16c9200ab02184f0d4021b513a3036ebca09498497601",
+    "study41.sh": "f3ff9cc5386399be6f728f6539a2b590a9589b11b5402835dca8fa28fd68c41e",
+    "test_cache41.py": "0c600c8c36415fbdbf82143fa74db255eb44a93d8cdf7f12df5d108c8fc9fa80",
+    "test_cache41_probe.py": "f3656a8551abbfb3114935510f1f3bb77dd5648709e7486066df2018f26a4373",
+    "test_free42.py": "70035f14ec6489d08564e9868bd2f7c0b1b050ee0ec0bfc4bdc6a2576f83f391",
+    "test_ingress41.py": "a208a9ca432fd7106821227721afc65b70e9d07e79b45ab182962492dba625cd",
+    "test_joint41.py": "ebf7c4d5a79a4f4a966fee175ba9ae025e5ccd7a0518403bfb3a980389828ca0",
+    "test_measure41.py": "a3cf46f2fd30898b261dda782813d6ac568b0e051b183fe460a080032410f221",
+    "test_observe41.py": "c10881af90226d4ab2f0cde5692c78580f4fdfade19506b734a9fea8afc0641e",
+    "test_wire41.py": "30d8dc5465fd360af18a51b15d6b249d2cb65d39826c45757371dcd4a484bd38",
+    "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f"
+  },
+  "recovery": {
+    "operations": [
+      "exec-0000000000000547",
+      "exec-000000000000055e"
+    ],
+    "procedure": "Read relay41/{identity,log,exit}, relay42/{identity,log,exit}, MAIN and owner ticks, signed lists and terminal receipts on the same host before any relaunch. Check both -exit values. No matching launch if either relay or the matching owner is in flight.",
+    "clock": "All times from the target UTC. 310 s minimum handoff in C3 and F1. No lock changes. A shared tag is never reused.",
+    "status_files": [
+      "tw41-cache.7FXX4Eoi/relay41",
+      "tw42-free.HZhvNSCt/relay42"
+    ]
+  },
+  "current_budget": {
+    "source": "PAPER26.md",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.8175,
+      "single": 42.8187,
+      "seconds_to_30": 49.376,
+      "free_exact": 5
+    },
+    "prior_result_only": true
+  }
+}
