@@ -1,0 +1,2032 @@
+{
+  "id": "exp-20261222-tokenweave-row-and-stream",
+  "status": "completed",
+  "parent": "exp-20261222-tokenweave-bridge-and-cache",
+  "source_parent": "e10ad4bcf7041cdf98ab06c900a0dd3ed12fef72",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER67.md",
+  "hypothesis": "Compare the same-model native and plugin cache trajectories across probe generations. Test if reducing the vector budget on only the normalization side stream improves TP4 wall time without changing any of the six logical or physical reductions.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "frozen_screen": {
+    "input": "same S61 four Q32 frames on TP4, no inference credit",
+    "min_saved_ms": 0.261,
+    "min_of_12_wins": 7,
+    "positive_each_order": true,
+    "allow_peak_increase": false,
+    "requires_all_frames_for_holdout": true
+  },
+  "initial": {
+    "S64": "tw64-row.m7Tzym6M",
+    "operation": "exec-000000000000072b",
+    "owner": "tw64-r1b.uFtvaxbh",
+    "main": "tp4-tw64-r1b.i12jgayd",
+    "id": [
+      2160977,
+      703359560
+    ],
+    "watch": "exec-0000000000000761",
+    "start": "2026-12-22T21:50:14Z",
+    "status": "running",
+    "A": "tw64-r1a.2fDZ5e7U",
+    "admission": "MAIN, never repeat A"
+  },
+  "S68_precheck": {
+    "scope": "Installed torch_npu source, no proof of actual NPU support before readback",
+    "helpers": [
+      "exec-0000000000000763",
+      "exec-0000000000000764"
+    ],
+    "basis": "exec-000000000000076a",
+    "limit": 12,
+    "role": "Z user side stream only, external HCCL threads not assumed controlled"
+  },
+  "S64": {
+    "operation": "exec-000000000000072b",
+    "owner": "tw64-r1b.uFtvaxbh",
+    "main": "tp4-tw64-r1b.i12jgayd",
+    "id": [
+      2160977,
+      703359560
+    ],
+    "watch": "exec-0000000000000761",
+    "start": "2026-12-22T21:50:14Z",
+    "status": "terminal",
+    "A": "tw64-r1a.2fDZ5e7U",
+    "admission": "MAIN, never repeat A",
+    "stage": "tw64-row.m7Tzym6M",
+    "service_ended": "2026-12-22T22:00:16Z",
+    "ended": "2026-12-22T22:00:48Z",
+    "service_exit": 0,
+    "review": "exec-0000000000000775",
+    "independent": "exec-000000000000077e",
+    "relay_exit": 2,
+    "files": {
+      "SHA256SUMS": "497f166d5ebf46f94807d5394a881607705ae841b9859b47cec3d1d48f0cd3d0",
+      "Bobs.json": "0c7c8f6475fb45e2aea194948f566f0f709cb1182f8968a8f7a08ddada68745f",
+      "Bobs.start": "e482c524bcbbade414846f9d6c0e5f0b545bb8699cd795105281dbde87f01deb",
+      "Bobs.evidence": "e63ddea5f10c6bba599219a5e006c0c28535d8af53e78243911b8e140d317585"
+    },
+    "scope": "S42 symmetric ingress, both observed, no timing. Read expectations inferred from accepted depth.",
+    "depth": {
+      "block_changes": 136,
+      "explained_resets": 136,
+      "prior_mismatches": 136,
+      "rank_depth_mismatches": 0,
+      "requests": 136,
+      "reset_positions": {
+        "33149->33151": 12,
+        "33150->33152": 124
+      },
+      "reset_requests": 136,
+      "reset_slot_intersections": {
+        "1": 136
+      },
+      "slot_changes": 136,
+      "spec_pairs": 34664,
+      "spec_rows": 34800,
+      "transitions": {
+        "1->1": 376,
+        "2->1": 136,
+        "2->2": 34288
+      },
+      "unexplained": 0
+    },
+    "exit": 2,
+    "first": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 61,
+      "mode": "NONE",
+      "query_rows": 7730,
+      "ranks": [
+        0
+      ],
+      "requests": 27,
+      "step": 580
+    },
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 10,
+        "first": 495
+      }
+    },
+    "gates": {
+      "events": true,
+      "layout": true,
+      "output": true,
+      "prior_coverage": true,
+      "request20_sampled_state": false,
+      "worker_order": true
+    },
+    "raw": {
+      "differences": {
+        "conv": 1768,
+        "k": 600,
+        "ssm": 1812,
+        "v": 600
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 61,
+        "rank": 0,
+        "step": 580
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "row_checks": {
+      "active_target_writes_only": true,
+      "channels": 128,
+      "draft_model_state": false,
+      "first": 782,
+      "formal": false,
+      "full_state_credit": false,
+      "kernel_reads_observed": false,
+      "last": 847,
+      "numerical_gate_passed": false,
+      "ranks": 4,
+      "row_counts": {
+        "conv": 832896,
+        "k": 137856,
+        "ssm": 413568,
+        "v": 137856
+      },
+      "selected_steps": 66,
+      "steps": 849,
+      "timing_authorized": false,
+      "trace_sha256": {
+        "rank-0.jsonl": "602a483d57fff45049e208ca1840ff89950bd990317574bf500f57cfdefb84c0",
+        "rank-1.jsonl": "163d192f09beb7551249dae0f861b615fa6129b085169bac5c9ad60c37bcb065",
+        "rank-2.jsonl": "f89c64c300492b6603f010eec243b3d0574005cfa06521b79808964031036b5a",
+        "rank-3.jsonl": "99fb89a4048700bbb474e55dca5d790ab4458cb5543dfd12a5c976ca645c143a"
+      }
+    },
+    "rows": {
+      "acceptance_over_changed_rows": {
+        "A_accepted_False": 960,
+        "A_accepted_None": 828,
+        "A_accepted_True": 10261,
+        "B_accepted_False": 960,
+        "B_accepted_None": 828,
+        "B_accepted_True": 10261
+      },
+      "active_target_writes_only": true,
+      "changed_by_role": {
+        "conv_current": 1764,
+        "conv_draft": 1588,
+        "conv_history": 2996,
+        "k_current": 600,
+        "k_draft": 540,
+        "ssm_current": 1800,
+        "ssm_draft": 1621,
+        "v_current": 600,
+        "v_draft": 540
+      },
+      "changed_channels": 4769,
+      "changed_rows": 12049,
+      "changed_unselected_steps": 8,
+      "draft_model_state": false,
+      "exact": false,
+      "first": {
+        "A": {
+          "accepted": true,
+          "cursor_delta": 2,
+          "matches_next_depth_slot": true,
+          "next_depth": 2,
+          "next_paired": true,
+          "next_slot": 16,
+          "next_step": 801,
+          "read_observed": null,
+          "same_base": true,
+          "state_expected": true,
+          "status": "metadata_only"
+        },
+        "B": {
+          "accepted": true,
+          "cursor_delta": 2,
+          "matches_next_depth_slot": true,
+          "next_depth": 2,
+          "next_paired": true,
+          "next_slot": 16,
+          "next_step": 801,
+          "read_observed": null,
+          "same_base": true,
+          "state_expected": true,
+          "status": "metadata_only"
+        },
+        "absolute_input": 33249,
+        "batch_channel_row": 32,
+        "field": "ssm",
+        "first_output_position": 482,
+        "layer": 58,
+        "q": 2,
+        "query_row": 32,
+        "rank": 3,
+        "request": "request-16",
+        "request_byte_range": [
+          786432,
+          1572864
+        ],
+        "request_channel_row": 1,
+        "role": "draft",
+        "slot": 16,
+        "step": 800
+      },
+      "formal": false,
+      "full_state_credit": false,
+      "kernel_reads_observed": false,
+      "next_over_changed_rows": {
+        "A_expected_False": 4564,
+        "A_expected_None": 828,
+        "A_expected_True": 6657,
+        "A_next_history_equal_False": 352,
+        "A_next_history_equal_True": 2644,
+        "B_expected_False": 4564,
+        "B_expected_None": 828,
+        "B_expected_True": 6657,
+        "B_next_history_equal_False": 352,
+        "B_next_history_equal_True": 2644
+      },
+      "numerical_gate_passed": false,
+      "paired_rows": 1522176,
+      "paired_steps": 66,
+      "prefix_steps": 849,
+      "stop": null,
+      "timing_authorized": false,
+      "units": "Steps and output positions one-based. Other indices zero-based. Byte ranges are request-relative active spans [start,end), not changed byte counts.",
+      "unpaired_selected_steps": [
+        0,
+        0
+      ],
+      "when_not_observed": "No input read probe. Expected selection follows sampler depth. Conv carry compares post-write history only.",
+      "pivots": [
+        {
+          "A": {
+            "accepted": true,
+            "cursor_delta": 2,
+            "matches_next_depth_slot": true,
+            "next_depth": 2,
+            "next_paired": true,
+            "next_slot": 16,
+            "next_step": 801,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "B": {
+            "accepted": true,
+            "cursor_delta": 2,
+            "matches_next_depth_slot": true,
+            "next_depth": 2,
+            "next_paired": true,
+            "next_slot": 16,
+            "next_step": 801,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "absolute_input": 33249,
+          "batch_channel_row": 32,
+          "field": "ssm",
+          "first_output_position": 482,
+          "layer": 58,
+          "q": 2,
+          "query_row": 32,
+          "rank": 3,
+          "request": "request-16",
+          "request_byte_range": [
+            786432,
+            1572864
+          ],
+          "request_channel_row": 1,
+          "role": "draft",
+          "slot": 16,
+          "step": 800
+        },
+        {
+          "A": {
+            "accepted": false,
+            "cursor_delta": 1,
+            "matches_next_depth_slot": true,
+            "next_depth": 1,
+            "next_paired": true,
+            "next_slot": 11,
+            "next_step": 823,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "B": {
+            "accepted": false,
+            "cursor_delta": 1,
+            "matches_next_depth_slot": true,
+            "next_depth": 1,
+            "next_paired": true,
+            "next_slot": 11,
+            "next_step": 823,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "absolute_input": 33261,
+          "batch_channel_row": 22,
+          "field": "ssm",
+          "first_output_position": 495,
+          "layer": 4,
+          "q": 2,
+          "query_row": 22,
+          "rank": 0,
+          "request": "request-20",
+          "request_byte_range": [
+            0,
+            786432
+          ],
+          "request_channel_row": 0,
+          "role": "current",
+          "slot": 11,
+          "step": 822
+        }
+      ],
+      "requests": [
+        [
+          "request-16",
+          800
+        ],
+        [
+          "request-20",
+          822
+        ]
+      ],
+      "fields": {
+        "conv": [
+          "request-20",
+          4,
+          "current",
+          822,
+          0
+        ],
+        "k": [
+          "request-20",
+          7,
+          "current",
+          822,
+          0
+        ],
+        "ssm": [
+          "request-16",
+          58,
+          "draft",
+          800,
+          3
+        ],
+        "v": [
+          "request-20",
+          7,
+          "current",
+          822,
+          0
+        ]
+      }
+    }
+  },
+  "S67": {
+    "stage": "tw67-cross.NFP8Y4s0",
+    "operation": "exec-000000000000077c",
+    "files": {
+      "comm67.py": "830ed328e6abbb0c4999c6bcacf4ff9c3f46b1f67e4cbdd70260f79a785d4d87",
+      "cross67.py": "1767d4828833ce73285ec4bcd208cfefe89c07010cb40fbf7688fc027685363c",
+      "launch.sha256": "13c38c6def614bcea36756d178952dcfa90d200994628beccbc322860495012a",
+      "comm.json": "87e3a377452b5cf9203bb7cbfbdb11a217dd861323731b9df56fd34fcde1cef1",
+      "report.json": "c3d176c28e93645e7adc6dcb537c81dc5cfe5d9606f2b1c2654a3c7380c7fa25"
+    },
+    "analysis": {
+      "B64_depth_accounted": true,
+      "causal_attribution": false,
+      "complete": true,
+      "diagnostic_exits": [
+        2,
+        2,
+        0,
+        2
+      ],
+      "formal": false,
+      "full_state_credit": false,
+      "joint": {
+        "equivalent_by_rank": {
+          "805_L46_ssm": [
+            "ABBB",
+            "AAAA",
+            "AAAA",
+            "AAAA"
+          ],
+          "807_L5_ssm": [
+            "ABBB",
+            "AAAA",
+            "AAAA",
+            "AAAA"
+          ],
+          "812_L48_ssm": [
+            "ABBB",
+            "AAAA",
+            "AAAA",
+            "AAAA"
+          ],
+          "822_L12_conv": [
+            "ABCD",
+            "ABCD",
+            "ABCD",
+            "ABCD"
+          ],
+          "822_L12_ssm": [
+            "ABCD",
+            "ABCD",
+            "ABCD",
+            "ABCD"
+          ],
+          "822_L15_k": [
+            "ABCD",
+            "ABCD",
+            "ABCD",
+            "ABCD"
+          ],
+          "822_L15_v": [
+            "ABCD",
+            "ABCD",
+            "ABCD",
+            "ABCD"
+          ]
+        },
+        "focus_samples": {
+          "494": {
+            "hidden": "AAAA",
+            "logits": "AAAA",
+            "step": 821
+          },
+          "495": {
+            "hidden": "ABCD",
+            "logits": "ABCD",
+            "step": 822
+          },
+          "506": {
+            "hidden": "ABCD",
+            "logits": "ABCD",
+            "step": 828
+          },
+          "512": {
+            "hidden": "ABCD",
+            "logits": "ABCD",
+            "step": 831
+          }
+        },
+        "meaning": "Equal letters within one group mean equal whole-batch writes or one focus sample. A repeated pattern does not imply the same mechanism. Probe overhead differs.",
+        "native_822_L12_L15_and_495": "not_reproduced_in_native_pair",
+        "prefix": 849
+      },
+      "kernel_reads_observed": false,
+      "numerical_gate_passed": false,
+      "order": [
+        "A60",
+        "B62",
+        "A64",
+        "B64"
+      ],
+      "original_timing_protocol": false,
+      "owners": [
+        "tw60-c1a.XBCWi3SF",
+        "tw62-c1b.CU7LJwmD",
+        "tw64-r1a.2fDZ5e7U",
+        "tw64-r1b.uFtvaxbh"
+      ],
+      "pairs": {
+        "A60_A64": {
+          "changed_813_821": 0,
+          "changed_steps": 16,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [
+              0
+            ],
+            "807_L5_ssm": [
+              0
+            ],
+            "812_L48_ssm": [
+              0
+            ],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 24,
+            "ranks": [
+              3
+            ],
+            "step": 594
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 7,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        },
+        "A60_B62": {
+          "changed_813_821": 0,
+          "changed_steps": 13,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [
+              0
+            ],
+            "807_L5_ssm": [
+              0
+            ],
+            "812_L48_ssm": [
+              0
+            ],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 46,
+            "ranks": [
+              0
+            ],
+            "step": 805
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 12,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 9,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        },
+        "A60_B64": {
+          "changed_813_821": 0,
+          "changed_steps": 19,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [
+              0
+            ],
+            "807_L5_ssm": [
+              0
+            ],
+            "812_L48_ssm": [
+              0
+            ],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 61,
+            "ranks": [
+              0
+            ],
+            "step": 580
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 12,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 12,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        },
+        "A64_B64": {
+          "changed_813_821": 0,
+          "changed_steps": 19,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [],
+            "807_L5_ssm": [],
+            "812_L48_ssm": [],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 61,
+            "ranks": [
+              0
+            ],
+            "step": 580
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 10,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        },
+        "B62_A64": {
+          "changed_813_821": 0,
+          "changed_steps": 13,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [],
+            "807_L5_ssm": [],
+            "812_L48_ssm": [],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 24,
+            "ranks": [
+              3
+            ],
+            "step": 594
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 10,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        },
+        "B62_B64": {
+          "changed_813_821": 0,
+          "changed_steps": 16,
+          "compared_positions": 512,
+          "differing_ranks": {
+            "805_L46_ssm": [],
+            "807_L5_ssm": [],
+            "812_L48_ssm": [],
+            "822_L12_conv": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L12_ssm": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_k": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "822_L15_v": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "first": {
+            "field": "ssm",
+            "layer": 61,
+            "ranks": [
+              0
+            ],
+            "step": 580
+          },
+          "first_822": {
+            "field": "ssm",
+            "layer": 12,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "focus": {
+            "choice": {
+              "count": 0,
+              "first": null
+            },
+            "hidden": {
+              "count": 18,
+              "first": 495
+            },
+            "logits": {
+              "count": 18,
+              "first": 495
+            },
+            "top": {
+              "count": 9,
+              "first": 495
+            }
+          },
+          "prefix": 849,
+          "stopped_at": null
+        }
+      },
+      "rows64": {
+        "changed_rows": 12049,
+        "coverage": "first changed row only at each listed step",
+        "first_at_selected_steps": [
+          {
+            "A": {
+              "accepted": false,
+              "matches_next_depth_slot": true,
+              "next_depth": 1,
+              "next_paired": true,
+              "next_step": 823,
+              "state_expected": true
+            },
+            "B": {
+              "accepted": false,
+              "matches_next_depth_slot": true,
+              "next_depth": 1,
+              "next_paired": true,
+              "next_step": 823,
+              "state_expected": true
+            },
+            "both_skip_by_depth": false,
+            "field": "ssm",
+            "layer": 4,
+            "rank": 0,
+            "request": "request-20",
+            "role": "current",
+            "slot": 11,
+            "step": 822
+          }
+        ],
+        "paired_steps": 66
+      },
+      "same_arm_same_probe": false,
+      "scope": "Only the aligned prefix of post-forward target writes and request-20 rank-0 samples. No cross-probe row inference. Steps and positions one-based, layers and ranks zero-based.",
+      "steps": [
+        849,
+        849,
+        849,
+        849
+      ],
+      "timing_authorized": false
+    },
+    "comm": {
+      "op": "exec-0000000000000770",
+      "owner": "tw43-c1.NoiAPGH6",
+      "audit_sha256": "6c1493762254a3f8017ac760bc3e78c8bca5b36645750add27e6b5198c31a79a",
+      "rank_sha256": [
+        "140472081e9ddf28f99a1a292d081abcc25991bee433f33444999fe6eb95035c",
+        "1d302d0570bf2c0ab6ad65d05bda1a93f9d650ee3796c44d33fc32ed8f45d6d5",
+        "cc71073470521e768d2fdd435f7a8c5d35ae23343ee15c892835f6f1ac265578",
+        "1da198713fbe0beb156bd71d10fc7905f0f82ff308b27bc541d76cb7291e5360"
+      ],
+      "helper": "0d6d1f75bd3d9f5ef7957bf7017c6786823723c8176b434a311c717370b1d8b9",
+      "side_columns": [
+        "O0",
+        "O1",
+        "O2",
+        "Down0",
+        "Down1",
+        "Down2"
+      ],
+      "limits": [
+        "S43 Q32 E clocks, one rank at a time. F is the serialized comparison.",
+        "HCCL and AddNorm are event brackets. No kernel-level attribution.",
+        "Assume only coincident stall can be removed, no shifted or delayed contention.",
+        "Tail means only O2 and Down2 SUM. Norm slowdown changes all six AddNorms.",
+        "Fixed E residuals and SUM durations, no feedback across ranks.",
+        "Wall proxy holds E overhead fixed. Source orders are not new paired runs.",
+        "No new memory measurement, stream limit effect or 64K evidence."
+      ],
+      "modes": {
+        "hccl_both": [
+          "hccl",
+          [
+            "gate",
+            "down"
+          ],
+          true,
+          1
+        ],
+        "norm_both": [
+          "norm",
+          [
+            "gate",
+            "down"
+          ],
+          true,
+          1
+        ],
+        "norm_both_slow125": [
+          "norm",
+          [
+            "gate",
+            "down"
+          ],
+          true,
+          1.25
+        ],
+        "norm_both_stall": [
+          "norm",
+          [
+            "gate",
+            "down"
+          ],
+          false,
+          1
+        ],
+        "norm_cost125_only": [
+          "norm",
+          [],
+          true,
+          1.25
+        ],
+        "norm_gate": [
+          "norm",
+          [
+            "gate"
+          ],
+          true,
+          1
+        ],
+        "norm_gate_slow125": [
+          "norm",
+          [
+            "gate"
+          ],
+          true,
+          1.25
+        ],
+        "norm_gate_stall": [
+          "norm",
+          [
+            "gate"
+          ],
+          false,
+          1
+        ],
+        "tail_both": [
+          "tail_hccl",
+          [
+            "gate",
+            "down"
+          ],
+          true,
+          1
+        ],
+        "tail_gate": [
+          "tail_hccl",
+          [
+            "gate"
+          ],
+          true,
+          1
+        ]
+      },
+      "proxy_only": true,
+      "screen": {
+        "hccl_both": 4,
+        "norm_both": 4,
+        "norm_both_slow125": 4,
+        "norm_both_stall": 4,
+        "norm_cost125_only": 0,
+        "norm_gate": 4,
+        "norm_gate_slow125": 4,
+        "norm_gate_stall": 4,
+        "tail_both": 4,
+        "tail_gate": 4
+      },
+      "frames": [
+        {
+          "rows": 7184,
+          "device_median_ms": {
+            "hccl_both": 1.1945416331291199,
+            "norm_both": 0.9237367510795593,
+            "norm_both_slow125": 0.8682434583703678,
+            "norm_both_stall": 0.9812333186467488,
+            "norm_cost125_only": -0.048852428793907166,
+            "norm_gate": 0.6711717049280802,
+            "norm_gate_slow125": 0.6249441653490067,
+            "norm_gate_stall": 0.6740399996439616,
+            "tail_both": 0.4106767376263937,
+            "tail_gate": 0.3627102176348368
+          },
+          "gate_overlap_medians": [
+            {
+              "hccl": 1.29705011844635,
+              "norm": 0.24788999557495117,
+              "tail_hccl": 0.372249960899353
+            },
+            {
+              "hccl": 0.9711201190948486,
+              "norm": 0.2935500144958496,
+              "tail_hccl": 0
+            },
+            {
+              "hccl": 1.0703001022338867,
+              "norm": 0.24692010879516602,
+              "tail_hccl": 0
+            }
+          ]
+        },
+        {
+          "rows": 7200,
+          "device_median_ms": {
+            "hccl_both": 1.1989982028802237,
+            "norm_both": 0.9269836942354839,
+            "norm_both_slow125": 0.8710712467630705,
+            "norm_both_stall": 0.97050146261851,
+            "norm_cost125_only": -0.05271819978952408,
+            "norm_gate": 0.6959448456764221,
+            "norm_gate_slow125": 0.6513735875487328,
+            "norm_gate_stall": 0.6959448456764221,
+            "tail_both": 0.4075268507003784,
+            "tail_gate": 0.3630648652712504
+          },
+          "gate_overlap_medians": [
+            {
+              "hccl": 1.2975899577140808,
+              "norm": 0.2503199577331543,
+              "tail_hccl": 0.37407004833221436
+            },
+            {
+              "hccl": 0.9735897779464722,
+              "norm": 0.2937202453613281,
+              "tail_hccl": 0
+            },
+            {
+              "hccl": 1.0704901218414307,
+              "norm": 0.247039794921875,
+              "tail_hccl": 0
+            }
+          ]
+        },
+        {
+          "rows": 7722,
+          "device_median_ms": {
+            "hccl_both": 1.3362601300080619,
+            "norm_both": 0.9947679440180461,
+            "norm_both_slow125": 0.9488650262355804,
+            "norm_both_stall": 1.0196564197540283,
+            "norm_cost125_only": -0.046529581149419144,
+            "norm_gate": 0.7999963363011678,
+            "norm_gate_slow125": 0.7540934185187023,
+            "norm_gate_stall": 0.7999963363011678,
+            "tail_both": 0.5884615778923035,
+            "tail_gate": 0.39658530553181964
+          },
+          "gate_overlap_medians": [
+            {
+              "hccl": 1.4419201016426086,
+              "norm": 0.285599946975708,
+              "tail_hccl": 0.4363999366760254
+            },
+            {
+              "hccl": 1.0939903259277344,
+              "norm": 0.28984975814819336,
+              "tail_hccl": 0
+            },
+            {
+              "hccl": 1.1694998741149902,
+              "norm": 0.2685997486114502,
+              "tail_hccl": 0
+            }
+          ]
+        },
+        {
+          "rows": 7218,
+          "device_median_ms": {
+            "hccl_both": 1.1665266553560891,
+            "norm_both": 0.9164219101270039,
+            "norm_both_slow125": 0.8440705413619678,
+            "norm_both_stall": 0.9764833251635233,
+            "norm_cost125_only": -0.050552780429522194,
+            "norm_gate": 0.6717198888460796,
+            "norm_gate_slow125": 0.6271694824099541,
+            "norm_gate_stall": 0.6717198888460796,
+            "tail_both": 0.4049304723739624,
+            "tail_gate": 0.3645382722218832
+          },
+          "gate_overlap_medians": [
+            {
+              "hccl": 1.2996699810028076,
+              "norm": 0.24927020072937012,
+              "tail_hccl": 0.3764098882675171
+            },
+            {
+              "hccl": 0.9714000225067139,
+              "norm": 0.29098987579345703,
+              "tail_hccl": 0
+            },
+            {
+              "hccl": 1.066119909286499,
+              "norm": 0.2456200122833252,
+              "tail_hccl": 0
+            }
+          ]
+        }
+      ]
+    },
+    "strata": {
+      "stage": "tw67-strata.JZn2UNLa",
+      "files": {
+        "strata67.py": "cdb21131f33f70bc36495676539d0f4f37cc0601b164ad5bb7c3072d4f4da395",
+        "report.json": "335f86c6086d454a69b9ac9c5e2e61fd9233324f4e6505069dabdcb364915c46"
+      },
+      "op": "exec-0000000000000783",
+      "by_rank_partition_822": {
+        "AABA AABA AABA AABA": {
+          "conv": [
+            4,
+            5,
+            6,
+            8,
+            9,
+            10
+          ],
+          "k": [
+            7,
+            11
+          ],
+          "ssm": [
+            4,
+            5,
+            6,
+            8,
+            9,
+            10
+          ],
+          "v": [
+            7,
+            11
+          ]
+        },
+        "ABCD ABCD ABCD ABCD": {
+          "conv": [
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            24,
+            25,
+            26,
+            28,
+            29,
+            30,
+            32,
+            33,
+            34,
+            36,
+            37,
+            38,
+            40,
+            41,
+            42,
+            44,
+            45,
+            46,
+            48,
+            49,
+            50,
+            52,
+            53,
+            54,
+            56,
+            57,
+            58,
+            60,
+            61,
+            62
+          ],
+          "k": [
+            15,
+            19,
+            23,
+            27,
+            31,
+            35,
+            39,
+            43,
+            47,
+            51,
+            55,
+            59,
+            63
+          ],
+          "ssm": [
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            24,
+            25,
+            26,
+            28,
+            29,
+            30,
+            32,
+            33,
+            34,
+            36,
+            37,
+            38,
+            40,
+            41,
+            42,
+            44,
+            45,
+            46,
+            48,
+            49,
+            50,
+            52,
+            53,
+            54,
+            56,
+            57,
+            58,
+            60,
+            61,
+            62
+          ],
+          "v": [
+            15,
+            19,
+            23,
+            27,
+            31,
+            35,
+            39,
+            43,
+            47,
+            51,
+            55,
+            59,
+            63
+          ]
+        }
+      },
+      "causal_attribution": false,
+      "complete": true,
+      "first_changed_822": {
+        "S64": {
+          "conv": {
+            "field": "conv",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "k": {
+            "field": "k",
+            "layer": 7,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "ssm": {
+            "field": "ssm",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "v": {
+            "field": "v",
+            "layer": 7,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          }
+        },
+        "native": {
+          "conv": {
+            "field": "conv",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "k": {
+            "field": "k",
+            "layer": 7,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "ssm": {
+            "field": "ssm",
+            "layer": 4,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          },
+          "v": {
+            "field": "v",
+            "layer": 7,
+            "ranks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "step": 822
+          }
+        }
+      },
+      "formal": false,
+      "full_state_credit": false,
+      "kernel_reads_observed": false,
+      "numerical_gate_passed": false,
+      "order": [
+        "A60",
+        "B62",
+        "A64",
+        "B64"
+      ],
+      "original_timing_protocol": false,
+      "pre_822": {
+        "580_L61_ssm": [
+          "AAAB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "581_L34_ssm": [
+          "AAAB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "582_L16_ssm": [
+          "AAAB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "582_L61_ssm": [
+          "AAAA",
+          "AAAA",
+          "AAAA",
+          "AAAB"
+        ],
+        "583_L36_ssm": [
+          "AAAA",
+          "AAAA",
+          "AAAA",
+          "AAAB"
+        ],
+        "594_L24_ssm": [
+          "AAAA",
+          "AAAA",
+          "AAAA",
+          "AABA"
+        ],
+        "595_L16_ssm": [
+          "AABA",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "595_L58_ssm": [
+          "AAAA",
+          "AABA",
+          "AAAA",
+          "AAAA"
+        ],
+        "596_L41_ssm": [
+          "AAAA",
+          "AAAA",
+          "AABA",
+          "AAAA"
+        ],
+        "596_L44_ssm": [
+          "AABA",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "719_L24_ssm": [
+          "AAAA",
+          "AAAA",
+          "AAAA",
+          "AAAB"
+        ],
+        "800_L58_ssm": [
+          "AAAA",
+          "AAAA",
+          "AAAA",
+          "AAAB"
+        ],
+        "805_L46_ssm": [
+          "ABBB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "807_L5_ssm": [
+          "ABBB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ],
+        "812_L48_ssm": [
+          "ABBB",
+          "AAAA",
+          "AAAA",
+          "AAAA"
+        ]
+      },
+      "same_arm_same_probe": false,
+      "scope": "No graph internal or read coverage. Layers are zero-based.",
+      "timing_authorized": false
+    },
+    "verify": "exec-0000000000000789"
+  },
+  "S68": {
+    "stage": "tw68-side.BbNlbB8M",
+    "controller": [
+      2166113,
+      703418820
+    ],
+    "op": "exec-0000000000000777",
+    "plan": {
+      "ba_executed": false,
+      "control": "join25.C + selective S38 weights in both arms",
+      "gate": {
+        "no_regular_peak_growth": true,
+        "positive_median_by_order": true,
+        "wins": 7
+      },
+      "geometry": [
+        [
+          17,
+          3,
+          7184
+        ],
+        [
+          35,
+          2,
+          7200
+        ],
+        [
+          48,
+          19,
+          7722
+        ],
+        [
+          55,
+          14,
+          7218
+        ]
+      ],
+      "mode": "side68",
+      "order": [
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ],
+        [
+          "C",
+          "Z"
+        ],
+        [
+          "Z",
+          "C"
+        ]
+      ],
+      "pairs": 12,
+      "pin": "e251717774039bc9ee32f7b0eb1e3ecdc41c85859e8d48a7d4e7b1e75d602125",
+      "program_sha256": {
+        "C": "6e22c78dda216fbea4f40a43d12e38dc20f7f26681d119b04cda9680776b1b7a",
+        "Z": "07b4e5c08bb8910f8b81c1b97a9811053863d6ee9c3cb44a7b77f7045e8530ae"
+      },
+      "stage": "side68",
+      "threshold_both_clocks_ms": 0.261,
+      "torch_npu_config": "54d996c86df2814b13c65ce45baaccab7c2368044bf423866e573013a0993087",
+      "vector": 12
+    },
+    "files": {
+      "side68.py": "9d89c625e3a2219709175097293b514635758f486c43c8035eabd4207c0c7863",
+      "relay68.sh": "9640015bfac7229b6ceea4b815ec710b435baf6d7248a7d5de2ecfe79bdf37ff",
+      "side68_owner.sh": "d76511169b36a2a7e299cfa35874d9afa9180d6526f85ec2c82697961eccc9de",
+      "plan.json": "77218994e2637fcc6159adb14ed4b5ca2f39d710be9dcfc2d63f17bb0b68383b",
+      "launch.sha256": "c25f53b63854608b0ad976a87c15eac70a712d0f0d52794c71cf4b6982cda7cb"
+    },
+    "planning": "exec-000000000000076f",
+    "recovery": "No handle from first transport. Verified no controller directory, owner, or live relay before retry. The single relay was then started with exclusive mkdir and MAIN.",
+    "absent": "exec-0000000000000774",
+    "ready": "exec-000000000000077d",
+    "not_before": "2026-12-22T22:05:58Z",
+    "is_model_timing": false,
+    "owner": "tw68-s1.hzH1O1ES",
+    "owner_id": [
+      2172944,
+      703458972
+    ],
+    "main": "tp4-tw68-s1.a1si5bwt",
+    "utc": [
+      "2026-12-22T22:06:48Z",
+      "2026-12-22T22:07:38Z"
+    ],
+    "terminal": "2026-12-22T22:08:07Z",
+    "execution_exit": 0,
+    "audit_exit": 2,
+    "relay_exit": 2,
+    "report": "exec-0000000000000797",
+    "hashes": {
+      "SHA256SUMS": "5b93433a7db5c30b45608fdd2a97e02e02d62a902796d1f2291689670d2873da",
+      "tw68-s1-plan.json": "77218994e2637fcc6159adb14ed4b5ca2f39d710be9dcfc2d63f17bb0b68383b",
+      "tw68-s1-audit.json": "0fd3d25e37a85df1f971406283c01ed29699758b4ab0cb15bb213916da6b10a5"
+    },
+    "result": {
+      "candidate": "side68",
+      "comparison": "goz_side68_vs_goz",
+      "device_limit_changed": false,
+      "eligible_for_holdout": {
+        "Z": false
+      },
+      "exact_chain_checks": 2272,
+      "formal": false,
+      "hccl_internal_streams_observed": false,
+      "holdout_complete": false,
+      "holdout_passed": null,
+      "limits": {
+        "after": [
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            12
+          ]
+        ],
+        "before": [
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ]
+        ],
+        "closed": [
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            12
+          ]
+        ],
+        "restored": [
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            20,
+            40
+          ]
+        ],
+        "separate": true,
+        "used": [
+          "C",
+          "Z"
+        ],
+        "vector": 12
+      },
+      "model_claim": false,
+      "no_service_credit": true,
+      "online_policy_changed": false,
+      "passed_frames": 0,
+      "preflight_bf16_checks": 352,
+      "q64_measured": false,
+      "ranks_sha256": [
+        "a92b9efca807b79d6a51bfbbc00dc6c21fa5d017b5d6c1c3265ff0dad62482b1",
+        "38a414306ff7fa3dbcb3c60e5d7dae282acf06ec138ca7627f26d58484f07413",
+        "8cdbc48e456f03213704df902681a40f5820b911aa340fcf31fb321f35de529d",
+        "3fe8b96a1ad7e5d2ac3a9657fd00fc6881bdd211ec79e8ff4dc9c78700b5bd09"
+      ],
+      "resource_arms_verified": 32,
+      "retained_bf16_checks": 576,
+      "samples": [
+        {
+          "clear": {
+            "Z": false
+          },
+          "device": {
+            "median_time_reduction_pct": 0.7756442990876522,
+            "paired_ms_saved": 0.09218184153238962,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.09545326232910156,
+              "ZC": 0.08300336201985736
+            },
+            "wins": 12
+          },
+          "peak_saved": 0,
+          "rows": 7184,
+          "step": 17,
+          "wall": {
+            "median_time_reduction_pct": 0.7947098471513758,
+            "paired_ms_saved": 0.09089333333333371,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.09678916666666648,
+              "ZC": 0.08446500000000068
+            },
+            "wins": 12
+          }
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "device": {
+            "median_time_reduction_pct": 0.5126690404920531,
+            "paired_ms_saved": 0.05426343282063861,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.05230998992920011,
+              "ZC": 0.059655189514160156
+            },
+            "wins": 12
+          },
+          "peak_saved": 0,
+          "rows": 7200,
+          "step": 35,
+          "wall": {
+            "median_time_reduction_pct": 0.5434055361719592,
+            "paired_ms_saved": 0.05740333333333236,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.050732499999999625,
+              "ZC": 0.06393333333333207
+            },
+            "wins": 12
+          }
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "device": {
+            "median_time_reduction_pct": 1.4494168257497164,
+            "paired_ms_saved": 0.16395123799641897,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.16395123799641897,
+              "ZC": 0.16733360290527255
+            },
+            "wins": 12
+          },
+          "peak_saved": 0,
+          "rows": 7722,
+          "step": 48,
+          "wall": {
+            "median_time_reduction_pct": 1.4371641861128825,
+            "paired_ms_saved": 0.1641891666666675,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.15490333333333428,
+              "ZC": 0.1696816666666665
+            },
+            "wins": 12
+          }
+        },
+        {
+          "clear": {
+            "Z": false
+          },
+          "device": {
+            "median_time_reduction_pct": 0.30957567191343127,
+            "paired_ms_saved": 0.036961873372396425,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.03349844614664743,
+              "ZC": 0.04906336466471384
+            },
+            "wins": 12
+          },
+          "peak_saved": 0,
+          "rows": 7218,
+          "step": 55,
+          "wall": {
+            "median_time_reduction_pct": 0.3007775861837536,
+            "paired_ms_saved": 0.038680833333334164,
+            "paired_ms_saved_by_order": {
+              "CZ": 0.034649166666667064,
+              "ZC": 0.047553333333333114
+            },
+            "wins": 12
+          }
+        }
+      ],
+      "screening_passed": false,
+      "timed_tail_bf16_checks": 1344
+    },
+    "decision": "No frame cleared both time floors, no service entry. Do not tune a stream limit alone."
+  },
+  "tests": {
+    "python312": 40,
+    "python39": 23,
+    "passed": true,
+    "suites": "test_comm67 test_cross67 test_trace63 test_state64 test_compare64 test_wall65 test_strata67 test_side68 test_joint41 test_issue61 test_chain32 test_row64"
+  },
+  "next": "No new full-model gain. Target the first visible pre-GDN boundary after Attention layers 3 and 11 with original request order and native inputs. No replay of A64; keep early SSM outliers separate. For speed require a joint projection/communication plus attention/GDN cycle intervention, not another limit-only test.",
+  "scope": "Completed diagnostics only. Q32 and Q64 goals remain active.",
+  "recheck": "exec-0000000000000798",
+  "prior_summary_read_failure": "exec-0000000000000793",
+  "rechecked_utc": "2026-12-22T22:14:14Z",
+  "stage_decision": "reject S68, S64 numerical exit 2. Original A/B untouched. No formal run authorized by these diagnostics."
+}
