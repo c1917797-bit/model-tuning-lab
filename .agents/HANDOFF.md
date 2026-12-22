@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-22
 
-- [第 506 位与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER29.md) · [分阶段回执](experiments/exp-20261222-tokenweave-split.yaml)。固定 tw28-open 排位，沿用 R、R2，不重复计时。[SmoothGEMM 方案](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER30.md)。原生 stridea 完整通过，stridep 入场拒绝，查 stridep2 原操作。仅使用论文项目证据。
+- [第 506 位与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER29.md) · [分阶段回执](experiments/exp-20261222-tokenweave-split.yaml)。固定 tw28-open 排位，沿用 R、R2，不重复计时。[SmoothGEMM 方案](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER30.md)。两侧完整观察后，20 号第 506 位仍异，物理 5 首差改到第 43 层 FIA。延后读取 KV 版本变动，层内复核。先按索引核对四个独立单卡阶段。
 
 - [GateUp 与通信竞争](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER28.md) · [本轮阶段与队列](experiments/exp-20261221-tokenweave-gateup.yaml)。原生两种顺序各自全部复现，互比 19/32。第 823 步原生注意力复调 4 处变化。GateUp NZ 初筛及独立留出 96/96 胜出，裁切检查 3,888 项通过。三次原生仅 16/32 全等。仅换权重 32K 同序 32/32。26 号两次原生第 823 步的首个可见投影变化在第 55 层卡 3。32K 完整组合按原生顺序 32/32。64K 带保护同序也为 32/32，首层抽检 408/408。32K NZ 组合自由 25/32。原生按其顺序独立生成，复现全部七条差异，输出与 11 类事件均全等。20 号在 13 请求、槽 11、第 824 步第 506 位隐藏态和 logits 首异，严格失败。第二次独立原生与第一次全等，两次对同一个 F 均首差 506。固定 F 入场顺序单开布局和单开旧组合，先查完整 KV、注意力与归约边界，同时用整段混合步衡量降时。19 阶段均已收口，无待回收设备。两档正式仍 0/3。
 

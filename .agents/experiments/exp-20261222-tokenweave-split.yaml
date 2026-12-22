@@ -285,9 +285,7 @@
         "tw29-stridea-plan.json": "e524593a2ef93962e96bcbd9fa7ca0ac6548b593f757115fc4d3daa23489ead1",
         "tw29-stridea-audit.json": "c9d3b1ea9f37b666d31988ced46953df51a276076a5df086e7b13179f550635f"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-stridep2",
       "side": "P",
@@ -296,9 +294,20 @@
       "precheck": "exec-00000000000008df",
       "pin": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
       "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
-      "operation": "exec-0000000000000952"
+      "operation": "exec-0000000000000952",
+      "owner": "tw29-stridep2.VUClktvG",
+      "admission": "tp4-tw29-stridep2.qosguxre",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "c9fe00d0a1666990909992547baae87d37ca619215551e4277ac548af0365fe2",
+      "all_files_sha256": "22d68eccc4b964c88f21499df6f75727ad9179d07a4db3ce2519c2c16be85b27",
+      "reports": {
+        "tw29-stridep2-plan.json": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
+        "tw29-stridep2-audit.json": "6fac943fda1484bab0a1bfbb1b57bf74c4bf90bcf438e8404a7512060e2cdf9b"
+      }
     }
   ],
+  "pending": [],
   "rechecked": [
     {
       "tag": "pack",
@@ -359,6 +368,11 @@
       "tag": "stridea",
       "op": "exec-0000000000000935",
       "exit": 0
+    },
+    {
+      "tag": "stridep2",
+      "op": "exec-000000000000099b",
+      "exit": 0
     }
   ],
   "tests": {
@@ -387,7 +401,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Pair stridea with stridep2, preserve declined stridep as evidence. First read existing receipts. See PAPER30.md for SmoothGEMM.",
+  "next": "Check the four registered jobs and anchors on yyp by operation. Original 506 failure persists. Compare same-layer FIA and frozen paged KV. Do not equate delayed page equality with kernel inputs.",
   "C": {
     "http": 32,
     "events": true,
@@ -768,6 +782,96 @@
     ],
     "profile": "profile/3a416cc3f96f9345266ac795106b10071c89fb4f8d931c5b75456ad45198bef9/profile.json",
     "scope": "explicit §5 reproduction + independent serving gate",
-    "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER30.md"
+    "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER30.md",
+    "files": [
+      "xy_prepare30.py",
+      "xy_evaluate30.py",
+      "xy_linear30.py",
+      "xy_native30.py",
+      "xy_attn30.py",
+      "xy_frame30.py",
+      "xy_crc30.py",
+      "xy_check30.py",
+      "xy_sweep30.py"
+    ],
+    "source": "42eb2410ae12be22022f2b59f7ecbf7cbae20bb0",
+    "prepared": "exec-0000000000000980",
+    "reference_prep": "exec-0000000000000984",
+    "job_handles": [
+      {
+        "slug": "cal",
+        "card": 2,
+        "budget": 190,
+        "operation": "exec-0000000000000981"
+      },
+      {
+        "slug": "attn",
+        "card": 3,
+        "budget": 300,
+        "operation": "exec-0000000000000966"
+      },
+      {
+        "slug": "frames",
+        "card": 4,
+        "budget": 230,
+        "operation": "exec-0000000000000968"
+      },
+      {
+        "slug": "q38",
+        "card": 5,
+        "budget": 460,
+        "operation": "exec-000000000000098b"
+      }
+    ],
+    "tests": {
+      "operation": "exec-000000000000098d",
+      "module_count": 6,
+      "pass": 41
+    }
+  },
+  "logical_pair": {
+    "op": "exec-000000000000097b",
+    "files": "tw29-stride-result30",
+    "sha256": "bc3e157dbe4922af0bf5aaeb0a303620051ad6ac2d7e0e4b601283cf0c97f5eb",
+    "version_check": "exec-000000000000099a",
+    "probe_count_per_rank": 16,
+    "target": 20,
+    "physical": 5,
+    "first_observed": {
+      "stage": "FIA return",
+      "layer": 43,
+      "rows": [
+        22,
+        23
+      ]
+    },
+    "target_first_hidden": 506,
+    "target_first_logits": 506,
+    "changed_positions": [
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512
+    ],
+    "identical_full_http": 32,
+    "same_layout": true,
+    "all_events": true,
+    "gate_pass": false,
+    "K_V_versions_same_run": false,
+    "paged_versions_3_and_7": [
+      [
+        14409,
+        14544
+      ],
+      [
+        14418,
+        14544
+      ]
+    ],
+    "entry_equality_proven": false,
+    "pages_equal": true
   }
 }

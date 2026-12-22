@@ -95,11 +95,18 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 原生 `stridea` 四个秩均覆盖 16/16 层，32/32 个请求和 20 号请求全部 512 位符合 R 与 R2。候选 `stridep` 因物理卡 2 仍有进程，MAIN 退出 75，未进入负载，保留原始入场记录。确认设备再次空闲后另以 `stridep2` 同参数准入。候选交叉检查必须使用后者。旧的离线等待命令只检查旧文件名，不能启动任何设备工作。
 
+## 完整覆盖后，首次可见差异移到第 43 层
+
+`stridep2` 和原生 `stridea` 均在四秩取得 16/16 层。实际 K/V 视图每页 128×256，每次跨页相隔 65,536 个元素，页内行跨度 256。两端 32/32 个请求的输出 ID、布局及 11 类事件都对齐。20 号请求第 506–512 位隐藏态和 logits 仍不同。本次第 22、23 行第一次可见差异均在物理卡 5、第 43 层 FIA 返回处。原先第 3、7 层的记录保留。首差层会动，不能只修改某个固定层。
+
+两臂第 3 和第 7 层的页号相同，但从记录视图到前向结束读数之间，物理 5 的 K、V 版本计数分别由 14,409 和 14,418 变成 14,544。所有秩均因版本变动拒绝该对照的输入相等性。版本计数改变不能证明某个位置的数据被改写。第 43 层此次只采集 Q 和输出等边界。下一次在层内检查整个批的有效上下文，保持推理返回值不变。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2
+(cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 ```
