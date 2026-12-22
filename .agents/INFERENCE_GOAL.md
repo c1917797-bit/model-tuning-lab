@@ -31,7 +31,9 @@
 
 [64K 三臂复核与门控交叉](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER40.md)和[回执](experiments/exp-20261222-tokenweave-layer0.yaml)已归档。relay38 已结束，四卡释放。自由 A/B 4/32，同序原生 R/B 32/32、全 1,490 步和 17,408 处采样对齐，原生 A/R 也为 4/32。保留自由失败和 BA 原序，禁止将 R 替换 A。下一步核对 KV 和 GDN 实际状态写入、自由放行稳定性与混合整段开销。
 
-[混合投影与真实缓存](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER41.md)和[回执](experiments/exp-20261222-tokenweave-cache-and-joint.yaml)记录两项合并均 0/4 帧达标。64K 先查 tw41-c3 的 B 与同序 R，32K 再查 tw42-f1 的对称自由入场，不重复发起。两项均为诊断，未新增计时或无损成绩。
+[混合投影与真实缓存](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER41.md)和[回执](experiments/exp-20261222-tokenweave-cache-and-joint.yaml)记录两项合并均 0/4 帧达标。
+
+[计算通信重叠与缓存复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER43.md)和[回执](experiments/exp-20261222-tokenweave-contention-and-replay.yaml)记录串行和预取各 0/48 胜出。64K 首 1,140 步状态一致，随后原生多命中 64,512 行，原判定拒绝，计时未启动。32K 先查 tw42-f1 的 B，随后查 tw46-r1 的等容量原生诊断，不重复发起。
 
 近期重点是混合预填充的完整注意力、GDN、投影和归约。保持 BA 原始行序，原生 MTP 校验不能因论文插件额外拆批换序。将已有单点均变慢的 O 投影实现继续保留在实验目录。每阶段自然退出释放卡，现场配额或授权变化时先更新调度记录。
 
