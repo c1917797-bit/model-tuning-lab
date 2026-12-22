@@ -307,7 +307,18 @@
       }
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "tag": "tw29-abba30",
+      "side": "P",
+      "prev": "",
+      "entry": "interleave30.py",
+      "precheck": "exec-00000000000009a8",
+      "pin": "70e0da7c3339e07f94ff54660299e3ce97507961f00d1866dfe0a5f2a043ca6c",
+      "pins": "43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17bc20aaccd3d99abcd550830008b43e10aee389e8525c943a2e9b673074eee6  workspace29.py",
+      "operation": "exec-00000000000009ac"
+    }
+  ],
   "rechecked": [
     {
       "tag": "pack",
@@ -401,7 +412,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check the four registered jobs and anchors on yyp by operation. Original 506 failure persists. Compare same-layer FIA and frozen paged KV. Do not equate delayed page equality with kernel inputs.",
+  "next": "Check tw29-abba30 on MAIN, inspect the real output and same-layer shadow separately. Retain all admission, device and comparison exits. Follow second_batch handles.",
   "C": {
     "http": 32,
     "events": true,
@@ -827,7 +838,125 @@
       "operation": "exec-000000000000098d",
       "module_count": 6,
       "pass": 41
-    }
+    },
+    "receipts": [
+      {
+        "slug": "cal",
+        "card": 2,
+        "budget": 190,
+        "operation": "exec-0000000000000981",
+        "audit_return": 0,
+        "owner": "tw30-cal.physical-2.yGEgFNqr",
+        "admission": "single-tw30-cal.313g05tz",
+        "manifest": "763d8dc09069317ea4a3dded33ba0cb322208938dd2964ce69bb96b7f603f94a",
+        "hash": "3dd42955b91dc5d0c75495ea0b7cce4d2c2f8f43730f8ef95e51d675ab90a2f9"
+      },
+      {
+        "slug": "attn",
+        "card": 3,
+        "budget": 300,
+        "operation": "exec-0000000000000966",
+        "audit_return": 2,
+        "owner": "tw30-attn.physical-3.zlN1eV6w",
+        "admission": "single-tw30-attn.aifqjrew",
+        "manifest": "d21bbe5b5d12c55adb2500a90e08b2d999a3c5a0c2c65fbc9fefe106d5b9c98d",
+        "hash": "e003a45af6a7a00cf2df6c2e719e31ab9dc1a50f225a58c3e23666eaa710a21c"
+      },
+      {
+        "slug": "frames",
+        "card": 4,
+        "budget": 230,
+        "operation": "exec-0000000000000968",
+        "audit_return": 0,
+        "owner": "tw30-frames.physical-4.Yk6dPRF1",
+        "admission": "single-tw30-frames.qtsvno6j",
+        "manifest": "26c453c00998a340f90214bddb5a68a2c7e81b9420217245fd03045e23911f38",
+        "hash": "e2dc0ff06be453b38ce5956fb7085716ee50d13ae1efce0e98c9167a6c9388b7"
+      },
+      {
+        "slug": "q38",
+        "card": 5,
+        "budget": 460,
+        "operation": "exec-000000000000098b",
+        "audit_return": 0,
+        "owner": "tw30-q38.physical-5.fKhzzlwt",
+        "admission": "single-tw30-q38.zdm_lgho",
+        "manifest": "4abf8e0e12ad98d6c23c3a085413748e2d312fef8cf43699040260f9c7b70854",
+        "hash": "8f8257f9a6f0a204dec7866d7cde6db5d48728c3fcfd1af228f1fdb956918e0e"
+      }
+    ],
+    "first_verified": "exec-00000000000009b7",
+    "results": {
+      "receipts": [
+        "exec-00000000000009ab",
+        "exec-00000000000009ae"
+      ],
+      "synthetic_attention": {
+        "native_unequal": 9831,
+        "total": 58368,
+        "causal": 0,
+        "poison": 0,
+        "repeat": 0,
+        "admitted": false
+      },
+      "sweep_q38": {
+        "exact": 159,
+        "trials": 210,
+        "holdouts": 45,
+        "selected": 31,
+        "selected_exact": 26,
+        "eligible": 0
+      },
+      "four_activations": true
+    },
+    "anchors": [
+      [
+        "q-2346x5120x4096",
+        543.6400175094604,
+        418.1846288534311
+      ],
+      [
+        "q-2610x5120x3584",
+        535.6150269508362,
+        412.01155919295087
+      ],
+      [
+        "q-2304x5120x3584",
+        462.924987077713,
+        356.09614390593305
+      ]
+    ],
+    "pinned": {
+      "anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+      "reference": "98873d7f60bef5358077dbbdcb57cabd14b5405a79aaff767d18ca57b698038f",
+      "precheck": "fe786f5a1dc100ff2b034caa95b8fbe8e3103ee016ed125cf98cd980455ee19b"
+    },
+    "second_batch": [
+      {
+        "slug": "crc",
+        "card": 2,
+        "budget": 550,
+        "operation": "exec-00000000000009b0"
+      },
+      {
+        "slug": "paperq",
+        "card": 3,
+        "budget": 490,
+        "operation": "exec-00000000000009b1"
+      },
+      {
+        "slug": "check",
+        "card": 4,
+        "budget": 420,
+        "operation": "exec-00000000000009b4"
+      },
+      {
+        "slug": "paperl",
+        "card": 5,
+        "budget": 490,
+        "operation": "exec-00000000000009b3"
+      }
+    ]
   },
   "logical_pair": {
     "op": "exec-000000000000097b",
