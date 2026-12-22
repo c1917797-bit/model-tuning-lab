@@ -164,9 +164,7 @@
         "tw29-overlap-plan.json": "90b630747773686b9a7d86f410dc9afa768f9aabe6c4730eeb96f4eff2db85c1",
         "tw29-overlap-audit.json": "fc9c26b385f699611ac76427a71cfbdcbddc6d15d744492e0ca0e5c02c08df90"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-gatecheck",
       "side": "P",
@@ -175,7 +173,17 @@
       "precheck": "exec-0000000000000874",
       "pin": "c1bbd906d95fd328681639424b40fc837b4663c6d11bf40ef8d789a05c13b0fe",
       "pins": "0133cd5e6804883b567c873411df3200484e7badc22ee3d628106c29d0f58184  gatecheck29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
-      "operation": "exec-0000000000000877"
+      "operation": "exec-0000000000000877",
+      "owner": "tw29-gatecheck.u4veLcrr",
+      "admission": "tp4-tw29-gatecheck.uo7rzpl6",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "f5005911ebd216b3c492922423c048fe03c38f283f3c5d4abcbdcbacec7b557e",
+      "all_files_sha256": "4916ea2491cf37dadbe57885f4ad215641ec71efb82c69323be970ccd3ff198f",
+      "reports": {
+        "tw29-gatecheck-plan.json": "c1bbd906d95fd328681639424b40fc837b4663c6d11bf40ef8d789a05c13b0fe",
+        "tw29-gatecheck-audit.json": "87f1399fed5e7cc1d05cda7090caf2626a700c2dd38fe7767d876c45d05b653d"
+      }
     },
     {
       "tag": "tw29-private",
@@ -185,8 +193,20 @@
       "precheck": "exec-000000000000086e",
       "pin": "dfdcb9e60ee077d9e0edeed6cd1442922296b4a2a5d8468754424ca909c9d6aa",
       "pins": "f36ea52e04bd9bc9b194ad5c461c1b1af2c2a3325a85b0e4befc0709f5da651f  isolate29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17bc20aaccd3d99abcd550830008b43e10aee389e8525c943a2e9b673074eee6  workspace29.py",
-      "operation": "exec-0000000000000888"
-    },
+      "operation": "exec-0000000000000888",
+      "owner": "tw29-private.6yMhVTHT",
+      "admission": "tp4-tw29-private.mz469au9",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "430b9a6bca8b25b294b725c973599522b5ef2a52948f1429fd7e5af3051bfa11",
+      "all_files_sha256": "d01ba4a9163b3f991a85402716dcf43af3d74f0ef4b54c045ec89df21e734ba2",
+      "reports": {
+        "tw29-private-plan.json": "dfdcb9e60ee077d9e0edeed6cd1442922296b4a2a5d8468754424ca909c9d6aa",
+        "tw29-private-audit.json": "e7084227f506ccb1dfcd3f243d260b9f07cfbeeaf80c3fe9c08ca037dc61eef7"
+      }
+    }
+  ],
+  "pending": [
     {
       "tag": "tw29-kvnative",
       "side": "A",
@@ -206,6 +226,17 @@
       "pin": "85d6da2d8a68b86d452dea727c085cc3bc57cce16f7d9cf3006d425af5ddd2d8",
       "pins": "64821971e0f4d87aeafaa092ed3a344e429ad527a25796e4ba16fbfd81958140  pages29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
       "operation": "exec-000000000000089f"
+    },
+    {
+      "tag": "tw29-npass",
+      "side": "C_NZ_AB",
+      "entry": "npass29.py",
+      "directory": "tw29pass.edrhzi4V",
+      "precheck": "exec-0000000000000865",
+      "pin": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
+      "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
+      "prev": "kvpack",
+      "operation": "exec-00000000000008b5"
     }
   ],
   "rechecked": [
@@ -238,6 +269,16 @@
       "tag": "overlap",
       "op": "exec-000000000000089b",
       "exit": 0
+    },
+    {
+      "tag": "gatecheck",
+      "op": "exec-00000000000008b2",
+      "exit": 0
+    },
+    {
+      "tag": "private",
+      "op": "exec-00000000000008c7",
+      "exit": 0
     }
   ],
   "tests": {
@@ -247,7 +288,14 @@
       "npass29",
       "gatecheck29"
     ],
-    "focussed_rerun": 53
+    "focussed_rerun": 53,
+    "target": {
+      "focused": 58,
+      "exit": 0,
+      "op": "exec-00000000000008b9",
+      "head": "972d51811ba4e5f0b5913f2eee30f02c806f4765",
+      "warning": "CANN installation owner differs from the service account. No permission changes."
+    }
   },
   "P": {
     "http": 32,
@@ -259,7 +307,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check original gatecheck, private and KV jobs. Recheck status before admissions. Only compare logical inputs where observations are complete. No credit for the one instrumented Z pass.",
+  "next": "Check KV probe owners and npass under MAIN, only use clear29 if results justify testing initialization. Do not retry the same uninitialized run for a more favorable result.",
   "C": {
     "http": 32,
     "events": true,
@@ -489,5 +537,46 @@
       }
     ],
     "observation_hash_matches_512": true
+  },
+  "gatecheck": {
+    "causal_attribution": false,
+    "changed_layers_by_rank": 0,
+    "compared_scalars": 54835200,
+    "complete": true,
+    "device_bound": true,
+    "different_scalars": 0,
+    "exact": true,
+    "first_difference": null,
+    "formal": false,
+    "geometry_match": true,
+    "inputs_sha256": "e8b030d404a0606f0015f74e5b1e567e8cd4e4ee0919196f65d101155222fe50",
+    "positions": [
+      506,
+      507
+    ],
+    "rows": [
+      22,
+      23
+    ],
+    "slot": 11,
+    "step": 824,
+    "target_differences": [
+      0,
+      0
+    ],
+    "op": "exec-00000000000008b3",
+    "strict": false
+  },
+  "private_workspace": {
+    "first_hidden": 506,
+    "first_logits": 506,
+    "first_top": 508,
+    "steps": [
+      824
+    ],
+    "observed_calls": 64,
+    "workspace_bytes_per_call": 222543872,
+    "details": "exec-00000000000008c9",
+    "strict": false
   }
 }
