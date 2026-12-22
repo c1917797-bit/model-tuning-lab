@@ -101,12 +101,20 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 两臂第 3 和第 7 层的页号相同，但从记录视图到前向结束读数之间，物理 5 的 K、V 版本计数分别由 14,409 和 14,418 变成 14,544。所有秩均因版本变动拒绝该对照的输入相等性。版本计数改变不能证明某个位置的数据被改写。第 43 层此次只采集 Q 和输出等边界。下一次在层内检查整个批的有效上下文，保持推理返回值不变。
 
+## 不改变原始返回值的复调和回退复验
+
+[全批复核记录](PAPER30.md)包含另两条 P。全批复制 `abba30` 因显存余量不足未调用影子路径。低占用 `bound30` 在第 3、7、43 层完成 30 组同批两两比较，全部逐位相同，整模隐藏态在第 506 位仍异。两次审计均为 2，原因不同。
+
+`rollback30` 与此前通过的 `combo` 均用 C，计划哈希同为 `f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc`。不额外转成 NZ，保持 BA 行序和三片组合。此次对 R 和 R2 的 32/32 个输出、布局、11 类事件都相同，20 号请求的隐藏态及 logits 第 506–512 位仍然不同，前二打分记录从第 507 位改变。严格审计拒绝。首次成功记录继续保留，撤回 C 可稳定规避该问题的预期。不能据此把差异归结到权重格式转换或以一次成功宣告修复。
+
+[即时读页](livepages30.py)在第 824 步物理 5 的对应层返回后、进入下一层前以每块 16 页分别读出有效 K 和 V 的历史、目标、草稿摘要，并单列页表和掩码。此为调用返回后的观察，不证明执行入口处相同。A 和 P 均使用相同探针，保持所有拒绝条件。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 ```

@@ -305,9 +305,7 @@
         "tw29-stridep2-plan.json": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
         "tw29-stridep2-audit.json": "6fac943fda1484bab0a1bfbb1b57bf74c4bf90bcf438e8404a7512060e2cdf9b"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-abba30",
       "side": "P",
@@ -316,7 +314,79 @@
       "precheck": "exec-00000000000009a8",
       "pin": "70e0da7c3339e07f94ff54660299e3ce97507961f00d1866dfe0a5f2a043ca6c",
       "pins": "43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17bc20aaccd3d99abcd550830008b43e10aee389e8525c943a2e9b673074eee6  workspace29.py",
-      "operation": "exec-00000000000009ac"
+      "operation": "exec-00000000000009ac",
+      "owner": "tw29-abba30.OVNCrkOu",
+      "admission": "tp4-tw29-abba30.bh8ae_85",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "5af26ca27c00f6520faab8838f8de5c6620604911cdd044722eacf43b11ac260",
+      "all_files_sha256": "0e84251db2849249ab0bbff3e831df169742c3ce0597b9243d914b145061c6e6",
+      "reports": {
+        "tw29-abba30-plan.json": "70e0da7c3339e07f94ff54660299e3ce97507961f00d1866dfe0a5f2a043ca6c",
+        "tw29-abba30-audit.json": "e15c29b30226e0750503adddd794a0edc05dbb4d59dd50466f774689ce1bc108"
+      }
+    },
+    {
+      "tag": "tw29-bound30",
+      "side": "P",
+      "prev": "abba30",
+      "entry": "bounded30.py",
+      "precheck": "exec-00000000000009d9",
+      "pin": "685a987050f9bdff6b4cb208abf3e9f21b840f309def919f38bc5fd1b5c289b2",
+      "pins": "3ecdaa7048307ecff77adf76f044f68db58cf1b268f3c7e11db741072eccba94  bounded30.py\n43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17bc20aaccd3d99abcd550830008b43e10aee389e8525c943a2e9b673074eee6  workspace29.py",
+      "operation": "exec-00000000000009db",
+      "owner": "tw29-bound30.kFZRAxgE",
+      "admission": "tp4-tw29-bound30.9rboa1tv",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "e90358b853febb5c267b2b71e3a1c091feb463a80a5ee489d3c607ab9b7cc218",
+      "all_files_sha256": "aff7348e0814564125ff1a5f455f2a6edadd256538eb5e744b35d9003c96d767",
+      "reports": {
+        "tw29-bound30-plan.json": "685a987050f9bdff6b4cb208abf3e9f21b840f309def919f38bc5fd1b5c289b2",
+        "tw29-bound30-audit.json": "1607b7e9d220ccb98a1c26b11b974671d36b4bdda37a579d818aff18ea508055"
+      }
+    },
+    {
+      "tag": "tw29-rollback30",
+      "side": "C",
+      "prev": "bound30",
+      "entry": "split29.py",
+      "precheck": "exec-0000000000000850",
+      "pin": "f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc",
+      "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-00000000000009de",
+      "owner": "tw29-rollback30.xqhsS3n6",
+      "admission": "tp4-tw29-rollback30.83xs5_dc",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "3ef22c0f43d6a7e305fbc2d1b1b8d22f60c27bf026f3a227011d0e7c2c520eb2",
+      "all_files_sha256": "882e9cb4160dbd265e7e7b8f41f58d6f17ce409e4c8a6f92e0ba174eb4a0e90d",
+      "reports": {
+        "tw29-rollback30-plan.json": "f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc",
+        "tw29-rollback30-audit.json": "bf2bd85b6f7e9f0d6e709b28a76e604cf1792b76986ee36364e636aec12c91df"
+      }
+    }
+  ],
+  "pending": [
+    {
+      "tag": "tw29-livea30",
+      "side": "A",
+      "prev": "rollback30",
+      "entry": "livepages30.py",
+      "precheck": "exec-00000000000009f3",
+      "pin": "25f7c5b3ed7af79eac67e79ed362ef8338fee00c20054f96b81dc1cea341ef8c",
+      "pins": "a07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-00000000000009f7"
+    },
+    {
+      "tag": "tw29-livep30",
+      "side": "P",
+      "prev": "livea30",
+      "entry": "livepages30.py",
+      "precheck": "exec-00000000000009f6",
+      "pin": "6b2b1fc87387c6c1694db4cd40c5ff1bc3e0a6e168ff78d92c6424e792cd8dc0",
+      "pins": "a07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-00000000000009f8"
     }
   ],
   "rechecked": [
@@ -384,6 +454,21 @@
       "tag": "stridep2",
       "op": "exec-000000000000099b",
       "exit": 0
+    },
+    {
+      "tag": "abba30",
+      "op": "exec-00000000000009cd",
+      "exit": 0
+    },
+    {
+      "tag": "bound30",
+      "op": "exec-00000000000009ee",
+      "exit": 0
+    },
+    {
+      "tag": "rollback30",
+      "op": "exec-0000000000000a05",
+      "exit": 0
     }
   ],
   "tests": {
@@ -412,7 +497,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check tw29-abba30 on MAIN, inspect the real output and same-layer shadow separately. Retain all admission, device and comparison exits. Follow second_batch handles.",
+  "next": "Both live stages use the same probes. Keep all version refusals. Check original operations and compare only after MAIN has released. Inspect four pending single-device receipts before drawing conclusions.",
   "C": {
     "http": 32,
     "events": true,
@@ -883,6 +968,138 @@
         "admission": "single-tw30-q38.zdm_lgho",
         "manifest": "4abf8e0e12ad98d6c23c3a085413748e2d312fef8cf43699040260f9c7b70854",
         "hash": "8f8257f9a6f0a204dec7866d7cde6db5d48728c3fcfd1af228f1fdb956918e0e"
+      },
+      {
+        "slug": "check",
+        "card": 4,
+        "budget": 420,
+        "operation": "exec-00000000000009b4",
+        "audit_return": 0,
+        "owner": "tw30-check.physical-4.Q4rZesQc",
+        "admission": "single-tw30-check.7_66atox",
+        "manifest": "04553c0e3e7976de999a7c3f1bcbb67f4d8867aded73a7f2bacfa664f91001b2",
+        "hash": "fe531bd6a51b63b6e773f31803732ba96d103c4e95e98e186782ed497b591c27"
+      },
+      {
+        "slug": "paperq",
+        "card": 3,
+        "budget": 490,
+        "operation": "exec-00000000000009b1",
+        "audit_return": 0,
+        "owner": "tw30-paperq.physical-3.PYlQNhs1",
+        "admission": "single-tw30-paperq.czme9er7",
+        "manifest": "12f80b428c849c3c2b4afc01bd8d100be0ea2397e926f4067ca05ff5d5929183",
+        "hash": "fe65cd7fbac561e9cf827e1b6543b6e9d329785fdcd0e0b84610fd3c5f710373"
+      },
+      {
+        "slug": "paperl",
+        "card": 5,
+        "budget": 490,
+        "operation": "exec-00000000000009b3",
+        "audit_return": 0,
+        "owner": "tw30-paperl.physical-5.eC2I6MA1",
+        "admission": "single-tw30-paperl.8p_u2azf",
+        "manifest": "35b00e50d7843ca9ec3068bc6aba6a1132c8595ed3fe075ab42eb78028f15017",
+        "hash": "fd2943cd5f9670e77f95ec5f3b71365bbe05d7a211904812f4f8d99b26c25905"
+      },
+      {
+        "slug": "pg128",
+        "card": 3,
+        "budget": 300,
+        "operation": "exec-00000000000009c9",
+        "audit_return": 2,
+        "owner": "tw30-pg128.physical-3.af1139Y5",
+        "admission": "single-tw30-pg128.289wpbuv",
+        "manifest": "3fd93aec6145731c3e7add52a2aaf57288712a1d116c9a5592b47463860a7492",
+        "hash": "2a702e5c622911ac632123e270763f36c45282f30a905274bd1e2a557d8c32a5"
+      },
+      {
+        "slug": "pg64",
+        "card": 5,
+        "budget": 300,
+        "operation": "exec-00000000000009ca",
+        "audit_return": 2,
+        "owner": "tw30-pg64.physical-5.sKqrNqCm",
+        "admission": "single-tw30-pg64.8b9t1j52",
+        "manifest": "88fb75d0acc0151357fdb311f9443d7d6a5d047d609e4bea4ffeb224638473bc",
+        "hash": "5bd3ab45c15f3d67d663c439e2de25b9515a0f933c2a5299a9c2a27e28fbf4cd"
+      },
+      {
+        "slug": "crcr",
+        "card": 2,
+        "budget": 550,
+        "operation": "exec-00000000000009d2",
+        "audit_return": 0,
+        "owner": "tw30-crcr.physical-2.CIAfCe06",
+        "admission": "single-tw30-crcr.sdce_yn5",
+        "manifest": "bb7f61ad1886d154f81d88634a8e5c02dec2c41f111952882870637388d5a7eb",
+        "hash": "da3831f5a3e832358f4ad1fcf3f5e1bf116688a7178104fec15eae02d572e414"
+      },
+      {
+        "slug": "crc",
+        "card": 2,
+        "budget": 550,
+        "operation": "exec-00000000000009b0",
+        "audit_return": 1,
+        "owner": "tw30-crc.physical-2.bJC2jX4K",
+        "admission": "single-tw30-crc._dj1aavz",
+        "manifest": "d4b75b41ebbbf034094740e40538defc90090d6da15285208d591f4d0f8c10f6",
+        "hash": "9477e0abd97fdd77bdc054c29410bc4a3c6603342c8683c7e04203f774401fdf"
+      },
+      {
+        "slug": "crcb",
+        "card": 2,
+        "budget": 550,
+        "operation": "exec-00000000000009d5",
+        "audit_return": 0,
+        "owner": "tw30-crcb.physical-2.dvOT4ZZt",
+        "admission": "single-tw30-crcb.r8vg8opn",
+        "manifest": "acd7385061d56b6d18de8338acddc0ad95287574dcee948c6c09bf655829a721",
+        "hash": "e66f90fa7130dff46c3cd9995c1a9bbc382510f1ebb53290c6d5a8c1aa25b5c9"
+      },
+      {
+        "slug": "page128",
+        "card": 2,
+        "budget": 320,
+        "operation": "exec-00000000000009e4",
+        "audit_return": 2,
+        "owner": "tw30-page128.physical-2.PVQCU7P0",
+        "admission": "single-tw30-page128.ocwk7x97",
+        "manifest": "97402f0f0202120f777907146a2d04c20d0ed226a3029d153ff7bde8b0c9755a",
+        "hash": "f466dc228ac87190aa4a37cecb151c71c8df96978a31f5a01214563f5eaee27c"
+      },
+      {
+        "slug": "page256",
+        "card": 3,
+        "budget": 320,
+        "operation": "exec-00000000000009e7",
+        "audit_return": 0,
+        "owner": "tw30-page256.physical-3.gTbDcyW1",
+        "admission": "single-tw30-page256.moh4zsb3",
+        "manifest": "728958bb219a0324a580fcf9c2cf98772ef227a26376da50cb5bbd5ef777d214",
+        "hash": "19e890996d1a76c270beff8d4ddf81e765e4ce2e24cd6d633ed35b8ac6b7b67b"
+      },
+      {
+        "slug": "page512",
+        "card": 4,
+        "budget": 320,
+        "operation": "exec-00000000000009e6",
+        "audit_return": 0,
+        "owner": "tw30-page512.physical-4.O9kOLGG7",
+        "admission": "single-tw30-page512.k5aq0wpt",
+        "manifest": "35c7771f0ac574013c5497addfc6a9a95be4c69ea814dd6f500a937d53b7d71b",
+        "hash": "1b539b7f7ae1084a676ddb8fb779836d47561d6983206050e2ccfa94e75d1994"
+      },
+      {
+        "slug": "direct2",
+        "card": 5,
+        "budget": 460,
+        "operation": "exec-00000000000009e8",
+        "audit_return": 0,
+        "owner": "tw30-direct2.physical-5.xQXAGSL8",
+        "admission": "single-tw30-direct2.7tzyyd1_",
+        "manifest": "c251fe11f1db4439812084984b1a670bacdcaacd36a03105a11d1d8b9c3167e9",
+        "hash": "ee08c70df6a8b75b469438bd0f7e5280c53f43633e4337fc8053c4a85e63d515"
       }
     ],
     "first_verified": "exec-00000000000009b7",
@@ -956,7 +1173,157 @@
         "budget": 490,
         "operation": "exec-00000000000009b3"
       }
-    ]
+    ],
+    "second_verified": "exec-00000000000009dc",
+    "third_verified": "exec-00000000000009f2",
+    "sweeps": [
+      {
+        "counts": {
+          "calibration": {
+            "attempted": 96,
+            "exact": 39,
+            "exact_faster": 0,
+            "shapes": 32
+          },
+          "holdout": {
+            "attempted": 9,
+            "exact": 7,
+            "exact_faster": 0,
+            "shapes": 24
+          }
+        },
+        "eligible": [],
+        "formal": false,
+        "sha256": "d804941f99e13c923920c92c32f644e70443a746f4e93148d672792241ccebc9",
+        "suite": "qwen2"
+      },
+      {
+        "counts": {
+          "calibration": {
+            "attempted": 96,
+            "exact": 42,
+            "exact_faster": 0,
+            "shapes": 32
+          },
+          "holdout": {
+            "attempted": 9,
+            "exact": 8,
+            "exact_faster": 0,
+            "shapes": 24
+          }
+        },
+        "eligible": [],
+        "formal": false,
+        "sha256": "46eaa5d88f289fd0fa637f7b4a7aa318e26eedb1146e871f47f5fa83cf3c461f",
+        "suite": "llama2"
+      },
+      {
+        "counts": {
+          "calibration": {
+            "attempted": 210,
+            "exact": 159,
+            "exact_faster": 0,
+            "shapes": 70
+          },
+          "holdout": {
+            "attempted": 31,
+            "exact": 26,
+            "exact_faster": 0,
+            "shapes": 45
+          }
+        },
+        "eligible": [],
+        "formal": false,
+        "sha256": "b4e8361f65ca3f33ebaf39623eccd067bd2c80a39ec603da5a3c2fd5e7f822f9",
+        "suite": "q38"
+      }
+    ],
+    "frames": {
+      "runs": [
+        17,
+        35,
+        48,
+        55
+      ],
+      "exact_by_step": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "v1_device_ms_g4": [
+        5.39,
+        4.804,
+        5.801,
+        4.811
+      ],
+      "device_ms_v2": [
+        2.843,
+        2.536,
+        3.066,
+        2.524
+      ],
+      "versus_v2": [
+        1.856,
+        1.612,
+        1.97,
+        1.622
+      ],
+      "exact_v2": 4,
+      "device_wins_v2": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible": [],
+      "inspected": "exec-00000000000009ef"
+    },
+    "calibration": {
+      "total": 58368,
+      "kv16": 9831,
+      "kv64": 5920,
+      "kv128": 806,
+      "kv128_replication": 806,
+      "kv256": 0,
+      "kv512": 0,
+      "real_model": false
+    },
+    "crc": {
+      "verified": "exec-00000000000009df",
+      "A": "ddef41055507d948601f311b61b24b52c9ec3ff9bf71219b30e0b5c8bd977520",
+      "B": "9fbce054ca12d743aff11c10af578d7c9afaf7cfdc9990a5cd0259138313ce29",
+      "A_winner": "native",
+      "B_winner": "native",
+      "failure_before_measurement": "crc: POSIX helper not bound. Restarted under crcr with xy_posix30 and same upstream lock helpers."
+    },
+    "pending": [
+      {
+        "slug": "crcc",
+        "card": 2,
+        "budget": 550,
+        "operation": "exec-00000000000009f5"
+      },
+      {
+        "slug": "short",
+        "card": 3,
+        "budget": 450,
+        "operation": "exec-00000000000009fc"
+      },
+      {
+        "slug": "decode",
+        "card": 5,
+        "budget": 450,
+        "operation": "exec-00000000000009ff"
+      },
+      {
+        "slug": "edge64",
+        "card": 4,
+        "budget": 450,
+        "operation": "exec-00000000000009fe"
+      }
+    ],
+    "stage_commit": "1cfa30f41e61efc5f317bb7d70d4fb05c9ec2c84"
   },
   "logical_pair": {
     "op": "exec-000000000000097b",
@@ -1002,5 +1369,46 @@
     ],
     "entry_equality_proven": false,
     "pages_equal": true
+  },
+  "abba": {
+    "received": true,
+    "reference": true,
+    "shadow_calls": 0,
+    "required": 1214775296,
+    "observed": 467025920,
+    "admitted": false
+  },
+  "bounded": {
+    "layers": [
+      3,
+      7,
+      43
+    ],
+    "physical": 5,
+    "step": 824,
+    "live_repetitions": [
+      "native",
+      "D1",
+      "D2",
+      "Z1",
+      "Z2"
+    ],
+    "unequal_pairs": 0,
+    "compared_pairs": 30,
+    "reference": false,
+    "all_versions_readable": false,
+    "first_hidden": 506,
+    "first_logits": 506,
+    "first_top": 507,
+    "admitted": false,
+    "details": "exec-00000000000009ec"
+  },
+  "C_replica": {
+    "same_plan": true,
+    "first_hidden": 506,
+    "first_logits": 506,
+    "first_top": 507,
+    "strict": false,
+    "output_exact": 32
   }
 }
