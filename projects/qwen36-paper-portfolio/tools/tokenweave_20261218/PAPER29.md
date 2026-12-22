@@ -182,7 +182,7 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34 cyclec35 c36 r36 z36 range37 chain37 held37
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34 cyclec35 c36 r36 z36 range37 chain37 held37 s37 guard37
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail
