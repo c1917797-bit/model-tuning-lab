@@ -91,11 +91,15 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 预检 352 项与后续输出 2,240 项全部通过。后者已包含 320 项 BA 恢复检查。普通层共跳过 720 次恢复，四帧的常规峰值均无变化。两帧普通层均在两个时钟上胜出 12/12，但 7,218 行一帧的两个时钟均未达到预设的 0.261 ms。保留该局部结论，不扩大到留出样本或整模。四篇论文的整模结果及历史方案见[分项报告](PORTFOLIO29.md)。
 
+## 逻辑页第二轮
+
+原生 `stridea` 四个秩均覆盖 16/16 层，32/32 个请求和 20 号请求全部 512 位符合 R 与 R2。候选 `stridep` 因物理卡 2 仍有进程，MAIN 退出 75，未进入负载，保留原始入场记录。确认设备再次空闲后另以 `stridep2` 同参数准入。候选交叉检查必须使用后者。旧的离线等待命令只检查旧文件名，不能启动任何设备工作。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea
 ```

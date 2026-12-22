@@ -265,9 +265,7 @@
         "tw29-npass-plan.json": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
         "tw29-npass-audit.json": "63fde6cbc90eb38471854c259b940660c1ffbd735ef293567840afa06f070543"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-stridea",
       "side": "A",
@@ -276,17 +274,29 @@
       "precheck": "exec-00000000000008de",
       "pin": "e524593a2ef93962e96bcbd9fa7ca0ac6548b593f757115fc4d3daa23489ead1",
       "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
-      "operation": "exec-00000000000008e0"
-    },
+      "operation": "exec-00000000000008e0",
+      "owner": "tw29-stridea.qqnNmnPp",
+      "admission": "tp4-tw29-stridea.oblrxd99",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "816baca836a3d12ca928a1f5af042b984d7809f1751e18e2fbde85f629828a63",
+      "all_files_sha256": "f1607b08af366920fe469afbe0b06a7a0dc13e701b55f52d1d1a83655b48d82d",
+      "reports": {
+        "tw29-stridea-plan.json": "e524593a2ef93962e96bcbd9fa7ca0ac6548b593f757115fc4d3daa23489ead1",
+        "tw29-stridea-audit.json": "c9d3b1ea9f37b666d31988ced46953df51a276076a5df086e7b13179f550635f"
+      }
+    }
+  ],
+  "pending": [
     {
-      "tag": "tw29-stridep",
+      "tag": "tw29-stridep2",
       "side": "P",
-      "prev": "stridea",
+      "prev": "",
       "entry": "stride29.py",
       "precheck": "exec-00000000000008df",
       "pin": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
       "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
-      "operation": "exec-00000000000008e1"
+      "operation": "exec-0000000000000952"
     }
   ],
   "rechecked": [
@@ -344,6 +354,11 @@
       "tag": "npass",
       "op": "exec-0000000000000902",
       "exit": 0
+    },
+    {
+      "tag": "stridea",
+      "op": "exec-0000000000000935",
+      "exit": 0
     }
   ],
   "tests": {
@@ -372,7 +387,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Only the paper portfolio. Check stridea and stridep from original handles. Require layers 3 and 7 before any KV inference. Preserve native service and BA row order. No formal run.",
+  "next": "Pair stridea with stridep2, preserve declined stridep as evidence. First read existing receipts. See PAPER30.md for SmoothGEMM.",
   "C": {
     "http": 32,
     "events": true,
@@ -724,5 +739,35 @@
     "both_sides_incomplete": true,
     "per_rank_inspection": "exec-0000000000000905"
   },
-  "portfolio": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PORTFOLIO29.md"
+  "portfolio": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PORTFOLIO29.md",
+  "declined_before_entry": [
+    {
+      "tag": "tw29-stridep",
+      "side": "P",
+      "prev": "stridea",
+      "entry": "stride29.py",
+      "precheck": "exec-00000000000008df",
+      "pin": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
+      "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
+      "operation": "exec-00000000000008e1",
+      "exit": 75,
+      "recheck": "exec-000000000000094f",
+      "dir": "tw29-stridep.WZlE1LT2",
+      "reason": "Physical 2 still busy. No payload, no owner exit_code. Owner PID gone, confirmed clear before new admission.",
+      "npu_before": "d7bcadd732239f54c5e10950367e7826cf21d94ec807b5843f56d3dffa74a0ed"
+    }
+  ],
+  "xy30": {
+    "directory": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr/tw30.IkEab2gO",
+    "plugin": "kernel-target-driven-rsi fdb5a9e63b2eeffc8fb5d72a79ae2ef71c2c07ac",
+    "prechecks": [
+      "exec-0000000000000938",
+      "exec-0000000000000941",
+      "exec-0000000000000943",
+      "exec-0000000000000949"
+    ],
+    "profile": "profile/3a416cc3f96f9345266ac795106b10071c89fb4f8d931c5b75456ad45198bef9/profile.json",
+    "scope": "explicit §5 reproduction + independent serving gate",
+    "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER30.md"
+  }
 }
