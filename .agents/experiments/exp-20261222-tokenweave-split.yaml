@@ -867,7 +867,29 @@
       }
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "tag": "tw29-c36",
+      "side": "C",
+      "prev": "",
+      "entry": "span36.py",
+      "precheck": "exec-000000000000122b",
+      "pin": "40962a4120ab16a9125564080c2a19bd8915b9e259159193bd4cf825d4158d69",
+      "pins": "6c62c60e19cd3f3b74639feacb0a1a9fcfa071639bd0c72638b748c49128c65c  span36.py\nbe06b057159df73f4ff559de03f610f59050524e3a752a1357c3c01ddfe8df03  long28.py\n7f496af39c41b085245151db945e94fa4231622b388bb97672d9556858465330  span32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py",
+      "operation": "exec-000000000000122f"
+    },
+    {
+      "tag": "tw29-r36",
+      "side": "Q64_req22_A_B_Bflat",
+      "entry": "replay36.py",
+      "directory": "tw19wd",
+      "pin": "938c7773204347a7eb4e67cc90f93ccf1a1073ef08fc8fa007b66b8513c57da8",
+      "runtime_pin": "be74d13e8d1123b4d58fea181c0472510d4e3f667c652b112276d64b05567c7d",
+      "precheck": "exec-000000000000124c",
+      "prev": "tw29-c36.zTKffwPu",
+      "operation": "exec-0000000000001250"
+    }
+  ],
   "rechecked": [
     {
       "tag": "pack",
@@ -1097,7 +1119,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Keep C. Q64 request-22 has 12/12 equal layer-0 anchors but changed first hidden state. Bisect prefill under real placement, compare native at the same schedule independently and keep the free test. Time the 15-cycle GateUp-only NZ diagnostic versus C on real Q64 mixed frames at fixed layout, never promote based on isolated matmuls. Keep BA order and full MTP. Retain the Q32 position-506 state failure.",
+  "next": "Check c36 operation and actual owner / PID first. R36 waits until C exits and 45s handover. Only launch Z after C same-input tests and independent gates. Retain free failure and all original tests.",
   "C": {
     "http": 32,
     "events": true,
@@ -6407,5 +6429,736 @@
     "inventory_checked": "exec-00000000000011cc",
     "tests_local": 52,
     "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER35.md"
+  },
+  "paper36": {
+    "base": "d321bdec907d8cbe305b9836b421a1d864854d6e",
+    "open": "exec-00000000000011fc",
+    "formal": false,
+    "accuracy": false,
+    "hypothesis": "TokenWeave + ALT with VTC and existing contiguous restoration, retain BA. Check Q64 22 initial state against original geometries, compare transient NZ on 60 mixed edges to C with 15 complete attention cycles.",
+    "scope": "diagnostic only. No sampler steering. C and Z use a frozen native admission order, no new free-run claim. R uses two histories and zero-padded controls for the other requests.",
+    "prefix": {
+      "operation": "exec-0000000000001216",
+      "causal_attribution": false,
+      "formal": false,
+      "inferred_k64": {
+        "counts": {
+          "different_chunk": 0,
+          "different_phase64": 14336,
+          "different_row": 14336,
+          "different_signature": 32,
+          "different_total": 14336,
+          "different_unsplit": 32,
+          "split_vs_unsplit": 0
+        },
+        "different_signature_with_observed_step_geometry": 32,
+        "first": {
+          "different_phase64": 14336,
+          "different_row": 14336,
+          "different_signature": 14915,
+          "different_total": 14336,
+          "different_unsplit": 14915,
+          "unprobed_signature": 14915,
+          "unprobed_signature_known_geometry": 14915
+        },
+        "intersections": [
+          {
+            "A_step": 1176,
+            "B_step": 844,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 7168,
+            "first": {},
+            "geometry_observed": true,
+            "start": 0
+          },
+          {
+            "A_step": 1177,
+            "B_step": 845,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 14336,
+            "first": {},
+            "geometry_observed": true,
+            "start": 7168
+          },
+          {
+            "A_step": 1178,
+            "B_step": 846,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 7168,
+              "different_row": 7168,
+              "different_signature": 16,
+              "different_total": 7168,
+              "different_unsplit": 16,
+              "split_vs_unsplit": 0
+            },
+            "end": 21504,
+            "example": {
+              "A": {
+                "length": 7186,
+                "local": 597,
+                "piece": 0,
+                "row": 597
+              },
+              "A_signature": [
+                [
+                  0,
+                  0,
+                  5120
+                ]
+              ],
+              "B": {
+                "length": 2304,
+                "local": 192,
+                "piece": 0,
+                "row": 599
+              },
+              "B_signature": [
+                [
+                  1,
+                  0,
+                  5120
+                ]
+              ],
+              "anchor": false,
+              "position": 14915
+            },
+            "first": {
+              "different_phase64": 14336,
+              "different_row": 14336,
+              "different_signature": 14915,
+              "different_total": 14336,
+              "different_unsplit": 14915
+            },
+            "geometry_observed": true,
+            "start": 14336
+          },
+          {
+            "A_step": 1179,
+            "B_step": 847,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 7168,
+              "different_row": 7168,
+              "different_signature": 16,
+              "different_total": 7168,
+              "different_unsplit": 16,
+              "split_vs_unsplit": 0
+            },
+            "end": 28672,
+            "example": {
+              "A": {
+                "length": 7186,
+                "local": 597,
+                "piece": 0,
+                "row": 597
+              },
+              "A_signature": [
+                [
+                  0,
+                  0,
+                  5120
+                ]
+              ],
+              "B": {
+                "length": 2304,
+                "local": 192,
+                "piece": 0,
+                "row": 599
+              },
+              "B_signature": [
+                [
+                  1,
+                  0,
+                  5120
+                ]
+              ],
+              "anchor": false,
+              "position": 22083
+            },
+            "first": {
+              "different_phase64": 21504,
+              "different_row": 21504,
+              "different_signature": 22083,
+              "different_total": 21504,
+              "different_unsplit": 22083
+            },
+            "geometry_observed": true,
+            "start": 21504
+          },
+          {
+            "A_step": 1180,
+            "B_step": 848,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 35840,
+            "first": {},
+            "geometry_observed": true,
+            "start": 28672
+          },
+          {
+            "A_step": 1181,
+            "B_step": 849,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 43008,
+            "first": {},
+            "geometry_observed": true,
+            "start": 35840
+          },
+          {
+            "A_step": 1182,
+            "B_step": 850,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 50176,
+            "first": {},
+            "geometry_observed": true,
+            "start": 43008
+          },
+          {
+            "A_step": 1183,
+            "B_step": 851,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 57344,
+            "first": {},
+            "geometry_observed": true,
+            "start": 50176
+          },
+          {
+            "A_step": 1184,
+            "B_step": 852,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 64512,
+            "first": {},
+            "geometry_observed": true,
+            "start": 57344
+          },
+          {
+            "A_step": 1185,
+            "B_step": 853,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 65408,
+            "first": {},
+            "geometry_observed": true,
+            "start": 64512
+          },
+          {
+            "A_step": 1186,
+            "B_step": 854,
+            "counts": {
+              "different_chunk": 0,
+              "different_phase64": 0,
+              "different_row": 0,
+              "different_signature": 0,
+              "different_total": 0,
+              "different_unsplit": 0,
+              "split_vs_unsplit": 0
+            },
+            "end": 65536,
+            "first": {},
+            "geometry_observed": true,
+            "start": 65408
+          }
+        ],
+        "rows": 65536,
+        "rows_with_observed_step_geometry": 65536
+      },
+      "layer": 0,
+      "numerical_approval": false,
+      "observed": {
+        "blocks": {
+          "A": [
+            {
+              "anchors": [
+                0,
+                7167
+              ],
+              "geometry_source": "target",
+              "native_height": 7188,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": false,
+              "start": 0,
+              "step": 1176,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                14335
+              ],
+              "geometry_source": "target",
+              "native_height": 7188,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": false,
+              "start": 7168,
+              "step": 1177,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                21503
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 14336,
+              "step": 1178,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                28671
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 21504,
+              "step": 1179,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                35839
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 28672,
+              "step": 1180,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                43007
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 35840,
+              "step": 1181,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                50175
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 43008,
+              "step": 1182,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                57343
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 50176,
+              "step": 1183,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                64511
+              ],
+              "geometry_source": "target",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": false,
+              "start": 57344,
+              "step": 1184,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [],
+              "geometry_source": "other_request",
+              "native_height": 7186,
+              "offset": 18,
+              "q": 896,
+              "slot": 9,
+              "split": false,
+              "start": 64512,
+              "step": 1185,
+              "total": 7186,
+              "width": 11
+            },
+            {
+              "anchors": [
+                65408,
+                65535
+              ],
+              "geometry_source": "target",
+              "native_height": 7314,
+              "offset": 18,
+              "q": 128,
+              "slot": 9,
+              "split": false,
+              "start": 65408,
+              "step": 1186,
+              "total": 7314,
+              "width": 11
+            }
+          ],
+          "B": [
+            {
+              "anchors": [
+                0,
+                7167
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": true,
+              "start": 0,
+              "step": 844,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                14335
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": true,
+              "start": 7168,
+              "step": 845,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                21503
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": true,
+              "start": 14336,
+              "step": 846,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                28671
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 20,
+              "q": 7168,
+              "slot": 10,
+              "split": true,
+              "start": 21504,
+              "step": 847,
+              "total": 7188,
+              "width": 11
+            },
+            {
+              "anchors": [
+                35839
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": true,
+              "start": 28672,
+              "step": 848,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                43007
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": true,
+              "start": 35840,
+              "step": 849,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                50175
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": true,
+              "start": 43008,
+              "step": 850,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                57343
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": true,
+              "start": 50176,
+              "step": 851,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [
+                64511
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 7168,
+              "slot": 9,
+              "split": true,
+              "start": 57344,
+              "step": 852,
+              "total": 7186,
+              "width": 10
+            },
+            {
+              "anchors": [],
+              "geometry_source": "other_request",
+              "native_height": null,
+              "offset": 18,
+              "q": 896,
+              "slot": 9,
+              "split": true,
+              "start": 64512,
+              "step": 853,
+              "total": 7186,
+              "width": 11
+            },
+            {
+              "anchors": [
+                65408,
+                65535
+              ],
+              "geometry_source": "target",
+              "native_height": null,
+              "offset": 18,
+              "q": 128,
+              "slot": 9,
+              "split": true,
+              "start": 65408,
+              "step": 854,
+              "total": 7314,
+              "width": 11
+            }
+          ]
+        },
+        "equal_probe_rows": 12,
+        "first_draft_change": 81,
+        "first_output_change": 80,
+        "probes": [
+          {
+            "equal_signature": true,
+            "position": 0
+          },
+          {
+            "equal_signature": true,
+            "position": 7167
+          },
+          {
+            "equal_signature": true,
+            "position": 14335
+          },
+          {
+            "equal_signature": true,
+            "position": 21503
+          },
+          {
+            "equal_signature": true,
+            "position": 28671
+          },
+          {
+            "equal_signature": true,
+            "position": 35839
+          },
+          {
+            "equal_signature": true,
+            "position": 43007
+          },
+          {
+            "equal_signature": true,
+            "position": 50175
+          },
+          {
+            "equal_signature": true,
+            "position": 57343
+          },
+          {
+            "equal_signature": true,
+            "position": 64511
+          },
+          {
+            "equal_signature": true,
+            "position": 65408
+          },
+          {
+            "equal_signature": true,
+            "position": 65535
+          }
+        ],
+        "same_first_hidden": false,
+        "same_first_logits": false,
+        "same_history": false
+      },
+      "prompt_length": 65536,
+      "request": "request-22",
+      "scope": "Only probe rows observed numerically. Unobserved steps assume no padding. Split vs unsplit B uses the logical height of split steps."
+    },
+    "private_input": {
+      "failed": "exec-0000000000001231",
+      "reason": "First reader assumed 10 blocks; actual tail 896 and 128 makes 11. Empty output retained.",
+      "recovery": "exec-000000000000123c",
+      "pin": "7aec73f75495edcfccb8b5d4ba7d8a7e036608afa94b06769e8e020bb81ddd2a",
+      "permissions": "0600",
+      "on_target_only": true
+    },
+    "C": {
+      "owner": "tw29-c36.zTKffwPu",
+      "pid": 2048344,
+      "start_ticks": 700539576,
+      "admission": "tp4-tw29-c36.wknya9rp",
+      "started_utc": "2026-12-22T14:00:14Z",
+      "probe": "exec-0000000000001270"
+    },
+    "z_precheck": "exec-0000000000001269",
+    "check_steps": [
+      1,
+      37,
+      64,
+      72,
+      83
+    ],
+    "timed": [
+      8,
+      40,
+      71,
+      104,
+      136,
+      168,
+      200,
+      232
+    ],
+    "tests_local": 86
   }
 }

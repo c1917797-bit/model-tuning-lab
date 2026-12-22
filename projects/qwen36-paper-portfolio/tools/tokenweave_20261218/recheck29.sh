@@ -8,6 +8,12 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 for phase in "${@:?stage required}";do
     cd "$D/tw19wd"
     case "$phase" in
+      c36) entry=span36.py; side=C ;;
+      z36) entry=span36.py; side=Z ;;
+      r36)
+        C=real36b-private.json
+        pin=be74d13e8d1123b4d58fea181c0472510d4e3f667c652b112276d64b05567c7d
+        entry=replay36.py ;;
       cyclec35) entry=cycle35.py; side=Bobs ;;
       cost34)
         cd "$D/tw32chain.T1Lr09qH"
@@ -106,6 +112,44 @@ for phase in "${@:?stage required}";do
     list="$PWD/$(basename "$owner").evidence"
     (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
      sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    if [[ $phase = c36 || $phase = z36 ]];then
+        sha256sum --quiet -c - <<'HASH'
+6c62c60e19cd3f3b74639feacb0a1a9fcfa071639bd0c72638b748c49128c65c  span36.py
+be06b057159df73f4ff559de03f610f59050524e3a752a1357c3c01ddfe8df03  long28.py
+7f496af39c41b085245151db945e94fa4231622b388bb97672d9556858465330  span32.py
+56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py
+HASH
+    fi
+    if [[ $phase = r36 ]];then
+        sha256sum --quiet -c - <<'HASH'
+e04316695c4542381bee654400709e9856752d0f2d0e9b437761f861788413de  replay36.py
+3cd13aa63d515cb9c7b09f442726f1694aae07535c51585046e3f9356c061e67  replay36_owner.sh
+40e297e8421fb70b46bffca5a0776e0485c82afcba9fee4e2da667c3fb46d544  record36.py
+fd444f65a44158802710de77902d96790cc6fd1d586cfb2d579d767003c67416  prefix36.py
+7aec73f75495edcfccb8b5d4ba7d8a7e036608afa94b06769e8e020bb81ddd2a  real36b-private.json
+HASH
+        python3 -B record36.py "$D" |cmp - "$C"
+        python3 -B - "$owner/results" <<'PY'
+import json
+from pathlib import Path
+import sys
+for i in range(4):
+    p=Path(sys.argv[1])/f"rank-{i}.jsonl"
+    with p.open() as f:
+        head=json.loads(next(f))
+    if head["stack"]!=["0.30.0+empty","0.30.0"] or head["torch_npu"]!="2.10.0.post7":
+        raise RuntimeError("runtime version mismatch")
+PY
+        python3 -B "$entry" "$C" |cmp - "$tag-plan.json"
+        verify_36() {
+            local rc=0
+            python3 -B "$entry" "$C" "$owner/results" --pin "$pin" || rc=$?
+            [[ $rc = 0 || $rc = 2 ]] && grep -qx "$rc" "$tag-audit-exit"
+        }
+        verify_36 |cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" "$list"
+        continue
+    fi
     if [[ $phase = cyclec35 ]];then
         # The original owner finished. The first audit re-adapted a one-shot transport.
         # Retain that exit and compare the offline recovery to its own sealed bytes.
