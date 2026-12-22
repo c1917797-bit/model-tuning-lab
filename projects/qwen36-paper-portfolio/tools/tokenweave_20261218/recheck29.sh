@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Verify existing stage evidence only. Never starts a serve or an NPU job.
+set -euo pipefail
+export D=$(realpath "${D:?directory holding tw19wd}")
+r=$(dirname "$D")
+cd "$D/tw19wd"
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+for phase in "${@:?stage required}";do
+    case "$phase" in
+      pack) entry=split29.py; side=P ;;
+      combo) entry=split29.py; side=C ;;
+      both) entry=split29.py; side=Z ;;
+      nativefocus) entry=focus29.py; side=A ;;
+      packfocus) entry=focus29.py; side=P ;;
+      combofocus) entry=focus29.py; side=C ;;
+      bothfocus) entry=focus29.py; side=Z ;;
+      overlap) entry=overlap29.py; side=Z ;;
+      *) echo "Unknown stage" >&2;exit 1 ;;
+    esac
+    tag=tw29-$phase
+    stages=("$r"/"$tag".*)
+    [[ ${#stages[@]} == 1 && -d ${stages[0]} ]]
+    owner=${stages[0]}
+    list="$PWD/$(basename "$owner").evidence"
+    (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
+     sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    python3 -B "$PWD/$entry" plan "$side" --helpers "$D/pressure02" |cmp - "$tag-plan.json"
+    code=$(cat "$tag-audit-exit")
+    [[ $code = 0 || $code = 2 ]]
+    verify() {
+        local rc=0
+        python3 -B "$PWD/$entry" audit "$side" --helpers "$D/pressure02" --owner "$owner" || rc=$?
+        [[ $rc = "$code" ]]
+    }
+    verify |cmp - "$tag-audit.json"
+    sha256sum "$tag-plan.json" "$tag-audit.json" "$list"
+done

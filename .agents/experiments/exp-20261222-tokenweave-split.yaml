@@ -1,0 +1,122 @@
+{
+  "id": "exp-20261222-tokenweave-split",
+  "status": "in_progress",
+  "parent": "exp-20261221-tokenweave-gateup",
+  "started": "2026-12-22T06:55:32Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER29.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner, boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "task_accuracy_run": false,
+  "identity_inspection": [
+    "exec-000000000000084d",
+    "exec-000000000000084e",
+    "exec-000000000000085a"
+  ],
+  "source_parent": "506b280072dcee4107739149bc983108a95410ec",
+  "workload": "Q32 32768 × 512 BS32, TP4, 2 warm + 32 measured. Same prompt set as tw28-open, input first-appearance order only. Q64 separate, 65536 × 512 BS32.",
+  "scope": "Independent plug-in. Isolate NZ alone (P), C alone, C + NZ (Z). No new kernel, no MTP1 or APC changes. A is original plus observer only. Do not count diagnostic runs as performance.",
+  "hypothesis": "At step 824 on request-20, distinguish the effect of 63 NZ transforms from logical three-piece prefill and residual/VTC writeout. 13 active slots, slot 11, 505 already generated. Instrument adjacent FIA and GDN stages to isolate exposed communication. No retraining.",
+  "gate": "HTTP 2/2 + 32/32, all 11 fields × 16384, identical layout, 512 comparable observed positions on request-20 incl hidden/logits/top, both precommitted native references. No substitutions. Retain all free failures. Guard both cohorts and retain BA order.",
+  "protocol": "One controlled run per variant, independent owners via MAIN, hold devices only for serving. 1390s per owner and 70s cleanup, original deadline. Fail closed on missing probes, bad receipts, unknown geometry or strict mismatch. Profiled results not eligible for performance. No formal run until gates pass. Task accuracy after +15%, >=30% each is the end goal.",
+  "prior": [
+    [
+      "tw28-open.bvBpsSm4",
+      "8708ffaa4a60b562e754ff5b100bf00c65107c918d87c926a0360121df2b2758"
+    ],
+    [
+      "tw28-match.5OrVm6Kt",
+      "0cc10e1a36cd298f4c88eb9e09e3778f22256654a211ba8aa9909beae49ac9f4"
+    ],
+    [
+      "tw28-repeat.6SLmOLxG",
+      "19e0b897cc78ad3e70f7f69aee1dd96829a335bfee67912a78929569a82890cf"
+    ]
+  ],
+  "stages": [
+    {
+      "tag": "tw29-pack",
+      "side": "P",
+      "prev": "",
+      "entry": "split29.py",
+      "precheck": "exec-000000000000084f",
+      "pin": "78219f9503114c2ea854e859528791e396347c494f2512f67a6e2cf64585f30a",
+      "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000852",
+      "owner": "tw29-pack.ouL2C3X6",
+      "admission": "tp4-tw29-pack.0uhggz08",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "a556974381aa92faa4b46520089e67da8a1465f0388f04c2234a5a1de01fafb4",
+      "all_files_sha256": "8cece5603849f504d54ceb34b79d849801104fcd0dcc23ca1be4744c8331fb84",
+      "reports": {
+        "tw29-pack-plan.json": "78219f9503114c2ea854e859528791e396347c494f2512f67a6e2cf64585f30a",
+        "tw29-pack-audit.json": "770d0331d4264063efcceb5abdaf21e4eda307af5ba914b658ef8620c6055d35"
+      }
+    }
+  ],
+  "pending": [
+    {
+      "tag": "tw29-combo",
+      "side": "C",
+      "prev": "pack",
+      "entry": "split29.py",
+      "precheck": "exec-0000000000000850",
+      "pin": "f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc",
+      "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000853"
+    },
+    {
+      "tag": "tw29-both",
+      "side": "Z",
+      "prev": "combo",
+      "entry": "split29.py",
+      "precheck": "exec-0000000000000851",
+      "pin": "04d9f266f65db29b7df86f1e32633aa5fc33eff1a8d35206574ea939fd8895e6",
+      "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000855"
+    },
+    {
+      "tag": "tw29-nativefocus",
+      "side": "A",
+      "prev": "both",
+      "entry": "focus29.py",
+      "precheck": "exec-0000000000000857",
+      "pin": "a460bf0f1430c53c3eef025bead7e0301260bc3baa4f29e315ad1c93c90692fb",
+      "pins": "f4d0d8c00dc3159d5ce222aa5bf3ffae96dcfebd2ec1ea95cf7d12db7be6bab6  focus29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
+      "operation": "exec-000000000000085c"
+    }
+  ],
+  "rechecked": [
+    {
+      "tag": "pack",
+      "op": "exec-0000000000000860",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "local_focused": 36
+  },
+  "P": {
+    "http": 32,
+    "events": true,
+    "layout": true,
+    "first_hidden": 506,
+    "first_logits": 506,
+    "first_top": 506,
+    "differing_positions": 7,
+    "also_differs_from_F": true
+  },
+  "next": "Check combo, both and nativefocus owner operations before launching anything new. Compare before changing FIA or scheduling."
+}
