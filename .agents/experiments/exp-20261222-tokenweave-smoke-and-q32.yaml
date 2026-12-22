@@ -1,0 +1,869 @@
+{
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "input_q64_sha256": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": false,
+    "only_single_diagnostics": true
+  },
+  "id": "exp-20261222-tokenweave-smoke-and-q32",
+  "status": "in_progress",
+  "parent": "exp-20261222-tokenweave-pool-and-drift",
+  "source_parent": "2357b98fef9c0fc6bf6b45f8e8ad5dbc03fa2dbe",
+  "started": "2026-12-22T19:59:53Z",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER57.md",
+  "hypothesis": "At S38 natural capacity Q64 crossed the smoke trigger. Test whether the same plugin executes on frozen cases, identify free-order differences with the earliest covered reduction and verify the cost-relevant resident conversion independently on Q32.",
+  "task_accuracy_run": true,
+  "full_accuracy": false,
+  "smoke57": {
+    "stage": "tw57-smoke.ATHyNeBk",
+    "operation": "exec-000000000000069c",
+    "relay": [
+      2136960,
+      702720961
+    ],
+    "launch": "725c2eac984fde555f2e40e5b0dff31b65a067958f2f1329d323619314a07dfc",
+    "plan": {
+      "base_env": "dac6fb3e68fb806f81ff7c955eba6c527a74ca6e6c5de98fa8d22619ea1dbc5b",
+      "formal": false,
+      "perf": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0",
+      "plugins": {
+        "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+        "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+        "tw_live.py": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+        "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+        "vtc22.py": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
+      },
+      "rows": 32,
+      "score_cases": 6,
+      "wave": "73b15ce2b9ecc79ee3509608b4f7a4f6728df05c94a115617bea55f8e7462d05"
+    },
+    "status": 0,
+    "freeze": {
+      "A.json": "5f9380004f593ee8453e5c023e689b0272d1f435c4eca51414358b5f10c78e8f",
+      "B.json": "a680905adc545f647583727e9bcb625436d0e3e0082f9d2013d3b2d300f31ee0",
+      "tw57-q1a.dmmwPFsq.evidence": "94f12c3b2460ef9fa2f50bd3e87b0f9199067886cbed93aa40388973ac3b353c",
+      "tw57-q1b.bEl6IHj1.evidence": "7eb8111998a216c240069dd02e56d9f411f10a7bcdb98c4419f80265d2dbb981"
+    },
+    "phases": [
+      {
+        "owner": "tw57-q1a.dmmwPFsq",
+        "main": "tp4-tw57-q1a.axo8w4yy",
+        "pid": 2137008,
+        "start_ticks": 702721250,
+        "start": "2026-12-22T20:03:51Z",
+        "stop": "2026-12-22T20:07:38Z",
+        "seal": "5a124bf4ca8cf7e7c585fd5e1fa4d5e2017f09e512d105337b94a2ff9dc9ee92",
+        "exit": 0
+      },
+      {
+        "owner": "tw57-q1b.bEl6IHj1",
+        "main": "tp4-tw57-q1b.lzvpcp8z",
+        "pid": 2140900,
+        "start_ticks": 702775720,
+        "start": "2026-12-22T20:12:56Z",
+        "stop": "2026-12-22T20:17:11Z",
+        "seal": "2264c919517045dfab6ab3bd19ce2f40fb01b84dba2a0c0182e3b387c456e3eb",
+        "exit": 0
+      }
+    ],
+    "runtime": {
+      "dir": "tw57-he.mXoO130t",
+      "operation": "exec-00000000000006a9",
+      "pins": {
+        "he57.py": "08da97a7a4a4fb08d148a234868ed0ebb225c0ac1ddc8ab3d426a604a1c8f42b",
+        "fixture.runtime": "e00174235cf1ae5c270656142fd79ce1260033f3eee6fd47b439e0db9187497a",
+        "fixture.json": "da1448b2cba7ed223d0a4c431598cf25698347c9a902239f3b419bee53053b9f"
+      },
+      "fixtures_only": 164
+    },
+    "score": {
+      "dir": "tw57-score.Zx84p9Dh",
+      "operation": "exec-00000000000006bd",
+      "pins": {
+        "smoke57.py": "50a6c565d44feb776ce3123bc3f62a66cfd56d957b4809ba647732edf77e38fe",
+        "score57.py": "20ff261b678e30649b496eeb7b8f8b622d50b307173c815f7e18b2ac8934adb5",
+        "he57.py": "08da97a7a4a4fb08d148a234868ed0ebb225c0ac1ddc8ab3d426a604a1c8f42b",
+        "launch.sha256": "a4ff01101c7af451b9c370f482ae06d6aa78dc63ef8f4491f336ba4279333f68",
+        "B.json": "592a2236528b025d251c11cf3408f3de377e8d3b8b4c7acb5a99a24217b2ffa0",
+        "A.json": "a397a423d4f285e5e426936c2649c9cb92c4ea21bcd6a7f74fba1d54af748183",
+        "compare.json": "0737967bff9045a16d44ea599256b77f714b278001eb59c8d77cb0ec1ff0bf64"
+      },
+      "result": [
+        {
+          "arm": "B",
+          "entry": "0f6eb4269db643b2fceb2a20d48a416a0efcbeb944c248e4584976bb53c8b3d4",
+          "formal": false,
+          "full": false,
+          "hits": {
+            "engine_classes": {
+              "context_only": 1,
+              "decode_only": 854,
+              "required": 3
+            },
+            "first_projection_rows": null,
+            "full_projection_trace": false,
+            "mixed": 3,
+            "mixed_path_observed": false,
+            "ranks": 4,
+            "resident": 692,
+            "vtc_direct_calls": 0,
+            "vtc_steps": [
+              1,
+              2,
+              3
+            ],
+            "vtc_unverified_shape": 576
+          },
+          "output": 12287,
+          "owner": "tw57-q1b.bEl6IHj1",
+          "owner_list": "7eb8111998a216c240069dd02e56d9f411f10a7bcdb98c4419f80265d2dbb981",
+          "performance_credit": false,
+          "requests": 32,
+          "score_cases": 6,
+          "scored": [
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 208,
+              "ordinal": 0,
+              "protected": null,
+              "task": "GSM8K"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 215,
+              "ordinal": 1,
+              "protected": null,
+              "task": "GSM8K"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 173,
+              "ordinal": 1319,
+              "protected": "passed",
+              "task": "HumanEval"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 226,
+              "ordinal": 1320,
+              "protected": "passed",
+              "task": "HumanEval"
+            },
+            {
+              "correct": false,
+              "finish": "stop",
+              "length": 1076,
+              "ordinal": 1483,
+              "protected": null,
+              "task": "MMLU"
+            },
+            {
+              "correct": false,
+              "finish": "stop",
+              "length": 764,
+              "ordinal": 1484,
+              "protected": null,
+              "task": "MMLU"
+            }
+          ],
+          "wave": "73b15ce2b9ecc79ee3509608b4f7a4f6728df05c94a115617bea55f8e7462d05"
+        },
+        {
+          "arm": "A",
+          "entry": "459a666cdcb77b68512807b8e9162ea155fc3c5956d05beaee1f20689cddce68",
+          "formal": false,
+          "full": false,
+          "hits": null,
+          "output": 10881,
+          "owner": "tw57-q1a.dmmwPFsq",
+          "owner_list": "94f12c3b2460ef9fa2f50bd3e87b0f9199067886cbed93aa40388973ac3b353c",
+          "performance_credit": false,
+          "requests": 32,
+          "score_cases": 6,
+          "scored": [
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 208,
+              "ordinal": 0,
+              "protected": null,
+              "task": "GSM8K"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 215,
+              "ordinal": 1,
+              "protected": null,
+              "task": "GSM8K"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 173,
+              "ordinal": 1319,
+              "protected": "passed",
+              "task": "HumanEval"
+            },
+            {
+              "correct": true,
+              "finish": "stop",
+              "length": 226,
+              "ordinal": 1320,
+              "protected": "passed",
+              "task": "HumanEval"
+            },
+            {
+              "correct": false,
+              "finish": "stop",
+              "length": 1110,
+              "ordinal": 1483,
+              "protected": null,
+              "task": "MMLU"
+            },
+            {
+              "correct": false,
+              "finish": "stop",
+              "length": 718,
+              "ordinal": 1484,
+              "protected": null,
+              "task": "MMLU"
+            }
+          ],
+          "wave": "73b15ce2b9ecc79ee3509608b4f7a4f6728df05c94a115617bea55f8e7462d05"
+        },
+        {
+          "all_tasks_preserved": true,
+          "formal": false,
+          "full": false,
+          "lossless": false,
+          "smoke_only": true,
+          "tasks": {
+            "GSM8K": {
+              "correct": [
+                2,
+                2
+              ],
+              "loss_pp": 0,
+              "n": 2,
+              "non_regression": true,
+              "relative_loss_pct": 0,
+              "right_to_wrong": []
+            },
+            "HumanEval": {
+              "correct": [
+                2,
+                2
+              ],
+              "loss_pp": 0,
+              "n": 2,
+              "non_regression": true,
+              "relative_loss_pct": 0,
+              "right_to_wrong": []
+            },
+            "MMLU": {
+              "correct": [
+                0,
+                0
+              ],
+              "loss_pp": 0,
+              "n": 2,
+              "non_regression": true,
+              "relative_loss_pct": null,
+              "right_to_wrong": []
+            }
+          }
+        }
+      ]
+    },
+    "independent": {
+      "dir": "tw57-wave.aLK32xm9",
+      "operation": "exec-00000000000006bf",
+      "pins": {
+        "compare_wave57.py": "66945b3ec4b5bab3fe05b8af9c7cbcaf2942ab5e46a7607b7f6d43b98587b9fd",
+        "wave.json": "f34f9b4b1e486084033e10c2ffe9e392e148f5ce314150b4f7f6ae352eb0665a"
+      },
+      "result": {
+        "arms": {
+          "A": {
+            "finish": {
+              "stop": 32
+            },
+            "mmlu_correct": 0,
+            "mmlu_no_leading_option": 2,
+            "owner": "tw57-q1a.dmmwPFsq"
+          },
+          "B": {
+            "finish": {
+              "stop": 32
+            },
+            "mmlu_correct": 0,
+            "mmlu_no_leading_option": 2,
+            "owner": "tw57-q1b.bEl6IHj1"
+          }
+        },
+        "exact_scored": {
+          "GSM8K": 2,
+          "HumanEval": 2,
+          "MMLU": 0
+        },
+        "exact_wave": 16,
+        "formal": false,
+        "lossless": false
+      }
+    },
+    "limitations": "Resident loading and guarded fallback only. No mixed projection/direct-write credit; not a performance observation.",
+    "preserved": [
+      [
+        "tw57-he.1DwdWJ32",
+        "exec-00000000000006a6",
+        "negative fixture failed for clock proxy"
+      ],
+      [
+        "tw57-score.ag6Tu3kl",
+        "exec-00000000000006ac",
+        "A audit, reproduced byte for byte"
+      ],
+      [
+        "tw57-score.6G0gfMx7",
+        "exec-00000000000006bb",
+        "reader rejected import collision, isolated audit process used for replay"
+      ]
+    ]
+  },
+  "first57": {
+    "dir": "tw57-first.Pf6B80zk",
+    "operation": "exec-00000000000006a4",
+    "pins": {
+      "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+      "full.json": "7242bf372be37dc2427a1862d6b1064ca60d2d331b346d4586adf27fd6e5e600"
+    },
+    "owners": {
+      "A": "q64cap-A-natural02.yGux2Bo8",
+      "m53": "tw53-m1.wDAnx3gO",
+      "native27": "tw27-a64.dBUWCdn5",
+      "native38": "tw38-statea.UOtTjDRv",
+      "free38": "tw38-stateb.4WBgRcpg",
+      "free41": "tw41-c3b.DLbb60jg",
+      "native50": "tw50-r2.0W2qwUEZ"
+    },
+    "comparisons": {
+      "native27/native38": {
+        "anchors": {
+          "reduction": 29,
+          "input": 296,
+          "equal": 59
+        },
+        "at_zero": {
+          "reduction": 25,
+          "equal": 7
+        },
+        "same": {
+          "worker_order": 1,
+          "cuts": 7,
+          "placement": 1,
+          "shape": 1,
+          "ordered_membership": 0,
+          "logical_context": 0,
+          "final_row_count": 7,
+          "final_slot": 8,
+          "final_context": 0,
+          "score_row": 8,
+          "score_height": 7
+        },
+        "comparable_local": 88,
+        "requests_reduction_only_anchor": 26,
+        "changed_first_with_reduction_anchor": [
+          "request-23"
+        ],
+        "same_hidden": 1,
+        "same_logits": 1,
+        "changed_first": [
+          "request-23"
+        ],
+        "exact_512": 4
+      },
+      "native38/free41": {
+        "anchors": {
+          "reduction": 25,
+          "input": 296,
+          "equal": 63
+        },
+        "at_zero": {
+          "reduction": 24,
+          "equal": 8
+        },
+        "same": {
+          "worker_order": 0,
+          "cuts": 8,
+          "placement": 1,
+          "shape": 1,
+          "ordered_membership": 0,
+          "logical_context": 0,
+          "final_row_count": 8,
+          "final_slot": 9,
+          "final_context": 0,
+          "score_row": 8,
+          "score_height": 8
+        },
+        "comparable_local": 88,
+        "requests_reduction_only_anchor": 24,
+        "changed_first_with_reduction_anchor": [
+          "request-01",
+          "request-08"
+        ],
+        "same_hidden": 1,
+        "same_logits": 1,
+        "changed_first": [
+          "request-01",
+          "request-08",
+          "request-23"
+        ],
+        "exact_512": 4
+      },
+      "free41/native50": {
+        "anchors": {
+          "equal": 384
+        },
+        "at_zero": {
+          "equal": 32
+        },
+        "same": {
+          "worker_order": 32,
+          "cuts": 32,
+          "placement": 32,
+          "shape": 32,
+          "ordered_membership": 32,
+          "logical_context": 32,
+          "final_row_count": 32,
+          "final_slot": 32,
+          "final_context": 32,
+          "score_row": 32,
+          "score_height": 32
+        },
+        "comparable_local": 384,
+        "requests_reduction_only_anchor": 0,
+        "changed_first_with_reduction_anchor": [],
+        "same_hidden": 32,
+        "same_logits": 32,
+        "changed_first": [],
+        "exact_512": 32
+      }
+    },
+    "request_01": {
+      "first_output_diff_vs_m53": {
+        "A": 1,
+        "native27": 30,
+        "native38": 30,
+        "free38": 1,
+        "free41": 1,
+        "native50": 1
+      },
+      "pairs": {
+        "native27/native38": [
+          21503,
+          "input",
+          0,
+          false,
+          false,
+          false,
+          false,
+          true
+        ],
+        "native38/free38": [
+          0,
+          "reduction",
+          1,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "native38/free41": [
+          0,
+          "reduction",
+          1,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "free38/free41": [
+          0,
+          "reduction",
+          1,
+          false,
+          false,
+          false,
+          false,
+          true
+        ],
+        "free41/native50": [
+          null,
+          "equal",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "native38/native50": [
+          0,
+          "reduction",
+          1,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    "causal_attribution": false
+  },
+  "q32": {
+    "build": "tw58-build.DAdgzDy0",
+    "site": "tw58c32.DAdgzDy0",
+    "build_op": "exec-00000000000006aa",
+    "pins": {
+      "launch.sha256": "9004a5c350f3772fd564340865edc33314e54a6a46b43e48e28f9d9001dc5304",
+      "relay58.sh": "c8261dfa7947e510d24f98143eac63b062dfa5e86f5dec2330628e783e7d2ed3",
+      "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+      "plan.json": "49e123c3c290d41ac8f588868ec58d78acf7433f87407c39d3adb1c6fd12470e"
+    },
+    "plan": {
+      "donor": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+      "formal": false,
+      "manifest_sha256": "57654bb2a806f8b9f81b32fd7475ce170c46e67119eec593ca6a7a6ab146d1f3",
+      "numerical_gate_passed": false,
+      "packer": "f09b086534b5e8106b3f402c9be6f323c75ce5b9b9c2bd3f427a6dd97fea488b",
+      "parent": "b3955acc1a0ad7c981bca1f34d300b3122612b4441e822912c431fee11bb6ccc",
+      "site": {
+        "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+        "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+        "tw_live.py": "dbb710d6f67b27c6bb2fa89802a474bcb3b0883a645f4cda03a3623d865b5e17",
+        "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+        "vtc22.py": "6a26567806c2e38f15f535ffdf678994b64a988ab3fc19041cc6742a7d20dc43"
+      }
+    },
+    "deployment_op": "exec-00000000000006b3",
+    "operation": "exec-00000000000006ba",
+    "relay": [
+      2143430,
+      702804338
+    ],
+    "tag": "tw58-v1",
+    "earliest_utc": "2026-12-22T20:22:23Z",
+    "baseline": "ppas-q32-A-probe02.zpMY6PPS",
+    "formal": false,
+    "main": "tp4-tw58-v1.8p0mre8z",
+    "owner": "tw58-v1.F6NcRVMw",
+    "pid": 2143845,
+    "start_ticks": 702832679,
+    "started": "2026-12-22T20:22:25Z",
+    "service_pid": 2143873,
+    "service_start_ticks": 702832781,
+    "worker_pids": [
+      2143985,
+      2143986,
+      2143987,
+      2143988
+    ],
+    "ended": "2026-12-22T20:33:35Z",
+    "terminal": {
+      "receipt": "exec-00000000000006d9",
+      "service": 0,
+      "launch_operation_exit": 1,
+      "coverage": 0,
+      "free_http": 2,
+      "relay_log_sha256": "c4bffed1e69675fee3ed516315f5b19dd27a8a7a4e4b349f803944c88896dc89",
+      "explanation": "Original EXIT trap referenced relative relay58/exit after cd to deployment. No terminal file. Original directory unchanged.",
+      "main_released": "exec-00000000000006d8",
+      "exit_file_missing": true,
+      "reviews_waited_for_missing_marker": [
+        [
+          "exec-00000000000006cf",
+          "tw58-review.yEh0OeYA",
+          1
+        ],
+        [
+          "exec-00000000000006d5",
+          "tw58-review.4Miih5kS",
+          1
+        ]
+      ],
+      "immutable_recheck": {
+        "op": "exec-00000000000006da",
+        "dir": "tw58-review.dGp0vprw",
+        "exit": 0,
+        "pins": {
+          "recheck58.sh": "3255e7099afc0569a44516bd787b64143e7d2df89d58481db99f90cc2b22a4a0",
+          "tw58-v1-plan.json": "466f6105f1baf5665e40b04fc88b32f1ec4e81d34a33355386efb645c0d5c839",
+          "tw58-v1.json": "17da8f1d31009ee4121cf68ac8112595fbf5339d826472c15eb2211becdef2cf",
+          "result.json": "8a5eb24ae5487e881b8b074bf6b78b5c07d3edbb15ade5133b4301e8a1098bdb",
+          "tw58-v1-audit.json": "ecb94814327642efffeb0a44591dd48536e5fbf138784f2d4da6f8b7d5940d60",
+          "tw58-v1-coverage.json": "03535a7865a284ad27120f16388c2e73d32e0242eda173881fbfad202754cca3",
+          "tw58-v1-extra.json": "afae6a9b49ab02175e1b83fd12ad85c7f7f63927c1cbcc1d7469a4ae0bb15c3b",
+          "tw58-v1.F6NcRVMw.evidence": "4ad04dc83c134b3cc9b48775116e04a23cb3cb333274055c1dd5a99c0e715ef9",
+          "SHA256SUMS": "3dd4e995eadac31efe4531e50f8310e8da7b2f4810222902249290e2016252a0"
+        },
+        "result": {
+          "boundary": 51408,
+          "controller_exit": 1,
+          "exact": {
+            "am": 23,
+            "ap": 22,
+            "av": 19,
+            "pm": 24,
+            "pv": 21,
+            "vm": 23
+          },
+          "exact_roundtrips": 692,
+          "exit_file_missing": true,
+          "formal": false,
+          "free_http": 2,
+          "gaps": {
+            "10": 184,
+            "13": 424,
+            "16": 496,
+            "19": 136,
+            "20": 280,
+            "21": 280,
+            "22": 280,
+            "23": 491,
+            "25": 328,
+            "28": 402,
+            "30": 184,
+            "00": 229,
+            "06": 424
+          },
+          "inputs": 51408,
+          "mixed": 70,
+          "mode": "verify",
+          "native_observations": {
+            "a2": {
+              "same_alternative": [
+                "10",
+                "13",
+                "19",
+                "21",
+                "22",
+                "28",
+                "30"
+              ],
+              "vs_a": 20,
+              "vs_v": 22
+            },
+            "obs": {
+              "same_alternative": [
+                "13",
+                "21",
+                "25"
+              ],
+              "vs_a": 22,
+              "vs_v": 19
+            }
+          },
+          "numerical_gate_passed": false,
+          "owner": "tw58-v1.F6NcRVMw",
+          "repeated_without_native_match": [
+            "20"
+          ],
+          "replay_ok": true,
+          "requests": 32,
+          "roles": {
+            "a": "ppas-q32-A-probe02.zpMY6PPS",
+            "a2": "tw19-a32-r2.1ZS7mGtE",
+            "m": "tw26-cv.9PbeK9jV",
+            "obs": "tw19-obs32a.FJ0XuUzu",
+            "p": "tw26-cm.0sA8Nq8d",
+            "v": "tw58-v1.F6NcRVMw"
+          },
+          "selected": 68,
+          "service": 0,
+          "shared_first": [
+            "10",
+            "13",
+            "20",
+            "21",
+            "25",
+            "30"
+          ],
+          "shared_with_parent": [
+            "10",
+            "20",
+            "25",
+            "30"
+          ],
+          "vtc_completed": 70,
+          "vtc_verified": 13440,
+          "warm_exact": 2
+        }
+      },
+      "trap_fixed_locally_and_in_isolated_test": {
+        "op": "exec-00000000000006db",
+        "dir": "tw58-trap.bEgt0iCg",
+        "cases": [
+          0,
+          1,
+          2,
+          75
+        ],
+        "exit": 0,
+        "source": "b8ac4ffa30d7fbc503f26ceeb27250d2988f635160700fb152f759ddd6646165"
+      }
+    },
+    "previous_native_controls_read": "exec-00000000000006d1",
+    "numerical_gate_passed": false,
+    "repeat_diagnostic": "Only request-20 at output 280 repeats across S26 verify, S26 measure and S58 verify without the same alternative in A2 or native observation. Not a causal attribution."
+  },
+  "test_suite": {
+    "modules": [
+      "test_flux48",
+      "test_reopen47",
+      "test_check_free47",
+      "test_coverage43",
+      "test_fia49",
+      "test_blocks50",
+      "test_contention43",
+      "test_sensitivity43",
+      "test_measure_gate43",
+      "test_cache41",
+      "test_observe41",
+      "test_free42",
+      "test_measure41",
+      "test_pieces43",
+      "test_prefetch44",
+      "test_prefix45",
+      "test_apc45",
+      "test_capacity46",
+      "test_free52",
+      "test_lse52",
+      "test_reopen50",
+      "test_measure_gate53",
+      "test_early53",
+      "test_focus53",
+      "test_path54",
+      "test_mixed55",
+      "test_oracle38",
+      "test_proof38",
+      "test_state38",
+      "test_smoke57",
+      "test_port58",
+      "test_first57",
+      "test_score57"
+    ],
+    "local_tests_passed": 181,
+    "catalog_additional": 4,
+    "s57_s58_joint_tests": 34,
+    "s57_s58_modules": [
+      "test_catalog57",
+      "test_score57",
+      "test_port58",
+      "test_smoke57",
+      "test_first57"
+    ]
+  },
+  "s57_replay": {
+    "dir": "tw57-review.tK6MHji4",
+    "op": "exec-00000000000006c6",
+    "pins": {
+      "recheck57.sh": "2186f42b5bde33b9db3362a68e5f2baf8f2c27ce3064c088e2ca6720e410491d",
+      "report": "f332d6bb1cd5651655eb8f0e62635fb66fe2818b22bc2a744979108faac3f1fa"
+    },
+    "exit": 0
+  },
+  "catalog": {
+    "dir": "tw57-catalog.YYQK4eZm",
+    "op": "exec-00000000000006ce",
+    "pins": {
+      "catalog57.py": "a473382fa0f06e61c69ee09113d2e83b23df87c9be48733b2588d7025e6952cf",
+      "catalog.json": "495c02c7207e4e747d1770970e655478749bf4b0f91a0f4e13ac38e7682e1eb0"
+    },
+    "result": {
+      "accuracy_evidence": false,
+      "actual_hits": null,
+      "cases": 15525,
+      "catalog": "fa627b2d248e6ce499bdf6af32fc102840755a92e72d7789f61ae931b9ee363d",
+      "formal": false,
+      "frozen_shards": 123,
+      "full_concurrency": 1,
+      "hypothetical_c32": {
+        "GSM8K": {
+          "below_7168": 42,
+          "packs": 42,
+          "peak_prompt": 212,
+          "requests": 1319
+        },
+        "HumanEval": {
+          "below_7168": 6,
+          "packs": 6,
+          "peak_prompt": 417,
+          "requests": 164
+        },
+        "MMLU": {
+          "below_7168": 1,
+          "packs": 439,
+          "peak_prompt": 3151,
+          "requests": 14042
+        }
+      }
+    }
+  },
+  "as_of": "2026-12-22T20:35:00Z",
+  "source_sha256": {
+    "compare_wave57.py": "66945b3ec4b5bab3fe05b8af9c7cbcaf2942ab5e46a7607b7f6d43b98587b9fd",
+    "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+    "he57.py": "08da97a7a4a4fb08d148a234868ed0ebb225c0ac1ddc8ab3d426a604a1c8f42b",
+    "port58.py": "96498642dbccf76e1ccdfc76645e0857c42d06dcb0b07d846d47421e40cab343",
+    "relay57.sh": "c93c0288669bf0c6a4ef4c692c75f96e84892424d4ff35dd7111bf5287d2a4ac",
+    "relay58.sh": "b8ac4ffa30d7fbc503f26ceeb27250d2988f635160700fb152f759ddd6646165",
+    "score57.py": "20ff261b678e30649b496eeb7b8f8b622d50b307173c815f7e18b2ac8934adb5",
+    "smoke57.py": "50a6c565d44feb776ce3123bc3f62a66cfd56d957b4809ba647732edf77e38fe",
+    "test_first57.py": "aae303e6f3f6d01447184c1d9d5334611f1472cd0caf8226435154af6a791c5c",
+    "test_port58.py": "99dacfdedd1aa8d0ff473c85d4cefbd0e0f465fabea360562b38ac456e8bad0b",
+    "test_score57.py": "f9e016308eaaf4cd0a74974156c69edfbafcfed2587b126036abc5d05bfd450e",
+    "test_smoke57.py": "4a844d5983094795f3ca55268235152cf8011f31ec17da506237b5c5c1726294",
+    "recheck57.sh": "2186f42b5bde33b9db3362a68e5f2baf8f2c27ce3064c088e2ca6720e410491d",
+    "recheck58.sh": "3255e7099afc0569a44516bd787b64143e7d2df89d58481db99f90cc2b22a4a0",
+    "catalog57.py": "a473382fa0f06e61c69ee09113d2e83b23df87c9be48733b2588d7025e6952cf",
+    "test_catalog57.py": "bdcf36ace93a650bf076b6a4388b35736b9a575b357766bc6b47faf46e185577"
+  }
+}
