@@ -21,6 +21,9 @@ for phase in "${@:?stage required}";do
       capturec31) entry=capture31.py; side=C ;;
       capturea31) entry=capture31.py; side=A ;;
       phasec31|phasec31b) entry=phase31.py; side=C ;;
+      spana32) entry=span32.py; side=A ;;
+      spanc32) entry=span32.py; side=C ;;
+      cyclec32) entry=cycle32.py; side=C ;;
       pinc31|pinc31b) entry=pin31.py; side=C ;;
       streamc31) entry=stream31.py; side=C ;;
       streama31) entry=stream31.py; side=A ;;
