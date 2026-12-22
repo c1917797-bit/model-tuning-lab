@@ -22,7 +22,7 @@ for phase in "${@:?stage required}";do
       kvnative) entry=pages29.py; side=A ;;
       kvpack) entry=pages29.py; side=P ;;
       pack) entry=split29.py; side=P ;;
-      combo) entry=split29.py; side=C ;;
+      combo|rollback30) entry=split29.py; side=C ;;
       both) entry=split29.py; side=Z ;;
       nativefocus) entry=focus29.py; side=A ;;
       packfocus) entry=focus29.py; side=P ;;
