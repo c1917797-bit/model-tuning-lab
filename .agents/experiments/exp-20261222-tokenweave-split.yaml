@@ -505,6 +505,126 @@
         "tw29-guardc30-plan.json": "f0218784faf61780281214fd525c326bce44fcc89ccfd9cf313f817bfac482bf",
         "tw29-guardc30-audit.json": "c403c9dac1ba06af1ee6b3a80e9ccbc96ef8ada759655c5d7ac4323ed5010d28"
       }
+    },
+    {
+      "tag": "tw29-batcha31",
+      "side": "A",
+      "prev": "guardc30",
+      "entry": "batch31.py",
+      "precheck": "exec-0000000000000b04",
+      "pin": "8e574ba27dc08ad0d6df3e0425c7c75b6216f6b3dcc2a78ea813e4d9d863891b",
+      "pins": "e1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000b06",
+      "owner": "tw29-batcha31.dvZzhyLp",
+      "admission": "tp4-tw29-batcha31.zv83i5f1",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "1707103f5e0de4ac6d2cb0056fd79c633c6dbf1790fe9a8b086effc544a4b018",
+      "all_files_sha256": "a0ecf5c4671c2fbc6c437ca3198ab70b0a7daac8ad048d308343bd5138689c67",
+      "reports": {
+        "tw29-batcha31-plan.json": "8e574ba27dc08ad0d6df3e0425c7c75b6216f6b3dcc2a78ea813e4d9d863891b",
+        "tw29-batcha31-audit.json": "2beaed35b79f55063b14195d87c2cffecad833bc80cf0b83da300443ac5bb513"
+      }
+    },
+    {
+      "tag": "tw29-batchp31",
+      "side": "P",
+      "prev": "batcha31",
+      "entry": "batch31.py",
+      "precheck": "exec-0000000000000b07",
+      "pin": "5589b41db6ff105545fbbb7f1eae13c2574fa3192cbe488dadbfcffb1a8a3697",
+      "pins": "e1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000b08",
+      "owner": "tw29-batchp31.HrSOBI3Q",
+      "admission": "tp4-tw29-batchp31.2nuhkly3",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "ade6ec0e5e1bdf807dce111421d566f87cd0510d644f070b24d1dcbccfe4f4d4",
+      "all_files_sha256": "ebf875d219ca00e7aa47e16d0def4d331975ae4b9e50325a15a057e9cd9ea7c5",
+      "reports": {
+        "tw29-batchp31-plan.json": "5589b41db6ff105545fbbb7f1eae13c2574fa3192cbe488dadbfcffb1a8a3697",
+        "tw29-batchp31-audit.json": "f1f1bafd54912c3ce859d86cff43c52b5039b16eaa99f08bd53b04b8976fa8cf"
+      }
+    },
+    {
+      "tag": "tw29-streamc31",
+      "side": "C",
+      "prev": "batchp31",
+      "entry": "stream31.py",
+      "precheck": "exec-0000000000000b29",
+      "pin": "25efc20a6c6c3279643d5cefe68fe9e7f8b938cc060245713e0fff29cd20a4ce",
+      "pins": "01b2a5e65f6a09216d50a6767b0f0f7387fb6f9f2084f317981caff811f510dc  stream31.py\ne1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000b2b",
+      "owner": "tw29-streamc31.aKUjAiIC",
+      "admission": "tp4-tw29-streamc31.314apbft",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "786385a189e105c99abd69ac447f65ade91c0199c0cc5058edfb30dddef3379d",
+      "all_files_sha256": "0f2c1d1ac3ed82a432931ae290513f63d2fc682040b07176b4662abd567fc762",
+      "reports": {
+        "tw29-streamc31-plan.json": "25efc20a6c6c3279643d5cefe68fe9e7f8b938cc060245713e0fff29cd20a4ce",
+        "tw29-streamc31-audit.json": "68460a1d6c4621f07b4fd1b8a7d78f022923922994ded0fa8ec5b0bc1af90bdc"
+      }
+    },
+    {
+      "tag": "tw29-capturea31",
+      "side": "A",
+      "prev": "streamc31",
+      "entry": "capture31.py",
+      "precheck": "exec-0000000000000b73",
+      "pin": "ad95cef44dbdf7c23a541fa112188e580049d2a877a003db2f9a27ffff366d3e",
+      "pins": "2e1bc2ed29241e6c7492d7b8dc8bb6d7571c8af57b46339c1cd5241a47b0a92e  capture31.py\n0081a95062a71e3e82650a4143cd6329d65b939cafe8ba896227c26fd23c559b  fixed31.py\n01b2a5e65f6a09216d50a6767b0f0f7387fb6f9f2084f317981caff811f510dc  stream31.py\n43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\ne1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000b76",
+      "owner": "tw29-capturea31.v30Wh9aW",
+      "admission": "tp4-tw29-capturea31.p4b7kdl2",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "9828ea99c7c3752b751e0c1a4cea410c5e1b5f2820c476e3bd9e19094f47e649",
+      "all_files_sha256": "b34167b74a3e60f1a78a11d2e360068de6dd1e46388971c36c4cedbf4d98b851",
+      "reports": {
+        "tw29-capturea31-plan.json": "ad95cef44dbdf7c23a541fa112188e580049d2a877a003db2f9a27ffff366d3e",
+        "tw29-capturea31-audit.json": "32af4ed7c3b72a3b5301c600fa38e3b877d497b6272a6119a0418441e647d062"
+      }
+    },
+    {
+      "tag": "tw29-fixedc31",
+      "side": "C",
+      "prev": "capturea31",
+      "entry": "fixed31.py",
+      "precheck": "exec-0000000000000bcf",
+      "pin": "0b6e99ab9ec67136b18d8311ad18d4139cb62a395da6428de666a260c758be9a",
+      "pins": "0081a95062a71e3e82650a4143cd6329d65b939cafe8ba896227c26fd23c559b  fixed31.py\nf58f34d0a7e15558119f09896bd3535796f87512e119579f9cc9b1afd4b22bbe  guarded30.py\n01b2a5e65f6a09216d50a6767b0f0f7387fb6f9f2084f317981caff811f510dc  stream31.py\n43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\ne1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000c05",
+      "owner": "tw29-fixedc31.6eKC640t",
+      "admission": "tp4-tw29-fixedc31.j7x_z2z2",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "95fdcd15139435709f04a206f093f1b1afb9fab755a6cf3b29272be0f0883704",
+      "all_files_sha256": "19527c10721ee2647e0830a513fbf5250d5afd80d8f50f750b8d4750bdafbba1",
+      "reports": {
+        "tw29-fixedc31-plan.json": "0b6e99ab9ec67136b18d8311ad18d4139cb62a395da6428de666a260c758be9a",
+        "tw29-fixedc31-audit.json": "e9d0ae3787be9ac2ae3c2d2c3cb021f5a96fec5cb4c6392ed9bc8d1fe3469edc"
+      }
+    },
+    {
+      "tag": "tw29-pinc31",
+      "side": "C",
+      "prev": "fixedc31",
+      "entry": "pin31.py",
+      "precheck": "exec-0000000000000c47",
+      "pin": "2c3b8349843dad09d071e23dca65fd98ff055962ebd3c685319dac75a7213b98",
+      "pins": "ae92c1da37e9bcdda12a0877a91d89219a0afe1c269c9d99f2ef131957d6dfab  pin31.py\nf58f34d0a7e15558119f09896bd3535796f87512e119579f9cc9b1afd4b22bbe  guarded30.py\n01b2a5e65f6a09216d50a6767b0f0f7387fb6f9f2084f317981caff811f510dc  stream31.py\n43de185b46709c80cb23b386e1b64efb7482bc4746739cee8900b536f924eb6f  interleave30.py\ne1c49d9222283a6c20f46001d0ff1ddcf99ad94599d85d7122b5f7dcbb036a57  batch31.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000c4b",
+      "owner": "tw29-pinc31.dtgRU1QO",
+      "admission": "tp4-tw29-pinc31.bhnehxoo",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "876fb3326274a79f4a873cbc22b758979f8b06b29935c5dd72b76625722fd93c",
+      "all_files_sha256": "fca1eaecff6531dc57317c03fda061e074b9736bbab15481c266e85f1d3ab030",
+      "reports": {
+        "tw29-pinc31-plan.json": "2c3b8349843dad09d071e23dca65fd98ff055962ebd3c685319dac75a7213b98",
+        "tw29-pinc31-audit.json": "c24db281e14699d3200c8316749d25d845aed60b0073b6fba08630c7f9694a3d"
+      }
     }
   ],
   "pending": [],
@@ -623,6 +743,36 @@
       "tag": "guardc30",
       "op": "exec-0000000000000aeb",
       "exit": 0
+    },
+    {
+      "tag": "batcha31",
+      "op": "exec-0000000000000b37",
+      "exit": 0
+    },
+    {
+      "tag": "batchp31",
+      "op": "exec-0000000000000b60",
+      "exit": 0
+    },
+    {
+      "tag": "streamc31",
+      "op": "exec-0000000000000b9b",
+      "exit": 0
+    },
+    {
+      "tag": "capturea31",
+      "op": "exec-0000000000000bf7",
+      "exit": 0
+    },
+    {
+      "tag": "fixedc31",
+      "op": "exec-0000000000000c5b",
+      "exit": 0
+    },
+    {
+      "tag": "pinc31",
+      "op": "exec-0000000000000cca",
+      "exit": 0
     }
   ],
   "tests": {
@@ -651,7 +801,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "No admitted candidate. For the first divergence compare complete logical inputs for all 13 slots, layout and synchronization on the same invocation, then test only an evidence-backed intervention. Do not retry per-rank fixes or credit local gains to end-to-end. Use unchanged native gate.",
+  "next": "Keep the intact native batch and BA order. Both tested O variants lost and phase splitting changed 2,095 BF16 values. Prioritize a full three-GDN plus one-attention mixed interval, measured at its critical rank. Separate the native same-order transient from order dependence using the captured case. Free validation and three unprofiled pairs per length remain open.",
   "C": {
     "http": 32,
     "events": true,
@@ -2674,5 +2824,1239 @@
     "observed_streams": 22,
     "groups": 19,
     "descriptive_only": "exec-0000000000000aee"
+  },
+  "xy31": {
+    "plugin": "kernel-target-driven-rsi fdb5a9e63b2eeffc8fb5d72a79ae2ef71c2c07ac",
+    "frequency": {
+      "script": "mix31.py",
+      "operation": "exec-0000000000000b8e",
+      "Q32": [
+        68,
+        204,
+        76,
+        60,
+        0
+      ],
+      "Q64": [
+        272,
+        816,
+        544,
+        0,
+        0
+      ],
+      "fields": [
+        "steps",
+        "cuts",
+        "m2304",
+        "m2688",
+        "m4081"
+      ]
+    },
+    "three": {
+      "source": "o31.py",
+      "verification": "exec-0000000000000b3a",
+      "receipts": [
+        {
+          "slug": "oa31",
+          "card": 2,
+          "budget": 540,
+          "operation": "exec-0000000000000b10",
+          "audit_return": 0,
+          "owner": "tw30-oa31.physical-2.83kd3RSV",
+          "admission": "single-tw30-oa31.64n9kpav",
+          "manifest": "27bcb98c9c7ea825dc66e430a88fd5c00e35c167724a939179f177d1c3c4f170",
+          "hash": "7805626517f90b86e1d155182e667851b408e6c5a061a735ecf93f4d648db203"
+        },
+        {
+          "slug": "ob31",
+          "card": 3,
+          "budget": 540,
+          "operation": "exec-0000000000000b12",
+          "audit_return": 0,
+          "owner": "tw30-ob31.physical-3.tfP2PMtr",
+          "admission": "single-tw30-ob31.q0j657nt",
+          "manifest": "391e83e7f12f3db48ff032a80f1163108f755e36f6bd8004ed7e6552fce434e1",
+          "hash": "16540bae9f25907c58100055467d948e3d70f53f9e45e650ba8e85e023a6a61f"
+        },
+        {
+          "slug": "oc31",
+          "card": 4,
+          "budget": 540,
+          "operation": "exec-0000000000000b13",
+          "audit_return": 0,
+          "owner": "tw30-oc31.physical-4.xn3ZmDtW",
+          "admission": "single-tw30-oc31.r2pm84fq",
+          "manifest": "b8d026eb3fa0c204c47b00763caf6f05449c8e3944d5879e8d8de4da6d25f21b",
+          "hash": "c4f5cd2a07f6bd90020f7c819a27e58ea8e1c8b49df17a489f2f81d700c1d3dd"
+        },
+        {
+          "slug": "od31",
+          "card": 5,
+          "budget": 540,
+          "operation": "exec-0000000000000b14",
+          "audit_return": 0,
+          "owner": "tw30-od31.physical-5.AX3ePxsP",
+          "admission": "single-tw30-od31.3wnb24u0",
+          "manifest": "f63db4906110a5a1fad1b677a8b807e64ac945f160809b07bd0fce991cf63496",
+          "hash": "cdfb48f4fae4658fa35e040c0b9b2aa1a3453b42c5f7aa8842b584278c766b3a"
+        }
+      ],
+      "comparison": "exec-0000000000000b3b",
+      "file": "consensus31.json",
+      "sha256": "dfe8337641474e9b0d07795aa3db9d934ff51ca2efbc406539a9d9621d263169",
+      "recheck": "exec-0000000000000b86",
+      "exact": true,
+      "selected": [],
+      "fields": [
+        "step",
+        "group",
+        "wall",
+        "device",
+        "weakest_device_saved_ms",
+        "eligible"
+      ],
+      "timing_fields": [
+        "native_ms",
+        "nk_ms",
+        "paired_saved_ms",
+        "wins"
+      ],
+      "timing": [
+        [
+          17,
+          1,
+          [
+            0.723947,
+            0.745297,
+            -0.017563,
+            0
+          ],
+          [
+            0.700535,
+            0.719138,
+            -0.018632,
+            0
+          ],
+          -0.018632,
+          false
+        ],
+        [
+          17,
+          4,
+          [
+            0.721179,
+            0.733222,
+            -0.011354,
+            0
+          ],
+          [
+            0.697172,
+            0.710248,
+            -0.014155,
+            0
+          ],
+          -0.01729,
+          false
+        ],
+        [
+          17,
+          8,
+          [
+            0.721116,
+            0.726894,
+            -0.008648,
+            2
+          ],
+          [
+            0.69745,
+            0.70659,
+            -0.009527,
+            0
+          ],
+          -0.009527,
+          false
+        ],
+        [
+          35,
+          1,
+          [
+            0.723618,
+            0.740858,
+            -0.015388,
+            1
+          ],
+          [
+            0.698857,
+            0.717703,
+            -0.01761,
+            0
+          ],
+          -0.018403,
+          false
+        ],
+        [
+          35,
+          4,
+          [
+            0.712943,
+            0.724381,
+            -0.010622,
+            1
+          ],
+          [
+            0.693287,
+            0.705442,
+            -0.012817,
+            0
+          ],
+          -0.021762,
+          false
+        ],
+        [
+          35,
+          8,
+          [
+            0.713574,
+            0.722409,
+            -0.008377,
+            1
+          ],
+          [
+            0.693803,
+            0.702657,
+            -0.00952,
+            0
+          ],
+          -0.013265,
+          false
+        ],
+        [
+          48,
+          1,
+          [
+            0.761206,
+            0.776247,
+            -0.013062,
+            1
+          ],
+          [
+            0.736712,
+            0.75163,
+            -0.014533,
+            0
+          ],
+          -0.017477,
+          false
+        ],
+        [
+          48,
+          4,
+          [
+            0.754893,
+            0.763153,
+            -0.010108,
+            0
+          ],
+          [
+            0.734593,
+            0.745327,
+            -0.010947,
+            0
+          ],
+          -0.014677,
+          false
+        ],
+        [
+          48,
+          8,
+          [
+            0.756438,
+            0.766976,
+            -0.009086,
+            1
+          ],
+          [
+            0.736748,
+            0.74583,
+            -0.009432,
+            0
+          ],
+          -0.013613,
+          false
+        ],
+        [
+          55,
+          1,
+          [
+            0.727821,
+            0.753166,
+            -0.020342,
+            1
+          ],
+          [
+            0.701492,
+            0.719098,
+            -0.016637,
+            0
+          ],
+          -0.018897,
+          false
+        ],
+        [
+          55,
+          4,
+          [
+            0.715928,
+            0.72948,
+            -0.012353,
+            0
+          ],
+          [
+            0.696327,
+            0.70937,
+            -0.01318,
+            0
+          ],
+          -0.019232,
+          false
+        ],
+        [
+          55,
+          8,
+          [
+            0.711319,
+            0.723056,
+            -0.00993,
+            1
+          ],
+          [
+            0.693085,
+            0.701038,
+            -0.006293,
+            1
+          ],
+          -0.012225,
+          false
+        ]
+      ]
+    },
+    "whole": {
+      "source": "opack31.py",
+      "verification": "exec-0000000000000ba0",
+      "receipts": [
+        {
+          "slug": "pa31",
+          "card": 2,
+          "budget": 540,
+          "operation": "exec-0000000000000b4a",
+          "audit_return": 0,
+          "owner": "tw30-pa31.physical-2.un1FGxoC",
+          "admission": "single-tw30-pa31.bn93ecw0",
+          "manifest": "73fdc29541241153efd510f2898e88daa4b967ef546802baefc45ffd9b9e6625",
+          "hash": "45ed4673f0e68f60b592987b40ff310eaebd5a608e0d8e5cf59e6fba7ed07b79"
+        },
+        {
+          "slug": "pb31",
+          "card": 3,
+          "budget": 540,
+          "operation": "exec-0000000000000b49",
+          "audit_return": 0,
+          "owner": "tw30-pb31.physical-3.OvaXTJGk",
+          "admission": "single-tw30-pb31.f1uf4clx",
+          "manifest": "572643f031fb68525393b4d45ac3d386d82166b561465251c58367bcda959d67",
+          "hash": "895c3089760ef9cf300cdcea9df530808bf21a4d82989e3d3bddd7da68af7246"
+        },
+        {
+          "slug": "pc31",
+          "card": 4,
+          "budget": 540,
+          "operation": "exec-0000000000000b4b",
+          "audit_return": 0,
+          "owner": "tw30-pc31.physical-4.4seTPCyk",
+          "admission": "single-tw30-pc31.ow0vo_sk",
+          "manifest": "1274302509eb71ba5ea5703624e691f8e331773493336006f8d4940cd36d0f17",
+          "hash": "0f077bad9d1b5255d4c769c258e4b67035a116cde3f4a6c53c1ec91f7f15cb05"
+        },
+        {
+          "slug": "pd31",
+          "card": 5,
+          "budget": 540,
+          "operation": "exec-0000000000000b48",
+          "audit_return": 0,
+          "owner": "tw30-pd31.physical-5.RseZHYUa",
+          "admission": "single-tw30-pd31._z32dp6o",
+          "manifest": "5857fddc7855d306dd6435d82305b1a8eeee8e759ace6900074ec4c8df5f298d",
+          "hash": "14d9f13ded478bb73429f7fade6500416218596088a620de741d05a496e4061c"
+        }
+      ],
+      "comparison": "exec-0000000000000ba3",
+      "file": "packconsensus31.json",
+      "sha256": "9b5b6755dbfad6e8bd91609e46ba63b5db3cf6017636a90143d552973ed21805",
+      "recheck": "exec-0000000000000ba5",
+      "exact": true,
+      "selected": [],
+      "fields": [
+        "step",
+        "group",
+        "wall",
+        "device",
+        "weakest_device_saved_ms",
+        "eligible"
+      ],
+      "timing_fields": [
+        "native_ms",
+        "nk_ms",
+        "paired_saved_ms",
+        "wins"
+      ],
+      "timing": [
+        [
+          17,
+          1,
+          [
+            0.710252,
+            1.344587,
+            -0.635847,
+            0
+          ],
+          [
+            0.686458,
+            1.320982,
+            -0.633348,
+            0
+          ],
+          -0.666243,
+          false
+        ],
+        [
+          17,
+          4,
+          [
+            0.710596,
+            1.339177,
+            -0.627078,
+            0
+          ],
+          [
+            0.68662,
+            1.311342,
+            -0.624157,
+            0
+          ],
+          -0.651278,
+          false
+        ],
+        [
+          17,
+          8,
+          [
+            0.715823,
+            1.342464,
+            -0.626745,
+            0
+          ],
+          [
+            0.69223,
+            1.318465,
+            -0.625068,
+            0
+          ],
+          -0.657032,
+          false
+        ],
+        [
+          35,
+          1,
+          [
+            0.70963,
+            1.347657,
+            -0.638068,
+            0
+          ],
+          [
+            0.687805,
+            1.323763,
+            -0.635955,
+            0
+          ],
+          -0.663363,
+          false
+        ],
+        [
+          35,
+          4,
+          [
+            0.716713,
+            1.346132,
+            -0.629437,
+            0
+          ],
+          [
+            0.690607,
+            1.31848,
+            -0.629217,
+            0
+          ],
+          -0.655078,
+          false
+        ],
+        [
+          35,
+          8,
+          [
+            0.712585,
+            1.345745,
+            -0.635863,
+            0
+          ],
+          [
+            0.68914,
+            1.320838,
+            -0.632963,
+            0
+          ],
+          -0.66019,
+          false
+        ],
+        [
+          48,
+          1,
+          [
+            0.761945,
+            1.448091,
+            -0.685649,
+            0
+          ],
+          [
+            0.74104,
+            1.42057,
+            -0.679457,
+            0
+          ],
+          -0.710433,
+          false
+        ],
+        [
+          48,
+          4,
+          [
+            0.768118,
+            1.435581,
+            -0.666412,
+            0
+          ],
+          [
+            0.74196,
+            1.40695,
+            -0.664953,
+            0
+          ],
+          -0.696,
+          false
+        ],
+        [
+          48,
+          8,
+          [
+            0.768342,
+            1.456368,
+            -0.684124,
+            0
+          ],
+          [
+            0.740768,
+            1.420832,
+            -0.679308,
+            0
+          ],
+          -0.711158,
+          false
+        ],
+        [
+          55,
+          1,
+          [
+            0.703619,
+            1.34969,
+            -0.642682,
+            0
+          ],
+          [
+            0.682513,
+            1.321105,
+            -0.639415,
+            0
+          ],
+          -0.666537,
+          false
+        ],
+        [
+          55,
+          4,
+          [
+            0.711841,
+            1.347228,
+            -0.636306,
+            0
+          ],
+          [
+            0.686438,
+            1.320098,
+            -0.635358,
+            0
+          ],
+          -0.657892,
+          false
+        ],
+        [
+          55,
+          8,
+          [
+            0.712781,
+            1.347038,
+            -0.637868,
+            0
+          ],
+          [
+            0.688823,
+            1.318648,
+            -0.63305,
+            0
+          ],
+          -0.656615,
+          false
+        ]
+      ]
+    }
+  },
+  "paper31": {
+    "scripts": [
+      "f0fd06e6f78c87da8a66570169af2683d574df6b",
+      "046fb5efd4618484fbf62bd1933210b14c19e9c1",
+      "5f2ce7ebcddac071697e686dfa1ba26aef4fead5",
+      "cac7feab811cf07bb5381337af1e10d8aab68f48",
+      "3e57a1661061cd8ba99e97125e0abcc05ea7b2e4",
+      "8ab62cfbe9bb21dc63594408271791db72033e1a",
+      "7de4a1234e4a9f91529029515bee3eb0531abad2",
+      "20d881bf0b54c00e1cc1a139c07a4e1f65b2486a"
+    ],
+    "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER31.md",
+    "cpu_tests": {
+      "operation": "exec-0000000000000c42",
+      "count": 57,
+      "exit": 0
+    },
+    "formal": {
+      "Q32": 0,
+      "Q64": 0
+    },
+    "free_exact_of_32": {
+      "Q32": 22,
+      "Q64": 5
+    },
+    "prior_single": [
+      {
+        "n": 32768,
+        "A": 132.2829,
+        "B": 146.2354,
+        "delta_to_goal_s": 16.765
+      },
+      {
+        "n": 65536,
+        "A": 37.8175,
+        "B": 42.8187,
+        "delta_to_goal_s": 49.376
+      }
+    ],
+    "session_review": "2026-12-22",
+    "batch": {
+      "report": "tw31-batch-both.json",
+      "sha256": "213067de48c02c65633b2a7210a8593f6c282459bf3f18aaafd77394e97946c4",
+      "operation": "exec-0000000000000b52",
+      "recount": "exec-0000000000000b5d",
+      "slots": 832,
+      "changed_scores": 61,
+      "first": {
+        "physical": 2,
+        "layer": 3,
+        "row": 23
+      },
+      "first_input": {
+        "layer": 7,
+        "row": 23
+      },
+      "comparison": 2
+    },
+    "dependencies": {
+      "C": "exec-0000000000000b99",
+      "A": "exec-0000000000000bf6",
+      "cross": "exec-0000000000000bfc",
+      "same_stream_each": 64,
+      "full_reference_each": true,
+      "versioned": false
+    },
+    "capture": {
+      "operation": "exec-0000000000000bcd",
+      "rank_sha256": [
+        "7a9636919af22d358ff6273e9785d00a7634146e7dddaefa3674ebe9f818ca39",
+        "0108f52c64f7c77011aebda7adbc7eaaf42114f46bf755281d3e921ca75ba399",
+        "aa847f0c00b4b113b0773012d6846eb692eb35b6e44786f2839b41b46f3cf7f6",
+        "49022f62baa3e1113bcd7a307dcdb3723cf1f004b534699a450ac23c449fa3ef"
+      ],
+      "files": 120,
+      "private": true
+    },
+    "fixed": {
+      "coverage": 12,
+      "within_fill_disagreements": 4,
+      "operations": [
+        "exec-0000000000000c51",
+        "exec-0000000000000c6d"
+      ]
+    },
+    "realReplay31": {
+      "verification": "exec-0000000000000c02",
+      "receipts": [
+        {
+          "slug": "r0a31",
+          "card": 2,
+          "budget": 390,
+          "operation": "exec-0000000000000bed",
+          "audit_return": 2,
+          "owner": "tw30-r0a31.physical-2.ucDPeE8U",
+          "admission": "single-tw30-r0a31.6n3fh6h4",
+          "manifest": "09504008ce3fe4a97d14232ef443f347651c6c906d0df6d1bd87e8d2307e32f4",
+          "hash": "6620165a0594ae2c8f80a763fd5f2331f11fa2f4e375093717bc4799920bd8a0"
+        },
+        {
+          "slug": "r1a31",
+          "card": 3,
+          "budget": 390,
+          "operation": "exec-0000000000000bef",
+          "audit_return": 2,
+          "owner": "tw30-r1a31.physical-3.KXXyxJBu",
+          "admission": "single-tw30-r1a31.aflzziyz",
+          "manifest": "ece2432eac72d3a27cd03a3adab3be763649786aa8d3b4c511d1df970a28325a",
+          "hash": "099d8266c514751ba23bc2b45d30da891003e2cffb89acb7ae1148f61caa3430"
+        },
+        {
+          "slug": "r2a31",
+          "card": 4,
+          "budget": 390,
+          "operation": "exec-0000000000000bf2",
+          "audit_return": 2,
+          "owner": "tw30-r2a31.physical-4.5tKZpUm1",
+          "admission": "single-tw30-r2a31.xe0zaqyc",
+          "manifest": "b674fad0df268cf55620cf1f56b1fe9ddfd682807bea4449b359b6d69eb14c3a",
+          "hash": "1db54b7b58784a4a01146ca1171bfca21603b43eb0035e22ffd1a47032565ffe"
+        },
+        {
+          "slug": "r3a31",
+          "card": 5,
+          "budget": 390,
+          "operation": "exec-0000000000000bf1",
+          "audit_return": 2,
+          "owner": "tw30-r3a31.physical-5.hSs5dPp1",
+          "admission": "single-tw30-r3a31.unkhak5v",
+          "manifest": "b2783de898c61e680bf299ab5199a92ffb3611617cf880a29f00002f38ec2f38",
+          "hash": "50a1a02f22ae6c6e11f709afaddab7f3a165bb549a7c7abcd4f1297646751de5"
+        }
+      ],
+      "operation": "exec-0000000000000c03",
+      "ranks": [
+        {
+          "rank": 0,
+          "shape": [
+            13,
+            266
+          ],
+          "input": false,
+          "live_vs_success": [],
+          "stable": true,
+          "split_repeat": true,
+          "tail_sensitive": false,
+          "vs_live": [
+            0,
+            0,
+            0,
+            0,
+            76,
+            542,
+            485,
+            0,
+            0,
+            0,
+            542,
+            0
+          ],
+          "vs_success_heads": [
+            0,
+            0,
+            0,
+            0,
+            22,
+            129,
+            123,
+            0,
+            0,
+            0,
+            129,
+            0
+          ],
+          "first_difference": [],
+          "result": "675f0cd0dae9200ac69486ef5f59dedd7963f1a5cbf0259255d0ebeb41fb5395"
+        },
+        {
+          "rank": 1,
+          "shape": [
+            13,
+            266
+          ],
+          "input": false,
+          "live_vs_success": [],
+          "stable": true,
+          "split_repeat": true,
+          "tail_sensitive": false,
+          "vs_live": [
+            0,
+            0,
+            0,
+            0,
+            111,
+            622,
+            580,
+            0,
+            0,
+            0,
+            622,
+            0
+          ],
+          "vs_success_heads": [
+            0,
+            0,
+            0,
+            0,
+            23,
+            139,
+            126,
+            0,
+            0,
+            0,
+            139,
+            0
+          ],
+          "first_difference": [],
+          "result": "22e4b29abd84444d11b14a4677c96daf26d21aa3b1635fb304cb956a5e1dd286"
+        },
+        {
+          "rank": 2,
+          "shape": [
+            13,
+            266
+          ],
+          "input": false,
+          "live_vs_success": [],
+          "stable": true,
+          "split_repeat": true,
+          "tail_sensitive": false,
+          "vs_live": [
+            0,
+            0,
+            0,
+            0,
+            97,
+            425,
+            388,
+            0,
+            0,
+            0,
+            425,
+            0
+          ],
+          "vs_success_heads": [
+            0,
+            0,
+            0,
+            0,
+            23,
+            124,
+            116,
+            0,
+            0,
+            0,
+            124,
+            0
+          ],
+          "first_difference": [],
+          "result": "f9199450a993e404ad8ee4a6a897a72875e8f6d86d6b1ee074587988cdf1662e"
+        },
+        {
+          "rank": 3,
+          "shape": [
+            13,
+            266
+          ],
+          "input": false,
+          "live_vs_success": [],
+          "stable": true,
+          "split_repeat": true,
+          "tail_sensitive": false,
+          "vs_live": [
+            0,
+            0,
+            0,
+            0,
+            88,
+            506,
+            457,
+            0,
+            0,
+            0,
+            506,
+            0
+          ],
+          "vs_success_heads": [
+            0,
+            0,
+            0,
+            0,
+            22,
+            124,
+            114,
+            0,
+            0,
+            0,
+            124,
+            0
+          ],
+          "first_difference": [],
+          "result": "84bc309c3311e6a3296aa7de0f623e77db89c78132b2b659636d63d1107ccc6c"
+        }
+      ]
+    },
+    "stabReplay31": {
+      "verification": "exec-0000000000000c74",
+      "receipts": [
+        {
+          "slug": "m0a31",
+          "card": 2,
+          "budget": 390,
+          "operation": "exec-0000000000000c26",
+          "audit_return": 2,
+          "owner": "tw30-m0a31.physical-2.eVJSjJnv",
+          "admission": "single-tw30-m0a31.pa6t08y4",
+          "manifest": "6421908b3b2dc27ca74066b66cf07531051f738d4d6a46e632ccc23ca6dfda59",
+          "hash": "a0d7af88f1af9d08373decea30517db335e406c8629f0c53739f3b9f05d1a406"
+        },
+        {
+          "slug": "m1a31",
+          "card": 3,
+          "budget": 390,
+          "operation": "exec-0000000000000c28",
+          "audit_return": 2,
+          "owner": "tw30-m1a31.physical-3.PVBfR9UJ",
+          "admission": "single-tw30-m1a31.mxf6ny9k",
+          "manifest": "29154b2572046602c06ddd58b2575b4ad0b11bca590e1a1a61d83d574e78e229",
+          "hash": "b5bfcafa22e115df6201f2a52899bb3eb4897ebf72018a77ca2e91e3ce12e098"
+        },
+        {
+          "slug": "m2a31",
+          "card": 4,
+          "budget": 390,
+          "operation": "exec-0000000000000c2a",
+          "audit_return": 2,
+          "owner": "tw30-m2a31.physical-4.m1byKn96",
+          "admission": "single-tw30-m2a31.8n4eui0o",
+          "manifest": "bbf6b94566f03eab7f58045dc69f503e7bd5985f2ec5ff01c690973dcb1716e4",
+          "hash": "4da932407a77bedb74a747f308d41b2b3d34d9e5cbe16ac74e182f3bcfd82a33"
+        },
+        {
+          "slug": "m3a31",
+          "card": 5,
+          "budget": 390,
+          "operation": "exec-0000000000000c2b",
+          "audit_return": 2,
+          "owner": "tw30-m3a31.physical-5.71bBUR1N",
+          "admission": "single-tw30-m3a31.2l3l6zd4",
+          "manifest": "0daf7ddfe4c58b3062b7e8ebfb340478cec6cdd4ca7f447461b35961dfe80a52",
+          "hash": "0258752f20f8003a324b2ab807805f1eaf8657e1d490e18a4c5463eb9c1ef1d0"
+        }
+      ],
+      "operation": "exec-0000000000000c75",
+      "ranks": [
+        {
+          "rank": 0,
+          "per_layout": 128,
+          "layouts": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "swaps": [
+            {
+              "pair": [
+                7,
+                9
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 76,
+              "BA": 76,
+              "rows": [
+                "14",
+                "15",
+                "18",
+                "19"
+              ]
+            },
+            {
+              "pair": [
+                10,
+                11
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 76,
+              "BA": 76,
+              "rows": [
+                "20",
+                "21",
+                "22",
+                "23"
+              ]
+            }
+          ],
+          "sha": "2fa715160ba9a0aa952dadb66a5810a0d1fe4cef4754ccefaf7112a0436b224a"
+        },
+        {
+          "rank": 1,
+          "per_layout": 128,
+          "layouts": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "swaps": [
+            {
+              "pair": [
+                7,
+                9
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 143,
+              "BA": 143,
+              "rows": [
+                "14",
+                "15",
+                "18",
+                "19"
+              ]
+            },
+            {
+              "pair": [
+                10,
+                11
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 111,
+              "BA": 111,
+              "rows": [
+                "20",
+                "21",
+                "22",
+                "23"
+              ]
+            }
+          ],
+          "sha": "f6a7e55d8eabdc20cc050c2eecd8ee2f7973b41242727639fdc5ef98083765bd"
+        },
+        {
+          "rank": 2,
+          "per_layout": 128,
+          "layouts": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              416
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "swaps": [
+            {
+              "pair": [
+                7,
+                9
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 70,
+              "BA": 70,
+              "rows": [
+                "14",
+                "15",
+                "18",
+                "19"
+              ]
+            },
+            {
+              "pair": [
+                10,
+                11
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 97,
+              "BA": 97,
+              "rows": [
+                "20",
+                "21",
+                "22",
+                "23"
+              ]
+            }
+          ],
+          "sha": "66c6c3c3534f6f321bb2bfb7c84302634cf3c81ac3126c88b81fc77205dfbeff"
+        },
+        {
+          "rank": 3,
+          "per_layout": 128,
+          "layouts": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "swaps": [
+            {
+              "pair": [
+                7,
+                9
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 170,
+              "BA": 170,
+              "rows": [
+                "14",
+                "15",
+                "18",
+                "19"
+              ]
+            },
+            {
+              "pair": [
+                10,
+                11
+              ],
+              "AA": 0,
+              "BB": 0,
+              "A": 0,
+              "B": 88,
+              "BA": 88,
+              "rows": [
+                "20",
+                "21",
+                "22",
+                "23"
+              ]
+            }
+          ],
+          "sha": "4b2211c794a6a9f46ba99528fed52be4689e1221a4d9d05c881670759d464930"
+        }
+      ],
+      "rare": {
+        "operation": "exec-0000000000000c79",
+        "physical": 4,
+        "trials": 2048,
+        "unequal_calls": 1,
+        "rows": [
+          178,
+          238
+        ]
+      }
+    },
+    "pin": {
+      "audit": 0,
+      "info": "exec-0000000000000ca7",
+      "result": [
+        "tw29-pinc31.dtgRU1QO True True {'choice': None, 'draft': None, 'dtype': None, 'flat': None, 'hidden': None, 'logits': None, 'prefix': None, 'role': None, 'top': None, 'width': None}",
+        "{'complete': True, 'exact': True, 'pin_complete': True, 'batch_complete': True, 'stream_exact': True, 'same_stream_count': 64, 'batch_stable': True, 'all_batch_versions_readable': True, 'all_slot_pre_only': False}",
+        "[[[1, 1], [16, 1]], [[1, 1], [16, 1]], [[1, 1], [16, 1]], [[1, 1], [16, 1]]]"
+      ]
+    },
+    "reproduction": "exec-0000000000000c98"
   }
 }

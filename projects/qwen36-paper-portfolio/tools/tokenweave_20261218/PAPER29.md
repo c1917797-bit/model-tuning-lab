@@ -154,13 +154,15 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 下一项有区分力的验证应检查该步全部 13 槽的可见逻辑 KV、页表和实际执行依赖，并保留最先不同的秩与层。避免仅凭目标两行相同就认定某个算子错误。全程维持原门槛，当前两档正式配对均为 0/3，下游精度未执行。
 
+[本轮独立报告](PAPER31.md) 已核第 824 步完整批次、写回依赖和原机真帧。原批次复用 Q 和掩码的 pinc31 一次严格同序通过，64 处输入版本和执行依赖核对成功。自由调度仍未通过。 旧断点按历史记录保留。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail
