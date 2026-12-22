@@ -33,7 +33,9 @@
 
 [混合投影与真实缓存](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER41.md)和[回执](experiments/exp-20261222-tokenweave-cache-and-joint.yaml)记录两项合并均 0/4 帧达标。
 
-[计算通信重叠与缓存复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER43.md)和[回执](experiments/exp-20261222-tokenweave-contention-and-replay.yaml)记录串行和预取各 0/48 胜出。64K 首 1,140 步状态一致，随后原生多命中 64,512 行，原判定拒绝，计时未启动。32K 先查 tw42-f1 的 B，随后查 tw46-r1 的等容量原生诊断，不重复发起。
+[计算通信重叠与缓存复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER43.md)和[回执](experiments/exp-20261222-tokenweave-contention-and-replay.yaml)记录串行和预取各 0/48 胜出。64K 首 1,140 步状态一致，随后原生多命中 64,512 行，原判定拒绝，计时未启动。
+
+[自由调度和四卡融合](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER47.md)及[回执](experiments/exp-20261222-tokenweave-free-and-fusion.yaml)记录 32K 对称客户端下 32/32 输出相同，request-20 第 495 位起隐藏态及 logits 各 18 处差异。64K 受控重算 22 项通过，容量仍差一块。四卡融合 0/128 逐位通过。旧帧扩样原生偏差 45/34,816，额外返回 LSE 为 0/34,816。先查 tw50-r2 及其独立复核，再查 tw52-b1 的命中和状态，勿重复提交。
 
 近期重点是混合预填充的完整注意力、GDN、投影和归约。保持 BA 原始行序，原生 MTP 校验不能因论文插件额外拆批换序。将已有单点均变慢的 O 投影实现继续保留在实验目录。每阶段自然退出释放卡，现场配额或授权变化时先更新调度记录。
 
