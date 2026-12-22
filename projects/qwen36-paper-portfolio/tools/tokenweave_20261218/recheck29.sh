@@ -14,6 +14,9 @@ for phase in "${@:?stage required}";do
       packfocus) entry=focus29.py; side=P ;;
       combofocus) entry=focus29.py; side=C ;;
       bothfocus) entry=focus29.py; side=Z ;;
+      private) entry=isolate29.py; side=Z ;;
+      privatep) entry=isolate29.py; side=P ;;
+      gatecheck) entry=gatecheck29.py; side=P ;;
       overlap) entry=overlap29.py; side=Z ;;
       *) echo "Unknown stage" >&2;exit 1 ;;
     esac

@@ -64,9 +64,7 @@
         "tw29-pack-plan.json": "78219f9503114c2ea854e859528791e396347c494f2512f67a6e2cf64585f30a",
         "tw29-pack-audit.json": "770d0331d4264063efcceb5abdaf21e4eda307af5ba914b658ef8620c6055d35"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-combo",
       "side": "C",
@@ -75,7 +73,17 @@
       "precheck": "exec-0000000000000850",
       "pin": "f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc",
       "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
-      "operation": "exec-0000000000000853"
+      "operation": "exec-0000000000000853",
+      "owner": "tw29-combo.VqjBmL3F",
+      "admission": "tp4-tw29-combo.btcmp235",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "a1b5fb898439f560cbaa6aa2bf0191abc60131e664610f71c2ed01b0e9221dea",
+      "all_files_sha256": "04f035d2c7880cc34c279481450c11a805d2d07a34ef7f1667d781242ed2fdb8",
+      "reports": {
+        "tw29-combo-plan.json": "f1bf6347e4745d21b60674911b0250f8c4927d61d4f56524552230489b6191bc",
+        "tw29-combo-audit.json": "a20251921c2acab434c008356062fe138439f378ffa532f958bf163ffae77658"
+      }
     },
     {
       "tag": "tw29-both",
@@ -85,8 +93,20 @@
       "precheck": "exec-0000000000000851",
       "pin": "04d9f266f65db29b7df86f1e32633aa5fc33eff1a8d35206574ea939fd8895e6",
       "pins": "b8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
-      "operation": "exec-0000000000000855"
-    },
+      "operation": "exec-0000000000000855",
+      "owner": "tw29-both.iU4MMSPo",
+      "admission": "tp4-tw29-both.1y03rr5p",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "7e3b637cc110c9c98e80dda45866d1e4547b6fa077630561cbb17f3e4eeee4e2",
+      "all_files_sha256": "d863ced443eac1ba59278caeb529ce58d12fc47f27fe7ed0863bdd7b513b065a",
+      "reports": {
+        "tw29-both-plan.json": "04d9f266f65db29b7df86f1e32633aa5fc33eff1a8d35206574ea939fd8895e6",
+        "tw29-both-audit.json": "259a5afbee1ed9a650347588f0739f573cf67dcddbf2e2ed5cba83eb9bae2d86"
+      }
+    }
+  ],
+  "pending": [
     {
       "tag": "tw29-nativefocus",
       "side": "A",
@@ -96,6 +116,36 @@
       "pin": "a460bf0f1430c53c3eef025bead7e0301260bc3baa4f29e315ad1c93c90692fb",
       "pins": "f4d0d8c00dc3159d5ce222aa5bf3ffae96dcfebd2ec1ea95cf7d12db7be6bab6  focus29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
       "operation": "exec-000000000000085c"
+    },
+    {
+      "tag": "tw29-packfocus",
+      "side": "P",
+      "prev": "nativefocus",
+      "entry": "focus29.py",
+      "precheck": "exec-0000000000000859",
+      "pin": "f0f457d275d3bb3e15b93e985bad8d40dbf5e54f8ec8d8811a2cfab3f691c099",
+      "pins": "f4d0d8c00dc3159d5ce222aa5bf3ffae96dcfebd2ec1ea95cf7d12db7be6bab6  focus29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
+      "operation": "exec-0000000000000866"
+    },
+    {
+      "tag": "tw29-overlap",
+      "side": "Z",
+      "prev": "packfocus",
+      "entry": "overlap29.py",
+      "precheck": "exec-000000000000085b",
+      "pin": "90b630747773686b9a7d86f410dc9afa768f9aabe6c4730eeb96f4eff2db85c1",
+      "pins": "56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000867"
+    },
+    {
+      "tag": "tw29-gatecheck",
+      "side": "P",
+      "prev": "overlap",
+      "entry": "gatecheck29.py",
+      "precheck": "exec-0000000000000874",
+      "pin": "c1bbd906d95fd328681639424b40fc837b4663c6d11bf40ef8d789a05c13b0fe",
+      "pins": "0133cd5e6804883b567c873411df3200484e7badc22ee3d628106c29d0f58184  gatecheck29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
+      "operation": "exec-0000000000000877"
     }
   ],
   "rechecked": [
@@ -103,10 +153,25 @@
       "tag": "pack",
       "op": "exec-0000000000000860",
       "exit": 0
+    },
+    {
+      "tag": "combo",
+      "op": "exec-0000000000000871",
+      "exit": 0
+    },
+    {
+      "tag": "both",
+      "op": "exec-0000000000000876",
+      "exit": 0
     }
   ],
   "tests": {
-    "local_focused": 36
+    "local_focused": 36,
+    "added": [
+      "workspace29",
+      "npass29",
+      "gatecheck29"
+    ]
   },
   "P": {
     "http": 32,
@@ -118,5 +183,49 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check combo, both and nativefocus owner operations before launching anything new. Compare before changing FIA or scheduling."
+  "next": "Check original operations for nativefocus, packfocus, overlap and gatecheck. Guard P and Z, retain C as rollback. No timing claims.",
+  "C": {
+    "http": 32,
+    "events": true,
+    "layout": true,
+    "first_hidden": null,
+    "first_logits": null,
+    "changed_positions": 0,
+    "strict": true
+  },
+  "Z": {
+    "http": 32,
+    "events": true,
+    "layout": true,
+    "first_hidden": 506,
+    "first_logits": 506,
+    "first_top": 506,
+    "changed_positions": 7,
+    "strict": false
+  },
+  "six": {
+    "operation": "exec-0000000000000878",
+    "same_sampler_rows_and_results": true,
+    "scores_equal": [
+      "R",
+      "R2",
+      "C"
+    ],
+    "pairwise_distinct_last_seven": [
+      "F",
+      "P",
+      "Z"
+    ],
+    "causal_attribution": false
+  },
+  "mixed_screen": {
+    "precheck": "exec-0000000000000865",
+    "tag": "tw29-npass",
+    "side": "C_NZ_AB",
+    "entry": "npass29.py",
+    "directory": "tw29pass.edrhzi4V",
+    "pin": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
+    "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
+    "gate": "A/B use NZ. Two ordinary edges >=0.261 ms on both clocks, both orders positive, >=7/12 and no dynamic peak growth. GDN controls and all exact checks required. Projection only."
+  }
 }
