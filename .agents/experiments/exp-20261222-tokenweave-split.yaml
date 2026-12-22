@@ -625,9 +625,71 @@
         "tw29-pinc31-plan.json": "2c3b8349843dad09d071e23dca65fd98ff055962ebd3c685319dac75a7213b98",
         "tw29-pinc31-audit.json": "c24db281e14699d3200c8316749d25d845aed60b0073b6fba08630c7f9694a3d"
       }
+    },
+    {
+      "tag": "tw29-spana32",
+      "side": "A",
+      "prev": "",
+      "entry": "span32.py",
+      "precheck": "exec-0000000000000d62",
+      "pin": "ce6cf47161caf27e71ac98dd130a7f256d34d02253c21688198e3b9c2146767a",
+      "pins": "7f496af39c41b085245151db945e94fa4231622b388bb97672d9556858465330  span32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000d75",
+      "owner": "tw29-spana32.n9KtJDfW",
+      "admission": "tp4-tw29-spana32.4k7vc4ut",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "9a992336fcb61960694d8664a34bb040621d8e1cb430cdb4e8c2b30f2af61213",
+      "all_files_sha256": "ee1a6e63e0c871de6c35519daefbca69ac7842fafdcab99975f61f530e54a714",
+      "reports": {
+        "tw29-spana32-plan.json": "ce6cf47161caf27e71ac98dd130a7f256d34d02253c21688198e3b9c2146767a",
+        "tw29-spana32-audit.json": "95ac93b50438f3b1eb797b8eb2f0de2ea78ebdc53a9bd639336edfd2b736a086"
+      }
+    },
+    {
+      "tag": "tw29-spanc32",
+      "side": "C",
+      "prev": "spana32",
+      "entry": "span32.py",
+      "precheck": "exec-0000000000000d86",
+      "pin": "958a9ac55d41f1de0e0ea601faf465ecab3b603a26f3ed09598cfb50d093e0a6",
+      "pins": "7f496af39c41b085245151db945e94fa4231622b388bb97672d9556858465330  span32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000d87",
+      "owner": "tw29-spanc32.zbuCSold",
+      "admission": "tp4-tw29-spanc32.v0yisq54",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "8064d156ead31df61faacbad87b945b8295d07d84709e65777031dc448e734ea",
+      "all_files_sha256": "852c47bb0982679b3b6c750799c32da4f211fc7fab21c5bbd8592b438f262d7f",
+      "reports": {
+        "tw29-spanc32-plan.json": "958a9ac55d41f1de0e0ea601faf465ecab3b603a26f3ed09598cfb50d093e0a6",
+        "tw29-spanc32-audit.json": "462704a6b215f43a947c238f5a6f590badffc17018a4c1a12675dd69f3067031"
+      }
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "tag": "tw29-cyclec32",
+      "side": "C",
+      "prev": "spanc32",
+      "entry": "cycle32.py",
+      "precheck": "exec-0000000000000db3",
+      "pin": "c394d9638b26f04ad24fa209796e6f136d4350ec31eeb20be212bef94932f636",
+      "pins": "7171ce66de2e37a1303f50676ef51564be490fd6f176144ecbf54510452095ef  cycle32.py\n56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
+      "operation": "exec-0000000000000db9"
+    },
+    {
+      "tag": "tw29-chain32",
+      "side": "gdqo_vs_g",
+      "entry": "chain32.py",
+      "directory": "tw32chain.T1Lr09qH",
+      "precheck": "exec-0000000000000d94",
+      "pin": "e7ed740ea40816492788610a69e7a64b5b3679b667242eeb8fe40810a75d50e5",
+      "runtime_pin": "d9152f8e654fd128686ba094308e78610ff2ca62db219e6c2046a2fbe069f4ad",
+      "prev": "cyclec32",
+      "operation": "exec-0000000000000dbe"
+    }
+  ],
   "rechecked": [
     {
       "tag": "pack",
@@ -773,6 +835,16 @@
       "tag": "pinc31",
       "op": "exec-0000000000000cca",
       "exit": 0
+    },
+    {
+      "tag": "spana32",
+      "op": "exec-0000000000000dd2",
+      "exit": 0
+    },
+    {
+      "tag": "spanc32",
+      "op": "exec-0000000000000e28",
+      "exit": 0
     }
   ],
   "tests": {
@@ -801,7 +873,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Keep the intact native batch and BA order. Both tested O variants lost and phase splitting changed 2,095 BF16 values. Prioritize a full three-GDN plus one-attention mixed interval, measured at its critical rank. Separate the native same-order transient from order dependence using the captured case. Free validation and three unprofiled pairs per length remain open.",
+  "next": "Read cyclec32 and chain32 using recorded operation IDs before any retry. Verify owner, stage and audit hashes, compare critical path savings against 16.44 ms per sampled cycle if concentrated there. Keep native BA order and intact MTP batch. No free or formal pass.",
   "C": {
     "http": 32,
     "events": true,
@@ -4058,5 +4130,186 @@
       ]
     },
     "reproduction": "exec-0000000000000c98"
+  },
+  "paper32": {
+    "source_commit": "11ec401b612d15c99990090631bf29b46709fd38",
+    "Q64": {
+      "mode": "offline_tw27_original_A_R_and_C",
+      "operation": "exec-0000000000000dab",
+      "rechecked": "exec-0000000000000dc2",
+      "report_sha256": "862bdb781a34de11b0230659a3a3fee3a4a8d75f9c8b754f23a5c02ff0c5751b",
+      "acceptance": false,
+      "causal": false,
+      "filtered": 297,
+      "formal": false,
+      "native_pairs": {
+        "all": {
+          "half": {
+            "different_changed": 14,
+            "same_changed": 17,
+            "same_unchanged": 56
+          },
+          "height": {
+            "different_changed": 25,
+            "different_unchanged": 18,
+            "same_changed": 6,
+            "same_unchanged": 38
+          },
+          "k64": {
+            "different_changed": 31,
+            "same_unchanged": 56
+          },
+          "quarter": {
+            "different_changed": 25,
+            "same_changed": 6,
+            "same_unchanged": 56
+          },
+          "row": {
+            "different_changed": 31,
+            "different_unchanged": 18,
+            "same_unchanged": 38
+          }
+        },
+        "later": {
+          "half": {
+            "different_changed": 4,
+            "same_unchanged": 51
+          },
+          "height": {
+            "different_changed": 1,
+            "different_unchanged": 17,
+            "same_changed": 3,
+            "same_unchanged": 34
+          },
+          "k64": {
+            "different_changed": 4,
+            "same_unchanged": 51
+          },
+          "quarter": {
+            "different_changed": 4,
+            "same_unchanged": 51
+          },
+          "row": {
+            "different_changed": 4,
+            "different_unchanged": 17,
+            "same_unchanged": 34
+          }
+        },
+        "zero": {
+          "half": {
+            "different_changed": 10,
+            "same_changed": 17,
+            "same_unchanged": 5
+          },
+          "height": {
+            "different_changed": 24,
+            "different_unchanged": 1,
+            "same_changed": 3,
+            "same_unchanged": 4
+          },
+          "k64": {
+            "different_changed": 27,
+            "same_unchanged": 5
+          },
+          "quarter": {
+            "different_changed": 21,
+            "same_changed": 6,
+            "same_unchanged": 5
+          },
+          "row": {
+            "different_changed": 27,
+            "different_unchanged": 1,
+            "same_unchanged": 4
+          }
+        }
+      },
+      "pins": {
+        "probe23.py": "0e56fd106358106348c2d27ba6daaf2d671ed38dc06d5a339001484b7a32edfd",
+        "tw27-witness.json": "9882d617ff677b28f8471245ad21a268d3bdca52da43fe0c13f1e5ab93853698",
+        "witness27.py": "31c578af510bfba08e1d3e955d581a4f1d1720d2d3076447fd121ff3d7c33431"
+      },
+      "sparse": true
+    },
+    "Q32": {
+      "A": {
+        "owner": "tw29-spana32.n9KtJDfW",
+        "arm": "observer only",
+        "raw_eligible": 68,
+        "samples": 16,
+        "http": 32,
+        "events": true,
+        "layout": true,
+        "first_hidden": 506,
+        "first_logits": 506,
+        "changed_last": 512,
+        "strict": false
+      },
+      "direct_operation": "exec-0000000000000dec",
+      "precheck": "exec-0000000000000db3",
+      "C": {
+        "owner": "tw29-spanc32.zbuCSold",
+        "arm": "woven and same observer",
+        "samples": 16,
+        "http": 32,
+        "events": true,
+        "layout": true,
+        "first_hidden": 506,
+        "first_logits": 506,
+        "changed_last": 512,
+        "strict": false
+      },
+      "pair": {
+        "op": "exec-0000000000000dec",
+        "sha256": "45b79870063642a89a5aa8bf993aa49ffb84e0ca57eb499ede2a62f06914ce2b",
+        "verified_by": "exec-0000000000000e29",
+        "direct": {
+          "first": {
+            "choice": null,
+            "draft": null,
+            "dtype": null,
+            "flat": null,
+            "hidden": 506,
+            "logits": 506,
+            "prefix": null,
+            "role": null,
+            "top": 507,
+            "width": null
+          },
+          "changed": [
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512
+          ],
+          "gates": {
+            "all_events": true,
+            "all_target_rows": false,
+            "complete_http": true,
+            "full_layout": true
+          }
+        },
+        "device_time_ms": [
+          18440.358154296875,
+          15479.283508300781
+        ],
+        "steps_won": 16,
+        "reduction": 0.16057576654529992,
+        "formal": false,
+        "strict": [
+          false,
+          false
+        ]
+      }
+    },
+    "projection": {
+      "precheck": "exec-0000000000000d94",
+      "seed_sha256": "6659f3f3383e79f4f0887470737a186bc65b054f2ad8ff26bf115567e6e41c05",
+      "bindings": "c8ba333f12383807ed4500c1d7a700e4dbc27f40f8bab023b9b61b260926d8a2  chain32.py\n57bf50a6891f3c3f5c12e839c7bb6681bb0dc55d2f9bcf1e9a58c193395a652b  test_chain32.py\n228a8bd51a07472ff404644ab6471c449e83645df810acffbf86ea9733a1495d  chain32_owner.sh"
+    },
+    "formal": false,
+    "accuracy": false
   }
 }
