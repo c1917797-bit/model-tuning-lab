@@ -204,9 +204,7 @@
         "tw29-private-plan.json": "dfdcb9e60ee077d9e0edeed6cd1442922296b4a2a5d8468754424ca909c9d6aa",
         "tw29-private-audit.json": "e7084227f506ccb1dfcd3f243d260b9f07cfbeeaf80c3fe9c08ca037dc61eef7"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-kvnative",
       "side": "A",
@@ -215,8 +213,20 @@
       "precheck": "exec-0000000000000892",
       "pin": "a44f1c1eb6acc7a75e375f4557352d9c6416443fb7bd127d179e84fa2ef352a2",
       "pins": "64821971e0f4d87aeafaa092ed3a344e429ad527a25796e4ba16fbfd81958140  pages29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
-      "operation": "exec-000000000000089e"
-    },
+      "operation": "exec-000000000000089e",
+      "owner": "tw29-kvnative.ZGhPRsIN",
+      "admission": "tp4-tw29-kvnative.03sjttqd",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "07222f0c2fee63dc850d8e904822a00e8803dbb3c3cf3b4ee1b401afcbe83daa",
+      "all_files_sha256": "d5be5fad7d96642ef1780dcf8a3b18885bf08bd386c1ce875a18c5356783e1b9",
+      "reports": {
+        "tw29-kvnative-plan.json": "a44f1c1eb6acc7a75e375f4557352d9c6416443fb7bd127d179e84fa2ef352a2",
+        "tw29-kvnative-audit.json": "ea5c63115e934f9d43cd4f14ded397d6500c7dc8df202c5767debc7f00017f0e"
+      }
+    }
+  ],
+  "pending": [
     {
       "tag": "tw29-kvpack",
       "side": "P",
@@ -237,6 +247,26 @@
       "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
       "prev": "kvpack",
       "operation": "exec-00000000000008b5"
+    },
+    {
+      "tag": "tw29-stridea",
+      "side": "A",
+      "prev": "npass",
+      "entry": "stride29.py",
+      "precheck": "exec-00000000000008de",
+      "pin": "e524593a2ef93962e96bcbd9fa7ca0ac6548b593f757115fc4d3daa23489ead1",
+      "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
+      "operation": "exec-00000000000008e0"
+    },
+    {
+      "tag": "tw29-stridep",
+      "side": "P",
+      "prev": "stridea",
+      "entry": "stride29.py",
+      "precheck": "exec-00000000000008df",
+      "pin": "c4aac5094e6136c0d30479e557d8b139ddf31f618af243ed8516be7eb597f315",
+      "pins": "8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
+      "operation": "exec-00000000000008e1"
     }
   ],
   "rechecked": [
@@ -279,6 +309,11 @@
       "tag": "private",
       "op": "exec-00000000000008c7",
       "exit": 0
+    },
+    {
+      "tag": "kvnative",
+      "op": "exec-00000000000008d9",
+      "exit": 0
     }
   ],
   "tests": {
@@ -307,7 +342,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check KV probe owners and npass under MAIN, only use clear29 if results justify testing initialization. Do not retry the same uninitialized run for a more favorable result.",
+  "next": "Keep the paper portfolio separate from the 910 operator task. Verify kvpack, npass, stridea, stridep by original handle and owner. No joint timing or performance claim. Do not retry with identical assumptions.",
   "C": {
     "http": 32,
     "events": true,
@@ -578,5 +613,28 @@
     "workspace_bytes_per_call": 222543872,
     "details": "exec-00000000000008c9",
     "strict": false
+  },
+  "task_boundary": {
+    "workstream": "paper-to-ascend",
+    "papers": [
+      "TokenWeave",
+      "ALT",
+      "VTC",
+      "XY-Serve"
+    ],
+    "candidate_directory": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/",
+    "required_owner_prefix": "tw29-",
+    "shared": "MAIN device coordination on physical 2..5 only",
+    "no_imports": "No deliverables, candidate code or scores from the separate 910 operator project. Previous in-portfolio tw28 owners are frozen controls only."
+  },
+  "KV_attempt_1": {
+    "tag": "kvnative",
+    "strict": false,
+    "coverage": false,
+    "observed_per_rank": 14,
+    "expected_per_rank": 16,
+    "reported_errors_per_rank": 2,
+    "rejected": true,
+    "source_of_error": "2 score.RuntimeError on the 2 KV-observing layers. No use of incomplete probe to decide input equality."
   }
 }

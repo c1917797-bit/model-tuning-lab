@@ -15,6 +15,8 @@ for phase in "${@:?stage required}";do
         C="$r/q38tw-frame03.RBT4Om1Z/candidate"
         pin=ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a
         entry=npass29.py ;;
+      stridea) entry=stride29.py; side=A ;;
+      stridep) entry=stride29.py; side=P ;;
       kvnative) entry=pages29.py; side=A ;;
       kvpack) entry=pages29.py; side=P ;;
       pack) entry=split29.py; side=P ;;
