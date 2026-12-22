@@ -8,6 +8,13 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 for phase in "${@:?stage required}";do
     cd "$D/tw19wd"
     case "$phase" in
+      chain32)
+        cd "$D/tw32chain.T1Lr09qH"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        export Q38_TILE28=Z Q38_BA_FMT=2
+        C="$r/q38tw-frame03.RBT4Om1Z/candidate"
+        pin=d9152f8e654fd128686ba094308e78610ff2ca62db219e6c2046a2fbe069f4ad
+        entry=chain32.py ;;
       npass)
         cd "$D/tw29pass.edrhzi4V"
         export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
@@ -61,6 +68,20 @@ for phase in "${@:?stage required}";do
     list="$PWD/$(basename "$owner").evidence"
     (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
      sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    if [[ $phase = chain32 ]];then
+        echo '6659f3f3383e79f4f0887470737a186bc65b054f2ad8ff26bf115567e6e41c05  seed.sha256' |sha256sum --quiet -c -
+        sha256sum --quiet -c seed.sha256
+        sha256sum --quiet -c - <<'HASH'
+c8ba333f12383807ed4500c1d7a700e4dbc27f40f8bab023b9b61b260926d8a2  chain32.py
+57bf50a6891f3c3f5c12e839c7bb6681bb0dc55d2f9bcf1e9a58c193395a652b  test_chain32.py
+228a8bd51a07472ff404644ab6471c449e83645df810acffbf86ea9733a1495d  chain32_owner.sh
+HASH
+        grep -qx 0 "$tag-audit-exit"
+        python3 -B chain32.py "$C" --base g --layout gdqo|cmp - "$tag-plan.json"
+        python3 -B chain32.py "$C" "$owner/results" --base g --layout gdqo --pin "$pin"|cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" "$list"
+        continue
+    fi
     if [[ $phase = npass ]];then
         python3 -B npass29.py --check-owner >/dev/null
         python3 -B npass29.py "$C"|cmp - "$tag-plan.json"
