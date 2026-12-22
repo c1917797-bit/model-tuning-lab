@@ -150,8 +150,15 @@ def schedule(ids):
 
 
 def replay(t,op,body,mode):
-    if mode=="original":
-        return op(**body)[0].cpu().contiguous()
+    if mode in ("original","compact","table"):
+        opts=dict(body)
+        table=opts["block_table"]
+        if mode=="compact":
+            opts["block_table"]=table[:13,:260].contiguous()
+        if mode=="table":
+            opts["block_table"]=table.clone()
+            opts["block_table"][:13,260:].fill_(int(table[0,0]))
+        return op(**opts)[0].cpu().contiguous()
     out=t.empty((25,6,256),dtype=t.bfloat16)
     for ids in groups(mode):
         rows,widths=schedule(ids)
@@ -159,7 +166,14 @@ def replay(t,op,body,mode):
             return view.index_select(0,t.tensor(idx,dtype=t.int64,device=view.device))
         kw=dict(body,query=select(body["query"],rows),block_table=select(body["block_table"],ids),
                 actual_seq_lengths=widths,actual_seq_lengths_kv=[LENGTHS[i] for i in ids])
-        y=op(**kw)[0].cpu()
+        if mode in ("split","isolate"):
+            kw.update(query=body["query"][rows[0]:rows[-1]+1],
+                      block_table=body["block_table"][ids[0]:ids[-1]+1])
+        y,lse=op(**kw)
+        if mode=="split":
+            require(kw["block_table"].dtype==t.int32 and kw["block_table"].is_contiguous() and
+                    (lse is None or t.is_tensor(lse) and lse.numel()<=1),"TND subcall metadata")
+        y=y.cpu()
         require(tuple(y.shape)==(len(rows),6,256),"subscore")
         for j,r in enumerate(rows):
             out[r].copy_(y[j])
@@ -187,7 +201,8 @@ def run(rank,physical,directory,pin):
         records=[]
         results=[]
         for mode,fill in (("original",0),("original",0.125),("original",0.125),("original",0),
-                          ("swap",0),("split",0),("isolate",0),("original",0)):
+                          ("swap",0),("split",0),("isolate",0),("original",0),
+                          ("compact",0),("table",0),("split",0),("original",0)):
             for view in tails:
                 view.fill_(fill)
             versions=[v._version for v in kw.values() if t.is_tensor(v)]
@@ -197,12 +212,15 @@ def run(rank,physical,directory,pin):
             if ref is None:
                 ref=y
             results.append(y)
-            records.append(dict(mode=mode,inactive_tail=fill,live=delta(t,live,y),first=delta(t,ref,y),
+            cpu=y.view(t.int16).numpy()
+            heads=[[sha256(z).hexdigest() for z in row] for row in cpu]
+            records.append(dict(mode=mode,inactive_tail=fill,heads=heads,live=delta(t,live,y),first=delta(t,ref,y),
                                 sha256=sha256(y.view(t.int16).numpy()).hexdigest()))
         same=lambda a,b: t.equal(results[a].view(t.int16),results[b].view(t.int16))
-        stable=same(0,3) and same(0,7) and same(1,2)
+        stable=same(0,3) and same(0,7) and same(0,11) and same(1,2)
         return dict(rank=rank,physical=card(0),manifest=pin,owner=m["owner"],rows=records,
-                    stable=stable,tail_sensitive=stable and not same(0,1),
+                    split_repeat=same(5,10),table_shape=list(kw["block_table"].shape),
+                    table_stride=list(kw["block_table"].stride()),stable=stable,tail_sensitive=stable and not same(0,1),
                     live_equal=records[0]["live"]["count"]==0,live_gate=False,
                     source=sha256(Path(__file__).read_bytes()).hexdigest(),torch=t.__version__,torch_npu=npu.__version__)
 

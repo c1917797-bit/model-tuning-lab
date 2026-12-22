@@ -20,6 +20,7 @@ for phase in "${@:?stage required}";do
       fixedc31) entry=fixed31.py; side=C ;;
       capturec31) entry=capture31.py; side=C ;;
       capturea31) entry=capture31.py; side=A ;;
+      phasec31|phasec31b) entry=phase31.py; side=C ;;
       streamc31) entry=stream31.py; side=C ;;
       streama31) entry=stream31.py; side=A ;;
       batcha31) entry=batch31.py; side=A ;;
