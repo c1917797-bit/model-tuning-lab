@@ -405,9 +405,7 @@
         "tw29-livep30-plan.json": "6b2b1fc87387c6c1694db4cd40c5ff1bc3e0a6e168ff78d92c6424e792cd8dc0",
         "tw29-livep30-audit.json": "9e2fb2d7229bb8a925af5232c9b968a4236818e7b1c7e8871b277461c653ac7c"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-fulla30",
       "side": "A",
@@ -416,7 +414,17 @@
       "precheck": "exec-0000000000000a3e",
       "pin": "c38241b2bd428317b9a728875a566ccc4667022485c20cb59d70d5366787f07a",
       "pins": "dafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
-      "operation": "exec-0000000000000a3f"
+      "operation": "exec-0000000000000a3f",
+      "owner": "tw29-fulla30.Ig3wAMrA",
+      "admission": "tp4-tw29-fulla30.25zazyya",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "955b22af1f2898a38ab7958b5354943aa754bbd78b224dd8f34f26b11e14438e",
+      "all_files_sha256": "785985408c9aee539fb72d17c0863f63de80c5aa0aed3f80a27e9de6c947c0c7",
+      "reports": {
+        "tw29-fulla30-plan.json": "c38241b2bd428317b9a728875a566ccc4667022485c20cb59d70d5366787f07a",
+        "tw29-fulla30-audit.json": "c2fc60e0295fbe0a8e21709f5e098234fabb8d50d25577217cccf0b9772bd416"
+      }
     },
     {
       "tag": "tw29-fullp30",
@@ -426,7 +434,39 @@
       "precheck": "exec-0000000000000a40",
       "pin": "bf1b77a3d45ae813ecf1a8c6828c3048c9834fc195219f3d590783781b070ee8",
       "pins": "dafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
-      "operation": "exec-0000000000000a41"
+      "operation": "exec-0000000000000a41",
+      "owner": "tw29-fullp30.eV9Jdi7S",
+      "admission": "tp4-tw29-fullp30.wynfkpes",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "7c0ac3c99c1621cd5bd268ecc8dc2176e7f553c82e489a67903c5a5834db9e23",
+      "all_files_sha256": "2c6dbdc4303732fa1bbdb50b452caf49b7cd87ac3805e06174ffbae48c75dda2",
+      "reports": {
+        "tw29-fullp30-plan.json": "bf1b77a3d45ae813ecf1a8c6828c3048c9834fc195219f3d590783781b070ee8",
+        "tw29-fullp30-audit.json": "79f563471550cfae4728b63e49e3cbb1a81d3f0cd293e4cf7051a92a85d565e7"
+      }
+    }
+  ],
+  "pending": [
+    {
+      "tag": "tw29-alla30",
+      "side": "A",
+      "prev": "fullp30",
+      "entry": "allranks30.py",
+      "precheck": "exec-0000000000000a7c",
+      "pin": "367645b21b7658b6649b0aff57b194cb407b264c64e6fb5a26cbcb97db6d1072",
+      "pins": "7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000a7d"
+    },
+    {
+      "tag": "tw29-allp30",
+      "side": "P",
+      "prev": "alla30",
+      "entry": "allranks30.py",
+      "precheck": "exec-0000000000000a7f",
+      "pin": "0a9f05d8cb42529e61a648847981cd5160e5808bc7fa025c0ca8d593b643964c",
+      "pins": "7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000a80"
     }
   ],
   "rechecked": [
@@ -519,6 +559,16 @@
       "tag": "livep30",
       "op": "exec-0000000000000a2f",
       "exit": 0
+    },
+    {
+      "tag": "fulla30",
+      "op": "exec-0000000000000a54",
+      "exit": 0
+    },
+    {
+      "tag": "fullp30",
+      "op": "exec-0000000000000a6c",
+      "exit": 0
     }
   ],
   "tests": {
@@ -547,7 +597,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Verify the receipts for the two fullpages30 stages. Compare first observations without lowering the threshold. Neither Q nor O projection passes full-block admission. Do not book per-shape results as serving gains.",
+  "next": "Complete the two all-rank observations on MAIN. Keep original outcomes, separate version evidence and never inject cached answers.",
   "C": {
     "http": 32,
     "events": true,
@@ -2033,7 +2083,8 @@
     },
     "sixth_verified": "exec-0000000000000a35",
     "seventh_verified": "exec-0000000000000a3d",
-    "rechecked_6_7": "exec-0000000000000a43"
+    "rechecked_6_7": "exec-0000000000000a43",
+    "interim_audit": "exec-0000000000000a4b"
   },
   "logical_pair": {
     "op": "exec-000000000000097b",
@@ -2141,5 +2192,27 @@
     "cross_operation": "exec-0000000000000a31",
     "sequence_groups": 14,
     "ordered_streams": 17
+  },
+  "full_cross": {
+    "operation": "exec-0000000000000a6f",
+    "result_sha256": "4063b44660a9840f8631c4e513f0901907f97e2ec0e5359fcea7ea95736756cd",
+    "exit": 2,
+    "strict": false,
+    "first_layer": 3,
+    "observed_first_physical": 2,
+    "detail_physical": 5,
+    "rows": [
+      22,
+      23
+    ],
+    "pre_post_byte_equal": 16,
+    "unreadable": [
+      "query",
+      "mask"
+    ],
+    "history_difference_layers": [],
+    "cross_operation": "exec-0000000000000a72",
+    "sequence_groups": 16,
+    "ordered_streams": 19
   }
 }

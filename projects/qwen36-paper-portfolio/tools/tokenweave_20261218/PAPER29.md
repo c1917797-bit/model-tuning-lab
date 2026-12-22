@@ -119,12 +119,20 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 [全部层诊断](fullpages30.py)将目标请求的原始注意力调用前后采集扩大到 16 层。单独记录实际字节摘要与版本可读性，不覆盖其他 12 个槽的完整有效数据，不能据此证明整个算子的所有输入同一。
 
+## 关注的首差从物理 5 移到物理 2
+
+`fulla30`、`fullp30` 两臂完成，输出、排布及事件仍然相同。相对 R 和 R2，20 号请求的隐藏态和 logits 在两臂均从第 506 位不同。前二打分记录在原生观察臂从 507 开始改变，P 从 506 开始改变。两次都未获准通过。加入这两次后，19 次同序运行有 16 种隐藏态与 logits 轨迹。
+
+- 两行首个不同输出均出现在物理 **2**，第 3 层注意力。此次全部 16 层的详细输入采集在物理 **5**，不能用物理 5 的相等性证明物理 2 输入相同。
+- 物理 5 的两臂各 16 层中，调用前后目标行的查询、有效 K/V、掩码和页表摘要相同，张量版本无法读取的字段为 Q 和掩码。两臂间历史 K/V、页号与步长均一致。第 3 层目标行输入与输出相同，后面 15 层已出现当前 Q 和当前 K/V 的差异。归约之后的差异不能用于指认下游层。
+- [四秩同步观测](allranks30.py)对各秩独立取得 16 层的两行证据，只保留原始调用和返回值。始终将实际字节对照、版本可读性、其他槽是否完备单独报告。
+
 ## 原机只读复判
 
 按索引核对目录、清单及脚本摘要后，在原工作区选择已完成的阶段。脚本返回 0 代表原结论复现，包含正确拒绝的结果。审计返回 2 表示未过门槛，不能改写成通过。原始请求、张量、日志保留在原机。
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 ```
