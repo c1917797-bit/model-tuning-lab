@@ -1,6 +1,6 @@
 {
   "id": "exp-20261222-tokenweave-native-pool",
-  "status": "running",
+  "status": "completed",
   "parent": "exp-20261222-tokenweave-attention-and-resident-cycle",
   "source_parent": "7aea4b9ed5e30766dc81d9af46d2c4ac37f40399",
   "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md",
@@ -48,7 +48,7 @@
     "passed": true,
     "command": "python -B -X utf8 -m unittest test_maps72 test_entry72 test_pool72 test_focus71 test_read69 test_state69 test_compare64 test_blocks50"
   },
-  "next": "Recheck original verdict, R inventory, observed capacity, per-pair coverage, effective rows, page tables, scores and state. No causal inference from equal capacity or IDs alone.",
+  "next": "Stop capacity-only changes. Test only a bounded attention execution-dependency intervention that can change admission. Use Q32 joint time budgets to select a full mixed path including the core kernels or decode, preserve full BA order and both free outputs.",
   "S72": {
     "stage": "tw72-check.KfPX3HKt",
     "tag": "tw72-p32",
@@ -100,7 +100,7 @@
       ],
       "per_request": 47
     },
-    "state": "MAIN admitted, inspect controller and owner before any new action",
+    "state": "closed, service exit 0, diagnosis 2, original failure upheld",
     "maps": {
       "op": "exec-0000000000000814",
       "files": {
@@ -194,6 +194,1043 @@
       2204145,
       703860703
     ],
-    "handoff_seconds": 319
+    "handoff_seconds": 319,
+    "end": "2026-12-22T23:23:11Z",
+    "terminal": "exec-0000000000000839",
+    "release": "MAIN free and no processes on 2 to 5 at 23:23:17 UTC",
+    "workers": [
+      2204870,
+      2204871,
+      2204872,
+      2204873
+    ],
+    "ranks_watch": "exec-0000000000000828",
+    "capacity_receipt": "exec-000000000000082f",
+    "intermediate_watch": "exec-0000000000000835",
+    "full_watch": "exec-0000000000000838",
+    "service_exit": 0,
+    "relay_exit": 2,
+    "relay_end": "2026-12-22T23:24:38Z",
+    "files_after": {
+      "SHA256SUMS": "445f00cde60489842cdb25d386beb01ca3ba6699bfe6fa80a4709c7ed090daa8",
+      "R.json": "3409d34aad057e5767097ec64cda66cc2c37979164ae7c51e99618026f71ad76",
+      "R.start": "ab1321aaeec55d2e726c6a09373d9c4aeb76f25be842e75430c334d17b4a4feb",
+      "R.evidence": "86e761cb398f165c98db51afde4e549efdd7520e7eb9d44702753757bf18cdba",
+      "report.txt": "bfc9f3430512a8d9428ddeb1bd1c996b5af307c9a1e442c3ccf4ce6083be41bd"
+    },
+    "reader": {
+      "stage": "tw72-checkmaps.ij4u6aDE",
+      "controller": [
+        2205980,
+        703877244
+      ],
+      "operation": "exec-000000000000082d",
+      "source_parent": "0f5a911da42c4e8db7c61c4684b38dff650e2ebc",
+      "end": "2026-12-22T23:25:56Z",
+      "exit": 0,
+      "full_manifest_check": "exec-000000000000083d",
+      "verdict": "exec-000000000000083c",
+      "reproduced": true,
+      "summary_changes_by_step": {
+        "A_R": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "A_B_and_R_B": [
+          [
+            804,
+            812,
+            822,
+            823,
+            824,
+            825,
+            826,
+            827,
+            828,
+            829,
+            830,
+            831
+          ],
+          [
+            822,
+            823,
+            824,
+            825,
+            826,
+            827,
+            828,
+            829,
+            830,
+            831
+          ],
+          [
+            822,
+            823,
+            824,
+            825,
+            826,
+            827,
+            828,
+            829,
+            830,
+            831
+          ],
+          [
+            822,
+            823,
+            824,
+            825,
+            826,
+            827,
+            828,
+            829,
+            830,
+            831
+          ]
+        ]
+      },
+      "prior_note": "Original S71 operation handle no longer returned a record at final polling. Retained the original owner, start, exit, launch, manifests and byte-reproducible recovery on yyp. Do not retry inference."
+    },
+    "result": {
+      "http": {
+        "matched_measured": 16384,
+        "matched_warmup": 1024,
+        "warm_exact": 2,
+        "measured_exact": 32,
+        "first_worker_rank_difference": null,
+        "first_layout_step_difference": null
+      },
+      "gates": {
+        "cache": false,
+        "capacity": true,
+        "coverage": false,
+        "observed_fia": false,
+        "rows": false,
+        "sampler": false
+      },
+      "capacity": {
+        "blocks_R": 892,
+        "capacity_match": true,
+        "formal": false,
+        "original_matches_A": true,
+        "page_table_equality_proven": false,
+        "per_request": 47,
+        "tokens_R": 631611
+      },
+      "rc": 2,
+      "maps": {
+        "A_B": {
+          "coverage": {
+            "active_steps": 66,
+            "full_address_coverage": false,
+            "prefix_without_row_maps": 783,
+            "tap_steps": [
+              822
+            ],
+            "unpaired_active": [
+              0,
+              0
+            ],
+            "unpaired_taps": [
+              0,
+              0
+            ]
+          },
+          "fields": {
+            "effective_table": [
+              104,
+              104,
+              {
+                "layer": 3,
+                "offset": 0,
+                "rank": 0,
+                "step": 822
+              }
+            ],
+            "gdn_ids": [
+              413568,
+              287744,
+              {
+                "layer": 0,
+                "offset": 0,
+                "rank": 0,
+                "step": 782
+              }
+            ],
+            "gdn_prior": [
+              209664,
+              0,
+              null
+            ],
+            "kv_slots": [
+              137856,
+              137856,
+              {
+                "layer": 3,
+                "offset": 0,
+                "rank": 0,
+                "step": 782
+              }
+            ],
+            "table_dtype": [
+              8,
+              0,
+              null
+            ],
+            "table_shape": [
+              8,
+              0,
+              null
+            ]
+          },
+          "first": {
+            "field": "gdn_ids",
+            "layer": 0,
+            "offset": 0,
+            "rank": 0,
+            "step": 782
+          },
+          "prefix_steps": 849,
+          "stop": null,
+          "trajectory_steps": [
+            849,
+            849
+          ]
+        },
+        "A_R": {
+          "coverage": {
+            "active_steps": 66,
+            "full_address_coverage": false,
+            "prefix_without_row_maps": 783,
+            "tap_steps": [
+              822
+            ],
+            "unpaired_active": [
+              0,
+              0
+            ],
+            "unpaired_taps": [
+              0,
+              0
+            ]
+          },
+          "fields": {
+            "effective_table": [
+              104,
+              104,
+              {
+                "layer": 3,
+                "offset": 0,
+                "rank": 0,
+                "step": 822
+              }
+            ],
+            "gdn_ids": [
+              413568,
+              287744,
+              {
+                "layer": 0,
+                "offset": 0,
+                "rank": 0,
+                "step": 782
+              }
+            ],
+            "gdn_prior": [
+              209664,
+              0,
+              null
+            ],
+            "kv_slots": [
+              137856,
+              137856,
+              {
+                "layer": 3,
+                "offset": 0,
+                "rank": 0,
+                "step": 782
+              }
+            ],
+            "table_dtype": [
+              8,
+              0,
+              null
+            ],
+            "table_shape": [
+              8,
+              0,
+              null
+            ]
+          },
+          "first": {
+            "field": "gdn_ids",
+            "layer": 0,
+            "offset": 0,
+            "rank": 0,
+            "step": 782
+          },
+          "prefix_steps": 849,
+          "stop": null,
+          "trajectory_steps": [
+            849,
+            849
+          ]
+        },
+        "R_B": {
+          "coverage": {
+            "active_steps": 66,
+            "full_address_coverage": false,
+            "prefix_without_row_maps": 783,
+            "tap_steps": [
+              822
+            ],
+            "unpaired_active": [
+              0,
+              0
+            ],
+            "unpaired_taps": [
+              0,
+              0
+            ]
+          },
+          "fields": {
+            "effective_table": [
+              104,
+              0,
+              null
+            ],
+            "gdn_ids": [
+              413568,
+              0,
+              null
+            ],
+            "gdn_prior": [
+              209664,
+              0,
+              null
+            ],
+            "kv_slots": [
+              137856,
+              0,
+              null
+            ],
+            "table_dtype": [
+              8,
+              0,
+              null
+            ],
+            "table_shape": [
+              8,
+              0,
+              null
+            ]
+          },
+          "first": null,
+          "prefix_steps": 849,
+          "stop": null,
+          "trajectory_steps": [
+            849,
+            849
+          ]
+        },
+        "causal_attribution": false,
+        "formal": false,
+        "full_state_credit": false,
+        "kernel_reads_observed": false,
+        "numerical_gate_passed": false,
+        "timing_authorized": false,
+        "units": "Step one-based, layer/rank/offset zero-based. KV and GDN IDs count active write rows. Prior counts slots and is already part of prefix eligibility. Effective table counts active slot byte digests at L3/L11 only. Table shape and dtype count calls. No claim outside paired observations."
+      },
+      "first": {
+        "batch_digest": true,
+        "field": "ssm",
+        "layer": 53,
+        "mode": "NONE",
+        "query_rows": 41,
+        "ranks": [
+          0
+        ],
+        "requests": 21,
+        "step": 804
+      },
+      "focus": {
+        "all_dependencies_observed": false,
+        "by_step": [
+          {
+            "first_active_write": {
+              "absolute_input": 33261,
+              "field": "ssm",
+              "layer": 12,
+              "query_row": 22,
+              "rank": 0,
+              "request": "request-20",
+              "role": "target",
+              "slot": 11,
+              "step": 822
+            },
+            "first_focus_write": {
+              "absolute_input": 33261,
+              "field": "ssm",
+              "layer": 12,
+              "query_row": 22,
+              "rank": 0,
+              "request": "request-20",
+              "role": "target",
+              "slot": 11,
+              "step": 822
+            },
+            "focus": {
+              "draft_accepted": [
+                false,
+                false
+              ],
+              "draft_row": 23,
+              "first_output_position": 495,
+              "matches_22_23": true,
+              "request": "request-20",
+              "slot": 11,
+              "start": 33261,
+              "target_row": 22,
+              "width": 2
+            },
+            "inspect_layer": 11,
+            "layers": [
+              {
+                "all_ranks_visible_inputs_equal": true,
+                "all_tables_equal": true,
+                "changed_draft_ranks": [],
+                "changed_score_ranks": [],
+                "changed_target_ranks": [],
+                "layer": 3,
+                "logical_inputs_equal": true,
+                "next_action": "no_visible_change",
+                "next_layer_changed_ranks": [],
+                "ranks": [
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 2,
+                    "rank": 0,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 3,
+                    "rank": 1,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 4,
+                    "rank": 2,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 4,
+                      "other_slots": []
+                    },
+                    "physical": 5,
+                    "rank": 3,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 3,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_ranks_visible_inputs_equal": true,
+                "all_tables_equal": true,
+                "changed_draft_ranks": [
+                  2
+                ],
+                "changed_score_ranks": [
+                  2
+                ],
+                "changed_target_ranks": [
+                  2
+                ],
+                "layer": 11,
+                "logical_inputs_equal": true,
+                "next_action": "check_target_fia_return_and_dependencies",
+                "next_layer_changed_ranks": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "ranks": [
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 2,
+                    "rank": 0,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 3,
+                    "rank": 1,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": true,
+                      "other_rows": [],
+                      "target": true
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 4,
+                    "rank": 2,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [
+                      22,
+                      23
+                    ],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  },
+                  {
+                    "all_13_visible_inputs_equal": true,
+                    "focus_score_changed": {
+                      "draft": false,
+                      "other_rows": [],
+                      "target": false
+                    },
+                    "global_changes": [],
+                    "input_slot_changes": {},
+                    "logical_inputs_equal": true,
+                    "next_gdn": {
+                      "changed_slots": {
+                        "conv_draft": [
+                          11
+                        ],
+                        "conv_target": [
+                          11
+                        ],
+                        "ssm_draft": [
+                          11
+                        ],
+                        "ssm_target": [
+                          11
+                        ]
+                      },
+                      "focus_fields": [
+                        "conv_draft",
+                        "conv_target",
+                        "ssm_draft",
+                        "ssm_target"
+                      ],
+                      "layer": 12,
+                      "other_slots": []
+                    },
+                    "physical": 5,
+                    "rank": 3,
+                    "same_layer_kv": {
+                      "changed_slots": {},
+                      "focus_fields": [],
+                      "layer": 11,
+                      "other_slots": []
+                    },
+                    "score_rows_changed": [],
+                    "table_equal": true,
+                    "unreadable_versions": [
+                      [
+                        "query",
+                        "mask"
+                      ],
+                      [
+                        "query",
+                        "mask"
+                      ]
+                    ]
+                  }
+                ]
+              }
+            ],
+            "next_action": "check_target_fia_return_and_dependencies",
+            "step": 822
+          }
+        ],
+        "causal_attribution": false,
+        "draft_model_state": false,
+        "exact": false,
+        "focus_request": "request-20",
+        "formal": false,
+        "full_pair_coverage": true,
+        "full_state_credit": false,
+        "inspect_layer": 11,
+        "inspect_step": 822,
+        "kernel_reads_observed": false,
+        "next_action": "check_target_fia_return_and_dependencies",
+        "numerical_gate_passed": false,
+        "original_row_exact": false,
+        "original_tap_exact": false,
+        "paired_steps": 1,
+        "prefix_steps": 849,
+        "scope": "Q32 NONE, 13 requests, 25 rows, L3/L11, visible FIA boundaries only",
+        "stage": "S71",
+        "stop": null,
+        "timing_authorized": false,
+        "units": "Step and output positions one-based. Layers, slots and query rows zero-based. Arm lists use A, B order. History denotes an active span, not a row witness. First write follows layer, channel, rank, row ordering. No causal or complete dependency inference.",
+        "unreadable_versions": [
+          {
+            "mask": 8,
+            "query": 8
+          },
+          {
+            "mask": 8,
+            "query": 8
+          }
+        ]
+      },
+      "request20": {
+        "choice": {
+          "count": 0,
+          "first": null
+        },
+        "draft": {
+          "count": 0,
+          "first": null
+        },
+        "hidden": {
+          "count": 18,
+          "first": 495
+        },
+        "logits": {
+          "count": 18,
+          "first": 495
+        },
+        "prefix": {
+          "count": 0,
+          "first": null
+        },
+        "role": {
+          "count": 0,
+          "first": null
+        },
+        "top": {
+          "count": 9,
+          "first": 495
+        }
+      },
+      "gates_r_b": {
+        "events": true,
+        "layout": true,
+        "output": true,
+        "prior_coverage": true,
+        "request20_sampled_state": false,
+        "worker_order": true
+      },
+      "orig_r": {
+        "calls": [
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 3,
+            "page_differences": 13,
+            "rank": 0,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 11,
+            "page_differences": 13,
+            "rank": 0,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 3,
+            "page_differences": 13,
+            "rank": 1,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 11,
+            "page_differences": 13,
+            "rank": 1,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 3,
+            "page_differences": 13,
+            "rank": 2,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 11,
+            "page_differences": 13,
+            "rank": 2,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 3,
+            "page_differences": 13,
+            "rank": 3,
+            "step": 822
+          },
+          {
+            "changed_rows": [],
+            "input_differences": 0,
+            "layer": 11,
+            "page_differences": 13,
+            "rank": 3,
+            "step": 822
+          }
+        ],
+        "causal_attribution": false,
+        "paired_steps": 1,
+        "prefix_steps": 849,
+        "request20": {
+          "choice": {
+            "count": 0,
+            "first": null
+          },
+          "draft": {
+            "count": 0,
+            "first": null
+          },
+          "hidden": {
+            "count": 0,
+            "first": null
+          },
+          "logits": {
+            "count": 0,
+            "first": null
+          },
+          "prefix": {
+            "count": 0,
+            "first": null
+          },
+          "role": {
+            "count": 0,
+            "first": null
+          },
+          "top": {
+            "count": 0,
+            "first": null
+          }
+        },
+        "stop": null
+      },
+      "rows": {
+        "paired_rows": 1522176,
+        "changed_rows": 10499,
+        "changed_unselected_steps": 0,
+        "first": {
+          "A": {
+            "accepted": true,
+            "cursor_delta": 2,
+            "matches_next_depth_slot": true,
+            "next_depth": 2,
+            "next_paired": true,
+            "next_slot": 7,
+            "next_step": 805,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "B": {
+            "accepted": true,
+            "cursor_delta": 2,
+            "matches_next_depth_slot": true,
+            "next_depth": 2,
+            "next_paired": true,
+            "next_slot": 7,
+            "next_step": 805,
+            "read_observed": null,
+            "same_base": true,
+            "state_expected": true,
+            "status": "metadata_only"
+          },
+          "absolute_input": 33221,
+          "batch_channel_row": 15,
+          "field": "ssm",
+          "first_output_position": 454,
+          "layer": 53,
+          "q": 2,
+          "query_row": 15,
+          "rank": 0,
+          "request": "request-24",
+          "request_byte_range": [
+            786432,
+            1572864
+          ],
+          "request_channel_row": 1,
+          "role": "draft",
+          "slot": 7,
+          "step": 804
+        }
+      }
+    }
   }
 }

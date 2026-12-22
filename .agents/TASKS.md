@@ -1,6 +1,6 @@
 # 昇腾推理任务台账
 
-[S71 常驻实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)、[S72 等容量对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md)、[S73 整段预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md)。64K 第 569 步请求集合先变，5/32 完全一致。保留观察器源码不一致的拒绝与离线复核。32K 对称放行 32/32 仍有状态差异。先看 `tw72-p32.IxvGtXJx` 的实际容量与共同轨迹。仅改拼接与外围搬运最多省 2.701 和 2.667 ms/四层，不再单独上卡。
+[S71 常驻实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)、[S72 等容量对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md)、[S73 整段预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md)。64K 第 569 步请求集合先变，5/32 完全一致。保留观察器源码不一致的拒绝与离线复核。32K 等容量对照 849 步，输出 32/32 全等，有效页表相同，物理卡 4 第 11 层两行 FIA 仍异。停止块数扫描。只在影响准入时查 FIA 执行依赖，性能按 S73 联合筛选，停止单独改拼接与外围搬运。
 
 [S70 混合预填充预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER70.md)与[复算回执](experiments/exp-20261222-tokenweave-joint-budget.yaml)。保留双流与原通信耗时时，32K 每四层只优化投影和激活至多可省 12.222 ms，仍需 16.436 ms。64K 需 10.136 ms，须用当前常驻版本复核。下一项联合评估投影、跨卡通信及 Attention/GDN 整段。无新增性能或精度计分。
 
