@@ -174,7 +174,7 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 [逐块核查](prefix36.py)发现 22 号请求切分边界一致，11 块中只有第 3 和第 4 块的行位置与总高改变。分区假设给出 32 处未观测位置，最早从绝对提示位置 14,915 开始。[重建入口](replay36.py)单独比较两组的完整递推，以实际锚点和同布局整批为对照。其余请求填零，结果只用于定位。
 
-[混合周期观察](span36.py)保持小批和解码原有权重。首现同高度帧进行相同激活的 60 层、三片 GateUp 真值检查，始终回传原生值。八个独立计时帧从普通注意力第 3 层跨到第 63 层，包含 15 个周期。检查结果在采样后回收。仅在 C 的独立复判和真值均通过后调度 Z。若任一臂失败放弃计时结论。预先约定配对均值和中位数均至少节省 21.96 ms/步，代表 64K 可能单独达到启动精度评测的量级。该检查不证明整模提速。[实测结果](PAPER36.md)与恢复句柄见台账 paper36。
+[混合周期观察](span36.py)保持小批和解码原有权重。首现同高度帧进行相同激活的 60 层、三片 GateUp 真值检查，始终回传原生值。八个独立计时帧从普通注意力第 3 层跨到第 63 层，包含 15 个周期。检查结果在采样后回收。仅在 C 的独立复判和真值均通过后调度 Z。若任一臂失败放弃计时结论。预先约定配对均值和中位数均至少节省 21.96 ms/步，代表 64K 可能单独达到启动精度评测的量级。该检查不证明整模提速。[实测结果](PAPER36.md)与恢复句柄见台账 paper36。[选择性常驻与同批注意力](PAPER37.md)接续于 paper37。
 
 ## 原机只读复判
 
@@ -182,7 +182,7 @@ python3 -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/receipts33.
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34 cyclec35 c36 r36 z36
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30 batcha31 batchp31 streamc31 capturea31 fixedc31 pinc31 spana32 spanc32 cyclec32 chain32 held33 range33 rs34 reduce34 exchange34 cost34 cyclec35 c36 r36 z36 range37 chain37 held37
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail

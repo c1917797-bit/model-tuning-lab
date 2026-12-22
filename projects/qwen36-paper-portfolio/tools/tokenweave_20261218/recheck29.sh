@@ -8,6 +8,24 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 for phase in "${@:?stage required}";do
     cd "$D/tw19wd"
     case "$phase" in
+      s37) entry=span37.py; side=S ;;
+      guard37) entry=liveguard37.py; side=C ;;
+      range37|chain37|held37)
+        cd "$D/tw32chain.T1Lr09qH"
+        export Q38_TW_LIB="$D/tw35" Q38_FFN_LIB="$D/tw19ffn" Q38_VARIANT="$D/tw19depth6"
+        export Q38_TILE28=Z Q38_BA_FMT=2
+        C="$r/q38tw-frame03.RBT4Om1Z/candidate"
+        screen=()
+        mode=chain
+        case "$phase" in
+          range37) mode=range; pin=8aec2fd326a8376ca15d8a47e928dbb0c945d2d63583583bea844f4f796c55cc ;;
+          chain37) pin=7aabdbc80e6eb305fe5084ea7cae768e9d5154f7c98cad175a5d852453acfec6 ;;
+          held37)
+            C="$r/tw28-capture.DAkiLSgt/candidate"
+            pin=6612235b0923d3c8ad2975e203d05a8bb72ff876c2a3e9a292552bcfdb2432fa
+            screen=(--screen "$r/tw29-chain37.U7eKjaAl/results") ;;
+        esac
+        entry=select37.py ;;
       c36) entry=span36.py; side=C ;;
       z36) entry=span36.py; side=Z ;;
       r36)
@@ -112,6 +130,32 @@ for phase in "${@:?stage required}";do
     list="$PWD/$(basename "$owner").evidence"
     (cd "$owner";grep -qx 0 exit_code;sha256sum --quiet -c SHA256SUMS
      sha256sum --quiet -c "$list";find . -type f -print0 |LC_ALL=C sort -z|xargs -0 sha256sum|cmp - "$list")
+    if [[ $phase = s37 ]];then
+        sha256sum --quiet -c - <<'HASH'
+12cd71047b23623b2402096cd1b462f05cbfe398c656d9849666167fe8318914  span37.py
+d4e37573a5dc588bfaa16c9ab2d2ef29c5f6435c0793623829b3fff701387465  pack33.py
+789d5800618ab756c385071e702cd3b35c29a7d213c7bff04325f76c8f8bde19  select37.py
+HASH
+    fi
+    if [[ $phase = guard37 ]];then
+        sha256sum --quiet -c - <<'HASH'
+5b13ba333e8dc8a5453bc5557785850a2b62b491cfb2aee63006506a3379c9a0  liveguard37.py
+219037bc4ef32b0d68bd6c5395b59a8919bfb3034d81e3e994494e0770c3117f  fia37.py
+HASH
+    fi
+    if [[ $phase = range37 || $phase = chain37 || $phase = held37 ]];then
+        sha256sum --quiet -c - <<'HASH'
+6659f3f3383e79f4f0887470737a186bc65b054f2ad8ff26bf115567e6e41c05  seed.sha256
+789d5800618ab756c385071e702cd3b35c29a7d213c7bff04325f76c8f8bde19  select37.py
+07ee6f9b8ab780df5e83dfefc4ea3b4333a96ad74403d34c099b442c7b03967b  select37_owner.sh
+HASH
+        sha256sum --quiet -c seed.sha256
+        grep -qx 0 "$tag-audit-exit"
+        python3 -B "$entry" "$mode" "$C" "${screen[@]}" | cmp - "$tag-plan.json"
+        python3 -B "$entry" "$mode" "$C" "$owner/results" "${screen[@]}" --pin "$pin" | cmp - "$tag-audit.json"
+        sha256sum "$tag-plan.json" "$tag-audit.json" "$list"
+        continue
+    fi
     if [[ $phase = c36 || $phase = z36 ]];then
         sha256sum --quiet -c - <<'HASH'
 6c62c60e19cd3f3b74639feacb0a1a9fcfa071639bd0c72638b748c49128c65c  span36.py
