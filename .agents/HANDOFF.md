@@ -1,6 +1,6 @@
 # 维护者接续 · 2026-12-22
 
-- [第 506 位与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER29.md) · [分阶段回执](experiments/exp-20261222-tokenweave-split.yaml)。固定 tw28-open 排位，沿用 R、R2，不重复计时。P、C、Z 输出均 32/32。只有 C 的 20 号 512 个状态观测与两次原生完全一致，带 NZ 三组最后 7 位各异。先核对 nativefocus、packfocus、overlap、gatecheck 原操作。
+- [第 506 位与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER29.md) · [分阶段回执](experiments/exp-20261222-tokenweave-split.yaml)。固定 tw28-open 排位，沿用 R、R2，不重复计时。带探针的原生也在 506 首差，带计时 Z 反而通过。采样行 22 首差卡 5 第 7 层 FIA，23 行第 3 层，Q 同值。FIA 9.05–10.28 ms，GDN 核心 2.26–2.50 ms。查 gatecheck、private、kvnative、kvpack 原操作。
 
 - [GateUp 与通信竞争](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER28.md) · [本轮阶段与队列](experiments/exp-20261221-tokenweave-gateup.yaml)。原生两种顺序各自全部复现，互比 19/32。第 823 步原生注意力复调 4 处变化。GateUp NZ 初筛及独立留出 96/96 胜出，裁切检查 3,888 项通过。三次原生仅 16/32 全等。仅换权重 32K 同序 32/32。26 号两次原生第 823 步的首个可见投影变化在第 55 层卡 3。32K 完整组合按原生顺序 32/32。64K 带保护同序也为 32/32，首层抽检 408/408。32K NZ 组合自由 25/32。原生按其顺序独立生成，复现全部七条差异，输出与 11 类事件均全等。20 号在 13 请求、槽 11、第 824 步第 506 位隐藏态和 logits 首异，严格失败。第二次独立原生与第一次全等，两次对同一个 F 均首差 506。固定 F 入场顺序单开布局和单开旧组合，先查完整 KV、注意力与归约边界，同时用整段混合步衡量降时。19 阶段均已收口，无待回收设备。两档正式仍 0/3。
 

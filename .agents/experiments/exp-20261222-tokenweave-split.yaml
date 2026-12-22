@@ -104,9 +104,7 @@
         "tw29-both-plan.json": "04d9f266f65db29b7df86f1e32633aa5fc33eff1a8d35206574ea939fd8895e6",
         "tw29-both-audit.json": "259a5afbee1ed9a650347588f0739f573cf67dcddbf2e2ed5cba83eb9bae2d86"
       }
-    }
-  ],
-  "pending": [
+    },
     {
       "tag": "tw29-nativefocus",
       "side": "A",
@@ -115,7 +113,17 @@
       "precheck": "exec-0000000000000857",
       "pin": "a460bf0f1430c53c3eef025bead7e0301260bc3baa4f29e315ad1c93c90692fb",
       "pins": "f4d0d8c00dc3159d5ce222aa5bf3ffae96dcfebd2ec1ea95cf7d12db7be6bab6  focus29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
-      "operation": "exec-000000000000085c"
+      "operation": "exec-000000000000085c",
+      "owner": "tw29-nativefocus.VpGy7Ws9",
+      "admission": "tp4-tw29-nativefocus.l1q8usro",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "44bba5c2b524d4373427c1143708806f91b0b9b6ae5c7a5d782ad32bf6df9785",
+      "all_files_sha256": "c2b0bb56af77c1196afb3866563d47d9a73b92b0dbd181f68e042d12026a627e",
+      "reports": {
+        "tw29-nativefocus-plan.json": "a460bf0f1430c53c3eef025bead7e0301260bc3baa4f29e315ad1c93c90692fb",
+        "tw29-nativefocus-audit.json": "872aca08383f0a796eac1e0426918bc9f832cedb8b0850bff1402b462254ad25"
+      }
     },
     {
       "tag": "tw29-packfocus",
@@ -125,7 +133,17 @@
       "precheck": "exec-0000000000000859",
       "pin": "f0f457d275d3bb3e15b93e985bad8d40dbf5e54f8ec8d8811a2cfab3f691c099",
       "pins": "f4d0d8c00dc3159d5ce222aa5bf3ffae96dcfebd2ec1ea95cf7d12db7be6bab6  focus29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
-      "operation": "exec-0000000000000866"
+      "operation": "exec-0000000000000866",
+      "owner": "tw29-packfocus.Ad8Kdo4Q",
+      "admission": "tp4-tw29-packfocus.gpqe3arx",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "48cfc61febf54e03c3b9d1bc1abffb03e49cc550bdc9d015062926fd879c1061",
+      "all_files_sha256": "5d29ed0190a39cf4e4080bde7322d4256f0715f768cf7f002c105244c4d16709",
+      "reports": {
+        "tw29-packfocus-plan.json": "f0f457d275d3bb3e15b93e985bad8d40dbf5e54f8ec8d8811a2cfab3f691c099",
+        "tw29-packfocus-audit.json": "22f0f1277998f89fd47df86353fc022674e41ded50b64c6afbfa0571049d655e"
+      }
     },
     {
       "tag": "tw29-overlap",
@@ -135,8 +153,20 @@
       "precheck": "exec-000000000000085b",
       "pin": "90b630747773686b9a7d86f410dc9afa768f9aabe6c4730eeb96f4eff2db85c1",
       "pins": "56823471dae421e235adfb3adf9c84a48084d693e0c8bc8b8044ecea486ebc50  overlap29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py",
-      "operation": "exec-0000000000000867"
-    },
+      "operation": "exec-0000000000000867",
+      "owner": "tw29-overlap.4f2CYHN0",
+      "admission": "tp4-tw29-overlap.r2yussda",
+      "owner_exit": 0,
+      "audit_exit": 0,
+      "owner_manifest": "5c9a34c2bc7b0fc2d364ba349fe11d6d9bdf3c511565c6fb7f64a2670c457835",
+      "all_files_sha256": "65d6a3e75eb35d3c4935520ce92120137a3b07e8d3e6bb41be3ebe5750ecc0a7",
+      "reports": {
+        "tw29-overlap-plan.json": "90b630747773686b9a7d86f410dc9afa768f9aabe6c4730eeb96f4eff2db85c1",
+        "tw29-overlap-audit.json": "fc9c26b385f699611ac76427a71cfbdcbddc6d15d744492e0ca0e5c02c08df90"
+      }
+    }
+  ],
+  "pending": [
     {
       "tag": "tw29-gatecheck",
       "side": "P",
@@ -146,6 +176,36 @@
       "pin": "c1bbd906d95fd328681639424b40fc837b4663c6d11bf40ef8d789a05c13b0fe",
       "pins": "0133cd5e6804883b567c873411df3200484e7badc22ee3d628106c29d0f58184  gatecheck29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py",
       "operation": "exec-0000000000000877"
+    },
+    {
+      "tag": "tw29-private",
+      "side": "Z",
+      "prev": "gatecheck",
+      "entry": "isolate29.py",
+      "precheck": "exec-000000000000086e",
+      "pin": "dfdcb9e60ee077d9e0edeed6cd1442922296b4a2a5d8468754424ca909c9d6aa",
+      "pins": "f36ea52e04bd9bc9b194ad5c461c1b1af2c2a3325a85b0e4befc0709f5da651f  isolate29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17bc20aaccd3d99abcd550830008b43e10aee389e8525c943a2e9b673074eee6  workspace29.py",
+      "operation": "exec-0000000000000888"
+    },
+    {
+      "tag": "tw29-kvnative",
+      "side": "A",
+      "prev": "private",
+      "entry": "pages29.py",
+      "precheck": "exec-0000000000000892",
+      "pin": "a44f1c1eb6acc7a75e375f4557352d9c6416443fb7bd127d179e84fa2ef352a2",
+      "pins": "64821971e0f4d87aeafaa092ed3a344e429ad527a25796e4ba16fbfd81958140  pages29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
+      "operation": "exec-000000000000089e"
+    },
+    {
+      "tag": "tw29-kvpack",
+      "side": "P",
+      "prev": "kvnative",
+      "entry": "pages29.py",
+      "precheck": "exec-0000000000000893",
+      "pin": "85d6da2d8a68b86d452dea727c085cc3bc57cce16f7d9cf3006d425af5ddd2d8",
+      "pins": "64821971e0f4d87aeafaa092ed3a344e429ad527a25796e4ba16fbfd81958140  pages29.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py",
+      "operation": "exec-000000000000089f"
     }
   ],
   "rechecked": [
@@ -163,6 +223,21 @@
       "tag": "both",
       "op": "exec-0000000000000876",
       "exit": 0
+    },
+    {
+      "tag": "nativefocus",
+      "op": "exec-000000000000087e",
+      "exit": 0
+    },
+    {
+      "tag": "packfocus",
+      "op": "exec-0000000000000882",
+      "exit": 0
+    },
+    {
+      "tag": "overlap",
+      "op": "exec-000000000000089b",
+      "exit": 0
     }
   ],
   "tests": {
@@ -171,7 +246,8 @@
       "workspace29",
       "npass29",
       "gatecheck29"
-    ]
+    ],
+    "focussed_rerun": 53
   },
   "P": {
     "http": 32,
@@ -183,7 +259,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check original operations for nativefocus, packfocus, overlap and gatecheck. Guard P and Z, retain C as rollback. No timing claims.",
+  "next": "Check original gatecheck, private and KV jobs. Recheck status before admissions. Only compare logical inputs where observations are complete. No credit for the one instrumented Z pass.",
   "C": {
     "http": 32,
     "events": true,
@@ -227,5 +303,191 @@
     "pin": "a111d63c7eaa911b44433c29c7ebb8ee5687607e8eee63ca9a2d55a58dd77e1b",
     "runtime_pin": "ef8203ba2bc3e65ba884b292a9f8d8cb81d0a97aeb55d2eec424dcd85e0d6d9a",
     "gate": "A/B use NZ. Two ordinary edges >=0.261 ms on both clocks, both orders positive, >=7/12 and no dynamic peak growth. GDN controls and all exact checks required. Projection only."
+  },
+  "focus": {
+    "operation": "exec-0000000000000884",
+    "rechecked": "exec-000000000000088a",
+    "sha256": "18990194e47878fd07b44bdd623ed9b1a1cdda409b884ab7aba72759dbf0caf5",
+    "step": 824,
+    "physical": 5,
+    "slot": 11,
+    "geometry": [
+      13,
+      25
+    ],
+    "checked_layers_per_rank": 16,
+    "target_first": {
+      "layer": 7,
+      "flat": 22,
+      "stage": "score"
+    },
+    "adjacent_first": {
+      "layer": 3,
+      "flat": 23,
+      "stage": "score"
+    },
+    "same_queries_at_first_difference": true,
+    "reductions_agree": true,
+    "causal_attribution": false,
+    "original_native_with_observer_against_R": "All 512 choices equal, last seven hidden and logit records differ. Observer-sensitive."
+  },
+  "mixed": {
+    "operation": "exec-000000000000089c",
+    "scope": "Samples within the same rank for both edges. Statistics are for diagnosis only. No timing credit.",
+    "frames": [
+      {
+        "step": 531,
+        "n": 7176,
+        "rank": 1,
+        "seen": {
+          "ba": 4,
+          "fia": 4,
+          "fla": 4,
+          "vtc": 4
+        },
+        "2/ar_norm_sum": 7.77474,
+        "2/consumer_interval": 11.04634,
+        "2/edge": 21.55318,
+        "2/gate": 1.52832,
+        "2/gate_ar_norm_intersection": 1.52812,
+        "2/last_wait": 0.23924,
+        "2/merge_norm": 0.19912,
+        "2/merge_q": 0.17602,
+        "2/projection": 10.50684,
+        "2/wait_sum": 1.10694,
+        "3/ar_norm_sum": 7.9993,
+        "3/consumer_interval": 2.97644,
+        "3/edge": 13.94408,
+        "3/gate": 1.53044,
+        "3/gate_ar_norm_intersection": 1.53022,
+        "3/last_wait": 0.00018,
+        "3/merge_norm": 0.19508,
+        "3/merge_q": 0.1964,
+        "3/projection": 10.96764,
+        "3/wait_sum": 1.147,
+        "attention": 10.34574,
+        "ba": 0.20622,
+        "fia": 10.28142,
+        "fla": 1.90394,
+        "gdn": 2.48106,
+        "vtc": 0.03146,
+        "whole": 35.49726
+      },
+      {
+        "step": 547,
+        "n": 7190,
+        "rank": 1,
+        "seen": {
+          "ba": 4,
+          "fia": 4,
+          "fla": 4,
+          "vtc": 4
+        },
+        "2/ar_norm_sum": 7.7077,
+        "2/consumer_interval": 10.567,
+        "2/edge": 21.08598,
+        "2/gate": 1.52432,
+        "2/gate_ar_norm_intersection": 1.5241,
+        "2/last_wait": 0.21692,
+        "2/merge_norm": 0.20294,
+        "2/merge_q": 0.17248,
+        "2/projection": 10.51898,
+        "2/wait_sum": 1.05554,
+        "3/ar_norm_sum": 7.9874,
+        "3/consumer_interval": 2.86456,
+        "3/edge": 13.7616,
+        "3/gate": 1.53288,
+        "3/gate_ar_norm_intersection": 1.53268,
+        "3/last_wait": 0.00018,
+        "3/merge_norm": 0.19608,
+        "3/merge_q": 0.19528,
+        "3/projection": 10.89704,
+        "3/wait_sum": 1.1083,
+        "attention": 9.8571,
+        "ba": 0.20884,
+        "fia": 9.7953,
+        "fla": 1.75648,
+        "gdn": 2.36338,
+        "vtc": 0.02876,
+        "whole": 34.84758
+      },
+      {
+        "step": 563,
+        "n": 7204,
+        "rank": 2,
+        "seen": {
+          "ba": 4,
+          "fia": 4,
+          "fla": 4,
+          "vtc": 4
+        },
+        "2/ar_norm_sum": 7.18416,
+        "2/consumer_interval": 10.39838,
+        "2/edge": 20.90672,
+        "2/gate": 1.5693,
+        "2/gate_ar_norm_intersection": 1.56824,
+        "2/last_wait": 0.00018,
+        "2/merge_norm": 0.18294,
+        "2/merge_q": 0.17764,
+        "2/projection": 10.50834,
+        "2/wait_sum": 0.56602,
+        "3/ar_norm_sum": 7.5699,
+        "3/consumer_interval": 2.76522,
+        "3/edge": 13.53128,
+        "3/gate": 1.55954,
+        "3/gate_ar_norm_intersection": 1.55934,
+        "3/last_wait": 0.00018,
+        "3/merge_norm": 0.18508,
+        "3/merge_q": 0.19888,
+        "3/projection": 10.76606,
+        "3/wait_sum": 0.78958,
+        "attention": 9.68142,
+        "ba": 0.20918,
+        "fia": 9.61998,
+        "fla": 1.62792,
+        "gdn": 2.26486,
+        "vtc": 0.02786,
+        "whole": 34.438
+      },
+      {
+        "step": 579,
+        "n": 7218,
+        "rank": 2,
+        "seen": {
+          "ba": 4,
+          "fia": 4,
+          "fla": 4,
+          "vtc": 4
+        },
+        "2/ar_norm_sum": 7.47536,
+        "2/consumer_interval": 9.83662,
+        "2/edge": 20.06274,
+        "2/gate": 1.54612,
+        "2/gate_ar_norm_intersection": 1.54592,
+        "2/last_wait": 0.18594,
+        "2/merge_norm": 0.19846,
+        "2/merge_q": 0.17434,
+        "2/projection": 10.22612,
+        "2/wait_sum": 0.6741,
+        "3/ar_norm_sum": 7.8224,
+        "3/consumer_interval": 2.98822,
+        "3/edge": 13.87702,
+        "3/gate": 1.5731,
+        "3/gate_ar_norm_intersection": 1.5729,
+        "3/last_wait": 0.00018,
+        "3/merge_norm": 0.19364,
+        "3/merge_q": 0.19608,
+        "3/projection": 10.8888,
+        "3/wait_sum": 0.94978,
+        "attention": 9.13024,
+        "ba": 0.2072,
+        "fia": 9.04664,
+        "fla": 1.81698,
+        "gdn": 2.49592,
+        "vtc": 0.02896,
+        "whole": 33.93976
+      }
+    ],
+    "observation_hash_matches_512": true
   }
 }
