@@ -873,7 +873,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Read cyclec32 and chain32 using recorded operation IDs before any retry. Verify owner, stage and audit hashes, compare critical path savings against 16.44 ms per sampled cycle if concentrated there. Keep native BA order and intact MTP batch. No free or formal pass.",
+  "next": "Read cyclec32, chain32 and the four recorded invariant33 operations before relaunching. Reject any BF16 differences on the intact native batch. Retain the 16.44 ms mixed-cycle budget and the independent free-order requirement.",
   "C": {
     "http": 32,
     "events": true,
@@ -3234,7 +3234,7 @@
           "operation": "exec-0000000000000b49",
           "audit_return": 0,
           "owner": "tw30-pb31.physical-3.OvaXTJGk",
-          "admission": "single-tw30-pb31.f1uf4clx",
+          "admission": "single-tw30-pb31.wzs1g0as",
           "manifest": "572643f031fb68525393b4d45ac3d386d82166b561465251c58367bcda959d67",
           "hash": "895c3089760ef9cf300cdcea9df530808bf21a4d82989e3d3bddd7da68af7246"
         },
@@ -3607,7 +3607,7 @@
           "operation": "exec-0000000000000bef",
           "audit_return": 2,
           "owner": "tw30-r1a31.physical-3.KXXyxJBu",
-          "admission": "single-tw30-r1a31.aflzziyz",
+          "admission": "single-tw30-r1a31.oav9tsp6",
           "manifest": "ece2432eac72d3a27cd03a3adab3be763649786aa8d3b4c511d1df970a28325a",
           "hash": "099d8266c514751ba23bc2b45d30da891003e2cffb89acb7ae1148f61caa3430"
         },
@@ -3816,7 +3816,7 @@
           "operation": "exec-0000000000000c26",
           "audit_return": 2,
           "owner": "tw30-m0a31.physical-2.eVJSjJnv",
-          "admission": "single-tw30-m0a31.pa6t08y4",
+          "admission": "single-tw30-m0a31.pc6ugmr6",
           "manifest": "6421908b3b2dc27ca74066b66cf07531051f738d4d6a46e632ccc23ca6dfda59",
           "hash": "a0d7af88f1af9d08373decea30517db335e406c8629f0c53739f3b9f05d1a406"
         },
@@ -3827,7 +3827,7 @@
           "operation": "exec-0000000000000c28",
           "audit_return": 2,
           "owner": "tw30-m1a31.physical-3.PVBfR9UJ",
-          "admission": "single-tw30-m1a31.mxf6ny9k",
+          "admission": "single-tw30-m1a31.7id0bv79",
           "manifest": "29154b2572046602c06ddd58b2575b4ad0b11bca590e1a1a61d83d574e78e229",
           "hash": "b5bfcafa22e115df6201f2a52899bb3eb4897ebf72018a77ca2e91e3ce12e098"
         },
@@ -3838,7 +3838,7 @@
           "operation": "exec-0000000000000c2a",
           "audit_return": 2,
           "owner": "tw30-m2a31.physical-4.m1byKn96",
-          "admission": "single-tw30-m2a31.8n4eui0o",
+          "admission": "single-tw30-m2a31.8_xfpu9r",
           "manifest": "bbf6b94566f03eab7f58045dc69f503e7bd5985f2ec5ff01c690973dcb1716e4",
           "hash": "4da932407a77bedb74a747f308d41b2b3d34d9e5cbe16ac74e182f3bcfd82a33"
         },
@@ -3849,7 +3849,7 @@
           "operation": "exec-0000000000000c2b",
           "audit_return": 2,
           "owner": "tw30-m3a31.physical-5.71bBUR1N",
-          "admission": "single-tw30-m3a31.2l3l6zd4",
+          "admission": "single-tw30-m3a31.6o96t3m6",
           "manifest": "0daf7ddfe4c58b3062b7e8ebfb340478cec6cdd4ca7f447461b35961dfe80a52",
           "hash": "0258752f20f8003a324b2ab807805f1eaf8657e1d490e18a4c5463eb9c1ef1d0"
         }
@@ -4309,6 +4309,74 @@
       "seed_sha256": "6659f3f3383e79f4f0887470737a186bc65b054f2ad8ff26bf115567e6e41c05",
       "bindings": "c8ba333f12383807ed4500c1d7a700e4dbc27f40f8bab023b9b61b260926d8a2  chain32.py\n57bf50a6891f3c3f5c12e839c7bb6681bb0dc55d2f9bcf1e9a58c193395a652b  test_chain32.py\n228a8bd51a07472ff404644ab6471c449e83645df810acffbf86ea9733a1495d  chain32_owner.sh"
     },
+    "formal": false,
+    "accuracy": false
+  },
+  "paper33": {
+    "audit": {
+      "op": "exec-0000000000000eb1",
+      "count": 48,
+      "numerical_approval": false,
+      "stale": {
+        "m0a31": {
+          "admitted": "single-tw30-m0a31.pc6ugmr6",
+          "logged": "single-tw30-m0a31.pa6t08y4"
+        },
+        "m1a31": {
+          "admitted": "single-tw30-m1a31.7id0bv79",
+          "logged": "single-tw30-m1a31.mxf6ny9k"
+        },
+        "m2a31": {
+          "admitted": "single-tw30-m2a31.8_xfpu9r",
+          "logged": "single-tw30-m2a31.8n4eui0o"
+        },
+        "m3a31": {
+          "admitted": "single-tw30-m3a31.6o96t3m6",
+          "logged": "single-tw30-m3a31.2l3l6zd4"
+        },
+        "pb31": {
+          "admitted": "single-tw30-pb31.wzs1g0as",
+          "logged": "single-tw30-pb31.f1uf4clx"
+        },
+        "r1a31": {
+          "admitted": "single-tw30-r1a31.oav9tsp6",
+          "logged": "single-tw30-r1a31.aflzziyz"
+        }
+      }
+    },
+    "schema_operation": "exec-0000000000000e6d",
+    "input_precheck": "exec-0000000000000e90",
+    "scripts": "e063818cfbd0a30f157bf5815b9aba34cdbf1a4328b18b8fc49e6f0f886412cd  invariant33.py\ncf3ea2e669cd4e107f57ce01a1ce0c890c141b87958b66807ff677e6403b1554  test_invariant33.py",
+    "pending": [
+      {
+        "tag": "tw30-bi0a33",
+        "after": "tw29-cyclec32",
+        "card": 2,
+        "budget": 340,
+        "operation": "exec-0000000000000e9b"
+      },
+      {
+        "tag": "tw30-bi1a33",
+        "after": "tw29-cyclec32",
+        "card": 3,
+        "budget": 340,
+        "operation": "exec-0000000000000e9d"
+      },
+      {
+        "tag": "tw30-bi2a33",
+        "after": "tw29-cyclec32",
+        "card": 4,
+        "budget": 340,
+        "operation": "exec-0000000000000e9e"
+      },
+      {
+        "tag": "tw30-bi3a33",
+        "after": "tw29-cyclec32",
+        "card": 5,
+        "budget": 340,
+        "operation": "exec-0000000000000ea0"
+      }
+    ],
     "formal": false,
     "accuracy": false
   }
