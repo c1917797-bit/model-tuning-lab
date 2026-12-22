@@ -92,20 +92,42 @@ def projections(owner,tag):
     name={"direct2":"780af6231a3c3c02abda7b1f55945f3217db45ab4212ee257058a9167ae344ad",
           "direct3":"b98d5689297719f1d2382e3c1b56d6eb5e2d48d7edd7e31fff6b4b56d5ba3433",
           "direct4":"3fa654ac34bcffb3b42ae3ba98a6a5b7511c907b6dcd7b4f12113330b5d960f0",
+          "direct6":"838bedaecfa04c9ed61ec04a27f574f5e0c1fb45d652776125a6e9bea7f4f912",
           "direct5":"838bedaecfa04c9ed61ec04a27f574f5e0c1fb45d652776125a6e9bea7f4f912"}[tag]
     data=read(owner/"frames.json")
+    selected=[1,8] if tag=="direct6" else [4]
     check(sha(owner/"src"/"xy_linear30.py")==name and
           sha(owner/"src"/"xy_check30.py")==sha(HERE/"xy_check30.py") and
-          data["complete"] and data["groups"]==[4] and
-          [(r["step"],r["group"]) for r in data["frames"]]==[(i,4) for i in (17,35,48,55)],"projection coverage")
+          data["complete"] and data["groups"]==selected and data["scripts"]["kernel"]==name and
+          [(r["step"],r["group"]) for r in data["frames"]]==[(i,g) for i in (17,35,48,55) for g in selected],"projection coverage")
     print(tag,"exact",data["exact"],"eligible",data["eligible_groups"])
     for row in data["frames"]:
         timing=row["timing"]
         if timing:
             val=timing["device"]
-            print(row["step"],val["parent_ms"],val["direct_ms"],val["wins"])
+            print(row["step"],row["group"],val["parent_ms"],val["direct_ms"],val["wins"])
         else:
             check(not row["preflight"]["exact"],"missing time")
+
+
+def oproj(owner,card):
+    from statistics import median
+    data=read(owner/"screen.json")
+    check([f["m"] for f in data]==[4081,4096,2346,2610],"O projection coverage")
+    for v in data:
+        c=v["cases"]["4"]
+        check(v["seed_w"]==50000+card-2 and v["seed_x"]==v["seed_w"]+v["m"] and
+              v["k"]==1536 and v["n"]==5120 and v["order"]==[0,4,4,0]*10,"O shape/order")
+        def exact(z):
+            return z["bf16_mismatches"]==0 and z["finite"] and z["exact"]
+        check(exact(c["preflight"]) and c["exact"] and v["native_stable"] and
+              all(len(z)==20 and all(exact(r) for r in z)
+                  for z in [v["native_checks"],c["timed_checks"]]),"O bit check")
+        a=v["native"]["device_ms"]
+        b=c["timing"]["device_ms"]
+        check(len(a)==len(b)==20 and min(a+b)>0 and
+              abs((median(a)/median(b)-1)*100-c["delta_pct"])<1e-8,"O timing")
+        print("O",card,v["m"],median(a),median(b),sum(x>y for x,y in zip(a,b)))
 
 
 def replay(root,t,item):
@@ -130,8 +152,10 @@ def replay(root,t,item):
         holdout(owner,tag,rc)
     if tag in ("next38","nextl","nextq") and rc==0:
         new_tiles(owner,tag,card)
-    if tag in ("direct2","direct3","direct4","direct5") and rc==0:
+    if tag in ("direct2","direct3","direct4","direct5","direct6") and rc==0:
         projections(owner,tag)
+    if tag in ("oval2","oval3","oval4") and rc==0:
+        oproj(owner,card)
     print(tag,card,"recorded exit",rc)
 
 
