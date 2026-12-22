@@ -144,7 +144,15 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 原生臂首个预约四次被拒，未创建模型作业。已核对原计划摘要并在原标签下恢复。恢复后又有一次拒绝，真正准入记录是 `tp4-tw29-alla30.smp4j178`。设备退出与数值审计分开，未抢占外部作业。所有拒绝和成功准入均有索引。
 
-[下一项诊断](guarded30.py)回到三片组合 C。只在该次诊断切换私有查询与掩码，仍使用同一原生注意力接口，不写入答案。这个条件不作为线上按请求或步号打补丁的依据。
+## 三片组合的私有输入保护仍被拒绝
+
+[保护版本](guarded30.py)回到三片组合 C。诊断在第 824 步对主模型保留一次原生注意力调用，原样返回。四卡 64 次调用各自建立新的查询和掩码存储，保持 dtype、形状、步长、设备和内容，核对无别名。完整 25 行查询和全部掩码按位与原始张量比较。原外部 Q 和掩码各 64 次版本号不可读，单独记录。实际传入的副本及 KV 和表均取得可读的稳定版本，调用前后核对通过。各秩归约结果一致。
+
+该实现仍在相对 R 和 R2 的 20 号请求第 506–512 位产生隐藏态和 logits 位差，前二打分记录从 510 开始改变。32/32 个完整输出、11 类事件及布局全部相同。设备退出 0，数值审计退出 2。故仅隔离并核对 Q、掩码存储不能解决问题，未将该诊断条件加入线上推理。
+
+附加描述性核对发现 C 与上一对照在第 3 层的目标逻辑内容相同，物理页号及表字节不同。实现与物理布局共同变化，不能用这组跨实现比较证明相同的调用输入。至此 [cross30](cross30.py) 核对 22 个带不同干预的同序服务，得到 19 组状态轨迹。
+
+下一项有区分力的验证应检查该步全部 13 槽的可见逻辑 KV、页表和实际执行依赖，并保留最先不同的秩与层。避免仅凭目标两行相同就认定某个算子错误。全程维持原门槛，当前两档正式配对均为 0/3，下游精度未执行。
 
 ## 原机只读复判
 
@@ -152,7 +160,7 @@ P 装载核验通过，4 秩各 63 层，所有预热与计量输出、调度及
 
 ```bash
 export D=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr
-bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30
+bash projects/qwen36-paper-portfolio/tools/tokenweave_20261218/recheck29.sh pack combo both nativefocus packfocus overlap gatecheck private kvnative kvpack npass stridea stridep2 abba30 bound30 rollback30 livea30 livep30 fulla30 fullp30 alla30 allp30 guardc30
 (cd "$D/tw19wd" && sha256sum -c tw29-stride-result30.sha256 && python3 -B stridepair29.py tw29-stridea-audit.json tw29-stridep2-audit.json | cmp - tw29-stride-result30.json)
 (
   set -euo pipefail

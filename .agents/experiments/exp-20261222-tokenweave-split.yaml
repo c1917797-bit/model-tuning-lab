@@ -485,6 +485,26 @@
         "tw29-allp30-plan.json": "0a9f05d8cb42529e61a648847981cd5160e5808bc7fa025c0ca8d593b643964c",
         "tw29-allp30-audit.json": "4e948c74aba697173d63852f18028dcd2e10523f95176cbfbdd390faeabec8d1"
       }
+    },
+    {
+      "tag": "tw29-guardc30",
+      "side": "C",
+      "prev": "allp30",
+      "entry": "guarded30.py",
+      "precheck": "exec-0000000000000ae0",
+      "pin": "f0218784faf61780281214fd525c326bce44fcc89ccfd9cf313f817bfac482bf",
+      "pins": "f58f34d0a7e15558119f09896bd3535796f87512e119579f9cc9b1afd4b22bbe  guarded30.py\n7200e2253a3b1d3b0f3ded0aee35e228f9b0b81ce7f4c1201a19bca2f233d3dc  allranks30.py\ndafaee5e3c274f337f05d7dba5d23ae6a2af6f4bb508d90a4cf6145e4be70374  fullpages30.py\na07bbc2ecdb1c47d16576396b7f5e6284e4f83054b2958a648e09f07ae9b44b0  livepages30.py\nb8d3e924e70ec40a9e343e942a86f32e691f1ccba36b1900d660452afdd4e9f2  split29.py\n17eeed9443fa9b42a5fe8a014b18d71c0137971faa9466076602e79b975d2296  witness29.py\n8accfd51a1711cbbced396401f7d695d1e18c60d0e7891dee9eddbdfe947714f  stride29.py\na52399ea775453187373e526cedac65ffd4fd09c62d57642df913bd9a3c89389  kv29.py\n32cc75b342faea9d69b5c2707ea3df5ef5370e1e67c4b20483bbd93072313684  stridepair29.py",
+      "operation": "exec-0000000000000ae1",
+      "owner": "tw29-guardc30.S2aIWSXe",
+      "admission": "tp4-tw29-guardc30.y9fm8tdz",
+      "owner_exit": 0,
+      "audit_exit": 2,
+      "owner_manifest": "4a51f0aa7ca707dfbd73f27b6b295dcbdebe662eaa39058ceeef76410f0a0f45",
+      "all_files_sha256": "5d82ba33d973b317dc332837c4d826a348cf0759eb367e9a1368ee68f5242523",
+      "reports": {
+        "tw29-guardc30-plan.json": "f0218784faf61780281214fd525c326bce44fcc89ccfd9cf313f817bfac482bf",
+        "tw29-guardc30-audit.json": "c403c9dac1ba06af1ee6b3a80e9ccbc96ef8ada759655c5d7ac4323ed5010d28"
+      }
     }
   ],
   "pending": [],
@@ -598,6 +618,11 @@
       "tag": "allp30",
       "op": "exec-0000000000000ad5",
       "exit": 0
+    },
+    {
+      "tag": "guardc30",
+      "op": "exec-0000000000000aeb",
+      "exit": 0
     }
   ],
   "tests": {
@@ -626,7 +651,7 @@
     "differing_positions": 7,
     "also_differs_from_F": true
   },
-  "next": "Check a private Q/mask intervention on the three-piece C arm by the original gate. Never use rejected values in a service.",
+  "next": "No admitted candidate. For the first divergence compare complete logical inputs for all 13 slots, layout and synchronization on the same invocation, then test only an evidence-backed intervention. Do not retry per-rank fixes or credit local gains to end-to-end. Use unchanged native gate.",
   "C": {
     "http": 32,
     "events": true,
@@ -1842,10 +1867,10 @@
     ],
     "holdout_verifier": "exec-0000000000000a10",
     "tests_final": {
-      "checks": 90,
-      "pass": 90,
-      "operation": "exec-0000000000000a83",
-      "source": "6cab1ba9de5cc66fb2d1e81f561aefde9fcaee0d"
+      "checks": 93,
+      "pass": 93,
+      "operation": "exec-0000000000000ae6",
+      "source": "365dd87e25440f7961b78013f06ff98a95262827"
     },
     "layout": {
       "synthetic": true,
@@ -2628,5 +2653,26 @@
         }
       ]
     }
+  },
+  "guardc": {
+    "operation": "exec-0000000000000aed",
+    "inputs": "private versioned Q and mask only. One original FIA call. 25 query rows and all mask bytes checked. No output replacement.",
+    "reference": false,
+    "coverage": 64,
+    "external_unreadable": {
+      "query": 64,
+      "atten_mask": 64
+    },
+    "all_actual_versions_readable": true,
+    "actual_versions_stable": true,
+    "guard_complete": true,
+    "output_ids": 32,
+    "hidden_first": 506,
+    "logits_first": 506,
+    "top_first": 510,
+    "checks": "exec-0000000000000aec",
+    "observed_streams": 22,
+    "groups": 19,
+    "descriptive_only": "exec-0000000000000aee"
   }
 }
