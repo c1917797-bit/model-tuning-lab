@@ -1,0 +1,1192 @@
+{
+  "id": "exp-20261223-tokenweave-native-order-reconstruction",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-day-and-critical-path",
+  "source_parent": "b219ebe9467dd42ba3bd979a2c2f4521bb991ef8",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER135.md",
+  "hypothesis": "Can a single independent native run, given only S130's inferred first-packet ordering of inputs, reproduce all its disagreements with the unchanged free baseline?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic, no changes to installed vLLM or Ascend. No live server, no shared locks changed.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Q32. Original independent native A, candidate B S130, observed native A27 and a single controlled native R135. No changes to historical results. R received prompt order only at admission, no historical outputs or internal state. B did not record per-request worker slots or full states.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck135.sh\" \"$D\"",
+  "S135": {
+    "stage": "tw135-replay.Jobj2CCR",
+    "tag": "tw135-r2",
+    "launch": "dafe712a758c549578c9eccbcc5104c31e98b48304a3855ab7c5d152ec65095d",
+    "owner": "tw135-r2.jMOS6pNU",
+    "scheduler": "tp4-tw135-r2.tflmfa1v",
+    "relay": "2393701 706805739",
+    "recovered_identity": "9e4b9ca05dea484df6a5c330f11cb2cac600d11c19e3f355bb66606bbdc8ffa6",
+    "pid": [
+      2394233,
+      706823390
+    ],
+    "service": 2394261,
+    "engine": 2394331,
+    "ranks": [
+      2394354,
+      2394355,
+      2394356,
+      2394357
+    ],
+    "start": "2026-12-23T07:27:32Z",
+    "end": "2026-12-23T07:33:31Z",
+    "exit": 0,
+    "audit_exit": 0,
+    "relay_exit": 0,
+    "sha": "da8bd836bc0bd4028ebd9cfed89295cab9f7eca47b915c4c3c95baa2f0b90d3d",
+    "inventory": "0504bd69420e60314130ffa5cd5ae869247b907de39a25637efbf790f7f826d1",
+    "audit": "03cc44a8f44d71b83d90f786d7d9335c241171cdc6527292ed0427cab007ef74",
+    "result": {
+      "B_vs_native": {
+        "early_1_256": 0,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {},
+        "late_257_512": 0,
+        "measured_exact": 32,
+        "request20_first": null,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 0,
+        "warm_exact": 2
+      },
+      "all_32_worker_starts_in_requested_order": true,
+      "causal_attribution": false,
+      "equal_geometry": true,
+      "equal_packet_widths": 32,
+      "formal": false,
+      "free_pair": false,
+      "geometry": {
+        "fields": [
+          "context_requests",
+          "context_tokens",
+          "generation_requests",
+          "generation_tokens"
+        ],
+        "first_pair": null,
+        "first_step": null,
+        "logged_steps": [
+          329,
+          329
+        ],
+        "mixed_steps": [
+          70,
+          70
+        ],
+        "status": "no_difference_in_common_prefix"
+      },
+      "native_vs_A": {
+        "early_1_256": 3,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {
+          "request-00": 448,
+          "request-10": 184,
+          "request-13": 126,
+          "request-20": 280,
+          "request-21": 280,
+          "request-23": 352,
+          "request-25": 328,
+          "request-29": 402,
+          "request-30": 184
+        },
+        "late_257_512": 6,
+        "measured_exact": 23,
+        "request20_first": 280,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 8,
+        "warm_exact": 2
+      },
+      "numerical_gate_passed": false,
+      "original": {
+        "early_1_256": 3,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {
+          "request-00": 448,
+          "request-10": 184,
+          "request-13": 126,
+          "request-20": 280,
+          "request-21": 280,
+          "request-23": 352,
+          "request-25": 328,
+          "request-29": 402,
+          "request-30": 184
+        },
+        "late_257_512": 6,
+        "measured_exact": 23,
+        "request20_first": 280,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 8,
+        "warm_exact": 2
+      },
+      "raw_B_has_no_worker_trace": true,
+      "reproduced_512": 9,
+      "reproduced_ids": true,
+      "reproduced_through_first": 9,
+      "reproduction": {
+        "request-00": {
+          "complete": true,
+          "first": 448,
+          "through_first": true
+        },
+        "request-10": {
+          "complete": true,
+          "first": 184,
+          "through_first": true
+        },
+        "request-13": {
+          "complete": true,
+          "first": 126,
+          "through_first": true
+        },
+        "request-20": {
+          "complete": true,
+          "first": 280,
+          "through_first": true
+        },
+        "request-21": {
+          "complete": true,
+          "first": 280,
+          "through_first": true
+        },
+        "request-23": {
+          "complete": true,
+          "first": 352,
+          "through_first": true
+        },
+        "request-25": {
+          "complete": true,
+          "first": 328,
+          "through_first": true
+        },
+        "request-29": {
+          "complete": true,
+          "first": 402,
+          "through_first": true
+        },
+        "request-30": {
+          "complete": true,
+          "first": 184,
+          "through_first": true
+        }
+      },
+      "state_equivalence": false,
+      "timing_credit": false
+    }
+  },
+  "prior_failure": {
+    "stage": "tw135-replay.QgI0Zqu4",
+    "owner": "tw135-r1.IZmnTEji",
+    "scheduler": "tp4-tw135-r1._6fjiku2",
+    "tag": "tw135-r1",
+    "launch": "9de355b15b04332688c3de86f54122999cb67baa56c8ace371f99200cdeb1c08",
+    "relay": "2393475 706791729",
+    "pid": [
+      2393524,
+      706791973
+    ],
+    "start": "2026-12-23T07:22:18Z",
+    "end": "2026-12-23T07:22:20Z",
+    "exit": 1,
+    "relay_exit": 1,
+    "sha": "7a8951d13f2ed60ffe724cd39f8db9f4a8a341541dec33dcc401392b181b2802",
+    "service_created": false
+  },
+  "pair": {
+    "stage": "tw135-pair.1LKTi0oU",
+    "launch": "d98e8aeae1f8ddaa81ed8a8e7ad4a6afb82dec550720ba1da29530024976d002",
+    "report": "3a4ffeb9f8b61e7c269002a1f64e9c6352ba10b46dd60b2350fce97fb6c151f4",
+    "data": {
+      "arms": [
+        "A27_free_native_observed",
+        "R135_ordered_native_observed"
+      ],
+      "candidate_slots_observed": false,
+      "causal_attribution": false,
+      "deltas": [
+        520,
+        520
+      ],
+      "details": {
+        "request-00": {
+          "equal_prefix": true,
+          "first_native_output_split": 448,
+          "first_proposal_field_change": 449,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 22,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 11,
+              "step": 252
+            },
+            {
+              "mixed": false,
+              "offset": 33,
+              "requests": 29,
+              "role": "rejected",
+              "rows": 57,
+              "slot": 17,
+              "step": 266
+            }
+          ],
+          "position": 448,
+          "prefill": [
+            [
+              {
+                "offset": 3604,
+                "rows": 3584,
+                "slot": 11,
+                "start": 16128,
+                "step": 25,
+                "total": 7188
+              },
+              {
+                "offset": 532,
+                "rows": 7168,
+                "slot": 11,
+                "start": 19712,
+                "step": 26,
+                "total": 7700
+              },
+              {
+                "offset": 22,
+                "rows": 5376,
+                "slot": 11,
+                "start": 26880,
+                "step": 27,
+                "total": 7190
+              },
+              {
+                "offset": 22,
+                "rows": 512,
+                "slot": 11,
+                "start": 32256,
+                "step": 28,
+                "total": 7702
+              }
+            ],
+            [
+              {
+                "offset": 544,
+                "rows": 7168,
+                "slot": 17,
+                "start": 16128,
+                "step": 39,
+                "total": 7712
+              },
+              {
+                "offset": 34,
+                "rows": 7168,
+                "slot": 17,
+                "start": 23296,
+                "step": 40,
+                "total": 7202
+              },
+              {
+                "offset": 34,
+                "rows": 1792,
+                "slot": 17,
+                "start": 30464,
+                "step": 41,
+                "total": 7202
+              },
+              {
+                "offset": 34,
+                "rows": 512,
+                "slot": 17,
+                "start": 32256,
+                "step": 42,
+                "total": 7714
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": false
+        },
+        "request-10": {
+          "equal_prefix": true,
+          "first_native_output_split": null,
+          "first_proposal_field_change": null,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 10,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 5,
+              "step": 107
+            },
+            {
+              "mixed": false,
+              "offset": 12,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 6,
+              "step": 109
+            }
+          ],
+          "position": 184,
+          "prefill": [
+            [
+              {
+                "offset": 520,
+                "rows": 7168,
+                "slot": 5,
+                "start": 16128,
+                "step": 12,
+                "total": 7688
+              },
+              {
+                "offset": 10,
+                "rows": 7168,
+                "slot": 5,
+                "start": 23296,
+                "step": 13,
+                "total": 7178
+              },
+              {
+                "offset": 10,
+                "rows": 1792,
+                "slot": 5,
+                "start": 30464,
+                "step": 14,
+                "total": 7178
+              },
+              {
+                "offset": 10,
+                "rows": 512,
+                "slot": 5,
+                "start": 32256,
+                "step": 15,
+                "total": 7690
+              }
+            ],
+            [
+              {
+                "offset": 1802,
+                "rows": 5376,
+                "slot": 6,
+                "start": 16128,
+                "step": 14,
+                "total": 7178
+              },
+              {
+                "offset": 522,
+                "rows": 7168,
+                "slot": 6,
+                "start": 21504,
+                "step": 15,
+                "total": 7690
+              },
+              {
+                "offset": 12,
+                "rows": 3584,
+                "slot": 6,
+                "start": 28672,
+                "step": 16,
+                "total": 7180
+              },
+              {
+                "offset": 12,
+                "rows": 512,
+                "slot": 6,
+                "start": 32256,
+                "step": 17,
+                "total": 7692
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": true
+        },
+        "request-13": {
+          "equal_prefix": true,
+          "first_native_output_split": 126,
+          "first_proposal_field_change": 127,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 28,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 14,
+              "step": 98
+            },
+            {
+              "mixed": false,
+              "offset": 18,
+              "requests": 32,
+              "role": "rejected",
+              "rows": 64,
+              "slot": 9,
+              "step": 87
+            }
+          ],
+          "position": 126,
+          "prefill": [
+            [
+              {
+                "offset": 1818,
+                "rows": 5376,
+                "slot": 14,
+                "start": 16128,
+                "step": 32,
+                "total": 7194
+              },
+              {
+                "offset": 538,
+                "rows": 7168,
+                "slot": 14,
+                "start": 21504,
+                "step": 33,
+                "total": 7706
+              },
+              {
+                "offset": 28,
+                "rows": 3584,
+                "slot": 14,
+                "start": 28672,
+                "step": 34,
+                "total": 7196
+              },
+              {
+                "offset": 28,
+                "rows": 512,
+                "slot": 14,
+                "start": 32256,
+                "step": 35,
+                "total": 7708
+              }
+            ],
+            [
+              {
+                "offset": 528,
+                "rows": 7168,
+                "slot": 9,
+                "start": 16128,
+                "step": 21,
+                "total": 7696
+              },
+              {
+                "offset": 18,
+                "rows": 7168,
+                "slot": 9,
+                "start": 23296,
+                "step": 22,
+                "total": 7186
+              },
+              {
+                "offset": 18,
+                "rows": 1792,
+                "slot": 9,
+                "start": 30464,
+                "step": 23,
+                "total": 7186
+              },
+              {
+                "offset": 18,
+                "rows": 512,
+                "slot": 9,
+                "start": 32256,
+                "step": 24,
+                "total": 7698
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": false
+        },
+        "request-20": {
+          "equal_prefix": true,
+          "first_native_output_split": null,
+          "first_proposal_field_change": null,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 20,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 10,
+              "step": 166
+            },
+            {
+              "mixed": false,
+              "offset": 22,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 11,
+              "step": 168
+            }
+          ],
+          "position": 280,
+          "prefill": [
+            [
+              {
+                "offset": 1810,
+                "rows": 5376,
+                "slot": 10,
+                "start": 16128,
+                "step": 23,
+                "total": 7186
+              },
+              {
+                "offset": 530,
+                "rows": 7168,
+                "slot": 10,
+                "start": 21504,
+                "step": 24,
+                "total": 7698
+              },
+              {
+                "offset": 20,
+                "rows": 3584,
+                "slot": 10,
+                "start": 28672,
+                "step": 25,
+                "total": 7188
+              },
+              {
+                "offset": 20,
+                "rows": 512,
+                "slot": 10,
+                "start": 32256,
+                "step": 26,
+                "total": 7700
+              }
+            ],
+            [
+              {
+                "offset": 3604,
+                "rows": 3584,
+                "slot": 11,
+                "start": 16128,
+                "step": 25,
+                "total": 7188
+              },
+              {
+                "offset": 532,
+                "rows": 7168,
+                "slot": 11,
+                "start": 19712,
+                "step": 26,
+                "total": 7700
+              },
+              {
+                "offset": 22,
+                "rows": 5376,
+                "slot": 11,
+                "start": 26880,
+                "step": 27,
+                "total": 7190
+              },
+              {
+                "offset": 22,
+                "rows": 512,
+                "slot": 11,
+                "start": 32256,
+                "step": 28,
+                "total": 7702
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": true
+        },
+        "request-21": {
+          "equal_prefix": true,
+          "first_native_output_split": 280,
+          "first_proposal_field_change": 281,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 42,
+              "requests": 32,
+              "role": "rejected",
+              "rows": 64,
+              "slot": 21,
+              "step": 191
+            },
+            {
+              "mixed": false,
+              "offset": 62,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 31,
+              "step": 213
+            }
+          ],
+          "position": 280,
+          "prefill": [
+            [
+              {
+                "offset": 552,
+                "rows": 7168,
+                "slot": 21,
+                "start": 16128,
+                "step": 48,
+                "total": 7720
+              },
+              {
+                "offset": 42,
+                "rows": 7168,
+                "slot": 21,
+                "start": 23296,
+                "step": 49,
+                "total": 7210
+              },
+              {
+                "offset": 42,
+                "rows": 1792,
+                "slot": 21,
+                "start": 30464,
+                "step": 50,
+                "total": 7210
+              },
+              {
+                "offset": 42,
+                "rows": 512,
+                "slot": 21,
+                "start": 32256,
+                "step": 51,
+                "total": 7722
+              }
+            ],
+            [
+              {
+                "offset": 3644,
+                "rows": 3584,
+                "slot": 31,
+                "start": 16128,
+                "step": 70,
+                "total": 7228
+              },
+              {
+                "offset": 572,
+                "rows": 7168,
+                "slot": 31,
+                "start": 19712,
+                "step": 71,
+                "total": 7740
+              },
+              {
+                "offset": 62,
+                "rows": 5376,
+                "slot": 31,
+                "start": 26880,
+                "step": 72,
+                "total": 5438
+              },
+              {
+                "offset": 62,
+                "rows": 512,
+                "slot": 31,
+                "start": 32256,
+                "step": 73,
+                "total": 574
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": false
+        },
+        "request-23": {
+          "equal_prefix": true,
+          "first_native_output_split": 469,
+          "first_proposal_field_change": 470,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 32,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 16,
+              "step": 215
+            },
+            {
+              "mixed": false,
+              "offset": 30,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 15,
+              "step": 213
+            }
+          ],
+          "position": 352,
+          "prefill": [
+            [
+              {
+                "offset": 5406,
+                "rows": 1792,
+                "slot": 16,
+                "start": 16128,
+                "step": 36,
+                "total": 7198
+              },
+              {
+                "offset": 542,
+                "rows": 7168,
+                "slot": 16,
+                "start": 17920,
+                "step": 37,
+                "total": 7710
+              },
+              {
+                "offset": 32,
+                "rows": 7168,
+                "slot": 16,
+                "start": 25088,
+                "step": 38,
+                "total": 7200
+              },
+              {
+                "offset": 32,
+                "rows": 512,
+                "slot": 16,
+                "start": 32256,
+                "step": 39,
+                "total": 7712
+              }
+            ],
+            [
+              {
+                "offset": 3612,
+                "rows": 3584,
+                "slot": 15,
+                "start": 16128,
+                "step": 34,
+                "total": 7196
+              },
+              {
+                "offset": 540,
+                "rows": 7168,
+                "slot": 15,
+                "start": 19712,
+                "step": 35,
+                "total": 7708
+              },
+              {
+                "offset": 30,
+                "rows": 5376,
+                "slot": 15,
+                "start": 26880,
+                "step": 36,
+                "total": 7198
+              },
+              {
+                "offset": 30,
+                "rows": 512,
+                "slot": 15,
+                "start": 32256,
+                "step": 37,
+                "total": 7710
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": true
+        },
+        "request-25": {
+          "equal_prefix": true,
+          "first_native_output_split": null,
+          "first_proposal_field_change": null,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 50,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 25,
+              "step": 224
+            },
+            {
+              "mixed": false,
+              "offset": 32,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 16,
+              "step": 203
+            }
+          ],
+          "position": 328,
+          "prefill": [
+            [
+              {
+                "offset": 560,
+                "rows": 7168,
+                "slot": 25,
+                "start": 16128,
+                "step": 57,
+                "total": 7728
+              },
+              {
+                "offset": 50,
+                "rows": 7168,
+                "slot": 25,
+                "start": 23296,
+                "step": 58,
+                "total": 7218
+              },
+              {
+                "offset": 50,
+                "rows": 1792,
+                "slot": 25,
+                "start": 30464,
+                "step": 59,
+                "total": 7218
+              },
+              {
+                "offset": 50,
+                "rows": 512,
+                "slot": 25,
+                "start": 32256,
+                "step": 60,
+                "total": 7730
+              }
+            ],
+            [
+              {
+                "offset": 5406,
+                "rows": 1792,
+                "slot": 16,
+                "start": 16128,
+                "step": 36,
+                "total": 7198
+              },
+              {
+                "offset": 542,
+                "rows": 7168,
+                "slot": 16,
+                "start": 17920,
+                "step": 37,
+                "total": 7710
+              },
+              {
+                "offset": 32,
+                "rows": 7168,
+                "slot": 16,
+                "start": 25088,
+                "step": 38,
+                "total": 7200
+              },
+              {
+                "offset": 32,
+                "rows": 512,
+                "slot": 16,
+                "start": 32256,
+                "step": 39,
+                "total": 7712
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": true
+        },
+        "request-29": {
+          "equal_prefix": true,
+          "first_native_output_split": 402,
+          "first_proposal_field_change": 403,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 34,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 17,
+              "step": 243
+            },
+            {
+              "mixed": false,
+              "offset": 38,
+              "requests": 32,
+              "role": "rejected",
+              "rows": 64,
+              "slot": 19,
+              "step": 247
+            }
+          ],
+          "position": 402,
+          "prefill": [
+            [
+              {
+                "offset": 544,
+                "rows": 7168,
+                "slot": 17,
+                "start": 16128,
+                "step": 39,
+                "total": 7712
+              },
+              {
+                "offset": 34,
+                "rows": 7168,
+                "slot": 17,
+                "start": 23296,
+                "step": 40,
+                "total": 7202
+              },
+              {
+                "offset": 34,
+                "rows": 1792,
+                "slot": 17,
+                "start": 30464,
+                "step": 41,
+                "total": 7202
+              },
+              {
+                "offset": 34,
+                "rows": 512,
+                "slot": 17,
+                "start": 32256,
+                "step": 42,
+                "total": 7714
+              }
+            ],
+            [
+              {
+                "offset": 3620,
+                "rows": 3584,
+                "slot": 19,
+                "start": 16128,
+                "step": 43,
+                "total": 7204
+              },
+              {
+                "offset": 548,
+                "rows": 7168,
+                "slot": 19,
+                "start": 19712,
+                "step": 44,
+                "total": 7716
+              },
+              {
+                "offset": 38,
+                "rows": 5376,
+                "slot": 19,
+                "start": 26880,
+                "step": 45,
+                "total": 7206
+              },
+              {
+                "offset": 38,
+                "rows": 512,
+                "slot": 19,
+                "start": 32256,
+                "step": 46,
+                "total": 7718
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": false
+        },
+        "request-30": {
+          "equal_prefix": true,
+          "first_native_output_split": null,
+          "first_proposal_field_change": null,
+          "packet_roles": [
+            {
+              "mixed": false,
+              "offset": 60,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 30,
+              "step": 163
+            },
+            {
+              "mixed": false,
+              "offset": 60,
+              "requests": 32,
+              "role": "accepted",
+              "rows": 64,
+              "slot": 30,
+              "step": 163
+            }
+          ],
+          "position": 184,
+          "prefill": [
+            [
+              {
+                "offset": 1850,
+                "rows": 5376,
+                "slot": 30,
+                "start": 16128,
+                "step": 68,
+                "total": 7226
+              },
+              {
+                "offset": 570,
+                "rows": 7168,
+                "slot": 30,
+                "start": 21504,
+                "step": 69,
+                "total": 7738
+              },
+              {
+                "offset": 60,
+                "rows": 3584,
+                "slot": 30,
+                "start": 28672,
+                "step": 70,
+                "total": 7228
+              },
+              {
+                "offset": 60,
+                "rows": 512,
+                "slot": 30,
+                "start": 32256,
+                "step": 71,
+                "total": 7740
+              }
+            ],
+            [
+              {
+                "offset": 1850,
+                "rows": 5376,
+                "slot": 30,
+                "start": 16128,
+                "step": 68,
+                "total": 7226
+              },
+              {
+                "offset": 570,
+                "rows": 7168,
+                "slot": 30,
+                "start": 21504,
+                "step": 69,
+                "total": 7738
+              },
+              {
+                "offset": 60,
+                "rows": 3584,
+                "slot": 30,
+                "start": 28672,
+                "step": 70,
+                "total": 7228
+              },
+              {
+                "offset": 60,
+                "rows": 512,
+                "slot": 30,
+                "start": 32256,
+                "step": 71,
+                "total": 7740
+              }
+            ]
+          ],
+          "same_proposal_at_position": true,
+          "same_token": true
+        }
+      },
+      "formal": false,
+      "numerical_gate_passed": false,
+      "performance_credit": false
+    }
+  },
+  "tests": {
+    "count": 17,
+    "passed": true,
+    "commands": [
+      "python3.12 -B -X utf8 -m unittest test_pair135 test_native135 test_slot133 test_read130 test_open28"
+    ],
+    "scope": "Offline regression tests, no timing credit."
+  },
+  "inspection_failures": [
+    "r1 was admitted but stopped before service creation. Wrapper prepended to PATH. Verified terminal identity and restored unmodified host environment. Added actual base_env_sha match before admission.",
+    "r2 shell template substituted a single dollar into identity only. Original failed identity preserved. Captured command, cwd, fd and start ticks on the live relay. Pinned recovered record. Checked-in launcher repairs identity only.",
+    "First A27 comparison at tw135-pair.Vtgenupz used S27 plan for R135 and was correctly rejected. Recomputed with the actual R135 launcher from its pinned directory. No extra service started."
+  ],
+  "ops": {
+    "probe135a": "exec-0000000000000b4f",
+    "env135c": "exec-0000000000000b50",
+    "pre135d": "exec-0000000000000b52",
+    "make135a": "exec-0000000000000b53",
+    "run135": "exec-0000000000000b55",
+    "stat135a": "exec-0000000000000b56",
+    "why135b": "exec-0000000000000b58",
+    "path135a": "exec-0000000000000b59",
+    "make135z": "exec-0000000000000b5a",
+    "run135b": "exec-0000000000000b5b",
+    "ident135": "exec-0000000000000b5d",
+    "stat135b1": "exec-0000000000000b5f",
+    "stat135b2": "exec-0000000000000b60",
+    "live135a": "exec-0000000000000b61",
+    "stat135b3": "exec-0000000000000b63",
+    "frames135": "exec-0000000000000b66",
+    "small135a": "exec-0000000000000b69",
+    "post135": "exec-0000000000000b67",
+    "pair135a": "exec-0000000000000b68",
+    "pair135b": "exec-0000000000000b6a",
+    "check135": "exec-0000000000000b6b"
+  },
+  "next": "Retain free mismatch. Do not retry one late token or more admission permutations. Prioritize a wider mixed computation change. Verify identical loaded candidate code, real hit coverage, long native writeback equality and independent per-request evidence before formal timing.",
+  "readback": {
+    "stage": "tw135-check.klA82ccx",
+    "tools": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/",
+    "pins": {
+      "launch.sha256": "cc65904d6cb5556664c2f5f7874dfabf95f43bd3f3cd8fa1c974a1a6f3762525",
+      "recheck135.sh": "fc7acd7c274d34ce6fb014d89e2888957df716a87ff2d8bc507eab94333f6ac6",
+      "relay135.sh": "bbbc665952f29b88f0d79b4406791579ca93bb5fc7858dbcaf24d3a0472d793b"
+    },
+    "exit": 0,
+    "no_active_tp4": true
+  }
+}

@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S135 原生重现九条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER135.md)及[回执](experiments/exp-20261223-tokenweave-native-order-reconstruction.yaml)。32K 一次受控原生重放与 S130 自由 B 的主测 16,384 个输出、329 步汇总批形及 32 条包宽均一致。原始自由 A/B 仍为 23/32，缺 B 的逐请求工作进程状态。没有新增计时和无损结论。两档历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，正式各 0/3。
+
 [S130–134 整模停滞核账与三条请求定位](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER130.md)及[回执](experiments/exp-20261223-tokenweave-day-and-critical-path.yaml)。历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由计时全等 22/32、5/32。正式各 0/3，无损未过。窗口内 102 个四卡作业，带观察器诊断用时占 86.56%，无观察器整模计时仅 1 次。新 32K 验证为 23/32，九条首差都早于 v2 回执形状能影响的第 453 位。按原始协议分别报告。原生重复也会分歧，不能从 A/B 失败中扣除 A/A。
 
 [S127–129 非齐长解码与投影复测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER127.md)及[回执](experiments/exp-20261223-tokenweave-ragged-projection.yaml)。32K 非齐长纯解码实际使用 512 次 v2 返回。对 A69、R72 的 16,384 个输出、434,688 项写回和 20 号请求全部 512 个采样位置均一致。原 A60 与候选及两份原生各异 4,131 项状态，仍保留拒绝。两档历史单轮为 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由计时全等 22/32、5/32。正式各 0/3。
