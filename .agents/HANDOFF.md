@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S150 双档候选包与 Q32 精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER150.md)和[回执](experiments/exp-20261223-tokenweave-wheel-smoke.yaml)。yyp 隔离安装 tw150-plugins.Aw2IJh4X，tw150-q32.EerJ5POh 已完成。2026-12-23 14:47:25 UTC 原队列 tw142-queue.utN3uESI 进程 2414990 / 707452573 已调起 tw142-s006b，不重复提交。
+
 [S148 跨批次首差与第五批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md)和[回执](experiments/exp-20261223-tokenweave-cross-batch-prefix.yaml)。原机 tw142-queue.utN3uESI 进程 2414990 / 707452573 已完成前五批，13:17:46 UTC 等待 tw142-s005a。核对 MAIN 和原进程，不重新投递。
 
 [S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。原机 tw142-queue.utN3uESI 进程 2414990 / 707452573 已完成前四批，12:25:42 UTC 进入第 4 片等待。按 MAIN 和 owner 核实后续分片，不重复投递。

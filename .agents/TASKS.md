@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S150 双档候选包与 Q32 精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER150.md)和[回执](experiments/exp-20261223-tokenweave-wheel-smoke.yaml)。继续 Q64 原队列第七片配对，Q32 全量需独立核验。优先核实混合批无损、MMLU 未解析和自由调度长程差异，保留原始判分。通过后各做三轮正式配对，不追加无关提速实验。
+
 [S148 跨批次首差与第五批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md)和[回执](experiments/exp-20261223-tokenweave-cross-batch-prefix.yaml)。按原目录继续 part-005 及以后配对，GSM8K 尚余 679 题。精度按原分母和解析规则。跨批次结果仅用于定位，不得改配原生基线。
 
 [S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。继续 part-004 及以后的原始逐题配对。检查未解析与截断。52 道历史 BS32 背景题仅作单独诊断，不计入 smoke 或全量。
