@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S155 原生重现 64K 全部 27 条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER155.md)和[回执](experiments/exp-20261223-tokenweave-q64-order-result.yaml)。2026-12-23 17:13 UTC，tw153-q64.iT6iv7O4 已退出 0 并复核，四卡交给 tw151-c001a.6Fpy2pNv（2476737 / 710333362）。GSM8K 两组 32K 均 122/128，64K 均 968/1024，无原对变错。
+
 [S153–154 双档精度与状态控制](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER154.md)和[回执](experiments/exp-20261223-tokenweave-full-and-state-controls.yaml)。2026-12-23 16:31 UTC，32K 首片已配对，64K 第八片插件组运行中。Q64 排位控制器 2457659 / 709720259 和 Q32 状态控制器 2458742 / 709756641 在等待。先查原身份和终态，不重复投递。
 
 [S151–152 双档精度与 Q32 原生独立重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER152.md)和[回执](experiments/exp-20261223-tokenweave-q32-full-and-native-control.yaml)。yyp 在 15:20:22 UTC 已确认 Q32 队列 tw151-q32.5V4GBBzv 2451432 / 709500496 与 Q64 队列 tw142-queue.utN3uESI 2414990 / 707452573 均在运行，前者首片 A 上卡，后者等待第八片。原生重放退出 0。

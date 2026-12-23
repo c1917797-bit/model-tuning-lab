@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S155 原生重现 64K 全部 27 条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER155.md)和[回执](experiments/exp-20261223-tokenweave-q64-order-result.yaml)。同序同容量原生重算与 64K 计时插件 32/32 全等，942 步几何一致。两档受控输出均 32/32，自由仍 22/32、5/32。单轮 +10.55%、+15.60%，正式均 0/3。
+
 [S153–154 双档精度与状态控制](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER154.md)和[回执](experiments/exp-20261223-tokenweave-full-and-state-controls.yaml)。Q32 首片 122/128，Q64 前七片 847/896，均无原对变错。单并发未验证混合路径。两档单轮 +10.55%、+15.60%，正式均 0/3。
 
 [S151–152 双档精度与 Q32 原生独立重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER152.md)和[回执](experiments/exp-20261223-tokenweave-q32-full-and-native-control.yaml)。Q32 交付版与按首包顺序重算的原生 32/32 逐 token 一致，十条首差全部重现。保留自由 22/32，未证明内部状态。Q64 GSM8K 两组 847/896，无原对变错。正式均 0/3。
