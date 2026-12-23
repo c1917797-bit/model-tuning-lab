@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S117–120 四卡投影和注意力](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md)及[回执](experiments/exp-20261223-tokenweave-bands-and-collectives.yaml)。非等宽三片加 GateUp 分列逐位通过，墙钟 48/48 胜出，四帧只有一帧达到双时钟幅度。独立通信组为 0/4。第 11 槽拆分后四秩共 272/272 次偏离，拒绝接入。根据 S98 的乐观估计，混合四层周期仍需省 9.778、9.728 ms。停止单独调切点，先量化真实 Attention、GDN、投影和通信可重叠时长，保留 S109 与 S116 自由调度反例。
+
 [S114、S116 两次 64K 原生重复](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER116.md)及[回执](experiments/exp-20261223-tokenweave-ready-native-pair.yaml)。32 条实际写出顺序逐项相同，工作进程入场名次仅 25/32 相同。第 605 步同为 7,176 行但新成员不同，提示首位置 18/32 归约变化，整条输出仅 5/32 全等。两次均无候选，不能计入插件收益。停止客户端调参。32K 继续保留 S109 融合注意力首差，64K 分别检查入场、实际同批上下文、分块起点、归约与输出。两档以整段净时间与无损判定选路。
 
 [S109–115 原生注意力与排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER109.md)及[回执](experiments/exp-20261223-tokenweave-fia-path-and-ready.yaml)。32K 同批 16,384 个输出全等，20 号请求最后 18 位状态仍异。第 822 步第 3 层原生 FIA 在物理卡 4 的第 22、23 行产生差异，重算能复现差异传入四秩 GDN 输入。保留原始 FIA 返回后下游链复算全等。停止限核、单独请求 PyTorch 确定性和 896 行查询分段。64K 继续核对新客户端两次独立原生的首批、投影、状态与实收输出。32K 不用重复投票或参考值选路，性能以混合四层周期最慢秩净时间为准。

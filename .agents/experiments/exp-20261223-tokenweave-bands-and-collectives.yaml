@@ -1,0 +1,1220 @@
+{
+  "id": "exp-20261223-tokenweave-bands-and-collectives",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-ready-native-pair",
+  "source_parent": "391ea476d55f5939d78e483cb03d732e8218d745",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md",
+  "hypothesis": "Pair the asymmetric front from S28 with S104 column bands to reduce time and dynamic memory in the S38 chain. Independently test causal segmentation, a private communication group and the cost of joining two reductions.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Keep the original S38 service. Only disposable MAIN workers ran these changes. Group options were process-local.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "S117 and S119 TP4 Q32 projection-chain screen only. S118 four separate S31 FIA shards. S120 S43 timing simulation. No service changes, model results, held-out tests or Q64 device measurements here.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck117.sh\" \"$D\"",
+  "next": "Stop adjusting cuts in isolation. Inspect true mixed Attention, GDN, projection and communication dependencies against the 9.778 and 9.728 ms optimistic remaining budgets. Preserve S109 and S116 negative results and strict whole-state gates.",
+  "tests": {
+    "count": 61,
+    "passed": true,
+    "commands": [
+      "python -B -X utf8 -m unittest test_trial117 test_fia118 test_merge120 test_lane88 test_front28 test_stripe104 test_fia115 test_fia112 test_quad81 test_flow81 test_sensitivity43 test_pieces43"
+    ],
+    "scope": "Local CPU mocks, geometry and receipt checks. yyp readback reproduced the recorded results."
+  },
+  "inspection_failures": [
+    "Two inventory-only commands exited 141 when head closed its pipe. Re-read state and transaction receipts separately. No MAIN action was retried.",
+    "An unmatched exploratory grep stopped the first options lookup. A subsequent read inspected the installed headers and library.",
+    "One Windows non-UTF8 rendering of the task ledger raised UnicodeEncodeError. Re-ran with -X utf8, PASS 19."
+  ],
+  "ops": {
+    "status117": "exec-0000000000000a8c",
+    "handoff117": "exec-0000000000000a8d",
+    "inspect117": "exec-0000000000000a8e",
+    "read117py": "exec-0000000000000a8f",
+    "plan117a": "exec-0000000000000a90",
+    "run117a": "exec-0000000000000a91",
+    "stat117a": "exec-0000000000000a93",
+    "stat117b": "exec-0000000000000a95",
+    "stat117c": "exec-0000000000000a96",
+    "stat117d": "exec-0000000000000a98",
+    "sum117": "exec-0000000000000a99",
+    "query119a": "exec-0000000000000a92",
+    "query119b": "exec-0000000000000a94",
+    "query119c": "exec-0000000000000a97",
+    "prep118": "exec-0000000000000a9a",
+    "run118a": "exec-0000000000000a9b",
+    "stat118a": "exec-0000000000000a9c",
+    "plan119a": "exec-0000000000000a9d",
+    "prep120": "exec-0000000000000a9e",
+    "run119a": "exec-0000000000000a9f",
+    "s120rec": "exec-0000000000000aa0",
+    "sum118": "exec-0000000000000aa1",
+    "stat119a": "exec-0000000000000aa2",
+    "stat119b": "exec-0000000000000aa3",
+    "end119a": "exec-0000000000000aa4",
+    "sum119": "exec-0000000000000aa5",
+    "verify117a": "exec-0000000000000aa6",
+    "last117": "exec-0000000000000aa7"
+  },
+  "S117": {
+    "stage": "tw117-band.fJ2Pk1oT",
+    "tag": "tw117-p1",
+    "scheduler": "tp4-tw117-p1.vtvnvshm",
+    "relay": "2369437 705898850",
+    "rc": 2,
+    "owner": "tw117-p1.43yQKG6O",
+    "pid": [
+      2369513,
+      705900402
+    ],
+    "start": "2026-12-23T04:53:42Z",
+    "end": "2026-12-23T04:54:34Z",
+    "exit": 0,
+    "sha": "9de991d7a3e1413fa03cbf8d858179b7832d0bd08fadafa064b60893cd97bf09",
+    "audit": "77cc61330ca8d0a7b7fd4c4bf43c2d98c08def5a9c55d7ff7721aa37804ab553",
+    "audit_exit": 2,
+    "launch": "6a6c5c306e2dfe7d9a902210373f0e6bd65d270dd601af1260b3e128832391e6",
+    "plan": "c90080c3d6431fce5ff1a126ab3ceabc8beb7683f306ada2a39ec573c81ada30",
+    "checks": 2272,
+    "passed": 1,
+    "frames": [
+      {
+        "n": 7184,
+        "layer": 3,
+        "peak_saved": 16910848,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": 0.2597566666666662,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.469969166666665,
+            "Z": 10.2039675
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.2597566666666662,
+            "ZC": 0.26230583333333346
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.26132996877034564,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.442579905192058,
+            "Z": 10.17797025044759
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.26132996877034564,
+            "ZC": 0.26251824696858694
+          }
+        }
+      },
+      {
+        "n": 7200,
+        "layer": 2,
+        "peak_saved": 14601728,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": 0.25911166666666663,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.45928,
+            "Z": 10.194513333333333
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.26522999999999897,
+            "ZC": 0.2532424999999989
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.2633202870686855,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.432251612345379,
+            "Z": 10.167083422342937
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.26619688669840524,
+            "ZC": 0.2560100555419922
+          }
+        }
+      },
+      {
+        "n": 7722,
+        "layer": 19,
+        "peak_saved": 13198336,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": 0.14522083333333313,
+          "wins": 12,
+          "median_ms": {
+            "C": 11.232831666666666,
+            "Z": 11.091254166666666
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.15542166666666635,
+            "ZC": 0.1404341666666662
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.14079856872558594,
+          "wins": 12,
+          "median_ms": {
+            "C": 11.200089772542317,
+            "Z": 11.059059778849283
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.1528301239013672,
+            "ZC": 0.13674672444661518
+          }
+        }
+      },
+      {
+        "n": 7218,
+        "layer": 14,
+        "peak_saved": 14417408,
+        "passed": true,
+        "wall": {
+          "paired_ms_saved": 0.266400833333333,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.484980833333331,
+            "Z": 10.216061666666665
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.26694333333333287,
+            "ZC": 0.2620483333333343
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.2705866495768232,
+          "wins": 12,
+          "median_ms": {
+            "C": 10.456194877624512,
+            "Z": 10.185608228047688
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.274368604024251,
+            "ZC": 0.2638066609700527
+          }
+        }
+      }
+    ],
+    "extra_resident_weight_bytes_per_rank_per_binding": 89128960,
+    "scope": "Capture and stripes both resident on both sides, no service memory claim. First two pieces 1152,3072. No promotion."
+  },
+  "S118": {
+    "stage": "tw118-tail.PEkRePN4",
+    "pins": {
+      "launch.sha256": "161d32cf1ec7785776d4b15c27322f271b59acde409359ed11d4591aa2b0a5bf",
+      "fia112.py": "50d4323a268875cad4812c87f2903ed02772ca627bdddfb24e62674b9faa91f0",
+      "fia118.py": "5e05c3ba3ab47edf2535b489257ecb2ccb791d70a843819340ddac6726312456",
+      "fia118_owner.sh": "235f646db6fc27a806bf68e11cfa82a6f945f24ea47b2318b1159f6cbd3e0df1",
+      "relay118.sh": "a9d7008b69cf056729b36f0d85246adf3ea69557c375ae8e7d849e5a56125c68"
+    },
+    "relay_identity": [
+      2369915,
+      705916560
+    ],
+    "exit": 2,
+    "scope": "25 rows, 13 to 14 logical segments. One six-head call. Early stop, four independent owners. No model or error-rate inference.",
+    "owners": [
+      {
+        "owner": "tw118-f1-r0.physical-2.8aKPvRZC",
+        "pid": [
+          2370076,
+          705916668
+        ],
+        "start": "2026-12-23T04:56:25Z",
+        "end": "2026-12-23T04:56:40Z",
+        "exit": 2,
+        "sha": "360dbf624dd91d7424b0456c9fb49bbf462435302ce867f8d34efcfcadd92487",
+        "audit": "6d2504acecb0b54349268c3d1c11ccd601b706bd353a0e0af7f4090fe6e31c65",
+        "report": "1f3834af9df74998c7a99633eea84ba0345d524e92576c27f15ae73a7cc1223f",
+        "verdict": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.0443237925881084,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block": {
+            "native": {
+              "changed_calls": 0,
+              "changed_rows": [],
+              "changed_words": 0
+            },
+            "split": {
+              "changed_calls": 68,
+              "changed_rows": [
+                22,
+                23
+              ],
+              "changed_words": 2516
+            }
+          },
+          "first_block_exact": false,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 528.61,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "split": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1904,
+              612,
+              0
+            ],
+            "changed_slot11": 2516,
+            "changed_words": 2516,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 552.04,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw118-f1-r1.physical-3.qsiQMUyy",
+        "pid": [
+          2370977,
+          705936672
+        ],
+        "start": "2026-12-23T04:59:45Z",
+        "end": "2026-12-23T04:59:59Z",
+        "exit": 2,
+        "sha": "58fc06c0f50578c8d6cd60d1a33c539370254f6cd24cbcf6f1ac5b22fa741545",
+        "audit": "73c8288c2282e3bf72210d198021ab888dd58b87746ba97c3eb061b9cc54365a",
+        "report": "9e574f3a0fb6e15cd9dd206a8977443b839d2a628fc9bdb9cad56ef7a1136cf2",
+        "verdict": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.1332357834392353,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block": {
+            "native": {
+              "changed_calls": 0,
+              "changed_rows": [],
+              "changed_words": 0
+            },
+            "split": {
+              "changed_calls": 68,
+              "changed_rows": [
+                22,
+                23
+              ],
+              "changed_words": 3332
+            }
+          },
+          "first_block_exact": false,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 498.89,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "split": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1292,
+              2040,
+              0
+            ],
+            "changed_slot11": 3332,
+            "changed_words": 3332,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 565.36,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw118-f1-r2.physical-4.ZYaCdVBA",
+        "pid": [
+          2370036,
+          705916662
+        ],
+        "start": "2026-12-23T04:56:25Z",
+        "end": "2026-12-23T04:56:39Z",
+        "exit": 2,
+        "sha": "226895993d43c1d3feeeb054a6f63cd242aad3b3b02a4c9c1ebfd39890a54650",
+        "audit": "d906e2a99c319083bdf7cf16978f070e7fc03e52c41a618f415a8b5e0a68ae16",
+        "report": "989b1f24ec67ee590fd4c4ac49ba9c067679b5873cfadf625b8ff83ec6ce9c92",
+        "verdict": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.1097762485177194,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block": {
+            "native": {
+              "changed_calls": 0,
+              "changed_rows": [],
+              "changed_words": 0
+            },
+            "split": {
+              "changed_calls": 68,
+              "changed_rows": [
+                22,
+                23
+              ],
+              "changed_words": 2788
+            }
+          },
+          "first_block_exact": false,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 514.41,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "split": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2244,
+              544,
+              0
+            ],
+            "changed_slot11": 2788,
+            "changed_words": 2788,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 570.88,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw118-f1-r3.physical-5.bM0BRsRR",
+        "pid": [
+          2370111,
+          705916675
+        ],
+        "start": "2026-12-23T04:56:25Z",
+        "end": "2026-12-23T04:56:40Z",
+        "exit": 2,
+        "sha": "5383d26b5fc765b6f1ba9c317f7c00bb547c6529e59e8c12e77d595bbc18281d",
+        "audit": "d454a92cbcec584e84d7c739282447e2b2a2192dc7307adc1a2a082c0c024c9e",
+        "report": "6dc6e058e48d074b494e06c12f1ef9c4b7ce1b3320824845092078d8f44d3935",
+        "verdict": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.0935901773099042,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block": {
+            "native": {
+              "changed_calls": 0,
+              "changed_rows": [],
+              "changed_words": 0
+            },
+            "split": {
+              "changed_calls": 68,
+              "changed_rows": [
+                22,
+                23
+              ],
+              "changed_words": 4216
+            }
+          },
+          "first_block_exact": false,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 502.51,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "split": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2584,
+              1632,
+              0
+            ],
+            "changed_slot11": 4216,
+            "changed_words": 4216,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 549.54,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "stopped_early": true
+        }
+      }
+    ]
+  },
+  "S119": {
+    "stage": "tw119-comm.N5ngy1MF",
+    "tag": "tw119-p1",
+    "scheduler": "tp4-tw119-p1.11uyahyl",
+    "relay": "2370656 705927186",
+    "rc": 2,
+    "owner": "tw119-p1.msJg84vi",
+    "pid": [
+      2371160,
+      705938259
+    ],
+    "start": "2026-12-23T05:00:01Z",
+    "end": "2026-12-23T05:00:51Z",
+    "exit": 0,
+    "sha": "89c72f0784c917d1f2f66aaedfe4107211f7133d4f37fd0d44f30bb3b3feff55",
+    "audit": "62bed8138b5b6a1b1b8cc2e98dc29b04bfd1424b17726daa2cbf38d0548e6f34",
+    "audit_exit": 2,
+    "launch": "e858bddae699b6a822ed73904101e13624ce2bacae89c0e511165dc4abc20a98",
+    "plan": "ca9531037a5f2931ac8a7fbe9b49a1ff1b8fb96530566012d82deb2067aa993f",
+    "checks": 2272,
+    "passed": 0,
+    "frames": [
+      {
+        "n": 7184,
+        "layer": 3,
+        "peak_saved": 0,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": -0.002351666666666752,
+          "wins": 3,
+          "median_ms": {
+            "C": 10.488375,
+            "Z": 10.4958125
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": -0.005833333333333357,
+            "ZC": -0.0009133333333339877
+          }
+        },
+        "device": {
+          "paired_ms_saved": -0.004040082295735381,
+          "wins": 3,
+          "median_ms": {
+            "C": 10.461673100789387,
+            "Z": 10.470145225524902
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": -0.008348464965820312,
+            "ZC": -0.0038385391235351562
+          }
+        }
+      },
+      {
+        "n": 7200,
+        "layer": 2,
+        "peak_saved": 0,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": 0.0007533333333329395,
+          "wins": 7,
+          "median_ms": {
+            "C": 10.4693475,
+            "Z": 10.463697499999999
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.0017983333333333462,
+            "ZC": 0.0007533333333329395
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.0010534922281904002,
+          "wins": 6,
+          "median_ms": {
+            "C": 10.44033654530843,
+            "Z": 10.43408997853597
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.005401929219563506,
+            "ZC": -0.0018682479858398438
+          }
+        }
+      },
+      {
+        "n": 7722,
+        "layer": 19,
+        "peak_saved": 0,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": 0.0014474999999984917,
+          "wins": 7,
+          "median_ms": {
+            "C": 11.249606666666665,
+            "Z": 11.2469
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": -0.0000025000000016817125,
+            "ZC": 0.015559166666665902
+          }
+        },
+        "device": {
+          "paired_ms_saved": 0.002791722615560488,
+          "wins": 8,
+          "median_ms": {
+            "C": 11.223633448282879,
+            "Z": 11.219331741333008
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": 0.0000705718994140625,
+            "ZC": 0.0168310801188154
+          }
+        }
+      },
+      {
+        "n": 7218,
+        "layer": 14,
+        "peak_saved": 0,
+        "passed": false,
+        "wall": {
+          "paired_ms_saved": -0.0057391666666664065,
+          "wins": 5,
+          "median_ms": {
+            "C": 10.462306666666667,
+            "Z": 10.470925
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": -0.00602999999999998,
+            "ZC": -0.002427500000000471
+          }
+        },
+        "device": {
+          "paired_ms_saved": -0.006904919942220644,
+          "wins": 5,
+          "median_ms": {
+            "C": 10.436838150024414,
+            "Z": 10.444096565246582
+          },
+          "paired_ms_saved_by_order": {
+            "CZ": -0.006904919942220644,
+            "ZC": -0.00392850240071585
+          }
+        }
+      }
+    ],
+    "comm": {
+      "0": {
+        "after": 29162766336,
+        "base": "37bed8aa11c3a48d3cd259cbeec539eb6aa1b4b72edfd8b8bc57f6141a01ee67",
+        "before": 29643014144,
+        "engine_confirmed": false,
+        "free_delta_bytes": 480247808,
+        "members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rank": 0,
+        "requested_expansion": 3,
+        "second": "a682459e27b3acf8c1638603a978f4b9e2f331b9f029c66a56f9498c70528aa7"
+      },
+      "1": {
+        "after": 29170212864,
+        "base": "37bed8aa11c3a48d3cd259cbeec539eb6aa1b4b72edfd8b8bc57f6141a01ee67",
+        "before": 29650460672,
+        "engine_confirmed": false,
+        "free_delta_bytes": 480247808,
+        "members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rank": 1,
+        "requested_expansion": 3,
+        "second": "a682459e27b3acf8c1638603a978f4b9e2f331b9f029c66a56f9498c70528aa7"
+      },
+      "2": {
+        "after": 29166694400,
+        "base": "37bed8aa11c3a48d3cd259cbeec539eb6aa1b4b72edfd8b8bc57f6141a01ee67",
+        "before": 29646942208,
+        "engine_confirmed": false,
+        "free_delta_bytes": 480247808,
+        "members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rank": 2,
+        "requested_expansion": 3,
+        "second": "a682459e27b3acf8c1638603a978f4b9e2f331b9f029c66a56f9498c70528aa7"
+      },
+      "3": {
+        "after": 29169270784,
+        "base": "37bed8aa11c3a48d3cd259cbeec539eb6aa1b4b72edfd8b8bc57f6141a01ee67",
+        "before": 29649518592,
+        "engine_confirmed": false,
+        "free_delta_bytes": 480247808,
+        "members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rank": 3,
+        "requested_expansion": 3,
+        "second": "a682459e27b3acf8c1638603a978f4b9e2f331b9f029c66a56f9498c70528aa7"
+      }
+    },
+    "private": 2184,
+    "scope": "Private HCCL group for six data SUMs. Option 3 requested and read back, actual engine unknown. World group for admission markers. Determinism kept."
+  },
+  "S120": {
+    "stage": "tw120-screen.vR5XlNS0",
+    "pins": {
+      "launch.sha256": "c8284fddd8656c0021abfc2355ae6742b7ae59ccd28425a51308e570039c786a",
+      "merge120.py": "595d17eff87a538902d1962d95ffae665a29309ade167b21d027566f19de08f8",
+      "pieces43.py": "446a9c4f841acf8a6855d8d496669ff21e155ff85f74b42112124c9dfe431f3a",
+      "sensitivity43.py": "0d6d1f75bd3d9f5ef7957bf7017c6786823723c8176b434a311c717370b1d8b9",
+      "report.json": "12a2393abf3b4c3a50b90548c39c7f99efb2714ce7e6a460991bef17060aa7e3"
+    },
+    "frames": [
+      {
+        "gate0_extra_limit": {
+          "failing_ms": -0.05211055907420814,
+          "passing_ms": -0.05254228273406625
+        },
+        "geometry": {
+          "conditional_K64": true,
+          "mismatches": 0,
+          "rows": 4880,
+          "split_rows": 8
+        },
+        "median_gate0_credit_ms": 0.44651007652282715,
+        "median_hccl_sum_ms": 1.9872299432754517,
+        "models": {
+          "gate0": [
+            0.20873169104258218,
+            0.20873169104258218
+          ],
+          "gate0_free_hccl": [
+            0.45401501655578613,
+            0.45401501655578613
+          ],
+          "gate0_tax100us": [
+            0.10873169104258314,
+            0.10873169104258196
+          ],
+          "merge_only": [
+            -0.25747984647750854,
+            -0.25747984647750793
+          ]
+        },
+        "pieces": [
+          2304,
+          2304,
+          2576
+        ],
+        "rows": 7184
+      },
+      {
+        "gate0_extra_limit": {
+          "failing_ms": -0.04066754231462255,
+          "passing_ms": -0.041085313307121396
+        },
+        "geometry": {
+          "conditional_K64": true,
+          "mismatches": 0,
+          "rows": 4896,
+          "split_rows": 0
+        },
+        "median_gate0_credit_ms": 0.44769006967544556,
+        "median_hccl_sum_ms": 1.995309591293335,
+        "models": {
+          "gate0": [
+            0.22015821933746338,
+            0.220809158824285
+          ],
+          "gate0_free_hccl": [
+            0.4525250792503357,
+            0.4516141547711688
+          ],
+          "gate0_tax100us": [
+            0.12015821933746432,
+            0.12080915882428596
+          ],
+          "merge_only": [
+            -0.25331505139668786,
+            -0.25331505139668786
+          ]
+        },
+        "pieces": [
+          2304,
+          2304,
+          2592
+        ],
+        "rows": 7200
+      },
+      {
+        "gate0_extra_limit": {
+          "failing_ms": 0.2307622218504548,
+          "passing_ms": 0.23034415784059092
+        },
+        "geometry": {
+          "conditional_K64": true,
+          "mismatches": 0,
+          "rows": 5034,
+          "split_rows": 6
+        },
+        "median_gate0_credit_ms": 0.5061696767807007,
+        "median_hccl_sum_ms": 2.063219904899597,
+        "models": {
+          "gate0": [
+            0.4789881110191345,
+            0.4785550256919867
+          ],
+          "gate0_free_hccl": [
+            0.5103163520495096,
+            0.5065699156379703
+          ],
+          "gate0_tax100us": [
+            0.3935096303621937,
+            0.39146509077072267
+          ],
+          "merge_only": [
+            -0.00794893503189087,
+            -0.008390039768219282
+          ]
+        },
+        "pieces": [
+          2688,
+          2688,
+          2346
+        ],
+        "rows": 7722
+      },
+      {
+        "gate0_extra_limit": {
+          "failing_ms": -0.06833256533718668,
+          "passing_ms": -0.06877130561042577
+        },
+        "geometry": {
+          "conditional_K64": true,
+          "mismatches": 0,
+          "rows": 4914,
+          "split_rows": 6
+        },
+        "median_gate0_credit_ms": 0.44669002294540405,
+        "median_hccl_sum_ms": 2.0013999938964844,
+        "models": {
+          "gate0": [
+            0.19257163008054096,
+            0.19257163008054096
+          ],
+          "gate0_free_hccl": [
+            0.45078837871551514,
+            0.45583745820999094
+          ],
+          "gate0_tax100us": [
+            0.09257163008054192,
+            0.09257163008054192
+          ],
+          "merge_only": [
+            -0.2804165879885355,
+            -0.2804165879885355
+          ]
+        },
+        "pieces": [
+          2304,
+          2304,
+          2610
+        ],
+        "rows": 7218
+      }
+    ],
+    "decision": "defer_until_joint_hccl_saving_proven",
+    "simulation_only": true,
+    "clocks": [
+      "burst_ms",
+      "wall_ms"
+    ],
+    "scope": "Frozen S43 Q32 clocks only. No numerics or NPU claim. Keep E gaps, no cross-rank rendezvous feedback. gate0 uses the hypothetical serial duration."
+  },
+  "readback": {
+    "stage": "tw117-verify.nosYW94q",
+    "pins": {
+      "launch.sha256": "c738677ed0553dfabca741a980fdba772a666e90c5849212438a1df2e1ada990"
+    },
+    "exit": 0,
+    "no_active_tp4": true
+  }
+}
