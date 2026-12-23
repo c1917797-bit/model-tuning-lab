@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。继续 part-004 及以后的原始逐题配对。检查未解析与截断。52 道历史 BS32 背景题仅作单独诊断，不计入 smoke 或全量。
+
 [S145 评分解析覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER145.md)和[回执](experiments/exp-20261223-tokenweave-parser-coverage.yaml)。继续按原目录完成 GSM8K、HumanEval、MMLU。每组区分未解析、有效错误、超时及截断。分母和评分不变，保留原任务截止。
 
 [S144 GSM8K 累计 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md)及[回执](experiments/exp-20261223-tokenweave-ordered-score-rollup.yaml)。全量目录 15,525 题中已配对 256 题，保持单并发与冻结请求。检查 part-002 及以后连续分片的 owner、计分和首个待验题号。原机使用 cohort144.py 传入实际完成的连续分片数汇总。原始截止和共享轮转不变。

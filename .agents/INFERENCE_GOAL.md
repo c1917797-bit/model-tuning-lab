@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。GSM8K 前 512 题双方 488 对、188,527 个输出 ID 全等，单并发未触发混合投影与 VTC。历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32。正式每档 0/3。
+
 [S145 评分解析覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER145.md)和[回执](experiments/exp-20261223-tokenweave-parser-coverage.yaml)。GSM8K 前 256 对两臂均 244 对、10 道提取后答错、2 道截断且未解析。14,042 道 MMLU 的合成判分自检不计入精度。两档历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32。正式各 0/3。
 
 [S144 GSM8K 累计 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md)及[回执](experiments/exp-20261223-tokenweave-ordered-score-rollup.yaml)。两组均 244/256，93,437 个输出 token 全等，原对变错 0。单并发未覆盖混合预填充。历史 32K、64K 单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32。正式各 0/3。
