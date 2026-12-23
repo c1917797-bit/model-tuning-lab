@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S102–108 混合批与自由入场](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER102.md)及[回执](experiments/exp-20261223-tokenweave-mixed-ssm-and-arrival.yaml)。32K 同批主测 16,384 个输出全等，状态仍有差异。混合批 213,312 个可观察的跨步选中行全等，192 个缺证。三份候选第 822 步第 4 层已经分开。64K 两次原生也只有 4/32 整条全等。两档保留历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由计时仍为 22/32、5/32。正式均 0/3。
+
 [S97–101 逐头接管与混合批归约](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER97.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-zones.yaml)。32K 四秩共 512 次逐头接管，主测 16,384 个输出与同批原生一致。第 579 步 SSM 已有差异，20 号请求末 18 位隐藏态和 logits 与两份原生均不同。分区归约整段逐位通过，墙钟 0/48。保留两档历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由计时 22/32、5/32 全等。无损未过，正式各 0/3。
 
 [S90–96 五方状态、ALT 和 FLUX](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER90.md)及[回执](experiments/exp-20261223-tokenweave-axis-flux-and-five-runs.yaml)。第 805、807、812 步只有 A60 的对应状态不同。第 822 步开始有持续差异，20 号请求末 18 位的隐藏态和 logits 在五份记录中各不相同。S90、S92、S93 未过筛。该版 FLA 归一化的 prepare 只支持 Ascend 950。两档历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由调度 22/32、5/32 全等。无损未过，正式各 0/3。
