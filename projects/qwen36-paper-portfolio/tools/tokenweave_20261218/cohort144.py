@@ -103,7 +103,28 @@ def geometry(root):
                 generation_rows_including_barrier=sum(r[-1] for r in rows))
 
 
-def verify_arm(d,y,folder,i,arm,bundle,record):
+def classify(diagnostics, arm, task, gr, parsed=None, invalid=None):
+    """Classify a frozen decision. Never rescore from a later line or skip a case."""
+    if task=="HumanEval":
+        kind=gr["protected"]
+        need(kind in ("passed","failed","timed_out") and (kind=="passed") is gr["correct"],
+             "protected grade")
+    else:
+        need(task in ("MMLU","GSM8K") and parsed["correct"] is gr["correct"], "gold mismatch")
+        if task=="MMLU":
+            missing=parsed["prediction"] is None
+        else:
+            need(invalid is not None, "missing original GSM invalid sentinel")
+            missing=parsed["answer"]==invalid
+        need(not (missing and gr["correct"]), "unparsed hit")
+        kind="unparsed" if missing else ("correct" if gr["correct"] else "parsed_wrong")
+    buckets=diagnostics.setdefault(task,{}).setdefault(arm,{})
+    stats=buckets.setdefault(kind,{"count":0,"truncated":0})
+    stats["count"]+=1
+    stats["truncated"]+=int(gr["finish"]=="length")
+
+
+def verify_arm(d,y,folder,i,arm,bundle,record,diagnostics=None):
     # setup() adapts the original input transport once per interpreter.
     t,data=series.selected(bundle,i)
     if i==0:
@@ -134,21 +155,27 @@ def verify_arm(d,y,folder,i,arm,bundle,record):
     post=w.planner.S.S
     need(o.ref(post.__file__)==f["sources"]["postprocess"], "postprocess")
     gold=rb.gold_sources(f)
+    invalid=post.gsm_module().INVALID_ANS if diagnostics is not None and spec["task"]=="GSM8K" else None
     for (row,ids,txt),check,gr in zip(answers,checks,scored["scored"],strict=True):
         need(row["ordinal"]==gr["ordinal"] and check["finish_reason"]==gr["finish"]
              and len(ids)==check["tokens"]==gr["length"] and
              hashlib.sha256(w.C.canonical(ids)).hexdigest()==gr["ids"], "token receipt")
+        parsed=None
         if row["task"]!="HumanEval":
-            need(rb.grade(row,txt,gold,post)["correct"]==gr["correct"], "gold mismatch")
+            parsed=rb.grade(row,txt,gold,post)
+            need(parsed["correct"]==gr["correct"], "gold mismatch")
         else:
             need(gr["protected"] in ("passed","timed_out","failed"),
                  "original protected scorer receipt required")
+        if diagnostics is not None:
+            classify(diagnostics,arm,row["task"],gr,parsed,invalid)
     geometry_summary=geometry(root)
     return scored,dict(owner=owner.name,entry=scored["entry"],inventory=digest(owner/"SHA256SUMS"),
                        evidence=digest(stage/(owner.name+".evidence")),**geometry_summary)
 
 
-def audit(d,count):
+def audit(d,count,diagnose=False):
+    diagnostics={} if diagnose else None
     y=d/QUEUE
     pin(y/"launch.sha256",LAUNCH)
     subprocess.run(["sha256sum","--quiet","-c","launch.sha256"],cwd=y,check=True)
@@ -171,14 +198,25 @@ def audit(d,count):
         pair=[]
         meta=dict(index=i,receipt=listing)
         for arm in ("A","B"):
-            scored,ref=verify_arm(d,y,folder,i,arm,bundle,records[i])
+            scored,ref=verify_arm(d,y,folder,i,arm,bundle,records[i],diagnostics)
             pair.append(scored)
             meta[arm]=ref
         pairs.append((*pair,read(folder/"compare.json")))
         inventory.append(meta)
-    return dict(aggregate(records,pairs),inventory=inventory,humaneval_reexecuted=False)
+    result=dict(aggregate(records,pairs),inventory=inventory,humaneval_reexecuted=False)
+    if diagnose:
+        for task,summary in result["by_task"].items():
+            for j,arm in enumerate(("A","B")):
+                buckets=diagnostics[task][arm]
+                need(sum(v["count"] for v in buckets.values())==summary["paired"] and
+                     sum(v["truncated"] for v in buckets.values())==len(summary["truncated"][j]) and
+                     sum(v["count"] for k,v in buckets.items() if k in ("passed","correct"))
+                     ==summary["correct"][j], "inconsistent diagnostics")
+        result["breakdown"]=diagnostics
+    return result
 
 
 if __name__=="__main__":
-    print(json.dumps(audit(Path(sys.argv[1]).resolve(strict=True),int(sys.argv[2])),
+    need(sys.argv[3:] in ([],["--diagnose"]), "optional flag --diagnose")
+    print(json.dumps(audit(Path(sys.argv[1]).resolve(strict=True),int(sys.argv[2]),len(sys.argv)==4),
                      sort_keys=True,allow_nan=False))

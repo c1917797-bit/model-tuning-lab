@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S145 评分解析覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER145.md)和[回执](experiments/exp-20261223-tokenweave-parser-coverage.yaml)。保留 S142 队列 tw142-queue.utN3uESI，核验 2414990 / 707452573 和各片 owner。10:53:21 UTC 第 2 片 A 正在运行，42 份传输回执未配对。已完成的连续分片用 cohort144.py 加 --diagnose 分析。
+
 [S144 GSM8K 累计 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md)及[回执](experiments/exp-20261223-tokenweave-ordered-score-rollup.yaml)。第 1 片配对复核完成。原机 tw142-queue.utN3uESI 已于 10:44:39 UTC 由 MAIN 调起第 2 片 tw142-s002a.v5diVqP4。按 2424805 / 708006037、队列 2414990 / 707452573 和终态复核，勿重复投递。
 
 [S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。首片两臂和评分均完成。原机 tw142-queue.utN3uESI 已在 09:54:35 UTC 由 MAIN 调起第 1 片原生 tw142-s001a.ihORwkI4。核对进程标识 2420387 / 707705706、队列 2414990 / 707452573 和原始终态。不要重复投递。
