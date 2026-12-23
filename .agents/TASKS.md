@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S124–126 混合四层周期与非齐长解码](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER124.md)及[回执](experiments/exp-20261223-tokenweave-cycle-fia.yaml)。32K 诊断的主测 16,384 个输出 ID 和混合步 34,816 项活动状态均一致。全程状态异 4,131 项，首差第 805 步。第 822 步第 3、11 层 v2 旁路 64/64 全等，B123 与 B126 在第 16 层分开。无损未过。单流 HHK 在不同层窗口平均少 0.493 ms。即使归约与归一化免费，按乐观假设每周期仍差 6.708 ms。下一项把混合 MLP 与 Attention、GDN、通信一起计时，同时核对第 15 至 16 层和更早完整图，保持 BA 行序。
+
 [S121–123 混合 GDN 与长程状态](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER121.md)及[回执](experiments/exp-20261223-tokenweave-head-layout.yaml)。32K 诊断的 16,384 个主测 ID 和 68 个接管步的 34,816 项活动状态摘要全等。全程与原生仍有 4,131 项不同，首差在第 805 步。新旧插件首次在第 822 步第 4 层卷积分开。无损未过。单流 HHK 仅保留诊断。停止按头双流和按整请求重排。下一步同时检查非齐长解码的原生数值波动与混合四层周期实测，保留 BA 原序。
 
 [S117–120 四卡投影和注意力](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md)及[回执](experiments/exp-20261223-tokenweave-bands-and-collectives.yaml)。非等宽三片加 GateUp 分列逐位通过，墙钟 48/48 胜出，四帧只有一帧达到双时钟幅度。独立通信组为 0/4。第 11 槽拆分后四秩共 272/272 次偏离，拒绝接入。根据 S98 的乐观估计，混合四层周期仍需省 9.778、9.728 ms。停止单独调切点，先量化真实 Attention、GDN、投影和通信可重叠时长，保留 S109 与 S116 自由调度反例。

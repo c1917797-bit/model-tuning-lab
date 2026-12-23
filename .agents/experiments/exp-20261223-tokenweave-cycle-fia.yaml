@@ -1,0 +1,1070 @@
+{
+  "id": "exp-20261223-tokenweave-cycle-fia",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-head-layout",
+  "source_parent": "85cc3ffb5cb949f39e27dad3380a667806deecd7",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER124.md",
+  "hypothesis": "Can a stock alternative FIA return a stable BF16 score on ragged decode? Does the S123 head layout move a complete mixed four-layer window, and is the exposed collective time large enough?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Keep S38 and the unmodified installation. Discard all observer processes after this phase. No v2 replay feeds model state, no card or request-specific path ships.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "S124 four simultaneous MAIN single-card S31 replays. S125 offline state attribution. S126 Q32 MAIN TP4, one B with alternating THK/HHK windows and post-target v2 + LSE shadow calls, compared with sealed A60. No timing credit or Q64 run.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck124.sh\" \"$D\"",
+  "S124": {
+    "stage": "tw124-v2lse.ZshaR4QC",
+    "launch": "fb637e95a97a1de50a3b37781f2ae6a9583ca1d4dbf7da46477258d6928671ae",
+    "relay": "2377155 706160116",
+    "exit": 0,
+    "frame": "S31 step 824 layer 3, 13 requests / 25 rows / six heads per rank",
+    "owners": [
+      {
+        "owner": "tw124-h1-r0.physical-2.Se1yKwJf",
+        "pid": [
+          2377342,
+          706160239
+        ],
+        "sha": "bb2004dc015430fdef09a8c7a12d019c6355ee85cfcc862783dea475bea7c50a",
+        "result": "890a5248402950dc1f086d0cd16355aaeac3d7039d0e8f4332d08b393814fdae",
+        "audit": "65d648adfd88a4b37a54ed77959525731009ac086f38130fef9222c61f0902f7",
+        "start": "2026-12-23T05:37:01Z",
+        "end": "2026-12-23T05:37:31Z",
+        "exit": 0,
+        "physical": 2,
+        "per_arm": 8704,
+        "native_drift": 10,
+        "native_changed_words": 7508,
+        "v2_drift": 0,
+        "lse_shape": [
+          25,
+          6,
+          1
+        ],
+        "lse_nonfinite_calls": 0,
+        "paired_wall_ratio": 1.0069871085503688,
+        "paired_device_ratio": 1.0076341712142347,
+        "within_budget": true
+      },
+      {
+        "owner": "tw124-h1-r1.physical-3.YWkTARtH",
+        "pid": [
+          2377257,
+          706160222
+        ],
+        "sha": "3f4330333b087f30afc681b0a001ef89d361c2e9e253256b6ed2aac22bb493d3",
+        "result": "a1a0bcca0c223b47fe907ddd22ae82003c7250fe15436379599eaa5725682e27",
+        "audit": "6d1f56d37aa33acd3852e7186d5334cfbf159fc9715e0dd9cd659a168be6c211",
+        "start": "2026-12-23T05:37:00Z",
+        "end": "2026-12-23T05:37:31Z",
+        "exit": 0,
+        "physical": 3,
+        "per_arm": 8704,
+        "native_drift": 3,
+        "native_changed_words": 1376,
+        "v2_drift": 0,
+        "lse_shape": [
+          25,
+          6,
+          1
+        ],
+        "lse_nonfinite_calls": 0,
+        "paired_wall_ratio": 1.0081080698390488,
+        "paired_device_ratio": 1.0075384267148562,
+        "within_budget": true
+      },
+      {
+        "owner": "tw124-h1-r2.physical-4.zjpLiPYs",
+        "pid": [
+          2377278,
+          706160227
+        ],
+        "sha": "c0486ef5ff48a12292d34fe90e2db960efe8de09f4d3211d014821ea21d90b41",
+        "result": "a39aed2080a8492eece174edc206b60f018ec4a379af1160b6275f44cf594fcb",
+        "audit": "6fbfbd49319ba8a9d302a2941de6ca0943a78712587ec644a8024d4901c85380",
+        "start": "2026-12-23T05:37:01Z",
+        "end": "2026-12-23T05:37:32Z",
+        "exit": 0,
+        "physical": 4,
+        "per_arm": 8704,
+        "native_drift": 3,
+        "native_changed_words": 654,
+        "v2_drift": 0,
+        "lse_shape": [
+          25,
+          6,
+          1
+        ],
+        "lse_nonfinite_calls": 0,
+        "paired_wall_ratio": 1.0093771396638302,
+        "paired_device_ratio": 1.0088379926577375,
+        "within_budget": true
+      },
+      {
+        "owner": "tw124-h1-r3.physical-5.FKJtja1t",
+        "pid": [
+          2377312,
+          706160233
+        ],
+        "sha": "65d85e18f672265291312fa47c921864cb2156c332bfbbd8f572d0c50d495282",
+        "result": "160d852d27fbd2e75041b033e959d5b0044800879f3e753ed8b4554254982e39",
+        "audit": "674a4ef424aa19c33c69f05dacd5bfa0afc45eb274feb7c94025ef2da2d9b7c3",
+        "start": "2026-12-23T05:37:01Z",
+        "end": "2026-12-23T05:37:31Z",
+        "exit": 0,
+        "physical": 5,
+        "per_arm": 8704,
+        "native_drift": 11,
+        "native_changed_words": 5975,
+        "v2_drift": 0,
+        "lse_shape": [
+          25,
+          6,
+          1
+        ],
+        "lse_nonfinite_calls": 0,
+        "paired_wall_ratio": 1.0075337281806718,
+        "paired_device_ratio": 1.0045001303632048,
+        "within_budget": true
+      }
+    ],
+    "numerical_gate_passed": false
+  },
+  "S125": {
+    "stage": "tw125-rows.oWD95dqK",
+    "pins": {
+      "launch.sha256": "4846c78f1378b9a7de5d8b6fa553c12fa7b63d06c8e5df9d0d676f4869dd0037",
+      "read125.py": "d8a8aba2d8547c7231adadb53d748e89db1f41b5de0e2c2e22b979ed9d747650",
+      "report.json": "9cd373e4e8b1e65464f99f45b06d62a98e0bac2212bced8c832f3ca06619d9da"
+    },
+    "cases": [
+      {
+        "step": 805,
+        "rank": 0,
+        "layer": 46,
+        "mode": "FULL",
+        "active_rows": 40,
+        "requests": 20,
+        "matches": [
+          [
+            "A60"
+          ],
+          [
+            "B109",
+            "B123",
+            "A64",
+            "B64",
+            "A69",
+            "B69",
+            "R72"
+          ]
+        ],
+        "A60_row_witness": []
+      },
+      {
+        "step": 807,
+        "rank": 0,
+        "layer": 5,
+        "mode": "FULL",
+        "active_rows": 38,
+        "requests": 19,
+        "matches": [
+          [
+            "A60"
+          ],
+          [
+            "B109",
+            "B123",
+            "A64",
+            "B64",
+            "A69",
+            "B69",
+            "R72"
+          ]
+        ],
+        "A60_row_witness": []
+      },
+      {
+        "step": 812,
+        "rank": 0,
+        "layer": 48,
+        "mode": "FULL",
+        "active_rows": 34,
+        "requests": 17,
+        "matches": [
+          [
+            "A60"
+          ],
+          [
+            "B109",
+            "B123",
+            "A64",
+            "B64",
+            "A69",
+            "B69",
+            "R72"
+          ]
+        ],
+        "A60_row_witness": []
+      }
+    ],
+    "attribution": false
+  },
+  "tests": {
+    "count": 95,
+    "passed": true,
+    "commands": [
+      "python3.9 -B -X utf8 -m unittest test_fia124 test_fia87 test_shadow126 test_chain109 test_hhk123 test_attach126",
+      "python3.12 -B -X utf8 -m unittest test_read125 test_read126 test_read123 test_cross126 test_cycle71_read test_state62 test_state60",
+      "python3.9 -B -X utf8 -m unittest test_budget126 test_critical33 test_cycle32 test_cycle35",
+      "python3.12 -B -X utf8 -m unittest test_boundary126"
+    ],
+    "scope": "37 + 39 + 17 + 2 CPU tests. The third set needs the local interpreter with torch. No hardware conclusions from these tests."
+  },
+  "inspection_failures": [
+    "cur126e looked for critical33.py in tw19wd. It is in the repository. prepx126a sealed the files then failed to import tri21_flow. early126a used the same files with repository dependencies after tw19wd.",
+    "Initial local test_cycle32 and test_cycle35 imports required torch, absent in bundled Python 3.12. Ran that suite with torch in Python 3.9.",
+    "last126a reported a trailing separator error after the process and shm checks. last126b rechecked both and MAIN successfully.",
+    "Initial transfer of pre-publication readback sources lost its transport response. Recovered by the matching immutable directory and source manifest, never re-running the owner."
+  ],
+  "S126": {
+    "stage": "tw126-cycle.xRa1gixe",
+    "scheduler": "tp4-tw126-cycle.13h7nhdc",
+    "relay": "2377960 706188871",
+    "rc": 2,
+    "owner": "tw126-cycle.IgrlOrWq",
+    "pid": [
+      2378048,
+      706189499
+    ],
+    "start": "2026-12-23T05:41:53Z",
+    "end": "2026-12-23T05:50:27Z",
+    "exit": 0,
+    "sha": "0d445d252928ec0f31492bb34466c3ef346ef49473a81f7a6ef42f172e4e55e2",
+    "audit": "30a8521cf98168ddc94c0ad2aa1c2ca1b52be13578152b6afa07c84b622e41e4",
+    "launch": "f32401e4739ffca1bc004d8ceffb1dc8ffc43c92e2d6475543a37b400652d1e5",
+    "plan": "772b7f5329c28dd3d6241d392320aaf49fdb820dfbd190c1f2d4d32ecb22ad13",
+    "evidence": "054aa89e6b5ef48eea5d5de0ffa188f0cd5de515393cd3aa7774de64eab2846e",
+    "start_sha": "a44ff6300339344955d2500fe40cc58bac79e41d428762ae33f67cb9b0511372",
+    "hhk123": {
+      "active": true,
+      "calls": 13056,
+      "checked": 20,
+      "fallback": 192,
+      "formal": false,
+      "geometries": 5,
+      "numerical_gate_passed": false,
+      "ranks": [
+        {
+          "cache_bound": true,
+          "calls": 3264,
+          "checked": 5,
+          "fallback": 48,
+          "geometries": 5,
+          "pid": 2378130,
+          "rank": 0,
+          "sha256": "cff2f577c6f0d2d6bf6351ff4fc290d09365bcf907fdbc6a6f28b8c462feaaf0",
+          "steps": 68,
+          "taken": 3216
+        },
+        {
+          "cache_bound": true,
+          "calls": 3264,
+          "checked": 5,
+          "fallback": 48,
+          "geometries": 5,
+          "pid": 2378131,
+          "rank": 1,
+          "sha256": "456ef5a97e1f0ace33a7c76fe137a3ceee3ae43a21745098a104c64719bd295b",
+          "steps": 68,
+          "taken": 3216
+        },
+        {
+          "cache_bound": true,
+          "calls": 3264,
+          "checked": 5,
+          "fallback": 48,
+          "geometries": 5,
+          "pid": 2378132,
+          "rank": 2,
+          "sha256": "9fa67937224a4752f764c22f695fd72be4d14efe920228586a409d334864dae5",
+          "steps": 68,
+          "taken": 3216
+        },
+        {
+          "cache_bound": true,
+          "calls": 3264,
+          "checked": 5,
+          "fallback": 48,
+          "geometries": 5,
+          "pid": 2378133,
+          "rank": 3,
+          "sha256": "7f64137a1d18e8422fbc0c64732dc7edcc2044080b9ec83b09395cdf05f7152c",
+          "steps": 68,
+          "taken": 3216
+        }
+      ],
+      "steps": 68,
+      "taken": 12864
+    },
+    "cycle126": [
+      "a2777d9fed1478588bc08f33b0293cd34783e1f5d7b345f4898bf15b3aef4cea",
+      "ec21bae4a1a0b4eb57f25e217318be8dfb401bcd2fa415e098207654eb21d8e1",
+      "d3886ccbccec413eb15c4474252caea9641199370de31af6e1b2a437497f727f",
+      "e679dc1e6322bbae6d5e123fbf2d1c1e668f14886184d76d78abaa1f66c72c08"
+    ],
+    "chain126": [
+      "c589314a95552cf16e1fbe4ae1af04b3d7957158aa00410b70f3877e52dcb7a3",
+      "16f8f3a40224c6ac371c544a4e05784fe155b98e848411f05d4e04a86bf6fe31",
+      "3f27a27c23499a25d9e9ba69640c5a011f9c9ed2645985f164553f6ccbd65d8f",
+      "ae81ddd36b389c7d61bde2cc91ad7a33466431030681b551ae9065dc5c144ce9"
+    ],
+    "coverage": {
+      "direct_calls": 13440,
+      "missing": [],
+      "observed_projection_steps_per_rank": 1,
+      "prior_complete": true,
+      "prior_coverage": "03535a7865a284ad27120f16388c2e73d32e0242eda173881fbfad202754cca3",
+      "prior_owner": "tw58-v1.F6NcRVMw",
+      "unverified_shape_layers": 0
+    },
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 11,
+        "first": 495
+      }
+    },
+    "first_by_layer": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 46,
+      "mode": "FULL",
+      "query_rows": 40,
+      "ranks": [
+        0
+      ],
+      "requests": 20,
+      "step": 805
+    },
+    "raw_comparison": {
+      "differences": {
+        "conv": 1528,
+        "k": 520,
+        "ssm": 1563,
+        "v": 520
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 46,
+        "rank": 0,
+        "step": 805
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "comparison": {
+      "events": {
+        "measured_matches": {
+          "accepted": 16384,
+          "draft": 16384,
+          "length": 16384,
+          "mixed": 16384,
+          "offset": 16384,
+          "role": 16384,
+          "rows": 16384,
+          "slot": 16384,
+          "start": 16384,
+          "step": 16384,
+          "width": 16384
+        },
+        "warm_matches": {
+          "accepted": 1024,
+          "draft": 1024,
+          "length": 1024,
+          "mixed": 1024,
+          "offset": 1024,
+          "role": 1024,
+          "rows": 1024,
+          "slot": 1024,
+          "start": 1024,
+          "step": 1024,
+          "width": 1024
+        }
+      },
+      "first_layout_step_difference": null,
+      "first_output_differences": {},
+      "first_worker_rank_difference": null,
+      "gates": {
+        "events": true,
+        "layout": true,
+        "output": true,
+        "prior_coverage": true,
+        "request20_sampled_state": false,
+        "worker_order": true
+      },
+      "matched_measured": 16384,
+      "matched_outputs": 17408,
+      "matched_warmup": 1024,
+      "measured_exact": 32,
+      "request20": {
+        "batch_draft_first": null,
+        "batch_layout_first": null,
+        "batch_output_or_event_first": null,
+        "causal_attribution": false,
+        "comparable_rows": 512,
+        "localization_only": true,
+        "matched_through_step": 849,
+        "observed_without_context_gate": {
+          "choice": {
+            "count": 0,
+            "first": null,
+            "step": null
+          },
+          "hidden": {
+            "count": 18,
+            "first": 495,
+            "step": 822
+          },
+          "logits": {
+            "count": 18,
+            "first": 495,
+            "step": 822
+          }
+        },
+        "prefix": {
+          "choice": {
+            "count": 0,
+            "first": null,
+            "step": null
+          },
+          "hidden": {
+            "count": 18,
+            "first": 495,
+            "step": 822
+          },
+          "logits": {
+            "count": 18,
+            "first": 495,
+            "step": 822
+          }
+        }
+      },
+      "warm_exact": 2,
+      "worker_order": {
+        "exact_pairs": 1,
+        "max_inversions": 496,
+        "mean_inversions": 0,
+        "mean_same_rank": 32,
+        "pairs": 1,
+        "runs": 2
+      }
+    },
+    "formal": false,
+    "diagnostic_exit": 2,
+    "source_pair": [
+      "47368c54d09751019c5d0403e67aefa00c29a81932640ad521369c44cda3708e",
+      "3349943d763a9a6cf71241ec97c53122413b35cb9e5f95fc61d126dc0ad6fc83"
+    ],
+    "inventory": "054aa89e6b5ef48eea5d5de0ffa188f0cd5de515393cd3aa7774de64eab2846e",
+    "timing_authorized": false,
+    "numerical_gate_passed": false,
+    "cache": {
+      "steps": 849,
+      "trace_sha256": {
+        "rank-0.jsonl": "7e49d64767e79cec4ca851e28f19f272cfd36a0445d99aeb38ffca3abab18756",
+        "rank-1.jsonl": "acf6df7fa1eafb8f5716ae8442cbd6bbefd91affbf98776045d8281d70fa95c7",
+        "rank-2.jsonl": "548a46eebed098081dffd1740bdd3344a036fe2551c43f9c41bc96926cfe6e28",
+        "rank-3.jsonl": "455e2e25a8535859d69fac5f5fce54fe6ef74e260b4ff4a367a10ed3285deafa"
+      },
+      "totals_over_ranks": {
+        "conv_rows": 141228,
+        "full": 2940,
+        "full_decode": 2940,
+        "kv_rows": 2397288,
+        "prefill": 324,
+        "prior_mismatches": 136,
+        "spec_rows": 34800,
+        "ssm_rows": 70276,
+        "state_bytes": 2726815531008,
+        "steps_with_shared_bases": 3396
+      }
+    },
+    "depth": {
+      "ok": true,
+      "prior_depth_exact": false,
+      "totals": {
+        "block_changes": 136,
+        "explained_resets": 136,
+        "prior_mismatches": 136,
+        "rank_depth_mismatches": 0,
+        "requests": 136,
+        "reset_positions": {
+          "33149->33151": 12,
+          "33150->33152": 124
+        },
+        "reset_requests": 136,
+        "reset_slot_intersections": {
+          "1": 136
+        },
+        "slot_changes": 136,
+        "spec_pairs": 34664,
+        "spec_rows": 34800,
+        "transitions": {
+          "1->1": 376,
+          "2->1": 136,
+          "2->2": 34288
+        },
+        "unexplained": 0
+      }
+    },
+    "server_exit": 0,
+    "cleanup_utc": "2026-12-23T05:51:39Z",
+    "checked_pids_remaining": 0,
+    "own_new_shm_files": 0,
+    "release": "No TP4 owner, 2..5 free at 05:51:40 UTC. Preserve 310 s after 05:50:27 UTC before next TP4 or card 3 use.",
+    "state_review": {
+      "stage": "tw126-read.MIZXuQtp",
+      "launch": "9a31d3b3a598484a9b55baabda00e7e116c824d071850919997618df94bf3c55",
+      "pins": {
+        "read126.json": "ba8275e607a1717b632ea1de60d3fa29d705f7b02ce8b393c54c9b692e18968a",
+        "budget126.json": "dc7345769f0879e74e477a2933ff94471a3b6f3da5b6e7ae489b2c227520038c",
+        "cross126.json": "7a9d9767950a71353bf29f24f15078fa1af5899fdf9b085e5187b2325e655c80"
+      },
+      "first": {
+        "A60_B123": [
+          805,
+          46,
+          0,
+          "ssm",
+          "FULL"
+        ],
+        "A60_B126": [
+          805,
+          46,
+          0,
+          "ssm",
+          "FULL"
+        ],
+        "B123_B126": [
+          822,
+          16,
+          0,
+          "conv",
+          "NONE"
+        ]
+      },
+      "pairs": {
+        "A60_B123": {
+          "active": 34816,
+          "active_conv": 13056,
+          "active_k": 4352,
+          "active_ssm": 13056,
+          "active_v": 4352,
+          "checked": 434688,
+          "diff": 4131,
+          "diff_conv": 1528,
+          "diff_k": 520,
+          "diff_mode_FULL": 2891,
+          "diff_mode_NONE": 1240,
+          "diff_ssm": 1563,
+          "diff_v": 520
+        },
+        "A60_B126": {
+          "active": 34816,
+          "active_conv": 13056,
+          "active_k": 4352,
+          "active_ssm": 13056,
+          "active_v": 4352,
+          "checked": 434688,
+          "diff": 4131,
+          "diff_conv": 1528,
+          "diff_k": 520,
+          "diff_mode_FULL": 2891,
+          "diff_mode_NONE": 1240,
+          "diff_ssm": 1563,
+          "diff_v": 520
+        },
+        "B123_B126": {
+          "active": 34816,
+          "active_conv": 13056,
+          "active_k": 4352,
+          "active_ssm": 13056,
+          "active_v": 4352,
+          "checked": 434688,
+          "diff": 3808,
+          "diff_conv": 1408,
+          "diff_k": 480,
+          "diff_mode_FULL": 2664,
+          "diff_mode_NONE": 1144,
+          "diff_ssm": 1440,
+          "diff_v": 480
+        }
+      },
+      "address_different_rank_steps": {
+        "A60_B123": 1104,
+        "A60_B126": 1104
+      }
+    },
+    "shadow": {
+      "calls": 64,
+      "controls": {
+        "a69": {
+          "equal_inputs": 8,
+          "exact": 64,
+          "native_exact": 8
+        },
+        "a72": {
+          "equal_inputs": 8,
+          "exact": 64,
+          "native_exact": 8
+        }
+      },
+      "finite": true,
+      "live_exact": 64,
+      "repeat_stable": true,
+      "matched_layers": [
+        3,
+        11
+      ],
+      "probe_step": 822,
+      "actual_score_disagreements_in_native_replays": 0,
+      "broken_links": 0,
+      "changed_model_return": false
+    },
+    "windows": {
+      "summary": {
+        "fields": {
+          "ar_norm_sum": {
+            "H_faster": 8,
+            "mean_A_ms": 30.62102200090885,
+            "mean_H_ms": 30.760189822874963,
+            "mean_delta_ms": -0.13916782196611166,
+            "median_delta_ms": -0.09203054010868073,
+            "observed": 16
+          },
+          "attention": {
+            "H_faster": 7,
+            "mean_A_ms": 9.798182547092438,
+            "mean_H_ms": 9.798307657241821,
+            "mean_delta_ms": -0.00012511014938354492,
+            "median_delta_ms": -0.029419898986816406,
+            "observed": 16
+          },
+          "ba": {
+            "H_faster": 5,
+            "mean_A_ms": 0.6573718786239624,
+            "mean_H_ms": 0.658122181892395,
+            "mean_delta_ms": -0.0007503032684326172,
+            "median_delta_ms": -0.0011587142944335938,
+            "observed": 16
+          },
+          "compute_ar_norm_intersection": {
+            "H_faster": 6,
+            "mean_A_ms": 27.37562063895166,
+            "mean_H_ms": 27.53065270278603,
+            "mean_delta_ms": -0.15503206383436918,
+            "median_delta_ms": -0.2052062600851059,
+            "observed": 16
+          },
+          "consumer_interval": {
+            "H_faster": 16,
+            "mean_A_ms": 19.83135098218918,
+            "mean_H_ms": 19.31645929813385,
+            "mean_delta_ms": 0.5148916840553284,
+            "median_delta_ms": 0.4384880065917969,
+            "observed": 16
+          },
+          "consumer_other": {
+            "H_faster": 8,
+            "mean_A_ms": 1.5916383266448975,
+            "mean_H_ms": 1.5900254249572754,
+            "mean_delta_ms": 0.0016129016876220703,
+            "median_delta_ms": -0.0007767677307128906,
+            "observed": 16
+          },
+          "fia": {
+            "H_faster": 7,
+            "mean_A_ms": 9.72930246591568,
+            "mean_H_ms": 9.7289377450943,
+            "mean_delta_ms": 0.00036472082138061523,
+            "median_delta_ms": -0.03762054443359375,
+            "observed": 16
+          },
+          "fla": {
+            "H_faster": 16,
+            "mean_A_ms": 5.841934442520142,
+            "mean_H_ms": 5.3312904834747314,
+            "mean_delta_ms": 0.5106439590454102,
+            "median_delta_ms": 0.5147342681884766,
+            "observed": 16
+          },
+          "gate_ar_norm_intersection": {
+            "H_faster": 9,
+            "mean_A_ms": 6.879826076328754,
+            "mean_H_ms": 6.85886137932539,
+            "mean_delta_ms": 0.020964697003364563,
+            "median_delta_ms": 0.023333847522735596,
+            "observed": 16
+          },
+          "gdn": {
+            "H_faster": 16,
+            "mean_A_ms": 7.784158229827881,
+            "mean_H_ms": 7.270004034042358,
+            "mean_delta_ms": 0.5141541957855225,
+            "median_delta_ms": 0.5285215377807617,
+            "observed": 16
+          },
+          "merge_norm": {
+            "H_faster": 10,
+            "mean_A_ms": 0.8242020010948181,
+            "mean_H_ms": 0.8205670714378357,
+            "mean_delta_ms": 0.003634929656982422,
+            "median_delta_ms": 0.0025887489318847656,
+            "observed": 16
+          },
+          "merge_q": {
+            "H_faster": 7,
+            "mean_A_ms": 0.8053725957870483,
+            "mean_H_ms": 0.8054807782173157,
+            "mean_delta_ms": -0.00010818243026733398,
+            "median_delta_ms": -0.0009293556213378906,
+            "observed": 16
+          },
+          "mlp": {
+            "H_faster": 9,
+            "mean_A_ms": 28.751311361789703,
+            "mean_H_ms": 28.745931416749954,
+            "mean_delta_ms": 0.0053799450397491455,
+            "median_delta_ms": 0.13034796714782715,
+            "observed": 16
+          },
+          "o": {
+            "H_faster": 9,
+            "mean_A_ms": 2.631138754368294,
+            "mean_H_ms": 2.6412781631806865,
+            "mean_delta_ms": -0.010139408812392503,
+            "median_delta_ms": 0.013229775242507458,
+            "observed": 16
+          },
+          "projection": {
+            "H_faster": 7,
+            "mean_A_ms": 44.0111420750618,
+            "mean_H_ms": 44.033204436302185,
+            "mean_delta_ms": -0.022062361240386963,
+            "median_delta_ms": -0.1115255355834961,
+            "observed": 16
+          },
+          "projection_other": {
+            "H_faster": 9,
+            "mean_A_ms": 0.21450963866664097,
+            "mean_H_ms": 0.2138426819583401,
+            "mean_delta_ms": 0.0006669567083008587,
+            "median_delta_ms": 0.0023843180388212204,
+            "observed": 16
+          },
+          "q": {
+            "H_faster": 10,
+            "mean_A_ms": 7.667134642601013,
+            "mean_H_ms": 7.706096112728119,
+            "mean_delta_ms": -0.03896147012710571,
+            "median_delta_ms": 0.03494453430175781,
+            "observed": 16
+          },
+          "vtc": {
+            "H_faster": 8,
+            "mean_A_ms": 0.08869338035583496,
+            "mean_H_ms": 0.09010601043701172,
+            "mean_delta_ms": -0.0014126300811767578,
+            "median_delta_ms": -0.000064849853515625,
+            "observed": 16
+          },
+          "wait_sum": {
+            "H_faster": 9,
+            "mean_A_ms": 3.11747308075428,
+            "mean_H_ms": 3.100008212029934,
+            "mean_delta_ms": 0.01746486872434616,
+            "median_delta_ms": 0.0687970519065857,
+            "observed": 16
+          },
+          "whole": {
+            "H_faster": 16,
+            "mean_A_ms": 63.84249305725098,
+            "mean_H_ms": 63.349663734436035,
+            "mean_delta_ms": 0.4928293228149414,
+            "median_delta_ms": 0.4601879119873047,
+            "observed": 16
+          }
+        },
+        "partial_vtc": 0,
+        "samples": 16
+      },
+      "by_order": {
+        "AH": {
+          "H_faster": 8,
+          "mean_A_ms": 63.85491895675659,
+          "mean_H_ms": 63.444560050964355,
+          "mean_delta_ms": 0.41035890579223633,
+          "median_delta_ms": 0.3914985656738281,
+          "observed": 8
+        },
+        "HA": {
+          "H_faster": 8,
+          "mean_A_ms": 63.83006715774536,
+          "mean_H_ms": 63.254767417907715,
+          "mean_delta_ms": 0.5752997398376465,
+          "median_delta_ms": 0.5164699554443359,
+          "observed": 8
+        }
+      },
+      "causal": false,
+      "partial_vtc": false
+    },
+    "conditional_budget": {
+      "A": {
+        "cases": {
+          "erase_wait_intervals": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.8411484956741333,
+            "mean_saved_ms": 2.479297835379839,
+            "median_saved_ms": 2.6292378902435303,
+            "min_saved_ms": 1.9454116821289062
+          },
+          "joint_100": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.8335224390029907,
+            "mean_saved_ms": 2.4722677133977413,
+            "median_saved_ms": 2.6212485432624817,
+            "min_saved_ms": 1.9385602474212646
+          },
+          "joint_20": {
+            "critical_switches": 9,
+            "max_saved_ms": 1.0700478494167314,
+            "mean_saved_ms": 0.9161471009254449,
+            "median_saved_ms": 0.9095108240842826,
+            "min_saved_ms": 0.8044545620679884
+          },
+          "joint_50": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.4751116931438446,
+            "mean_saved_ms": 2.201763127464801,
+            "median_saved_ms": 2.241923823952675,
+            "min_saved_ms": 1.9092801734805107
+          }
+        },
+        "max_endpoint_excess_ms": 0,
+        "mean_original_slow_dependency_wait_ms": 3.109871558845043,
+        "mean_original_slow_wait_ms": 3.11747308075428,
+        "mean_whole_ms": 63.84249305725098,
+        "samples": 16
+      },
+      "H": {
+        "cases": {
+          "erase_wait_intervals": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.903711497783661,
+            "mean_saved_ms": 2.5843500271439552,
+            "median_saved_ms": 2.614647001028061,
+            "min_saved_ms": 2.1008816957473755
+          },
+          "joint_100": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.8965150713920593,
+            "mean_saved_ms": 2.5769946724176407,
+            "median_saved_ms": 2.6070496141910553,
+            "min_saved_ms": 2.092539429664612
+          },
+          "joint_20": {
+            "critical_switches": 7,
+            "max_saved_ms": 1.0758917748928027,
+            "mean_saved_ms": 0.9616235205903658,
+            "median_saved_ms": 0.9835187196731603,
+            "min_saved_ms": 0.7964479535818114
+          },
+          "joint_50": {
+            "critical_switches": 11,
+            "max_saved_ms": 2.4736448377370834,
+            "mean_saved_ms": 2.27172932960093,
+            "median_saved_ms": 2.286494553089142,
+            "min_saved_ms": 1.938498042523861
+          }
+        },
+        "max_endpoint_excess_ms": 0,
+        "mean_original_slow_dependency_wait_ms": 3.0926971435546875,
+        "mean_original_slow_wait_ms": 3.100008212029934,
+        "mean_whole_ms": 63.349663734436035,
+        "samples": 16
+      },
+      "assumptions": [
+        "joint_20/50/100 shorten all SUM plus AddNorm intervals by that percent.",
+        "Keep rank-local compute, launches, producer dependencies and measured gaps.",
+        "erase_wait_intervals removes even event overhead, without propagating new stalls.",
+        "Scenarios overlap. No inter-rank feedback or new contention is modeled."
+      ]
+    },
+    "boundary": {
+      "stage": "tw126-bounds.5U8zSbar",
+      "pins": {
+        "launch.sha256": "4a034c928d9317b74f121caeaac43aa2b5b92401ebbe6bdeafe939220571dc9f",
+        "boundary126.py": "56d46e6b4d8c252676480b6075dc9d1b7bdd2655971592770f52164c6f34bbff",
+        "read125.py": "d8a8aba2d8547c7231adadb53d748e89db1f41b5de0e2c2e22b979ed9d747650",
+        "report.json": "95a4322d2328dd11c7a49a881e9134705cef3c3aa0b30101be39a451eab81be9"
+      },
+      "first": {
+        "A60_A69": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 12
+        },
+        "A60_B126": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 12
+        },
+        "A64_A69": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 4
+        },
+        "A69_B126": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 16
+        },
+        "A69_R72": null,
+        "B123_B126": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 16
+        },
+        "R72_B126": {
+          "fields": [
+            "ssm",
+            "conv"
+          ],
+          "layer": 16
+        }
+      },
+      "rank": 0,
+      "step": 822
+    }
+  },
+  "ops": {
+    "status124": "exec-0000000000000ada",
+    "query125a": "exec-0000000000000adb",
+    "prep124a": "exec-0000000000000adc",
+    "run124": "exec-0000000000000add",
+    "stat124a": "exec-0000000000000ade",
+    "sum124": "exec-0000000000000adf",
+    "read125a": "exec-0000000000000ae0",
+    "prep126a": "exec-0000000000000ae1",
+    "run126": "exec-0000000000000ae2",
+    "cur126a": "exec-0000000000000ae3",
+    "cur126b": "exec-0000000000000ae4",
+    "cur126c": "exec-0000000000000ae5",
+    "cur126d": "exec-0000000000000ae6",
+    "cur126e": "exec-0000000000000ae7",
+    "cur126f": "exec-0000000000000ae8",
+    "prepx126a": "exec-0000000000000ae9",
+    "early126a": "exec-0000000000000aea",
+    "early126b": "exec-0000000000000aec",
+    "early126c": "exec-0000000000000aee",
+    "early126d": "exec-0000000000000aef",
+    "early126e": "exec-0000000000000af0",
+    "early126f": "exec-0000000000000af1",
+    "preview126a": "exec-0000000000000aed",
+    "post126a": "exec-0000000000000aeb",
+    "read126a": "exec-0000000000000af2",
+    "last126a": "exec-0000000000000af3",
+    "last126b": "exec-0000000000000af4",
+    "check124pre": "exec-0000000000000af6",
+    "verify124b": "exec-0000000000000af7",
+    "wit126a": "exec-0000000000000af8",
+    "bounds126": "exec-0000000000000af9",
+    "verify124c": "exec-0000000000000afa"
+  },
+  "readback": {
+    "stage": "tw124-check.2KOfrKox",
+    "tools": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/",
+    "pins": {
+      "launch.sha256": "ffbc645eebb517174fc794925b646dd95f246d8046b7f44576c0d86bde4da65e"
+    },
+    "exit": 0,
+    "no_active_tp4": true
+  },
+  "next": "Keep the initial native and unchanged BA order. Measure the 15 to 16 handoff and earlier full graph active state with the next useful mixed MLP and attention diagnostic. The conditional remaining Q32 gap is about 6.708 ms per mixed four-layer cycle even after granting the HHK difference, historical tail catch-up and free collective+norm. S126 was not a throughput trial."
+}

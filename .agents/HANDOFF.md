@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S124–126 混合四层周期与非齐长解码](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER124.md)及[回执](experiments/exp-20261223-tokenweave-cycle-fia.yaml)。32K 诊断的主测 16,384 个输出 ID 和混合步 34,816 项活动状态均一致。全程状态异 4,131 项，首差第 805 步。第 822 步第 3、11 层 v2 旁路 64/64 全等，B123 与 B126 在第 16 层分开。无损未过。四卡于 05:50:27 UTC 释放，保留物理 3 至少五分钟交接。原机运行 `bash "$F/recheck124.sh" "$D"` 只读复判。
+
 [S121–123 混合 GDN 与长程状态](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER121.md)及[回执](experiments/exp-20261223-tokenweave-head-layout.yaml)。32K 诊断的 16,384 个主测 ID 和 68 个接管步的 34,816 项活动状态摘要全等。全程与原生仍有 4,131 项不同，首差在第 805 步。新旧插件首次在第 822 步第 4 层卷积分开。无损未过。四卡于 05:28:56 UTC 释放，保留物理 3 至少五分钟交接。复用封存对照，原机运行 `bash "$F/recheck121.sh" "$D"` 只读复判。
 
 [S117–120 四卡投影和注意力](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md)及[回执](experiments/exp-20261223-tokenweave-bands-and-collectives.yaml)。非等宽三片加 GateUp 分列逐位通过，墙钟 48/48 胜出，四帧只有一帧达到双时钟幅度。独立通信组为 0/4。第 11 槽拆分后四秩共 272/272 次偏离，拒绝接入。四卡阶段均已结束，物理 3 交接 311 秒。原机运行 `bash "$F/recheck117.sh" "$D"` 只读复判。保留 S38，禁止用局部胜对代替整模达标。
