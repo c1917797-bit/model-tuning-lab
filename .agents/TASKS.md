@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S109–115 原生注意力与排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER109.md)及[回执](experiments/exp-20261223-tokenweave-fia-path-and-ready.yaml)。32K 同批 16,384 个输出全等，20 号请求最后 18 位状态仍异。第 822 步第 3 层原生 FIA 在物理卡 4 的第 22、23 行产生差异，重算能复现差异传入四秩 GDN 输入。保留原始 FIA 返回后下游链复算全等。停止限核、单独请求 PyTorch 确定性和 896 行查询分段。64K 继续核对新客户端两次独立原生的首批、投影、状态与实收输出。32K 不用重复投票或参考值选路，性能以混合四层周期最慢秩净时间为准。
+
 [S102–108 混合批与自由入场](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER102.md)及[回执](experiments/exp-20261223-tokenweave-mixed-ssm-and-arrival.yaml)。32K 同批主测 16,384 个输出全等，状态仍有差异。混合批 213,312 个可观察的跨步选中行全等，192 个缺证。三份候选第 822 步第 4 层已经分开。64K 两次原生也只有 4/32 整条全等。停止 GateUp 分列和套接字分块。数值定位取自然非齐长批第 3 层注意力真实输入、返回和第 4 层接收。性能实验保留三片和 BA 原序，混合批每四层仍需省 9.778 和 9.728 毫秒。
 
 [S97–101 逐头接管与混合批归约](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER97.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-zones.yaml)。32K 四秩共 512 次逐头接管，主测 16,384 个输出与同批原生一致。第 579 步 SSM 已有差异，20 号请求末 18 位隐藏态和 logits 与两份原生均不同。分区归约整段逐位通过，墙钟 0/48。暂停逐头扩面和逐链恢复残差。混合 SSM 按活动行、采纳和下一读复核。64K 单独查第 569 步入场。保持三片和 BA 原序。即使尾段追平近邻，混合批每四层仍需省 9.778 和 9.728 毫秒。

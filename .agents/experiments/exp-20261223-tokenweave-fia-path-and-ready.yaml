@@ -1,0 +1,3110 @@
+{
+  "id": "exp-20261223-tokenweave-fia-path-and-ready",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-mixed-ssm-and-arrival",
+  "source_parent": "1a0265abf936183acdcfb0cab236ff0c29ae492f",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER109.md",
+  "hypothesis": "Can a fresh native attention score perturb the next GDN inputs even when the downstream computation repeats exactly? Does mixed prompt Q partitioning reduce time? Can ready packets reduce admission variation?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Q32 TP4 S60 control plus S109 measured diagnostic. S112 and S115 single-card S31 replays. Q64 S111 transport, S113 geometry and S114 preflight. Excludes ongoing S114 inference results.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck109.sh\" \"$D\"",
+  "next": "Audit independent Q64 admissions at the first prefill batch, row, reduction, sampler and token levels. For Q32 isolate the penultimate full-width sequence near a singleton. Do not select any return from the oracle. Prioritize a fused mixed path over micro-optimizations.",
+  "tests": {
+    "passed": true,
+    "count": 86,
+    "commands": [
+      "python -B -X utf8 -m unittest test_chain109 test_fia110 test_wire111 test_fia112 test_range113 test_tree106 test_slots102 test_split99 test_read97 test_first57 test_ready114 test_read102 test_cross101 test_match98 test_depth62 test_fia115"
+    ],
+    "scope": "Local CPU synthetic controls, ingress/SSE, readback and regressions. Independent of on-device results."
+  },
+  "inspection_failures": [
+    "First S114 script failed bash -n due to a generated quote in tw114-admit.E6y9KH4v. No device claimed. Rebuilt in a new directory.",
+    "Initial temporary verifier returned transport_unavailable without operation ID. Found completed tw109-verify.w3yaCX5j and checked identical manifest in tw109-check.Um3Gt8in (7c9ebe957ad286be53cf29728cc96a0236cea3964d36cdd80a7171336305e2b9). No extra NPU work.",
+    "S109 teardown reported 4 semaphore and 6 shared-memory tracker objects. Service exited 0 and no new files of the same UID under /dev/shm since launch at the subsequent check.",
+    "S112 warned about base format fallback creating temporary tensor. S115 noted triton deprecation."
+  ],
+  "ops": {
+    "status109": "exec-0000000000000a3b",
+    "life109": "exec-0000000000000a48",
+    "path109": "exec-0000000000000a3c",
+    "fx109": "exec-0000000000000a3d",
+    "raw110": "exec-0000000000000a3e",
+    "raw110b": "exec-0000000000000a3f",
+    "checkFIA109": "exec-0000000000000a40",
+    "limits112": "exec-0000000000000a42",
+    "prep112": "exec-0000000000000a43",
+    "job112": "exec-0000000000000a44",
+    "obs112": "exec-0000000000000a46",
+    "res112": "exec-0000000000000a47",
+    "run111": "exec-0000000000000a41",
+    "run113": "exec-0000000000000a45",
+    "prep109": "exec-0000000000000a49",
+    "job109": "exec-0000000000000a4a",
+    "progress109a": "exec-0000000000000a4b",
+    "progress109b": "exec-0000000000000a4c",
+    "live109c": "exec-0000000000000a4d",
+    "live109d": "exec-0000000000000a4e",
+    "live109e": "exec-0000000000000a4f",
+    "progress109f": "exec-0000000000000a50",
+    "progress109g": "exec-0000000000000a51",
+    "progress109h": "exec-0000000000000a52",
+    "progress109i": "exec-0000000000000a54",
+    "progress109j": "exec-0000000000000a56",
+    "progress109k": "exec-0000000000000a57",
+    "progress109l": "exec-0000000000000a58",
+    "progress109m": "exec-0000000000000a5b",
+    "progress109n": "exec-0000000000000a5c",
+    "progress109o": "exec-0000000000000a60",
+    "progress109p": "exec-0000000000000a61",
+    "live109q": "exec-0000000000000a62",
+    "progress109r": "exec-0000000000000a63",
+    "close109a": "exec-0000000000000a64",
+    "full109a": "exec-0000000000000a65",
+    "preflight114": "exec-0000000000000a53",
+    "check114run": "exec-0000000000000a55",
+    "prep114": "exec-0000000000000a59",
+    "prep114b": "exec-0000000000000a5a",
+    "job114": "exec-0000000000000a5d",
+    "wait114": "exec-0000000000000a5f",
+    "test109preread": "exec-0000000000000a5e",
+    "det115": "exec-0000000000000a66",
+    "prep115": "exec-0000000000000a67",
+    "job115": "exec-0000000000000a68",
+    "obs115a": "exec-0000000000000a69",
+    "obs115b": "exec-0000000000000a6a",
+    "times115": "exec-0000000000000a6b",
+    "rehearseSmallNow109": "exec-0000000000000a6d",
+    "recover109": "exec-0000000000000a6e",
+    "early114": "exec-0000000000000a6f"
+  },
+  "S109": {
+    "stage": "tw109-chain.rJTTzjiN",
+    "pins": {
+      "launch.sha256": "8989df6e39af4daaf87796032e9ffc97d1bcded5d5c54959b01201cfdf7acd65",
+      "chain109.py": "523ffe26b34788d5e20c760ee20bb7a4ed0dd6102b10b83a1f1f75d1560cb9a0",
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "fia110.py": "effb5ffd5280a17e16f71852d1e699f5b6923bd5197b75a5dd03a13804b3810f",
+      "observe97.py": "2d8c58bd87978aef8191b4a5571ff43c2f4e6cb8db4d9d88e81bbf866d2caad3",
+      "state109.py": "c50714e5da70dcbcf2db56791a93d553369bd54f891bb6ca5744035dba0e74c7",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "state97.py": "645aeaab02a7ac1c66a23983d2aef3458088afe7d58d416d0fcc3b449d761558",
+      "tap69.py": "635c7f3b9ef483498d0e9b968b8198eb00c2e86220547261bc544efe68434cdf",
+      "relay109.sh": "d5df6721c92cdc193cd96930bdabb31d1469379548b6354c02720da9471cd95b",
+      "plan.json": "0da1b77566ea9f035f4d59d592f7bbbdfe5e2eb360f4c0ade1979d7743fefb21"
+    },
+    "first_by_layer": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 46,
+      "mode": "FULL",
+      "query_rows": 40,
+      "ranks": [
+        0
+      ],
+      "requests": 20,
+      "step": 805
+    },
+    "chain109": [
+      "e0cccc045c6a331b4e919daf101cb12a09f3178f2825614c1dbb349a374d4017",
+      "9106fbe8aa52bd2d56b3efe602107ecc76393a8ff463844f85b240c683dc328a",
+      "53fbc485e6f0ba69166742b122a8b0712460076f72f06d791ecc8b0865329599",
+      "d545f7e45a819870ef0d9a4ad32683a83f38b0b0b4c221a2fe691304e6a7a395"
+    ],
+    "source_pair": [
+      "47368c54d09751019c5d0403e67aefa00c29a81932640ad521369c44cda3708e",
+      "67bebce9c8b05f895543d74328afcbff0a405d5756ade88d5c92b90ab88620ef"
+    ],
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 11,
+        "first": 495
+      }
+    },
+    "raw_comparison": {
+      "differences": {
+        "conv": 1768,
+        "k": 600,
+        "ssm": 1803,
+        "v": 600
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 46,
+        "rank": 0,
+        "step": 805
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "diagnostic_exit": 2,
+    "numerical_gate_passed": false,
+    "formal": false,
+    "comparison": {
+      "first_layout_step_difference": null,
+      "first_worker_rank_difference": null,
+      "gates": {
+        "events": true,
+        "layout": true,
+        "output": true,
+        "prior_coverage": true,
+        "request20_sampled_state": false,
+        "worker_order": true
+      },
+      "matched_measured": 16384,
+      "matched_warmup": 1024,
+      "measured_exact": 32
+    },
+    "owner": {
+      "name": "tw109-path.lFYJ3Whc",
+      "pid": 2362199,
+      "ticks": 705560187,
+      "start": "2026-12-23T03:57:00Z",
+      "end": "2026-12-23T04:05:55Z",
+      "rc": 0,
+      "sha": "3e9d900a898da77671650b985a0deea26a1d0b212f1102063ade165a2690a1ca"
+    },
+    "receipts": {
+      "start": "85b47c52b1c73d7abb95175fa04d90b79ccaddced04414d301fc8e191129b0fe",
+      "evidence": "05f81ad42351c5e6f129b44898e4d654d53a598ce2c2e9d839fc0f6c6e19a59f",
+      "audit.json": "8b7b59ac04c9cd86c23fe859bdeae0c88615b89b5d47862050587207306d4fa4"
+    },
+    "depth_ok": true,
+    "steps": 850,
+    "scheduler": "tp4-tw109-path.cemexj4m",
+    "relay_identity": [
+      2362115,
+      705559563
+    ],
+    "relay_exit": 2,
+    "audit_exit": 2,
+    "controls": [
+      [
+        "3285b4ebce8ec5e365866b85a3ef56be71c8d008498dd721e39e5759979fd2a9",
+        "b9685001d20a4b5a5519ebcec147302ad0341beb58e5f1db20014baeb9a122a7",
+        "0d763ca2f5a10fcdd87447e2928cff1a5f04288aa75cacea30631717d366b50e",
+        "faf8641685e954c6f6a661847ad4e7234ed8ab9f1556120568bb92e1c1d31873"
+      ],
+      [
+        "d847c0e7d91a250610b98dc580da5eb0ed6caaefb36c04f4897fe53aae28c2a2",
+        "5e3e1a4cdfe7053ee9d9ad1bdcc4543805cb4fb6859cca45d7fcf8bbc923a666",
+        "b807535937605725d48a740d3e49845394ea7a7b88c9c330dc45f9f6155c0352",
+        "10623b9568114c8a1685c2b64a79471e78fd4116daf2415d9fb19cac8ce05629"
+      ]
+    ],
+    "reader": {
+      "stage": "tw109-read.jFNwHaah",
+      "launch": "ce422b950c6941cf27d31aa4138a95914b2aaef93e185d22c69ea82eaf1f3683",
+      "pins": {
+        "report.json": "8c9c1b9aa929c3c7380dd2eb8dfddd326f3ff420f61de53623648de37cfdc209",
+        "read109.py": "cd66215adcd055b7653919f892d8da45e595658487ac1b2d205cb5f7255b7238"
+      }
+    },
+    "layers": [
+      {
+        "layers": [
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a72_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [],
+              "value": []
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 3,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              },
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o": [
+                  22,
+                  23
+                ],
+                "o_in": [
+                  22,
+                  23
+                ],
+                "o_local": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "score": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": [
+                11
+              ]
+            },
+            "a72_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [],
+              "value": [
+                11
+              ]
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 11,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {},
+              {}
+            ]
+          }
+        ],
+        "rank": 0,
+        "ready": true
+      },
+      {
+        "layers": [
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a72_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [],
+              "value": []
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 3,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              },
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": [
+                11
+              ]
+            },
+            "a72_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [],
+              "value": [
+                11
+              ]
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 11,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {},
+              {}
+            ]
+          }
+        ],
+        "rank": 1,
+        "ready": true
+      },
+      {
+        "layers": [
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [],
+              "query": [],
+              "score": [
+                22,
+                23
+              ],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a72_b": {
+              "key": [],
+              "query": [],
+              "score": [
+                22,
+                23
+              ],
+              "table": [],
+              "value": []
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 3,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o": [
+                  22,
+                  23
+                ],
+                "o_in": [
+                  22,
+                  23
+                ],
+                "o_local": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "score": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              },
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o": [
+                  22,
+                  23
+                ],
+                "o_in": [
+                  22,
+                  23
+                ],
+                "o_local": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "score": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": [
+                11
+              ]
+            },
+            "a72_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [],
+              "value": [
+                11
+              ]
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 11,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {},
+              {}
+            ]
+          }
+        ],
+        "rank": 2,
+        "ready": true
+      },
+      {
+        "layers": [
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a72_b": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [],
+              "value": []
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 3,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              },
+              {
+                "activation": [
+                  22,
+                  23
+                ],
+                "ba": [
+                  22,
+                  23
+                ],
+                "down": [
+                  22,
+                  23
+                ],
+                "down_local": [
+                  22,
+                  23
+                ],
+                "down_norm": [
+                  22,
+                  23
+                ],
+                "down_skip": [
+                  22,
+                  23
+                ],
+                "down_sum": [
+                  22,
+                  23
+                ],
+                "next_mixed_qkv": [
+                  22,
+                  23
+                ],
+                "o": [
+                  22
+                ],
+                "o_in": [
+                  22
+                ],
+                "o_local": [
+                  22
+                ],
+                "o_norm": [
+                  22,
+                  23
+                ],
+                "o_skip": [
+                  22,
+                  23
+                ],
+                "o_sum": [
+                  22,
+                  23
+                ],
+                "qkvz": [
+                  22,
+                  23
+                ],
+                "score": [
+                  22
+                ],
+                "up": [
+                  22,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "a69_a72": {
+              "key": [],
+              "query": [],
+              "score": [],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": []
+            },
+            "a69_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "value": [
+                11
+              ]
+            },
+            "a72_b": {
+              "key": [
+                11
+              ],
+              "query": [
+                22,
+                23
+              ],
+              "score": [
+                22,
+                23
+              ],
+              "table": [],
+              "value": [
+                11
+              ]
+            },
+            "boundaries": 28,
+            "broken_links": {},
+            "layer": 11,
+            "links": 7,
+            "replayed": 17,
+            "trial_differences": [
+              {},
+              {},
+              {}
+            ]
+          }
+        ],
+        "rank": 3,
+        "ready": true
+      }
+    ],
+    "replicated": {
+      "3": {
+        "down_norm": [],
+        "down_skip": [],
+        "down_sum": [],
+        "o_norm": [],
+        "o_skip": [],
+        "o_sum": []
+      },
+      "11": {
+        "down_norm": [],
+        "down_skip": [],
+        "down_sum": [],
+        "o_norm": [],
+        "o_skip": [],
+        "o_sum": []
+      }
+    },
+    "limits": "A69 and A72 are separate controls from A60. Two layers of one B step, 17 re-evaluated boundaries, 7 actual edge checks. No GDN state write or sampling replay. Active page digests collected after forward. No claim about kernel-internal arithmetic."
+  },
+  "S110": {
+    "step": 540,
+    "layer": 23,
+    "shape": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      7168
+    ],
+    "part": 896,
+    "arms": [
+      {
+        "advance": false,
+        "device": {
+          "a_ms": 11.177434921264648,
+          "b_ms": 11.255630016326904,
+          "by_order": {
+            "AB": -0.08418798446655273,
+            "BA": -0.08673763275146484
+          },
+          "passed": false,
+          "saved_ms": -0.08418798446655273,
+          "wins": 2
+        },
+        "exact": true,
+        "formal": false,
+        "per_call_ms_for_one_pct": {
+          "q32": 1.02,
+          "q64": 0.85
+        },
+        "scope": "one mixed FIA",
+        "status": "measured",
+        "wall": {
+          "a_ms": 11.21900625,
+          "b_ms": 11.3013475,
+          "by_order": {
+            "AB": -0.08552874999999993,
+            "BA": -0.09034500000000101
+          },
+          "passed": false,
+          "saved_ms": -0.08552874999999993,
+          "wins": 2
+        }
+      },
+      {
+        "advance": false,
+        "device": {
+          "a_ms": 10.510017395019531,
+          "b_ms": 10.581457138061523,
+          "by_order": {
+            "AB": -0.07949018478393555,
+            "BA": -0.07351016998291016
+          },
+          "passed": false,
+          "saved_ms": -0.07949018478393555,
+          "wins": 0
+        },
+        "exact": true,
+        "formal": false,
+        "per_call_ms_for_one_pct": {
+          "q32": 1.02,
+          "q64": 0.85
+        },
+        "scope": "one mixed FIA",
+        "status": "measured",
+        "wall": {
+          "a_ms": 10.5605525,
+          "b_ms": 10.63232125,
+          "by_order": {
+            "AB": -0.08042625000000125,
+            "BA": -0.07552249999999905
+          },
+          "passed": false,
+          "saved_ms": -0.08042625000000125,
+          "wins": 0
+        }
+      },
+      {
+        "advance": false,
+        "device": {
+          "a_ms": 10.717920303344727,
+          "b_ms": 10.762712478637695,
+          "by_order": {
+            "AB": -0.07330751419067383,
+            "BA": -0.0446467399597168
+          },
+          "passed": false,
+          "saved_ms": -0.05231952667236328,
+          "wins": 2
+        },
+        "exact": true,
+        "formal": false,
+        "per_call_ms_for_one_pct": {
+          "q32": 1.02,
+          "q64": 0.85
+        },
+        "scope": "one mixed FIA",
+        "status": "measured",
+        "wall": {
+          "a_ms": 10.78414125,
+          "b_ms": 10.81697,
+          "by_order": {
+            "AB": -0.06360625000000031,
+            "BA": -0.023869999999999614
+          },
+          "passed": false,
+          "saved_ms": -0.03643375000000049,
+          "wins": 2
+        }
+      },
+      {
+        "advance": false,
+        "device": {
+          "a_ms": 10.541557788848877,
+          "b_ms": 10.601242542266846,
+          "by_order": {
+            "AB": -0.0976099967956543,
+            "BA": -0.07493734359741211
+          },
+          "passed": false,
+          "saved_ms": -0.07493734359741211,
+          "wins": 1
+        },
+        "exact": true,
+        "formal": false,
+        "per_call_ms_for_one_pct": {
+          "q32": 1.02,
+          "q64": 0.85
+        },
+        "scope": "one mixed FIA",
+        "status": "measured",
+        "wall": {
+          "a_ms": 10.58280375,
+          "b_ms": 10.643944999999999,
+          "by_order": {
+            "AB": -0.09690500000000046,
+            "BA": -0.07722124999999913
+          },
+          "passed": false,
+          "saved_ms": -0.07722124999999913,
+          "wins": 1
+        }
+      }
+    ],
+    "performance_credit": false
+  },
+  "S111": {
+    "stage": "tw111-wire.aFYBMs45",
+    "pins": {
+      "launch.sha256": "b291e525f8a64b138382f982488dd3f3cb08e4b9f44ba3317233bc66adb59949",
+      "fan21.py": "673852f6f99c60e0b20efefbe71e1cecb0d6b33e26ecde77a31be71dbaa7f317",
+      "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+      "wire111.py": "ac9bdaa2be0706c38ed2a6b3f20e32da10b9ffd3ab58ccb06e0aca2e5e072e16",
+      "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f",
+      "report.json": "094e1bce302117851c8e3a8857b4026da0e50ed4d7e838fbee94a49400cb10d4"
+    },
+    "result": {
+      "formal": false,
+      "independent_connections": 32,
+      "length": 65536,
+      "order": {
+        "S41": {
+          "exact_pairs": 3,
+          "max_inversions": 496,
+          "mean_inversions": 17.607142857142858,
+          "mean_same_rank": 20.5,
+          "pairs": 28,
+          "runs": 8
+        },
+        "ready": {
+          "exact_pairs": 10,
+          "max_inversions": 496,
+          "mean_inversions": 2.25,
+          "mean_same_rank": 29.035714285714285,
+          "pairs": 28,
+          "runs": 8
+        }
+      },
+      "order_only": true,
+      "pairs_are_independent": false,
+      "receiver": "S41 loopback full-body reads",
+      "release": "one barrier after HTTP packet assembly",
+      "server_inference": false,
+      "simultaneous": true,
+      "synthetic_http_422": 544,
+      "throughput_claim": false,
+      "worker_observed": false,
+      "workload_body_match": true
+    }
+  },
+  "S112": {
+    "stage": "tw112-limit.FMV4WFVt",
+    "pins": {
+      "launch.sha256": "13abfca725d62529a8c53e949f522fb57dfab130a305bc0feac277cb63b60f25",
+      "fia112.py": "50d4323a268875cad4812c87f2903ed02772ca627bdddfb24e62674b9faa91f0",
+      "relay112.sh": "0173c890e01de2a281ae0332fedcd668e6e5158ac785445d2148f5fc1c309974",
+      "worker112.sh": "95155adf0f2a4403fcf3d6d2430f9362f69f9216211bc2f12dc26a6197376a33"
+    },
+    "exit": 2,
+    "owners": [
+      {
+        "owner": "tw112-f1-r0.physical-2.tS5iiO1X",
+        "pid": 2361361,
+        "ticks": 705524325,
+        "start": "2026-12-23T03:51:02Z",
+        "end": "2026-12-23T03:51:17Z",
+        "exit": 2,
+        "sha": "886a364dd8839470059ec2d29468c46d723e75b039ee0303cbea4bf2321074da",
+        "report": "58536a9bf7069a724119198df7d6f3c815801b42d7d45ce842846b6f402f9040",
+        "data": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              13,
+              26
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.0897071636928437,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 68,
+          "first_block_changed_rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "first_block_changed_words": 38012,
+          "formal": false,
+          "limited": {
+            "calls": 68,
+            "changed_rows": [
+              2856,
+              2176,
+              1700,
+              2720,
+              1360,
+              2652,
+              3740,
+              2584,
+              1564,
+              680,
+              1496,
+              1428,
+              1428,
+              680,
+              1156,
+              2244,
+              204,
+              272,
+              2108,
+              544,
+              884,
+              1292,
+              1972,
+              272,
+              0
+            ],
+            "changed_slot11": 2244,
+            "changed_words": 38012,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 575.3,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 527.94,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw112-f1-r1.physical-3.rZnQBHA0",
+        "pid": 2361400,
+        "ticks": 705524330,
+        "start": "2026-12-23T03:51:02Z",
+        "end": "2026-12-23T03:51:16Z",
+        "exit": 2,
+        "sha": "44679444c833a472b44e93020845bd0043be5d072373caa8f083043c764a7b1f",
+        "report": "8ce9d8195fd3a1df1d9acd4ab8f99e6534bced39c73188c19a444669b1ee0c0d",
+        "data": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              13,
+              26
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.1397404960639266,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 68,
+          "first_block_changed_rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "first_block_changed_words": 58820,
+          "formal": false,
+          "limited": {
+            "calls": 68,
+            "changed_rows": [
+              3264,
+              2244,
+              3672,
+              2448,
+              2312,
+              2176,
+              2448,
+              3196,
+              1020,
+              2176,
+              3536,
+              5032,
+              1904,
+              4896,
+              1836,
+              2176,
+              612,
+              136,
+              3060,
+              2312,
+              2924,
+              2312,
+              1156,
+              1972,
+              0
+            ],
+            "changed_slot11": 3128,
+            "changed_words": 58820,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 576.23,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 505.58,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw112-f1-r2.physical-4.rqwa8ioQ",
+        "pid": 2361432,
+        "ticks": 705524336,
+        "start": "2026-12-23T03:51:02Z",
+        "end": "2026-12-23T03:51:17Z",
+        "exit": 2,
+        "sha": "39e4cbe15ca08439f458ae1904de430791f973b140b77512ed70c45ab53b9713",
+        "report": "0932cbdab8f8ce8cdd08b91fc1f0fecc59f30497298664d398477d4146718a04",
+        "data": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              13,
+              26
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.183380795312532,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 68,
+          "first_block_changed_rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "first_block_changed_words": 35360,
+          "formal": false,
+          "limited": {
+            "calls": 68,
+            "changed_rows": [
+              1836,
+              1292,
+              2380,
+              2380,
+              1156,
+              952,
+              2176,
+              1972,
+              816,
+              1088,
+              1564,
+              2244,
+              1428,
+              2788,
+              1700,
+              1224,
+              340,
+              204,
+              952,
+              1020,
+              1632,
+              1836,
+              1496,
+              884,
+              0
+            ],
+            "changed_slot11": 2380,
+            "changed_words": 35360,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 577.62,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 488.11,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw112-f1-r3.physical-5.XKn64RaQ",
+        "pid": 2361322,
+        "ticks": 705524319,
+        "start": "2026-12-23T03:51:01Z",
+        "end": "2026-12-23T03:51:17Z",
+        "exit": 2,
+        "sha": "312e612c1b4d47fa692030460ce3119696f8afb9e2c6a9e3a836461a0e266472",
+        "report": "ce7578d1c2f58293ee0df52d6a5be2add1bec0791a28a5fd611009541cf71ea9",
+        "data": {
+          "active": [
+            [
+              20,
+              40
+            ],
+            [
+              13,
+              26
+            ]
+          ],
+          "block_pairs": 1,
+          "candidate_screen_exact": false,
+          "device_ratio": 1.1333267619517002,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 68,
+          "first_block_changed_rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "first_block_changed_words": 37264,
+          "formal": false,
+          "limited": {
+            "calls": 68,
+            "changed_rows": [
+              1292,
+              1700,
+              2448,
+              2380,
+              1088,
+              1564,
+              1496,
+              2380,
+              1088,
+              1156,
+              2380,
+              884,
+              2108,
+              1088,
+              1768,
+              1632,
+              952,
+              680,
+              816,
+              1768,
+              2380,
+              1224,
+              1496,
+              1496,
+              0
+            ],
+            "changed_slot11": 2992,
+            "changed_words": 37264,
+            "consecutive_changes": 0,
+            "different_from_capture": 68,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 574.88,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "model": false,
+          "native": {
+            "calls": 68,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 64,
+            "median_device_us": 507.25,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "restored": [
+            [
+              20,
+              40
+            ],
+            [
+              20,
+              40
+            ]
+          ],
+          "stopped_early": true
+        }
+      }
+    ],
+    "capture": "S31 step 824 layer 3 | matched six-head TND original args. Stop after first block with a requested-arm difference."
+  },
+  "S113": {
+    "stage": "tw113-ranges.1CL95PYu",
+    "pins": {
+      "launch.sha256": "8425ba0c2d9741acdf11d94289887bb2de01ff253c8a53902941fc0c52d89e22",
+      "admission103.py": "38bdc5d0809fe0dd5fb6d03ba6f9e08ae6703c07286dc503343ea42737494939",
+      "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+      "range113.py": "95c1a13bdd2715ecb0f6217065d48d631a5091abf1d78c2f373a67adf84b7567",
+      "tree106.py": "819d3a3272fc132e17d7c35408848b2644805529eeafb6c377b28c3fbcca75cf",
+      "tree_path23.py": "fdbee9abd033fa542a1cf2ce620d769488441c86d9854abea1248fb2643f1261",
+      "report.json": "1d7fe8f1a3b799f70c4de49f2200d6231a222cbb220155ea66e6ca0087b54d04"
+    },
+    "causal_attribution": false,
+    "diagnostic_only": true,
+    "distances": "Nearest row in right matrix with left signature. Whole-chunk bound also fits right q.",
+    "formal": false,
+    "heights": "Unsplit uses observed effective height. Split uses signature-checked logical batch height.",
+    "limits": "Row and width substitutions are conditional geometry, not service results or valid schedules.",
+    "native27_B71": {
+      "changed_only": {
+        "nearest_any_row": {
+          "max": 4179,
+          "median": 643,
+          "min": 289,
+          "n": 26,
+          "unavailable": 0
+        },
+        "nearest_with_whole_chunk": {
+          "max": 3302,
+          "median": 1200,
+          "min": 302,
+          "n": 17,
+          "unavailable": 9
+        },
+        "observed_abs_distance": {
+          "max": 5244,
+          "median": 1781,
+          "min": 878,
+          "n": 26,
+          "unavailable": 0
+        }
+      },
+      "changed_preceding_rows": {
+        "prefill": 2,
+        "prefill+decode": 24
+      },
+      "changes": {
+        "both_crosses_fit": 0,
+        "moved_request": 26
+      },
+      "position_zero_tree_changes": 26,
+      "rank_geometry": {
+        "first_key_change": 1,
+        "first_tree_change": 15,
+        "same_height": 20,
+        "same_key": 1,
+        "same_row": 17,
+        "same_tree": 20
+      },
+      "row_only_slash_height_only": {
+        "changed/changed": 2,
+        "changed/same": 24
+      },
+      "same_field_counts": {
+        "dec": 4,
+        "height": 4,
+        "pref": 4,
+        "q": 6,
+        "row": 2,
+        "slot": 14,
+        "submit": 26,
+        "worker": 1
+      },
+      "source_slack_all": {
+        "left": {
+          "max": 315,
+          "median": 82,
+          "min": 0,
+          "n": 32,
+          "unavailable": 0
+        },
+        "right": {
+          "max": 671,
+          "median": 521,
+          "min": 282,
+          "n": 32,
+          "unavailable": 0
+        }
+      },
+      "tree_changes_among_same_field": {
+        "dec": 2,
+        "height": 2,
+        "pref": 0,
+        "q": 0,
+        "row": 0,
+        "slot": 11,
+        "submit": 20,
+        "worker": 0
+      }
+    },
+    "native27_native38": {
+      "changed_only": {
+        "nearest_any_row": {
+          "max": 5075,
+          "median": 672,
+          "min": 5,
+          "n": 25,
+          "unavailable": 0
+        },
+        "nearest_with_whole_chunk": {
+          "max": 4193,
+          "median": 1355,
+          "min": 5,
+          "n": 16,
+          "unavailable": 9
+        },
+        "observed_abs_distance": {
+          "max": 5374,
+          "median": 2559,
+          "min": 754,
+          "n": 25,
+          "unavailable": 0
+        }
+      },
+      "changed_preceding_rows": {
+        "prefill": 2,
+        "prefill+decode": 23
+      },
+      "changes": {
+        "both_crosses_fit": 0,
+        "moved_request": 24,
+        "same_rank": 1
+      },
+      "position_zero_tree_changes": 25,
+      "rank_geometry": {
+        "first_key_change": 1,
+        "first_tree_change": 13,
+        "same_height": 22,
+        "same_key": 1,
+        "same_row": 17,
+        "same_tree": 17
+      },
+      "row_only_slash_height_only": {
+        "changed/changed": 3,
+        "changed/same": 21,
+        "same/same": 1
+      },
+      "same_field_counts": {
+        "dec": 7,
+        "height": 7,
+        "pref": 7,
+        "q": 7,
+        "row": 5,
+        "slot": 12,
+        "submit": 5,
+        "worker": 1
+      },
+      "source_slack_all": {
+        "left": {
+          "max": 315,
+          "median": 82,
+          "min": 0,
+          "n": 32,
+          "unavailable": 0
+        },
+        "right": {
+          "max": 671,
+          "median": 521,
+          "min": 282,
+          "n": 32,
+          "unavailable": 0
+        }
+      },
+      "tree_changes_among_same_field": {
+        "dec": 2,
+        "height": 2,
+        "pref": 0,
+        "q": 1,
+        "row": 0,
+        "slot": 7,
+        "submit": 3,
+        "worker": 1
+      }
+    },
+    "native38_B71": {
+      "changed_only": {
+        "nearest_any_row": {
+          "max": 4179,
+          "median": 748.5,
+          "min": 10,
+          "n": 28,
+          "unavailable": 0
+        },
+        "nearest_with_whole_chunk": {
+          "max": 2703,
+          "median": 758,
+          "min": 10,
+          "n": 14,
+          "unavailable": 14
+        },
+        "observed_abs_distance": {
+          "max": 5374,
+          "median": 1793,
+          "min": 768,
+          "n": 28,
+          "unavailable": 0
+        }
+      },
+      "changed_preceding_rows": {
+        "prefill": 1,
+        "prefill+decode": 27
+      },
+      "changes": {
+        "both_crosses_fit": 0,
+        "moved_request": 27,
+        "same_rank": 1
+      },
+      "examples": {
+        "request-01": {
+          "any_row": 1120,
+          "changed": true,
+          "height_only": "changed",
+          "left": {
+            "effective_rows": 7186,
+            "fixed_chunk_signed_slack": [
+              -13,
+              0
+            ],
+            "logical_rows": 7186,
+            "preceding_decode": 18,
+            "preceding_prefill": 1792,
+            "q": 5376,
+            "row": 1810,
+            "same_tree_inclusive": [
+              1797,
+              2394
+            ],
+            "signed_slack": [
+              -13,
+              584
+            ],
+            "slot": 10,
+            "step": 1172,
+            "submit": 2,
+            "worker": 27
+          },
+          "new_row_fits_old_chunk": true,
+          "old_row_fits_new_chunk": false,
+          "right": {
+            "effective_rows": 8064,
+            "fixed_chunk_signed_slack": [
+              -224,
+              0
+            ],
+            "logical_rows": 8064,
+            "preceding_decode": 0,
+            "preceding_prefill": 896,
+            "q": 7168,
+            "row": 896,
+            "same_tree_inclusive": [
+              672,
+              1343
+            ],
+            "signed_slack": [
+              -224,
+              447
+            ],
+            "slot": 1,
+            "step": 569,
+            "submit": 3,
+            "worker": 2
+          },
+          "row_only": "changed",
+          "whole_chunk": null
+        },
+        "request-04": {
+          "any_row": 579,
+          "changed": true,
+          "height_only": "same",
+          "left": {
+            "effective_rows": 8064,
+            "fixed_chunk_signed_slack": [
+              -224,
+              0
+            ],
+            "logical_rows": 8064,
+            "preceding_decode": 0,
+            "preceding_prefill": 896,
+            "q": 7168,
+            "row": 896,
+            "same_tree_inclusive": [
+              672,
+              1343
+            ],
+            "signed_slack": [
+              -224,
+              447
+            ],
+            "slot": 1,
+            "step": 569,
+            "submit": 4,
+            "worker": 2
+          },
+          "new_row_fits_old_chunk": true,
+          "old_row_fits_new_chunk": false,
+          "right": {
+            "effective_rows": 7188,
+            "fixed_chunk_signed_slack": [
+              -20,
+              0
+            ],
+            "logical_rows": 7188,
+            "preceding_decode": 20,
+            "preceding_prefill": 0,
+            "q": 7168,
+            "row": 20,
+            "same_tree_inclusive": [
+              0,
+              598
+            ],
+            "signed_slack": [
+              -20,
+              578
+            ],
+            "slot": 10,
+            "step": 1183,
+            "submit": 19,
+            "worker": 28
+          },
+          "row_only": "changed",
+          "whole_chunk": null
+        },
+        "request-30": {
+          "any_row": 0,
+          "changed": false,
+          "height_only": "same",
+          "left": {
+            "effective_rows": 8064,
+            "fixed_chunk_signed_slack": [
+              0,
+              0
+            ],
+            "logical_rows": 8064,
+            "preceding_decode": 0,
+            "preceding_prefill": 0,
+            "q": 8064,
+            "row": 0,
+            "same_tree_inclusive": [
+              0,
+              671
+            ],
+            "signed_slack": [
+              0,
+              671
+            ],
+            "slot": 0,
+            "step": 561,
+            "submit": 18,
+            "worker": 1
+          },
+          "new_row_fits_old_chunk": true,
+          "old_row_fits_new_chunk": true,
+          "right": {
+            "effective_rows": 8064,
+            "fixed_chunk_signed_slack": [
+              0,
+              0
+            ],
+            "logical_rows": 8064,
+            "preceding_decode": 0,
+            "preceding_prefill": 0,
+            "q": 8064,
+            "row": 0,
+            "same_tree_inclusive": [
+              0,
+              671
+            ],
+            "signed_slack": [
+              0,
+              671
+            ],
+            "slot": 0,
+            "step": 561,
+            "submit": 17,
+            "worker": 1
+          },
+          "row_only": "same",
+          "whole_chunk": 0
+        }
+      },
+      "position_zero_tree_changes": 28,
+      "rank_geometry": {
+        "first_key_change": 2,
+        "first_tree_change": 13,
+        "same_height": 18,
+        "same_key": 2,
+        "same_row": 14,
+        "same_tree": 14
+      },
+      "row_only_slash_height_only": {
+        "changed/changed": 4,
+        "changed/same": 24
+      },
+      "same_field_counts": {
+        "dec": 4,
+        "height": 3,
+        "pref": 3,
+        "q": 5,
+        "row": 3,
+        "slot": 13,
+        "submit": 7,
+        "worker": 2
+      },
+      "source_slack_all": {
+        "left": {
+          "max": 315,
+          "median": 20,
+          "min": 0,
+          "n": 32,
+          "unavailable": 0
+        },
+        "right": {
+          "max": 671,
+          "median": 578,
+          "min": 282,
+          "n": 32,
+          "unavailable": 0
+        }
+      },
+      "tree_changes_among_same_field": {
+        "dec": 1,
+        "height": 0,
+        "pref": 0,
+        "q": 1,
+        "row": 0,
+        "slot": 9,
+        "submit": 6,
+        "worker": 1
+      }
+    },
+    "new_inference": false,
+    "numerical_gate_passed": false,
+    "performance_credit": false,
+    "rank_geometry_scope": "Different prompts can occupy a rank. No output comparison by rank.",
+    "s106_reproduced": true,
+    "scope": "Q64 prompt position 0. S22 calibrated TP4 K64 signatures. Rows zero-based, ranks one-based."
+  },
+  "S114": {
+    "preflight": {
+      "stage": "tw114-ready.KQGLbOFN",
+      "pins": {
+        "launch.sha256": "c53e31e31278f4af7df16113a6fe91e119df96eb78c1cc93c12093fdb2f94e07",
+        "fan21.py": "673852f6f99c60e0b20efefbe71e1cecb0d6b33e26ecde77a31be71dbaa7f317",
+        "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+        "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+        "ready114.py": "4c39b3c54a9e7d2258201b8d72e2b1a0ff7e1026f62ee1dfb012c2223e321312",
+        "wire111.py": "ac9bdaa2be0706c38ed2a6b3f20e32da10b9ffd3ab58ccb06e0aca2e5e072e16",
+        "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f",
+        "preflight.json": "7fe83a62d85c7dfd0b8809eb4d5c2df674cb8ca653896fe255368058daed4888"
+      }
+    },
+    "plan": {
+      "stage": "tw114-admit.oOsmSNvz",
+      "pins": {
+        "launch.sha256": "ce7a2f3c6887cb1b9676941da3d034200da6e87f436d411cf79630ca954753f2",
+        "entry114.py": "71509f125936220e3189e39947b30bef886e7ae09ad2c16724c5281beb319d8a",
+        "fan21.py": "673852f6f99c60e0b20efefbe71e1cecb0d6b33e26ecde77a31be71dbaa7f317",
+        "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+        "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+        "ready114.py": "4c39b3c54a9e7d2258201b8d72e2b1a0ff7e1026f62ee1dfb012c2223e321312",
+        "wire111.py": "ac9bdaa2be0706c38ed2a6b3f20e32da10b9ffd3ab58ccb06e0aca2e5e072e16",
+        "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f",
+        "relay114.sh": "7c3f99a9e7545ab4850727a6755d2fd96c295ca2c777d10a3ca88d65d8b9e71b",
+        "plan.json": "de2372dfaae59c3628e36b7be96a2fb1294c5e93d6bd5251cfd5331d833913be"
+      }
+    },
+    "relay_identity": [
+      2363709,
+      705609378
+    ],
+    "roles": [
+      "tw114-n1",
+      "tw114-n2"
+    ],
+    "operation": "exec-0000000000000a5d",
+    "owner_bound_to_MAIN": true,
+    "credit": false,
+    "scope": "Launch configuration only. Two independent native Q64 diagnostic admissions with a new common sender, one owner per stage. Original baseline unchanged.",
+    "first_start": {
+      "owner": "tw114-n1.qTFqUG7Q",
+      "scheduler": "tp4-tw114-n1.qlwyyc51",
+      "pid": 2365146,
+      "ticks": 705647253,
+      "start": "2026-12-23T04:11:31Z",
+      "evidence_at_seal": "start_only",
+      "handoff_seconds": 336
+    }
+  },
+  "S115": {
+    "stage": "tw115-mode.DvzvAaiK",
+    "pins": {
+      "launch.sha256": "67d8aee6f4fcc348e66813eced81354e97935dcf23e1dbc4544732f05b593ca9",
+      "fia112.py": "50d4323a268875cad4812c87f2903ed02772ca627bdddfb24e62674b9faa91f0",
+      "fia115.py": "7e7d3b80adbec23c9a4a5d69a60edcd1773b562f479c86dc3eddbddae982f496",
+      "relay115.sh": "63115f76d8f575ff89c52d3eec169d69346e93c704da11a6c9f640916187c3a1",
+      "worker115.sh": "3341611d7968d22600aa19b1947934c2562cb104e23c7e7ccb1ec03f1b725c9f"
+    },
+    "owners": [
+      {
+        "owner": "tw115-f1-r0.physical-2.u6yHFhJb",
+        "pid": 2364230,
+        "ticks": 705627403,
+        "start": "2026-12-23T04:08:12Z",
+        "end": "2026-12-23T04:08:28Z",
+        "exit": 2,
+        "sha": "7c24409d5d2c73c3d8c53e189ba7fb15c20fe3bfde3589f62d974bfa69068baa",
+        "report": "827fcd84a3d6dcf85ce7e41ce0354532ed5d9430aebf1d2e2b9fbee76ac40e0f",
+        "data": {
+          "active": [
+            true,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "block_pairs": 6,
+          "candidate_screen_exact": false,
+          "contrast": false,
+          "device_mode_verified": false,
+          "device_ratio": 1.001206665389772,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 0,
+          "first_block_changed_rows": [],
+          "first_block_changed_words": 0,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 408,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "changed_slot11": 0,
+            "changed_words": 0,
+            "consecutive_changes": 0,
+            "different_from_capture": 0,
+            "different_from_first": 0,
+            "measured": 384,
+            "median_device_us": 522.1,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 1
+          },
+          "native_drift": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "requested": {
+            "calls": 408,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              509,
+              0
+            ],
+            "changed_slot11": 509,
+            "changed_words": 509,
+            "consecutive_changes": 2,
+            "different_from_capture": 1,
+            "different_from_first": 1,
+            "measured": 384,
+            "median_device_us": 522.73,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 2
+          },
+          "restored": [
+            false,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw115-f1-r2.physical-4.XXNIVx8f",
+        "pid": 2364187,
+        "ticks": 705627397,
+        "start": "2026-12-23T04:08:12Z",
+        "end": "2026-12-23T04:08:30Z",
+        "exit": 2,
+        "sha": "e2fdd1ff78b78e67221d554c3d6999d0398903d1665616b764927bc211456b50",
+        "report": "4501132db4c53f8ae271831cd4597e26dfee9e12aa9c574c2ea0113ecb804bab",
+        "data": {
+          "active": [
+            true,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "block_pairs": 25,
+          "candidate_screen_exact": false,
+          "contrast": false,
+          "device_mode_verified": false,
+          "device_ratio": 0.9974257149128933,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 0,
+          "first_block_changed_rows": [],
+          "first_block_changed_words": 0,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 1700,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              413,
+              238,
+              0
+            ],
+            "changed_slot11": 651,
+            "changed_words": 651,
+            "consecutive_changes": 2,
+            "different_from_capture": 1,
+            "different_from_first": 1,
+            "measured": 1600,
+            "median_device_us": 501.11,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 2
+          },
+          "native_drift": true,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "requested": {
+            "calls": 1700,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              238,
+              0
+            ],
+            "changed_slot11": 238,
+            "changed_words": 238,
+            "consecutive_changes": 2,
+            "different_from_capture": 1,
+            "different_from_first": 1,
+            "measured": 1600,
+            "median_device_us": 499.82,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 2
+          },
+          "restored": [
+            false,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "stopped_early": true
+        }
+      },
+      {
+        "owner": "tw115-f1-r3.physical-5.OUsco90g",
+        "pid": 2364262,
+        "ticks": 705627409,
+        "start": "2026-12-23T04:08:12Z",
+        "end": "2026-12-23T04:08:30Z",
+        "exit": 2,
+        "sha": "05840d62fd46646016e5a6b47355f3881d077b7b7776c8ef3c8b834bce8ef3e0",
+        "report": "1982e0a558e993e21ef5681461f24b616fd0422f0749f9e0ba8f5f4c12d4ff12",
+        "data": {
+          "active": [
+            true,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "block_pairs": 24,
+          "candidate_screen_exact": false,
+          "contrast": false,
+          "device_mode_verified": false,
+          "device_ratio": 1.0001590172732513,
+          "device_tiling_proven": false,
+          "exact": false,
+          "first_block_changed_calls": 0,
+          "first_block_changed_rows": [],
+          "first_block_changed_words": 0,
+          "formal": false,
+          "model": false,
+          "native": {
+            "calls": 1632,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              239,
+              729,
+              0
+            ],
+            "changed_slot11": 968,
+            "changed_words": 968,
+            "consecutive_changes": 4,
+            "different_from_capture": 2,
+            "different_from_first": 2,
+            "measured": 1536,
+            "median_device_us": 503.09,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 3
+          },
+          "native_drift": true,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "requested": {
+            "calls": 1632,
+            "changed_rows": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              289,
+              735,
+              0
+            ],
+            "changed_slot11": 1024,
+            "changed_words": 1024,
+            "consecutive_changes": 2,
+            "different_from_capture": 1,
+            "different_from_first": 1,
+            "measured": 1536,
+            "median_device_us": 503.17,
+            "nonfinite_calls": 0,
+            "nonfinite_words": 0,
+            "unique": 2
+          },
+          "restored": [
+            false,
+            false,
+            [
+              [
+                20,
+                40
+              ],
+              [
+                20,
+                40
+              ]
+            ]
+          ],
+          "stopped_early": true
+        }
+      }
+    ],
+    "relay_identity": [
+      2364061,
+      705627295
+    ],
+    "exit": 2,
+    "limits": "Same S31 frame, not S109. PyTorch flag read back. Device-internal mode unverified. Stop at first block with a requested-arm difference, no rate estimate. Physical card 3 left free."
+  }
+}
