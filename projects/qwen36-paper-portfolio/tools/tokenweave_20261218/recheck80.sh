@@ -34,7 +34,8 @@ sha256sum --quiet -c launch.sha256
     sha256sum --quiet -c "$U/evidence"
 )
 while read -r _ src;do cmp "$src" "$F/$src";done < sources
-python3 -B recover79.py "$D"|cmp - parent.json
+# Recreate the pinned S60 environment. -s still excludes the user site.
+env -u PYTHONNOUSERSITE python3 -s -B recover79.py "$D"|cmp - parent.json
 python3 -B read79.py "$O/Bobs"|cmp - profile.json
 echo "S79 matched observed outputs, unequal states and original observer rejection"
 grep -qx 1 relay80/exit

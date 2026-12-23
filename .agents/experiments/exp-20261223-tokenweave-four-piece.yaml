@@ -1,0 +1,629 @@
+{
+  "id": "exp-20261223-tokenweave-four-piece",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-tail-replay",
+  "source_parent": "3d42ffb7d27287a1e75adaec41f4050385433b2a",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER81.md",
+  "hypothesis": "At matched S38 weight residency, four staggered TokenWeave projection pieces could hide enough reduction time to offset two extra SUM calls. Reject if a verified frame is slower or misses the original gate.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, CANN 9.0.0, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Original Q32 four frames from the model. Compare three vs four pieces in a paired live TP4 chain only. No timing credit for either workload, no Q64 run, no task accuracy.",
+  "tests": {
+    "count": 12,
+    "passed": true,
+    "command": "python -B -X utf8 -m unittest test_quad81 test_flow81 test_side68",
+    "scope": "CPU only. Geometry, restored logical outputs, launch order and historical control."
+  },
+  "previous_recheck": {
+    "initial_op": "exec-00000000000008b3",
+    "initial_exit": 1,
+    "reason": "Code fast-forwarded. An additional PYTHONNOUSERSITE=1 in recheck80.sh changed the S60 environment hash. Isolation by -s with that variable absent restores the exact hash.",
+    "diagnosis": "exec-00000000000008b6",
+    "rechecked": "exec-00000000000008c2",
+    "exited": 0
+  },
+  "geometry": {
+    "op": "exec-00000000000008c8",
+    "folder": "tw81-cpu.aFQq4gGP",
+    "audit_sha256": "05e7567d4045b95f506f6b957f719628b72f69e1b0ed92aef226449decd06d0b",
+    "all_plans_sha256": "7b1bfdf3e3c90148c1b7bdf5d3c3afd2a0578ba4b3464bec05ce2810b60f7357",
+    "ba_input_order": "original",
+    "conditional_on_k64": true,
+    "crossing_rows": 3140,
+    "device_measurement": false,
+    "first_three": [
+      1920,
+      1920,
+      1920
+    ],
+    "formal": false,
+    "limitations": [
+      "Original K64 zone and within-row cut only. The physical reduction tree is unobserved.",
+      "A height below the prior mix27 piece floor needs its own device review.",
+      "Eight SUM operations per projection chain. No mutation of three-piece service code."
+    ],
+    "logical_runs": 48,
+    "maximum_height": 8064,
+    "minimum_height": 7168,
+    "mismatched_widths": [],
+    "model_claim": false,
+    "native_mismatches": 0,
+    "numerical_gate_passed": false,
+    "performance": false,
+    "physical_collective_verified": false,
+    "pins": {
+      "cross26.py": "99a524a6c7cf01f137bb2ba617be533c22659b000c6024139a22df4fceb185c1",
+      "tri21_flow.py": "11fc3729fd2e4e7ee607632e1d7d633fb6fea10634d88a39af5c73cd5264c310",
+      "tri_tree22.py": "49e20db8f3043b6a8672dddc0e346bbcbccad7c4bccf994376e24f4495668aa2",
+      "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a"
+    },
+    "restored_rows": 3419584,
+    "rows": 3419584,
+    "schema": 81,
+    "source": "3d3ba2b55308018809363ec9d380cef86d658649829ba7aeec5fb196c7c1973b",
+    "stride": 2,
+    "tail_below_1536_heights": [
+      7168,
+      7170,
+      7172,
+      7174,
+      7176,
+      7178,
+      7180,
+      7182,
+      7184,
+      7186,
+      7188,
+      7190,
+      7192,
+      7194,
+      7196,
+      7198,
+      7200,
+      7202,
+      7204,
+      7206,
+      7208,
+      7210,
+      7212,
+      7214,
+      7216,
+      7218,
+      7220,
+      7222,
+      7224,
+      7226,
+      7228,
+      7230,
+      7232,
+      7234,
+      7236,
+      7238,
+      7240,
+      7242,
+      7244,
+      7246,
+      7248,
+      7250,
+      7252,
+      7254,
+      7256,
+      7258,
+      7260,
+      7262,
+      7264,
+      7266,
+      7268,
+      7270,
+      7272,
+      7274,
+      7276,
+      7278,
+      7280,
+      7282,
+      7284,
+      7286,
+      7288,
+      7290,
+      7292,
+      7294
+    ],
+    "tail_range": [
+      1408,
+      2304
+    ],
+    "three_piece_mismatches": 0,
+    "widths": 449
+  },
+  "failed_plan": {
+    "op": "exec-00000000000008bb",
+    "folder": "tw81-quad.HiwuPAK0",
+    "exit": 1,
+    "owner_created": false,
+    "cause": "One parent check used the old S68 environment variable name. Corrected in the new plan."
+  },
+  "S81": {
+    "op": "exec-00000000000008c4",
+    "plan_op": "exec-00000000000008c1",
+    "close_op": "exec-00000000000008d1",
+    "stage": "tw81-quad.mvvpcBDb",
+    "scheduler": "tp4-tw81-p1.267vsh_o",
+    "owner": "tw81-p1.35lReqli",
+    "pid_start_ticks": [
+      2238102,
+      704241840
+    ],
+    "owner_pid_start_ticks": [
+      2239270,
+      704243477
+    ],
+    "workers": [
+      2239484,
+      2239485,
+      2239486,
+      2239487
+    ],
+    "started": "2026-12-23T00:17:33Z",
+    "ended": "2026-12-23T00:18:26Z",
+    "relay_end": "2026-12-23T00:18:57Z",
+    "owner_exit": 0,
+    "relay_exit": 2,
+    "audit_exit": 2,
+    "receipt_set": "3da708c64d4cff5e25b8b1dd66ec47e8bdb485ed72c33a8579370106f33a67d9",
+    "audit_sha256": "20bf9848bddabf40cf1043d12f48aa0074325e978ad107da01a62994b4c1516f",
+    "pins": {
+      "launch.sha256": "8660c977d646d71b737fc4aac25911a0a1b3a11143860b7ed1296dde38afc986",
+      "cross26.py": "99a524a6c7cf01f137bb2ba617be533c22659b000c6024139a22df4fceb185c1",
+      "flow81.py": "fa73a2317fa6d5fb28020eda0c381feaa2287666f6440d276c287252da1f45a6",
+      "quad81.py": "3d3ba2b55308018809363ec9d380cef86d658649829ba7aeec5fb196c7c1973b",
+      "trial81.py": "00eb3e3e1ff5cb4411191338dbb83bf514b737a1284b7b30e761942101b8bc1d",
+      "relay81.sh": "e5f08149a400ab80a0b0e40308459f9bfc4becea459dd5f08ccc113107039cab",
+      "trial81_owner.sh": "ad727b18739e8529b4340a5971fb6f3c319ca9f045f7efd65c86cee6fe46d969",
+      "plan.json": "cd9725acb0337b5cdfd8544c659a8fe5f71663cf9eedfa55ace6ac3c4d233ee7"
+    },
+    "plan": "f8cbc981f9fb07f8d9182e26de5d75a5eadc5044ec68fcaf3b1bea739bb45911",
+    "capture": "q38tw-frame03.RBT4Om1Z/candidate",
+    "C": "S38 GOZ three pieces",
+    "Z": "S38 GOZ four pieces, first three of 1920 each. Original BA input order restored, BA not executed.",
+    "gate": "Both clocks median >=0.261 ms saved, at least 7 of 12 wins, positive median in either order, no peak growth, all 4 frames required",
+    "candidate": "trial81",
+    "comparison": "goz_trial81_vs_goz",
+    "eligible_for_holdout": {
+      "Z": false
+    },
+    "exact_chain_checks": 2272,
+    "formal": false,
+    "frames": [
+      {
+        "clear": {
+          "Z": false
+        },
+        "layer": 3,
+        "pairs": {
+          "Z_vs_C": {
+            "candidate": "Z",
+            "control": "C",
+            "device": {
+              "median_ms": {
+                "C": 10.440491676330566,
+                "Z": 10.598949750264484
+              },
+              "median_time_reduction_pct": -1.517726165072819,
+              "paired_ms": [
+                -0.14002672831217566,
+                -0.18171310424804688,
+                -0.17440668741862098,
+                -0.15247662862141986,
+                -0.17060979207356652,
+                -0.1368834177652989,
+                -0.1528898874918614,
+                -0.12699635823567768,
+                -0.13514010111491004,
+                -0.17899386088053326,
+                -0.15122350056966027,
+                -0.15820630391438684
+              ],
+              "paired_ms_saved": -0.15268325805664062,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.15205669403076083,
+                "ZC": -0.15534146626790335
+              },
+              "promising": false,
+              "wins": 0
+            },
+            "peak_bytes_saved": 8329216,
+            "promising": false,
+            "regular_peak_bytes": {
+              "C": 327963648,
+              "Z": 319634432
+            },
+            "retained_peak_bytes": {
+              "C": 1361411584,
+              "Z": 1349548032
+            },
+            "sample_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "wall": {
+              "median_ms": {
+                "C": 10.476229166666666,
+                "Z": 10.635425833333333
+              },
+              "median_time_reduction_pct": -1.519598933299382,
+              "paired_ms": [
+                -0.141351666666667,
+                -0.17991333333333337,
+                -0.17273499999999942,
+                -0.15065833333333423,
+                -0.16857833333333438,
+                -0.13554166666666845,
+                -0.14544000000000068,
+                -0.12355333333333363,
+                -0.13573166666666658,
+                -0.1748049999999992,
+                -0.15013333333333279,
+                -0.16030666666666527
+              ],
+              "paired_ms_saved": -0.1503958333333335,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.14778666666666673,
+                "ZC": -0.15548249999999975
+              },
+              "promising": false,
+              "wins": 0
+            }
+          }
+        },
+        "rows": 7184,
+        "step": 17
+      },
+      {
+        "clear": {
+          "Z": false
+        },
+        "layer": 2,
+        "pairs": {
+          "Z_vs_C": {
+            "candidate": "Z",
+            "control": "C",
+            "device": {
+              "median_ms": {
+                "C": 10.40233325958252,
+                "Z": 10.513306935628256
+              },
+              "median_time_reduction_pct": -1.0668152353560556,
+              "paired_ms": [
+                -0.10354677836100379,
+                -0.0903333028157558,
+                -0.10799026489257812,
+                -0.12515958150227746,
+                -0.10499000549316406,
+                -0.10074679056803504,
+                -0.10726292928059955,
+                -0.11779022216796875,
+                -0.1290601094563808,
+                -0.11736043294270893,
+                -0.09881655375162701,
+                -0.11446317036946674
+              ],
+              "paired_ms_saved": -0.10762659708658884,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.1061264673868818,
+                "ZC": -0.11591180165608783
+              },
+              "promising": false,
+              "wins": 0
+            },
+            "peak_bytes_saved": 9351680,
+            "promising": false,
+            "regular_peak_bytes": {
+              "C": 329257472,
+              "Z": 319905792
+            },
+            "retained_peak_bytes": {
+              "C": 1328067584,
+              "Z": 1315249152
+            },
+            "sample_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "wall": {
+              "median_ms": {
+                "C": 10.439111666666665,
+                "Z": 10.5479225
+              },
+              "median_time_reduction_pct": -1.0423380533497006,
+              "paired_ms": [
+                -0.09999166666666603,
+                -0.08939499999999967,
+                -0.10964166666666486,
+                -0.1259266666666683,
+                -0.1038183333333329,
+                -0.08985000000000021,
+                -0.1008833333333321,
+                -0.11592333333333293,
+                -0.12588833333333227,
+                -0.1141516666666682,
+                -0.10306500000000085,
+                -0.11783999999999928
+              ],
+              "paired_ms_saved": -0.10672999999999888,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.10344166666666688,
+                "ZC": -0.11503750000000057
+              },
+              "promising": false,
+              "wins": 0
+            }
+          }
+        },
+        "rows": 7200,
+        "step": 35
+      },
+      {
+        "clear": {
+          "Z": false
+        },
+        "layer": 19,
+        "pairs": {
+          "Z_vs_C": {
+            "candidate": "Z",
+            "control": "C",
+            "device": {
+              "median_ms": {
+                "C": 11.259076436360678,
+                "Z": 11.360188166300457
+              },
+              "median_time_reduction_pct": -0.8980463940474248,
+              "paired_ms": [
+                -0.14877955118815045,
+                -0.0832061767578125,
+                -0.15743382771809777,
+                -0.0809033711751308,
+                -0.09984970092773438,
+                -0.11553700764974018,
+                -0.1029205322265625,
+                -0.0991503397623692,
+                -0.10434341430664062,
+                -0.07767232259114643,
+                -0.11797332763671875,
+                -0.0970904032389317
+              ],
+              "paired_ms_saved": -0.10138511657714844,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.11115837097167969,
+                "ZC": -0.0901482899983721
+              },
+              "promising": false,
+              "wins": 0
+            },
+            "peak_bytes_saved": 2160640,
+            "promising": false,
+            "regular_peak_bytes": {
+              "C": 346289664,
+              "Z": 344129024
+            },
+            "retained_peak_bytes": {
+              "C": 1454564352,
+              "Z": 1452406272
+            },
+            "sample_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "wall": {
+              "median_ms": {
+                "C": 11.293865833333331,
+                "Z": 11.396680833333331
+              },
+              "median_time_reduction_pct": -0.9103614432584006,
+              "paired_ms": [
+                -0.14676833333333406,
+                -0.08392999999999873,
+                -0.15735166666666522,
+                -0.07788666666666622,
+                -0.09980833333333372,
+                -0.36904833333333364,
+                -0.09399333333333182,
+                -0.09985999999999962,
+                -0.1039533333333349,
+                -0.0775783333333333,
+                -0.1181766666666686,
+                -0.10193166666666542
+              ],
+              "paired_ms_saved": -0.10089583333333252,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.11106500000000175,
+                "ZC": -0.09189499999999917
+              },
+              "promising": false,
+              "wins": 0
+            }
+          }
+        },
+        "rows": 7722,
+        "step": 48
+      },
+      {
+        "clear": {
+          "Z": false
+        },
+        "layer": 14,
+        "pairs": {
+          "Z_vs_C": {
+            "candidate": "Z",
+            "control": "C",
+            "device": {
+              "median_ms": {
+                "C": 10.416818300882976,
+                "Z": 10.523161570231121
+              },
+              "median_time_reduction_pct": -1.0208805249020347,
+              "paired_ms": [
+                -0.1659069061279297,
+                -0.09669303894042969,
+                -0.11517333984375,
+                -0.12362353006998639,
+                -0.1017163594563808,
+                -0.09842300415039062,
+                -0.10592969258626361,
+                -0.13782946268717566,
+                -0.09960301717122455,
+                -0.10598373413085938,
+                -0.10898335774739643,
+                -0.10361035664876361
+              ],
+              "paired_ms_saved": -0.1059567133585615,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.10745652516683002,
+                "ZC": -0.1047970453898115
+              },
+              "promising": false,
+              "wins": 0
+            },
+            "peak_bytes_saved": 8610816,
+            "promising": false,
+            "regular_peak_bytes": {
+              "C": 329257472,
+              "Z": 320646656
+            },
+            "retained_peak_bytes": {
+              "C": 1329560576,
+              "Z": 1318478336
+            },
+            "sample_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "wall": {
+              "median_ms": {
+                "C": 10.452773333333333,
+                "Z": 10.556280000000001
+              },
+              "median_time_reduction_pct": -0.9902316195510519,
+              "paired_ms": [
+                -0.16236833333333323,
+                -0.09997166666666679,
+                -0.11746333333333325,
+                -0.12208000000000041,
+                -0.10142166666666519,
+                -0.10004833333333352,
+                -0.09976666666666567,
+                -0.1343983333333334,
+                -0.09682166666666703,
+                -0.0982116666666677,
+                -0.11007833333333394,
+                -0.10899833333333397
+              ],
+              "paired_ms_saved": -0.10520999999999958,
+              "paired_ms_saved_by_order": {
+                "CZ": -0.10574999999999957,
+                "ZC": -0.10452333333333375
+              },
+              "promising": false,
+              "wins": 0
+            }
+          }
+        },
+        "rows": 7218,
+        "step": 55
+      }
+    ],
+    "holdout_complete": false,
+    "holdout_passed": null,
+    "model_claim": false,
+    "no_service_credit": true,
+    "online_policy_changed": false,
+    "passed_frames": 0,
+    "preflight_bf16_checks": 352,
+    "q64_measured": false,
+    "ranks_sha256": [
+      "d8ecf3203768c4909f6faeda3dd47d006b2540c9823e5ef0baa2fe284a90cd9c",
+      "a4d0c8dacbdcf3e729bf743475200847c8ef6b9996743ed742b71f538b68840a",
+      "e8146104c820a627075c908041f27fc655d4f94670e528328da37bbe6de1c0a7",
+      "47fb4a8b4d00b1b5d615f1c8f3d20b763e62e3e1c9a2a281c9418131b12758f1"
+    ],
+    "retained_bf16_checks": 576,
+    "screening_passed": false,
+    "timed_tail_bf16_checks": 1344,
+    "independent_clock_op": "exec-00000000000008d8"
+  },
+  "next": "Keep three pieces. Do not retry S81 or holdout. Check joint compute/communication savings on real mixed cycles before committing another TP4 run. Keep independent attention stability and Q64 first batch checks."
+}
