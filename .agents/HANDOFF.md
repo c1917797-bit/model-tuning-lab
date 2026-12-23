@@ -1,4 +1,6 @@
-# 维护者接续 · 2026-12-22
+# 维护者接续 · 2026-12-23
+
+[S78–80 解码尾段与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER80.md)及[回执](experiments/exp-20261223-tokenweave-tail-replay.yaml)。32K 观察器下输出 32/32 相同，第 805 步第 46 层 SSM 先异。单卡回放 3,840 项对齐，单行省约 296 微秒，混合 96 次均慢。TP4 和四个单卡作业退出 0，原判读两次退出 1。保留拒绝。只读复核用 `bash "$F/recheck80.sh" "$D"`，勿重复运行。
 
 [S75–77 注意力与通信](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER77.md)及[回执](experiments/exp-20261222-tokenweave-fia-and-sum.yaml)。四卡同帧回放，原生 33/34,816 次与采集值不同，限核后 39/34,816 次。四种补齐共 1,088/1,088 次不同。HTTP 发送绑核未固定到达顺序。Q32 四帧拆分 SUM 与 AddNorm 的独立估算增量均为零。8 个单卡作业按数值判据退出 2，已释放。`tw77-audit.NsDPqBtq` 只读复核退出 0。用 `bash "$F/recheck77.sh" "$D"` 复查，勿重排。
 

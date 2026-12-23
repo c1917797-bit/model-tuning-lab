@@ -6,6 +6,8 @@
 
 ## 2026-12-22 本周目标复核
 
+[S78–80 解码尾段与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER80.md)及[回执](experiments/exp-20261223-tokenweave-tail-replay.yaml)。32K 观察器下输出 32/32 相同，第 805 步第 46 层 SSM 先异。单卡回放 3,840 项对齐，单行省约 296 微秒，混合 96 次均慢。两档自由调度单轮仍为 +10.55% 和 +15.60%，还需省 16.765 和 41.506 秒，自由全等 22/32、5/32。正式均 0/3。
+
 [S75–77 注意力与通信](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER77.md)及[回执](experiments/exp-20261222-tokenweave-fia-and-sum.yaml)。四卡同帧回放，原生 33/34,816 次与采集值不同，限核后 39/34,816 次。四种补齐共 1,088/1,088 次不同。HTTP 发送绑核未固定到达顺序。Q32 四帧拆分 SUM 与 AddNorm 的独立估算增量均为零。整模单轮仍为 32K +10.55%、64K +15.60%，还需分别省 16.765 和 41.506 秒。自由调度 22/32、5/32，无损未过，正式各 0/3。
 
 [S71 常驻实测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER71.md)、[S72 等容量对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER72.md)、[S73 整段预算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER73.md)。64K 第 569 步请求集合先变，5/32 完全一致。保留观察器源码不一致的拒绝与离线复核。32K 等容量对照 849 步，输出 32/32 全等，有效页表相同，物理卡 4 第 11 层两行 FIA 仍异。两档无损未过，正式均 0/3。固定通信依赖时，投影单项两档均无法达标。
