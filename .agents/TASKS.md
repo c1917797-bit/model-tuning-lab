@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S82–85 注意力稳定性与 CODA](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER84.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-coda.yaml)。同帧原生 55/34,816 次输出有差异，单头 0/34,816 但耗时约六倍。折叠六种都偏离。CODA 三种融合输出不符且慢。32K 四帧 29,324 行无可复用的 MLP 输入。停掉以上变体，保留三片、原始 BA 与完整几何。按 S73 预算只筛选可改变整模准入或净收益结论的完整混合段方案。保留 S79 和 S71 两类独立分歧。
+
 [S81 三片与四片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER81.md)及[回执](experiments/exp-20261223-tokenweave-four-piece.yaml)。S38 同权重布局下，四片通过 2,272 项逐位检查，但四帧 48 对双时钟全慢。保留三片。停止仅调整切片数。下一轮按 S73 同一四层周期核对投影、通信与 Attention/GDN 联合收益。先保留原始 BA 顺序和完整形状，另查 S79 状态与 64K 请求集合首差。
 
 [S78–80 解码尾段与混合预填充](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER80.md)及[回执](experiments/exp-20261223-tokenweave-tail-replay.yaml)。32K 观察器下输出 32/32 相同，第 805 步第 46 层 SSM 先异。单卡回放 3,840 项对齐，单行省约 296 微秒，混合 96 次均慢。停止混合 FLA 独立回放。按 S38 相同常驻权重，比较 TokenWeave 三片与四片完整投影及通信，先检查真帧逐项和最慢秩时钟。
