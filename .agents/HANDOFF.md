@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S127–129 非齐长解码与投影复测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER127.md)及[回执](experiments/exp-20261223-tokenweave-ragged-projection.yaml)。32K 非齐长纯解码实际使用 512 次 v2 返回。对 A69、R72 的 16,384 个输出、434,688 项写回和 20 号请求全部 512 个采样位置均一致。原 A60 与候选及两份原生各异 4,131 项状态，仍保留拒绝。四卡投影复测两组共 8/8 帧通过，96 对节省 0.335–0.457 ms（各帧配对中位数）。四卡于 06:34:22 UTC 释放。原机运行 `bash "$F/recheck127.sh" "$D"` 只读复判。
+
 [S124–126 混合四层周期与非齐长解码](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER124.md)及[回执](experiments/exp-20261223-tokenweave-cycle-fia.yaml)。32K 诊断的主测 16,384 个输出 ID 和混合步 34,816 项活动状态均一致。全程状态异 4,131 项，首差第 805 步。第 822 步第 3、11 层 v2 旁路 64/64 全等，B123 与 B126 在第 16 层分开。无损未过。四卡于 05:50:27 UTC 释放，保留物理 3 至少五分钟交接。原机运行 `bash "$F/recheck124.sh" "$D"` 只读复判。
 
 [S121–123 混合 GDN 与长程状态](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER121.md)及[回执](experiments/exp-20261223-tokenweave-head-layout.yaml)。32K 诊断的 16,384 个主测 ID 和 68 个接管步的 34,816 项活动状态摘要全等。全程与原生仍有 4,131 项不同，首差在第 805 步。新旧插件首次在第 822 步第 4 层卷积分开。无损未过。四卡于 05:28:56 UTC 释放，保留物理 3 至少五分钟交接。复用封存对照，原机运行 `bash "$F/recheck121.sh" "$D"` 只读复判。
