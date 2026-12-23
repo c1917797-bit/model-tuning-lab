@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S86–89 双通信组、混合预填充顺序和 FIA v2](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER88.md)及[回执](experiments/exp-20261223-tokenweave-lanes-and-fia-v2.yaml)。FIA v2 在四秩均偏离原始输出。额外通信组加提前 GateUp 通过 2,272 项逐位检查，但墙钟只赢 1/48 对，组初始化后每卡空闲显存少 74 MiB。保留三片。两档历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由调度 22/32、5/32 全等。无损未过，正式各 0/3。
+
 [S82–85 注意力稳定性与 CODA](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER84.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-coda.yaml)。同帧原生 55/34,816 次输出有差异，单头 0/34,816 但耗时约六倍。折叠六种都偏离。CODA 三种融合输出不符且慢。32K 四帧 29,324 行无可复用的 MLP 输入。两档最佳历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由调度 22/32、5/32 全等。无损未过，正式各 0/3。
 
 [S81 三片与四片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER81.md)及[回执](experiments/exp-20261223-tokenweave-four-piece.yaml)。S38 同权重布局下，四片通过 2,272 项逐位检查，但四帧 48 对双时钟全慢。保留三片。32K 和 64K 历史单轮 +10.55% 和 +15.60%，还需省 16.765 和 41.506 秒。自由调度 22/32、5/32 全等，状态未过，两档正式均 0/3。

@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S86–89 双通信组、混合预填充顺序和 FIA v2](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER88.md)及[回执](experiments/exp-20261223-tokenweave-lanes-and-fia-v2.yaml)。FIA v2 在四秩均偏离原始输出。额外通信组加提前 GateUp 通过 2,272 项逐位检查，但墙钟只赢 1/48 对，组初始化后每卡空闲显存少 74 MiB。四个单卡诊断退出 2，四卡作业 `tw88-p1.oymulAfZ` 退出 0，独立判读退出 2，已释放。运行 `bash "$F/recheck88.sh" "$D"` 只读复判。
+
 [S82–85 注意力稳定性与 CODA](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER84.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-coda.yaml)。同帧原生 55/34,816 次输出有差异，单头 0/34,816 但耗时约六倍。折叠六种都偏离。CODA 三种融合输出不符且慢。32K 四帧 29,324 行无可复用的 MLP 输入。十个 MAIN 单卡作业均已结束。原拒绝保留。用 `bash "$F/recheck84.sh" "$D"` 在 yyp 只读复核。原生镜像 OPP 9.2.1 与宿主 9.0.0 分列。
 
 [S81 三片与四片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER81.md)及[回执](experiments/exp-20261223-tokenweave-four-piece.yaml)。S38 同权重布局下，四片通过 2,272 项逐位检查，但四帧 48 对双时钟全慢。保留三片。`tw81-p1.35lReqli` 退出 0，原判读及复判退出 2，已释放。运行 `bash "$F/recheck80.sh" "$D"` 和 `bash "$F/recheck81.sh" "$D"` 只读复核。勿重跑。
