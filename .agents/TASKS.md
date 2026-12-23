@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S97–101 逐头接管与混合批归约](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER97.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-zones.yaml)。32K 四秩共 512 次逐头接管，主测 16,384 个输出与同批原生一致。第 579 步 SSM 已有差异，20 号请求末 18 位隐藏态和 logits 与两份原生均不同。分区归约整段逐位通过，墙钟 0/48。暂停逐头扩面和逐链恢复残差。混合 SSM 按活动行、采纳和下一读复核。64K 单独查第 569 步入场。保持三片和 BA 原序。即使尾段追平近邻，混合批每四层仍需省 9.778 和 9.728 毫秒。
+
 [S90–96 五方状态、ALT 和 FLUX](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER90.md)及[回执](experiments/exp-20261223-tokenweave-axis-flux-and-five-runs.yaml)。第 805、807、812 步只有 A60 的对应状态不同。第 822 步开始有持续差异，20 号请求末 18 位的隐藏态和 logits 在五份记录中各不相同。保留三片、BA 原序和外部 QK 归一化，停止转置 NZ、两种聚合融合和 910B4 当前 FLA prepare 尝试。下一项量化含单行解码的非 FLA 整层开销与混合主计算的组合预算，按 S72、S91 和 S71 分开处理两档自由调度。
 
 [S86–89 双通信组、混合预填充顺序和 FIA v2](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER88.md)及[回执](experiments/exp-20261223-tokenweave-lanes-and-fia-v2.yaml)。FIA v2 在四秩均偏离原始输出。额外通信组加提前 GateUp 通过 2,272 项逐位检查，但墙钟只赢 1/48 对，组初始化后每卡空闲显存少 74 MiB。在保留六次归约和片序的 42 种主流交错中，另 40 种均未通过四帧时序筛选。停止这组排列。按 S73 预算查 MLP 和 Attention/GDN 主计算，保留原始 BA 与 S79、S71 两类分歧。

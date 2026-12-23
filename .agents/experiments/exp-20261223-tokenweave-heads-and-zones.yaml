@@ -1,0 +1,1144 @@
+{
+  "id": "exp-20261223-tokenweave-heads-and-zones",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-axis-flux-and-five-runs",
+  "source_parent": "d8ecbf703a59fb90f0c35304ced71f81c4834340",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER97.md",
+  "hypothesis": "Can a complete-batch shared-KV head split stabilize eager FIA, and can overlapping S34 BF16 sharded AddNorm with S38 recover GateUp speed? Check Q32 and Q64 budget sensitivity using archived logs.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Q32 S60 native anchor, S97 ABBA shadow and S100 guarded diagnostic on S58. S99 replays four Q32 3-piece mixed projection chains. S98 both tiers offline. S101 new candidates against five control traces.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck97.sh\" \"$D\"",
+  "tests": {
+    "passed": true,
+    "count": 92,
+    "commands": [
+      "python -B -X utf8 -m unittest test_read97 test_match98 test_residual78 test_wall65 test_read79 test_observe79 test_tap69 test_fia82 test_cross91 test_split99 test_flux92 test_cost34 test_exchange34 test_rs34 test_heads100 test_cross101"
+    ],
+    "scope": "local CPU protocol and regression"
+  },
+  "inspection_failures": [
+    "tw97-trace.JBHc1sW3 lacked N in setup, no device entry. Rebuilt fresh and pinned helpers.",
+    "S97 GDN outer forward not intercepted. Keep only the 48 inner cores and 16 attention anchors per step, no whole GDN claim.",
+    "tw99-split.cuQm7s0h plan superseded before admission by stricter typed receipt validation."
+  ],
+  "S97": {
+    "stage": "tw97-trace.NrxtMQtc",
+    "pins": {
+      "launch.sha256": "46fede20298850622c3b55c62c4a66abf6b57534f95bfd6137a10d64504858d6",
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "observe97.py": "2d8c58bd87978aef8191b4a5571ff43c2f4e6cb8db4d9d88e81bbf866d2caad3",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "state97.py": "645aeaab02a7ac1c66a23983d2aef3458088afe7d58d416d0fcc3b449d761558",
+      "tap69.py": "635c7f3b9ef483498d0e9b968b8198eb00c2e86220547261bc544efe68434cdf",
+      "relay97.sh": "6088454b0d1c6969ed5f685b7642a08debcb1ac096509c40a8c489ca8781c6dc",
+      "plan.json": "2ec156288cbbe71144f86250d7733f01e5136e8a20daafdbd1adae5abdda1ac9"
+    },
+    "owner": "tw97-shadow.F0xQenji",
+    "scheduler": "tp4-tw97-shadow.q1cz_ze1",
+    "pid_start_ticks": [
+      2347427,
+      705018403
+    ],
+    "started": "2026-12-23T02:26:48Z",
+    "ended": "2026-12-23T02:35:08Z",
+    "audit_exit": 2,
+    "relay_exit": 2,
+    "owner_exit": 0,
+    "receipts": {
+      "SHA256SUMS": "caf4558f81db4dab96caa955303f16789d995559ffc9f12273223e7f330167d6",
+      "audit.json": "119867a7c352cc1d5ac4d7c96a3227051bae76d7faf5fcac647ac06dc1440ad4",
+      "start": "203cb8c62398c552940701509a26a1dd832c42d829aadde2a5db1225f4e1e9eb",
+      "evidence": "a561eed643511766f603060c637e569f7245cba3f55c8d8c1f9d772683becdc7",
+      "plan.json": "2ec156288cbbe71144f86250d7733f01e5136e8a20daafdbd1adae5abdda1ac9",
+      "launch.sha256": "46fede20298850622c3b55c62c4a66abf6b57534f95bfd6137a10d64504858d6",
+      "report.json": "8d71115242a16d053350dee7ac7219926dc23a188e26697ac886d5f6e4e605a1"
+    },
+    "diagnostic": "tw97-eval.ToI64nxi",
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 9,
+        "first": 495
+      }
+    },
+    "first_by_layer": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 34,
+      "mode": "NONE",
+      "query_rows": 7210,
+      "ranks": [
+        2
+      ],
+      "requests": 23,
+      "step": 570
+    },
+    "raw_comparison": {
+      "differences": {
+        "conv": 1528,
+        "k": 520,
+        "ssm": 1582,
+        "v": 520
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 34,
+        "rank": 2,
+        "step": 570
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "source_pair": [
+      "47368c54d09751019c5d0403e67aefa00c29a81932640ad521369c44cda3708e",
+      "e4201213281713e1361bd5e7d5daa93a269c23e036f6e268eed674c7919725f2"
+    ],
+    "timing97": [
+      "d9a8faa9299cd948c994dab0584c925b119b3577de3e8deef2c1f64050ea446c",
+      "92f289b796dd1cb3ef80224cfcd234ed2a59f8536ee783079e17689625b133b2",
+      "9a0005c2d75d6bb2166bc0e95898caafe6813480dc586f2a6f9348ddd29c509d",
+      "29014b15026f836403f5b4824bbb7b8bccaf3dddd0b68fd41250245447a8fdfa"
+    ],
+    "observer_equal": false,
+    "measured_tokens": 16384,
+    "warmup_tokens": 1024,
+    "exact_requests": 32,
+    "steps": 849,
+    "shadow": [
+      815,
+      818,
+      820,
+      822,
+      837,
+      843,
+      846,
+      847
+    ],
+    "repeated": {
+      "AA": {
+        "calls": 512,
+        "changed_calls": 3,
+        "changed_scalars": 1274,
+        "first": {
+          "count": 255,
+          "first": [
+            23,
+            2,
+            0
+          ],
+          "layer": 19,
+          "rank": 1,
+          "step": 822
+        },
+        "scalars": 13959168
+      },
+      "AB": {
+        "calls": 512,
+        "changed_calls": 3,
+        "changed_scalars": 1274,
+        "first": {
+          "count": 255,
+          "first": [
+            23,
+            2,
+            0
+          ],
+          "layer": 19,
+          "rank": 1,
+          "step": 822
+        },
+        "scalars": 13959168
+      },
+      "BB": {
+        "calls": 512,
+        "changed_calls": 0,
+        "changed_scalars": 0,
+        "first": null,
+        "scalars": 13959168
+      },
+      "DC": {
+        "calls": 512,
+        "changed_calls": 0,
+        "changed_scalars": 0,
+        "first": null,
+        "scalars": 13959168
+      }
+    },
+    "prior": {
+      "A": {
+        "different_rows": {
+          "A0": 0,
+          "A1": 0,
+          "B0": 0,
+          "B1": 0,
+          "Q": 0,
+          "rows": 200
+        },
+        "indices": []
+      },
+      "R": {
+        "different_rows": {
+          "A0": 0,
+          "A1": 0,
+          "B0": 0,
+          "B1": 0,
+          "Q": 0,
+          "rows": 200
+        },
+        "indices": []
+      }
+    },
+    "unprobed_tail": {
+      "device": {
+        "delete": {
+          "core": {
+            "delta_s": 0.6683154536560177,
+            "remaining_s": 7.40018604170531
+          }
+        },
+        "rank_s": [
+          {
+            "attn": 0.4474644395336509,
+            "core": 2.4480690996907652,
+            "forward": 8.042007049560548,
+            "rest": 5.146473519086838
+          },
+          {
+            "attn": 0.40329554030299186,
+            "core": 1.8512995561882855,
+            "forward": 8.048739456176758,
+            "rest": 5.794144385635853
+          },
+          {
+            "attn": 0.34348097966611385,
+            "core": 0.667996178753674,
+            "forward": 8.068182220458985,
+            "rest": 7.056705031037331
+          },
+          {
+            "attn": 0.46190977981686593,
+            "core": 2.626085180193186,
+            "forward": 8.04793113708496,
+            "rest": 4.959936242222786
+          }
+        ],
+        "sum_of_step_max_s": 8.068501495361328
+      },
+      "host": {
+        "delete": {
+          "core": {
+            "delta_s": 3.84002534,
+            "remaining_s": 4.20243901
+          }
+        },
+        "rank_s": [
+          {
+            "attn": 0.25695491,
+            "core": 3.74955202,
+            "forward": 7.88026463,
+            "rest": 3.8737577
+          },
+          {
+            "attn": 0.25397039,
+            "core": 3.7321837799999997,
+            "forward": 7.7914894,
+            "rest": 3.80533523
+          },
+          {
+            "attn": 0.23791052,
+            "core": 3.47870744,
+            "forward": 7.29079998,
+            "rest": 3.57418202
+          },
+          {
+            "attn": 0.25592851,
+            "core": 3.7606898199999996,
+            "forward": 7.8871031899999995,
+            "rest": 3.87048486
+          }
+        ],
+        "sum_of_step_max_s": 8.04246435
+      },
+      "steps": 23
+    },
+    "probed_tail": {
+      "device": {
+        "delete": {
+          "core": {
+            "delta_s": 0.16230661988258363,
+            "remaining_s": 3.329384694814682
+          }
+        },
+        "rank_s": [
+          {
+            "attn": 0.714240421295166,
+            "core": 0.4060996809601784,
+            "forward": 3.478475372314453,
+            "rest": 2.3581352186203004
+          },
+          {
+            "attn": 0.7197488002777099,
+            "core": 0.3542603202164173,
+            "forward": 3.4780302734375,
+            "rest": 2.404021118819714
+          },
+          {
+            "attn": 0.6752492784261703,
+            "core": 0.16230661988258363,
+            "forward": 3.4916913146972655,
+            "rest": 2.654135403513908
+          },
+          {
+            "attn": 0.8856239790916443,
+            "core": 1.268753780245781,
+            "forward": 3.480520538330078,
+            "rest": 1.3261427391171456
+          }
+        ],
+        "sum_of_step_max_s": 3.4916913146972655
+      },
+      "host": {
+        "delete": {
+          "core": {
+            "delta_s": 1.3534782100000005,
+            "remaining_s": 2.12016824
+          }
+        },
+        "rank_s": [
+          {
+            "attn": 0.66248462,
+            "core": 1.30008413,
+            "forward": 3.37337364,
+            "rest": 1.4108048899999999
+          },
+          {
+            "attn": 0.6474007900000001,
+            "core": 1.28268349,
+            "forward": 3.33144674,
+            "rest": 1.4013624599999999
+          },
+          {
+            "attn": 0.59176463,
+            "core": 1.16918311,
+            "forward": 3.0202259899999997,
+            "rest": 1.25927825
+          },
+          {
+            "attn": 0.6868715,
+            "core": 1.35347821,
+            "forward": 3.4736464500000004,
+            "rest": 1.43329674
+          }
+        ],
+        "sum_of_step_max_s": 3.4736464500000004
+      },
+      "steps": 8
+    },
+    "owner_pid_start_ticks": [
+      2347515,
+      705019019
+    ]
+  },
+  "S98": {
+    "stage": "tw98-sense.jfdHJKb2",
+    "pins": {
+      "match98.py": "4dde3eafff2b6d4154a8a78b24647313690c399dd0049cf7314d762711a683f7",
+      "report.json": "090ddf85f0a9cc80123305c1e19be0e6fa8358a3cf7c80e0344d0915511c8d2f"
+    },
+    "source": "9c4c2e192bda57f52f5c7e4e2b964135e37921482fd8ce4ea3844f17009dd845",
+    "labels": [
+      "matches",
+      "counterfactual_seconds",
+      "change_on_common_seconds",
+      "max_step_gap"
+    ],
+    "windows": {
+      "Q32": {
+        "A": {
+          "1": [
+            24,
+            5.59964,
+            0,
+            1
+          ],
+          "2": [
+            24,
+            5.59964,
+            0,
+            1
+          ],
+          "4": [
+            24,
+            5.59964,
+            0,
+            1
+          ],
+          "unbounded": [
+            24,
+            5.59964,
+            0,
+            1
+          ]
+        },
+        "B": {
+          "1": [
+            25,
+            6.790849999999999,
+            0,
+            1
+          ],
+          "2": [
+            25,
+            6.790849999999999,
+            0,
+            1
+          ],
+          "4": [
+            25,
+            6.790849999999999,
+            0,
+            1
+          ],
+          "unbounded": [
+            25,
+            6.790849999999999,
+            0,
+            1
+          ]
+        }
+      },
+      "Q64": {
+        "A": {
+          "1": [
+            3,
+            0.65782,
+            0,
+            1
+          ],
+          "2": [
+            3,
+            0.65782,
+            0,
+            1
+          ],
+          "4": [
+            3,
+            0.65782,
+            0,
+            1
+          ],
+          "unbounded": [
+            3,
+            0.65782,
+            0,
+            1
+          ]
+        },
+        "B": {
+          "1": [
+            8,
+            1.6689200000000002,
+            0,
+            1
+          ],
+          "2": [
+            8,
+            1.6689200000000002,
+            0,
+            1
+          ],
+          "4": [
+            8,
+            1.6689200000000002,
+            0,
+            1
+          ],
+          "unbounded": [
+            8,
+            1.6689200000000002,
+            0,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "S99": {
+    "stage": "tw99-split.qE6JpoYV",
+    "pins": {
+      "launch.sha256": "5b95cae93eaadc05631f62ab90bdb623a7e0b74f92bc336b300d3875a4f926de",
+      "split99.py": "929191d599702dcb32effb3ab9460fdc2acb1778a44f0b9f7f6c0ac3393f34a5",
+      "split99_owner.sh": "894238edb8f33095833ebf4d9870752f56837043f50e8a5169397f3e68c06a3a",
+      "relay99.sh": "36c4d39c6294c3561079a1d8db4d8cd5a479a6a027addb0509c5ec59d9e838d5",
+      "plan.json": "fcfb17f882d676b05040f80872c454fc62a18d4c495f720cd658d392f40fc7f0"
+    },
+    "owner": "tw99-p1.CGcmppQi",
+    "scheduler": "tp4-tw99-p1.4uxj71wh",
+    "pid_start_ticks": [
+      2348946,
+      705061441
+    ],
+    "owner_pid_start_ticks": [
+      2349908,
+      705100076
+    ],
+    "started": "2026-12-23T02:40:19Z",
+    "ended": "2026-12-23T02:40:55Z",
+    "relay_exit": 2,
+    "owner_exit": 0,
+    "audit_exit": 2,
+    "receipts": {
+      "SHA256SUMS": "439634ab124907eb4c7dd9e338b68a53762d185fe6f4434c79729c27dbe945e2",
+      "audit.json": "0fbb70ed002766a836a3e871d078ea1cfa16fd457d262a5d1f959b7bc75d4990"
+    },
+    "accuracy": false,
+    "all_exact": true,
+    "checks": 5088,
+    "comm_mode": "zones",
+    "eligible_for_chain": false,
+    "formal": false,
+    "measured_tail": true,
+    "model_claim": false,
+    "pin": "b73ac7096264168254473cc7a5b659dac0d55512cc8e272b8d8c3425152d71f3",
+    "rank_files": [
+      "48093595ba4c7e92d8a251ddecebf2b3f7d4a108f32206afb8d6264cb1f56984",
+      "1deff02783e66054831ee348fd3bf91ad2783ea7a531e54aed0d29f45ca7c105",
+      "406edd2d025687622139c5a1293266c096b97ab7a0d116a940f87410d9b271c4",
+      "fe4f54ab1a04acdb072f02b7e6387299a7cb62152fd20feff0432fc374286817"
+    ],
+    "rows": [
+      {
+        "device": {
+          "A": 10.458899974822998,
+          "B": 11.241199970245361,
+          "by_order": [
+            -0.7732400894165039,
+            -0.6962699890136719
+          ],
+          "keep": false,
+          "saved": -0.735109806060791,
+          "wins": 0
+        },
+        "diff": {
+          "A": {},
+          "B": {}
+        },
+        "keep": false,
+        "pairs": 12,
+        "peak": {
+          "A": 614761472,
+          "B": 586294272
+        },
+        "step": 17,
+        "wall": {
+          "A": 10.579204999999998,
+          "B": 11.366505,
+          "by_order": [
+            -0.7886600000000001,
+            -0.7158449999999998
+          ],
+          "keep": false,
+          "saved": -0.7457850000000006,
+          "wins": 0
+        }
+      },
+      {
+        "device": {
+          "A": 10.506119728088379,
+          "B": 11.139469623565674,
+          "by_order": [
+            -0.6150403022766113,
+            -0.628230094909668
+          ],
+          "keep": false,
+          "saved": -0.6255102157592773,
+          "wins": 0
+        },
+        "diff": {
+          "A": {},
+          "B": {}
+        },
+        "keep": false,
+        "pairs": 12,
+        "peak": {
+          "A": 615107072,
+          "B": 578104320
+        },
+        "step": 35,
+        "wall": {
+          "A": 10.629204999999999,
+          "B": 11.281855,
+          "by_order": [
+            -0.6332599999999999,
+            -0.6574100000000005
+          ],
+          "keep": false,
+          "saved": -0.6387200000000011,
+          "wins": 0
+        }
+      },
+      {
+        "device": {
+          "A": 11.197489738464355,
+          "B": 11.719950199127197,
+          "by_order": [
+            -0.5325698852539062,
+            -0.5170397758483887
+          ],
+          "keep": false,
+          "saved": -0.5201396942138672,
+          "wins": 0
+        },
+        "diff": {
+          "A": {},
+          "B": {}
+        },
+        "keep": false,
+        "pairs": 12,
+        "peak": {
+          "A": 647715840,
+          "B": 620191744
+        },
+        "step": 48,
+        "wall": {
+          "A": 11.3276,
+          "B": 11.848524999999999,
+          "by_order": [
+            -0.5304749999999991,
+            -0.543915000000001
+          ],
+          "keep": false,
+          "saved": -0.5313150000000002,
+          "wins": 0
+        }
+      },
+      {
+        "device": {
+          "A": 10.528870105743408,
+          "B": 11.243460178375244,
+          "by_order": [
+            -0.7226099967956543,
+            -0.6784801483154297
+          ],
+          "keep": false,
+          "saved": -0.6965498924255371,
+          "wins": 0
+        },
+        "diff": {
+          "A": {},
+          "B": {}
+        },
+        "keep": false,
+        "pairs": 12,
+        "peak": {
+          "A": 615162368,
+          "B": 578288640
+        },
+        "step": 55,
+        "wall": {
+          "A": 10.64704,
+          "B": 11.395249999999999,
+          "by_order": [
+            -0.7541199999999995,
+            -0.6962550000000007
+          ],
+          "keep": false,
+          "saved": -0.7416099999999997,
+          "wins": 0
+        }
+      }
+    ]
+  },
+  "S100": {
+    "stage": "tw100-head.6hbE8JKM",
+    "pins": {
+      "launch.sha256": "c2b8e34fec18ab687856b97296fed75ad7dc0b30fc57ea3652c8ad166059786c",
+      "depth62.py": "2f0323b4e992e3d9a64c8faf2d5dee7dc4066203c072a7e22a79acdb79d80d50",
+      "heads100.py": "7b5a0d143a0ce9a7ced26a63ab5db58bdc97bacaf4df280f8c3f00d30814d588",
+      "observe97.py": "2d8c58bd87978aef8191b4a5571ff43c2f4e6cb8db4d9d88e81bbf866d2caad3",
+      "state100.py": "9e290a9db27c2e7f9055d37e9ee884d56ab7598ccf52a1b71ee394cde23e3ed4",
+      "state62.py": "ca03aa0b025e892aa7fa3093460a01460d5a5799ed657f75bded61f61815db38",
+      "state97.py": "645aeaab02a7ac1c66a23983d2aef3458088afe7d58d416d0fcc3b449d761558",
+      "tap69.py": "635c7f3b9ef483498d0e9b968b8198eb00c2e86220547261bc544efe68434cdf",
+      "relay100.sh": "ffeed619e86cdc38b8bc6aebcba4e3761f7254d145c1bcbaeb3f79e1600712d6",
+      "plan.json": "2b5ae2cf7a809f4c60b672f3871755ce5ca8e85ecd7da6fb7d40f2b757e449a6"
+    },
+    "pid_start_ticks": [
+      2349632,
+      705090476
+    ],
+    "owner": "tw100-h1.1QovV50I",
+    "scheduler": "tp4-tw100-h1.rvcvi1er",
+    "owner_pid_start_ticks": [
+      2351080,
+      705137483
+    ],
+    "started": "2026-12-23T02:46:33Z",
+    "candidate": "Native per-head FIA on complete target eager TND batch of widths 2 .. 2 1. No duplicated writes, no altered reference.",
+    "comparison": {
+      "first_layout_step_difference": null,
+      "first_worker_rank_difference": null,
+      "gates": {
+        "events": true,
+        "layout": true,
+        "output": true,
+        "prior_coverage": true,
+        "request20_sampled_state": false,
+        "worker_order": true
+      },
+      "matched_measured": 16384,
+      "matched_warmup": 1024,
+      "measured_exact": 32
+    },
+    "diagnostic_exit": 2,
+    "first_by_layer": {
+      "batch_digest": true,
+      "field": "ssm",
+      "layer": 5,
+      "mode": "NONE",
+      "query_rows": 7218,
+      "ranks": [
+        1
+      ],
+      "requests": 27,
+      "step": 579
+    },
+    "focus": {
+      "choice": {
+        "count": 0,
+        "first": null
+      },
+      "draft": {
+        "count": 0,
+        "first": null
+      },
+      "hidden": {
+        "count": 18,
+        "first": 495
+      },
+      "logits": {
+        "count": 18,
+        "first": 495
+      },
+      "prefix": {
+        "count": 0,
+        "first": null
+      },
+      "role": {
+        "count": 0,
+        "first": null
+      },
+      "top": {
+        "count": 12,
+        "first": 495
+      }
+    },
+    "guard100": [
+      {
+        "calls": 128,
+        "hash": "8116a0235755001359c5ecaeb42b5e18515b60f578f45005f9e5b3b9d55d7d8f",
+        "rank": 0,
+        "steps": [
+          815,
+          818,
+          820,
+          822,
+          837,
+          843,
+          846,
+          847
+        ]
+      },
+      {
+        "calls": 128,
+        "hash": "bcf3298b654fe0d57e4f7af373814476cac2a9c00937f25ced49abcd17ed4e1d",
+        "rank": 1,
+        "steps": [
+          815,
+          818,
+          820,
+          822,
+          837,
+          843,
+          846,
+          847
+        ]
+      },
+      {
+        "calls": 128,
+        "hash": "97ffada306a1f928fa766f2ded98c8cbfa0acfc633757ebabbd34929dd0ca449",
+        "rank": 2,
+        "steps": [
+          815,
+          818,
+          820,
+          822,
+          837,
+          843,
+          846,
+          847
+        ]
+      },
+      {
+        "calls": 128,
+        "hash": "5c5eea3f84765e934f598abf05728672a78acba421f81b556f974664005d59be",
+        "rank": 3,
+        "steps": [
+          815,
+          818,
+          820,
+          822,
+          837,
+          843,
+          846,
+          847
+        ]
+      }
+    ],
+    "raw_comparison": {
+      "differences": {
+        "conv": 1552,
+        "k": 528,
+        "ssm": 1605,
+        "v": 528
+      },
+      "draft_model_state": false,
+      "exact": false,
+      "first_difference": {
+        "field": "ssm",
+        "layer": 5,
+        "rank": 1,
+        "step": 579
+      },
+      "graph_internals": false,
+      "prior_depth_exact": false,
+      "target_active_writes_only": true
+    },
+    "source_pair": [
+      "47368c54d09751019c5d0403e67aefa00c29a81932640ad521369c44cda3708e",
+      "15157146fe85f3e63a5a8fa8b3c8e6d570a380208cdee5055ef8045bc0e96bd0"
+    ],
+    "ended": "2026-12-23T02:54:56Z",
+    "owner_exit": 0,
+    "relay_exit": 2,
+    "audit_exit": 2,
+    "receipts": {
+      "SHA256SUMS": "6b95a633bc8272d6188ec768a232cb2b52dc1be3980c3a5b465e75efb43a1586",
+      "audit.json": "8ce9710d5e655d5bf8b18b09ab1cada4e72d50fdfc21a1699868f1d998918a3a",
+      "start": "96a46be9932614feae03f5e5e469278c74e1e5c8883ea3f678e96b8dfd15dbfb",
+      "evidence": "c44eaf8ec8ebbdf041ad10bf841cf79ea8ac5a1d1969990fc9ae9e82cca4340b"
+    },
+    "cleanup": "Python resource_tracker warned about six shared-memory objects on exit. Server returned 0, MAIN released, owner gone, no matching new files by user and mtime in /dev/shm, no live processes on 2..5 at 02:55:10 UTC."
+  },
+  "S101": {
+    "six": {
+      "stage": "tw101-six.NPniLibU",
+      "pins": {
+        "cross101.py": "0a204589d194d3338e2d8c217cc84551d2c358c1d5e51960d0bf7e1fe9301107",
+        "report.json": "24fa1316141fc626f6d6c50ff9a72571d8c69f90fed1eb8b28573f4abc96b1fa"
+      },
+      "different": {
+        "A60": 4150,
+        "A64": 4792,
+        "B62": 4147,
+        "B64": 2074,
+        "B79": 2643
+      },
+      "early_count": 34,
+      "only_B97": 19
+    },
+    "seven": {
+      "stage": "tw101-seven.7nYaQjDM",
+      "pins": {
+        "cross101.py": "0a204589d194d3338e2d8c217cc84551d2c358c1d5e51960d0bf7e1fe9301107",
+        "report.json": "104b029bd75f38fc32dc776d41b27b320cfc85fa0f725f0f274d86c6cffb3993"
+      },
+      "different": {
+        "A60": 4213,
+        "A64": 4791,
+        "B62": 4210,
+        "B64": 505,
+        "B79": 2770,
+        "B97": 2213
+      },
+      "order": [
+        "A60",
+        "B62",
+        "A64",
+        "B64",
+        "B79",
+        "B97",
+        "H100"
+      ],
+      "first": {
+        "A60": [
+          579,
+          5,
+          "ssm",
+          1,
+          "AAAAAAB"
+        ],
+        "A64": [
+          579,
+          5,
+          "ssm",
+          1,
+          "AAAAAAB"
+        ],
+        "B62": [
+          579,
+          5,
+          "ssm",
+          1,
+          "AAAAAAB"
+        ],
+        "B64": [
+          579,
+          5,
+          "ssm",
+          1,
+          "AAAAAAB"
+        ],
+        "B79": [
+          579,
+          5,
+          "ssm",
+          1,
+          "AAAAAAB"
+        ],
+        "B97": [
+          570,
+          34,
+          "ssm",
+          2,
+          "AAAAABA"
+        ]
+      },
+      "first822": {
+        "A60": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ],
+        "A64": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ],
+        "B62": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ],
+        "B64": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ],
+        "B79": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ],
+        "B97": [
+          822,
+          4,
+          "conv",
+          0,
+          "AABAAAC"
+        ]
+      },
+      "early_count": 49,
+      "only_H100": 15,
+      "before_guard_mixed": 14,
+      "groups822": {
+        "AABAAAC": 64,
+        "ABCDDDE": 64,
+        "ABCDDEF": 96,
+        "ABCDEFG": 256
+      },
+      "hidden": {
+        "ABCDEFD": [
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          503,
+          504,
+          505,
+          506,
+          507,
+          508,
+          509,
+          510,
+          511,
+          512
+        ]
+      },
+      "logits": {
+        "ABCDEFD": [
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          503,
+          504,
+          505,
+          506,
+          507,
+          508,
+          509,
+          510,
+          511,
+          512
+        ]
+      },
+      "items_per_pair": 434688
+    }
+  },
+  "related_screen": {
+    "operator": "aclnnMatmulAllReduceAddRmsNorm",
+    "header_sha256": "27092ec03ccf0db3b79aa5191d5ec036ac3dc1894316d75c46c277fa33188aa2",
+    "torch_npu_public_list_sha256": "a3106ce8d3569bbcf28107ebac12c2f89e5733987057110ae3139f78bdcd95b4",
+    "npu_test": false,
+    "eligibility": "header marked deprecated, no public integrated Python entry found. No claim inferred from source alone.",
+    "kernel_source_sha256": "ab7261a844f5f73136b834023504ef9c95baafed1df1f6ec2587742775067687"
+  },
+  "ops": {
+    "receipt97": "exec-00000000000009d0",
+    "gdn97": "exec-00000000000009d1",
+    "info97": "exec-00000000000009d2",
+    "check97": "exec-00000000000009d3",
+    "prep97": "exec-00000000000009d4",
+    "run98": "exec-00000000000009d5",
+    "plan97": "exec-00000000000009d6",
+    "job97": "exec-00000000000009d7",
+    "mon97a": "exec-00000000000009d8",
+    "mon97b": "exec-00000000000009d9",
+    "hist97": "exec-00000000000009db",
+    "mon97c": "exec-00000000000009da",
+    "parts99": "exec-00000000000009dd",
+    "prep99": "exec-00000000000009de",
+    "early97": "exec-00000000000009e0",
+    "spans97": "exec-00000000000009e1",
+    "plan99": "exec-00000000000009e2",
+    "job99": "exec-00000000000009e4",
+    "preRead97": "exec-00000000000009e5",
+    "mon97g": "exec-00000000000009e6",
+    "dec97": "exec-00000000000009e7",
+    "live97z": "exec-00000000000009e9",
+    "focus97": "exec-00000000000009ea",
+    "release97": "exec-00000000000009eb",
+    "aud97": "exec-00000000000009ec",
+    "live97audit": "exec-00000000000009ed",
+    "plan100": "exec-00000000000009ee",
+    "job100": "exec-00000000000009ef",
+    "six101": "exec-00000000000009f0",
+    "check99b": "exec-00000000000009f2",
+    "res99": "exec-00000000000009f3",
+    "first100": "exec-00000000000009f4",
+    "precheck97": "exec-00000000000009f5",
+    "enter100": "exec-00000000000009f6",
+    "res100": "exec-00000000000009f7",
+    "seven101": "exec-00000000000009f8",
+    "mon100a": "exec-00000000000009f9",
+    "fuseTicket101": "exec-00000000000009fa",
+    "fuseRead101": "exec-00000000000009fb",
+    "fuseInstall101": "exec-00000000000009fc",
+    "fuseHead101": "exec-00000000000009fd",
+    "fuseTop101": "exec-00000000000009fe",
+    "warm100": "exec-00000000000009ff",
+    "mid100": "exec-0000000000000a00",
+    "early100": "exec-0000000000000a01",
+    "late100": "exec-0000000000000a02",
+    "final100mon": "exec-0000000000000a03",
+    "health100": "exec-0000000000000a04"
+  },
+  "next": "Keep the existing three-piece candidate and original BA order. Do not promote the single-head patch or the S99 per-chain residual gathers. Cross-check mixed SSM writes per active and accepted row, including the subsequent read. Use the existing S64 per-row reader extended to mixed widths before attributing a layer cause. Separate eager FIA, Q64 arrival and mixed-cycle budget gates. No formal run authorized by these results."
+}

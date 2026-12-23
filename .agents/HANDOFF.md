@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S97–101 逐头接管与混合批归约](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER97.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-zones.yaml)。32K 四秩共 512 次逐头接管，主测 16,384 个输出与同批原生一致。第 579 步 SSM 已有差异，20 号请求末 18 位隐藏态和 logits 与两份原生均不同。分区归约整段逐位通过，墙钟 0/48。三个 TP4 阶段均已释放，服务或重放退出 0，独立诊断均为 2。运行 `bash "$F/recheck97.sh" "$D"` 离线复核。
+
 [S90–96 五方状态、ALT 和 FLUX](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER90.md)及[回执](experiments/exp-20261223-tokenweave-axis-flux-and-five-runs.yaml)。第 805、807、812 步只有 A60 的对应状态不同。第 822 步开始有持续差异，20 号请求末 18 位的隐藏态和 logits 在五份记录中各不相同。三次四卡运行退出 0，独立审计退出 2。四次单卡融合试验与两次错误定位退出 1。已释放。运行 `bash "$F/recheck90.sh" "$D"` 离线复核。
 
 [S86–89 双通信组、混合预填充顺序和 FIA v2](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER88.md)及[回执](experiments/exp-20261223-tokenweave-lanes-and-fia-v2.yaml)。FIA v2 在四秩均偏离原始输出。额外通信组加提前 GateUp 通过 2,272 项逐位检查，但墙钟只赢 1/48 对，组初始化后每卡空闲显存少 74 MiB。四个单卡诊断退出 2，四卡作业 `tw88-p1.oymulAfZ` 退出 0，独立判读退出 2，已释放。运行 `bash "$F/recheck88.sh" "$D"` 只读复判。
