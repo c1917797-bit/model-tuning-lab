@@ -92,7 +92,9 @@ NPU tensor/state numerical tolerance.
 以 [Qwen3.8 实验](../../workstreams/qwen36-damp-ascend-20261006/YYP_REPLAY_20261213.md)
 为例，先过原数值门槛和 34 路长程，再做三轮交错配对。逐轮计算吞吐变化率，取中位数
 达到 +15% 后才启动任务 smoke 和 full。≤1% 是任务损失约束，不代表逐样本无损。
-该顺序和阈值只用于此实验。
+该顺序和阈值只用于此历史实验。
+
+当前 Qwen3.8-27B 论文线按[两档目标](../../INFERENCE_GOAL.md)独立判定。任一档实测整模增益 ≥10% 后可启动该部署的三项精度评测。最终两档分别要求三轮正式配对增益中位数 ≥10%，逐任务不降、原对变错为零，且通过原数值、长程逐 token 和状态验证。
 
 ## Reuse and plugin coverage
 

@@ -42,7 +42,8 @@ def show_goal():
     for line in lines:
         ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
         if not (model and quality and min(map(int,(prompt,output,bs)))>0 and
-                gain.endswith("%") and float(gain[:-1])>0):
+                gain=="10%" and quality=="精度无损" and model=="Qwen3.8-27B" and
+                (prompt,output,bs)==({"Q32":"32768","Q64":"65536"}[ident],"512","32")):
             raise ValueError("incomplete goal "+ident)
         print(ident,model,prompt,"in",output,"out","BS"+bs,">="+gain,quality)
 

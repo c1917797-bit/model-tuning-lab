@@ -1,0 +1,53 @@
+{
+  "id": "exp-20261223-tokenweave-ten-percent",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-cross-batch-prefix",
+  "source_parent": "038c27e8b0a37985a14820338e22ce6d3d0ae363",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md",
+  "hypothesis": "Recalculate the acceptance margins against the user-updated 10% goal using the original raw timings. Do not recertify single runs.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z"
+  },
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": [
+    "exec-0000000000000c4b",
+    "exec-0000000000000c4a",
+    "exec-0000000000000c4c"
+  ],
+  "next": "Keep original Q64 quality run. Qualify Q32 separately. No speed exploration before release checks."
+}
