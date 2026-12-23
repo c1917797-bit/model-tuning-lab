@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S151–152 双档精度与 Q32 原生独立重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER152.md)和[回执](experiments/exp-20261223-tokenweave-q32-full-and-native-control.yaml)。Q32 交付版与按首包顺序重算的原生 32/32 逐 token 一致，十条首差全部重现。保留自由 22/32，未证明内部状态。Q64 GSM8K 两组 847/896，无原对变错。正式均 0/3。
+
 [S150 双档候选包与 Q32 精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER150.md)和[回执](experiments/exp-20261223-tokenweave-wheel-smoke.yaml)。单轮 Q32 +10.55%、Q64 +15.60%，按 10% 计算余量 0.558、19.087 秒，正式均 0/3。Q32 插件实际命中，6 道计分题无原对变错，3 道输出不同。Q64 单并发 GSM8K 两组均 727/768，全量及长程无损未通过终验。
 
 [S148 跨批次首差与第五批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md)和[回执](experiments/exp-20261223-tokenweave-cross-batch-prefix.yaml)。GSM8K 前 640 题两组都是 609 对、234,924 个输出 ID 全等。原生也出现 MMLU 1484 号第 187 步的两种选择，610 步未解释。历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32，正式各 0/3。

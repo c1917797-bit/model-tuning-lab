@@ -1,0 +1,349 @@
+{
+  "id": "exp-20261223-tokenweave-q32-full-and-native-control",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-wheel-smoke",
+  "source_parent": "d0ca3759e5d449c47cb57410c169605073680650",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER152.md",
+  "hypothesis": "Verify the Q64 batch update, start the original full Q32 C1 catalog using the installed S26 wheel, and test the S26 order hypothesis with one separate native control.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove B-specific paths from the process environment by starting the original A command in its original environment. Both wheels were installed only in private targets.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z"
+  },
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": {
+    "s151check": "exec-0000000000000c73",
+    "render151": "exec-0000000000000c74",
+    "preflight151": "exec-0000000000000c75",
+    "start151": "exec-0000000000000c76",
+    "orderCheck151": "exec-0000000000000c78",
+    "pre152": "exec-0000000000000c79",
+    "check152": "exec-0000000000000c7b",
+    "start152": "exec-0000000000000c7c",
+    "B006_4": "exec-0000000000000c7e",
+    "closed151": "exec-0000000000000c7f",
+    "admit152": "exec-0000000000000c80",
+    "confirm152": "exec-0000000000000c81",
+    "end152b": "exec-0000000000000c83",
+    "read152": "exec-0000000000000c84"
+  },
+  "next": "Continue the active Q64 and Q32 queues via MAIN without resubmitting. Preserve the long-context gates and run formal pairs only after eligibility. No speed exploration.",
+  "quality_snapshot_utc": "2026-12-23T15:09:06Z",
+  "Q64": {
+    "quality": {
+      "GSM8K": {
+        "accuracy_pct": [
+          94.53125,
+          94.53125
+        ],
+        "complete": false,
+        "correct": [
+          847,
+          847
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 896,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          326732,
+          326732
+        ],
+        "paired": 896,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 1319,
+        "truncated": [
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796
+          ],
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      }
+    },
+    "breakdown": {
+      "GSM8K": {
+        "A": {
+          "correct": {
+            "count": 847,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 40,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 9,
+            "truncated": 9
+          }
+        },
+        "B": {
+          "correct": {
+            "count": 847,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 40,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 9,
+            "truncated": 9
+          }
+        }
+      }
+    },
+    "rec": {
+      "A": {
+        "entry": "f5dc51d69eee08994818dd7b05b32d25b3bdf1232eebae6c873cb6f2a362d81b",
+        "evidence": "244b6143a10e5ea1451f7ac106ec8ad10210f3b64da57707cd9e93a9d2c8dad2",
+        "generation_rows_including_barrier": 48712,
+        "inventory": "a05566c1b5c2e93ff5f65b31b61a274c10b29ebff177ff0ed67e164bc339365e",
+        "mixed": 0,
+        "owner": "tw142-s006a.3x7lCGU0",
+        "steps_including_barrier": 24485
+      },
+      "B": {
+        "entry": "b7f6d7de9d5c422526c4c6c308e1f59c661afd0a83e312a23bd92c1fa90b6f3d",
+        "evidence": "fc306cde7205bdc19d1419165f4adf74e33fa73b2849f3f2ca52bd6eefd50d5e",
+        "generation_rows_including_barrier": 48712,
+        "inventory": "0ea6580f4a4506dce0ab46a11a6f6ed2dc733f459534e4054a9992f5575ece60",
+        "mixed": 0,
+        "owner": "tw142-s006b.QkP5IJy5",
+        "steps_including_barrier": 24485
+      },
+      "index": 6,
+      "receipt": "57993ab88070294ae060aeacf1bb8c26418d29fea07b9c14cd6a28eefebd88d9"
+    },
+    "verified": "tw142-verified-006.AvsqoFef",
+    "result": "41ac2fad89ce70297f4f1687e47e3bb8ea04edc45a92963d9c66ce5ca8e34447"
+  },
+  "packages": {
+    "dir": "tw150-plugins.Aw2IJh4X",
+    "sha256": {
+      "wheels/q38_weave-0.1-32-py3-none-any.whl": "116e451275a13d428d432ca9e2c525fcfaf3251c969cc64efb4655f58d0c89e1",
+      "wheels/q38_weave-0.1-64-py3-none-any.whl": "6cd56206429ec025efa5e0bdcf72b7a0f867e283ed11c15d8e6a015ac1874cd9",
+      "probe150.py": "22631dd3e99e3b51d8ee340093b01ec6e8003d06875e691e74ccb13f6f74adc1",
+      "wheel150.py": "556031f2b2c7dcb011c71f3cafacb63998162d03a2a46b5ad5ec4937dd6ccb0c",
+      "packages.json": "d7f247d837e01c2668512befdcad1fd10648a8abfcf0ab71f30cb2b336caf596"
+    },
+    "installed": [
+      "site32",
+      "site64"
+    ],
+    "isolated": true,
+    "entry": "q38_weave = tw_live:register",
+    "portable": false
+  },
+  "Q32": {
+    "smoke": "7467b95ab08a17929d18966c9314ebe054fd4814a9f4aec5e8d9a6c8ea23774c",
+    "dir": "tw151-q32.5V4GBBzv",
+    "launch": "e9257e668e707d2adb096bb4669372d0c06c8d8587e93dc52a19b3a60c6bc16d",
+    "catalog": "0f547a6bb11baa36d95ea31aa29f95648649ff99edc360b95b52dc4797cecc91",
+    "controller": [
+      2451432,
+      709500496
+    ],
+    "tasks": {
+      "GSM8K": 1319,
+      "HumanEval": 164,
+      "MMLU": 14042
+    },
+    "concurrency": 1,
+    "full": false,
+    "first_A": {
+      "main": "tp4-tw151-c000a.wdkjab7a",
+      "owner": "tw151-c000a.vVVho5Gw",
+      "process": [
+        2455563,
+        709658127
+      ],
+      "service": [
+        2455598,
+        709658426
+      ],
+      "observed_utc": "2026-12-23T15:20:22Z",
+      "paired": false
+    }
+  },
+  "control": {
+    "dir": "tw152-replay.kH7TVtHb",
+    "launch": "4eb060383ff2a9a116b1184cce3476260c3c5da91f114a1d81cef57746764beb",
+    "plan": "db09cd9cd1860ad0c2ae0c32ef6b45f40afd4b564b0c22b9fc532275796d5ed6",
+    "controller": [
+      2451736,
+      709531642
+    ],
+    "unique_starts": 7,
+    "steps": 329,
+    "source": "tw26-cm.0sA8Nq8d",
+    "formal": false,
+    "main": "tp4-tw152-q32.70pqqby3",
+    "owner": "tw152-q32.OyjFoa4a",
+    "process": [
+      2453920,
+      709622348
+    ],
+    "service": [
+      2453968,
+      709622576
+    ],
+    "evidence": "a8ddce072927e1f3b2897f561d8365535995596b4cecb3f0c9d92674173b6ef9",
+    "sha256sums": "32fae7e2abd7057508b65dac96fa97f712d792cb17b16986bde66cb1e4d18a89",
+    "audit": "1355bd978efde6327488071d5acec4108248770f4e77ffafa0e148fabf8ce08f",
+    "exit": 0,
+    "result": {
+      "B_vs_control": {
+        "early_1_256": 0,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {},
+        "late_257_512": 0,
+        "measured_exact": 32,
+        "request20_first": null,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 0,
+        "warm_exact": 2
+      },
+      "control_vs_A": {
+        "early_1_256": 6,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {
+          "request-00": 229,
+          "request-10": 184,
+          "request-12": 304,
+          "request-13": 30,
+          "request-20": 280,
+          "request-21": 208,
+          "request-23": 491,
+          "request-25": 328,
+          "request-26": 160,
+          "request-30": 184
+        },
+        "late_257_512": 4,
+        "measured_exact": 22,
+        "request20_first": 280,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 9,
+        "warm_exact": 2
+      },
+      "equal_geometry": true,
+      "equal_packet_widths": 32,
+      "formal": false,
+      "free_pair": false,
+      "geometry": {
+        "fields": [
+          "context_requests",
+          "context_tokens",
+          "generation_requests",
+          "generation_tokens"
+        ],
+        "first_pair": null,
+        "first_step": null,
+        "logged_steps": [
+          329,
+          329
+        ],
+        "mixed_steps": [
+          70,
+          70
+        ],
+        "status": "no_difference_in_common_prefix"
+      },
+      "identical_outputs": true,
+      "lossless": false,
+      "original": {
+        "early_1_256": 6,
+        "first_1": 0,
+        "first_506": 0,
+        "first_differences": {
+          "request-00": 229,
+          "request-10": 184,
+          "request-12": 304,
+          "request-13": 30,
+          "request-20": 280,
+          "request-21": 208,
+          "request-23": 491,
+          "request-25": 328,
+          "request-26": 160,
+          "request-30": 184
+        },
+        "late_257_512": 4,
+        "measured_exact": 22,
+        "request20_first": 280,
+        "request20_unequal_at_506": false,
+        "tail_495_512": 0,
+        "unequal_at_506": 9,
+        "warm_exact": 2
+      },
+      "raw_B_worker_trace": false,
+      "reproduced_512": 10,
+      "requested_order_observed": true,
+      "same_splits": true,
+      "state_equivalence": false,
+      "timing_credit": false
+    }
+  }
+}
