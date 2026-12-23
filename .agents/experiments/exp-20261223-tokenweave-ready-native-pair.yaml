@@ -1,0 +1,1087 @@
+{
+  "id": "exp-20261223-tokenweave-ready-native-pair",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-fia-path-and-ready",
+  "source_parent": "cb7e9895616e95d749993a0791a311eb920e9eb3",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER116.md",
+  "hypothesis": "Does simultaneous release of 32 pre-encoded HTTP packets stabilize unforced Q64 engine admission and token outputs when the installed native model runs twice?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove independent candidate plugin. No change to the installed stack.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": false,
+  "full_accuracy": false,
+  "scope": "Two separate native S38 observation-only services on Q64 using one new diagnostic-only transport. Neither arm changes model arithmetic. No comparison to an optimized candidate or admission of throughput.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck116.sh\" \"$D\"",
+  "next": "Drop client-only tuning if the first differing batch is not stable. Keep strict same-placement native verification and independent free outcomes. Prioritize a reduction-stable, placement-aware mixed prefill implementation with sufficient net cycle savings.",
+  "tests": {
+    "passed": true,
+    "count": 51,
+    "commands": [
+      "python -B -X utf8 -m unittest test_admit116 test_ready114 test_range113 test_tree106 test_first57 test_admission103 test_wire111 test_wire41 test_state38 test_free_compare"
+    ],
+    "scope": "Offline transport, clock and state readers, including five new order and tree tests. The five tests also passed on yyp."
+  },
+  "inspection_failures": [
+    "One status-only sed filter had an unmatched parenthesis. Fixed and read the same active owner. No service retry.",
+    "Both services emitted shared-memory cleanup warnings. No new retained shared-memory files by this UID on the subsequent check. No running NPU processes on 2-5 at 04:40:52 UTC."
+  ],
+  "ops": {
+    "prep114b": "exec-0000000000000a5a",
+    "job114": "exec-0000000000000a5d",
+    "early114": "exec-0000000000000a6f",
+    "early114c": "exec-0000000000000a71",
+    "early114d": "exec-0000000000000a72",
+    "early114e": "exec-0000000000000a73",
+    "early114f": "exec-0000000000000a75",
+    "submit114a": "exec-0000000000000a76",
+    "submit114c": "exec-0000000000000a78",
+    "submit114e": "exec-0000000000000a7d",
+    "submit114f": "exec-0000000000000a7e",
+    "submit114g": "exec-0000000000000a7f",
+    "trial116": "exec-0000000000000a7c",
+    "solo116": "exec-0000000000000a81",
+    "end114a": "exec-0000000000000a80",
+    "early114g": "exec-0000000000000a82",
+    "submit114h": "exec-0000000000000a83",
+    "submit114i": "exec-0000000000000a84",
+    "submit114j": "exec-0000000000000a85",
+    "submit114k": "exec-0000000000000a86",
+    "end114b": "exec-0000000000000a87",
+    "reread114a": "exec-0000000000000a88",
+    "read116a": "exec-0000000000000a89",
+    "testfinal116": "exec-0000000000000a8a"
+  },
+  "S114": {
+    "preflight": {
+      "stage": "tw114-ready.KQGLbOFN",
+      "pins": {
+        "launch.sha256": "c53e31e31278f4af7df16113a6fe91e119df96eb78c1cc93c12093fdb2f94e07",
+        "fan21.py": "673852f6f99c60e0b20efefbe71e1cecb0d6b33e26ecde77a31be71dbaa7f317",
+        "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+        "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+        "ready114.py": "4c39b3c54a9e7d2258201b8d72e2b1a0ff7e1026f62ee1dfb012c2223e321312",
+        "wire111.py": "ac9bdaa2be0706c38ed2a6b3f20e32da10b9ffd3ab58ccb06e0aca2e5e072e16",
+        "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f",
+        "preflight.json": "7fe83a62d85c7dfd0b8809eb4d5c2df674cb8ca653896fe255368058daed4888"
+      }
+    },
+    "plan": {
+      "stage": "tw114-admit.oOsmSNvz",
+      "pins": {
+        "launch.sha256": "ce7a2f3c6887cb1b9676941da3d034200da6e87f436d411cf79630ca954753f2",
+        "entry114.py": "71509f125936220e3189e39947b30bef886e7ae09ad2c16724c5281beb319d8a",
+        "fan21.py": "673852f6f99c60e0b20efefbe71e1cecb0d6b33e26ecde77a31be71dbaa7f317",
+        "first57.py": "5571f9e87aaa1f67b9d3983e2155ca0bdff967de29de53a7539ca730adec5bcf",
+        "ingress41.py": "9b7f741ffd8f73bf983288d7682c0812ca44429b0c9a414d0071fd017e966dde",
+        "ready114.py": "4c39b3c54a9e7d2258201b8d72e2b1a0ff7e1026f62ee1dfb012c2223e321312",
+        "wire111.py": "ac9bdaa2be0706c38ed2a6b3f20e32da10b9ffd3ab58ccb06e0aca2e5e072e16",
+        "wire41.py": "6f366094ee4d3ac3784c32791d82f559a46baaaeaa16284f0ff89a5ae074926f",
+        "relay114.sh": "7c3f99a9e7545ab4850727a6755d2fd96c295ca2c777d10a3ca88d65d8b9e71b",
+        "plan.json": "de2372dfaae59c3628e36b7be96a2fb1294c5e93d6bd5251cfd5331d833913be"
+      }
+    },
+    "relay_identity": [
+      2363709,
+      705609378
+    ],
+    "roles": [
+      "tw114-n1",
+      "tw114-n2"
+    ],
+    "operation": "exec-0000000000000a5d",
+    "owner_bound_to_MAIN": true,
+    "credit": false,
+    "scope": "Two independently launched diagnostic native services, closed and released. First admitted batch equals step 561 in both. Sender receipt includes actual write clocks.",
+    "owners": [
+      {
+        "name": "tw114-n1.qTFqUG7Q",
+        "pid": 2365146,
+        "ticks": 705647253,
+        "start": "2026-12-23T04:11:31Z",
+        "end": "2026-12-23T04:23:22Z",
+        "exit": 0,
+        "sha": "f68b4b5f89279328ea9767eeda12ec27c24542f581035847a5b5d669405509bd",
+        "ready": "96233652d5d55be8bb2a8478da7fad7417a8be64538e7ab3ceb1151ffca5f002",
+        "files": {
+          ".json": "497e9cc89035e5100c1092ba3fa3dc5e7d8e40a7ef66a75d539919a3ecc02e17",
+          ".start": "359b6b68c217483c11fca0106ae8d0ee69807541eb1a54cf8e5031caaf7fad21",
+          ".evidence": "7ff5cb26751b2f0741fa4ea1728dad875d807e81baddd7abf3ff5eab14a3a0a9"
+        },
+        "diagnostic": {
+          "arms": [
+            {
+              "first_measured_batch": [
+                [
+                  "request-00",
+                  0,
+                  8064,
+                  0
+                ]
+              ],
+              "first_measured_step": 561,
+              "measured_tokens": 16384,
+              "rank_count": 4,
+              "steps": 1503,
+              "transport": {
+                "concurrent_connections": 32,
+                "first_write_ties": false,
+                "last_write_ties": false,
+                "ready": 32,
+                "writes": 32
+              }
+            }
+          ],
+          "causal_attribution": false,
+          "details": [
+            {
+              "first_write_ns": {
+                "first_diff": 5,
+                "same_position": 25
+              },
+              "last_write_ns": {
+                "first_diff": 5,
+                "same_position": 25
+              },
+              "receipt": "96233652d5d55be8bb2a8478da7fad7417a8be64538e7ab3ceb1151ffca5f002",
+              "state": {
+                "clipped_bonus": 0,
+                "committed": 17408,
+                "formal": false,
+                "inactive_slots": 338,
+                "logits_dtype": "torch.bfloat16",
+                "measured": 16384,
+                "owner": "tw114-n1.qTFqUG7Q",
+                "rejected_bonus": 1057,
+                "scope": "gathered sample rows on rank zero",
+                "source": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+                "steps": 1503,
+                "unused_bonus": 1057,
+                "vocab": 248320,
+                "warmup": 1024
+              }
+            }
+          ],
+          "diagnostic_only": true,
+          "formal": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false
+        },
+        "audit_exit": 0,
+        "pids": [
+          2365255,
+          2365256,
+          2365257,
+          2365258
+        ]
+      },
+      {
+        "name": "tw114-n2.xOa5g1zH",
+        "pid": 2367270,
+        "ticks": 705749895,
+        "start": "2026-12-23T04:28:37Z",
+        "end": "2026-12-23T04:40:33Z",
+        "exit": 0,
+        "sha": "b047227d876eda544647682a8313eefbb759dedf22fe1c9e691961701857cd83",
+        "ready": "0345d949d1abfc8ac16001dd1ef20e338e55f5832d6d441c1b03b7c822c01201",
+        "files": {
+          ".json": "cfa725404d0f8ac0073f54e01c6e16e04adc75eb21dde60f1ad7d9ec652ecfd7",
+          ".start": "9bfb2e4fd3ba6dea5a3a2709703ec667321487cb1c69238e78d47ee6aebc218f",
+          ".evidence": "b1d02fcfab424ae6f0533725ed7c9ffc75fb1345ceb1c84f616904d460e3d1b9"
+        },
+        "diagnostic": {
+          "anchors": {
+            "anchors": {
+              "equal": 140,
+              "input": 221,
+              "reduction": 23
+            },
+            "at_zero": {
+              "equal": 14,
+              "reduction": 18
+            },
+            "changed_first": [
+              "request-30"
+            ],
+            "changed_first_with_reduction_anchor": [
+              "request-30"
+            ],
+            "comparable_local": 163,
+            "exact_512": 5,
+            "requests_reduction_only_anchor": 20,
+            "same": {
+              "cuts": 13,
+              "final_context": 4,
+              "final_row_count": 15,
+              "final_slot": 19,
+              "logical_context": 4,
+              "ordered_membership": 4,
+              "placement": 6,
+              "score_height": 16,
+              "score_row": 15,
+              "shape": 6,
+              "worker_order": 25
+            },
+            "same_hidden": 6,
+            "same_logits": 6
+          },
+          "arms": [
+            {
+              "first_measured_batch": [
+                [
+                  "request-00",
+                  0,
+                  8064,
+                  0
+                ]
+              ],
+              "first_measured_step": 561,
+              "measured_tokens": 16384,
+              "rank_count": 4,
+              "steps": 1503,
+              "transport": {
+                "concurrent_connections": 32,
+                "first_write_ties": false,
+                "last_write_ties": false,
+                "ready": 32,
+                "writes": 32
+              }
+            },
+            {
+              "first_measured_batch": [
+                [
+                  "request-00",
+                  0,
+                  8064,
+                  0
+                ]
+              ],
+              "first_measured_step": 561,
+              "measured_tokens": 16384,
+              "rank_count": 4,
+              "steps": 1499,
+              "transport": {
+                "concurrent_connections": 32,
+                "first_write_ties": false,
+                "last_write_ties": false,
+                "ready": 32,
+                "writes": 32
+              }
+            }
+          ],
+          "causal_attribution": false,
+          "details": [
+            {
+              "first_write_ns": {
+                "first_diff": 5,
+                "same_position": 25
+              },
+              "last_write_ns": {
+                "first_diff": 5,
+                "same_position": 25
+              },
+              "receipt": "96233652d5d55be8bb2a8478da7fad7417a8be64538e7ab3ceb1151ffca5f002",
+              "state": {
+                "clipped_bonus": 0,
+                "committed": 17408,
+                "formal": false,
+                "inactive_slots": 338,
+                "logits_dtype": "torch.bfloat16",
+                "measured": 16384,
+                "owner": "tw114-n1.qTFqUG7Q",
+                "rejected_bonus": 1057,
+                "scope": "gathered sample rows on rank zero",
+                "source": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+                "steps": 1503,
+                "unused_bonus": 1057,
+                "vocab": 248320,
+                "warmup": 1024
+              }
+            },
+            {
+              "first_write_ns": {
+                "first_diff": null,
+                "same_position": 32
+              },
+              "last_write_ns": {
+                "first_diff": null,
+                "same_position": 32
+              },
+              "receipt": "0345d949d1abfc8ac16001dd1ef20e338e55f5832d6d441c1b03b7c822c01201",
+              "state": {
+                "clipped_bonus": 0,
+                "committed": 17408,
+                "formal": false,
+                "inactive_slots": 338,
+                "logits_dtype": "torch.bfloat16",
+                "measured": 16384,
+                "owner": "tw114-n2.xOa5g1zH",
+                "rejected_bonus": 1090,
+                "scope": "gathered sample rows on rank zero",
+                "source": "900d9817de335d63bba32b859fe06d3dc7cff8a8870db1f6e698214b6d11a1bb",
+                "steps": 1499,
+                "unused_bonus": 1090,
+                "vocab": 248320,
+                "warmup": 1024
+              }
+            }
+          ],
+          "diagnostic_only": true,
+          "end_to_end_gate": false,
+          "first_layout_difference": 605,
+          "formal": false,
+          "numerical_gate_passed": false,
+          "performance_credit": false,
+          "state": {
+            "bonus_exact": false,
+            "causal_attribution": false,
+            "committed": 17408,
+            "committed_exact": false,
+            "comparable_committed": 1184,
+            "differing_positions": {
+              "events": 14118,
+              "hidden": 14604,
+              "ids": 9580,
+              "logits": 14604,
+              "unused_bonus": 1513
+            },
+            "drafts_first": 615,
+            "first_difference": {
+              "fields": [
+                "layout"
+              ],
+              "matched_batch_inputs": false,
+              "step": 605
+            },
+            "formal": false,
+            "full_model_state": false,
+            "layout_first": 605,
+            "matched_through_step": 604,
+            "ordered_exact": false,
+            "output_or_event_first": 615,
+            "per_request_first": {
+              "request-01": {
+                "hidden": 341,
+                "logits": 341
+              },
+              "request-02": {
+                "events": 392,
+                "hidden": 333,
+                "ids": 391,
+                "logits": 333,
+                "unused_bonus": 341
+              },
+              "request-03": {
+                "events": 325,
+                "hidden": 311,
+                "ids": 371,
+                "logits": 311,
+                "unused_bonus": 321
+              },
+              "request-04": {
+                "events": 291,
+                "hidden": 282,
+                "logits": 282,
+                "unused_bonus": 282
+              },
+              "request-05": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 60,
+                "logits": 1,
+                "unused_bonus": 18
+              },
+              "request-06": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 116,
+                "logits": 1,
+                "unused_bonus": 24
+              },
+              "request-07": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 58,
+                "logits": 1,
+                "unused_bonus": 8
+              },
+              "request-08": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 15,
+                "logits": 1,
+                "unused_bonus": 34
+              },
+              "request-09": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 272,
+                "logits": 1,
+                "unused_bonus": 8
+              },
+              "request-10": {
+                "events": 1,
+                "hidden": 1,
+                "logits": 1,
+                "unused_bonus": 38
+              },
+              "request-11": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 25,
+                "logits": 1,
+                "unused_bonus": 14
+              },
+              "request-12": {
+                "events": 10,
+                "hidden": 1,
+                "ids": 46,
+                "logits": 1,
+                "unused_bonus": 14
+              },
+              "request-13": {
+                "events": 6,
+                "hidden": 1,
+                "ids": 27,
+                "logits": 1,
+                "unused_bonus": 30
+              },
+              "request-14": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 169,
+                "logits": 1,
+                "unused_bonus": 18
+              },
+              "request-15": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 178,
+                "logits": 1,
+                "unused_bonus": 28
+              },
+              "request-16": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 225,
+                "logits": 1,
+                "unused_bonus": 36
+              },
+              "request-17": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 23,
+                "logits": 1,
+                "unused_bonus": 20
+              },
+              "request-18": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 38,
+                "logits": 1,
+                "unused_bonus": 10
+              },
+              "request-19": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 425,
+                "logits": 1,
+                "unused_bonus": 22
+              },
+              "request-20": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 21,
+                "logits": 1,
+                "unused_bonus": 2
+              },
+              "request-21": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 134,
+                "logits": 1,
+                "unused_bonus": 20
+              },
+              "request-22": {
+                "events": 1,
+                "hidden": 6,
+                "ids": 455,
+                "logits": 6,
+                "unused_bonus": 28
+              },
+              "request-23": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 152,
+                "logits": 1,
+                "unused_bonus": 60
+              },
+              "request-24": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 152,
+                "logits": 1,
+                "unused_bonus": 80
+              },
+              "request-25": {
+                "events": 1,
+                "hidden": 1,
+                "logits": 1,
+                "unused_bonus": 12
+              },
+              "request-26": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 60,
+                "logits": 1,
+                "unused_bonus": 36
+              },
+              "request-27": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 170,
+                "logits": 1,
+                "unused_bonus": 2
+              },
+              "request-28": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 142,
+                "logits": 1,
+                "unused_bonus": 110
+              },
+              "request-29": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 17,
+                "logits": 1,
+                "unused_bonus": 12
+              },
+              "request-30": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 1,
+                "logits": 1,
+                "unused_bonus": 10
+              },
+              "request-31": {
+                "events": 1,
+                "hidden": 1,
+                "ids": 219,
+                "logits": 1,
+                "unused_bonus": 16
+              }
+            },
+            "same_layout": false
+          },
+          "warmup_exact": 2,
+          "worker_rank_matches": 25
+        },
+        "audit_exit": 0,
+        "pids": [
+          2367372,
+          2367373,
+          2367374,
+          2367375
+        ]
+      }
+    ],
+    "relay_exit": 0,
+    "wait_seconds": 315,
+    "schedulers": [
+      "tp4-tw114-n1.qlwyyc51",
+      "tp4-tw114-n2.j34_20n6"
+    ]
+  },
+  "S116": {
+    "stage": "tw116-clock.mfg2R2Gq",
+    "pins": {
+      "launch.sha256": "58759d562a8d41dac5682c11d85e2515713da3f8815e79e04062e795182071ef",
+      "admit116.py": "d683579fcf8dc8f3ef2f438f493343b51675b11d1c140e327c372a302d4769b0",
+      "test_admit116.py": "e10e21340b38c6f4e901935a0ae2e352d09099012e4f5e34bd0f05d177b6804b"
+    },
+    "report_sha256": "b6e7b1d7f911207225fc402aa9160edd9f5ec44427c785bad56a66a8868ad582",
+    "recheck_sha256": "4435fdaf449d2ef5332fea162111eae4c5552286ae9080690deeebad79cd6240",
+    "five_tests_on_target": true,
+    "recheck": "tw116-check.mgwpvqRg",
+    "result": {
+      "diagnostic_only": true,
+      "formal": false,
+      "numerical_gate_passed": false,
+      "projection": {
+        "at_zero_groups": {
+          "different_tree_different_output": {
+            "count": 18,
+            "exact_512": 1,
+            "same_first_chunk": 0,
+            "same_worker": 11
+          },
+          "same_tree_same_output": {
+            "count": 14,
+            "exact_512": 4,
+            "same_first_chunk": 13,
+            "same_worker": 14
+          }
+        },
+        "primary": {
+          "all": {
+            "different_zone_same_tree": 0,
+            "first_difference_all_reduce": 23,
+            "first_difference_equal": 140,
+            "first_difference_input": 221,
+            "first_difference_local_projection": 0,
+            "matched_gemm": 163,
+            "other_tree_other_output": 23,
+            "other_tree_same_output": 0,
+            "rows": 384,
+            "same_tree_other_output": 0,
+            "same_tree_same_output": 140,
+            "split_changes_signature": 0,
+            "split_preserves_signature": 0
+          },
+          "at_zero": {
+            "different_zone_same_tree": 0,
+            "first_difference_all_reduce": 18,
+            "first_difference_equal": 14,
+            "first_difference_input": 0,
+            "first_difference_local_projection": 0,
+            "matched_gemm": 32,
+            "other_tree_other_output": 18,
+            "other_tree_same_output": 0,
+            "rows": 32,
+            "same_tree_other_output": 0,
+            "same_tree_same_output": 14,
+            "split_changes_signature": 0,
+            "split_preserves_signature": 0
+          },
+          "exact_512": 5,
+          "first_output_flips": [
+            "request-30"
+          ],
+          "requests_with_reduction_difference": 20
+        }
+      },
+      "state": {
+        "bonus_exact": false,
+        "causal_attribution": false,
+        "committed": 17408,
+        "committed_exact": false,
+        "comparable_committed": 1184,
+        "differing_positions": {
+          "events": 14118,
+          "hidden": 14604,
+          "ids": 9580,
+          "logits": 14604,
+          "unused_bonus": 1513
+        },
+        "drafts_first": 615,
+        "first_difference": {
+          "fields": [
+            "layout"
+          ],
+          "matched_batch_inputs": false,
+          "step": 605
+        },
+        "formal": false,
+        "full_model_state": false,
+        "layout_first": 605,
+        "matched_through_step": 604,
+        "ordered_exact": false,
+        "output_or_event_first": 615,
+        "per_request_first": {
+          "request-01": {
+            "hidden": 341,
+            "logits": 341
+          },
+          "request-02": {
+            "events": 392,
+            "hidden": 333,
+            "ids": 391,
+            "logits": 333,
+            "unused_bonus": 341
+          },
+          "request-03": {
+            "events": 325,
+            "hidden": 311,
+            "ids": 371,
+            "logits": 311,
+            "unused_bonus": 321
+          },
+          "request-04": {
+            "events": 291,
+            "hidden": 282,
+            "logits": 282,
+            "unused_bonus": 282
+          },
+          "request-05": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 60,
+            "logits": 1,
+            "unused_bonus": 18
+          },
+          "request-06": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 116,
+            "logits": 1,
+            "unused_bonus": 24
+          },
+          "request-07": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 58,
+            "logits": 1,
+            "unused_bonus": 8
+          },
+          "request-08": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 15,
+            "logits": 1,
+            "unused_bonus": 34
+          },
+          "request-09": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 272,
+            "logits": 1,
+            "unused_bonus": 8
+          },
+          "request-10": {
+            "events": 1,
+            "hidden": 1,
+            "logits": 1,
+            "unused_bonus": 38
+          },
+          "request-11": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 25,
+            "logits": 1,
+            "unused_bonus": 14
+          },
+          "request-12": {
+            "events": 10,
+            "hidden": 1,
+            "ids": 46,
+            "logits": 1,
+            "unused_bonus": 14
+          },
+          "request-13": {
+            "events": 6,
+            "hidden": 1,
+            "ids": 27,
+            "logits": 1,
+            "unused_bonus": 30
+          },
+          "request-14": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 169,
+            "logits": 1,
+            "unused_bonus": 18
+          },
+          "request-15": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 178,
+            "logits": 1,
+            "unused_bonus": 28
+          },
+          "request-16": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 225,
+            "logits": 1,
+            "unused_bonus": 36
+          },
+          "request-17": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 23,
+            "logits": 1,
+            "unused_bonus": 20
+          },
+          "request-18": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 38,
+            "logits": 1,
+            "unused_bonus": 10
+          },
+          "request-19": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 425,
+            "logits": 1,
+            "unused_bonus": 22
+          },
+          "request-20": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 21,
+            "logits": 1,
+            "unused_bonus": 2
+          },
+          "request-21": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 134,
+            "logits": 1,
+            "unused_bonus": 20
+          },
+          "request-22": {
+            "events": 1,
+            "hidden": 6,
+            "ids": 455,
+            "logits": 6,
+            "unused_bonus": 28
+          },
+          "request-23": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 152,
+            "logits": 1,
+            "unused_bonus": 60
+          },
+          "request-24": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 152,
+            "logits": 1,
+            "unused_bonus": 80
+          },
+          "request-25": {
+            "events": 1,
+            "hidden": 1,
+            "logits": 1,
+            "unused_bonus": 12
+          },
+          "request-26": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 60,
+            "logits": 1,
+            "unused_bonus": 36
+          },
+          "request-27": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 170,
+            "logits": 1,
+            "unused_bonus": 2
+          },
+          "request-28": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 142,
+            "logits": 1,
+            "unused_bonus": 110
+          },
+          "request-29": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 17,
+            "logits": 1,
+            "unused_bonus": 12
+          },
+          "request-30": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 1,
+            "logits": 1,
+            "unused_bonus": 10
+          },
+          "request-31": {
+            "events": 1,
+            "hidden": 1,
+            "ids": 219,
+            "logits": 1,
+            "unused_bonus": 16
+          }
+        },
+        "same_layout": false
+      },
+      "throughput_claim": false,
+      "timing_authorized": false,
+      "transmission": {
+        "first_batch_change": {
+          "A": [
+            [
+              "request-00",
+              65600,
+              2,
+              1
+            ],
+            [
+              "request-01",
+              65583,
+              2,
+              1
+            ],
+            [
+              "request-02",
+              65567,
+              2,
+              1
+            ],
+            [
+              "request-03",
+              65550,
+              2,
+              1
+            ],
+            [
+              "request-04",
+              61824,
+              3584,
+              0
+            ],
+            [
+              "request-09",
+              0,
+              3584,
+              0
+            ]
+          ],
+          "B": [
+            [
+              "request-00",
+              65600,
+              2,
+              1
+            ],
+            [
+              "request-01",
+              65583,
+              2,
+              1
+            ],
+            [
+              "request-02",
+              65567,
+              2,
+              1
+            ],
+            [
+              "request-03",
+              65550,
+              2,
+              1
+            ],
+            [
+              "request-04",
+              61824,
+              3584,
+              0
+            ],
+            [
+              "request-05",
+              0,
+              3584,
+              0
+            ]
+          ],
+          "changed_span_or_draft": [],
+          "only_A": [
+            "request-09"
+          ],
+          "only_B": [
+            "request-05"
+          ],
+          "query_rows": [
+            7176,
+            7176
+          ],
+          "reordered_shared": false,
+          "same_members": false,
+          "same_shape": true
+        },
+        "first_different_step": 605,
+        "order_between_runs": {
+          "engine": {
+            "equal": 25,
+            "first_difference": 6,
+            "inversions": 9
+          },
+          "first": {
+            "equal": 32,
+            "first_difference": null,
+            "inversions": 0
+          },
+          "last": {
+            "equal": 32,
+            "first_difference": null,
+            "inversions": 0
+          }
+        },
+        "order_note": "one-based positions, engine order by first presence, not listener receive times",
+        "order_within_run": [
+          {
+            "first": {
+              "equal": 25,
+              "first_difference": 6,
+              "inversions": 9
+            },
+            "last": {
+              "equal": 25,
+              "first_difference": 6,
+              "inversions": 9
+            }
+          },
+          {
+            "first": {
+              "equal": 32,
+              "first_difference": null,
+              "inversions": 0
+            },
+            "last": {
+              "equal": 32,
+              "first_difference": null,
+              "inversions": 0
+            }
+          }
+        ]
+      }
+    },
+    "timing_limit": "Actual socket write order is not server arrival or engine enqueue order. No timing credit."
+  }
+}
