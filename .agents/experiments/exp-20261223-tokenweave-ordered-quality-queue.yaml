@@ -1,0 +1,216 @@
+{
+  "id": "exp-20261223-tokenweave-ordered-quality-queue",
+  "status": "running",
+  "parent": "exp-20261223-tokenweave-serial-gsm8k-000",
+  "source_parent": "32472e59362c9243365d7410f8d04579fd42d4c2",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md",
+  "hypothesis": "Are there per-request regressions on the complete frozen quality catalog after activation of the Q64 S38 plugin? Keep the three original task denominators, raw HTTP and normal EOS.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "stage_decision": {
+    "user_accepted": "Both single-run throughput gains > 10% meet the intermediate performance milestone.",
+    "Q32": "S26 +10.55%",
+    "Q64": "S53 +15.60%",
+    "formal_credit": 0,
+    "accuracy_trigger": "S53 64K beats 15% for the S38 deployment. No trigger change or accuracy transfer to S26."
+  },
+  "quality": {
+    "total": 15525,
+    "GSM8K": 1319,
+    "HumanEval": 164,
+    "MMLU": 14042,
+    "scored_full": false,
+    "current_ordinals": [
+      0,
+      127
+    ],
+    "max_tokens": 2048,
+    "seed": 0,
+    "temperature": 0,
+    "ignore_eos": false,
+    "thinking": false,
+    "full_arms_closed": false,
+    "mixed_claim": false
+  },
+  "stage": "tw141-gsm.YlcM0f9R",
+  "launch": "f3d09e9dde2fe3808ecbb24f882b071dbe5f8e8ce122a9ad13bc4576f4ad00e9",
+  "grader": "tw141-score.rfc2A5aT",
+  "grader_pin": "d99b7e077a3551a63ec9fb5a34f4da626a0243a6c13673c340fb007781ba2219",
+  "relay": [
+    2412484,
+    707379118
+  ],
+  "score_pid": [
+    2412729,
+    707386248
+  ],
+  "A": {
+    "owner": "tw141-q1a.lRV4hHk0",
+    "scheduler": "tp4-tw141-q1a.tb300wty",
+    "pid": [
+      2412522,
+      707379422
+    ],
+    "start": "2026-12-23T09:00:13Z",
+    "service": [
+      2412577,
+      707379717
+    ],
+    "workers": [
+      2412668,
+      2412669,
+      2412670,
+      2412671
+    ],
+    "first_return_checked": "2026-12-23T09:03:27Z",
+    "first_return_count": 1
+  },
+  "B": {
+    "expected_tag": "tw141-q1b",
+    "requires": "A owner closed, complete original wire verification and >=310 s handoff; MAIN only"
+  },
+  "catalog": {
+    "directory": "tw142-catalog.X2VRwZmP",
+    "listing": "deb9ad7faf0204be50cf99cd0fc05eab61d25714b589c3046c6e27395fbc9e55",
+    "sha256": "72f60740b1e1442003874e95549b5755c1ef264fac9532337962426cd120cca7",
+    "frozen": "09ff62a1135be4246664732e143c594c93e48d1d66d036b4a2422d43e828fd31",
+    "program": "python3 -B serial142.py catalog \"$D\"",
+    "shards": 123,
+    "requests": 15525,
+    "first_shard_matches": true,
+    "HumanEval_official_equals_qualified_suite": 164,
+    "live_preflight": [
+      1,
+      11,
+      13,
+      122
+    ]
+  },
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "start": "2026-12-23T09:12:26Z",
+    "phase": "waiting for A141, B141 and their grading processes",
+    "last_completion_at_read": 68,
+    "last_completion_utc": "2026-12-23T09:13:08Z",
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "stops_on": [
+      "transport or score verification failure",
+      "right-to-wrong case",
+      "insufficient lease",
+      "duplicate owner",
+      "worker verification failure"
+    ],
+    "scope": "Continue from shard 1. No first-shard ownership. Not an extension of authorization."
+  },
+  "prefix_checks": [
+    {
+      "directory": "tw142-read.jPjZYQlh",
+      "listing": "6c22c418a44688ed2f141a19c38b0b7fef4ab5364682ee57fdeb6e15f7e644e2",
+      "report": "9d733942061521c9d2d06165ffcd9743632a2da5b2379f9501aefbe05355ddf9",
+      "result": {
+        "arm": "A",
+        "correct": 12,
+        "full": false,
+        "owner": "tw141-q1a.lRV4hHk0",
+        "paired": false,
+        "prefix": 12,
+        "reasons": {
+          "stop": 12
+        },
+        "seconds": 102.37447120063007,
+        "tokens": 4545
+      },
+      "closed": "Wed Dec 23 09:06:54 UTC 2026"
+    },
+    {
+      "directory": "tw142-read.10GmpY2M",
+      "listing": "6c22c418a44688ed2f141a19c38b0b7fef4ab5364682ee57fdeb6e15f7e644e2",
+      "report": "faa2978ad75cc2107b4c5561935be5c85e86beb8db1096e67d8affa9a1540901",
+      "result": {
+        "arm": "A",
+        "correct": 49,
+        "full": false,
+        "owner": "tw141-q1a.lRV4hHk0",
+        "paired": false,
+        "prefix": 50,
+        "reasons": {
+          "stop": 50
+        },
+        "seconds": 447.5225197710097,
+        "tokens": 19942
+      },
+      "closed": "Wed Dec 23 09:11:39 UTC 2026"
+    },
+    {
+      "directory": "tw142-read.0s0FRH6b",
+      "listing": "56280592267c5c442debf52c38ded3a4682197b27aec8d881dce4edbc6133272",
+      "report": "bfce92db8e395ca801651460cae5e26ddae50a4a95577693cff017983ade483f",
+      "result": {
+        "arm": "A",
+        "correct": 62,
+        "full": false,
+        "owner": "tw141-q1a.lRV4hHk0",
+        "paired": false,
+        "prefix": 64,
+        "reasons": {
+          "stop": 64
+        },
+        "seconds": 557.466918583028,
+        "tokens": 24860
+      },
+      "closed": "Wed Dec 23 09:13:08 UTC 2026"
+    }
+  ],
+  "tests": {
+    "offline": "python3.12 -B -X utf8 -m unittest test_serial142 test_full141 test_score57 test_smoke57",
+    "count": 31,
+    "passed": true,
+    "worker_control": "Prior S137 B only, independent process, four rank IDs visible, 692 weight roundtrips. No S141 B claim."
+  },
+  "ops": {
+    "begin142": "exec-0000000000000bc1",
+    "audit142": "exec-0000000000000bc2",
+    "first142": "exec-0000000000000bc3",
+    "catalog142": "exec-0000000000000bc6",
+    "prepScore142": "exec-0000000000000bc7",
+    "queueDraft142": "exec-0000000000000bc8",
+    "first50": "exec-0000000000000bc9",
+    "launch142": "exec-0000000000000bca",
+    "first64": "exec-0000000000000bcb"
+  },
+  "next": "Check /proc start ticks plus S141 arm and grading exit receipts, then S142 worker coverage and per-shard records. Preserve the ordinal and frozen order of unprocessed shards on interruption. Recompare complete task score lists and actual coverage. No redeployment of a live or previously submitted arm."
+}
