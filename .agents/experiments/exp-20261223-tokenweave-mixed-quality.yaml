@@ -1,0 +1,305 @@
+{
+  "id": "exp-20261223-tokenweave-mixed-quality",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-native-order-reconstruction",
+  "source_parent": "c787ee8c2ad94aaa5691fddcd466acf42b241340",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER136.md",
+  "hypothesis": "Can a C32 diagnostic on the exact S53 64K deployment exercise the guarded projection and VTC branches while retaining all six original scored cases and their protected graders?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "workload": "Qwen3.8-27B BF16. 32 independent simultaneous requests at 32768/65536, 512 committed tokens each. TP4 MTP1 APC FULL_DECODE_ONLY. Paired diagnostics are not formal.",
+  "numerical_gate_passed": false,
+  "formal_round_credit": 0,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "task_accuracy_run": true,
+  "full_accuracy": false,
+  "scope": "One native and one S38 candidate diagnostic with the same S57 six graded prompts and 26 ungraded catalog prompts. Preselected by input token count alone. Original S57 and the official C1 full assessment are separate. No performance credit.",
+  "source_environment": {
+    "image_probe": "exec-000000000000095d",
+    "s30_anchors": "7f20a656b421b6a22df8bf3abfedc8b3d172387a7a11dcd27865166ef80419a0",
+    "image_launcher": "a1f436205241e6d71d23e76f2cde8f2054abe30aab55ff7c7db07a1f98336773",
+    "image_opp": "rootfs/usr/local/Ascend/cann-9.2.1/opp/version.info"
+  },
+  "recheck": "bash \"$F/recheck136.sh\" \"$D\"",
+  "stage_decision": {
+    "user_accepted": "Both single-run throughput gains > 10% meet the intermediate performance milestone.",
+    "Q32": "S26 +10.55%",
+    "Q64": "S53 +15.60%",
+    "formal_credit": 0,
+    "accuracy_trigger": "S53 64K beats 15% for the S38 deployment. No trigger change or accuracy transfer to S26."
+  },
+  "tests": {
+    "count": 28,
+    "passed": true,
+    "commands": [
+      "python3.12 -B -X utf8 -m unittest test_quality136 test_score57 test_catalog57 test_smoke57 test_prepare137"
+    ],
+    "scope": "Offline regression tests only."
+  },
+  "S136": {
+    "stage": "tw136-qual.c49QN4Db",
+    "launch": "b431750d20c3caac6df5d72d46c8053cddace8ea17eefcc99c7032adb86515bf",
+    "plan": {
+      "base_env": "dac6fb3e68fb806f81ff7c955eba6c527a74ca6e6c5de98fa8d22619ea1dbc5b",
+      "formal": false,
+      "perf": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0",
+      "plugins": {
+        "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+        "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+        "tw_live.py": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+        "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+        "vtc22.py": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
+      },
+      "prompts": 76319,
+      "rows": 32,
+      "score_cases": 6,
+      "wave": "1fe8da1cf80aee5419c2ebc5c545a548270de2095407047572db588d26d1c57f"
+    },
+    "relay": [
+      2397303,
+      706926400
+    ],
+    "relay_exit": 0,
+    "grader": "tw136-score.28DHMoUc",
+    "grading": [
+      2398323,
+      706940561
+    ],
+    "grading_exit": 0,
+    "grading_sha": "665ce006ce72cd98d09cd614267f08502654d9b5472a4f80e290ae0925029ae1",
+    "roles": [
+      {
+        "owner": "tw136-q1a.1gYPZ6EG",
+        "scheduler": "tp4-tw136-q1a.me8cni8s",
+        "pid": [
+          2397341,
+          706926725
+        ],
+        "start": "2026-12-23T07:44:46Z",
+        "end": "2026-12-23T07:48:43Z",
+        "exit": 0,
+        "sha": "c2d1b492b114fe32ae1de960c9c11722bd60157bb358fba4f2136144c6ea1e0f",
+        "inventory": "6c23f288ce554eb972c8b91827d528b51be39552288b7c5de84d38b1c16dc5f4",
+        "audit": "bef334bbcf6531766005f5a72498c78f8c83418fa222b4b0740954257d3ce379",
+        "output": 11643,
+        "ranks": [
+          2397475,
+          2397476,
+          2397477,
+          2397478
+        ]
+      },
+      {
+        "owner": "tw136-q1b.Z7Xk24nd",
+        "scheduler": "tp4-tw136-q1b.r0gjtyv",
+        "pid": [
+          2401106,
+          706982236
+        ],
+        "start": "2026-12-23T07:54:01Z",
+        "end": "2026-12-23T07:58:11Z",
+        "exit": 0,
+        "sha": "17f4a0ef934d3dd6bae3bff4b88d09e3b0aa3adfe40b41f48cb68780c5e8bccd",
+        "inventory": "b687eada80c9217bee07233eeede3cfb8a582bc276f852a281d29b7a9afcf8cc",
+        "audit": "94975c5d67c69cae4b04402ae2d5ad6a53d724227c220d44413424ffb85ddf1a",
+        "output": 11700,
+        "ranks": [
+          2401586,
+          2401587,
+          2401588,
+          2401589
+        ]
+      }
+    ],
+    "checksums": [
+      "268de1c8a5100677ac2141e0225803db9fd21d7a905ede2181f139c21532d258  results.sha256",
+      "8c14db29c350c270a087ab46e1ba23a5b19d8991a89a8c72b2da8a47a36e6384  A.json",
+      "71d24383367142415b1dbe4b45fe692b849e80615d58dcdbb2bad36139a659a5  B.json",
+      "b3e0bd21799a333e3009238ad9b627e14a53f82360227ec3d34620f844362350  compare.json",
+      "52bfd4aaaea606927278cff4a4139c68763f789a6fdea111188c56b00cc2ba0c  wire.json"
+    ],
+    "result": {
+      "all_tasks_preserved": true,
+      "direct_observed": false,
+      "formal": false,
+      "full": false,
+      "lossless": false,
+      "projection_observed": true,
+      "scored_case_path_attribution": false,
+      "smoke_only": true,
+      "tasks": {
+        "GSM8K": {
+          "correct": [
+            2,
+            2
+          ],
+          "loss_pp": 0,
+          "n": 2,
+          "non_regression": true,
+          "relative_loss_pct": 0,
+          "right_to_wrong": []
+        },
+        "HumanEval": {
+          "correct": [
+            2,
+            2
+          ],
+          "loss_pp": 0,
+          "n": 2,
+          "non_regression": true,
+          "relative_loss_pct": 0,
+          "right_to_wrong": []
+        },
+        "MMLU": {
+          "correct": [
+            0,
+            0
+          ],
+          "loss_pp": 0,
+          "n": 2,
+          "non_regression": true,
+          "relative_loss_pct": null,
+          "right_to_wrong": []
+        }
+      }
+    },
+    "wire": {
+      "arms": {
+        "A": {
+          "finish": {
+            "stop": 32
+          },
+          "mmlu_no_leading_option": 2
+        },
+        "B": {
+          "finish": {
+            "stop": 32
+          },
+          "mmlu_no_leading_option": 2
+        }
+      },
+      "exact_scored": {
+        "GSM8K": 1,
+        "HumanEval": 2,
+        "MMLU": 1
+      },
+      "exact_wave": 10,
+      "formal": false,
+      "lossless": false
+    },
+    "coverage": {
+      "engine_classes": {
+        "context_only": 2,
+        "decode_only": 668,
+        "required": 5
+      },
+      "first_projection_rows": 7498,
+      "full_projection_trace": false,
+      "mixed": 5,
+      "mixed_path_observed": false,
+      "ranks": 4,
+      "resident": 692,
+      "vtc_direct_calls": 0,
+      "vtc_steps": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "vtc_unverified_shape": 960
+    },
+    "readback": "ef7c9c4fbc7ced29c34b997a57866daf4c87c6dd850bb4731562c8fb32651107  recheck136.sh",
+    "audit_exit": 0
+  },
+  "S137": {
+    "build": "tw137-build.XfTvTZwj",
+    "stage": "tw137-qual.bNjfRjKj",
+    "grader": "tw137-score.QmH1SSlD",
+    "source_sha": "3119ad6aa49816aaaa437825f971c2ecfce64068f9f47f237f6bafdd94392485",
+    "launch": "11cf3aebebb7caf91ba1e50236ba22edea133cdb6876eb642cbdf5cee6ecc2e1",
+    "plan": {
+      "base_env": "dac6fb3e68fb806f81ff7c955eba6c527a74ca6e6c5de98fa8d22619ea1dbc5b",
+      "formal": false,
+      "perf": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0",
+      "plugins": {
+        "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+        "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+        "tw_live.py": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+        "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+        "vtc22.py": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
+      },
+      "prompts": 853106,
+      "rows": 32,
+      "score_cases": 6,
+      "wave": "491a2564aa9c42c1b3eff857a0d06facb5aae291a17e68700ceafb1aa6d59dfc"
+    },
+    "scores": "b97c3edb7806e0ee064b35475b41a5a4e94270c65cd873ab28a87c13170b004e",
+    "grade": "f6aac54f4858c40fca840c6fe79101153a19b03567882effce321a71d3a299c4",
+    "relay": [
+      2403172,
+      707011085
+    ],
+    "tag": "tw137-q1",
+    "initial_grader_exit": 1,
+    "initial_grader": [
+      2403199,
+      707011686
+    ],
+    "corrected_grader": "tw137-graded.GZF9QuS7",
+    "corrected_grade_sha": "e406e73779a326fe83300d07ee1bf5890837ffa6273feeedadd2a2d68f4d9854",
+    "grading": [
+      2403265,
+      707014953
+    ],
+    "readback": "tw137-read.D8I3vmpA",
+    "patch": "1103e60f8a30646ecca683efdb071bce829721b622fa8818af7e048b1189e933",
+    "status": "preflight matched, relay and corrected grader observed active 07:59:30Z. No performance or accuracy credit. Reopen live receipts."
+  },
+  "inspection_failures": [
+    "Bash startup path drift rejected two offline plan comparisons. Using original /bin/sh -c environment reproduced plan bytes and passed postflight. No inference rerun.",
+    "S137 first CPU grader exited before collecting A. Its script looked for relay136 instead of relay137. Verified old exit and live S137 dispatch, corrected only the reader in a fresh directory, checked identical scoring module hashes and added regression tests."
+  ],
+  "ops": {
+    "preflight": "exec-0000000000000b73",
+    "launch": "exec-0000000000000b74",
+    "grading": "exec-0000000000000b78",
+    "readA": "exec-0000000000000b7a",
+    "B": "exec-0000000000000b80",
+    "q32template": "exec-0000000000000b83",
+    "mk137": "exec-0000000000000b84",
+    "results136": "exec-0000000000000b85",
+    "launch137a": "exec-0000000000000b86",
+    "fix137": "exec-0000000000000b87"
+  },
+  "next": "Check tw137-q1 by PID plus startup ticks and both owner receipts before any action. Require actual VTC hits plus independent projection receipts. Keep full quality, free outputs and paired formal timing separate. No more short background sweeps."
+}
