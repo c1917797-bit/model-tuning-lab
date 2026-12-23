@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S90–96 五方状态、ALT 和 FLUX](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER90.md)及[回执](experiments/exp-20261223-tokenweave-axis-flux-and-five-runs.yaml)。第 805、807、812 步只有 A60 的对应状态不同。第 822 步开始有持续差异，20 号请求末 18 位的隐藏态和 logits 在五份记录中各不相同。保留三片、BA 原序和外部 QK 归一化，停止转置 NZ、两种聚合融合和 910B4 当前 FLA prepare 尝试。下一项量化含单行解码的非 FLA 整层开销与混合主计算的组合预算，按 S72、S91 和 S71 分开处理两档自由调度。
+
 [S86–89 双通信组、混合预填充顺序和 FIA v2](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER88.md)及[回执](experiments/exp-20261223-tokenweave-lanes-and-fia-v2.yaml)。FIA v2 在四秩均偏离原始输出。额外通信组加提前 GateUp 通过 2,272 项逐位检查，但墙钟只赢 1/48 对，组初始化后每卡空闲显存少 74 MiB。在保留六次归约和片序的 42 种主流交错中，另 40 种均未通过四帧时序筛选。停止这组排列。按 S73 预算查 MLP 和 Attention/GDN 主计算，保留原始 BA 与 S79、S71 两类分歧。
 
 [S82–85 注意力稳定性与 CODA](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER84.md)及[回执](experiments/exp-20261223-tokenweave-heads-and-coda.yaml)。同帧原生 55/34,816 次输出有差异，单头 0/34,816 但耗时约六倍。折叠六种都偏离。CODA 三种融合输出不符且慢。32K 四帧 29,324 行无可复用的 MLP 输入。停掉以上变体，保留三片、原始 BA 与完整几何。按 S73 预算只筛选可改变整模准入或净收益结论的完整混合段方案。保留 S79 和 S71 两类独立分歧。
