@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S153–154 双档精度与状态控制](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER154.md)和[回执](experiments/exp-20261223-tokenweave-full-and-state-controls.yaml)。继续两档全量精度并查 Q64 第八片。按次序核验 S153 的 27 条分歧及 S154 的长程采样、缓存写回。未取得实际配对前不得计作无损或正式通过。
+
 [S151–152 双档精度与 Q32 原生独立重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER152.md)和[回执](experiments/exp-20261223-tokenweave-q32-full-and-native-control.yaml)。按原 PID 与启动标识查两档全量和分片回执。不要重投队列或重复十条输出重放。下一项是核实实际交付版同批次状态，原自由结果独立列出。无损后做两档三轮配对。
 
 [S150 双档候选包与 Q32 精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER150.md)和[回执](experiments/exp-20261223-tokenweave-wheel-smoke.yaml)。继续 Q64 原队列第七片配对，Q32 全量需独立核验。优先核实混合批无损、MMLU 未解析和自由调度长程差异，保留原始判分。通过后各做三轮正式配对，不追加无关提速实验。
