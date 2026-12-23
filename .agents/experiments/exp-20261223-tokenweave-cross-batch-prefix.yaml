@@ -1,0 +1,390 @@
+{
+  "id": "exp-20261223-tokenweave-cross-batch-prefix",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-serial-and-background-coverage",
+  "source_parent": "e12df6cdf0ce7204cdd070c45d8e15a3a05b0a0a",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md",
+  "hypothesis": "When endpoints differ, determine whether another native run with the identical request produced the complete candidate sequence or its exact prefix through the first unequal ID. Hold score accounting separate.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z"
+  },
+  "stage_decision": "Different native runs account for the token choices at MMLU 1484 position 187, but not an exact BS32 output or a match at position 610. Preserve free-scheduling rejections and the original scoring denominator.",
+  "cumulative": {
+    "quality": {
+      "GSM8K": {
+        "accuracy_pct": [
+          95.15625,
+          95.15625
+        ],
+        "complete": false,
+        "correct": [
+          609,
+          609
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 640,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          234924,
+          234924
+        ],
+        "paired": 640,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 1319,
+        "truncated": [
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611
+          ],
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      }
+    },
+    "breakdown": {
+      "GSM8K": {
+        "A": {
+          "correct": {
+            "count": 609,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 23,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 8,
+            "truncated": 8
+          }
+        },
+        "B": {
+          "correct": {
+            "count": 609,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 23,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 8,
+            "truncated": 8
+          }
+        }
+      }
+    },
+    "rec": {
+      "A": {
+        "entry": "e8120280d8a467af3443df0052d2f8fce0f9563bd9dd05ddb42c2aeee729f096",
+        "evidence": "9ebe7e8db3b49e56a0d72ccc32433bb2fb90fed330aa0f45aefbee1e50a0fc51",
+        "generation_rows_including_barrier": 47222,
+        "inventory": "8c45fbf40c80aa55a360ed4024fad918201ddb2959739503c484048f12211800",
+        "mixed": 0,
+        "owner": "tw142-s004a.k79bM6yH",
+        "steps_including_barrier": 23740
+      },
+      "B": {
+        "entry": "fec38fe7fc0fef36a87fb9797799629ad30c7192093dd11d4f3ad387b6b993f6",
+        "evidence": "9f73f330a1c05fa40111a9aaadc7683cbda1807f6be0f1b1875a7c83577d4c2b",
+        "generation_rows_including_barrier": 47222,
+        "inventory": "e3a8ea5c94dbe451fddbb15c90b0a0f283d9c169ec7def70393406b1de5f3ea3",
+        "mixed": 0,
+        "owner": "tw142-s004b.3hQwG3lH",
+        "steps_including_barrier": 23740
+      },
+      "index": 4,
+      "receipt": "a9e6103b7ceae60af9d99d8593052cd4b443ccb91ce38d6e53cd35bc9a7593fb"
+    },
+    "dir": "tw148-paired.zSy5PIPL",
+    "result": "04852db6b2f810f141ebecb2150d9bf9d01a958da36eef3a77f5e9cfc73d41a1"
+  },
+  "A": {
+    "owner": "tw142-s004a.k79bM6yH",
+    "scheduler": "tp4-tw142-s004a.4drhvl2w",
+    "pid": [
+      2434358,
+      708642633
+    ],
+    "service": [
+      2434386,
+      708642931
+    ],
+    "start": "2026-12-23T12:30:45Z",
+    "end": "2026-12-23T12:51:27Z",
+    "exit": 0
+  },
+  "B": {
+    "owner": "tw142-s004b.3hQwG3lH",
+    "scheduler": "tp4-tw142-s004b.2qpm80le",
+    "pid": [
+      2436510,
+      708798677
+    ],
+    "service": [
+      2436540,
+      708798976
+    ],
+    "start": "2026-12-23T12:56:45Z",
+    "end": "2026-12-23T13:17:31Z",
+    "exit": 0
+  },
+  "cross": {
+    "dir": "tw148-cross.PIktkchw",
+    "code_sha": "18cd25bda76d0ec54b5fbaea63b3774942d497572f88d5945ae31e58cae0f027",
+    "result_sha": "180eeddc1b1c9fb2401a4eb641d87adfc7143b9528ee7c003b6f9c97ea2c6da0",
+    "background_first": {
+      "84": 44,
+      "248": null,
+      "413": 136,
+      "578": null
+    },
+    "cases": [
+      {
+        "native_first": {
+          "136_137": null,
+          "57_136": null,
+          "57_137": null
+        },
+        "ordinal": 0,
+        "other_native_exact": {
+          "136": []
+        },
+        "other_native_through_first": {
+          "136": {
+            "length_only": false,
+            "native_prefix": {}
+          }
+        },
+        "within_wave_first": {
+          "57": null,
+          "136": 49,
+          "137": null
+        }
+      },
+      {
+        "native_first": {
+          "136_137": null,
+          "57_136": null,
+          "57_137": null
+        },
+        "ordinal": 1,
+        "other_native_exact": {},
+        "other_native_through_first": {},
+        "within_wave_first": {
+          "57": null,
+          "136": null,
+          "137": null
+        }
+      },
+      {
+        "native_first": {
+          "136_137": null,
+          "57_136": null,
+          "57_137": null
+        },
+        "ordinal": 1319,
+        "other_native_exact": {},
+        "other_native_through_first": {},
+        "within_wave_first": {
+          "57": null,
+          "136": null,
+          "137": null
+        }
+      },
+      {
+        "native_first": {
+          "136_137": null,
+          "57_136": null,
+          "57_137": null
+        },
+        "ordinal": 1320,
+        "other_native_exact": {},
+        "other_native_through_first": {},
+        "within_wave_first": {
+          "57": null,
+          "136": null,
+          "137": null
+        }
+      },
+      {
+        "native_first": {
+          "136_137": null,
+          "57_136": 47,
+          "57_137": 47
+        },
+        "ordinal": 1483,
+        "other_native_exact": {
+          "57": []
+        },
+        "other_native_through_first": {
+          "57": {
+            "length_only": false,
+            "native_prefix": {}
+          }
+        },
+        "within_wave_first": {
+          "57": 586,
+          "136": null,
+          "137": null
+        }
+      },
+      {
+        "native_first": {
+          "136_137": 215,
+          "57_136": 187,
+          "57_137": 187
+        },
+        "ordinal": 1484,
+        "other_native_exact": {
+          "57": [],
+          "136": [],
+          "137": []
+        },
+        "other_native_through_first": {
+          "57": {
+            "length_only": false,
+            "native_prefix": {
+              "136": 215,
+              "137": 629
+            }
+          },
+          "136": {
+            "length_only": false,
+            "native_prefix": {
+              "57": 270
+            }
+          },
+          "137": {
+            "length_only": false,
+            "native_prefix": {}
+          }
+        },
+        "within_wave_first": {
+          "57": 187,
+          "136": 187,
+          "137": 610
+        }
+      }
+    ],
+    "causal": false,
+    "formal": false,
+    "lossless": false,
+    "owners": [
+      "tw57-q1a.dmmwPFsq",
+      "tw57-q1b.bEl6IHj1",
+      "tw136-q1a.1gYPZ6EG",
+      "tw136-q1b.Z7Xk24nd",
+      "tw137-q1a.tvDXT2KN",
+      "tw137-q1b.Mb6Ws8DH"
+    ],
+    "serial_matches": {
+      "0": {
+        "136A": false,
+        "136B": true,
+        "137A": false,
+        "137B": false,
+        "57A": false,
+        "57B": false
+      },
+      "1": {
+        "136A": true,
+        "136B": true,
+        "137A": true,
+        "137B": true,
+        "57A": true,
+        "57B": true
+      },
+      "84": {
+        "57A": true,
+        "57B": false
+      },
+      "248": {
+        "57A": true,
+        "57B": true
+      },
+      "413": {
+        "57A": false,
+        "57B": true
+      },
+      "578": {
+        "57A": true,
+        "57B": true
+      }
+    }
+  },
+  "ops": {
+    "enter148": "exec-0000000000000c28",
+    "prefix148": "exec-0000000000000c2e",
+    "independentA004": "exec-0000000000000c33",
+    "admitB004": "exec-0000000000000c34",
+    "B004_6": "exec-0000000000000c3a",
+    "closed148": "exec-0000000000000c3b",
+    "prefix148n5": "exec-0000000000000c3c"
+  },
+  "tests": {
+    "command": "python3.12 -B -X utf8 -m unittest test_cross148 test_coverage147 test_breakdown145 test_cohort144 test_paired143 test_serial142 test_full141",
+    "passed": 39
+  },
+  "next": "Check part-005 and following arms. Preserve the active S142 queue and deadline. Do not select or substitute alternate baseline outputs."
+}

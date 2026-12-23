@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S148 跨批次首差与第五批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md)和[回执](experiments/exp-20261223-tokenweave-cross-batch-prefix.yaml)。原机 tw142-queue.utN3uESI 进程 2414990 / 707452573 已完成前五批，13:17:46 UTC 等待 tw142-s005a。核对 MAIN 和原进程，不重新投递。
+
 [S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。原机 tw142-queue.utN3uESI 进程 2414990 / 707452573 已完成前四批，12:25:42 UTC 进入第 4 片等待。按 MAIN 和 owner 核实后续分片，不重复投递。
 
 [S145 评分解析覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER145.md)和[回执](experiments/exp-20261223-tokenweave-parser-coverage.yaml)。保留 S142 队列 tw142-queue.utN3uESI，核验 2414990 / 707452573 和各片 owner。10:53:21 UTC 第 2 片 A 正在运行，42 份传输回执未配对。已完成的连续分片用 cohort144.py 加 --diagnose 分析。

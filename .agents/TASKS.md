@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S148 跨批次首差与第五批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER148.md)和[回执](experiments/exp-20261223-tokenweave-cross-batch-prefix.yaml)。按原目录继续 part-005 及以后配对，GSM8K 尚余 679 题。精度按原分母和解析规则。跨批次结果仅用于定位，不得改配原生基线。
+
 [S146–147 精度与混合覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER147.md)及[回执](experiments/exp-20261223-tokenweave-serial-and-background-coverage.yaml)。继续 part-004 及以后的原始逐题配对。检查未解析与截断。52 道历史 BS32 背景题仅作单独诊断，不计入 smoke 或全量。
 
 [S145 评分解析覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER145.md)和[回执](experiments/exp-20261223-tokenweave-parser-coverage.yaml)。继续按原目录完成 GSM8K、HumanEval、MMLU。每组区分未解析、有效错误、超时及截断。分母和评分不变，保留原任务截止。
