@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S121–123 混合 GDN 与长程状态](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER121.md)及[回执](experiments/exp-20261223-tokenweave-head-layout.yaml)。32K 诊断的 16,384 个主测 ID 和 68 个接管步的 34,816 项活动状态摘要全等。全程与原生仍有 4,131 项不同，首差在第 805 步。新旧插件首次在第 822 步第 4 层卷积分开。无损未过。单流 HHK 仅保留诊断。停止按头双流和按整请求重排。下一步同时检查非齐长解码的原生数值波动与混合四层周期实测，保留 BA 原序。
+
 [S117–120 四卡投影和注意力](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md)及[回执](experiments/exp-20261223-tokenweave-bands-and-collectives.yaml)。非等宽三片加 GateUp 分列逐位通过，墙钟 48/48 胜出，四帧只有一帧达到双时钟幅度。独立通信组为 0/4。第 11 槽拆分后四秩共 272/272 次偏离，拒绝接入。根据 S98 的乐观估计，混合四层周期仍需省 9.778、9.728 ms。停止单独调切点，先量化真实 Attention、GDN、投影和通信可重叠时长，保留 S109 与 S116 自由调度反例。
 
 [S114、S116 两次 64K 原生重复](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER116.md)及[回执](experiments/exp-20261223-tokenweave-ready-native-pair.yaml)。32 条实际写出顺序逐项相同，工作进程入场名次仅 25/32 相同。第 605 步同为 7,176 行但新成员不同，提示首位置 18/32 归约变化，整条输出仅 5/32 全等。两次均无候选，不能计入插件收益。停止客户端调参。32K 继续保留 S109 融合注意力首差，64K 分别检查入场、实际同批上下文、分块起点、归约与输出。两档以整段净时间与无损判定选路。

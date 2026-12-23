@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S121–123 混合 GDN 与长程状态](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER121.md)及[回执](experiments/exp-20261223-tokenweave-head-layout.yaml)。32K 诊断的 16,384 个主测 ID 和 68 个接管步的 34,816 项活动状态摘要全等。全程与原生仍有 4,131 项不同，首差在第 805 步。新旧插件首次在第 822 步第 4 层卷积分开。无损未过。四卡于 05:28:56 UTC 释放，保留物理 3 至少五分钟交接。复用封存对照，原机运行 `bash "$F/recheck121.sh" "$D"` 只读复判。
+
 [S117–120 四卡投影和注意力](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER117.md)及[回执](experiments/exp-20261223-tokenweave-bands-and-collectives.yaml)。非等宽三片加 GateUp 分列逐位通过，墙钟 48/48 胜出，四帧只有一帧达到双时钟幅度。独立通信组为 0/4。第 11 槽拆分后四秩共 272/272 次偏离，拒绝接入。四卡阶段均已结束，物理 3 交接 311 秒。原机运行 `bash "$F/recheck117.sh" "$D"` 只读复判。保留 S38，禁止用局部胜对代替整模达标。
 
 [S114、S116 两次 64K 原生重复](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER116.md)及[回执](experiments/exp-20261223-tokenweave-ready-native-pair.yaml)。32 条实际写出顺序逐项相同，工作进程入场名次仅 25/32 相同。第 605 步同为 7,176 行但新成员不同，提示首位置 18/32 归约变化，整条输出仅 5/32 全等。两次均无候选，不能计入插件收益。两阶段均已正常结束，卡 3 交接 315 秒。原机运行 `bash "$F/recheck116.sh" "$D"` 只读复判。停止重复这些原生阶段。
