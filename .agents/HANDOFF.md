@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S141 全量精度首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md)及[回执](experiments/exp-20261223-tokenweave-serial-gsm8k-000.yaml)。09:03:27 UTC 原生 A 已返回第一题。原机 tw141-gsm.YlcM0f9R/relay141 和 tw141-score.rfc2A5aT/grades 配套运行，A 为 tw141-q1a.lRV4hHk0，B 由同一调度器等待。核对启动标识、两组原始响应与退出码后接续，勿重复启动。
+
 [S137–140 混合精度小样本与投影筛选](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER137.md)及[回执](experiments/exp-20261223-tokenweave-long-background-and-down.yaml)。S137 两臂完成并复核，计分题第 610 个输出有一处首次分叉，两臂首步排位已不同。S138 逐位通过但仅 1/4 帧达幅度，S139–140 均在 GateUp 出现位差。四卡已释放。原机 `bash "$F/recheck137.sh" "$D"` 可重现计分和三次拒绝，勿重启阶段作业。
 
 [S136 双档单轮阶段达标及精度小样本](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER136.md)及[回执](experiments/exp-20261223-tokenweave-mixed-quality.yaml)。用户确认两档单轮吞吐超过 10% 即完成这一阶段。32K +10.55%、64K +15.60%，距各自 +30% 仍需省 16.765 / 41.506 秒，正式均 0/3。64K 部署首次在精度小样本命中混合投影，6 题原对变错 0，逐 token 全等 4/6，MMLU 两组均 0/2，VTC 直写 0。按 S137 的 tw137-qual.bNjfRjKj/relay137 和 tw137-graded.GZF9QuS7/grades 两份身份、实际启动时钟与退出回执接续，旧评分器退出 1，勿重复上卡。

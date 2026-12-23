@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S141 全量精度首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md)及[回执](experiments/exp-20261223-tokenweave-serial-gsm8k-000.yaml)。先完成本片原生与插件的逐题复核。原对变错逐条记录，按原目录接续剩余 GSM8K、受限 HumanEval、MMLU 分片。不要改成 BS32 评测或更换首行规则。保留混合路径单独诊断。
+
 [S137–140 混合精度小样本与投影筛选](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER137.md)及[回执](experiments/exp-20261223-tokenweave-long-background-and-down.yaml)。保留小批原生 GateUp，停止更换配对权重和仅调整 Down。复用现有响应区分调度与算法差异。后续用完整混合批的 Attention、GDN、MLP 与通信总时间筛选，保持独立插件、原数值门槛和自由调度判定。
 
 [S136 双档单轮阶段达标及精度小样本](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER136.md)及[回执](experiments/exp-20261223-tokenweave-mixed-quality.yaml)。用户确认两档单轮吞吐超过 10% 即完成这一阶段。32K +10.55%、64K +15.60%，距各自 +30% 仍需省 16.765 / 41.506 秒，正式均 0/3。64K 部署首次在精度小样本命中混合投影，6 题原对变错 0，逐 token 全等 4/6，MMLU 两组均 0/2，VTC 直写 0。下一步核对 S137 长背景下四秩实际命中，分开报告逐题回退、自由输出、全量精度和正式配对。保留混合预填充计算的优化主线。

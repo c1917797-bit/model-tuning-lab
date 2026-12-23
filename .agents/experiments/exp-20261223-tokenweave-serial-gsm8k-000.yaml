@@ -1,0 +1,178 @@
+{
+  "id": "exp-20261223-tokenweave-serial-gsm8k-000",
+  "status": "running",
+  "parent": "exp-20261223-tokenweave-long-background-and-down",
+  "source_parent": "6ca2da42113301fb0b696b7731953d799a3d5b80",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md",
+  "hypothesis": "Does the deployed S38 plugin preserve each originally correct answer on the frozen serial GSM8K cohort? First shard only. Do not infer completion of any benchmark.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "stage_decision": {
+    "user_accepted": "Both single-run throughput gains > 10% meet the intermediate performance milestone.",
+    "Q32": "S26 +10.55%",
+    "Q64": "S53 +15.60%",
+    "formal_credit": 0,
+    "accuracy_trigger": "S53 64K beats 15% for the S38 deployment. No trigger change or accuracy transfer to S26."
+  },
+  "plan": {
+    "concurrency": 1,
+    "env": "dac6fb3e68fb806f81ff7c955eba6c527a74ca6e6c5de98fa8d22619ea1dbc5b",
+    "formal": false,
+    "perf": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0",
+    "plugins": {
+      "tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+      "tw_lean.py": "edaae217daf4f2200a3e02653603c16b3034d642415daeab34ab099aa2df2e2a",
+      "tw_live.py": "c4e35f336cbabc98eb58ef8f503f093b8ba85c97dea2c82abadbb1923fa5049d",
+      "tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+      "vtc22.py": "6d0f6a53b28918d5c0804369dfc947c5c854e3a8e401683d3b3ce33bb5a0188c"
+    },
+    "ready": "09ff62a1135be4246664732e143c594c93e48d1d66d036b4a2422d43e828fd31",
+    "smoke": "7d46d8a46691aa4be3820a767adf2baca6ea81a0b742865d659f9ea82d718eee",
+    "spec": {
+      "catalog_byte_count": 60071,
+      "catalog_byte_offset": 0,
+      "count": 128,
+      "first_ordinal": 0,
+      "request_index_sha256": "cba2df14f0bd36ad6f2e68b23bb2aaf5b6edb530cb1701aca80e4c93c7f3af19",
+      "task": "GSM8K"
+    }
+  },
+  "launch": "f3d09e9dde2fe3808ecbb24f882b071dbe5f8e8ce122a9ad13bc4576f4ad00e9",
+  "stage": "tw141-gsm.YlcM0f9R",
+  "grader": "tw141-score.rfc2A5aT",
+  "grader_pin": "d99b7e077a3551a63ec9fb5a34f4da626a0243a6c13673c340fb007781ba2219",
+  "relay": [
+    2412484,
+    707379118
+  ],
+  "score_pid": [
+    2412729,
+    707386248
+  ],
+  "A": {
+    "owner": "tw141-q1a.lRV4hHk0",
+    "scheduler": "tp4-tw141-q1a.tb300wty",
+    "pid": [
+      2412522,
+      707379422
+    ],
+    "start": "2026-12-23T09:00:13Z",
+    "service": [
+      2412577,
+      707379717
+    ],
+    "workers": [
+      2412668,
+      2412669,
+      2412670,
+      2412671
+    ],
+    "first_return_checked": "2026-12-23T09:03:27Z",
+    "first_return_count": 1
+  },
+  "B": {
+    "expected_tag": "tw141-q1b",
+    "requires": "A owner closed, complete original wire verification and >=310 s handoff; MAIN only"
+  },
+  "quality": {
+    "total": 15525,
+    "GSM8K": 1319,
+    "HumanEval": 164,
+    "MMLU": 14042,
+    "scored_full": false,
+    "current_ordinals": [
+      0,
+      127
+    ],
+    "max_tokens": 2048,
+    "seed": 0,
+    "temperature": 0,
+    "ignore_eos": false,
+    "thinking": false,
+    "full_arms_closed": false,
+    "mixed_claim": false
+  },
+  "tests": {
+    "count": 23,
+    "passed": true,
+    "command": "python3.12 -B -X utf8 -m unittest test_full141 test_smoke57 test_score57"
+  },
+  "ops": {
+    "probe141": "exec-0000000000000bb6",
+    "plan141": "exec-0000000000000bb8",
+    "plan141b": "exec-0000000000000bb9",
+    "launch141": "exec-0000000000000bba",
+    "scorelive141": "exec-0000000000000bbc",
+    "flight141": "exec-0000000000000bbd",
+    "cross137saved": "exec-0000000000000bae",
+    "prefix141diag": "exec-0000000000000bb2",
+    "request141": "exec-0000000000000bbe"
+  },
+  "offline": {
+    "preflight_only": "tw141-gsm.2wAuJpWM (local name collision caught before submission, corrected on the live stage)",
+    "S137_cross": "tw137-cross.ClJtsfYS",
+    "S137_cross_sha": "087d2d0d107aa9a2c0d14b3b923ba3629f2d93f1d813a46a44486ba3cec11c0c",
+    "S137_MMLU_first_nonempty_chars_per_arm": [
+      233,
+      151
+    ],
+    "S136_S137_MMLU1484_first_native_split": 215,
+    "prior_prefix_screen": {
+      "Q32": {
+        "cached": 516096,
+        "incremental": 8413,
+        "minimum_compute": 524067,
+        "possible": {
+          "16390": 3,
+          "16391": 29
+        }
+      },
+      "Q64": {
+        "cached": 0,
+        "incremental": 65709,
+        "minimum_compute": 2031443,
+        "possible": {
+          "19": 24,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "26": 1,
+          "28": 1,
+          "42": 2,
+          "65052": 1
+        }
+      }
+    }
+  },
+  "next": "Verify the original owner, relay and scoring IDs with /proc ticks and terminal receipts. Read both case lists, actual site coverage, right-to-wrong losses and response limits. Preserve failures, never replace incomplete shards. Continue the frozen order under current MAIN and lease."
+}
