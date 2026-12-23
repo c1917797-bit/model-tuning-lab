@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S156 两档精度与 32K 状态复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER156.md)和[回执](experiments/exp-20261223-tokenweave-q32-state-quality.yaml)。32K 同序 17,408 个采样位置、434,688 份活动写回摘要全部一致。原始深度标记仍为假，两侧各 136 次变化均有换块证据。两档自由全等仍 22/32、5/32。单轮 +10.55%、+15.60%，正式均 0/3。
+
 [S155 原生重现 64K 全部 27 条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER155.md)和[回执](experiments/exp-20261223-tokenweave-q64-order-result.yaml)。同序同容量原生重算与 64K 计时插件 32/32 全等，942 步几何一致。两档受控输出均 32/32，自由仍 22/32、5/32。单轮 +10.55%、+15.60%，正式均 0/3。
 
 [S153–154 双档精度与状态控制](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER154.md)和[回执](experiments/exp-20261223-tokenweave-full-and-state-controls.yaml)。Q32 首片 122/128，Q64 前七片 847/896，均无原对变错。单并发未验证混合路径。两档单轮 +10.55%、+15.60%，正式均 0/3。
