@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S144 GSM8K 累计 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md)及[回执](experiments/exp-20261223-tokenweave-ordered-score-rollup.yaml)。第 1 片配对复核完成。原机 tw142-queue.utN3uESI 已于 10:44:39 UTC 由 MAIN 调起第 2 片 tw142-s002a.v5diVqP4。按 2424805 / 708006037、队列 2414990 / 707452573 和终态复核，勿重复投递。
+
 [S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。首片两臂和评分均完成。原机 tw142-queue.utN3uESI 已在 09:54:35 UTC 由 MAIN 调起第 1 片原生 tw142-s001a.ihORwkI4。核对进程标识 2420387 / 707705706、队列 2414990 / 707452573 和原始终态。不要重复投递。
 
 [S142 精度队列与原生前半片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md)及[回执](experiments/exp-20261223-tokenweave-ordered-quality-queue.yaml)。原机 tw142-queue.utN3uESI 的 2414990 / 707452573 已确认在跟随 S141 双组及评分。原生首片 09:13:08 UTC 已完成 68 题。检查 identity.json、queue.log、终态及各 owner，勿重复启动。最晚 12 月 24 日 09:03:02 UTC 停止，保留清理时间。

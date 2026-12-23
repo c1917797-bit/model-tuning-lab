@@ -1,0 +1,344 @@
+{
+  "id": "exp-20261223-tokenweave-ordered-score-rollup",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-serial-pair-000",
+  "source_parent": "c8f5587ca22b5b28a10477aaee11530384f3fe0a",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md",
+  "hypothesis": "Do non-overlapping sequential C1 pairs maintain per-question accuracy under the installed S38 deployment? Verify task-weighted denominators, reuse no owner, report truncations and protected timeouts even where total scores tie.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "stage_decision": {
+    "user_accepted": "Both single-run throughput gains > 10% meet the intermediate performance milestone.",
+    "Q32": "S26 +10.55%",
+    "Q64": "S53 +15.60%",
+    "formal_credit": 0,
+    "accuracy_trigger": "S53 64K beats 15% for the S38 deployment. No trigger change or accuracy transfer to S26."
+  },
+  "quality": {
+    "total": 15525,
+    "GSM8K": 1319,
+    "HumanEval": 164,
+    "MMLU": 14042,
+    "scored_full": false,
+    "current_ordinals": [
+      128,
+      255
+    ],
+    "max_tokens": 2048,
+    "seed": 0,
+    "temperature": 0,
+    "ignore_eos": false,
+    "thinking": false,
+    "full_arms_closed": false,
+    "mixed_claim": false,
+    "current_shard_arms_closed": true,
+    "paired_cases": 256
+  },
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "next": {
+      "earliest": 1798022670.873326,
+      "event": "waiting",
+      "remaining": 80426,
+      "tag": "tw142-s002a",
+      "utc": "2026-12-23T10:39:36Z"
+    },
+    "next_owner": {
+      "owner": "tw142-s002a.v5diVqP4",
+      "scheduler": "tp4-tw142-s002a.zgojcme3",
+      "pid": [
+        2424805,
+        708006037
+      ],
+      "start": "2026-12-23T10:44:39Z",
+      "service": [
+        2424833,
+        708006336
+      ],
+      "range": [
+        256,
+        383
+      ]
+    }
+  },
+  "A": {
+    "owner": "tw142-s001a.ihORwkI4",
+    "scheduler": "tp4-tw142-s001a.46_3sg7z",
+    "pid": [
+      2420387,
+      707705706
+    ],
+    "start": "2026-12-23T09:54:35Z",
+    "service": [
+      2420415,
+      707706004
+    ],
+    "range": [
+      128,
+      255
+    ],
+    "end": "2026-12-23T10:14:13Z",
+    "exit": 0,
+    "correct": 122,
+    "score_sha": "62f61448fe6d5f8b29a9473ae4c5668e8980d9824d5e885049db732747b695af",
+    "errors": [
+      [
+        137,
+        381,
+        "stop"
+      ],
+      [
+        152,
+        235,
+        "stop"
+      ],
+      [
+        162,
+        411,
+        "stop"
+      ],
+      [
+        227,
+        310,
+        "stop"
+      ],
+      [
+        241,
+        475,
+        "stop"
+      ],
+      [
+        255,
+        353,
+        "stop"
+      ]
+    ]
+  },
+  "B": {
+    "owner": "tw142-s001b.IvNq51ft",
+    "scheduler": "tp4-tw142-s001b.8ueys1th",
+    "pid": [
+      2422829,
+      707855238
+    ],
+    "start": "2026-12-23T10:19:31Z",
+    "service": [
+      2422857,
+      707855537
+    ],
+    "range": [
+      128,
+      255
+    ],
+    "proof": {
+      "mixed_claim": false,
+      "pids": [
+        2422958,
+        2422959,
+        2422960,
+        2422961
+      ],
+      "resident": 692,
+      "visible_in_log": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "exit": 0,
+    "end": "2026-12-23T10:39:20Z",
+    "score_sha": "4784f0cc07ea1ab013800172d84494751c03628400d5cfe46ca984ac5ac143d1",
+    "correct": 122
+  },
+  "audit": {
+    "stage": "tw144-cohort.KYy9KCyL",
+    "launch": "491fecc0ce70648d59a26061cc3d87fb1740cb38cde99580120f41b6a0c388b5",
+    "first": "8e5d06074c029325fd89ba03068c0f8af330592570de48df8534f664a3d5dfb9",
+    "shard_plan": "0940b9d95cb36c8dcfee7843ab446cd4775940805436c8b6702c795f5718bb5a",
+    "failed": "tw144-cohort.kSf1VDaq transport drift when the shared reader was adapted twice in one process. Corrected offline, no device relaunch.",
+    "preliminary": "tw144-cohort.n1Rig8pi prior to portable listing checks, identical first report.",
+    "dir_pair": "tw144-pair.kIYZkIye",
+    "sha256": "782fd8f0a413d45fdd3181c87a0af846a7abf5e5324b70189eb71c024c5fa09c",
+    "command": "in the audit folder, /usr/bin/python3.11 -B cohort144.py \"$D\" 2",
+    "result": {
+      "all_cases_read": false,
+      "by_task": {
+        "GSM8K": {
+          "accuracy_pct": [
+            95.3125,
+            95.3125
+          ],
+          "complete": false,
+          "correct": [
+            244,
+            244
+          ],
+          "different": [],
+          "execution_timeout": [
+            [],
+            []
+          ],
+          "identical": 256,
+          "loss_pp": 0,
+          "observed_non_regression": true,
+          "output_tokens": [
+            93437,
+            93437
+          ],
+          "paired": 256,
+          "relative_loss_pct": 0,
+          "right_to_wrong": [],
+          "same_ids_grade_changes": [],
+          "total": 1319,
+          "truncated": [
+            [
+              93,
+              119
+            ],
+            [
+              93,
+              119
+            ]
+          ],
+          "within_one_percent_relative": true,
+          "within_one_pp": true,
+          "wrong_to_right": []
+        }
+      },
+      "formal": false,
+      "humaneval_reexecuted": false,
+      "inventory": [
+        {
+          "A": {
+            "entry": "865f64cb5bcb2b7954b22ab6ba9fd21567b2e7ee651e1c134afbe62b245a9b3f",
+            "evidence": "fbb0f4cee06dad0b86a7aa6ceef20e02498574409855e6a8f8b11a9b7091b785",
+            "generation_rows_including_barrier": 50636,
+            "inventory": "d93329cdbf549f1e3c53022648a98cc06aaddfd830f388ce108112d6b09f1474",
+            "mixed": 0,
+            "owner": "tw141-q1a.lRV4hHk0",
+            "steps_including_barrier": 25447
+          },
+          "B": {
+            "entry": "8f0ecc34378f7e410322d676219f6e5b9b6178d74ae8e9b8453b7faf36e18031",
+            "evidence": "e5d63663c917da6575b12eb0308b6f6f80bedaf2cfb5e3a62a5097f93eb6f8e0",
+            "generation_rows_including_barrier": 50636,
+            "inventory": "55b7b6b74931988ede937caa53a043f76a15ca3e404df6da7dc307195c68bdfc",
+            "mixed": 0,
+            "owner": "tw141-q1b.dSXYkZxH",
+            "steps_including_barrier": 25447
+          },
+          "index": 0,
+          "receipt": "116c59b3539b93cd85110a90cf9859c85de1f4dcb81130d3aa0a9e4a7e122b06"
+        },
+        {
+          "A": {
+            "entry": "392f7df61b46290c7dfb434ecfc27a03cdc15e0f31a2de31f2e7a6a7f46e9847",
+            "evidence": "09f19c33bbae1e7fc72c0c225ce8258662a1190a5efb1ba81609f8077f511bfd",
+            "generation_rows_including_barrier": 44664,
+            "inventory": "c2a63b778790e086de50b957d3bc110b07cdb8faf0aae772cf63add2e1980bff",
+            "mixed": 0,
+            "owner": "tw142-s001a.ihORwkI4",
+            "steps_including_barrier": 22461
+          },
+          "B": {
+            "entry": "1309bfb353dfc99a53c80524abd7126b243461c138ae64ed72fe10f02780dfa8",
+            "evidence": "d6631bde12cf3816b854afe7eb30726894ab69e3a295e1568c982db5d9dddb6d",
+            "generation_rows_including_barrier": 44664,
+            "inventory": "a7a0575d3c4e60c34f0c912fc09e6f4815db5e4ddc25078dd56fdb12ed9f8bc9",
+            "mixed": 0,
+            "owner": "tw142-s001b.IvNq51ft",
+            "steps_including_barrier": 22461
+          },
+          "index": 1,
+          "receipt": "b4e923a676bbc32d086fd74204219a40bb56b24f0061eef71723c059113d2716"
+        }
+      ],
+      "lossless": false,
+      "mixed_path_verified": false,
+      "paired_cases": 256,
+      "paired_shards": 2,
+      "remaining": 15269,
+      "total": 15525
+    }
+  },
+  "tests": {
+    "command": "python3.12 -B -X utf8 -m unittest test_cohort144 test_paired143 test_serial142 test_full141",
+    "passed": 25
+  },
+  "ops": {
+    "state144": "exec-0000000000000be2",
+    "first144": "exec-0000000000000be3",
+    "checkOne144": "exec-0000000000000be4",
+    "checkOne144b": "exec-0000000000000be5",
+    "checkOne144c": "exec-0000000000000be7",
+    "monitor001a": "exec-0000000000000be6",
+    "mid001a": "exec-0000000000000be8",
+    "mid2a144": "exec-0000000000000be9",
+    "a144close": "exec-0000000000000bea",
+    "half144": "exec-0000000000000beb",
+    "start144b": "exec-0000000000000bec",
+    "liveB144": "exec-0000000000000bed",
+    "midB144": "exec-0000000000000bee",
+    "midB2144": "exec-0000000000000bef",
+    "midB3144": "exec-0000000000000bf0",
+    "readclose144": "exec-0000000000000bf1",
+    "admit002": "exec-0000000000000bf2"
+  },
+  "current_pair": {
+    "concurrency": 1,
+    "correct": [
+      122,
+      122
+    ],
+    "count": 128,
+    "formal": false,
+    "full": false,
+    "identical": 128,
+    "loss_pp": 0,
+    "lossless": false,
+    "mixed_path_verified": false,
+    "non_regression": true,
+    "relative_loss_pct": 0,
+    "right_to_wrong": [],
+    "shard": 1,
+    "task": "GSM8K",
+    "wrong_to_right": []
+  },
+  "next": "Check original S142 queue and subsequent MAIN owners. Audit N contiguous closed pairs with cohort144.py, retain pending and failed shards, preserve separate mixed validation, do not count serial results as free-schedule equality."
+}

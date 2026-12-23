@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S144 GSM8K 累计 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER144.md)及[回执](experiments/exp-20261223-tokenweave-ordered-score-rollup.yaml)。全量目录 15,525 题中已配对 256 题，保持单并发与冻结请求。检查 part-002 及以后连续分片的 owner、计分和首个待验题号。原机使用 cohort144.py 传入实际完成的连续分片数汇总。原始截止和共享轮转不变。
+
 [S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。全量目录已逐题配对 128/15,525。检查 part-001 的 A 与 B 服务、评分及队列，保留实际截止时间和每片冷启动边界。原机可运行 `bash "$F/recheck143.sh" "$D"` 复判首片。其余精度和长程状态继续单列。
 
 [S142 精度队列与原生前半片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md)及[回执](experiments/exp-20261223-tokenweave-ordered-quality-queue.yaml)。123 片共 15,525 题的请求已核对。先读 S141 双组评分和常驻证明，再按目录逐片检查调度、退出与原对变错。若窗口不足或评分异常，保留首个未完成分片。无损与正式性能另判。
