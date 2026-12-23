@@ -1,5 +1,7 @@
 # 昇腾推理任务台账
 
+[S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。全量目录已逐题配对 128/15,525。检查 part-001 的 A 与 B 服务、评分及队列，保留实际截止时间和每片冷启动边界。原机可运行 `bash "$F/recheck143.sh" "$D"` 复判首片。其余精度和长程状态继续单列。
+
 [S142 精度队列与原生前半片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md)及[回执](experiments/exp-20261223-tokenweave-ordered-quality-queue.yaml)。123 片共 15,525 题的请求已核对。先读 S141 双组评分和常驻证明，再按目录逐片检查调度、退出与原对变错。若窗口不足或评分异常，保留首个未完成分片。无损与正式性能另判。
 
 [S141 全量精度首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md)及[回执](experiments/exp-20261223-tokenweave-serial-gsm8k-000.yaml)。先完成本片原生与插件的逐题复核。原对变错逐条记录，按原目录接续剩余 GSM8K、受限 HumanEval、MMLU 分片。不要改成 BS32 评测或更换首行规则。保留混合路径单独诊断。

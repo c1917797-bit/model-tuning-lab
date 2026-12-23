@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。64K 部署的单并发首片 122/128 对 122/128，原对变错 0，49,517 个输出 token 全等，未覆盖混合预填充。两档历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32。正式各 0/3。
+
 [S142 精度队列与原生前半片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md)及[回执](experiments/exp-20261223-tokenweave-ordered-quality-queue.yaml)。32K、64K 历史单轮 +10.55%、+15.60%，还需省 16.765、41.506 秒，自由全等 22/32、5/32，正式各 0/3。64K 部署进入精度。GSM8K 原生首片前 64 题 62/64，无配对判定。保持原始三任务计分与性能条件。
 
 [S141 全量精度首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md)及[回执](experiments/exp-20261223-tokenweave-serial-gsm8k-000.yaml)。两档单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，自由全等 22/32、5/32，正式各 0/3。按已过 15% 的 64K 部署推进冻结三任务精度。GSM8K 首片 0–127 已启动，未完成 15,525 题。

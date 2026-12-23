@@ -1,0 +1,356 @@
+{
+  "id": "exp-20261223-tokenweave-serial-pair-000",
+  "status": "completed",
+  "parent": "exp-20261223-tokenweave-ordered-quality-queue",
+  "source_parent": "a467007d9d8a5e431c5d5766fb4e5575e7bd3bd2",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md",
+  "hypothesis": "Can independent replay of original HTTP, frozen scoring, and serial per-request iteration boundaries verify the actual first GSM8K shard and isolate output mismatches under the installed S38 weights?",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "goal": "Q32 and Q64, 32 simultaneous requests × 512 generated tokens, each >=30% and lossless",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Owner-only diagnostic. No changes to installed stack or shared locks. No persistent server required.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "current_budget": {
+    "source": "PAPER26.md (Q32), PAPER53.md (Q64)",
+    "Q32": {
+      "native": 132.2829,
+      "single": 146.2354,
+      "seconds_to_30": 16.765,
+      "free_exact": 22
+    },
+    "Q64": {
+      "native": 37.81748232744226,
+      "single": 43.71791483403665,
+      "seconds_to_30": 41.505670962307704,
+      "free_exact": 5
+    },
+    "prior_result_only": true,
+    "only_single_diagnostics": true
+  },
+  "stage_decision": {
+    "user_accepted": "Both single-run throughput gains > 10% meet the intermediate performance milestone.",
+    "Q32": "S26 +10.55%",
+    "Q64": "S53 +15.60%",
+    "formal_credit": 0,
+    "accuracy_trigger": "S53 64K beats 15% for the S38 deployment. No trigger change or accuracy transfer to S26."
+  },
+  "quality": {
+    "total": 15525,
+    "GSM8K": 1319,
+    "HumanEval": 164,
+    "MMLU": 14042,
+    "scored_full": false,
+    "current_ordinals": [
+      0,
+      127
+    ],
+    "max_tokens": 2048,
+    "seed": 0,
+    "temperature": 0,
+    "ignore_eos": false,
+    "thinking": false,
+    "full_arms_closed": false,
+    "mixed_claim": false,
+    "current_shard_arms_closed": true,
+    "paired_cases": 128
+  },
+  "stage": "tw141-gsm.YlcM0f9R",
+  "launch": "f3d09e9dde2fe3808ecbb24f882b071dbe5f8e8ce122a9ad13bc4576f4ad00e9",
+  "grader": "tw141-score.rfc2A5aT",
+  "grader_pin": "d99b7e077a3551a63ec9fb5a34f4da626a0243a6c13673c340fb007781ba2219",
+  "relay": [
+    2412484,
+    707379118
+  ],
+  "score_pid": [
+    2412729,
+    707386248
+  ],
+  "A": {
+    "owner": "tw141-q1a.lRV4hHk0",
+    "scheduler": "tp4-tw141-q1a.tb300wty",
+    "pid": [
+      2412522,
+      707379422
+    ],
+    "start": "2026-12-23T09:00:13Z",
+    "service": [
+      2412577,
+      707379717
+    ],
+    "workers": [
+      2412668,
+      2412669,
+      2412670,
+      2412671
+    ],
+    "first_return_checked": "2026-12-23T09:03:27Z",
+    "first_return_count": 1,
+    "end": "2026-12-23T09:21:55Z",
+    "exit": 0,
+    "inventory": "d93329cdbf549f1e3c53022648a98cc06aaddfd830f388ce108112d6b09f1474",
+    "audit": "2ff4d07f2d883cd26f9a61453e08366b7ad99e2c19547db9bfe70e6fe208d35a",
+    "reopened": {
+      "cached": 0,
+      "correct": 122,
+      "count": 128,
+      "decode_steps": 25318,
+      "entry": "865f64cb5bcb2b7954b22ab6ba9fd21567b2e7ee651e1c134afbe62b245a9b3f",
+      "eos_observed": 126,
+      "errors": [
+        {
+          "finish": "stop",
+          "length": 2014,
+          "ordinal": 12,
+          "parsed": true
+        },
+        {
+          "finish": "stop",
+          "length": 236,
+          "ordinal": 58,
+          "parsed": true
+        },
+        {
+          "finish": "stop",
+          "length": 351,
+          "ordinal": 85,
+          "parsed": true
+        },
+        {
+          "finish": "length",
+          "length": 2048,
+          "ordinal": 93,
+          "parsed": false
+        },
+        {
+          "finish": "length",
+          "length": 2048,
+          "ordinal": 119,
+          "parsed": false
+        },
+        {
+          "finish": "stop",
+          "length": 657,
+          "ordinal": 125,
+          "parsed": true
+        }
+      ],
+      "evidence": "fbb0f4cee06dad0b86a7aa6ceef20e02498574409855e6a8f8b11a9b7091b785",
+      "finish": {
+        "length": 2,
+        "stop": 126
+      },
+      "mixed": 0,
+      "owner": "tw141-q1a.lRV4hHk0",
+      "prefilled": 10783,
+      "prompt": 10783,
+      "scores": "02f0e48881b1eab35d66530a844d4353c349ee61de8b673b1433e4fa2c3c49ce",
+      "seconds": 1110.396751485765,
+      "tokens": 49517
+    }
+  },
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "start": "2026-12-23T09:12:26Z",
+    "phase": "Part 001, native A admitted via MAIN",
+    "last_completion_at_read": 128,
+    "last_completion_utc": "2026-12-23T09:49:10Z",
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "stops_on": [
+      "transport or score verification failure",
+      "right-to-wrong case",
+      "insufficient lease",
+      "duplicate owner",
+      "worker verification failure"
+    ],
+    "scope": "Continue from shard 1. No first-shard ownership. Not an extension of authorization.",
+    "next": {
+      "earliest": 1798019663.5125482,
+      "event": "waiting",
+      "remaining": 83419,
+      "tag": "tw142-s001a",
+      "utc": "2026-12-23T09:49:42Z"
+    },
+    "next_owner": {
+      "owner": "tw142-s001a.ihORwkI4",
+      "scheduler": "tp4-tw142-s001a.46_3sg7z",
+      "pid": [
+        2420387,
+        707705706
+      ],
+      "start": "2026-12-23T09:54:35Z",
+      "service": [
+        2420415,
+        707706004
+      ],
+      "range": [
+        128,
+        255
+      ]
+    }
+  },
+  "B": {
+    "owner": "tw141-q1b.dSXYkZxH",
+    "scheduler": "tp4-tw141-q1b.0m03ru02",
+    "pid": [
+      2416911,
+      707541473
+    ],
+    "start": "2026-12-23T09:27:13Z",
+    "service": [
+      2416942,
+      707541768
+    ],
+    "workers": [
+      2417131,
+      2417132,
+      2417133,
+      2417134
+    ],
+    "resident": 692,
+    "end": "2026-12-23T09:49:10Z",
+    "exit": 0,
+    "inventory": "55b7b6b74931988ede937caa53a043f76a15ca3e404df6da7dc307195c68bdfc",
+    "audit": "c233f748c94f1b5580f67ffc8d644c0258a157aee659579cccea09675d945f80",
+    "reopened": {
+      "cached": 0,
+      "correct": 122,
+      "count": 128,
+      "decode_steps": 25318,
+      "entry": "8f0ecc34378f7e410322d676219f6e5b9b6178d74ae8e9b8453b7faf36e18031",
+      "eos_observed": 126,
+      "errors": [
+        {
+          "finish": "stop",
+          "length": 2014,
+          "ordinal": 12,
+          "parsed": true
+        },
+        {
+          "finish": "stop",
+          "length": 236,
+          "ordinal": 58,
+          "parsed": true
+        },
+        {
+          "finish": "stop",
+          "length": 351,
+          "ordinal": 85,
+          "parsed": true
+        },
+        {
+          "finish": "length",
+          "length": 2048,
+          "ordinal": 93,
+          "parsed": false
+        },
+        {
+          "finish": "length",
+          "length": 2048,
+          "ordinal": 119,
+          "parsed": false
+        },
+        {
+          "finish": "stop",
+          "length": 657,
+          "ordinal": 125,
+          "parsed": true
+        }
+      ],
+      "evidence": "e5d63663c917da6575b12eb0308b6f6f80bedaf2cfb5e3a62a5097f93eb6f8e0",
+      "finish": {
+        "length": 2,
+        "stop": 126
+      },
+      "mixed": 0,
+      "owner": "tw141-q1b.dSXYkZxH",
+      "prefilled": 10783,
+      "prompt": 10783,
+      "scores": "ae044f8a3786b3a1f17f515e8806b1300e3ff4990902b39c0767f45c5b6527f0",
+      "seconds": 1112.640765258111,
+      "tokens": 49517
+    }
+  },
+  "audit": {
+    "stage": "tw143-recheck.DDL4dlCu",
+    "launch": "1da83fa315133b168e3f45ffede86e790fffa2f784eb3f59248844d58e02bd0b",
+    "A": "a23ec12841671a0a8e814334d0ad1869ae1b54dc59ed3ea1e8e0e10665ebd97d",
+    "command": "inside the frozen audit directory, /usr/bin/python3.11 -B paired143.py \"$D\" A",
+    "dir_pair": "tw143-pair.UUXgJEBg",
+    "pair": "cf0e9da0c53c0fc5ce09e01dbfe9ef40f4350517b9bcc64dd15b23b9bbd42139",
+    "result": "116c59b3539b93cd85110a90cf9859c85de1f4dcb81130d3aa0a9e4a7e122b06",
+    "compare": "aa240f1f2dad9d5eec7d642da1cb78f248ee6ffdf92af0b8a1421b8fa7ef9f2b",
+    "exit": 0,
+    "grading_exit": 0,
+    "relay_exit": 0,
+    "proof": {
+      "directory": "tw143-proof.SNYBqBZj",
+      "entry": "recheck143.sh",
+      "sha": "85b6dec21d4f13fb0b228f66fe4d646a652b85b6e595e88b6ae8e4f97bbf264a",
+      "exit": 0
+    }
+  },
+  "tests": {
+    "offline": "python3.12 -B -X utf8 -m unittest test_paired143 test_serial142 test_full141",
+    "count": 18,
+    "passed": true
+  },
+  "ops": {
+    "state143": "exec-0000000000000bce",
+    "stageA143": "exec-0000000000000bcf",
+    "engine143": "exec-0000000000000bd0",
+    "armed143": "exec-0000000000000bd1",
+    "readA143": "exec-0000000000000bd2",
+    "gsmA143": "exec-0000000000000bd3",
+    "secondA143": "exec-0000000000000bd5",
+    "watchB143": "exec-0000000000000bd4",
+    "startB143": "exec-0000000000000bd6",
+    "readyB143": "exec-0000000000000bd7",
+    "b16q143": "exec-0000000000000bd8",
+    "partialB143": "exec-0000000000000bd9",
+    "partialRestore143": "exec-0000000000000bdb",
+    "partial3B143": "exec-0000000000000bdc",
+    "partial4B143": "exec-0000000000000bdd",
+    "finish143": "exec-0000000000000bde",
+    "checked143": "exec-0000000000000be0",
+    "moving143": "exec-0000000000000bdf"
+  },
+  "metrics": {
+    "concurrency": 1,
+    "correct": [
+      122,
+      122
+    ],
+    "count": 128,
+    "formal": false,
+    "full": false,
+    "identical": 128,
+    "loss_pp": 0,
+    "lossless": false,
+    "mixed_path_verified": false,
+    "non_regression": true,
+    "relative_loss_pct": 0,
+    "right_to_wrong": [],
+    "shard": 0,
+    "task": "GSM8K",
+    "wrong_to_right": []
+  },
+  "first_differences": [],
+  "step_differences": [],
+  "next": "Check queue PID plus birth, terminal, task receipt inventory and independent shard scores. Do not launch a second controller or duplicate the first shard. Preserve original budget and actual lease. Retain mixed and serial results separately.",
+  "observation_note": "One interim monitor returned transport_unavailable. Same host, queue, MAIN owner PID and service ticks revalidated with continuing responses. No service resubmission."
+}

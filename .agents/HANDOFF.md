@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S143 GSM8K 首片配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER143.md)及[回执](experiments/exp-20261223-tokenweave-serial-pair-000.yaml)。首片两臂和评分均完成。原机 tw142-queue.utN3uESI 已在 09:54:35 UTC 由 MAIN 调起第 1 片原生 tw142-s001a.ihORwkI4。核对进程标识 2420387 / 707705706、队列 2414990 / 707452573 和原始终态。不要重复投递。
+
 [S142 精度队列与原生前半片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER142.md)及[回执](experiments/exp-20261223-tokenweave-ordered-quality-queue.yaml)。原机 tw142-queue.utN3uESI 的 2414990 / 707452573 已确认在跟随 S141 双组及评分。原生首片 09:13:08 UTC 已完成 68 题。检查 identity.json、queue.log、终态及各 owner，勿重复启动。最晚 12 月 24 日 09:03:02 UTC 停止，保留清理时间。
 
 [S141 全量精度首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER141.md)及[回执](experiments/exp-20261223-tokenweave-serial-gsm8k-000.yaml)。09:03:27 UTC 原生 A 已返回第一题。原机 tw141-gsm.YlcM0f9R/relay141 和 tw141-score.rfc2A5aT/grades 配套运行，A 为 tw141-q1a.lRV4hHk0，B 由同一调度器等待。核对启动标识、两组原始响应与退出码后接续，勿重复启动。
