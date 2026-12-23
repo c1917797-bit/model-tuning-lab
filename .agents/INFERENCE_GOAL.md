@@ -6,6 +6,8 @@
 
 ## 2026-12-23 本周目标复核
 
+[S137–140 混合精度小样本与投影筛选](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER137.md)及[回执](experiments/exp-20261223-tokenweave-long-background-and-down.yaml)。32K 和 64K 单轮 +10.55% / +15.60% 的阶段已完成，距 +30% 还要省 16.765 / 41.506 秒，自由计时全等 22/32、5/32。正式均 0/3。64K 部署计分六题与 26 条长背景同批，VTC 四秩直写合计 1,728 次。计分题 5/6 全等，原对变错 0，MMLU 两边 0/2。尚未证明无损。
+
 [S136 双档单轮阶段达标及精度小样本](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER136.md)及[回执](experiments/exp-20261223-tokenweave-mixed-quality.yaml)。用户确认两档单轮吞吐超过 10% 即完成这一阶段。32K +10.55%、64K +15.60%，距各自 +30% 仍需省 16.765 / 41.506 秒，正式均 0/3。64K 部署首次在精度小样本命中混合投影，6 题原对变错 0，逐 token 全等 4/6，MMLU 两组均 0/2，VTC 直写 0。原有 15% 精度启动条件、原数值门槛及两档各三轮中位数至少 +30% 且无损的终验不变。
 
 [S135 原生重现九条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER135.md)及[回执](experiments/exp-20261223-tokenweave-native-order-reconstruction.yaml)。32K 一次受控原生重放与 S130 自由 B 的主测 16,384 个输出、329 步汇总批形及 32 条包宽均一致。原始自由 A/B 仍为 23/32，缺 B 的逐请求工作进程状态。没有新增计时和无损结论。两档历史单轮 +10.55% / +15.60%，还需省 16.765 / 41.506 秒，正式各 0/3。

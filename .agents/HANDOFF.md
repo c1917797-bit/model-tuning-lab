@@ -1,5 +1,7 @@
 # 维护者接续 · 2026-12-23
 
+[S137–140 混合精度小样本与投影筛选](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER137.md)及[回执](experiments/exp-20261223-tokenweave-long-background-and-down.yaml)。S137 两臂完成并复核，计分题第 610 个输出有一处首次分叉，两臂首步排位已不同。S138 逐位通过但仅 1/4 帧达幅度，S139–140 均在 GateUp 出现位差。四卡已释放。原机 `bash "$F/recheck137.sh" "$D"` 可重现计分和三次拒绝，勿重启阶段作业。
+
 [S136 双档单轮阶段达标及精度小样本](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER136.md)及[回执](experiments/exp-20261223-tokenweave-mixed-quality.yaml)。用户确认两档单轮吞吐超过 10% 即完成这一阶段。32K +10.55%、64K +15.60%，距各自 +30% 仍需省 16.765 / 41.506 秒，正式均 0/3。64K 部署首次在精度小样本命中混合投影，6 题原对变错 0，逐 token 全等 4/6，MMLU 两组均 0/2，VTC 直写 0。按 S137 的 tw137-qual.bNjfRjKj/relay137 和 tw137-graded.GZF9QuS7/grades 两份身份、实际启动时钟与退出回执接续，旧评分器退出 1，勿重复上卡。
 
 [S135 原生重现九条分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER135.md)及[回执](experiments/exp-20261223-tokenweave-native-order-reconstruction.yaml)。32K 一次受控原生重放与 S130 自由 B 的主测 16,384 个输出、329 步汇总批形及 32 条包宽均一致。原始自由 A/B 仍为 23/32，缺 B 的逐请求工作进程状态。两次原生观察中 13、29、00 号首差处前缀与草稿相同，接受决定不同。四卡于 07:33:31 UTC 释放。原机运行 `bash "$F/recheck135.sh" "$D"` 只读复判。
