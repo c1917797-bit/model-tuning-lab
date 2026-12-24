@@ -1,4 +1,8 @@
 {
   "task_id": "general-evolution",
-  "status": "pending"
+  "status": "proposed",
+  "lessons": [
+    "Infer a scoped objective only with distinct paired evidence. Route any measured component loss to review.",
+    "Keep counts, semantics and speed separate. Reject support drift and publish only a reproducible metric graph."
+  ]
 }
