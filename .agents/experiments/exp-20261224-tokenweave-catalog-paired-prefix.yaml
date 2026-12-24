@@ -1,0 +1,496 @@
+{
+  "id": "exp-20261224-tokenweave-catalog-paired-prefix",
+  "parent": "exp-20261224-tokenweave-paired-parser-coverage",
+  "source_parent": "24cb4d64cc0e720a775460cf4d2b23329d6d86d8",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER187.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "Independent, read-only MMLU paired coverage, no response regeneration. No combined score across releases.",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "legacy": "tw170-batch.8gufva77",
+    "analysis": "tw187-quality.hx3qzz23",
+    "inputs": [
+      "3e00600046e8a269a3e08becfe7e95b642da339c8dc3f4149f0741630ead54a9  catalog187.py",
+      "3c654d4dd93cf6b7e2bec75e33990e80a7b1c47de18dfd482252c9698ca31bb9  map32.json",
+      "3c654d4dd93cf6b7e2bec75e33990e80a7b1c47de18dfd482252c9698ca31bb9  map64.json"
+    ],
+    "stage": [
+      "81aac3017b7b2b6fedbe98a7a2b9f09638f257dbfcb02425a76e829c26d37ab1  audit32.json",
+      "b7d5bd0f2f1ade135829700a4b3334ca105366252e42a582e406363b54829f2d  audit64.json",
+      "4b95f683beb4206a2f0fa1e1e057269059b2d0c1b2e713e887feb5472065e368  roll187.py",
+      "aa32682b52617657ea26440f9e063916eb08526385d4651f3fffc986ca0e72c8  test187.py"
+    ],
+    "format023": "tw185-format023.Tz4l0BVE",
+    "active": "tw180-q32-023b waiting in queue180 after both native services closed",
+    "aa_files": [
+      "cb23c721d0e110f059b58189edaad5183da7c3ba1518620db81b740d0748a317  64A.json",
+      "2f811e52d232bd7e56e3ee87ca558ba4608a9173302f8cd32f9cd500a58ac056  compareAA.json",
+      "f2e11e6ca2b1e34518d6fd0a582ddb89705fc8fa00dd066ff843e3a63a5a3c91  gradeAA.json"
+    ]
+  },
+  "catalog": {
+    "n": 14042,
+    "waves": 439,
+    "tokens": 10162972,
+    "lo": 258,
+    "hi": 3151,
+    "digest": "99c548a9c4e5a57740829b05753be9bb5cc65f155387c73c60e7e6dfb829fe45"
+  },
+  "through": 20,
+  "coverage": [
+    {
+      "builds": [
+        {
+          "changed_both_first_missing": 21,
+          "conflicts": [
+            12,
+            12
+          ],
+          "count": 896,
+          "diagnostic": {
+            "correct": [
+              718,
+              716
+            ],
+            "loss_pp": 0.22321428571428573,
+            "lost": [
+              1652,
+              1674
+            ],
+            "relative_loss_pct": 0.2785515320334262
+          },
+          "diagnostic_ordinals": {
+            "correct_to_unparsed": [
+              1674
+            ],
+            "explicit_loss": [
+              1652
+            ],
+            "unresolved": [
+              1656
+            ]
+          },
+          "exact": 875,
+          "frozen": {
+            "correct": [
+              33,
+              33
+            ],
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0
+          },
+          "indices": [
+            13,
+            14,
+            17
+          ],
+          "parsed": [
+            46,
+            46
+          ],
+          "receipts": [
+            "76171fdc026b7a0917f46e2993d93d1685cabe863a0439a7ba1aa32aba9ff470",
+            "aa2e8724299761992d1db44db1f8e41a67f6c510445dfed597f94fae911477c4",
+            "5e1f9cfa5aec64a134718f1931df949bee68b06fa651e3ed315837b5ae2c4e72"
+          ],
+          "truncated": [
+            9,
+            10
+          ],
+          "version": "0.1"
+        },
+        {
+          "changed_both_first_missing": 0,
+          "conflicts": [
+            0,
+            0
+          ],
+          "count": 384,
+          "diagnostic": {
+            "correct": [
+              318,
+              318
+            ],
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0
+          },
+          "diagnostic_ordinals": {},
+          "exact": 384,
+          "frozen": {
+            "correct": [
+              1,
+              1
+            ],
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0
+          },
+          "indices": [
+            20
+          ],
+          "parsed": [
+            1,
+            1
+          ],
+          "receipts": [
+            "10c7b2d20d8018f7a3545f980b5e39e9cea1a11f194c2475fe2dc5009cc9abdb"
+          ],
+          "truncated": [
+            26,
+            26
+          ],
+          "version": "0.2.0"
+        }
+      ],
+      "covered": 1280,
+      "formal": false,
+      "lossless": false,
+      "next_unsealed": 23,
+      "packets_checked": 40,
+      "profile": 32,
+      "remaining": 12762
+    },
+    {
+      "builds": [
+        {
+          "changed_both_first_missing": 21,
+          "conflicts": [
+            12,
+            12
+          ],
+          "count": 896,
+          "diagnostic": {
+            "correct": [
+              718,
+              719
+            ],
+            "loss_pp": -0.11160714285714286,
+            "lost": [],
+            "relative_loss_pct": -0.1392757660167131
+          },
+          "diagnostic_ordinals": {
+            "both_length": [
+              1517
+            ],
+            "unparsed_to_correct": [
+              1536
+            ]
+          },
+          "exact": 875,
+          "frozen": {
+            "correct": [
+              33,
+              33
+            ],
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0
+          },
+          "indices": [
+            13,
+            14,
+            17
+          ],
+          "parsed": [
+            46,
+            46
+          ],
+          "receipts": [
+            "ea3c57e11391c95031e00d66a928e7fd6fbdeb660bcad36eceef93e96755fc77",
+            "da3b9cbc4bf4b851bae5d559001a383cc6a0d1a3d30606b41fef6317a893bf17",
+            "e0925f0bb47fde70f6eb7fbdf134e937f2cc90e05c0176a7fd80c64258a31f4d"
+          ],
+          "truncated": [
+            10,
+            9
+          ],
+          "version": "0.1"
+        },
+        {
+          "changed_both_first_missing": 28,
+          "conflicts": [
+            0,
+            0
+          ],
+          "count": 384,
+          "diagnostic": {
+            "correct": [
+              317,
+              318
+            ],
+            "loss_pp": -0.2604166666666667,
+            "lost": [
+              2504
+            ],
+            "relative_loss_pct": -0.31545741324921134
+          },
+          "diagnostic_ordinals": {
+            "both_length": [
+              2484,
+              2488
+            ],
+            "correct_to_length": [
+              2504
+            ],
+            "unparsed_to_correct": [
+              2478,
+              2490
+            ]
+          },
+          "exact": 356,
+          "frozen": {
+            "correct": [
+              1,
+              1
+            ],
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0
+          },
+          "indices": [
+            20
+          ],
+          "parsed": [
+            1,
+            1
+          ],
+          "receipts": [
+            "48bc7ee79188429bf8aec96d0d35a87afd226d3f9126135071f16d9265f1fa91"
+          ],
+          "truncated": [
+            25,
+            26
+          ],
+          "version": "0.2.0"
+        }
+      ],
+      "covered": 1280,
+      "formal": false,
+      "lossless": false,
+      "next_unsealed": 23,
+      "packets_checked": 40,
+      "profile": 64,
+      "remaining": 12762
+    }
+  ],
+  "queue_budget": {
+    "utc": "2026-12-24T17:03:22Z",
+    "remaining_seconds": 143799,
+    "last_group_guard": 11440,
+    "services_before_final_group": 131,
+    "observed_384_arms": 13,
+    "mean_wait_seconds": 466.62,
+    "mean_main_seconds": 753.23,
+    "mean_grade_seconds": 30,
+    "includes_legacy": true,
+    "guaranteed": false
+  },
+  "formal_runs": [
+    0,
+    0
+  ],
+  "free_equal": [
+    24,
+    7
+  ],
+  "lossless": false,
+  "tests": 229,
+  "utc": "2026-12-24T17:17:35Z",
+  "ops": {
+    "status187": "exec-0000000000001055",
+    "watch187a": "exec-0000000000001056",
+    "inspect187r": "exec-0000000000001057",
+    "times187b": "exec-0000000000001059",
+    "verify187": "exec-000000000000105a",
+    "gen187r": "exec-000000000000105b",
+    "roll187r": "exec-000000000000105c",
+    "budget187r": "exec-000000000000105e",
+    "partial187": "exec-0000000000001060",
+    "run187br": "exec-000000000000105f",
+    "live187c": "exec-0000000000001061",
+    "aa187r": "exec-000000000000105d",
+    "aa187rb": "exec-0000000000001062",
+    "triage187r": "exec-0000000000001063",
+    "tail187r": "exec-0000000000001064"
+  },
+  "aa023": {
+    "AA_only": true,
+    "acceptance": false,
+    "arms": [
+      "tw180-q32-023a.4XXAwwsR",
+      "tw180-q64-023a.uCU9dtbZ"
+    ],
+    "audits": [
+      "fe256058455baec6cd118729413e65321cb2b55d9aa1c26ae057ce17d2ddb40d",
+      "cb23c721d0e110f059b58189edaad5183da7c3ba1518620db81b740d0748a317"
+    ],
+    "count": 384,
+    "diagnostic_ordinals": {
+      "correct_to_unparsed": [
+        2926
+      ]
+    },
+    "different_ids": [
+      2923,
+      2925,
+      2926,
+      2927,
+      2928,
+      2929,
+      2930,
+      2931,
+      2932,
+      2933,
+      2934,
+      2936,
+      2937,
+      2938,
+      2939,
+      2941,
+      2942,
+      2944,
+      2945,
+      2948,
+      2949,
+      2951,
+      2952,
+      2954
+    ],
+    "exceptions": [
+      {
+        "changed": 24,
+        "first": 2923,
+        "moved": [
+          2924,
+          2939,
+          2954
+        ],
+        "prefill": [
+          [
+            [
+              1,
+              533,
+              0,
+              0
+            ],
+            [
+              15,
+              7741,
+              1,
+              2
+            ],
+            [
+              15,
+              7750,
+              16,
+              32
+            ],
+            [
+              1,
+              367,
+              31,
+              62
+            ]
+          ],
+          [
+            [
+              2,
+              1067,
+              0,
+              0
+            ],
+            [
+              15,
+              7712,
+              2,
+              4
+            ],
+            [
+              15,
+              7612,
+              17,
+              34
+            ]
+          ]
+        ],
+        "steps": [
+          646,
+          935
+        ]
+      }
+    ],
+    "frozen_lost": [],
+    "frozen_won": [],
+    "groups": {
+      "changed_both_first_missing": 24,
+      "changed_same_explicit": 23,
+      "unchanged_response": 360
+    },
+    "lossless": false,
+    "native32": {
+      "a_word": 13,
+      "a_word_correct": 6,
+      "accepted": 20,
+      "conflict": 7,
+      "conflict_final_correct": 7,
+      "conflict_frozen_correct": 0,
+      "explicit_final": 340,
+      "final_correct": 316,
+      "frozen_correct": 13,
+      "length": 8,
+      "n": 384
+    },
+    "native64": {
+      "a_word": 13,
+      "a_word_correct": 6,
+      "accepted": 20,
+      "conflict": 7,
+      "conflict_final_correct": 7,
+      "conflict_frozen_correct": 0,
+      "explicit_final": 339,
+      "final_correct": 315,
+      "frozen_correct": 13,
+      "length": 8,
+      "n": 384
+    },
+    "status": [
+      {
+        "conditional": 1,
+        "consistent": 11
+      },
+      {
+        "conditional": 1,
+        "consistent": 11
+      }
+    ],
+    "tokens": [
+      150261,
+      151556
+    ],
+    "longest_in_wave6": {
+      "ordinal": 2932,
+      "length": [
+        1253,
+        1802
+      ]
+    },
+    "profile64_release": "2026-12-24T17:15:37Z"
+  },
+  "next": "Check first admission and all prefill shapes against both 023 A references on wave 6 before reading B choices. If shape-matched arms differ, reject a shape-only account. Always keep same-profile A as baseline."
+}
