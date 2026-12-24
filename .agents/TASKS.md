@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。全量输入及分组重解码已核验。等待首轮真实批量结果，原单并发保留。
+
 [S169 配对入口的窗口校验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md)和[回执](experiments/exp-20261224-tokenweave-paired-owner-clock.yaml)。原精度作业不重启。独立证明、长程和自由调度问题仍待解决。当前窗口用于精度续跑，预检不代表正式调度或计时。
 
 [S168 恢复判分与续跑](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER168.md)和[回执](experiments/exp-20261224-tokenweave-recover-mmlu-scoring.yaml)。续期第 015 批已有两个有效配对。下一批 016。分开核对两档，沿用 S165 连续复核。64K 只在评分进程初始化一次，token 数来自传输记录并用每题长度复查。

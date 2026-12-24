@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。批量精度单独从首题配对，冻结判分，原单并发单列。两档正式仍 0/3。
+
 [S169 配对入口的窗口校验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md)和[回执](experiments/exp-20261224-tokenweave-paired-owner-clock.yaml)。离线确认 12 份部署、旧窗口到期和未准入拒绝。保持原始输入与部署，未签发候选证明，两档正式均 0/3。
 
 [S168 恢复判分与续跑](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER168.md)和[回执](experiments/exp-20261224-tokenweave-recover-mmlu-scoring.yaml)。32K 和 64K 各完成 384/14,042 题，原生与插件的 147,434 个输出 token 均全等，冻结首行各答对 26 题，355 题未解析。单并发尚未证明混合批无损。

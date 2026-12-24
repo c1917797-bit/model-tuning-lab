@@ -1,0 +1,61 @@
+{
+  "id": "exp-20261224-tokenweave-mmlu-batch",
+  "parent": "exp-20261224-tokenweave-paired-owner-clock",
+  "source_parent": "802e1d78095390abf66955d212b5112260784e47",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md",
+  "status": "partial",
+  "hypothesis": "Can a new, separately scored batched MMLU run cover the same inputs within the current lease?",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "scope": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+  "controller": {
+    "path": "tw170-batch.8gufva77",
+    "pid": 2610982,
+    "ticks": 716797627,
+    "launch": "f5119c2e00effd72290382d79f03605ec21cd53822fd4e7c42307c2df30fb554",
+    "prior": 2598326,
+    "through": 16,
+    "cutoff": "2026-12-26T09:03:02Z"
+  },
+  "inputs": {
+    "n": 14042,
+    "waves": 439,
+    "tokens": 10162972,
+    "lo": 258,
+    "hi": 3151,
+    "digest": "99c548a9c4e5a57740829b05753be9bb5cc65f155387c73c60e7e6dfb829fe45"
+  },
+  "ops": {
+    "armed170c": "exec-0000000000000ed3",
+    "all170c": "exec-0000000000000ed4",
+    "realdecode170": "exec-0000000000000ed7",
+    "q32s170": "exec-0000000000000edb",
+    "live171": "exec-0000000000000ee5"
+  },
+  "catalog": "tw170-inputs.dCcmZKcZ",
+  "offline": "tw170-review.Ofjj9QHk",
+  "serial": {
+    "q32": "tw168-pair.LTjuohcj",
+    "sha256": "b1b01f317f41b62281c25f534ba28168f5de8fd297f3f9609fb9d3ab46d5b267",
+    "n": 512,
+    "matched": 512,
+    "correct": [
+      27,
+      27
+    ],
+    "missing": [
+      479,
+      479
+    ],
+    "q64_pending": "tw142-s016b.U8wBqnUm"
+  },
+  "validation": "144 tests locally, 7 controller tests on yyp, two full input catalogs checked, two 384-answer decoder checks. No batched model result at this checkpoint.",
+  "formal": false,
+  "lossless": false,
+  "rollback": "Do not resubmit a running stage. Retain the single-concurrency evidence separately. Read the owner and controller receipts before resuming.",
+  "next": "Audit the first four C32 MMLU owners before projecting full runtime."
+}
