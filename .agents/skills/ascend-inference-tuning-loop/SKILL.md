@@ -130,3 +130,9 @@ See [Qwen T32–T37 and numerical counterexamples](../ascend-benchmark-evidence/
   any materially different successor.
 - Failed active changes are recovered before integration.
 - Local branch equals its upstream after every stage checkpoint.
+
+## Reviewed practice
+
+- Stable30 组合收益与单项贡献分开。只有目标要求归因时才固定构建单独切换 GDN。 (`exp-20261221-qwen38-stable30`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

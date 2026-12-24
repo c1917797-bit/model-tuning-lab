@@ -155,3 +155,9 @@ See [Qwen controls, switch evidence and replay](references/qwen-delivery-and-swi
 - Cold, steady, boundary, lifecycle, and resources are reported separately or
   explicitly marked out of scope.
 - Raw artifact hashes resolve and no protected data is committed.
+
+## Reviewed practice
+
+- Qwen3.8 复建逐工况报告 20 对、最低增益 32.70% 和 23488 个一致 token。离线结论不能批准部署。 (`exp-20261221-qwen38-rebuild`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

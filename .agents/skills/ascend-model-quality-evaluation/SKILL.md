@@ -96,3 +96,11 @@ preservation across models, hardware, topology, traffic, or output caps.
 
 For the reusable contract and report fields, read
 [quality-test-contract.md](references/quality-test-contract.md).
+
+## Reviewed practice
+
+- r19 LongBench 保留质量拒绝，速度提升不能改判。 (`oct-r19-longbench`)
+- GSM8K 单项结果不能代替完整质量协议。 (`oct-r19-gsm8k-alone`)
+- v2p2 普通 C16 与显式热路径分别计分，禁止跨场景抵消失败。 (`dec-v2p2-c16`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

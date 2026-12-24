@@ -96,3 +96,10 @@ creating the manifest, activation ledger, terminal decision, or PR handoff.
 - Performance and quality conclusions use their dedicated skills.
 - Rollback is executed, not merely described.
 - `./scripts/validate-mst.sh` and `git diff --check` pass.
+
+## Reviewed practice
+
+- 卸载必须补齐插件退出后原生恢复、请求和资源释放的证据。 (`oct-uninstall`)
+- dev5 四 rank 热命中仍存在 token 差异，保留诊断状态。 (`dec-dev5-token-difference`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

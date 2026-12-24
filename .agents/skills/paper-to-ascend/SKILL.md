@@ -208,7 +208,14 @@ each paper considered.
 
 ## Automatic offline refinement
 
-Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.
+Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. For automatic promotion use only the separately validated paired evidence workflow. Never repeat a device experiment for graph training.
+
+## Reviewed practice
+
+- HYPIC 同源六阶段性能和质量分别判定。常规复现不扩展独立 GDN 实验。 (`oct-4429e35-speed`)
+- C3 未实现时记录覆盖范围，不能声称整篇复现。 (`oct-C3`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
 
 ## Paired evidence learning
 

@@ -121,7 +121,13 @@ Compare reviewed successful and failed decisions under a matching scope using [g
 
 ## Automatic offline refinement
 
-Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.
+Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. For automatic promotion use only the separately validated paired evidence workflow. Never repeat a device experiment for graph training.
+
+## Reviewed practice
+
+Run python -B scripts/lesson_review.py --json at close. Review new sources, including historical reports, independently of experimental outcomes. Keep unresolved records pending.
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
 
 ## Paired evidence learning
 
