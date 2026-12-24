@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S185 预填充分块与第 2504 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER185.md)和[回执](experiments/exp-20261224-tokenweave-prefill-admission-020-023.yaml)。按输入行序预测 2504 在 B 的 2,507 行步完成预填充。24 条差异并未移动结束步，不能只修四道题。
+
 [S184 交付版 MMLU 020 四组复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER184.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-020.yaml)。32K 384/384 整条一致，64K 356/384。冻结无原对变错，末行诊断有 1 条因截断失分。保留自由调度缺项。
 
 [S183 统一包计时入口与原生格式复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER183.md)和[回执](experiments/exp-20261224-tokenweave-unified-paired-entry-native-mmlu.yaml)。0.2.0 三轮配置仅做离线预检。两档 020 原生均有 383/384 题无法按首行解析，诊断不能替代原判。

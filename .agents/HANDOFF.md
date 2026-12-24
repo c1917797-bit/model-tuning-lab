@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S185 预填充分块与第 2504 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER185.md)和[回执](experiments/exp-20261224-tokenweave-prefill-admission-020-023.yaml)。第 023 组 32K A 已释放并复核，原控制器等待 MAIN。保留格式目录 tw185-format023.Tz4l0BVE，后续同档对照只补缺项。
+
 [S184 交付版 MMLU 020 四组复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER184.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-020.yaml)。第 020 组完整释放，tw180-q32-023a.4XXAwwsR 已在四卡运行。继续原控制器，先核实 PID 与启动时钟。
 
 [S183 统一包计时入口与原生格式复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER183.md)和[回执](experiments/exp-20261224-tokenweave-unified-paired-entry-native-mmlu.yaml)。tw180-q32-020b 已确认四秩加载 0.2.0。查原作业和 64K 后继，再按格式与批次复读。计时须指定统一版入口，沿用独立准入检查。

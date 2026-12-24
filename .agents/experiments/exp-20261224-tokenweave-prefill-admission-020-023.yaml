@@ -1,0 +1,234 @@
+{
+  "id": "exp-20261224-tokenweave-prefill-admission-020-023",
+  "parent": "exp-20261224-tokenweave-unified-mmlu-020",
+  "source_parent": "105c5e80384d6e5f4c8aef26ead029ec468c2378",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER185.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "Non-invasive FCFS test of sealed MMLU requests. No model or grading change. No formal run. No per-request worker trace.",
+  "utc": "2026-12-24T16:56:22Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "part_sha": {
+      "32": "10c7b2d20d8018f7a3545f980b5e39e9cea1a11f194c2475fe2dc5009cc9abdb",
+      "64": "48bc7ee79188429bf8aec96d0d35a87afd226d3f9126135071f16d9265f1fa91"
+    },
+    "format": "tw183-format.6c9LzJ0g",
+    "analysis": "tw185-admit.1OE8oJ2L",
+    "files": [
+      "cc0a2b40210e6a2139237cb8fbe70e2a88ce29b40031751a796d38919d0bf4ff  prefill185.py",
+      "1de70a30bfed271f9316dfe7ce311786a9cefd075596118b9f22b10d3a433c02  test185.py",
+      "3ca079975cef2a6973c530d16c6cd88fc966c42e1aa22e919825ad00c6786c03  result.json"
+    ],
+    "first_pass": "tw185-admit.TQHE5PKY",
+    "holdout": "tw185-format023.Tz4l0BVE",
+    "holdout_sha": "fe256058455baec6cd118729413e65321cb2b55d9aa1c26ae057ce17d2ddb40d",
+    "next": "tw180-q64-023a waiting after Q32 release. Check boot, controller ticks, MAIN and score before deciding anything.",
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c"
+  },
+  "installed": {
+    "scheduler": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884",
+    "core": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
+    "serving": "75d05ddddf303734a078a3e42fcb173fef58ea56da09bc0b5c7525cb9bbbf527",
+    "invariance": "699dae5e294c50cd6fb86d13b2b485d6b2021a00cc2d20c6a789abb8e3a5899e"
+  },
+  "ops": {
+    "ex185": "exec-000000000000101b",
+    "prober185": "exec-000000000000101c",
+    "source185": "exec-000000000000101e",
+    "detail185": "exec-000000000000101f",
+    "detail185b": "exec-0000000000001020",
+    "detail185c": "exec-0000000000001022",
+    "batch185r": "exec-0000000000001021",
+    "result185": "exec-0000000000001027",
+    "gapR185": "exec-000000000000102a",
+    "result185b": "exec-0000000000001031",
+    "audit023r185": "exec-000000000000102d",
+    "hold185r": "exec-0000000000001036",
+    "queue185r": "exec-000000000000103c"
+  },
+  "part020": {
+    "differences": [
+      {
+        "changed": 28,
+        "changed_same_step": 24,
+        "changes": [
+          {
+            "end": [
+              2,
+              2
+            ],
+            "first_change": 16,
+            "ordinal": 2478,
+            "possible_emission_steps": [
+              [
+                10,
+                17
+              ],
+              [
+                10,
+                17
+              ]
+            ],
+            "prefill_rows": [
+              7944,
+              7686
+            ]
+          },
+          {
+            "end": [
+              3,
+              3
+            ],
+            "first_change": 165,
+            "ordinal": 2490,
+            "possible_emission_steps": [
+              [
+                85,
+                167
+              ],
+              [
+                85,
+                167
+              ]
+            ],
+            "prefill_rows": [
+              7705,
+              7697
+            ]
+          },
+          {
+            "end": [
+              4,
+              5
+            ],
+            "first_change": 27,
+            "ordinal": 2504,
+            "possible_emission_steps": [
+              [
+                17,
+                30
+              ],
+              [
+                18,
+                31
+              ]
+            ],
+            "prefill_rows": [
+              7472,
+              2507
+            ]
+          }
+        ],
+        "compatible": true,
+        "direct": [
+          0,
+          0
+        ],
+        "first": 2475,
+        "initial": [
+          2,
+          1
+        ],
+        "moved": [
+          2476,
+          2486,
+          2495,
+          2504
+        ]
+      }
+    ],
+    "formal": false,
+    "free_changed": 28,
+    "lossless": false,
+    "method": "FCFS-896-MTP1",
+    "packets": {
+      "32A": {
+        "conditional": 2,
+        "consistent": 10
+      },
+      "32B": {
+        "conditional": 2,
+        "consistent": 10
+      },
+      "64A": {
+        "conditional": 2,
+        "consistent": 10
+      },
+      "64B": {
+        "conditional": 2,
+        "consistent": 10
+      }
+    },
+    "sources": {
+      "32A": "04f220f5627cbc595a6f074767f7a0ce3f5d4105b638e578c1f7d25b5d4aebd1",
+      "32B": "fbe022560fa5d801924fee4bd7963a08bdec6dfdd3618f106c649471884b878f",
+      "64A": "f7001d5be80dc0e7ca5198f35b124c06c34170a5cb84680bb222715d137985a9",
+      "64B": "8a7fb059c79000308459781f9c79514044498eff44181121cdc64b8b5a8d23c1"
+    },
+    "worker_order_observed": false
+  },
+  "part023a32": {
+    "arm": "A",
+    "diagnostic_only": true,
+    "histogram": {
+      "accepted": 20,
+      "length": 8,
+      "other": 33,
+      "strict_final_after_text": 323
+    },
+    "index": 23,
+    "lengths": [
+      284,
+      1391
+    ],
+    "lossless": false,
+    "owner": "tw180-q32-023a.4XXAwwsR",
+    "profile": 32,
+    "prompt": {
+      "assistant": 384,
+      "count": 384,
+      "empty_closed_think": 384,
+      "ends_answer": 384,
+      "open_think": 0,
+      "options": 384
+    },
+    "score": "e89aee2e719d8fc54949bc2d7e80fc88080ea3a66440bcc7bb8536ff5759c440",
+    "totals": {
+      "correct": 13,
+      "count": 384,
+      "explicit_think_markup": 0,
+      "length": 8,
+      "missing": 364,
+      "strict_correct": 316,
+      "strict_correct_in_missing": 299,
+      "strict_scored": 340
+    },
+    "wheel": null,
+    "tokens": 150261,
+    "released": "16:53:53Z",
+    "scored": "16:54:23Z",
+    "consistent": 11,
+    "conditional": 1,
+    "first_count": 1
+  },
+  "numerical_gate": "free Q32 24/32 Q64 7/32, controlled B/C both 32/32. No lossless claim",
+  "formal_rounds": {
+    "q32": 0,
+    "q64": 0
+  },
+  "diagnostic": "The 2504 loss is auxiliary. Under the FCFS model, B finishes prompt on step 5 with 2507 total rows, below the plugin projection threshold. 24/28 also change without crossing a step. No prompt edits or answer injection.",
+  "tests": 216
+}
