@@ -8,8 +8,8 @@
   "target_branch": "main",
   "remote": "origin",
   "worktree": "Dedicated source-retention worktree",
-  "execution_state": "active",
-  "integration_state": "pending",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Keep deliverable plugin source, build metadata, evidence and rollback accessible from a fresh main checkout.",
   "boundaries": [
     "No active plugin installs in the repository runtime, publication to a package index, model files or measured result transfers.",
@@ -60,6 +60,11 @@
       "type": "file",
       "path": ".agents/workstreams/retain-plugin-source-20261224/**",
       "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "examples/hypic-prefix-replay/**",
+      "mode": "exclusive"
     }
   ],
   "frozen_git_blobs": {
@@ -79,5 +84,5 @@
     "Build each archive with --out and inspect wheel contents and entry points"
   ],
   "retention": "Keep immutable source in main. Retain the work branch. No remote deletion.",
-  "resume": "Validate staged source archives and offline builder against pinned Git blobs."
+  "resume": "Validate the remote candidate against the current primary parent and archive under deliveries/."
 }

@@ -67,8 +67,12 @@ Classify each lesson into one of these destinations:
 5. Add a new skill only when the lesson has a distinct trigger and repeatable workflow.
 6. Update `.agents/skills.registry.yaml` for new or changed skills.
 7. Add or update an eval/example when the lesson can be tested.
-8. Run `mst-transformation-verification`.
-9. If the repository has a confirmed git checkpoint policy, commit and push after validation.
+8. For deliverable runtime work, link the lesson to its exact version in the
+   [source archive](../../../deliveries/README.md) and follow
+   [runtime delivery](../runtime-monkeypatch-delivery/SKILL.md). A report or
+   a moving branch alone cannot reconstruct a measured plugin.
+9. Run `mst-transformation-verification`.
+10. If the repository has a confirmed git checkpoint policy, commit and push after validation.
 
 ## Ingestion quality gate
 

@@ -5,6 +5,7 @@
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
 | 接手当前任务 | [维护者交接](.agents/HANDOFF.md) · [分支与归档导航](docs/ACTIVE_WORKSTREAMS.md) · [操作手册](docs/RUNBOOK.md) |
+| 找可交付的插件源码 | [独立源码与离线构建](deliveries/README.md) · [HYPIC 0.30 三轮复验](examples/hypic-prefix-replay/README.md) · [q38-weave 双档](deliveries/q38-weave/0.2.0/REPLAY.md) |
 | 查论文穿刺结论 | [六篇论文的结果与证据](docs/ACTIVE_WORKSTREAMS.md#论文结论) · [成功与失败经验](docs/LESSONS_LEARNED.md) |
 | 查历史分支、恢复旧标签 | [统一恢复工具](scripts/restore_archive.py) · [归档说明](docs/ACTIVE_WORKSTREAMS.md#当前的-7-个标签) |
 | 选择或维护 Skill | [维护者规则](AGENTS.md) · [注册表](.agents/skills.registry.yaml) · [Skill 治理](.agents/skills/mst-skill-governor/SKILL.md) · [逐项验收与待验证项](docs/SKILL_ACCEPTANCE.md) |
