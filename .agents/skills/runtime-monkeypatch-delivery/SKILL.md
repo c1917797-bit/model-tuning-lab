@@ -103,3 +103,9 @@ creating the manifest, activation ledger, terminal decision, or PR handoff.
 - dev5 四 rank 热命中仍存在 token 差异，保留诊断状态。 (`dec-dev5-token-difference`)
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 按版本核对源码、入口和包载荷。HYPIC v2p2 缺原包摘要，prefix dev1 仅覆盖性能，q38-weave 清单仅覆盖注册。构建通过不能代替部署验收。 (`retain-plugin-source-20261224`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

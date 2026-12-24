@@ -56,3 +56,19 @@ class Review(unittest.TestCase):
                 run(version, 'first-pass', '--evidence', file)
             pairs = json.loads(run('b', 'pair', '--before', str(file) + 'a'))
             self.assertEqual(r.e.metrics(pairs)['baseline_reused']['after_mean'], 1)
+
+    def test_group_integrity(self):
+        def run():
+            return r.classify(items, ledger, datetime.date(2026, 12, 24), {'s'})
+        row = dict(sha256='a'*64, skills=['s'], reason='test', review_by='2027-06-24')
+        ledger = dict(a=dict(row, state='adopted', related=['b']),
+                      b=dict(row, state='declined', covered_by='a'))
+        items = dict(a=row, b=row)
+        self.assertEqual(run()['a'], 'adopted')
+        items['b'] = dict(row, sha256='b'*64)
+        self.assertEqual(run()['a'], 'changed')
+        del items['b']
+        self.assertEqual(run()['a'], 'changed')
+        ledger['b']['covered_by'] = 'c'
+        with self.assertRaises(ValueError):
+            run()

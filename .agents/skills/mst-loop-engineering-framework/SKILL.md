@@ -145,3 +145,9 @@ Do not:
 Capture task cost with scripts/task_cost.py and inspect matched changes by workload before claiming improvement.
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 保留被否决的路径与原因。提案和留出验证分开，避免跨版本拼接。重复弃权时检查可验证的小改动，故障恢复单列，不能算设备提速。 (`paper-procedural-graph`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

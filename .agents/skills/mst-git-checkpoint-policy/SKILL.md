@@ -126,3 +126,9 @@ Do not:
 - push known-broken work unless the maintainer explicitly requests it,
 - change the git policy without asking the maintainer,
 - or assume a policy that has not been confirmed and written to `.agents/git-policy.yaml`.
+
+## Historical decisions
+
+- 收敛引用前记录旧名称、对象及证据摘要。在没有旧标签的空仓库中仅取归档索引并恢复到原提交。逐项核对后才回收已备份引用。 (`archive-history-20261218`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

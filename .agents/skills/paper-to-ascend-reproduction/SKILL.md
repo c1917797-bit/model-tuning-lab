@@ -201,3 +201,9 @@ repetitions and dispersion are reported, profiling is present or explicitly not
 required, decision scope and forbidden claims are written, owned resources are
 released, independent audit exits zero, and handoff/recovery commands are
 current.
+
+## Historical decisions
+
+- 按项目、提交、对照组与测量协议区分 HYPIC 和 Qwen 历史版本。中断评测保留缺口。仅趋势一致时不得宣称复现绝对值或已交付运行时。 (`hypic-retention-20261218`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

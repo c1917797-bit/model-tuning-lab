@@ -78,3 +78,9 @@ python -B scripts/lesson_review.py --pairs "$NEW/pairs.json"
 ```
 
 首次未通过用 not-first-pass。实际复跑、人工干预、历史失败重现、基线复用时分别记录 repeat_runs、interventions、failure_recurrences、baseline_reused 事件。分配与释放用实际占用边界。自动计算墙钟时间、卡秒和次数，不监控驱动。无完整记录或指标不适用时不纳入配对。人工复核后可将脱敏配对数组登记在 .agents/measurements.json，供巡检计算七项中无退化的指标数。没有观测时不推算效率。
+
+## 多来源去重
+
+按同一决策及适用范围选择一个主条目，禁止仅凭名称相似合并实验。主条目用 related 列出佐证，佐证以 covered_by 回指并沿用 declined 表示不单独采纳。报告将其单列为合并佐证。来源缺失、过期或摘要变化会暂停该组行动建议并要求复审。空提案和纯文档合并不会自动产生技术结论。
+
+本次处理 58 份历史材料，采纳 16 条行动建议，37 份关联佐证，5 份未采纳。Dense 记录只采用审计方法。历史 not-ready、质量拒绝、未完成卸载与版本限制继续有效。台账的实验来源变化数与审阅状态变化数分开理解。

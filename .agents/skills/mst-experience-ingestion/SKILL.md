@@ -132,3 +132,9 @@ See [review ledger](../../lesson-review.json) for source fingerprints and scope.
 ## Paired evidence learning
 
 For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONOMY.md). Run scripts/evolve_paper_graph.py at close with external report storage. Use paired_observations only for triage where no explicit frozen verdict takes precedence. Publish only under existing main authorization.
+
+## Historical decisions
+
+- 每条经验明确触发条件、行为变化、落点和验证方式。按证据问题合并提案与验收记录，保留反例。路由通过率不能代替真实成本变化。 (`lesson-records-20261013`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

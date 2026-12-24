@@ -220,3 +220,9 @@ See [review ledger](../../lesson-review.json) for source fingerprints and scope.
 ## Paired evidence learning
 
 For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONOMY.md). Run scripts/evolve_paper_graph.py at close with external report storage. Use paired_observations only for triage where no explicit frozen verdict takes precedence. Publish only under existing main authorization.
+
+## Historical decisions
+
+- 未完成的 Dense 记录仅提供检查方法。按科学问题冻结对照组，重定位先核对接缝 token 和语义探针。生产者结束后封存逐条输出，独立复算索引与失败数。不得移植 DRRQR 旧门槛到 HYPIC。 (`WS-20260904-qwen38-dense-paper-to-ascend`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

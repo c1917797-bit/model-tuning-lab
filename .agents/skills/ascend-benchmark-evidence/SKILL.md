@@ -161,3 +161,9 @@ See [Qwen controls, switch evidence and replay](references/qwen-delivery-and-swi
 - Qwen3.8 复建逐工况报告 20 对、最低增益 32.70% 和 23488 个一致 token。离线结论不能批准部署。 (`exp-20261221-qwen38-rebuild`)
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 交叉核对版本合同、阶段顺序、原始数值行、控制器收据及提交。证据矛盾时暂停结论，不能从控制器退出推断完整验收。 (`skill-replay-20261219`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

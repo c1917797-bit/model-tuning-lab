@@ -26,6 +26,8 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Reviewed evidence groups](../docs/SKILL_EVOLUTION.md) link the 58 prior pending materials to 16 scoped actions, 37 supporting records and five exclusions. No new device verdict.
+
 - [Autonomous graph learning](../docs/PG_AUTONOMY.md) extends quality
   triage using paired observations. Keep existing formal verdicts and
   device authorization separate. Publish only verified single-file updates.

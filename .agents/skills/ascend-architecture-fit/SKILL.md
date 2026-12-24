@@ -40,3 +40,9 @@ methods from being applied to an incompatible target.
   and proven.
 - Do not rely on model names alone. Check config and runtime behavior.
 - Do not compare benchmarks across architecture or runtime drift; re-baseline.
+
+## Historical decisions
+
+- Dynamic MoE 直接降级实现出现回退，专家 GMM 局部改善。先核对模型路由、推理阶段及瓶颈，不能由单个实现推断论文失效或迁移到 Dense。 (`handoff-dense-transition-20260904`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

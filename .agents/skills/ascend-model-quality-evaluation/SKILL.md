@@ -104,3 +104,9 @@ For the reusable contract and report fields, read
 - v2p2 普通 C16 与显式热路径分别计分，禁止跨场景抵消失败。 (`dec-v2p2-c16`)
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 样本 ID 恒定时检查联合键唯一性、参考答案与样本覆盖。按调度方式和缓存命中分组，禁止用热路径净增抵消普通并发失败。 (`device-evidence-20261219`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

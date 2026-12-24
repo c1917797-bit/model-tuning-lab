@@ -137,524 +137,688 @@
   ".agents/workstreams/310p3-msprof-feedback-20261217/knowledge-proposals.json": {
     "sha256": "cb266a48f29d27c21c23c81b842fb0e8bf4e8cb11a25ab3f281f74b030e23dd0",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-cannbot-profiler"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "控制器缺设备计数时，用同一安装版本单独采集。核对串行任务身份、逐形状覆盖和评分版本，再向提案与评审双方提供基线及最新实测。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "b030e9ac4f229f0972296aff6a8c2732fa46995613e260bf07bfde5a0e4b070c",
+    "related": [
+      ".agents/workstreams/310p3-msprof-feedback-20261217/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/add-example-host-sync-20261218/knowledge-proposals.json": {
     "sha256": "c36ef7cdf2ce9b8de14c2aedcfab4e56fe1c9b0109e4e3d74f15dfa1ced92748",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "复现 Add 时在干净副本构建真实调用器，使用相同移植基线与固定输入。逐调用校验，每次仅改变同步、复用或分块中的一项。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "24de51e123a12d56ca56bfa6a14c528925d6ec229cbfca6e720c12d0f459a391",
+    "related": [
+      ".agents/workstreams/add-example-host-sync-20261218/integration-evidence.json",
+      ".agents/workstreams/add-example-reproduction-20261218/knowledge-proposals.json",
+      ".agents/workstreams/add-example-reproduction-20261218/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/add-example-reproduction-20261218/knowledge-proposals.json": {
     "sha256": "c3b5c8dc794e48cc8ea2311a44d45e49fd01ae3d5364dfe9eef6ae512823ce22",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "1fab14360bb8826edd4c3a2c7075ff4ca147e3ac3feb0c70ccb88cafb6e93200",
+    "covered_by": ".agents/workstreams/add-example-host-sync-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/archive-history-20261218/knowledge-proposals.json": {
     "sha256": "cd3ed26ccca2d8317291c221bb4e71e8edd55022b576a3ddbea3f44fa26f92b5",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-git-checkpoint-policy"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "收敛引用前记录旧名称、对象及证据摘要。在没有旧标签的空仓库中仅取归档索引并恢复到原提交。逐项核对后才回收已备份引用。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "825b102e156a8a46e37333d87d2c087592349fc150fc85afde9805042d4632ea",
+    "related": [
+      ".agents/workstreams/archive-history-20261218/integration-evidence.json",
+      ".agents/workstreams/ref-retention-20261218/knowledge-proposals.json",
+      ".agents/workstreams/ref-retention-20261218/integration-evidence.json",
+      ".agents/workstreams/branch-retention-20261209/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/cannbot-operator-evidence-20261217/knowledge-proposals.json": {
     "sha256": "fce9fc6b7c670675f2164736a7f616bf1903d3653456d3038bcc7b1de7ac0a08",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "先确认判据能覆盖实际执行用例，再绑定输入、执行器和完整重复报告。失败尝试与不同候选分别计数，按最保守配对收益判断，模型收益另验。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "aa405a99e26354a9180c576b3db2db194afb10aac0b6df843a282156667c8f76",
+    "related": [
+      ".agents/workstreams/cannbot-operator-evidence-20261217/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/consolidate-worktrees-20260909/knowledge-proposals.json": {
     "sha256": "717fd5e67bdf1870985b1c412d70d30ba2a1598471507a929108483a4b967ac8",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-parallel-workstreams"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "空提案，仅使用同组工作树审计。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "9ee48c818e49b038ae9d5a0e35036e7d48e5ea6065e3affc64cb0b870e6c601c",
+    "covered_by": ".agents/workstreams/consolidate-worktrees-20260909/integration-evidence.json"
   },
   ".agents/workstreams/device-evidence-20261219/knowledge-proposals.json": {
     "sha256": "3f7650ba12cd7406669d0b3b8bc922df85b3dc16753abcbecffee792ddc3889d",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-model-quality-evaluation"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "样本 ID 恒定时检查联合键唯一性、参考答案与样本覆盖。按调度方式和缓存命中分组，禁止用热路径净增抵消普通并发失败。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "9687169c02b671afdb80317da1b5edc21b410caeefeccf25db7767d009e935e2",
+    "related": [
+      ".agents/workstreams/device-evidence-20261219/integration-evidence.json",
+      "docs/DEVICE_EVIDENCE.md"
+    ]
   },
   ".agents/workstreams/handoff-dense-transition-20260904/knowledge-proposals.json": {
     "sha256": "e19aec53f1d93d314ad4b2420a7be05bd162c865c2ba7548f4bcbb7c350424a8",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-architecture-fit"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "Dynamic MoE 直接降级实现出现回退，专家 GMM 局部改善。先核对模型路由、推理阶段及瓶颈，不能由单个实现推断论文失效或迁移到 Dense。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "5b699a55d42af91803fbd59ff17b3276ca94e3f3cadffd11df265d67ab90e8fe",
+    "related": [
+      ".agents/workstreams/handoff-dense-transition-20260904/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json": {
     "sha256": "3c176953adc768d99a3effb36162e1ea72f89b64d351fafe6a3b42e9e0a13248",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "接管时重验路由、仓库、物理映射及大页可用量。把本机实测故障与上游已知问题分列。旧快照中的端口、节点和卡号只作线索。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "947367962840d3fbaf78cf31ec2ee2a464e13c568ce229a857b215be25b3b3e4",
+    "related": [
+      ".agents/workstreams/handoff-readiness-20260904/integration-evidence.json",
+      ".agents/workstreams/main-health-20261218/knowledge-proposals.json",
+      ".agents/workstreams/main-health-20261218/integration-evidence.json",
+      ".agents/workstreams/maintainer-chicaihong01-bootstrap-20260904/knowledge-proposals.json",
+      ".agents/workstreams/maintainer-chicaihong01-bootstrap-20260904/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/hypic-retention-20261218/knowledge-proposals.json": {
     "sha256": "121d8e575aa6f6d829c7a572074285d8bbef46403e5aa29df5d056e3606dd7d2",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend-reproduction"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "按项目、提交、对照组与测量协议区分 HYPIC 和 Qwen 历史版本。中断评测保留缺口。仅趋势一致时不得宣称复现绝对值或已交付运行时。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "e315794b6a442f6804150ab98c9a6e16df2d54c4755dd4424894999e3ce7acd6",
+    "related": [
+      ".agents/workstreams/hypic-retention-20261218/integration-evidence.json",
+      ".agents/workstreams/qwen-retention-20261218/knowledge-proposals.json",
+      ".agents/workstreams/qwen-retention-20261218/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/lesson-records-20261013/knowledge-proposals.json": {
     "sha256": "5c6167ce02abbc31509242836ab7180194c871a8e0fae2c5b6669752f6bdbe9a",
     "skills": [
       "mst-experience-ingestion"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "每条经验明确触发条件、行为变化、落点和验证方式。按证据问题合并提案与验收记录，保留反例。路由通过率不能代替真实成本变化。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "1896f02950f0ffa2e3a3085ab6d38509e6eaba4ed029f86a3f2068aafcbc4e29",
+    "related": [
+      ".agents/workstreams/lesson-records-20261013/integration-evidence.json",
+      ".agents/workstreams/skill-evolution-v1/knowledge-proposals.json",
+      ".agents/workstreams/skill-evolution-v1/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/main-health-20261218/knowledge-proposals.json": {
     "sha256": "2d5893c367de29d2aeaa518cd60e0abcfaf1f339e13386daddd15cb82d0662be",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "e4df8aa40abc7888b339b003b347b828c6f58603fad49bbc331965f5fdda614a",
+    "covered_by": ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/maintainer-chicaihong01-bootstrap-20260904/knowledge-proposals.json": {
     "sha256": "0fd1105d25a6a77c44825c571a5e58db20cc08b476cb0fa77c50a228f2031334",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "8e2e7228a2500e4f1d48f628d29dc80f0e9c6e1c2f56b36da2b8d410077f414b",
+    "covered_by": ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/paper-procedural-graph/knowledge-proposals.json": {
     "sha256": "c8ee49d10ee1f30aaa84843ccd95af8c8d39754f87258f69254ed5df0f91b289",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-loop-engineering-framework"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "保留被否决的路径与原因。提案和留出验证分开，避免跨版本拼接。重复弃权时检查可验证的小改动，故障恢复单列，不能算设备提速。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "9ced394556920d37f6f78fffbf04190c88eb9a816f8a16f799ec909c6ee307e3",
+    "related": [
+      ".agents/workstreams/paper-procedural-graph/integration-evidence.json",
+      ".agents/workstreams/pg-llm-refiner/knowledge-proposals.json",
+      ".agents/workstreams/pg-llm-refiner/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/pg-llm-refiner/knowledge-proposals.json": {
     "sha256": "d7b1759cdefecd416e52f11e1c35d2242899ebe1bb04de4ef9cb76eedcb7b963",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-loop-engineering-framework"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "7cd92a24b8596792c0da73a07c84ba8fb33aec7eb6f392195dcc2173344957ad",
+    "covered_by": ".agents/workstreams/paper-procedural-graph/knowledge-proposals.json"
   },
   ".agents/workstreams/qwen-retention-20261218/knowledge-proposals.json": {
     "sha256": "9c8ea93ada1aeae20798d5a4ab54d6b7e5cfed8a6524f80a44c1fd3af71b60a2",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend-reproduction"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "1993c4f13a9f0ab4996f7ccb9f88e340be3606f51e968fb05f6ad090b9d3a449",
+    "covered_by": ".agents/workstreams/hypic-retention-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/readme-refresh-20261008/knowledge-proposals.json": {
     "sha256": "938ed01333903383fb1830195e05e2519124a9839d42b19055fca2a45f8ebc00",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "README 刷新与发布检查，提案为空，无新增技术规则。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "3c83ee493c6440e4bd510c77218adc0e50fce76cdfb19301bb7476d3955ef1e1"
   },
   ".agents/workstreams/ref-retention-20261218/knowledge-proposals.json": {
     "sha256": "c5a7b0d3bb45e10d408af7d65c6fb161783e7444d1b4e2179ed2a639e039de97",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-git-checkpoint-policy"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "a292c0c41a99d61de4b105303871ac31506200611dc754f2c25f8eebc64c27cd",
+    "covered_by": ".agents/workstreams/archive-history-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/retain-plugin-source-20261224/knowledge-proposals.json": {
     "sha256": "b865525d19693aa0123ff621f681b5682f7a91547a4a2e150f8964f555a74c9d",
     "skills": [
-      "mst-experience-ingestion"
+      "runtime-monkeypatch-delivery"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "按版本核对源码、入口和包载荷。HYPIC v2p2 缺原包摘要，prefix dev1 仅覆盖性能，q38-weave 清单仅覆盖注册。构建通过不能代替部署验收。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "5d907e04c05ff603fd1b080038ad1c3f423d764050a920992cbb20ba6b94694f",
+    "related": [
+      ".agents/workstreams/retain-plugin-source-20261224/integration-evidence.json",
+      "deliveries/hypic-prefix/0.2.0.dev1/SOURCE.json",
+      "deliveries/hypic-v2p2/2.2.0/SOURCE.json",
+      "deliveries/q38-weave/0.2.0/SOURCE.json"
+    ]
   },
   ".agents/workstreams/skill-acceptance-20261218/knowledge-proposals.json": {
     "sha256": "82a25db60c4b711e1edc986a05b7d28bea9b0dc94c3c75101b742407ead4bb7f",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "每个触发条件同时测目标任务和相邻反例。更新默认值时保留旧实验预算和历史标签，避免旧任务约束被当作全局规则。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "51ebe4ba17a8970a7af0ba50a54f56dd32cbb3974c31fd528c00017692037c68",
+    "related": [
+      ".agents/workstreams/skill-acceptance-20261218/integration-evidence.json",
+      ".agents/workstreams/skill-governance-20261218/knowledge-proposals.json",
+      ".agents/workstreams/skill-governance-20261218/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/skill-evolution-v1/knowledge-proposals.json": {
     "sha256": "10d24f2bc7d9df81661fe9fc205aa6558f0a23720ac1e98f10d244fc9c548f64",
     "skills": [
       "mst-experience-ingestion"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "cb0169c418484750a056b98dde6e7f085f6a6719abab3786fb19f50d40b84a3b",
+    "covered_by": ".agents/workstreams/lesson-records-20261013/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-governance-20261218/knowledge-proposals.json": {
     "sha256": "5a8a682fdb79f3ed7f6d7fc155314b175f341f7e89a27a75d8a2eb5c3ea87c59",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "2d29133d558feb8951667e474c832a7a88104e62bfeff2c98d8eedcd70605546",
+    "covered_by": ".agents/workstreams/skill-acceptance-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-repairs-20261013/knowledge-proposals.json": {
     "sha256": "ec70daba5c62b439f4352a6aa9c174f3df12fea7dea02d275b16a5497b010d75",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-transformation-verification"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "用真实提交填充示例并运行现行校验器。原样执行文档入口以发现执行位丢失，验证插件默认禁用和启用安装失败时中止启动。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "ceba649b89908a302dd198da7b557e3805aaabcbdaafebc1d254c3028fcf461e",
+    "related": [
+      ".agents/workstreams/skill-repairs-20261013/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/skill-replay-20261219/knowledge-proposals.json": {
     "sha256": "a0a628bfcb7e704ce523fe9d92390a22de70664db46fa3ebea1986d009bbdf7b",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-benchmark-evidence"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "交叉核对版本合同、阶段顺序、原始数值行、控制器收据及提交。证据矛盾时暂停结论，不能从控制器退出推断完整验收。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "f59994e1032e0b570b534690898219f8cfb6d131b1059bb0862f5ec610ad8d97",
+    "related": [
+      ".agents/workstreams/skill-replay-20261219/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/WS-20260903-ascend-npu-maintainer-skills-v0/knowledge-proposals.json": {
     "sha256": "a6f72736cd9cb9c05a389fb4804ae7c7199948f404a5009a2ea1de1695425687",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "初版技能树历史合并记录，提案为空，旧数量不作为现行验收标准。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "d1972b120b764849f18b419018e88e49904046e2da0f58c619ee697fb4258ee1"
   },
   ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/knowledge-proposals.json": {
     "sha256": "fa9df7865cde6345676eb006c0792ca8165a58da6bae860ee010af5d6b090962",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "未完成的 Dense 记录仅提供检查方法。按科学问题冻结对照组，重定位先核对接缝 token 和语义探针。生产者结束后封存逐条输出，独立复算索引与失败数。不得移植 DRRQR 旧门槛到 HYPIC。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "508bb9b687c765fdcf206dccc3d03b9c9c79ac2bb3e6223a954328b1755deb75",
+    "related": [
+      ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/integration-evidence.json"
+    ]
   },
   ".agents/workstreams/310p3-msprof-feedback-20261217/integration-evidence.json": {
     "sha256": "c33c3f9aaf195912cb1c5ef50deb33bec6b933fe52b5b44341ac4e7e7e252c72",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-cannbot-profiler"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "9d6a131a963c86607f7e51ad06bbec47d2230fc3dbdee402212fb7ba878b29fe",
+    "covered_by": ".agents/workstreams/310p3-msprof-feedback-20261217/knowledge-proposals.json"
   },
   ".agents/workstreams/add-example-host-sync-20261218/integration-evidence.json": {
     "sha256": "a0bc225f3edf8e806535f944abe6216fdf0076eaf8f2b5f987bc625eba871a74",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "0d6f8be711bfcf45bba29f8e07d3a8e340e545ef8f5e93825109946ca48f0087",
+    "covered_by": ".agents/workstreams/add-example-host-sync-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/add-example-reproduction-20261218/integration-evidence.json": {
     "sha256": "1b3aa0e703c7cbcb1336e9ef7dbd3d5758d1dd3dba14d2f41afc1b138e26ebf6",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "a58834d8a45eea1250039d6e34adfa3d9b362d4bfdbe8c147b770ed5c897c5ef",
+    "covered_by": ".agents/workstreams/add-example-host-sync-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/archive-history-20261218/integration-evidence.json": {
     "sha256": "62b417d6592e1851b4fe2e7ce9d05704d7e3e9bb77379c4f578bd67f9e032440",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-git-checkpoint-policy"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "9fb2a1bdfb895765b767c449525c6b8a1a7623642c3bc23e2a7ac73142b451cd",
+    "covered_by": ".agents/workstreams/archive-history-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/branch-retention-20261209/integration-evidence.json": {
     "sha256": "e9928583d53ec8984b4e49173c27be6d26afe08d305e968a8027a59f71023d57",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-git-checkpoint-policy"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "20baf76125581aab35293d0afed7cabfa54cb844ca4d149b06265a7e5203b8df",
+    "covered_by": ".agents/workstreams/archive-history-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/cannbot-operator-evidence-20261217/integration-evidence.json": {
     "sha256": "4802445a851f8053b2a9cc5803371c4c8f70505cc397ed7d9b5086849c695a38",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-operator-optimization"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "2011a7a034536d4a5065af41e98afc3656f072c4aa3937ab00d61594d90a66a1",
+    "covered_by": ".agents/workstreams/cannbot-operator-evidence-20261217/knowledge-proposals.json"
   },
   ".agents/workstreams/consolidate-worktrees-20260909/integration-evidence.json": {
     "sha256": "c607baf392e6f88a80f2d7670824a66eaa9ee0df7188961a0a4b84935bc32dad",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-parallel-workstreams"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "回收前逐树检查未提交修改、活跃任务、远端差异和合并状态。保留脏树，记录前后清单。工作树回收不授予设备清理权限。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "previous": "2ac444b3a3510b57766d395e8910968ff59bcc326d71aac781b0e1b10a88fbbb",
+    "related": [
+      ".agents/workstreams/consolidate-worktrees-20260909/knowledge-proposals.json"
+    ]
   },
   ".agents/workstreams/device-evidence-20261219/integration-evidence.json": {
     "sha256": "bde2b7e1d377b9a1ad8d7e85072fba01c69a4a2b048dfd9ef1da7b6c1d7acfaa",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-model-quality-evaluation"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "96004684edb5734a917868b9822651dd89550e43ca19104f9dde7dfdb690a344",
+    "covered_by": ".agents/workstreams/device-evidence-20261219/knowledge-proposals.json"
   },
   ".agents/workstreams/handoff-dense-transition-20260904/integration-evidence.json": {
     "sha256": "d912ff2d5822c4d3a53e702d2203dae59981342e1e7649dce9a746191aae9dd4",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-architecture-fit"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "9d41ad382d14c50e51d66677fbfe5a28e472fa789bf3af7107c8187161dfe53c",
+    "covered_by": ".agents/workstreams/handoff-dense-transition-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/handoff-readiness-20260904/integration-evidence.json": {
     "sha256": "f227f94de033b9864695500f4f22d0e2fc287d34ec372202a2823da362224493",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "d9077c0f5baf4f8d19be58815aa923964d0451896e2e5c23fcd61445ce0d541c",
+    "covered_by": ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/hypic-retention-20261218/integration-evidence.json": {
     "sha256": "ee8c7455cdc8597e2ada32329d9696886a7eaa3fd805c6975511bfbea71257a1",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend-reproduction"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "8274edffb77299b6f79466f2ddff3e1a54e1ba0ff6b30c2e09de4c856c065b20",
+    "covered_by": ".agents/workstreams/hypic-retention-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/lesson-records-20261013/integration-evidence.json": {
     "sha256": "44134358ef1098f099b14b63796507c875627d5f237719fdf64bdfd2d958e045",
     "skills": [
       "mst-experience-ingestion"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "da90463c61a172bf9e718adaa317b11884f915a491a903dc568d68fcf595ef29",
+    "covered_by": ".agents/workstreams/lesson-records-20261013/knowledge-proposals.json"
   },
   ".agents/workstreams/main-health-20261218/integration-evidence.json": {
     "sha256": "9b93dfb4a77b0910fdd93ddba475f6662f631454229c06cada2df3dc07ea2847",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "81b5ffed5ab1bffe3856655ae02edbca625615e6a8f9cd88f38fb998ecffad32",
+    "covered_by": ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/maintainer-chicaihong01-bootstrap-20260904/integration-evidence.json": {
     "sha256": "ed1002f82702daaa0d877686627ae40b19a78671c32c2ef515024b13a4005db2",
     "skills": [
-      "mst-experience-ingestion"
+      "chicaihong01-host-maintenance"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "8ed1a1d34e64c0b4b44c2b101dda68c6d2a453913f28753b4fca5ce3af9d52ed",
+    "covered_by": ".agents/workstreams/handoff-readiness-20260904/knowledge-proposals.json"
   },
   ".agents/workstreams/paper-procedural-graph/integration-evidence.json": {
     "sha256": "53ff77da89a4c55cdbb4edd025723afd178251e778cf7f8564c215f3cc7d4ea3",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-loop-engineering-framework"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "f3ef696e1dee2bc902067bf0f9738486edcc3882b33f8c623244d998e2b4b575",
+    "covered_by": ".agents/workstreams/paper-procedural-graph/knowledge-proposals.json"
   },
   ".agents/workstreams/pg-llm-refiner/integration-evidence.json": {
     "sha256": "d7ab4994ff3f1605f5a1c0d74d7d4d77edd1344c59510a44c560fdbd7dce17b1",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-loop-engineering-framework"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "4880a3d36902590ec65077784f55c1b36416590a4f682afcae94a062bb75b3a6",
+    "covered_by": ".agents/workstreams/paper-procedural-graph/knowledge-proposals.json"
   },
   ".agents/workstreams/qwen-retention-20261218/integration-evidence.json": {
     "sha256": "499f8977192757fd1b6586ec91d4b4e91937667bc86daa1d26b750ab090bfada",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend-reproduction"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "7891d2f75f90a2563bfc6f0743e8dae516de1159a99c9a7d51eef4d73e2a7754",
+    "covered_by": ".agents/workstreams/hypic-retention-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/readme-refresh-20261008/integration-evidence.json": {
     "sha256": "1a151811ebf7b7d5a9338992983d4bd7102895bdfcdfcb7db3530633646b2720",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "README 刷新与发布检查，提案为空，无新增技术规则。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "9a551dd35dd7436821c4b105cdf5c6062f9cdfe81736593f4d93d96e3ead1779"
   },
   ".agents/workstreams/ref-retention-20261218/integration-evidence.json": {
     "sha256": "a3bdc390440704f5ce9516e19ef029d3729e666ac1de5229362dc35ffbfda372",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-git-checkpoint-policy"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "078bb9528732c07a953c051232520b31370d3d0cd368a8a6b937752f2b58b01e",
+    "covered_by": ".agents/workstreams/archive-history-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/repository-governance-20261209/integration-evidence.json": {
     "sha256": "e6334c7e5fd669e411477a8dc3a74fd1fd6db3703a8e57525ff75cd292da0c98",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "文档和换行策略维护记录，未提供新的设备或模型结论。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "06068542f8a6454af4b556494835bcb22317cbdee4aa69dc47d4a18da8fdeb78"
   },
   ".agents/workstreams/retain-plugin-source-20261224/integration-evidence.json": {
     "sha256": "1d292b004230d17db0fdb0317868f7fd82cad62dfbcdd8f458ca5fa9b471d4e3",
     "skills": [
-      "mst-experience-ingestion"
+      "runtime-monkeypatch-delivery"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "8414ae71d411a027d6846d370836091d608ed4fbcedc5af9a8cd8cfa78ae946e",
+    "covered_by": ".agents/workstreams/retain-plugin-source-20261224/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-acceptance-20261218/integration-evidence.json": {
     "sha256": "ee6df810e49904f01ea7a9a8a506f2a7eabcaaa2dcf4a5dc636f2568787a17c4",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "4110d35a0bea4e720fab7295aa9e605f23f4ecdf2fd379e11ce54627a21d3668",
+    "covered_by": ".agents/workstreams/skill-acceptance-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-evolution-v1/integration-evidence.json": {
     "sha256": "6b47d44d7c69378d1bb4bc68048c1f95fa83eb286e79cc1994002c229eb1a8d0",
     "skills": [
       "mst-experience-ingestion"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "a6e61a74d2e1a9263f957192e746fbd05aa01a045a93ce68e396e510947deb22",
+    "covered_by": ".agents/workstreams/lesson-records-20261013/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-governance-20261218/integration-evidence.json": {
     "sha256": "88486a9f01dc7595f4c720e108382e0748fee929674da2a9904ea269439a08d9",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "91ead4b255f6f41abb46d98132305820133c34e9e8f6859aee23ea71e6965c3f",
+    "covered_by": ".agents/workstreams/skill-acceptance-20261218/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-repairs-20261013/integration-evidence.json": {
     "sha256": "3565ba362cc61f20b12d39d6bc82724fd75ab03af1f196d7daed3eff00e49963",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-transformation-verification"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "ff1904ce88664d9d48d67b72edecdc5effd404a6b1721d0c794a160d68ca33db",
+    "covered_by": ".agents/workstreams/skill-repairs-20261013/knowledge-proposals.json"
   },
   ".agents/workstreams/skill-replay-20261219/integration-evidence.json": {
     "sha256": "d3dcda0c312d5959d3cda42d733ec17871aae673732d1efe70fa1e275f5afe31",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-benchmark-evidence"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "f0dd1e55ab0806154c97aca1667a10168c48392d69a80f35ff1d5090843adb2b",
+    "covered_by": ".agents/workstreams/skill-replay-20261219/knowledge-proposals.json"
   },
   ".agents/workstreams/WS-20260903-ascend-npu-maintainer-skills-v0/integration-evidence.json": {
     "sha256": "39e0891f5bfc38a4dddb32db6cc94d964ec0636ad4a2966d145dd2316c6d3270",
     "skills": [
-      "mst-experience-ingestion"
+      "mst-skill-governor"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "初版技能树历史合并记录，提案为空，旧数量不作为现行验收标准。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "03d2eaaeb19e55be4cfc382ff335ef202269ae6e7aeb2cb35a33f35f83f93134"
   },
   ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/integration-evidence.json": {
     "sha256": "ab2389ac242f3027b5de61cfe0bf6058283d8faecbf18432e6faa099fa350336",
     "skills": [
-      "mst-experience-ingestion"
+      "paper-to-ascend"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "合并与验证记录仅作佐证，不单独计为成功。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "5591514c4de6ace2339b0489d9e39b219bb89c970cebcd038457ab8f3d8b77ca",
+    "covered_by": ".agents/workstreams/WS-20260904-qwen38-dense-paper-to-ascend/knowledge-proposals.json"
   },
   "deliveries/hypic-prefix/0.2.0.dev1/SOURCE.json": {
     "sha256": "ba51728833cf74682965b457fe87f229a4c4505ab7624e0cefb8545225c4b6ec",
     "skills": [
-      "mst-experience-ingestion"
+      "runtime-monkeypatch-delivery"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "1fd234fcb9ff1053d7d5b8afe04f502f9a02f42962adcf7ec0d5a1f840dedff3",
+    "covered_by": ".agents/workstreams/retain-plugin-source-20261224/knowledge-proposals.json"
   },
   "deliveries/hypic-v2p2/2.2.0/SOURCE.json": {
     "sha256": "31b4690502f0be69fd51aca52c13fca9d325acf2054c18c406a8edfc7bb7443a",
     "skills": [
-      "mst-experience-ingestion"
+      "runtime-monkeypatch-delivery"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "57469a9d2872b5e7d8027133ba6b30cce033e671dad98f4fbae026835da70acc",
+    "covered_by": ".agents/workstreams/retain-plugin-source-20261224/knowledge-proposals.json"
   },
   "deliveries/q38-weave/0.2.0/SOURCE.json": {
     "sha256": "338ecf318a878f96cc49f74b9ff5b499e5db7593ce935e8d8908cca83b59df5b",
     "skills": [
-      "mst-experience-ingestion"
+      "runtime-monkeypatch-delivery"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "f0acacbf6d8f216a0df4bea91d57b6967563ca1fa36d66bbe520ebaf9567f436",
+    "covered_by": ".agents/workstreams/retain-plugin-source-20261224/knowledge-proposals.json"
   },
   "docs/DEVICE_EVIDENCE.md": {
     "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
     "skills": [
-      "mst-experience-ingestion"
+      "ascend-model-quality-evaluation"
     ],
-    "reason": "来源已登记，待核对可复用经验与适用范围。",
-    "state": "pending",
-    "review_by": "2027-06-24"
+    "reason": "同一决策的补充来源，已合并到关联经验。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "previous": "d84f4ec92b4f1fa31811b7b7dcdd07f30fdff11e9acb40428db1cb9f72e46d24",
+    "covered_by": ".agents/workstreams/device-evidence-20261219/knowledge-proposals.json"
   },
   ".agents/workstreams/pg-autonomy/integration-evidence.json": {
     "sha256": "2e42f7f52d97fdb363ff6f2de9790d95880051f34dbdb8dc55f3e9ce426bd304",

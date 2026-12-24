@@ -54,6 +54,18 @@ def classify(items, ledger, today, skills):
         else:
             state = old['state']
         result[key] = state
+    for key, row in ledger.items():
+        related = row.get('related', [])
+        e.check(isinstance(related, list) and len(related) == len(set(related)), 'duplicate evidence')
+        for child in related:
+            e.check(row['state'] == 'adopted' and ledger.get(child, {}).get('covered_by') == key,
+                    'missing evidence backlink: ' + key)
+        if 'covered_by' in row:
+            parent = ledger.get(row['covered_by'], {})
+            e.check(row['state'] == 'declined' and key in parent.get('related', [])
+                    and parent['skills'] == row['skills'], 'invalid evidence group: ' + key)
+        if result[key] == 'adopted' and any(result[k] != 'declined' for k in related):
+            result[key] = 'changed'
     return result
 
 
@@ -90,7 +102,11 @@ def review(base=None):
 def summary(report):
     labels = dict(new='未登记', pending='待审阅', adopted='已采纳', declined='不采纳',
                   retired='已废弃', changed='内容变更', expired='复审到期', missing='来源缺失')
-    states = report['states']
+    states = dict(report['states'])
+    labels['linked'] = '合并佐证'
+    for k, row in report['ledger'].items():
+        if states[k] == 'declined' and 'covered_by' in row:
+            states[k] = 'linked'
     lines = ['## 维护者经验巡检', '统计单位为证据条目，同一实验可关联多份材料。', '']
     if report['evidence_delta'] is not None:
         lines.append(f"相对基准台账新增或内容变化 {len(report['evidence_delta'])} 条。首次建账含历史存量。")

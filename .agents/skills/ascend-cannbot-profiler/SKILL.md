@@ -152,3 +152,9 @@ the root cause unless the failure phase or outcome changes.
   actually runs.
 - Some filesystems can break CANN offline parsing. Treat parser failure as an
   artifact-location hypothesis before rewriting runtime code.
+
+## Historical decisions
+
+- 控制器缺设备计数时，用同一安装版本单独采集。核对串行任务身份、逐形状覆盖和评分版本，再向提案与评审双方提供基线及最新实测。 (`310p3-msprof-feedback-20261217`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

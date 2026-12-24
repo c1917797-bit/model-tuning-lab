@@ -95,3 +95,9 @@ Follow [experience checks](../../../docs/SKILL_EVOLUTION.md) to compare the prev
 Review changed, missing and expired entries before accepting advice. Preserve prior decisions by fingerprint. Retire obsolete advice explicitly.
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 每个触发条件同时测目标任务和相邻反例。更新默认值时保留旧实验预算和历史标签，避免旧任务约束被当作全局规则。 (`skill-acceptance-20261218`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

@@ -138,3 +138,10 @@ fails, restore the original path and check recovery before closing.
 - 310P3 五个 FP32 案例只支持局部选择。八块均分且每块不超过 8192 元素并按 16 对齐时试 tileNum 1，保留双缓冲和大输入回退。整体目标未达成。 (`exp-20261217-add-example-310p3`)
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Historical decisions
+
+- 复现 Add 时在干净副本构建真实调用器，使用相同移植基线与固定输入。逐调用校验，每次仅改变同步、复用或分块中的一项。 (`add-example-host-sync-20261218`)
+- 先确认判据能覆盖实际执行用例，再绑定输入、执行器和完整重复报告。失败尝试与不同候选分别计数，按最保守配对收益判断，模型收益另验。 (`cannbot-operator-evidence-20261217`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

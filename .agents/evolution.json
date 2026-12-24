@@ -13,7 +13,7 @@
       "scope": "run-v10 cycle 2 双缓冲",
       "action": "重复测量方向反转，且任务判据未通过。先核对属性转发、非交错分支与 BF16 判据，禁止将该结果标为通过。",
       "sha256": "030552e19f2e52be1d948ef752d76a4e76a355896f5078c2413fa572bb6983d5",
-      "skill_sha256": "f3173e7ccf6069018407febdaa5043af58f636dbfb5a67e0e34e15e92e1dd468",
+      "skill_sha256": "38283336eba437c37c1f7cd77aa5b8b6ba58355c76deb4c56c76448bde89c48a",
       "review_by": "2027-12-24",
       "when": [
         "run-v10"
@@ -32,7 +32,7 @@
       "scope": "310P3 五个独立 FP32 样例",
       "action": "保留已验证的八块双缓冲适用条件，整场分数未达标，不得外推模型收益。",
       "sha256": "a2231f037497e87285e3c378076a9d919285f73037f890c6a614d88df3440680",
-      "skill_sha256": "f3173e7ccf6069018407febdaa5043af58f636dbfb5a67e0e34e15e92e1dd468",
+      "skill_sha256": "38283336eba437c37c1f7cd77aa5b8b6ba58355c76deb4c56c76448bde89c48a",
       "review_by": "2027-12-24",
       "when": [
         "310p3"
@@ -51,7 +51,7 @@
       "scope": "310P3 单线程 ACLNN",
       "action": "先核实等待路径，再分开评估同步、复用和轮询。",
       "sha256": "e5f87554b7cc10c57df17d62aa2a3caf25a9ac1040d068651aabc13dc2861ecf",
-      "skill_sha256": "f3173e7ccf6069018407febdaa5043af58f636dbfb5a67e0e34e15e92e1dd468",
+      "skill_sha256": "38283336eba437c37c1f7cd77aa5b8b6ba58355c76deb4c56c76448bde89c48a",
       "review_by": "2027-12-24",
       "when": []
     },
@@ -68,7 +68,7 @@
       "scope": "910B4 重建的 20 对比较",
       "action": "先核对冻结工况再复用；20 对通过仅覆盖已测范围，服务质量和重启须独立验证。",
       "sha256": "2ff9828cf7b7689ca2af7c469b3aff7cd3e2d7c689f4108f7c123f40887704ec",
-      "skill_sha256": "f3173e7ccf6069018407febdaa5043af58f636dbfb5a67e0e34e15e92e1dd468",
+      "skill_sha256": "38283336eba437c37c1f7cd77aa5b8b6ba58355c76deb4c56c76448bde89c48a",
       "review_by": "2027-12-24",
       "when": [
         "910b4 rebuild",
@@ -105,7 +105,7 @@
       "scope": "4429e35 和 12 月各版本分别判定",
       "action": "保留 10 月质量拒绝，普通 C16 与显式热路径分开。不能按速度批准部署。",
       "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
-      "skill_sha256": "e6e247b325d17ac99edacf44fee91e191af6ae39b89cfe758dd153c26d3a9d6a",
+      "skill_sha256": "c5fcc091a99cf084e4095f90b29850f9c7c3c5d89ec875a967ebc518f9f6fcf8",
       "review_by": "2027-12-24",
       "when": [
         "4429e35"
@@ -124,7 +124,7 @@
       "scope": "HYPIC dev5 A→B",
       "action": "缺 B 卸载后恢复 A 的证明，进程退出不能证明原生恢复。",
       "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
-      "skill_sha256": "b773b6cb10b00d4d0272988506a280dcd2cf4e3892b443c1ff4a2bf10cea79c0",
+      "skill_sha256": "da2327042ec2a7b337086415a2b4d65deb493b72dfb24590a97c1e38a46dd249",
       "review_by": "2027-12-24",
       "when": [
         "dev5"
@@ -142,7 +142,7 @@
       "scope": "v2p2 同步和异步各三对",
       "action": "复用 480 条计时前匹配源码和调度。原完整审计超时，保留激活与模型绑定缺口。",
       "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
-      "skill_sha256": "861f11d9cef2cca5959d84848c4dd9735c12a4fe569b5345dc0177bdc16ffde6",
+      "skill_sha256": "6d9fe46cbad243715c4135e3054f610565db5d0247ee98022e8b7daae021609c",
       "review_by": "2027-12-24",
       "when": []
     }

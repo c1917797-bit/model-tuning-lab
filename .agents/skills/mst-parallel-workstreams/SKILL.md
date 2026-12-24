@@ -185,3 +185,9 @@ Distilled from WAsmC's production-tested workstream model and corrected after an
 MCPGit performance worktree was pushed directly to primary despite being a
 non-trivial task. Keep product-specific build, language, and deployment rules in
 their owning repositories.
+
+## Historical decisions
+
+- 回收前逐树检查未提交修改、活跃任务、远端差异和合并状态。保留脏树，记录前后清单。工作树回收不授予设备清理权限。 (`consolidate-worktrees-20260909`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

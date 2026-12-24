@@ -175,3 +175,9 @@ proof of host, command, container, or NPU failure and can occur after a command
 has already produced partial side effects. Before retrying, inspect the exact
 branch, worktree, container, process, or file target idempotently. Do not mutate
 the machine to compensate for an unproven diagnosis.
+
+## Historical decisions
+
+- 接管时重验路由、仓库、物理映射及大页可用量。把本机实测故障与上游已知问题分列。旧快照中的端口、节点和卡号只作线索。 (`handoff-readiness-20260904`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.

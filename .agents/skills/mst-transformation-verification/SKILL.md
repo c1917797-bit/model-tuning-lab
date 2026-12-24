@@ -110,3 +110,9 @@ Do not:
 - trust documentation claims about hierarchy without checking actual dependency files,
 - accept a transformation where `validate-mst.sh` fails,
 - or treat a passing validation as proof that the skills are correct (structure is necessary but not sufficient).
+
+## Historical decisions
+
+- 用真实提交填充示例并运行现行校验器。原样执行文档入口以发现执行位丢失，验证插件默认禁用和启用安装失败时中止启动。 (`skill-repairs-20261013`)
+
+See [review history](../../lesson-review.json) for linked evidence and limits.
