@@ -1,0 +1,119 @@
+{
+  "id": "exp-20261224-tokenweave-q64-recompute-release",
+  "parent": "exp-20261224-tokenweave-q64-release-free",
+  "source_parent": "a87138dda2e3a4dd1242a51bd89ac44aa098927b",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER182.md",
+  "status": "Q64 native control reproduced all release outputs. Free 7/32 remains. No state or timing promotion.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "observed_utc": "2026-12-24T15:51:45Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "job": "tw174-check.GVFrpp0E",
+    "review": "tw176-control.fiX64tZe",
+    "launch": "7bbe0e29ef4737829beb78ea8855103ef1dbdb22d8bdd430eac513c13ec06847",
+    "owner": "tw176-order64-fix64tze.muZ8MwyB",
+    "exit": 0,
+    "start": "2026-12-24T15:39:41Z",
+    "end": "2026-12-24T15:51:12Z",
+    "sha": [
+      "9c351ce41ef659c8f13c8350ab6dc7eb7e063d82cd4536d2433e2a7b61eb38be  result-64.json",
+      "bbd955ba9791146a8225a2c18c58845b233eab1cfc57a9241b098ddd0254895f  three.json",
+      "6f2cc1cf22f3f0252cff0ccd20ab2dfdc8d6ba374b79deaa81ddced3ba4fe70f  terminal.json"
+    ],
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "quality_owner": "tw180-q64-020a.vsaEGAYo"
+  },
+  "control": {
+    "all_ids_equal": true,
+    "api": "6ee633bf330f78eec771c7f27d36b6206e3a2a1be6485af0dc025f147c197b74",
+    "blocks": 892,
+    "client": "bb7ea522b05c3ecd90797bd31f02465f766ba8c61169acbfbc2d2cd1607862bd",
+    "core": "4f956d638a21f2d61783fb35c94f94e4609d95a967b3ead4fd6e0f065bb3558f",
+    "entry": "8d63375d89f18c36bc204a84cebf3d27e0fb400b2eb012f56305c2274fdefa10",
+    "formal": false,
+    "free_lossless": false,
+    "manifest": "52933321e47f1f840e580a62eda98ff418f23b60d67ce2a174a9bcc613e08389",
+    "owner": "tw176-order64-fix64tze.muZ8MwyB",
+    "profile": 64,
+    "same_frames": true,
+    "same_packet_widths": true,
+    "source": "c73e5bd1102e357e2c4312631475ae5d0e458aaeac785f83674aaf94e3edc5c2",
+    "state_equivalence": false,
+    "worker_layout_observed": false
+  },
+  "three": {
+    "changed": 25,
+    "control": "9c351ce41ef659c8f13c8350ab6dc7eb7e063d82cd4536d2433e2a7b61eb38be",
+    "first_change_records_equal": true,
+    "formal": false,
+    "free": "c73e5bd1102e357e2c4312631475ae5d0e458aaeac785f83674aaf94e3edc5c2",
+    "free_all_ids_equal": false,
+    "full_changed_streams_reproduced": 25,
+    "matched_tokens": 16384,
+    "native_vs_control": 7,
+    "native_vs_release": 7,
+    "profile": 64,
+    "release_vs_control": 32,
+    "response_control_exact": true,
+    "same_geometry": true,
+    "same_observed_order": true,
+    "same_packet_widths": 32,
+    "step_counts": [
+      938,
+      950,
+      950
+    ],
+    "worker_state_proven": false
+  },
+  "order": {
+    "all_queued_in_dispatch_order": true,
+    "complete_single_wave": true,
+    "configured_window_ms": 750,
+    "max_timer_overrun_ms": 0,
+    "max_visible_span_ms": 516.96312,
+    "measured_core_span_ms": 1200.26818,
+    "measured_host_dispatch_span_ms": 88.43741,
+    "measured_max_window_ms": 516.98669,
+    "moved_in_api": 30,
+    "verified_native_enqueues": 34
+  },
+  "quality": {
+    "part": 20,
+    "arm": "Q32 A",
+    "count": 384,
+    "first_ordinal": 2379,
+    "last_ordinal": 2762,
+    "tokens": 286579,
+    "frozen": 1,
+    "unparsed": 383,
+    "auxiliary": 318,
+    "truncated": 26,
+    "files": [
+      "30a340050c296500cd7967f4d53114c792984ba4f61ee6e7746e8044b44b84c2  A.score.json",
+      "75b8e8e7f49566837c8691076465c8048877c9e9fbe54544e424f142b4511335  plan.json",
+      "19b5a57bc4ff6b917c310fe8de56ae1c8eccadc3277bd1f05a668a1787397b96  tw180-q32-020a.dnm6XCGo.evidence"
+    ],
+    "paired": false
+  },
+  "ops": {
+    "job181_3": "exec-0000000000000ff2",
+    "recheck020r": "exec-0000000000000ff4",
+    "job181_6": "exec-0000000000000ff7",
+    "control181r": "exec-0000000000000ff8"
+  },
+  "formal": false,
+  "lossless": false,
+  "next": "Continue remaining paired MMLU from 020. Preserve both controlled and free evidence. Compare per-profile scheduling and state before timing."
+}
