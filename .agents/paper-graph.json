@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "start": "fit",
+  "nodes": {
+    "fit": {
+      "skill": "paper-to-ascend",
+      "action": "核对架构、训练约束、完整方法链和可测收益。",
+      "edges": {
+        "eligible": "source",
+        "incomplete": "qualify",
+        "infeasible": "qualify"
+      }
+    },
+    "source": {
+      "skill": "paper-to-ascend-reproduction",
+      "action": "比对源码、构建和权重身份，查找已有交付。",
+      "edges": {
+        "retained": "baseline",
+        "missing": "design",
+        "mismatch": "reconcile"
+      }
+    },
+    "design": {
+      "skill": "runtime-monkeypatch-delivery",
+      "action": "规划默认禁用、可卸载的最小实现，待独立验证。",
+      "edges": {
+        "reviewed": "baseline"
+      }
+    },
+    "baseline": {
+      "skill": "ascend-benchmark-evidence",
+      "action": "核对模型、协议、设备、调度及基线指纹。",
+      "edges": {
+        "compatible": "candidate",
+        "incompatible": "plan",
+        "unknown": "reconcile"
+      }
+    },
+    "plan": {
+      "skill": "ascend-benchmark-evidence",
+      "action": "只列缺失对照和授权条件，等待匹配记录。",
+      "edges": {
+        "matched": "candidate"
+      }
+    },
+    "candidate": {
+      "skill": "paper-to-ascend-reproduction",
+      "action": "先查同源候选结果，缺失时评估小规模验证条件。",
+      "edges": {
+        "retained": "performance",
+        "missing": "canary",
+        "running": "poll",
+        "uncertain": "poll"
+      }
+    },
+    "poll": {
+      "skill": "ascend-inference-tuning-loop",
+      "action": "核对原句柄、原始根和进程，禁止重复启动。",
+      "edges": {
+        "complete": "performance",
+        "invalid": "qualify"
+      }
+    },
+    "canary": {
+      "skill": "ascend-canary-implementation",
+      "action": "核对小样本语义、激活和隔离。",
+      "edges": {
+        "passed": "performance",
+        "failed": "stop_scale",
+        "blocked": "reconcile"
+      }
+    },
+    "performance": {
+      "skill": "ascend-benchmark-evidence",
+      "action": "复核已有配对性能与激活证据。",
+      "edges": {
+        "improved": "quality",
+        "flat": "profile",
+        "partial": "qualify",
+        "invalid": "reconcile"
+      }
+    },
+    "profile": {
+      "skill": "ascend-performance-optimization",
+      "action": "检查已有 profiling，先区分通信、调度及算子。",
+      "edges": {
+        "kernel": "kernel",
+        "other": "runtime",
+        "unknown": "reconcile"
+      }
+    },
+    "kernel": {
+      "skill": "ascend-operator-optimization",
+      "action": "仅分析已定位的算子瓶颈，不能代替模型验证。",
+      "edges": {}
+    },
+    "runtime": {
+      "skill": "ascend-inference-tuning-loop",
+      "action": "核查通信与框架配置，保留单变量对照。",
+      "edges": {}
+    },
+    "quality": {
+      "skill": "ascend-model-quality-evaluation",
+      "action": "按同一源码与冻结口径检查所有质量门槛。",
+      "edges": {
+        "passed": "lifecycle",
+        "rejected": "risk",
+        "inconclusive": "reconcile",
+        "partial": "qualify",
+        "regressed": "risk"
+      }
+    },
+    "lifecycle": {
+      "skill": "runtime-monkeypatch-delivery",
+      "action": "核对启用、禁用、卸载、重启及释放。",
+      "edges": {
+        "restored": "review",
+        "unproven": "restore",
+        "failed": "stop_scale"
+      }
+    },
+    "review": {
+      "skill": "paper-to-ascend-reporting",
+      "action": "提交证据供人工审阅，不授权部署。",
+      "edges": {}
+    },
+    "restore": {
+      "skill": "runtime-monkeypatch-delivery",
+      "action": "仅查找卸载后返回原生服务的请求和释放记录。",
+      "edges": {}
+    },
+    "risk": {
+      "skill": "ascend-model-quality-evaluation",
+      "action": "保留质量失败并分层诊断，禁止用速度覆盖失败。",
+      "edges": {}
+    },
+    "stop_scale": {
+      "skill": "ascend-canary-implementation",
+      "action": "停止放大，保留失败样本和原生对照。",
+      "edges": {}
+    },
+    "qualify": {
+      "skill": "paper-to-ascend-reporting",
+      "action": "记录部分结论和缺失步骤，限制归因范围。",
+      "edges": {}
+    },
+    "reconcile": {
+      "skill": "paper-to-ascend-reproduction",
+      "action": "核对来源与缺失证据，禁止混用版本。",
+      "edges": {}
+    }
+  }
+}

@@ -12,6 +12,15 @@ the installed model, runtime, hardware, and current bottleneck. A paper is not a
 task by itself; it becomes a tuning workstream only after its required mechanism
 and expected speed path are proven on the target environment.
 
+## Decide the next step
+
+Follow the [procedural guide](../../../docs/PAPER_GRAPH.md). Use
+`python -B scripts/paper_graph.py replay` for historical decisions and
+start/next/step for scoped work. Check local evidence before recording a
+transition. Reuse compatible results, poll unknown jobs, and keep negative
+quality and incomplete lifecycle decisions explicit. Use the graph only
+for guidance. All applicability and authorization checks still apply.
+
 ## Applicability gate
 
 Before opening or resuming a paper implementation workstream, answer these in
