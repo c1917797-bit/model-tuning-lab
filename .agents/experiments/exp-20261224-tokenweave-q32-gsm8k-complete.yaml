@@ -1,0 +1,530 @@
+{
+  "id": "exp-20261224-tokenweave-q32-gsm8k-complete",
+  "status": "completed",
+  "parent": "exp-20261224-tokenweave-q32-quality-handoff",
+  "source_parent": "ee8b032425045239030e944460a21ed2284ac5da",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md",
+  "hypothesis": "The isolated 32K candidate preserves all original GSM8K successes. Verify the last 295 items and bind the full 1319-pair result separately from BS32 timing and mixed coverage.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove B-specific paths from the process environment by starting the original A command in its original environment. Both wheels were installed only in private targets.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": {
+    "started162": "exec-0000000000000de9",
+    "api162": "exec-0000000000000dea",
+    "manifest162": "exec-0000000000000deb",
+    "dryresult162": "exec-0000000000000ded",
+    "confirm8a162": "exec-0000000000000df0",
+    "branch162": "exec-0000000000000df1",
+    "closedc8": "exec-0000000000000dfb",
+    "confirm9a162": "exec-0000000000000e04",
+    "check9B162": "exec-0000000000000e0c",
+    "closedc9": "exec-0000000000000e0e",
+    "confirm10a162": "exec-0000000000000e15",
+    "closedc10": "exec-0000000000000e1c",
+    "transfer162": "exec-0000000000000e1d"
+  },
+  "next": "Verify Q32 011 and 012 HumanEval and subsequent MMLU pairs within the original window. Retain the Q64 015A budget stop, the Q32 next position, current grading and the long free-scheduling discrepancies. No formal run until qualified.",
+  "quality_snapshot_utc": "2026-12-24T05:35:58Z",
+  "Q64": {
+    "verified": "tw142-verified-014.R4uyC491",
+    "sha256": "b2a3243e7fdc0c4b9127ffb28f45c3a22a3b716361af1bfe69aecbe8b85f1f60",
+    "next": {
+      "index": 15,
+      "arm": "A",
+      "task": "MMLU"
+    }
+  },
+  "Q32": {
+    "verified": "tw156-verified.r7iAbLnJ",
+    "sha256": "3ede794ad2b4dbdd75af5d4e7a08da62a8054815356d27b80633599ed7684064",
+    "paired": 1319,
+    "outcome": {
+      "GSM8K": {
+        "accuracy_pct": [
+          94.69294920394238,
+          94.69294920394238
+        ],
+        "complete": true,
+        "correct": [
+          1249,
+          1249
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 1319,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          486489,
+          486489
+        ],
+        "paired": 1319,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 1319,
+        "truncated": [
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ],
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      }
+    },
+    "breakdown": {
+      "GSM8K": {
+        "A": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        },
+        "B": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        }
+      }
+    },
+    "mixed_path_verified": false,
+    "next": {
+      "index": 11,
+      "task": "HumanEval",
+      "count": 128
+    }
+  },
+  "audit_tests": {
+    "python": "3.12",
+    "passed": 114,
+    "suite": "test162 test161 test160 test159 test158 test157 test_depth156 test_depth62 test_cache41 test156 test153 test154 test152 test_native135 test151 test150 test_cross148 test_coverage147 test_breakdown145 test_cohort144 test_paired143 test_serial142 test_full141",
+    "on_target_python_311": 5
+  },
+  "tail": {
+    "dir": "tw161-tail.Bgk3t8QA",
+    "launch": "c0375f47afac9012d448759380a506a4dea66d4e53e11690ba69ef4c6e0c289a",
+    "pid": 2554417,
+    "ticks": 714073832,
+    "bounds": [
+      {
+        "ceiling": 1500,
+        "count": 128,
+        "index": 11,
+        "old": 6410,
+        "past_seconds": [
+          896,
+          903
+        ],
+        "receipt": "b3dda232d2655a96dea2d915d3ac764e19b4c0b69ccd13ce959102559e06ecdc",
+        "task": "HumanEval"
+      },
+      {
+        "ceiling": 1500,
+        "count": 36,
+        "index": 12,
+        "old": 2270,
+        "past_seconds": [
+          459,
+          461
+        ],
+        "receipt": "cc331afae2771367796506e61d9064a7c39dd0114fa6a8dd109f7ad2d103906a",
+        "task": "HumanEval"
+      },
+      {
+        "ceiling": 2894,
+        "count": 128,
+        "index": 13,
+        "old": 9866,
+        "past_seconds": [
+          2097,
+          2099
+        ],
+        "receipt": "373c203de36c6963dfdee05f9d9c72ed4af84eacbc44d6c60bd796a9fdf2dca1",
+        "task": "MMLU"
+      },
+      {
+        "ceiling": 1500,
+        "count": 128,
+        "index": 14,
+        "old": 9866,
+        "past_seconds": [
+          970,
+          968
+        ],
+        "receipt": "d9246157026cd59336c348afe09042db024bab18256452f9d78275c9ad23ddb4",
+        "task": "MMLU"
+      }
+    ],
+    "status": "waiting",
+    "observed_utc": "2026-12-24T05:36:09Z",
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "requires": [
+      "predecessor retired after 64-15A and 32-11A budget events",
+      "Q32 10B success and paired non-regression",
+      "MAIN TP4 admission with time for both arms before A, 310s gap"
+    ],
+    "slot": "tw151-c011a"
+  },
+  "dry_run": {
+    "dir": "tw162-check.PfKfuhc8",
+    "sha256": "789ecaafd079184d182cb700459d8baa90744e926282e8dd2791a852387ee932",
+    "reports": [
+      {
+        "arms": [
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r1-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r1-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r2-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r2-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r3-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r3-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          }
+        ],
+        "formal_pairs": 0,
+        "historical": [
+          {
+            "client": "4592fbaa74553e7900067d7076dda17872009b263e19c76ce852af3420ca6794",
+            "formal": false,
+            "owner": "ppas-q32-A-probe02.zpMY6PPS",
+            "responses": 34,
+            "tree": "555caada161d5c4b8ebd3237ce6651a2eef77ed6dfc1f17d67500b25ff4f435a",
+            "wall_ns": 123855804270
+          },
+          {
+            "client": "21989701c2ed393056a8697e261937a3cc0a6aa028f9ec268a59fce0253836e3",
+            "formal": false,
+            "owner": "tw26-cm.0sA8Nq8d",
+            "responses": 34,
+            "tree": "19d39e32f7db63309843ca239190b42248473f16b2a1f3268dace535578ce025",
+            "wall_ns": 112038562720
+          }
+        ],
+        "measured": false,
+        "plan": "5e23576fa35365c7e9a3ebd47611a8a6343e175ba63e8c5051fd14eb94d18894",
+        "profile": 32,
+        "unqualified_rejection": "ValueError"
+      },
+      {
+        "arms": [
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r1-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r1-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r2-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r2-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r3-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r3-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          }
+        ],
+        "formal_pairs": 0,
+        "historical": [
+          {
+            "client": "be92016ad285593627c15ed32662c53171b60c6602f6b7323bc96226199a0f24",
+            "formal": false,
+            "owner": "q64cap-A-natural02.yGux2Bo8",
+            "responses": 34,
+            "tree": "3c8cfeae17450cd05c5fe0170ca2e6c803de5660b6a7919983b6de3298881602",
+            "wall_ns": 433238782480
+          },
+          {
+            "client": "2cc9b3e481d6e42d3f62517b1d9059fabce9cfb6ffcbb3cc7e698575a4d56596",
+            "formal": false,
+            "owner": "tw53-m1.wDAnx3gO",
+            "responses": 34,
+            "tree": "ed4b20ceabf27c559569cd7f07e32c0fc6b71149ee0af91337aaf411d5d88898",
+            "wall_ns": 374766272870
+          }
+        ],
+        "measured": false,
+        "plan": "fa5bd45d0829b42f96e0e72292f5082921b3168f00a6323749d5ae4e9a30fb92",
+        "profile": 64,
+        "unqualified_rejection": "ValueError"
+      }
+    ]
+  },
+  "predecessor": {
+    "dir": "tw158-next.b0pdTqwx",
+    "launch": "f5b91597b438d280aa9846abaa06c6879d7c386966aa176b8ce8a43d21367b76",
+    "pid": 2526151,
+    "ticks": 712715707,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "per_queue_gap_seconds": 310,
+    "main": "sequential TP4, no concurrent arms",
+    "status": "retired",
+    "terminal": "window-or-catalog-limit-review",
+    "stopped_utc": "2026-12-24T05:35:18Z",
+    "budget": [
+      "64-15A",
+      "32-11A"
+    ]
+  },
+  "pairs": [
+    {
+      "i": 8,
+      "arms": [
+        "tw151-c008a.oKInwkQs",
+        "2026-12-24T03:24:50Z",
+        "2026-12-24T03:46:50Z",
+        "0",
+        "tw151-c008b.tFQ3Lxg2",
+        "2026-12-24T03:52:08Z",
+        "2026-12-24T04:14:16Z",
+        "0"
+      ],
+      "snapshot": "f4a1eb39a56d0a51d3639514e5eaebf0d8c1262b4115e981841d01706ec71d57",
+      "inventory": {
+        "A": {
+          "entry": "45839626bd988e64540fdfcf078642d93b1169f64d8146eca30801cf36ed9e12",
+          "evidence": "2cd8a422f312baa53573c80d3efa88970036f5935e1b2343514d3d846bc6971c",
+          "generation_rows_including_barrier": 51222,
+          "inventory": "3734183eee9b2d816a06196b87fbdf7ad734059e87ddb3d0e1f0a7dd23304c5a",
+          "mixed": 0,
+          "owner": "tw151-c008a.oKInwkQs",
+          "steps_including_barrier": 25740
+        },
+        "B": {
+          "entry": "e642a36c5d009eadb86612399b986f6330c10d5a7ab14415d03a7fd671b931db",
+          "evidence": "219df3d425cea45cdc3a9b24a2e0e26e95d95d7cb148ee6bee8b90368ac7a9a6",
+          "generation_rows_including_barrier": 51222,
+          "inventory": "a8cd3da21dd397bcb8ebd4dcfe054c18878cd44ef117c9de340bacf5af31ba36",
+          "mixed": 0,
+          "owner": "tw151-c008b.tFQ3Lxg2",
+          "steps_including_barrier": 25740
+        },
+        "index": 8,
+        "receipt": "3f6a1ffd1e619a35e7b89d5b2b5b00bcf9a2dcd617ce0b17835c84f686d9bb38"
+      }
+    },
+    {
+      "i": 9,
+      "arms": [
+        "tw151-c009a.C0bJKfdj",
+        "2026-12-24T04:19:34Z",
+        "2026-12-24T04:40:43Z",
+        "0",
+        "tw151-c009b.5YQdkuDi",
+        "2026-12-24T04:46:01Z",
+        "2026-12-24T05:07:08Z",
+        "0"
+      ],
+      "snapshot": "c62cb0a6a97408a8b9c502b47509f899ed16083818b6832306f3e6420cb2f142",
+      "inventory": {
+        "A": {
+          "entry": "3b27742b98fa9b32ece9f72755d04a6952c57d220f59eb16728237a0d9acd906",
+          "evidence": "608af9c04c647ce9c5e47bd5dd974274f5091cd3984798d58248d7e7dfd45d61",
+          "generation_rows_including_barrier": 48384,
+          "inventory": "3ddadf34d17822282adbad0f52a172a94ca82279636e2a4477daa587b744da47",
+          "mixed": 0,
+          "owner": "tw151-c009a.C0bJKfdj",
+          "steps_including_barrier": 24321
+        },
+        "B": {
+          "entry": "8dc62b494f00f4c7e23ed8ed105e2371b7833dcb8e6f67f0ebebd35070d2a650",
+          "evidence": "848f887e67a4ee7181a4aaf532a90edb3ac90e4c81f0b6d8bd7c9787497535b1",
+          "generation_rows_including_barrier": 48384,
+          "inventory": "3faa8833905aeb4232be04e7b223f8edd5fa7b9a9c9359f6006c455925300325",
+          "mixed": 0,
+          "owner": "tw151-c009b.5YQdkuDi",
+          "steps_including_barrier": 24321
+        },
+        "index": 9,
+        "receipt": "8df34849fd024772109a94de6b736248ce0f7f4e5b54415636190e8b7334c623"
+      }
+    },
+    {
+      "i": 10,
+      "arms": [
+        "tw151-c010a.nm9Y5xlm",
+        "2026-12-24T05:12:27Z",
+        "2026-12-24T05:21:06Z",
+        "0",
+        "tw151-c010b.wcOz8yj9",
+        "2026-12-24T05:26:23Z",
+        "2026-12-24T05:35:07Z",
+        "0"
+      ],
+      "snapshot": "3ede794ad2b4dbdd75af5d4e7a08da62a8054815356d27b80633599ed7684064",
+      "inventory": {
+        "A": {
+          "entry": "a495dcf4e2330fa0d35de7af02760c710a85ba35c99765b792f63ed8087e3aa5",
+          "evidence": "0fb97994306be2d70585c53c15f92f612136a64f49eeef08bdabc6a276c6b960",
+          "generation_rows_including_barrier": 14760,
+          "inventory": "9574e74ca8c7ad42dbaa541ba150a0d06c087a3b9803ad6ad5a069ed3192b848",
+          "mixed": 0,
+          "owner": "tw151-c010a.nm9Y5xlm",
+          "steps_including_barrier": 7420
+        },
+        "B": {
+          "entry": "75ca0b5b8db9fdac6928cb67ab095ee3e937557b7ff43611610146593900f000",
+          "evidence": "0e945bb0c0092b8e4e4d0180ea44b8541ae2f52e7eb6256c856db0adf48f970b",
+          "generation_rows_including_barrier": 14760,
+          "inventory": "291d73fd48c7a8a61749dceecae71549d4821d5e28f87e07c89cc5fdeff27625",
+          "mixed": 0,
+          "owner": "tw151-c010b.wcOz8yj9",
+          "steps_including_barrier": 7420
+        },
+        "index": 10,
+        "receipt": "c9658cc952dfedd50b2b611b18ad1f591c799d63cc16e937dcb1ab0523b712ac"
+      }
+    }
+  ]
+}

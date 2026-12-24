@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。32K 与 64K 各自原生、插件均答对 1,249/1,319，94.69%，每档 486,489 个输出 token 全等、原对变错 0。单并发未覆盖混合批。历史单轮 +10.55% / +15.60%，BS32 自由全等 22/32、5/32，正式各 0/3。
+
 [S161 精度队列交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER161.md)和[回执](experiments/exp-20261224-tokenweave-q32-quality-handoff.yaml)。两档各 ≥10% 且无损。只推进交付核验。历史单轮 +10.55% 和 +15.60%，正式各 0/3。32K GSM8K 已配对 1,024 题，64K GSM8K 和 HumanEval 完整配对。MMLU 原计分有大量未解析项，不能以分数相同代替全量无损。
 
 [S160 双档部署预检和精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER160.md)和[回执](experiments/exp-20261224-tokenweave-paired-preflight.yaml)。32K GSM8K 两组 968/1,024，64K MMLU 冻结首行 6/256、末行诊断 214/256，输出均全等。全量未完成，旧 eager 记录不可用作解码图证明。当前真实三轮各 0/3，原无损要求保持。

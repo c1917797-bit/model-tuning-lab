@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。2026-12-24 05:35 UTC，S158 在 64-15A 与 32-11A 达到预算边界后正常退出。S161 已接续，tw161-tail.Bgk3t8QA 进程 2554417 / 714073832 等待 tw151-c011a。下一步先查实际进程、回执和判分。09:03:02 UTC 截止。
+
 [S161 精度队列交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER161.md)和[回执](experiments/exp-20261224-tokenweave-q32-quality-handoff.yaml)。2026-12-24 03:36 UTC，32K 第 008 片 A 在跑。S158 进程 2526151 / 712715707 仍为唯一可上卡队列。tw161-tail.Bgk3t8QA 的 2554417 / 714073832 只等待前序正常结束。核对两个目录的 identity、queue.log 及终态，不重复启动。截止 09:03:02 UTC。
 
 [S160 双档部署预检和精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER160.md)和[回执](experiments/exp-20261224-tokenweave-paired-preflight.yaml)。2026-12-24 03:26 UTC，tw158-next.b0pdTqwx 的 2526151 / 712715707 已交接 tw151-c008a.oKInwkQs。64K 下一片 15 的双组预算已不足。保留原始失败和窗口。双档配置及隔离文件已重核，未启动正式服务。

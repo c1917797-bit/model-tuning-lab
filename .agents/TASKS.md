@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。继续核对 32K HumanEval 第 011、012 片及有余量的 MMLU，不重跑已通过的 GSM8K。原评分不变，保留 64K MMLU 第 015 片断点。三轮启动和评分入口已接好，待独立无损证据与实际 MAIN 联调。
+
 [S161 精度队列交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER161.md)和[回执](experiments/exp-20261224-tokenweave-q32-quality-handoff.yaml)。只核验当前精度与交付。核对 32K 008–010 配对，核实 S158 结束后是否已按 MAIN 接续 011–012 HumanEval 和有余量的 013–014 MMLU。前序异常或超时先查已运行的组，禁止重复提交。冻结逐题判分和多轮要求不改。
 
 [S160 双档部署预检和精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER160.md)和[回执](experiments/exp-20261224-tokenweave-paired-preflight.yaml)。沿用 MAIN 检查 32K 第 8–10 片。下一轮授权后确认 64K 第 15 片及 32K 其余任务断点。维持冻结计分。真实长程和逐题精度通过后方可接入正式三轮采集，不以旧诊断充数。
