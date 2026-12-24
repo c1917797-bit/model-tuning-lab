@@ -1,0 +1,1807 @@
+{
+  "id": "exp-20261224-tokenweave-mmlu-first-pair",
+  "status": "completed",
+  "parent": "exp-20261224-tokenweave-q64-humaneval-complete",
+  "source_parent": "6aed29b1e34f03f3a4296b965ee4f0d23ba156b7",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER159.md",
+  "hypothesis": "Check whether identical per-task scores conceal invalid MMLU reads or right-to-wrong losses under mixed prefill. Keep S150 and S57 comparisons post hoc. Verify the first raw MMLU pair and seventh GSM8K pair with no change to the original scoring contract.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove B-specific paths from the process environment by starting the original A command in its original environment. Both wheels were installed only in private targets.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "queue": {
+    "dir": "tw142-queue.utN3uESI",
+    "launch": "6d0f15b785a5ad8f209ae2ede0b087a5593ec4f3ca7d195583a138c3cc50b1a1",
+    "pid": 2414990,
+    "ticks": 707452573,
+    "gap_s": 310,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "status": "retired-after-S012A-unsupported_import",
+    "failure_sha256": "b517879cbf7ad864a9276c12bbf213a24651e7be50b9b918492b677585f6d0c0"
+  },
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": {
+    "init159": "exec-0000000000000d79",
+    "waveinfo159": "exec-0000000000000d7b",
+    "origin159": "exec-0000000000000d7c",
+    "mixresult159": "exec-0000000000000d7d",
+    "geo159": "exec-0000000000000d7f",
+    "len159": "exec-0000000000000d80",
+    "mixresult159b": "exec-0000000000000d81",
+    "confirm6a159": "exec-0000000000000d86",
+    "a12m159": "exec-0000000000000d8a",
+    "reader159": "exec-0000000000000d8b",
+    "m32a159": "exec-0000000000000d8e",
+    "m64a159": "exec-0000000000000d91",
+    "confirm13a159": "exec-0000000000000d95",
+    "m128a159": "exec-0000000000000d97",
+    "closedc6terminal": "exec-0000000000000d9e",
+    "closedc6": "exec-0000000000000da0",
+    "closeds13terminal": "exec-0000000000000da9",
+    "closeds13": "exec-0000000000000daa",
+    "m128b159": "exec-0000000000000dab",
+    "post159": "exec-0000000000000dac"
+  },
+  "next": "Inspect queue158 and actual owner terminal receipts, keep historical failure files. Next Q64 MMLU 014 if budget allows and Q32 GSM8K 007. No change to frozen scoring. Keep diagnostic-only last-line counts separate. No formal or free lossless claim.",
+  "quality_snapshot_utc": "2026-12-24T02:10:16Z",
+  "Q64": {
+    "quality": {
+      "GSM8K": {
+        "accuracy_pct": [
+          94.69294920394238,
+          94.69294920394238
+        ],
+        "complete": true,
+        "correct": [
+          1249,
+          1249
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 1319,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          486489,
+          486489
+        ],
+        "paired": 1319,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 1319,
+        "truncated": [
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ],
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      },
+      "HumanEval": {
+        "accuracy_pct": [
+          97.5609756097561,
+          97.5609756097561
+        ],
+        "complete": true,
+        "correct": [
+          160,
+          160
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 164,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          42138,
+          42138
+        ],
+        "paired": 164,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 164,
+        "truncated": [
+          [
+            1435
+          ],
+          [
+            1435
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      },
+      "MMLU": {
+        "accuracy_pct": [
+          0,
+          0
+        ],
+        "complete": false,
+        "correct": [
+          0,
+          0
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 128,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          84566,
+          84566
+        ],
+        "paired": 128,
+        "relative_loss_pct": null,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 14042,
+        "truncated": [
+          [
+            1536,
+            1553,
+            1569
+          ],
+          [
+            1536,
+            1553,
+            1569
+          ]
+        ],
+        "within_one_percent_relative": null,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      }
+    },
+    "breakdown": {
+      "GSM8K": {
+        "A": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        },
+        "B": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        }
+      },
+      "HumanEval": {
+        "A": {
+          "failed": {
+            "count": 4,
+            "truncated": 1
+          },
+          "passed": {
+            "count": 160,
+            "truncated": 0
+          }
+        },
+        "B": {
+          "failed": {
+            "count": 4,
+            "truncated": 1
+          },
+          "passed": {
+            "count": 160,
+            "truncated": 0
+          }
+        }
+      },
+      "MMLU": {
+        "A": {
+          "parsed_wrong": {
+            "count": 1,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 127,
+            "truncated": 3
+          }
+        },
+        "B": {
+          "parsed_wrong": {
+            "count": 1,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 127,
+            "truncated": 3
+          }
+        }
+      }
+    },
+    "rec": {
+      "A": {
+        "entry": "b11fe10b30ca8a36c6e77c57afea0a543b20f82ade137986cb6f18ca8fa51659",
+        "evidence": "121d3926f1bc1b071be6c0b95d3ae838cd6b0e21cb585d0ad5f6ce43f18f1d20",
+        "generation_rows_including_barrier": 87082,
+        "inventory": "55c6808f5b5c93c8b320a74eb2669fa3dc2519fef89afd80a075c5dd16d9de7f",
+        "mixed": 0,
+        "owner": "tw142-s013a.Haus2nnW",
+        "steps_including_barrier": 43670
+      },
+      "B": {
+        "entry": "2ce4802264756c3d17b9d23b0e59fd76b9af4c3a37ae0dfc44e8b8a3243a1fda",
+        "evidence": "139b46f0d1b7d9c8c2790fd59832d20e6446ddf057233e7729e02b2767324dd2",
+        "generation_rows_including_barrier": 87082,
+        "inventory": "2f75e6a2a7502b4cf815678f2eb5973e4504141c61b55880d3f316cf07c94a3c",
+        "mixed": 0,
+        "owner": "tw142-s013b.4j5W5aw1",
+        "steps_including_barrier": 43670
+      },
+      "index": 13,
+      "receipt": "373c203de36c6963dfdee05f9d9c72ed4af84eacbc44d6c60bd796a9fdf2dca1"
+    },
+    "verified": "tw142-verified-013.5T1kOlAv",
+    "result": "c3c0ec3d7c839fe8381ab96cddff7f25af7c365d4325f0cdaf3077bd5eb12fe1",
+    "previous": {
+      "A": {
+        "entry": "0f801676952c7c03d410564255944cdaf4589c7b19553699e91eb5340c4ca823",
+        "evidence": "f41d70aaeb4da40f3a443aa1d7d32e3894fc7fd9bca9fdb4103da53502905714",
+        "generation_rows_including_barrier": 11668,
+        "inventory": "144a1cdd9407fea260e36bde1bc502b48a61a26a515da0e8fe809a18383c97c3",
+        "mixed": 0,
+        "owner": "tw142-s012a.PiATMrIv",
+        "steps_including_barrier": 5871
+      },
+      "B": {
+        "entry": "e26a2d629f3ef4845e85664179843da3940524eafd1e5e77e01774d2b1810aeb",
+        "evidence": "24b6a56c251e8a753e84518a561b4acb10dad0bb16ae4aae7e1884786945840d",
+        "generation_rows_including_barrier": 11668,
+        "inventory": "29b53414b0cbc1bb58e59cef75a451966e4fdb9e4352a2b0860cf8ded0da298c",
+        "mixed": 0,
+        "owner": "tw142-s012b.hVEavVj0",
+        "steps_including_barrier": 5871
+      },
+      "index": 12,
+      "receipt": "cc331afae2771367796506e61d9064a7c39dd0114fa6a8dd109f7ad2d103906a"
+    },
+    "stage_next": {
+      "index": 14,
+      "task": "MMLU",
+      "count": 128
+    }
+  },
+  "packages": {
+    "dir": "tw150-plugins.Aw2IJh4X",
+    "sha256": {
+      "wheels/q38_weave-0.1-32-py3-none-any.whl": "116e451275a13d428d432ca9e2c525fcfaf3251c969cc64efb4655f58d0c89e1",
+      "wheels/q38_weave-0.1-64-py3-none-any.whl": "6cd56206429ec025efa5e0bdcf72b7a0f867e283ed11c15d8e6a015ac1874cd9",
+      "probe150.py": "22631dd3e99e3b51d8ee340093b01ec6e8003d06875e691e74ccb13f6f74adc1",
+      "wheel150.py": "556031f2b2c7dcb011c71f3cafacb63998162d03a2a46b5ad5ec4937dd6ccb0c",
+      "packages.json": "d7f247d837e01c2668512befdcad1fd10648a8abfcf0ab71f30cb2b336caf596"
+    },
+    "installed": [
+      "site32",
+      "site64"
+    ],
+    "isolated": true,
+    "entry": "q38_weave = tw_live:register",
+    "portable": false
+  },
+  "Q32": {
+    "smoke": "7467b95ab08a17929d18966c9314ebe054fd4814a9f4aec5e8d9a6c8ea23774c",
+    "dir": "tw151-q32.5V4GBBzv",
+    "launch": "e9257e668e707d2adb096bb4669372d0c06c8d8587e93dc52a19b3a60c6bc16d",
+    "catalog": "0f547a6bb11baa36d95ea31aa29f95648649ff99edc360b95b52dc4797cecc91",
+    "controller": [
+      2451432,
+      709500496
+    ],
+    "tasks": {
+      "GSM8K": 1319,
+      "HumanEval": 164,
+      "MMLU": 14042
+    },
+    "concurrency": 1,
+    "full": false,
+    "first_A": {
+      "main": "tp4-tw151-c000a.wdkjab7a",
+      "owner": "tw151-c000a.vVVho5Gw",
+      "process": [
+        2455563,
+        709658127
+      ],
+      "service": [
+        2455598,
+        709658426
+      ],
+      "observed_utc": "2026-12-23T15:42:44Z",
+      "paired": true,
+      "plan": "1777cd6789011286f8f802a0908bdb97e49f424381289c93828f9a9a42700cd2",
+      "proof": null,
+      "correct": 122,
+      "index": 0,
+      "tokens": 49517,
+      "count": 128,
+      "score": "caa40a1efa35606c5dbe9b5a00d847adcddab1dd0f8a0b864f84cd551cf6b590",
+      "bindings": "4b19fbdfd6aa86a0bf1b08438be3607ba39530fab273e691e64f17eb360505e7",
+      "errors": [
+        [
+          12,
+          false,
+          "stop"
+        ],
+        [
+          58,
+          false,
+          "stop"
+        ],
+        [
+          85,
+          false,
+          "stop"
+        ],
+        [
+          93,
+          true,
+          "length"
+        ],
+        [
+          119,
+          true,
+          "length"
+        ],
+        [
+          125,
+          false,
+          "stop"
+        ]
+      ],
+      "exit": 0
+    },
+    "first_B": {
+      "main": "tp4-tw151-c000b.9v6i3f47",
+      "process": [
+        2464961,
+        709947574
+      ],
+      "service": [
+        2464994,
+        709947868
+      ],
+      "owner": "tw151-c000b.4601Jkvj",
+      "plan": "ec0c6132f1943b31fe14efc97a1a68fd12cd5ccadda1617f360bf274aed33d9d",
+      "proof": {
+        "direct_calls": 0,
+        "mixed_events": 0,
+        "pids": [
+          2465210,
+          2465211,
+          2465212,
+          2465213
+        ],
+        "projection_rows": [],
+        "scored_case_attribution": false
+      },
+      "correct": 122,
+      "index": 0,
+      "tokens": 49517,
+      "count": 128,
+      "score": "83c311f9de59ff98741b4e2f0ced80f21ebbf6d6ae0904da631580742f487752",
+      "bindings": "6f852c9c3ba6f592b0887e32e6c53f2605cb324e34ea116c8113f2e3a28db9e5",
+      "errors": [
+        [
+          12,
+          false,
+          "stop"
+        ],
+        [
+          58,
+          false,
+          "stop"
+        ],
+        [
+          85,
+          false,
+          "stop"
+        ],
+        [
+          93,
+          true,
+          "length"
+        ],
+        [
+          119,
+          true,
+          "length"
+        ],
+        [
+          125,
+          false,
+          "stop"
+        ]
+      ],
+      "exit": 0,
+      "paired": true
+    },
+    "result": {
+      "concurrency": 1,
+      "correct": [
+        122,
+        122
+      ],
+      "count": 128,
+      "direct_calls": 0,
+      "formal": false,
+      "full": false,
+      "identical": 128,
+      "index": 0,
+      "loss_pp": 0,
+      "lossless": false,
+      "missing": [
+        2,
+        2
+      ],
+      "non_regression": true,
+      "relative_loss_pct": 0,
+      "right_to_wrong": [],
+      "task": "GSM8K",
+      "tokens": [
+        49517,
+        49517
+      ],
+      "wrong_to_right": []
+    },
+    "result_sha256": "24b624a3a6a68924b6386fdd8f6879e5ee9a4f353bff4f511d264ff189d73ebb",
+    "part001_A": {
+      "owner": "tw151-c001a.6Fpy2pNv",
+      "process": [
+        2476737,
+        710333362
+      ],
+      "service": [
+        2476767,
+        710333659
+      ],
+      "active_at": "2026-12-23T17:13:05Z",
+      "paired": true
+    },
+    "part001_B": {
+      "owner": "tw151-c001b.B201DWRp",
+      "service": [
+        2483630,
+        710671148
+      ],
+      "exit": 0,
+      "paired": true
+    },
+    "cumulative": {
+      "all_cases_read": false,
+      "breakdown": {
+        "GSM8K": {
+          "A": {
+            "correct": {
+              "count": 847,
+              "truncated": 0
+            },
+            "parsed_wrong": {
+              "count": 40,
+              "truncated": 0
+            },
+            "unparsed": {
+              "count": 9,
+              "truncated": 9
+            }
+          },
+          "B": {
+            "correct": {
+              "count": 847,
+              "truncated": 0
+            },
+            "parsed_wrong": {
+              "count": 40,
+              "truncated": 0
+            },
+            "unparsed": {
+              "count": 9,
+              "truncated": 9
+            }
+          }
+        }
+      },
+      "by_task": {
+        "GSM8K": {
+          "accuracy_pct": [
+            94.53125,
+            94.53125
+          ],
+          "complete": false,
+          "correct": [
+            847,
+            847
+          ],
+          "different": [],
+          "execution_timeout": [
+            [],
+            []
+          ],
+          "identical": 896,
+          "loss_pp": 0,
+          "observed_non_regression": true,
+          "output_tokens": [
+            326732,
+            326732
+          ],
+          "paired": 896,
+          "relative_loss_pct": 0,
+          "right_to_wrong": [],
+          "same_ids_grade_changes": [],
+          "total": 1319,
+          "truncated": [
+            [
+              93,
+              119,
+              304,
+              353,
+              406,
+              423,
+              510,
+              611,
+              796
+            ],
+            [
+              93,
+              119,
+              304,
+              353,
+              406,
+              423,
+              510,
+              611,
+              796
+            ]
+          ],
+          "within_one_percent_relative": true,
+          "within_one_pp": true,
+          "wrong_to_right": []
+        }
+      },
+      "concurrency": 1,
+      "direct_calls": 0,
+      "formal": false,
+      "humaneval_reexecuted": false,
+      "inventory": [
+        {
+          "A": {
+            "entry": "1777cd6789011286f8f802a0908bdb97e49f424381289c93828f9a9a42700cd2",
+            "evidence": "4b19fbdfd6aa86a0bf1b08438be3607ba39530fab273e691e64f17eb360505e7",
+            "generation_rows_including_barrier": 50636,
+            "inventory": "e28285057057b766e504905924bde68f6fa98aa9838d5d118f71eeb48024d230",
+            "mixed": 0,
+            "owner": "tw151-c000a.vVVho5Gw",
+            "steps_including_barrier": 25447
+          },
+          "B": {
+            "entry": "ec0c6132f1943b31fe14efc97a1a68fd12cd5ccadda1617f360bf274aed33d9d",
+            "evidence": "6f852c9c3ba6f592b0887e32e6c53f2605cb324e34ea116c8113f2e3a28db9e5",
+            "generation_rows_including_barrier": 50636,
+            "inventory": "a96f9d9aeeec7bab60820bbfb0d0d6a5d7d52cfcaf6905075cbd0e79a5a50860",
+            "mixed": 0,
+            "owner": "tw151-c000b.4601Jkvj",
+            "steps_including_barrier": 25447
+          },
+          "index": 0,
+          "receipt": "24b624a3a6a68924b6386fdd8f6879e5ee9a4f353bff4f511d264ff189d73ebb"
+        },
+        {
+          "A": {
+            "entry": "e59214a6a057b79dad5050cc872303adf78a8b976487d449bdf8a119da3f9523",
+            "evidence": "7f0a5c0fc7cded11d4666e4fef22c3ab80a08362573dde117104b6940e991e96",
+            "generation_rows_including_barrier": 44664,
+            "inventory": "f624e129cc1232fe15a3f9f88cecb87b4d4f97951abc9fb3d0f57e624cb47f6d",
+            "mixed": 0,
+            "owner": "tw151-c001a.6Fpy2pNv",
+            "steps_including_barrier": 22461
+          },
+          "B": {
+            "entry": "3c75d438d3342120ccbd34176debf57b783d20afb7ce909fa17ba21ce8e3bda9",
+            "evidence": "618eeeb7f9ec6786c8048061a32b424a3ab67c0a8edae768574c6e4016900ffa",
+            "generation_rows_including_barrier": 44664,
+            "inventory": "7fe97883de06dd3926d3019e7b2322934b29c6634fbb3dbf2ad2b9cbf8525128",
+            "mixed": 0,
+            "owner": "tw151-c001b.B201DWRp",
+            "steps_including_barrier": 22461
+          },
+          "index": 1,
+          "receipt": "ce039bc49899b1a27f1a6923b39d0239ee5b873feebb778cf4ab31ea812c31fd"
+        },
+        {
+          "A": {
+            "entry": "6932ea3e9f48bad084854ef1c1ea5dfe198a62775321c571c236d5ea59cb5aa6",
+            "evidence": "a2d92ebe6dadcb3555cff9250eee4e769e26637204390ee5cf39b11734605a64",
+            "generation_rows_including_barrier": 47806,
+            "inventory": "308f6869538661219c907875bde986d0c9221c474d9b842e06c6ef081c951c5c",
+            "mixed": 0,
+            "owner": "tw151-c002a.UDMO0czS",
+            "steps_including_barrier": 24032
+          },
+          "B": {
+            "entry": "e2d2f4567ce3b2655d50e7b6ddee208e4967b74965f72a3debfeca3ebd05d67c",
+            "evidence": "66a5fb309ac978cf01df17ed8a91ef7c96508ea49ead92d8d77a3c38629c8643",
+            "generation_rows_including_barrier": 47806,
+            "inventory": "67674068c6fec46bef8e290e73d332c4fe6e2566b3aaaafe87a568f6f0f13909",
+            "mixed": 0,
+            "owner": "tw151-c002b.XcO2BiZS",
+            "steps_including_barrier": 24032
+          },
+          "index": 2,
+          "receipt": "27bea0e3b2da67b14a8c24cd371752298c9b3702fb9cdfafbfc5991cdbf721a1"
+        },
+        {
+          "A": {
+            "entry": "d1387fd8e61e934caa2da4ce2fe1b517a46ba89a521134246e6ebfae07740555",
+            "evidence": "60a63a19a8dad08294ce7bfb3830f480dc615d65dc1b07e4d3e55f9d24151f8b",
+            "generation_rows_including_barrier": 49206,
+            "inventory": "66ba6c553d4c364ee95ca0bb7aa45bd288542cf8c9d97a9b41c9c9fc424d7c2e",
+            "mixed": 0,
+            "owner": "tw151-c003a.EjV0pxEN",
+            "steps_including_barrier": 24732
+          },
+          "B": {
+            "entry": "2d19c3739bd29ce47a63e40c22a3e47236361764db8d5fbfa1f26ce8e13ebe06",
+            "evidence": "af2cf668062512666bb89a81055b83033542b4fd908f7a79eef9b930da30a47c",
+            "generation_rows_including_barrier": 49206,
+            "inventory": "39ae4eead5a7bb067503c9fd9b704d28faacf5390f2d8336b8e5338195ec312c",
+            "mixed": 0,
+            "owner": "tw151-c003b.NUIxR5lu",
+            "steps_including_barrier": 24732
+          },
+          "index": 3,
+          "receipt": "a895d4fdc91e2995756a6bd5cac0c96da3b62b9ae0250b3b080ec6a4a75d594f"
+        },
+        {
+          "A": {
+            "entry": "71c8c5f82826093f79fd0a27e25cbbb438c11505f207642bd2f7cc10c8af3f92",
+            "evidence": "243bb9ba137b2f3e411120d112b7ccc4a7328df4f150dc76df2deaede806e7e5",
+            "generation_rows_including_barrier": 47222,
+            "inventory": "a9ddf69def0a541a7be384a3b587bf2ee29b03416dc8035c15cd847658e33ac6",
+            "mixed": 0,
+            "owner": "tw151-c004a.AmYZRRr5",
+            "steps_including_barrier": 23740
+          },
+          "B": {
+            "entry": "d5ff512a02bac2860e92eaaf76ca9e3132d53c0a97a78ffe77db2a1d404e61d1",
+            "evidence": "3912fb910a80391e547d4dbeb8274eff7b6af125368cb929ecb70ecbb2261098",
+            "generation_rows_including_barrier": 47222,
+            "inventory": "7760c0462cacc274ca842287d9fced94e75c7f44c49358c3b6511803bbf3cfd8",
+            "mixed": 0,
+            "owner": "tw151-c004b.FHGAJxFE",
+            "steps_including_barrier": 23740
+          },
+          "index": 4,
+          "receipt": "8cf383eabed48f6b8157b85bad5958dd7ccaaf0577b5aceb375807f5074b5ad7"
+        },
+        {
+          "A": {
+            "entry": "6aa81c628090746de1cc147b20a9975ff5994baa0809ce4a1bdfddf11a56993f",
+            "evidence": "825aaeed0233e5e608ebe181def9816b3124d89bfd8860150d1365a867299a83",
+            "generation_rows_including_barrier": 44700,
+            "inventory": "91de2b2fd2f3d2615311045b96c0574e7b843595d3f9472d918671ef3868626c",
+            "mixed": 0,
+            "owner": "tw151-c005a.So2Esvy9",
+            "steps_including_barrier": 22479
+          },
+          "B": {
+            "entry": "2f196ba6502c11905ef0389356e13280b91ef84490218aba6f2e885d8031114b",
+            "evidence": "3fc2b5f09edfa8c2b644fd6f13c3796800639513a5f68c3244e3cabae7c10b39",
+            "generation_rows_including_barrier": 44700,
+            "inventory": "e8ac060b2cdd6e9640994fde08a30d01c8b6dc4894eb093dc6c146ef054629a3",
+            "mixed": 0,
+            "owner": "tw151-c005b.vYuPGpoT",
+            "steps_including_barrier": 22479
+          },
+          "index": 5,
+          "receipt": "87a3ad2c2e998f696d7a227a17fe62a2eb4a12d20d5661337125daef7b6d60f7"
+        },
+        {
+          "A": {
+            "entry": "2ada81c5dc9ab4caccd246b2856ba76057f97e903a6ae0111ec7b8d48895e19c",
+            "evidence": "02cd09d452ded0a8be8f1e78a2a9e66264130eb30dbee5109a841c29812ffb9c",
+            "generation_rows_including_barrier": 48712,
+            "inventory": "c530638d9d8d31a3cc39e98da557d7ebcdc1f1f544bb92df820200e3b5d638db",
+            "mixed": 0,
+            "owner": "tw151-c006a.G4egWRFG",
+            "steps_including_barrier": 24485
+          },
+          "B": {
+            "entry": "9c7371f926900c715c880a667c5445a9dbfb1335f8ec6fc3cb09cce5e52951c7",
+            "evidence": "ba018a6f3c69490dc7a9e45847cbc5abc067ca23b6ae1daf9f88f0cc91dd6202",
+            "generation_rows_including_barrier": 48712,
+            "inventory": "d6add491187319449acf95862dc2c3538d9c5f42a689c1a509c4bd61f53977b2",
+            "mixed": 0,
+            "owner": "tw151-c006b.HwVbh96K",
+            "steps_including_barrier": 24485
+          },
+          "index": 6,
+          "receipt": "e1aeaeb10b5e0c3369a79655c641eb8d73ffdbdc5d4c18411b99e28803101214"
+        }
+      ],
+      "lossless": false,
+      "mixed_path_verified": false,
+      "paired_cases": 896,
+      "paired_shards": 7,
+      "profile": 32,
+      "remaining": 14629
+    },
+    "verified": "tw156-verified.xe0QJVbm",
+    "result_sha256_prefix2": "1c06729f05057ce0f245bae771111e733893e085ee7e3c5979050ffa7d65f874",
+    "part002_A": {
+      "owner": "tw151-c002a.UDMO0czS",
+      "process": [
+        2490239,
+        711008658
+      ],
+      "service": [
+        2490269,
+        711008959
+      ],
+      "at": "2026-12-23T19:05:57Z",
+      "paired": true
+    },
+    "result_sha256_prefix4": "84950754b12ceaae3b554e09c47481188a79af570c7f68d2375c8e229669610d",
+    "stage_next": {
+      "index": 7,
+      "task": "GSM8K",
+      "count": 128,
+      "owner": "tw151-c007a.adA0kzf4",
+      "pid": 2541108,
+      "ticks": 713552315
+    },
+    "result_sha256_prefix6": "b13ede07814e5b8ff792b2d0fdaf2543603f9e5e88f630fefa16f7673f2ee18c",
+    "controller_status": "retired-on-peer-failure",
+    "failure_sha256": "6c3553c5b42f9567a7889bf999ef0c90b28922914546a7e2dc79440b3c312577",
+    "result_sha256_prefix7": "d1ceafc75be3abff7c661ad6600339851fe66886cdfa1f34ded18baed3785c3f"
+  },
+  "S152_audit": "1355bd978efde6327488071d5acec4108248770f4e77ffafa0e148fabf8ce08f",
+  "Q64_order": {
+    "dir": "tw153-native.ppfLYx8Q",
+    "controller": [
+      2457659,
+      709720259
+    ],
+    "launch": "e6255b98baef02958b2037f3797ccbfafddb7cbaf34006fe6e5829fce39ea31e",
+    "plan": "0b8a7193a90f19f3d4da21805fce2d757efe723407129114cc6c23c5698cb33e",
+    "calibration": "tw153-order.U3KtcBFx",
+    "original": "tw53-m1.wDAnx3gO",
+    "diagnostic_only": true,
+    "blocks": 892,
+    "model_len": 66048,
+    "source_tokens": 709817,
+    "original_native_tokens": 735281,
+    "prior_replay": {
+      "B": "tw41-c3b.DLbb60jg",
+      "R": "tw50-r2.0W2qwUEZ",
+      "committed": 17408,
+      "covered": 17408,
+      "active_target_writes": true,
+      "same_5_algorithm_modules": true,
+      "applies_to_measured_schedule": false
+    },
+    "original_alignment": 5,
+    "formal": false,
+    "status": "native-order-output-match",
+    "main": "tp4-tw153-q64.sve5t41x",
+    "owner": [
+      2474782,
+      710238571
+    ],
+    "service": [
+      2474813,
+      710238929
+    ],
+    "start": "2026-12-23T16:56:44Z",
+    "stop": "2026-12-23T17:12:31Z",
+    "exit": 0,
+    "inventory": "4cca00e13c02c5e3aec5c3902a9cdde18bdd42dff5c9d6f2d130808678fea7f7",
+    "audit": "4a7bf205900504194a7782763780af6c1e421b5fb06ed909c360bd0e269abb29",
+    "result": {
+      "B_vs_control": {
+        "exact": 32,
+        "first": {},
+        "warm": 2,
+        "widths": 32
+      },
+      "cache_hashes": 769024,
+      "control": "tw153-q64.iT6iv7O4",
+      "control_steps": 942,
+      "formal": false,
+      "free_pair": false,
+      "geometry_exact": true,
+      "identical_outputs": true,
+      "lossless": false,
+      "mixed": 288,
+      "native_vs_A": {
+        "exact": 5,
+        "first": {
+          "request-00": 216,
+          "request-01": 1,
+          "request-02": 84,
+          "request-03": 57,
+          "request-04": 59,
+          "request-05": 9,
+          "request-06": 128,
+          "request-07": 8,
+          "request-08": 15,
+          "request-11": 25,
+          "request-12": 46,
+          "request-13": 39,
+          "request-14": 29,
+          "request-15": 230,
+          "request-16": 95,
+          "request-17": 23,
+          "request-18": 146,
+          "request-20": 236,
+          "request-21": 199,
+          "request-22": 408,
+          "request-24": 100,
+          "request-26": 60,
+          "request-27": 10,
+          "request-28": 474,
+          "request-29": 16,
+          "request-30": 26,
+          "request-31": 268
+        },
+        "warm": 2,
+        "widths": 3
+      },
+      "order_exact": true,
+      "original_worker_records": false,
+      "pool": 892,
+      "reproduced_512": 27,
+      "same_splits": true,
+      "sampled": 17408,
+      "state_equivalence": false,
+      "timing_credit": false
+    }
+  },
+  "Q32_states": {
+    "dir": "tw154-state.TZ3lGMOJ",
+    "controller": [
+      2458742,
+      709756641
+    ],
+    "launch": "fd72cc44ffec2033aafcfcf1a6960a8c12104c0a08892ccc07550a261bcde89d",
+    "plan": "e972aecd7fc4619f3fce14b7b486adb8689a3d5f332bfa03fa77ccfb280b9fe8",
+    "observer": "de8bb09f32694007541196b44588bc9a53e7a0ab34026e202ea2bdf1103793c2",
+    "order": "a196675b82b7cea8aac474e00b24d5be261c50a84e4ff83ae3857d36446a06d6",
+    "diagnostic_only": true,
+    "formal": false,
+    "status": "observed-difference",
+    "A": {
+      "owner": "tw154-statea.irlhNCkh",
+      "service": [
+        2481912,
+        710615708
+      ],
+      "main": "tp4-tw154-statea.okpcrtz1",
+      "start": "17:59:31",
+      "stop": "18:08:45",
+      "exit": 0,
+      "sample": {
+        "clipped_bonus": 0,
+        "committed": 17408,
+        "formal": false,
+        "inactive_slots": 101,
+        "logits_dtype": "torch.bfloat16",
+        "measured": 16384,
+        "owner": "tw154-statea.irlhNCkh",
+        "rejected_bonus": 133,
+        "scope": "gathered sample rows on rank zero",
+        "source": "de8bb09f32694007541196b44588bc9a53e7a0ab34026e202ea2bdf1103793c2",
+        "steps": 849,
+        "unused_bonus": 133,
+        "vocab": 248320,
+        "warmup": 1024
+      },
+      "hashes": 434688
+    },
+    "B": {
+      "owner": "tw154-stateb.609z10ek",
+      "main": "tp4-tw154-stateb.8wvfdp3c",
+      "service": [
+        2488574,
+        710956870
+      ],
+      "start": "18:56:23",
+      "stop": "19:05:02",
+      "exit": 0,
+      "sample": {
+        "clipped_bonus": 0,
+        "committed": 17408,
+        "formal": false,
+        "inactive_slots": 101,
+        "logits_dtype": "torch.bfloat16",
+        "measured": 16384,
+        "owner": "tw154-stateb.609z10ek",
+        "rejected_bonus": 133,
+        "scope": "gathered sample rows on rank zero",
+        "source": "de8bb09f32694007541196b44588bc9a53e7a0ab34026e202ea2bdf1103793c2",
+        "steps": 849,
+        "unused_bonus": 133,
+        "vocab": 248320,
+        "warmup": 1024
+      },
+      "hashes": 434688
+    },
+    "comparison": "75e7b1067060ea6d2d42e911be9f3c739286a1a2945c530b8e39ee56e0623a4f",
+    "supplemental_dir": "tw156-depth.q8uVgWJi",
+    "report_sha256": "bc35f21bd65b5777e1ad2205479850ce8ab27e4095a8c236014c83245ffeadf2",
+    "detail": {
+      "A": {
+        "block_size": 896,
+        "candidate": false,
+        "depth_accounting_only": true,
+        "diagnostic_only": true,
+        "direct": 0,
+        "inventory": "bec53412e25704054119474581c9ab4a28bcc90678bf65ded6e11167a8c91956",
+        "ok": true,
+        "original": "88c3b3e82330aa318d2c44093d312ab57aa5213ea45142d89521f0b9813b6655",
+        "owner": "tw154-statea.irlhNCkh",
+        "prior_depth_exact": false,
+        "same": 32,
+        "same_reset_locations": true,
+        "totals": {
+          "block_changes": 136,
+          "explained_resets": 136,
+          "prior_mismatches": 136,
+          "rank_depth_mismatches": 0,
+          "requests": 136,
+          "reset_positions": {
+            "33149->33151": 8,
+            "33150->33152": 128
+          },
+          "reset_requests": 136,
+          "reset_slot_intersections": {
+            "1": 136
+          },
+          "slot_changes": 136,
+          "spec_pairs": 34816,
+          "spec_rows": 34952,
+          "transitions": {
+            "1->1": 664,
+            "2->1": 136,
+            "2->2": 34152
+          },
+          "unexplained": 0
+        }
+      },
+      "B": {
+        "block_size": 896,
+        "candidate": true,
+        "depth_accounting_only": true,
+        "diagnostic_only": true,
+        "direct": 13440,
+        "inventory": "b3793092c50ff129735bf092b25e38836e9c8acaf07a5b145d720a6c683736f3",
+        "ok": true,
+        "original": "e488faf7571a5a5c367935dbb97dda6acbd54360d38b5c23f998c059045248c2",
+        "owner": "tw154-stateb.609z10ek",
+        "prior_depth_exact": false,
+        "same": 32,
+        "same_reset_locations": true,
+        "totals": {
+          "block_changes": 136,
+          "explained_resets": 136,
+          "prior_mismatches": 136,
+          "rank_depth_mismatches": 0,
+          "requests": 136,
+          "reset_positions": {
+            "33149->33151": 8,
+            "33150->33152": 128
+          },
+          "reset_requests": 136,
+          "reset_slot_intersections": {
+            "1": 136
+          },
+          "slot_changes": 136,
+          "spec_pairs": 34816,
+          "spec_rows": 34952,
+          "transitions": {
+            "1->1": 664,
+            "2->1": 136,
+            "2->2": 34152
+          },
+          "unexplained": 0
+        }
+      },
+      "active_write_digests_equal": true,
+      "all_depth_changes_explained": true,
+      "first_write_difference": null,
+      "formal": false,
+      "free_pair": false,
+      "lossless": false,
+      "original": {
+        "cache": {
+          "differences": {},
+          "draft_model_state": false,
+          "exact": false,
+          "first_difference": null,
+          "graph_internals": false,
+          "prior_depth_exact": false,
+          "target_active_writes_only": true
+        },
+        "draft_model_state": false,
+        "formal": false,
+        "free_pair": false,
+        "full_model_state": false,
+        "graph_internals": false,
+        "lossless": false,
+        "same_as_S26": [
+          32,
+          32
+        ],
+        "same_order_observed_state_pass": false,
+        "sample": {
+          "bonus_exact": true,
+          "causal_attribution": false,
+          "committed": 17408,
+          "committed_exact": true,
+          "comparable_committed": 17408,
+          "differing_positions": {},
+          "drafts_first": null,
+          "first_difference": null,
+          "formal": false,
+          "full_model_state": false,
+          "layout_first": null,
+          "matched_through_step": 849,
+          "ordered_exact": true,
+          "output_or_event_first": null,
+          "per_request_first": {},
+          "same_layout": true
+        },
+        "timing_credit": false
+      },
+      "timing_credit": false
+    }
+  },
+  "audit_tests": {
+    "python": "3.12",
+    "passed": 95,
+    "suite": "test159 test158 test157 test_depth156 test_depth62 test_cache41 test156 test153 test154 test152 test_native135 test151 test150 test_cross148 test_coverage147 test_breakdown145 test_cohort144 test_paired143 test_serial142 test_full141"
+  },
+  "timing": {
+    "date": "2026-12-23",
+    "start": "15:20:00Z",
+    "end": "19:05:02Z",
+    "allocated": 12225,
+    "elapsed": 13502,
+    "stages": 11,
+    "denotes": "MAIN owner time, not AICore utilization"
+  },
+  "recovery": {
+    "B5": {
+      "dir": "tw158-b5.EWGGViB5",
+      "launch": "c754ff01774ca995e13f34c3438bc16c4e7ec127aadfe0f41810e19ab5dca271",
+      "pid": 2522381,
+      "ticks": 712683210,
+      "terminal": "paired"
+    },
+    "next": {
+      "dir": "tw158-next.b0pdTqwx",
+      "launch": "f5b91597b438d280aa9846abaa06c6879d7c386966aa176b8ce8a43d21367b76",
+      "pid": 2526151,
+      "ticks": 712715707,
+      "stop_utc": "2026-12-24T09:03:02Z",
+      "per_queue_gap_seconds": 310,
+      "main": "sequential TP4, no concurrent arms"
+    },
+    "grader": {
+      "dir": "tw158-he.brOsyfYa",
+      "launch": "dab45c39c9716c79a1b8bfb74f2647ce98a9301a0dc88476d08b9231c237e7e3",
+      "worker": "b1a22838b33f8e2c0f0e91119304ff31e14150799016200daf1c4b674fe88c33",
+      "fixture": "a8efe443b6d7cfc32642bbc95b7dece216cf9b749f0890ba5c2eb538fe1d6ff4",
+      "official": 164,
+      "wall_s": 3,
+      "failures_both": [
+        116,
+        127,
+        140,
+        145
+      ],
+      "unsupported_before": 129,
+      "resolved": true,
+      "check": "tw158-check.IWtS8JBV",
+      "checks": "b4f72819f3c5b698002c34b1386369292aefccf4c6b6dafff5227affb446e91f",
+      "replayed_earlier_unchanged": [
+        128,
+        128
+      ]
+    }
+  },
+  "mixed": {
+    "dir": "tw159-mix.zpilmMnX",
+    "sha256": "e5de8d6b94997a2f341f74974c352956ea1141e1481d7d4868967cefe4d84d2b",
+    "result": {
+      "causal": false,
+      "formal": false,
+      "full_credit": false,
+      "lossless": false,
+      "order": [
+        "32A",
+        "32B",
+        "64A",
+        "64B"
+      ],
+      "refs": [
+        {
+          "entry": "5d70f8e3b9e9b47020cf0881864990b77d9c0c14e6ef17326f104e62e6e3705d",
+          "layout": {
+            "context": [
+              [
+                0,
+                1,
+                89,
+                0,
+                0
+              ],
+              [
+                1,
+                27,
+                7543,
+                1,
+                2
+              ],
+              [
+                2,
+                4,
+                2578,
+                28,
+                56
+              ],
+              [
+                3,
+                1,
+                730,
+                31,
+                62
+              ]
+            ],
+            "first_if_uncached": 0,
+            "iterations": 566
+          },
+          "owner": "tw150-q1a.TxesHQdg"
+        },
+        {
+          "entry": "e7f75eb93e2bb8c8644626f6b83a6edfa404cf6b7a9aae426d0b4992afbbe1ee",
+          "layout": {
+            "context": [
+              [
+                0,
+                1,
+                48,
+                0,
+                0
+              ],
+              [
+                1,
+                27,
+                7512,
+                1,
+                2
+              ],
+              [
+                2,
+                4,
+                2650,
+                28,
+                56
+              ],
+              [
+                3,
+                1,
+                730,
+                31,
+                62
+              ]
+            ],
+            "first_if_uncached": 84,
+            "iterations": 572
+          },
+          "owner": "tw150-q1b.puIoWhLS",
+          "worker": {
+            "direct_calls": 576,
+            "mixed_events": 3,
+            "pids": [
+              2448420,
+              2448421,
+              2448422,
+              2448423
+            ],
+            "projection_rows": [
+              7514,
+              7514,
+              7514,
+              7514
+            ],
+            "scored_case_attribution": false
+          }
+        },
+        {
+          "entry": "459a666cdcb77b68512807b8e9162ea155fc3c5956d05beaee1f20689cddce68",
+          "layout": {
+            "context": [
+              [
+                0,
+                1,
+                89,
+                0,
+                0
+              ],
+              [
+                1,
+                27,
+                7552,
+                1,
+                2
+              ],
+              [
+                2,
+                4,
+                2569,
+                28,
+                56
+              ],
+              [
+                3,
+                1,
+                730,
+                31,
+                62
+              ]
+            ],
+            "first_if_uncached": 0,
+            "iterations": 570
+          },
+          "owner": "tw57-q1a.dmmwPFsq"
+        },
+        {
+          "entry": "0f6eb4269db643b2fceb2a20d48a416a0efcbeb944c248e4584976bb53c8b3d4",
+          "layout": {
+            "context": [
+              [
+                0,
+                1,
+                50,
+                0,
+                0
+              ],
+              [
+                1,
+                28,
+                7959,
+                1,
+                2
+              ],
+              [
+                2,
+                3,
+                2201,
+                29,
+                58
+              ],
+              [
+                3,
+                1,
+                730,
+                31,
+                62
+              ]
+            ],
+            "first_if_uncached": 1,
+            "iterations": 858
+          },
+          "owner": "tw57-q1b.bEl6IHj1",
+          "worker": {
+            "first_projection_rows": null,
+            "resident": 692,
+            "vtc_direct_calls": 0
+          }
+        }
+      ],
+      "splits": [
+        {
+          "ab": 49,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": null,
+          "no_hit_pair": null,
+          "ordinal": 0,
+          "patch_vs_no_hit": 49,
+          "patch_vs_other_native": 49,
+          "scored": true,
+          "task": "GSM8K"
+        },
+        {
+          "ab": 37,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": 44,
+          "no_hit_pair": 44,
+          "ordinal": 84,
+          "patch_vs_no_hit": 37,
+          "patch_vs_other_native": 37,
+          "scored": false,
+          "task": "GSM8K"
+        },
+        {
+          "ab": 348,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 136,
+          "native_vs_no_hit": 330,
+          "no_hit_pair": 136,
+          "ordinal": 413,
+          "patch_vs_no_hit": 330,
+          "patch_vs_other_native": 136,
+          "scored": false,
+          "task": "GSM8K"
+        },
+        {
+          "ab": 129,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": null,
+          "no_hit_pair": null,
+          "ordinal": 742,
+          "patch_vs_no_hit": 129,
+          "patch_vs_other_native": 129,
+          "scored": false,
+          "task": "GSM8K"
+        },
+        {
+          "ab": 43,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": null,
+          "no_hit_pair": null,
+          "ordinal": 1072,
+          "patch_vs_no_hit": 43,
+          "patch_vs_other_native": 43,
+          "scored": false,
+          "task": "GSM8K"
+        },
+        {
+          "ab": 47,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": 586,
+          "no_hit_pair": 586,
+          "ordinal": 1483,
+          "patch_vs_no_hit": 47,
+          "patch_vs_other_native": 47,
+          "scored": true,
+          "task": "MMLU"
+        },
+        {
+          "ab": 215,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 187,
+          "native_vs_no_hit": 610,
+          "no_hit_pair": 187,
+          "ordinal": 1484,
+          "patch_vs_no_hit": 215,
+          "patch_vs_other_native": 187,
+          "scored": true,
+          "task": "MMLU"
+        },
+        {
+          "ab": 78,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 317,
+          "native_vs_no_hit": 154,
+          "no_hit_pair": 154,
+          "ordinal": 1986,
+          "patch_vs_no_hit": 78,
+          "patch_vs_other_native": 78,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 181,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 23,
+          "native_vs_no_hit": 33,
+          "no_hit_pair": 23,
+          "ordinal": 3992,
+          "patch_vs_no_hit": 33,
+          "patch_vs_other_native": 23,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 3,
+          "alternate_exact": false,
+          "alternate_through": true,
+          "native_cross": 3,
+          "native_vs_no_hit": 3,
+          "no_hit_pair": 51,
+          "ordinal": 4995,
+          "patch_vs_no_hit": 50,
+          "patch_vs_other_native": 50,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 104,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": 278,
+          "no_hit_pair": 278,
+          "ordinal": 5997,
+          "patch_vs_no_hit": 104,
+          "patch_vs_other_native": 104,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 1,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 65,
+          "native_vs_no_hit": 1,
+          "no_hit_pair": 1,
+          "ordinal": 8003,
+          "patch_vs_no_hit": 158,
+          "patch_vs_other_native": 1,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 75,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": null,
+          "native_vs_no_hit": 75,
+          "no_hit_pair": 75,
+          "ordinal": 10009,
+          "patch_vs_no_hit": 97,
+          "patch_vs_other_native": 75,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 11,
+          "alternate_exact": false,
+          "alternate_through": true,
+          "native_cross": 11,
+          "native_vs_no_hit": 11,
+          "no_hit_pair": 227,
+          "ordinal": 11012,
+          "patch_vs_no_hit": 227,
+          "patch_vs_other_native": 322,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 59,
+          "alternate_exact": false,
+          "alternate_through": false,
+          "native_cross": 60,
+          "native_vs_no_hit": 60,
+          "no_hit_pair": 178,
+          "ordinal": 12015,
+          "patch_vs_no_hit": 59,
+          "patch_vs_other_native": 59,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 158,
+          "alternate_exact": false,
+          "alternate_through": true,
+          "native_cross": 158,
+          "native_vs_no_hit": 158,
+          "no_hit_pair": 246,
+          "ordinal": 13017,
+          "patch_vs_no_hit": 179,
+          "patch_vs_other_native": 179,
+          "scored": false,
+          "task": "MMLU"
+        },
+        {
+          "ab": 9,
+          "alternate_exact": true,
+          "alternate_through": true,
+          "native_cross": 9,
+          "native_vs_no_hit": null,
+          "no_hit_pair": 9,
+          "ordinal": 14020,
+          "patch_vs_no_hit": 9,
+          "patch_vs_other_native": null,
+          "scored": false,
+          "task": "MMLU"
+        }
+      ],
+      "stats": {
+        "background": {
+          "GSM8K": {
+            "correct": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "exact32": 4,
+            "exact64": 6,
+            "n": 8,
+            "native_equal": 7,
+            "right_to_wrong32": [],
+            "unparsed": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "wrong_to_right32": []
+          },
+          "HumanEval": {
+            "correct": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "exact32": 4,
+            "exact64": 4,
+            "n": 4,
+            "native_equal": 4,
+            "right_to_wrong32": [],
+            "unparsed": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "wrong_to_right32": []
+          },
+          "MMLU": {
+            "correct": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "exact32": 4,
+            "exact64": 2,
+            "n": 14,
+            "native_equal": 3,
+            "right_to_wrong32": [],
+            "unparsed": [
+              13,
+              13,
+              13,
+              13
+            ],
+            "wrong_to_right32": []
+          }
+        },
+        "scored": {
+          "GSM8K": {
+            "correct": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "exact32": 1,
+            "exact64": 2,
+            "n": 2,
+            "native_equal": 2,
+            "right_to_wrong32": [],
+            "unparsed": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "wrong_to_right32": []
+          },
+          "HumanEval": {
+            "correct": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "exact32": 2,
+            "exact64": 2,
+            "n": 2,
+            "native_equal": 2,
+            "right_to_wrong32": [],
+            "unparsed": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "wrong_to_right32": []
+          },
+          "MMLU": {
+            "correct": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "exact32": 0,
+            "exact64": 0,
+            "n": 2,
+            "native_equal": 1,
+            "right_to_wrong32": [],
+            "unparsed": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "wrong_to_right32": []
+          }
+        }
+      }
+    }
+  },
+  "mmlu": {
+    "A": {
+      "dir": "tw159-format.kul3j5BD",
+      "sha256": "a910d72babeabeb51d47d14fa8e2ecdfb6894821763194ed6d1dedad18238035",
+      "result": {
+        "arm": "A",
+        "correct": 0,
+        "extra_last_line": {
+          "acceptance": false,
+          "correct": 114,
+          "denominator": 128,
+          "unparsed": 5,
+          "wrong": 9
+        },
+        "first": 1483,
+        "format_counts": {
+          "accepted_long": 1,
+          "rejected_other_multi_line": 5,
+          "rejected_short_final_line": 122
+        },
+        "full": false,
+        "manifest": "b11fe10b30ca8a36c6e77c57afea0a543b20f82ade137986cb6f18ca8fa51659",
+        "owner": "tw142-s013a.Haus2nnW",
+        "paired": false,
+        "prefix": 128,
+        "reasons": {
+          "length": 3,
+          "stop": 125
+        },
+        "scorer": "f13cdd77ae6a510a3d47cd70f2534a1fd7abb69befff3982897988f8891313a4",
+        "seconds": 1890.7973301708698,
+        "timing_formal": false,
+        "tokens": 84566,
+        "unparsed": 127
+      }
+    },
+    "B": {
+      "dir": "tw159-format.DtVjqLRV",
+      "sha256": "70e4b3fb1e1172d84409be198d09f439b5b41d72daa6c23d941583375dc1918f",
+      "result": {
+        "arm": "B",
+        "correct": 0,
+        "extra_last_line": {
+          "acceptance": false,
+          "correct": 114,
+          "denominator": 128,
+          "unparsed": 5,
+          "wrong": 9
+        },
+        "first": 1483,
+        "format_counts": {
+          "accepted_long": 1,
+          "rejected_other_multi_line": 5,
+          "rejected_short_final_line": 122
+        },
+        "full": false,
+        "manifest": "2ce4802264756c3d17b9d23b0e59fd76b9af4c3a37ae0dfc44e8b8a3243a1fda",
+        "owner": "tw142-s013b.4j5W5aw1",
+        "paired": false,
+        "prefix": 128,
+        "reasons": {
+          "length": 3,
+          "stop": 125
+        },
+        "scorer": "f13cdd77ae6a510a3d47cd70f2534a1fd7abb69befff3982897988f8891313a4",
+        "seconds": 1894.7944862367585,
+        "timing_formal": false,
+        "tokens": 84566,
+        "unparsed": 127
+      }
+    },
+    "diagnostic": "Strict last nonempty line on normal stop only. Not a substitute for the frozen first-line result."
+  }
+}
