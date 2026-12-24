@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S186 MMLU 变化题评分覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER186.md)和[回执](experiments/exp-20261224-tokenweave-paired-parser-coverage.yaml)。按已封存的组运行 pair186.py，先确认原对变错及截断，冻结与诊断成绩分列。新旧版本分别统计。
+
 [S185 预填充分块与第 2504 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER185.md)和[回执](experiments/exp-20261224-tokenweave-prefill-admission-020-023.yaml)。023 的 32K A 冻结 13/384，未解析 364，未计入配对。核对 64K A 及两档 B 的入场、形状和逐题变化。
 
 [S184 交付版 MMLU 020 四组复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER184.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-020.yaml)。保留 0.1 前 896 题及 0.2.0 的 384 题独立归属，继续同档 023。累计覆盖每档 1,280/14,042，不能作同一版本全量。
