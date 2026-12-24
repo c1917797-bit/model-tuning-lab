@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S178 交付件代码复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER178.md)和[回执](experiments/exp-20261224-tokenweave-release-code-audit.yaml)。复核 S170 第 017 组及 S177 两条作业，分别记录实测版本。
+
 [S177 64K 验证时限](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER177.md)和[回执](experiments/exp-20261224-tokenweave-q64-verification-clock.yaml)。复核 tw176-control.kg8vZY0o/32.log、tw174-check.GVFrpp0E/64.log 及启动标识，按新目录验收。
 
 [S176 统一版 32K 长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER176.md)和[回执](experiments/exp-20261224-tokenweave-release-q32-long.yaml)。先查 64K 的 retry64.log 和 tw176-control.rr9pvPQm 的 32.log、进程及作业目录，按同一组输出核对。

@@ -9,12 +9,12 @@ import sys
 import time
 
 from admit174 import ADMIT_SHA, PY, emit, stamp
-from native176 import HERE, SOURCE, label, check, digest, lease, read, save, diag
+from native176 import HERE, release_source, label, check, digest, lease, read, save, diag
 from retry174 import denied
 
 
 def prior_ready(root,prior):
-    check(prior in ("tw174-long64-ozx7grpj","tw170-q32-017b","tw170-q64-017b",
+    check(prior in ("tw174-long64-ozx7grpj","tw174-long64-gvfrpp0e","tw170-q32-017b","tw170-q64-017b",
                     "tw170-q32-020a","tw170-q64-020a"),"unexpected handoff")
     matches=list(root.glob(prior+".*"))
     check(len(matches)<=1,"prior duplicated")
@@ -35,7 +35,10 @@ def queue(d,k,key,prior):
     program=[PY,"-B",str(HERE/"native176.py")]
     args=[str(d),str(k),key]
     target=read(HERE/"target.json")[str(k)]
-    source=n/SOURCE/f"result-{k}.json"
+    original,_,free_tag=release_source(n,k)
+    if k==64:
+        check(prior==free_tag,"Q64 requires a successful free replay")
+    source=original/f"result-{k}.json"
     deadline=time.monotonic()+5400
 
     def guard():

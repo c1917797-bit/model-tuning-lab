@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S178 交付件代码复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER178.md)和[回执](experiments/exp-20261224-tokenweave-release-code-audit.yaml)。按两档配置展开后，核心计算定义与旧版相同。复用有效证据，保留未闭合门槛。
+
 [S177 64K 验证时限](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER177.md)和[回执](experiments/exp-20261224-tokenweave-q64-verification-clock.yaml)。交付版 64K 长程 18 条完整、14 条超时。保留失败，正式两档 0/3。
 
 [S176 统一版 32K 长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER176.md)和[回执](experiments/exp-20261224-tokenweave-release-q32-long.yaml)。四秩局部检查通过，自由逐 token 24/32。两档正式仍为 0/3。

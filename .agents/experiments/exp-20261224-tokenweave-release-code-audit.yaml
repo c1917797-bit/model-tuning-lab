@@ -1,0 +1,102 @@
+{
+  "id": "exp-20261224-tokenweave-release-code-audit",
+  "parent": "exp-20261224-tokenweave-q64-verification-clock",
+  "source_parent": "c164d58f26216a03007d5067ddb5a37b10fb2441",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER178.md",
+  "status": "Same profile-specific compute definitions under audited transformations. Runtime selection, free behavior and quality remain distinct claims.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "observed_utc": "2026-12-24T14:31:28Z",
+  "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw178-code.UjqcZ9Hj",
+  "sha256": {
+    "audit": "10b4374089978a8fc2acb89cba4b125cbaafdca6d046d5d69942ddbf48f94d96",
+    "comparison": "cc862fe16cf40df7ee5f89ddb376634414786981dda84daa4b8c070cd3c51fe2"
+  },
+  "comparison": {
+    "32": {
+      "accuracy_credit": false,
+      "direct_byte_matches": [
+        "tw_capture.py",
+        "tw_stream.py"
+      ],
+      "lean_relative_import_only": true,
+      "limit": 33280,
+      "packer_byte_match": null,
+      "pipeline": 7,
+      "resident": false,
+      "runtime_proof": false,
+      "scope": "profile-specialized compute definitions",
+      "timing_credit": false,
+      "vtc": 14
+    },
+    "64": {
+      "accuracy_credit": false,
+      "direct_byte_matches": [
+        "tw_capture.py",
+        "tw_stream.py"
+      ],
+      "lean_relative_import_only": true,
+      "limit": 66048,
+      "packer_byte_match": true,
+      "pipeline": 8,
+      "resident": true,
+      "runtime_proof": false,
+      "scope": "profile-specialized compute definitions",
+      "timing_credit": false,
+      "vtc": 14
+    }
+  },
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "q32": "tw176-control.kg8vZY0o",
+    "q64": "tw174-check.GVFrpp0E",
+    "q64_client_s": 2000,
+    "q64_arm_s": 2450,
+    "cleanup_s": 180,
+    "handles": [
+      {
+        "key": "eab34448e226e064822b0f138bf643307a96a1dc41927a00bb1b251123e5b507",
+        "label": "tw176-order32-kg8vzy0o",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658480,
+        "prior": "tw170-q32-017b",
+        "source": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81",
+        "start_ticks": 717972476,
+        "started": "2026-12-24T14:25:43Z"
+      },
+      {
+        "key": "0adb0eb28835227085de7e331417572aafd35be02eef33681a7e641945653761",
+        "label": "tw174-long64-gvfrpp0e",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658481,
+        "pilot": "307b910e3e5c1777028a8f4f765f367b90d9085901bd9749546d449fb63e4fd8",
+        "previous": "tw170-q64-017b",
+        "start_ticks": 717972476,
+        "utc": "2026-12-24T14:25:43Z"
+      }
+    ]
+  },
+  "ops": [
+    "exec-0000000000000fb7",
+    "exec-0000000000000fb8",
+    "exec-0000000000000fb9"
+  ],
+  "formal": {
+    "q32": 0,
+    "q64": 0
+  },
+  "lossless": false,
+  "next": "Continue only missing quality checks. Re-read frozen Q32 control, S170 phase 017 and Q64 verify independently. Do not trigger a device suite on packaging alone."
+}

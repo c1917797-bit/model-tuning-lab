@@ -20,8 +20,10 @@ import long174 as diag
 from long174 import check, digest, lease, profile, read, runner, save, score, stage160, tag
 
 HERE=Path(__file__).resolve().parent
-SOURCE="tw174-check.Ozx7gRpJ"
-PIN="cac9a5211bd6fabd7446956d5590078abe1a8962c787596c8052877cd3374aa5"
+# Q32 passed its transport check in S174. The first Q64 arm timed out.
+# Only accept the independently sealed Q64 job with the corrected diagnostic clock.
+SOURCES={32:("tw174-check.Ozx7gRpJ","cac9a5211bd6fabd7446956d5590078abe1a8962c787596c8052877cd3374aa5"),
+         64:("tw174-check.GVFrpp0E","0adb0eb28835227085de7e331417572aafd35be02eef33681a7e641945653761")}
 INTENT="controlled-native-enqueue"
 OPTION=blocks50.OPTION
 
@@ -78,17 +80,25 @@ def capacity(root,k,expected=None):
     return stats["blocks"]
 
 
+def release_source(parent,k):
+    check(k in SOURCES,"profile")
+    name,pin=SOURCES[k]
+    folder=parent/name
+    check(folder.resolve(strict=True)==folder and digest(folder/"launch.sha256")==pin,"launch")
+    tag=f"tw174-long{k}-"+name.split(".")[-1].lower()
+    return folder,pin,tag
+
+
 def source(t,plan,stamp):
-    folder=HERE.parent/SOURCE
     k=t.k
-    check(digest(folder/"launch.sha256")==PIN,"launch")
+    folder,_,free_tag=release_source(HERE.parent,k)
     record=folder/f"result-{k}.json"
     result=read(record)
     check(digest(record)==read(HERE/"target.json")[str(k)],"unreviewed case")
     check(result["diagnostic_only"] and not result["formal"] and result["wheel"]==diag.WHEEL
           and result["profile"]==k and result["common"]==plan["common"] and
           result["vs_native"]["measured_exact"]<32,"no eligible free mismatch")
-    owner,=HERE.parent.glob(f"tw174-long{k}-ozx7grpj.*")
+    owner,=HERE.parent.glob(free_tag+".*")
     check(owner.name==result["owner"] and owner.resolve()==owner and
           digest(owner/"SHA256SUMS")==result["manifest"] and lease.closed(t,owner)==stamp,"source owner")
     score.qa.closed(owner)
@@ -199,8 +209,8 @@ def main(action,d,k,key):
     else:
         check(action=="preflight","command")
         # Re-run the frozen release auditor, including four rank numerical evidence.
-        original=HERE.parent/SOURCE
-        raw=sp.check_output([sys.executable,"-B",str(original/"long174.py"),"audit",str(d),str(k),PIN],cwd=original,timeout=400)
+        original,pin,_=release_source(HERE.parent,k)
+        raw=sp.check_output([sys.executable,"-B",str(original/"long174.py"),"audit",str(d),str(k),pin],cwd=original,timeout=400)
         check(raw==(original/f"result-{k}.json").read_bytes(),"free source audit")
         import tempfile
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:

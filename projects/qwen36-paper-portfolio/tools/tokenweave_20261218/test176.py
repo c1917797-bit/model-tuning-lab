@@ -10,6 +10,27 @@ class Control(unittest.TestCase):
         self.digests=[f"{i:064x}" for i in range(34)]
         self.order=self.keys[2:][::-1]
 
+    def test_profile_source(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            first=root/n.SOURCES[32][0]
+            second=root/n.SOURCES[64][0]
+            first.mkdir()
+            second.mkdir()
+            for p in (first,second):
+                (p/"launch.sha256").write_text("wrong")
+            with self.assertRaises(ValueError):
+                n.release_source(root,64)
+            with self.assertRaises(ValueError):
+                n.release_source(root,16)
+            with patch.object(n,"digest",return_value=n.SOURCES[32][1]):
+                self.assertEqual(n.release_source(root,32)[2],"tw174-long32-ozx7grpj")
+                with self.assertRaises(ValueError):
+                    n.release_source(root,64)
+            with patch.object(n,"digest",return_value=n.SOURCES[64][1]):
+                self.assertEqual(n.release_source(root,64)[2],"tw174-long64-gvfrpp0e")
+
     def test_only_prompts(self):
         ordered=n.layout(self.keys,self.digests,self.order)
         self.assertEqual(ordered,self.digests[:2]+self.digests[2:][::-1])
