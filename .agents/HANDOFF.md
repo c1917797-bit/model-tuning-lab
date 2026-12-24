@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S179 32K 原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER179.md)和[回执](experiments/exp-20261224-tokenweave-q32-release-recompute.yaml)。第 017 组 32K MMLU 384/384 输出一致，冻结 373 题未解析。接续 64K。
+
 [S178 交付件代码复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER178.md)和[回执](experiments/exp-20261224-tokenweave-release-code-audit.yaml)。目录与包名变化不触发全量复跑。按 S177 句柄查当前精度与逐 token 结果。
 
 [S177 64K 验证时限](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER177.md)和[回执](experiments/exp-20261224-tokenweave-q64-verification-clock.yaml)。旧版 MMLU 已恢复。新 32K 原生对照和 64K 数值验证独立等待第 017 组交接。

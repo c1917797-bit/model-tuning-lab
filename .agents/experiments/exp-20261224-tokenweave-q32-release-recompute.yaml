@@ -1,0 +1,304 @@
+{
+  "id": "exp-20261224-tokenweave-q32-release-recompute",
+  "parent": "exp-20261224-tokenweave-release-code-audit",
+  "source_parent": "358b9a4b086f99d2582505ccc197132bd6562b18",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER179.md",
+  "status": "Q32 independent native generation matches the release. Free mismatch preserved. No formal speed credit.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "observed_utc": "2026-12-24T14:42:48Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "q32": "tw176-control.kg8vZY0o",
+    "q64": "tw174-check.GVFrpp0E",
+    "q64_client_s": 2000,
+    "q64_arm_s": 2450,
+    "cleanup_s": 180,
+    "handles": [
+      {
+        "key": "eab34448e226e064822b0f138bf643307a96a1dc41927a00bb1b251123e5b507",
+        "label": "tw176-order32-kg8vzy0o",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658480,
+        "prior": "tw170-q32-017b",
+        "source": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81",
+        "start_ticks": 717972476,
+        "started": "2026-12-24T14:25:43Z"
+      },
+      {
+        "key": "0adb0eb28835227085de7e331417572aafd35be02eef33681a7e641945653761",
+        "label": "tw174-long64-gvfrpp0e",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658481,
+        "pilot": "307b910e3e5c1777028a8f4f765f367b90d9085901bd9749546d449fb63e4fd8",
+        "previous": "tw170-q64-017b",
+        "start_ticks": 717972476,
+        "utc": "2026-12-24T14:25:43Z"
+      }
+    ]
+  },
+  "control": {
+    "all_ids_equal": true,
+    "api": "22d9442f2cb30d20da74c151fc3df52b671f26a9bc1a8f7a2d5d62e1d353db48",
+    "blocks": null,
+    "client": "7279629f341ab78db7c953e51e96a01dbf58d3ed05a55daba4721bf164df2e9c",
+    "comparison": {
+      "different": [],
+      "first_geometry_delta": null,
+      "first_http_rank_delta": null,
+      "matched": 32,
+      "same_http_rank": 32,
+      "steps": [
+        329,
+        329
+      ]
+    },
+    "core": "66b77a956c02b9dfa81f2b8b7456be786f7b0c6b3ea7440595d40d45fe9bf569",
+    "entry": "a227f008dbce0f4d44a024eedb2efb9dd2f09d9bab9caad7a75921adc6e6e1aa",
+    "formal": false,
+    "free_lossless": false,
+    "manifest": "c7055f5e5dd2c8acf2198192b79e205829ac89267bdec1e18fefc0fc283d12ce",
+    "order": {
+      "all_queued_in_dispatch_order": true,
+      "complete_single_wave": true,
+      "configured_window_ms": 750,
+      "max_timer_overrun_ms": 0,
+      "max_visible_span_ms": 287.58842,
+      "measured_core_span_ms": 1307.8848,
+      "measured_host_dispatch_span_ms": 43.79208,
+      "measured_max_window_ms": 287.6148,
+      "measured_waves": [
+        32
+      ],
+      "moved_in_api": 30,
+      "verified_native_enqueues": 34
+    },
+    "owner": "tw176-order32-kg8vzy0o.fR9LO6a4",
+    "profile": 32,
+    "same_frames": true,
+    "same_packet_widths": true,
+    "source": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81",
+    "state_equivalence": false,
+    "vs_base": {
+      "different": [
+        {
+          "http_ranks": [
+            14,
+            17
+          ],
+          "key": "request-10",
+          "position": 184,
+          "prefill_end_steps": [
+            33,
+            39
+          ]
+        },
+        {
+          "http_ranks": [
+            21,
+            10
+          ],
+          "key": "request-13",
+          "position": 126,
+          "prefill_end_steps": [
+            48,
+            24
+          ]
+        },
+        {
+          "http_ranks": [
+            11,
+            12
+          ],
+          "key": "request-19",
+          "position": 136,
+          "prefill_end_steps": [
+            26,
+            28
+          ]
+        },
+        {
+          "http_ranks": [
+            27,
+            24
+          ],
+          "key": "request-20",
+          "position": 136,
+          "prefill_end_steps": [
+            62,
+            55
+          ]
+        },
+        {
+          "http_ranks": [
+            16,
+            31
+          ],
+          "key": "request-21",
+          "position": 280,
+          "prefill_end_steps": [
+            37,
+            71
+          ]
+        },
+        {
+          "http_ranks": [
+            12,
+            28
+          ],
+          "key": "request-23",
+          "position": 352,
+          "prefill_end_steps": [
+            28,
+            64
+          ]
+        },
+        {
+          "http_ranks": [
+            18,
+            30
+          ],
+          "key": "request-25",
+          "position": 328,
+          "prefill_end_steps": [
+            42,
+            69
+          ]
+        },
+        {
+          "http_ranks": [
+            29,
+            19
+          ],
+          "key": "request-26",
+          "position": 280,
+          "prefill_end_steps": [
+            66,
+            44
+          ]
+        }
+      ],
+      "first_geometry_delta": 280,
+      "first_http_rank_delta": 1,
+      "matched": 24,
+      "same_http_rank": 3,
+      "steps": [
+        329,
+        329
+      ]
+    },
+    "worker_layout_observed": false
+  },
+  "replay": {
+    "directory": "tw179-response.jfdcHFhu",
+    "sha256": "57baa585c8735f8e736fbda522974d02ecfd89875506f4049f667f439ef1f23f",
+    "comparison": {
+      "changed": 8,
+      "control": "4abc70765bda47c103e35e18ba1c118ae7af02fdcf7081c7f787feeca5825749",
+      "first_change_records_equal": true,
+      "formal": false,
+      "free": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81",
+      "free_all_ids_equal": false,
+      "full_changed_streams_reproduced": 8,
+      "matched_tokens": 16384,
+      "native_vs_control": 24,
+      "native_vs_release": 24,
+      "profile": 32,
+      "release_vs_control": 32,
+      "response_control_exact": true,
+      "same_geometry": true,
+      "same_observed_order": true,
+      "same_packet_widths": 32,
+      "step_counts": [
+        329,
+        329,
+        329
+      ],
+      "worker_state_proven": false
+    }
+  },
+  "quality": {
+    "directory": "tw179-pair32.OQuNl3OR",
+    "sha256": "92a9ec0bfebb5e855e2e1d9ba548e96c2b00cd4119488f576e16591bd4a2ecc3",
+    "pair": {
+      "auxiliary": {
+        "correct": [
+          319,
+          319
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          41,
+          41
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "count": 384,
+      "different_finish": [],
+      "different_ids": [],
+      "different_text": [],
+      "direct": 4608,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          4,
+          4
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          373,
+          373
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "full": false,
+      "index": 17,
+      "lossless": false,
+      "mixed_events": 24,
+      "non_regression": true,
+      "packet_hash": "84eadf848381b02996311f7d176102f4eecc1ab4345ad249e41288f34bf49549",
+      "profile": 32,
+      "receipt": "5e1f9cfa5aec64a134718f1931df949bee68b06fa651e3ed315837b5ae2c4e72",
+      "tokens": [
+        119473,
+        119473
+      ],
+      "truncations": [
+        2,
+        2
+      ]
+    },
+    "profile": 32,
+    "version": "0.1",
+    "concurrency": 32
+  },
+  "ops": [
+    "exec-0000000000000fbe",
+    "exec-0000000000000fbf",
+    "exec-0000000000000fc0",
+    "exec-0000000000000fc1",
+    "exec-0000000000000fc2"
+  ],
+  "formal": {
+    "q32": 0,
+    "q64": 0
+  },
+  "lossless": false,
+  "next": "Read the S170 Q64 paired shard and Q64 verify admission. Preserve the three separate A/B/C results and worker-state scope."
+}
