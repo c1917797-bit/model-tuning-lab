@@ -132,3 +132,9 @@ Recheck block outputs, cache and multi-step state, then run
 [paired quality](../ascend-model-quality-evaluation/SKILL.md). Record the
 operator, model performance and quality decisions separately. If a gate
 fails, restore the original path and check recovery before closing.
+
+## Reviewed practice
+
+- 310P3 五个 FP32 案例只支持局部选择。八块均分且每块不超过 8192 元素并按 16 对齐时试 tileNum 1，保留双缓冲和大输入回退。整体目标未达成。 (`exp-20261217-add-example-310p3`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

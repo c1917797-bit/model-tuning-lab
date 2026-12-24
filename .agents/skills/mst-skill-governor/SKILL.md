@@ -89,3 +89,9 @@ Use `mst-experience-ingestion` before changing skills based on practice. That sk
 ## Regression and recovery
 
 Follow [experience checks](../../../docs/SKILL_EVOLUTION.md) to compare the previous policy on the same cases, review expiry and conflicts and preview a scoped rollback. Do not remove failing cases to pass.
+
+## Reviewed practice
+
+Review changed, missing and expired entries before accepting advice. Preserve prior decisions by fingerprint. Retire obsolete advice explicitly.
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

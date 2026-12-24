@@ -128,3 +128,10 @@ length, accelerator generation, TP/DP layout, or feature configuration.
 - The applicable canary, monkeypatch, benchmark, and quality validators pass.
 - Negative results leave the safe branch tree disabled or recovered.
 - `./scripts/validate-mst.sh` and `git diff --check` pass.
+
+## Reviewed practice
+
+- 310P3 常驻数据单次调用延迟下降约 61%，主要来自等待缩短。分开测同步、执行器复用、轮询和传输，检查大输入退化。 (`exp-20261218-add-example-host-sync`)
+- 绑核只支持已测组件结论，不能单独解释整机收益。 (`oct-cpu-binding`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

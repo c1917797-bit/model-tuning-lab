@@ -59,3 +59,10 @@ Only scale to repeated benchmark when:
 - Do not use canary success as a performance claim.
 - Do not leave failed active code in the final branch tree, even though the
   failed commit/evidence should remain reachable in history.
+
+## Reviewed practice
+
+- MRoPE 反例。先用相反标志检查参数转发和分支命中，统一 BF16 判据。重复收益反向时保留失败。 (`exp-20261217-mrope-double-buffer`)
+- Canary 未满足条件时停止扩量，先核实真实请求路径。 (`oct-canary-59`)
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.

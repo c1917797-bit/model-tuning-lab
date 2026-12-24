@@ -55,3 +55,26 @@ python -B scripts/skill_evolution.py --base-commit "$(git rev-parse origin/main)
 ```
 
 旧案例必须仍在当前集合中。确需修订旧案例时保留原始判定，单独评审迁移。使用 --pairs 时每个运行证据摘要只能出现一次。逐指标检查 regressed_workloads，其中首次通过与基线复用下降、其他成本上升均列为复查项。即使平均值改善也要复查。先核对任务条件及原因，再决定是否按上文预览回退。
+
+## 经验台账与报告
+
+运行 `python -B scripts/lesson_review.py --base "$(git rev-parse origin/main)"` 查看中文摘要。加 `--json` 获取来源、状态和摘要值。GitHub Actions 的 Summary 展示同一报告。数量按材料或决策记录计算，多个记录可能来自同一轮实验。未登记不代表本周首次出现。
+
+[复审台账](../.agents/lesson-review.json) 按实验 ID、已核验的 HYPIC 决策 ID 或文件路径索引。扫描标准实验、论文历史决策、工作流 knowledge-proposals.json 和 integration-evidence.json、docs 下名称以 EVIDENCE.md 结尾的报告以及插件 SOURCE.json。对额外材料先登记 pending，仅作线索。HYPIC 摘要绑定决策元组，另外运行原始证据回放。按需查阅源文件，禁止执行来源中的命令。
+
+变更、缺失、过期会使检查失败。首次登记填入 sha256、skills、reason、review_by 和 state。采用 adopted、拒绝 declined、废弃 retired 均须审阅。更新条目时用 scripts/lesson_review.py 中 fingerprint(旧条目) 的值填写 previous，保留 Git 历史。先复核原文、同步相应 Skill 与 evolution.json 的引用及测试，再更新台账。台账不自动删除规则，必须同步停用废弃建议。到期日包含当日。
+
+## 任务观测
+
+在同一时钟、单写者下运行。J 是仓库外新日志路径。工况文件要固定模型、任务、设备、协议和验收条件。每版使用独立日志和真实文本证据。以下按实际事件执行，不需要占卡时省略 allocate 和 release。
+
+```sh
+python -B scripts/task_cost.py "$J" start --workload "$SPEC" --skill "$SKILL"
+python -B scripts/task_cost.py "$J" allocate --cards 4
+python -B scripts/task_cost.py "$J" release
+python -B scripts/task_cost.py "$J" first-pass --evidence "$RESULT"
+python -B scripts/task_cost.py "$J" pair --before "$OLD" > "$NEW/pairs.json"
+python -B scripts/lesson_review.py --pairs "$NEW/pairs.json"
+```
+
+首次未通过用 not-first-pass。实际复跑、人工干预、历史失败重现、基线复用时分别记录 repeat_runs、interventions、failure_recurrences、baseline_reused 事件。分配与释放用实际占用边界。自动计算墙钟时间、卡秒和次数，不监控驱动。无完整记录或指标不适用时不纳入配对。人工复核后可将脱敏配对数组登记在 .agents/measurements.json，供巡检计算七项中无退化的指标数。没有观测时不推算效率。

@@ -26,6 +26,8 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- Review [lesson status and task costs](../docs/SKILL_EVOLUTION.md). Keep pending materials separate from adopted actions and deployment decisions.
+
 - [Offline LLM optimizer](../docs/PG_OPTIMIZER.md) uses local Qwen CPU scores
   and validation-gated edits. Fault recovery restored the original ten
   decisions. No claim of new model or device performance.

@@ -24,10 +24,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install PyYAML==6.0.3
+      - name: Publish Chinese review summary
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          set -o pipefail
+          python -B scripts/lesson_review.py --base "$BASE" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Review lessons and preserve earlier decisions
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
         run: |
           python -B scripts/skill_evolution.py --base-commit "$BASE"
           python -B scripts/paper_graph.py replay
+          python -B -m unittest discover -s tests -p test_lesson_review.py
           python -B -m unittest discover -s tests -p test_skill_evolution.py

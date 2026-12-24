@@ -97,6 +97,7 @@ def main() -> None:
     print(f"Verified {len(records)} archived refs and {links} guide links", flush=True)
     subprocess.run([sys.executable, '-B', 'scripts/skill_evolution.py'], env=env, check=True)
     subprocess.run([sys.executable, '-B', 'scripts/paper_graph.py', 'replay'], env=env, check=True)
+    subprocess.run([sys.executable, '-B', 'scripts/lesson_review.py'], env=env, check=True)
     total = run_tests()
     print(f"PASS: {total} offline tests. Device, performance and quality gates are separate.")
 

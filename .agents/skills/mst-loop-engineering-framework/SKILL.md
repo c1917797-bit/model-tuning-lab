@@ -138,3 +138,10 @@ Do not:
 - make architecture claims from stale docs while ignoring recent commits or deployment topology;
 - enter the next loop with a changed objective but unchanged handoff;
 - or let automated speed replace engineering judgement.
+
+## Reviewed practice
+
+- 持有运行句柄时继续轮询，超时先查原始根，避免重复启动。 (`oct-r13-handle`)
+Capture task cost with scripts/task_cost.py and inspect matched changes by workload before claiming improvement.
+
+See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
