@@ -1,4 +1,9 @@
 {
   "task_id": "skill-evolution-v1",
-  "status": "pending"
+  "status": "proposed",
+  "lessons": [
+    "Preserve scoped negative decisions. Guard blocks by context and claim.",
+    "Report routing separately from paired workflow costs.",
+    "Restore the reviewed parent only when no newer target edits exist."
+  ]
 }

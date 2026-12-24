@@ -1,4 +1,61 @@
 {
   "task_id": "skill-evolution-v1",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
+  "validated_source": "53aef473c0a814cf1beaee4ef9c2e934c06f6fb7",
+  "tests": 132,
+  "offline": true,
+  "routing": {
+    "total": 11,
+    "before": 2,
+    "after": 11,
+    "fixed": [
+      [
+        "mRoPE run-v10 double buffer",
+        "accept"
+      ],
+      [
+        "310P3 add_example",
+        "model-speedup"
+      ],
+      [
+        "主机同步",
+        "reuse"
+      ],
+      [
+        "Qwen3.8 910B4 rebuild",
+        "deploy"
+      ],
+      [
+        "Qwen38 stable30",
+        "attribute"
+      ],
+      [
+        "HYPIC 4429e35 longbench",
+        "deploy"
+      ],
+      [
+        "HYPIC dev5",
+        "certify-uninstall"
+      ],
+      [
+        "HYPIC 性能",
+        "reuse"
+      ],
+      [
+        "HYPIC 新版本",
+        "deploy"
+      ]
+    ],
+    "regressed": [],
+    "missed": []
+  },
+  "measurements": null,
+  "evidence": {
+    "exp-20261217-add-example-310p3": "a2231f037497e87285e3c378076a9d919285f73037f890c6a614d88df3440680",
+    "exp-20261217-mrope-double-buffer": "030552e19f2e52be1d948ef752d76a4e76a355896f5078c2413fa572bb6983d5",
+    "exp-20261218-add-example-host-sync": "e5f87554b7cc10c57df17d62aa2a3caf25a9ac1040d068651aabc13dc2861ecf",
+    "exp-20261221-qwen38-rebuild": "2ff9828cf7b7689ca2af7c469b3aff7cd3e2d7c689f4108f7c123f40887704ec",
+    "exp-20261221-qwen38-stable30": "0e3fd2bb620d996e9c395fd05ba9bc7702ab4119b255132fcf237cefbc5eaa46"
+  }
 }

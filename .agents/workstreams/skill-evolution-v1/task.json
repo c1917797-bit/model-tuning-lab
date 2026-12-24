@@ -8,8 +8,8 @@
   "branch": "codex/skill-evolution-v1",
   "created_at": "2026-12-24T12:54:08.085054+00:00",
   "original_base": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Automate scoped experience review and regression checks",
   "claims": [
     {
@@ -72,5 +72,7 @@
     "python -B scripts/verify_main.py"
   ],
   "retention": "Reclaim exact merged task branch after verification",
-  "resume": "Review existing experiment records"
+  "resume": "Check exact source and base, verify staged merge before integration.",
+  "validated_source": "53aef473c0a814cf1beaee4ef9c2e934c06f6fb7",
+  "target_parent": "a415dbcfdc0513d9299932e75e75f96338b3cc52"
 }
