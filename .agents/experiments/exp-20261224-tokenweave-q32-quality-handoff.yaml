@@ -1,0 +1,141 @@
+{
+  "id": "exp-20261224-tokenweave-q32-quality-handoff",
+  "status": "completed",
+  "parent": "exp-20261224-tokenweave-paired-preflight",
+  "source_parent": "0f3f520d192f7b7539338e8f63ef30b57dd120f9",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER161.md",
+  "hypothesis": "The Q32 HumanEval pair may fit the current window after GSM8K. Validate and arm a conditional handoff using the same shards' observed TP4 durations. This stage closes setup only.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Use unmodified vLLM-Ascend without the plugin. Resume from verified arm receipts only. The tail has no authority beyond the existing window.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "MAIN TP4 releases after each owner. Singles use MAIN and individual physical locks, with a five-minute handoff on card 3. Boot and UID checked, UTC stop 2026-12-24T09:03:02Z.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": {
+    "init161": "exec-0000000000000de0",
+    "checked161": "exec-0000000000000de2",
+    "preflight161": "exec-0000000000000de3",
+    "restored161": "exec-0000000000000de5",
+    "started161": "exec-0000000000000de6"
+  },
+  "next": "Check existing Q32 008–010 A/B scores, then verify the conditional handoff to 011 without re-submission. No claim on pending arms.",
+  "quality_snapshot_utc": "2026-12-24T03:26:08Z",
+  "audit_tests": {
+    "python": "3.12",
+    "passed": 109,
+    "suite": "test161 test160 test159 test158 test157 test_depth156 test_depth62 test_cache41 test156 test153 test154 test152 test_native135 test151 test150 test_cross148 test_coverage147 test_breakdown145 test_cohort144 test_paired143 test_serial142 test_full141"
+  },
+  "tail": {
+    "dir": "tw161-tail.Bgk3t8QA",
+    "launch": "c0375f47afac9012d448759380a506a4dea66d4e53e11690ba69ef4c6e0c289a",
+    "pid": 2554417,
+    "ticks": 714073832,
+    "bounds": [
+      {
+        "ceiling": 1500,
+        "count": 128,
+        "index": 11,
+        "old": 6410,
+        "past_seconds": [
+          896,
+          903
+        ],
+        "receipt": "b3dda232d2655a96dea2d915d3ac764e19b4c0b69ccd13ce959102559e06ecdc",
+        "task": "HumanEval"
+      },
+      {
+        "ceiling": 1500,
+        "count": 36,
+        "index": 12,
+        "old": 2270,
+        "past_seconds": [
+          459,
+          461
+        ],
+        "receipt": "cc331afae2771367796506e61d9064a7c39dd0114fa6a8dd109f7ad2d103906a",
+        "task": "HumanEval"
+      },
+      {
+        "ceiling": 2894,
+        "count": 128,
+        "index": 13,
+        "old": 9866,
+        "past_seconds": [
+          2097,
+          2099
+        ],
+        "receipt": "373c203de36c6963dfdee05f9d9c72ed4af84eacbc44d6c60bd796a9fdf2dca1",
+        "task": "MMLU"
+      },
+      {
+        "ceiling": 1500,
+        "count": 128,
+        "index": 14,
+        "old": 9866,
+        "past_seconds": [
+          970,
+          968
+        ],
+        "receipt": "d9246157026cd59336c348afe09042db024bab18256452f9d78275c9ad23ddb4",
+        "task": "MMLU"
+      }
+    ],
+    "status": "following",
+    "observed_utc": "2026-12-24T03:36:11Z",
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "requires": [
+      "predecessor retired after 64-15A and 32-11A budget events",
+      "Q32 10B success and paired non-regression",
+      "MAIN TP4 admission with time for both arms before A, 310s gap"
+    ]
+  },
+  "previous_verified_reports": {
+    "ledger": "exp-20261224-tokenweave-paired-preflight.yaml",
+    "Q32": "tw156-verified.F4BXdGo1",
+    "sha256": "62455ebe360a59d58ab44e1e925499618ba2d6deb923f6854a56e53f4a2be2e2",
+    "Q64": "tw142-verified-014.R4uyC491",
+    "Q64_sha256": "b2a3243e7fdc0c4b9127ffb28f45c3a22a3b716361af1bfe69aecbe8b85f1f60"
+  },
+  "predecessor": {
+    "dir": "tw158-next.b0pdTqwx",
+    "launch": "f5b91597b438d280aa9846abaa06c6879d7c386966aa176b8ce8a43d21367b76",
+    "pid": 2526151,
+    "ticks": 712715707,
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "per_queue_gap_seconds": 310,
+    "main": "sequential TP4, no concurrent arms"
+  },
+  "active_at_follow": {
+    "index": 8,
+    "task": "GSM8K",
+    "count": 128,
+    "owner": "tw151-c008a.oKInwkQs",
+    "pid": 2551888,
+    "ticks": 714007424
+  }
+}
