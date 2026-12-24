@@ -138,3 +138,7 @@ For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONO
 - 每条经验明确触发条件、行为变化、落点和验证方式。按证据问题合并提案与验收记录，保留反例。路由通过率不能代替真实成本变化。 (`lesson-records-20261013`)
 
 See [review history](../../lesson-review.json) for linked evidence and limits.
+
+## General metric learning
+
+Follow [general evolution](../../../docs/GENERAL_EVOLUTION.md) for paired observations in prose, logs or tables. Inspect the source scope, unit, line and digest. Preview with scripts/maintainer_evolution.py --input PATH --scope DOMAIN. Keep unresolved objectives and conflicting units out of promotion.

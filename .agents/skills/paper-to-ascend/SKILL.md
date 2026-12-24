@@ -226,3 +226,7 @@ For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONO
 - 未完成的 Dense 记录仅提供检查方法。按科学问题冻结对照组，重定位先核对接缝 token 和语义探针。生产者结束后封存逐条输出，独立复算索引与失败数。不得移植 DRRQR 旧门槛到 HYPIC。 (`WS-20260904-qwen38-dense-paper-to-ascend`)
 
 See [review history](../../lesson-review.json) for linked evidence and limits.
+
+## General metric learning
+
+Use [metric replay](../../../docs/GENERAL_EVOLUTION.md) when a report introduces new measures. Run scripts/maintainer_evolution.py --check before reuse. Check negative outcomes and separate workload versions. A learned gain cannot override an earlier rejection or authorize a device action.

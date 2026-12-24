@@ -1,0 +1,188 @@
+{
+  "rules": {
+    "1373e72211a9483e": {
+      "inputs": [
+        [
+          "throughput",
+          "token/s",
+          "max"
+        ],
+        [
+          "ttft p95",
+          "s",
+          "min"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7,
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            108,
+            107
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    },
+    "146e440740f13853": {
+      "inputs": [
+        [
+          "throughput",
+          "token/s",
+          "max"
+        ],
+        [
+          "tpot",
+          "s/token",
+          "min"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7,
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            108,
+            105
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    },
+    "2f6d90eac778a58d": {
+      "inputs": [
+        [
+          "tpot",
+          "s/token",
+          "min"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            105
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    },
+    "4ae12f93d32e5ba4": {
+      "inputs": [
+        [
+          "ttft p95",
+          "s",
+          "min"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            107
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    },
+    "71792a959fac4233": {
+      "inputs": [
+        [
+          "throughput",
+          "token/s",
+          "max"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            108
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    },
+    "e0168f4fe1a877c4": {
+      "inputs": [
+        [
+          "tpot",
+          "s/token",
+          "min"
+        ],
+        [
+          "ttft p95",
+          "s",
+          "min"
+        ]
+      ],
+      "op": "min_signed_gain",
+      "scope": "hypic",
+      "support": {
+        "oct07": {
+          "lines": [
+            7,
+            7
+          ],
+          "result": "review_gain",
+          "sha256": "29d6f4467720fd70e9e0b003c5ab17be27054485a3c17d8fbc6de6c61b4afc2f"
+        },
+        "oct13": {
+          "lines": [
+            105,
+            107
+          ],
+          "result": "review_gain",
+          "sha256": "d403aa41e25068e0830b33ad39b0b8ff93651c886ea5423a81f9f9148346ad34"
+        }
+      }
+    }
+  },
+  "schema": "metric-graph/v1"
+}
