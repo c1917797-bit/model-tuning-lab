@@ -122,3 +122,7 @@ Compare reviewed successful and failed decisions under a matching scope using [g
 ## Automatic offline refinement
 
 Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.
+
+## Paired evidence learning
+
+For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONOMY.md). Run scripts/evolve_paper_graph.py at close with external report storage. Use paired_observations only for triage where no explicit frozen verdict takes precedence. Publish only under existing main authorization.

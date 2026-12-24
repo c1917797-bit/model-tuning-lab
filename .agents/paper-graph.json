@@ -107,7 +107,8 @@
         "rejected": "risk",
         "inconclusive": "reconcile",
         "partial": "qualify",
-        "regressed": "risk"
+        "regressed": "risk",
+        "paired_observations": "learned_paired_3ed7bb558f5b"
       }
     },
     "lifecycle": {
@@ -148,6 +149,26 @@
       "skill": "paper-to-ascend-reproduction",
       "action": "核对来源与缺失证据，禁止混用版本。",
       "edges": {}
+    },
+    "learned_decline_3d634aac253e": {
+      "feature": "decline",
+      "action": "Is the candidate correct count below the matched native count?",
+      "skill": "ascend-model-quality-evaluation",
+      "edges": {
+        "yes": "risk",
+        "no": "qualify",
+        "unknown": "reconcile"
+      }
+    },
+    "learned_paired_3ed7bb558f5b": {
+      "feature": "paired",
+      "action": "Are both scores present with identical sample identities?",
+      "skill": "ascend-model-quality-evaluation",
+      "edges": {
+        "yes": "learned_decline_3d634aac253e",
+        "no": "reconcile",
+        "unknown": "reconcile"
+      }
     }
   }
 }

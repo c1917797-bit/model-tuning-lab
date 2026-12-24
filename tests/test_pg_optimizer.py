@@ -9,6 +9,7 @@ from pg.history import cases
 from pg.optimizer import edit_graph, extend, optimize, split
 from pg.procedural_graph import ROOT, load, fingerprint
 from pg.qwen_cpu import MODEL, QwenCPU
+from pg.synthesis import strip
 sys.path.pop(0)
 
 
@@ -31,7 +32,7 @@ class Optimizer(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.graph = load()
+        self.graph = strip(load())  # Preserve the pre-extension CPU fixture.
         self.train, self.valid = split(self.history)
         self.model = Fake()
 
@@ -46,7 +47,7 @@ class Optimizer(unittest.TestCase):
     def test_holdout_blind(self):
         self.broken()
         graph, report = optimize(self.graph, self.train, self.valid, self.model, self.root)
-        self.assertEqual(graph, load())
+        self.assertEqual(graph, strip(load()))
         self.assertEqual(report['initial'], 1)
         self.assertEqual(report['final'], 2)
         self.assertNotIn('inconclusive', self.model.prompts[0])
@@ -99,6 +100,6 @@ class Optimizer(unittest.TestCase):
 
         graph, report = optimize(self.graph, self.train, self.valid, Recorded(), self.root, 8)
         self.assertEqual(expected, [])
-        self.assertEqual(graph, load())
+        self.assertEqual(graph, strip(load()))
         self.assertEqual([x['edit']['target'] for x in report['rounds']], receipt['targets'])
         self.assertEqual([report['initial'], report['final']], [1, 2])
