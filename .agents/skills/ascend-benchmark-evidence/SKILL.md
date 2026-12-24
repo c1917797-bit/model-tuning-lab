@@ -98,6 +98,10 @@ NPU tensor/state numerical tolerance.
 
 ## Reuse and plugin coverage
 
+交付插件时，按[版本与质量复核](../paper-to-ascend/references/plugin-release-and-quality.md)
+逐档绑定交付件与实际加载代码。单列各分支命中和数值检查数。若冻结评分缺少可判正例，
+即使两组同为零分也不能证明无损。保留原始分母和解析失败，诊断解析器另列。
+
 Before tuning a cache, measure reusable spans after native prefix reuse on
 the frozen inputs. Separate within-request repetition from cross-request
 reuse. A diagnostic input with additional reuse gets its own protocol.

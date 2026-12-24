@@ -1,0 +1,136 @@
+{
+  "id": "exp-20261224-tokenweave-release-quality",
+  "parent": "exp-20261224-tokenweave-wave-admission",
+  "source_parent": "db0922b0ae891cae7ad0e17eda7c5f0560e7bdc2",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER173.md",
+  "status": "Q32 verified on 128 frozen prompts only. Q64 queued. No formal speed or full quality decision.",
+  "hypothesis": "One release build can select both service profiles and repeat the sealed native pilot under independent numerical checks.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw173-pilot.QG4MlHzL",
+  "prior": "tw170-batch.8gufva77",
+  "deployment": [
+    "tw151-q32.5V4GBBzv",
+    "tw142-queue.utN3uESI"
+  ],
+  "main_source": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "ops": {
+    "pkg173": "exec-0000000000000f1d",
+    "deploy173": "exec-0000000000000f2e",
+    "la173a": "exec-0000000000000f2f",
+    "wa173d": "exec-0000000000000f33",
+    "aa173": "exec-0000000000000f36",
+    "verify173a": "exec-0000000000000f3d",
+    "report173a": "exec-0000000000000f3e",
+    "la173b": "exec-0000000000000f41"
+  },
+  "audit": "check.HrTxpp4C/32.json",
+  "audit_sha256": "e50d6be0a0fd1f14e92acc0bc9d2c0ece08988c4df2d0c6602b07d10273f727e",
+  "q32": {
+    "candidate": "6eb35243b2cee9a3e16a8dc3eb7ab6b385628260ad37481640e5566f41912b9d",
+    "changed_ids_vs_old": [],
+    "diagnostic_only": true,
+    "entry": "81bbd27d292a3af87d59be143a82ef4a79941fe6690b4c74090c1dc6a4516ce1",
+    "finished": "2026-12-24T12:44:16Z",
+    "formal": false,
+    "launch": "806b443f1b47a3cdef64b35649f4025adfc669907e0af9e6b9c76d88a4518929",
+    "lossless": false,
+    "manifest": "e43c3c2e8c8b7a1b957cdc2562d9f63185d6b81cb628555e11d2417e0081cfc5",
+    "owner": "tw173-q32-qg4mlhzl.e4zFdSFI",
+    "proof": {
+      "direct_calls": 1536,
+      "input_checks": 756,
+      "mixed_events": 8,
+      "output_checks": 756,
+      "pids": [
+        2626154,
+        2626155,
+        2626156,
+        2626157
+      ],
+      "projection_rows": [
+        8048
+      ],
+      "resident": 0,
+      "scored_case_attribution": false
+    },
+    "reference": "76171fdc026b7a0917f46e2993d93d1685cabe863a0439a7ba1aa32aba9ff470",
+    "versus_native": {
+      "auxiliary": {
+        "correct": [
+          116,
+          116
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          3,
+          3
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "count": 128,
+      "different_finish": [],
+      "different_ids": [],
+      "different_text": [],
+      "direct": 1536,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          0,
+          0
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          127,
+          127
+        ],
+        "relative_loss_pct": null,
+        "won": []
+      },
+      "full": false,
+      "index": 13,
+      "lossless": false,
+      "mixed_events": 8,
+      "non_regression": true,
+      "profile": 32,
+      "tokens": [
+        86646,
+        86646
+      ],
+      "truncations": [
+        3,
+        3
+      ]
+    },
+    "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+  },
+  "q64": {
+    "event": "waiting",
+    "pid": 2628332,
+    "start_ticks": "717368331",
+    "tag": "tw173-q64-qg4mlhzl",
+    "utc": "2026-12-24T12:45:04Z"
+  },
+  "original_queue": {
+    "pid": 2610982,
+    "ticks": 716797627,
+    "stage": "tw170-q32-014b.AyV5XCTN"
+  },
+  "lease_end": "2026-12-26T09:03:02Z",
+  "validation": "156 local tests. New pilot and audit tools match the deployed files. S170 pilot A reused. Verify mode only.",
+  "formal": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "lossless": false,
+  "rollback": "No stock code changed. Let each MAIN owner finish. No queue substitution or in-place upgrades.",
+  "next": "Audit Q64 pilot on exit, check both 014 pairs and keep first-line scoring separate from diagnostics."
+}

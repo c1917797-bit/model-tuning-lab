@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S173 交付版实机核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER173.md)和[回执](experiments/exp-20261224-tokenweave-release-quality.yaml)。旧队列 2610982 / 716797627 继续，统一 64K 等待进程 2628332 / 717368331。查 tw173-pilot.QG4MlHzL 后按实际终态离线重读，勿重复提交。
+
 [S172 初次批量分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER172.md)和[回执](experiments/exp-20261224-tokenweave-wave-admission.yaml)。S170 已接手。控制器 2610982 / 716797627，先查 tw170-batch.8gufva77。第 014 组按 384 题推进，单并发两档 512 题结果独立保留。
 
 [S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。统一 wheel 的真实设备初始化尚未验证。S170 仍运行冻结的 0.1 双档，不在途中换包。

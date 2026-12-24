@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S173 交付版实机核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER173.md)和[回执](experiments/exp-20261224-tokenweave-release-quality.yaml)。分别复核统一版 64K 与旧版 014 批，禁止跨包拼接。两档正式仍 0/3。
+
 [S172 初次批量分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER172.md)和[回执](experiments/exp-20261224-tokenweave-wave-admission.yaml)。先按实际预填充形状和混合步接管情况核对第 014 组输出。冻结评分首批 127 条未解析，诊断不可顶替。保留正式无损要求。
 
 [S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。用户入口见 [安装目录](../projects/qwen36-paper-portfolio/plugin/q38_weave/README.md)，测试和报告单列。按 S170 先查精度控制器。

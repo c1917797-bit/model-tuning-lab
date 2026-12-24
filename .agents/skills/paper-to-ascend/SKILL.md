@@ -97,6 +97,11 @@ make the experiment reproducible and evidence-bound.
 
 ## Mandatory probe validity before advancement
 
+When merging builds, replacing a wheel or resuming quality runs, follow
+[插件交付与精度复核](references/plugin-release-and-quality.md). Bind the
+delivered build to its loaded worker code, deployment profile, exercised
+branches and scores before carrying any result across a release.
+
 Before implementation, device admission, result promotion or handoff, read
 [the validity/non-drift contract and matched-control DAG](../ascend-inference-tuning-loop/references/paper-validation-dag-and-matched-controls.md).
 Freeze immutable experiment identities and prove formula-to-worker-to-NPU
