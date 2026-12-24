@@ -208,7 +208,7 @@ each paper considered.
 
 ## Automatic offline refinement
 
-Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.
+Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. For automatic promotion use only the separately validated paired evidence workflow. Never repeat a device experiment for graph training.
 
 ## Reviewed practice
 
@@ -216,3 +216,7 @@ Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited de
 - C3 未实现时记录覆盖范围，不能声称整篇复现。 (`oct-C3`)
 
 See [review ledger](../../lesson-review.json) for source fingerprints and scope. Check current status before reuse.
+
+## Paired evidence learning
+
+For matched score evidence, follow [autonomous learning](../../../docs/PG_AUTONOMY.md). Run scripts/evolve_paper_graph.py at close with external report storage. Use paired_observations only for triage where no explicit frozen verdict takes precedence. Publish only under existing main authorization.

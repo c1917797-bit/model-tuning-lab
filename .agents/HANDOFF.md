@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Autonomous graph learning](../docs/PG_AUTONOMY.md) extends quality
+  triage using paired observations. Keep existing formal verdicts and
+  device authorization separate. Publish only verified single-file updates.
+
 - Review [lesson status and task costs](../docs/SKILL_EVOLUTION.md). Keep pending materials separate from adopted actions and deployment decisions.
 
 - [Offline LLM optimizer](../docs/PG_OPTIMIZER.md) uses local Qwen CPU scores

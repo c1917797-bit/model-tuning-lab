@@ -1,0 +1,9 @@
+{
+  "task_id": "pg-autonomy",
+  "status": "accepted",
+  "lessons": [
+    "Use paired evidence for triage only. Never infer deployment from scores.",
+    "Check source drift and publish only verified graph changes."
+  ],
+  "source_tip": "fc5a969614cd493db306464d7a6985e0b6e2a6cb"
+}

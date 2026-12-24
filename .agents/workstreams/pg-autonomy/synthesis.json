@@ -1,0 +1,56 @@
+{
+  "train": 2,
+  "validation": 3,
+  "original": "31cd72761da4b3f30777c01bd35fe7d9a1491eea5cd048baba9411016bf6f6bf",
+  "before": [
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "cases": [
+    "r19-longbench",
+    "r19-gsm8k",
+    "dec-c1",
+    "dec-full",
+    "dec-hot"
+  ],
+  "attempts": [
+    {
+      "log": [
+        {
+          "prompt": "11ea209fdfcb046153713a16e5d59434b6dcdf428509c41e805959e6fe8a70e5",
+          "options": {
+            "A": "decline",
+            "B": "gain"
+          },
+          "scores": {
+            "A": 24.756305694580078,
+            "B": 21.897417068481445
+          },
+          "selected": "decline"
+        }
+      ],
+      "status": "retained"
+    }
+  ],
+  "deployment": false,
+  "status": "improved",
+  "after": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "retained": "3281be09cb9ff69ddcdc40415f56f5ebfdb678c745f5aa0498ac2b15d345549f",
+  "base": "1711ab5b48ebef0aa83bf0ea9cab0761e2e5c90f",
+  "routes": [
+    "risk",
+    "qualify",
+    "qualify",
+    "risk",
+    "qualify"
+  ]
+}

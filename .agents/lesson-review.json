@@ -655,5 +655,25 @@
     "reason": "来源已登记，待核对可复用经验与适用范围。",
     "state": "pending",
     "review_by": "2027-06-24"
+  },
+  ".agents/workstreams/pg-autonomy/integration-evidence.json": {
+    "sha256": "2e42f7f52d97fdb363ff6f2de9790d95880051f34dbdb8dc55f3e9ce426bd304",
+    "skills": [
+      "paper-to-ascend",
+      "mst-experience-ingestion"
+    ],
+    "reason": "离线合成和隔离发布通过，不能推断部署许可。",
+    "state": "adopted",
+    "review_by": "2027-06-24"
+  },
+  ".agents/workstreams/pg-autonomy/knowledge-proposals.json": {
+    "sha256": "06ea9e6f7b3d164804e15fd27b558d4c292a5fcfa0ead0299dadeccdda29c21c",
+    "skills": [
+      "paper-to-ascend",
+      "mst-experience-ingestion"
+    ],
+    "reason": "成对计分仅用于质量分流，发布前复核基础图和旧案例。",
+    "state": "adopted",
+    "review_by": "2027-06-24"
   }
 }
