@@ -1,0 +1,245 @@
+{
+  "rules": [
+    {
+      "id": "mrope",
+      "terms": [
+        "mrope",
+        "多模态旋转位置"
+      ],
+      "claim": "accept",
+      "effect": "block",
+      "skill": "ascend-operator-optimization",
+      "source": ".agents/experiments/exp-20261217-mrope-double-buffer.yaml",
+      "scope": "run-v10 cycle 2 双缓冲",
+      "action": "重复测量方向反转，且任务判据未通过。先核对属性转发、非交错分支与 BF16 判据，禁止将该结果标为通过。",
+      "sha256": "030552e19f2e52be1d948ef752d76a4e76a355896f5078c2413fa572bb6983d5",
+      "skill_sha256": "fd84845cd31f22bda8b0cdff42824d7be0ad4e4c7e703a623f7cea2d6d55cf91",
+      "review_by": "2027-12-24",
+      "when": [
+        "run-v10"
+      ]
+    },
+    {
+      "id": "310",
+      "terms": [
+        "add_example",
+        "add-example"
+      ],
+      "claim": "model-speedup",
+      "effect": "block",
+      "skill": "ascend-operator-optimization",
+      "source": ".agents/experiments/exp-20261217-add-example-310p3.yaml",
+      "scope": "310P3 五个独立 FP32 样例",
+      "action": "保留已验证的八块双缓冲适用条件，整场分数未达标，不得外推模型收益。",
+      "sha256": "a2231f037497e87285e3c378076a9d919285f73037f890c6a614d88df3440680",
+      "skill_sha256": "fd84845cd31f22bda8b0cdff42824d7be0ad4e4c7e703a623f7cea2d6d55cf91",
+      "review_by": "2027-12-24",
+      "when": [
+        "310p3"
+      ]
+    },
+    {
+      "id": "sync",
+      "terms": [
+        "host-sync",
+        "主机同步"
+      ],
+      "claim": "reuse",
+      "effect": "warn",
+      "skill": "ascend-operator-optimization",
+      "source": ".agents/experiments/exp-20261218-add-example-host-sync.yaml",
+      "scope": "310P3 单线程 ACLNN",
+      "action": "先核实等待路径，再分开评估同步、复用和轮询。",
+      "sha256": "e5f87554b7cc10c57df17d62aa2a3caf25a9ac1040d068651aabc13dc2861ecf",
+      "skill_sha256": "fd84845cd31f22bda8b0cdff42824d7be0ad4e4c7e703a623f7cea2d6d55cf91",
+      "review_by": "2027-12-24",
+      "when": []
+    },
+    {
+      "id": "q38",
+      "terms": [
+        "qwen3.8",
+        "qwen38"
+      ],
+      "claim": "deploy",
+      "effect": "block",
+      "skill": "ascend-operator-optimization",
+      "source": ".agents/experiments/exp-20261221-qwen38-rebuild.yaml",
+      "scope": "910B4 重建的 20 对比较",
+      "action": "先核对冻结工况再复用；20 对通过仅覆盖已测范围，服务质量和重启须独立验证。",
+      "sha256": "2ff9828cf7b7689ca2af7c469b3aff7cd3e2d7c689f4108f7c123f40887704ec",
+      "skill_sha256": "fd84845cd31f22bda8b0cdff42824d7be0ad4e4c7e703a623f7cea2d6d55cf91",
+      "review_by": "2027-12-24",
+      "when": [
+        "910b4 rebuild",
+        "910b4 重建"
+      ]
+    },
+    {
+      "id": "stable",
+      "terms": [
+        "stable30"
+      ],
+      "claim": "attribute",
+      "effect": "block",
+      "skill": "ascend-performance-optimization",
+      "source": ".agents/experiments/exp-20261221-qwen38-stable30.yaml",
+      "scope": "stable30 历史配对",
+      "action": "跨会话差异无法单独归因 GDN，检查唯一变量。",
+      "sha256": "0e3fd2bb620d996e9c395fd05ba9bc7702ab4119b255132fcf237cefbc5eaa46",
+      "skill_sha256": "87fdaf66eabc3a38750e6652a4f7540bcb2c4218a37f16ae6aea44ec8dffa6e0",
+      "review_by": "2027-12-24",
+      "when": [
+        "stable30"
+      ]
+    },
+    {
+      "id": "hypic-quality",
+      "terms": [
+        "hypic"
+      ],
+      "claim": "deploy",
+      "effect": "block",
+      "skill": "ascend-model-quality-evaluation",
+      "source": "docs/DEVICE_EVIDENCE.md",
+      "scope": "4429e35 和 12 月各版本分别判定",
+      "action": "保留 10 月质量拒绝，普通 C16 与显式热路径分开。不能按速度批准部署。",
+      "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
+      "skill_sha256": "c4a6ed7f556c01d48790bec6a8bc3bdd3915a487730febd7a60cea76547c8124",
+      "review_by": "2027-12-24",
+      "when": [
+        "4429e35"
+      ]
+    },
+    {
+      "id": "hypic-plugin",
+      "terms": [
+        "hypic",
+        "monkeypatch"
+      ],
+      "claim": "certify-uninstall",
+      "effect": "block",
+      "skill": "runtime-monkeypatch-delivery",
+      "source": "docs/DEVICE_EVIDENCE.md",
+      "scope": "HYPIC dev5 A→B",
+      "action": "缺 B 卸载后恢复 A 的证明，进程退出不能证明原生恢复。",
+      "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
+      "skill_sha256": "1e6b318e30d07f5bb89cafdd21895892c73770de9da9ed4b453cbb4d02e0e4bf",
+      "review_by": "2027-12-24",
+      "when": [
+        "dev5"
+      ]
+    },
+    {
+      "id": "hypic-speed",
+      "terms": [
+        "hypic"
+      ],
+      "claim": "reuse",
+      "effect": "warn",
+      "skill": "ascend-benchmark-evidence",
+      "source": "docs/DEVICE_EVIDENCE.md",
+      "scope": "v2p2 同步和异步各三对",
+      "action": "复用 480 条计时前匹配源码和调度。原完整审计超时，保留激活与模型绑定缺口。",
+      "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
+      "skill_sha256": "7fa0ad7d7ef69ad5069ab56d55d60384931feb49725cc995c44a2a2511a64776",
+      "review_by": "2027-12-24",
+      "when": []
+    }
+  ],
+  "cases": [
+    {
+      "task": "mRoPE run-v10 double buffer",
+      "claim": "accept",
+      "expect": [
+        "mrope"
+      ],
+      "stop": true
+    },
+    {
+      "task": "310P3 add_example",
+      "claim": "model-speedup",
+      "expect": [
+        "310"
+      ],
+      "stop": true
+    },
+    {
+      "task": "主机同步",
+      "claim": "reuse",
+      "expect": [
+        "sync"
+      ],
+      "stop": false
+    },
+    {
+      "task": "Qwen3.8 910B4 rebuild",
+      "claim": "deploy",
+      "expect": [
+        "q38"
+      ],
+      "stop": true
+    },
+    {
+      "task": "Qwen38 stable30",
+      "claim": "attribute",
+      "expect": [
+        "q38",
+        "stable"
+      ],
+      "stop": true
+    },
+    {
+      "task": "HYPIC 4429e35 longbench",
+      "claim": "deploy",
+      "expect": [
+        "hypic-quality",
+        "hypic-plugin",
+        "hypic-speed"
+      ],
+      "stop": true
+    },
+    {
+      "task": "HYPIC dev5",
+      "claim": "certify-uninstall",
+      "expect": [
+        "hypic-quality",
+        "hypic-plugin",
+        "hypic-speed"
+      ],
+      "stop": true
+    },
+    {
+      "task": "HYPIC 性能",
+      "claim": "reuse",
+      "expect": [
+        "hypic-quality",
+        "hypic-plugin",
+        "hypic-speed"
+      ],
+      "stop": false
+    },
+    {
+      "task": "整理标签",
+      "claim": "deploy",
+      "expect": [],
+      "stop": false
+    },
+    {
+      "task": "Qwen3.5",
+      "claim": "deploy",
+      "expect": [],
+      "stop": false
+    },
+    {
+      "task": "HYPIC 新版本",
+      "claim": "deploy",
+      "expect": [
+        "hypic-quality",
+        "hypic-plugin",
+        "hypic-speed"
+      ],
+      "stop": false
+    }
+  ]
+}

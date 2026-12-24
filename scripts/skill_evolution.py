@@ -1,0 +1,214 @@
+"""Offline lesson extraction, preflight, paired evaluation and guarded skill recovery."""
+import argparse
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unicodedata
+
+from check_skill_registry import mapping
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = '.agents/evolution.json'
+TERMINAL = {'accepted', 'rejected', 'failed', 'inconclusive'}
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def norm(text):
+    return ' '.join(unicodedata.normalize('NFKC', text).casefold().split())
+
+
+def digest(path):
+    return hashlib.sha256(path.read_text(encoding='utf8').encode()).hexdigest()
+
+
+def extract(root):
+    """Keep proposals separate from approved advice. Never execute recorded commands."""
+    found = {}
+    for path in sorted((root / '.agents/experiments').glob('exp-*.yaml')):
+        x = mapping(path.read_text(encoding='utf8'), path.name)
+        key = x['id']
+        check(key == path.stem and key not in found, f'invalid experiment id {key}')
+        decision = x.get('decision')
+        if decision in (None, '', 'pending') and x.get('status') not in ('failed', 'completed'):
+            continue
+        outcome = decision if decision in TERMINAL else 'review'
+        found[key] = dict(outcome=outcome, scope=x.get('scope') or x.get('objective'),
+                          reason=x.get('decision_reason') or x.get('limits') or decision,
+                          next_action=x.get('next_loop') or x.get('rollback'),
+                          evidence=bool(x.get('evidence') or x.get('artifacts') or x.get('results')),
+                          source=path.relative_to(root).as_posix(), sha256=digest(path))
+    return found
+
+
+def audit(root, rules, today):
+    registry = mapping((root / '.agents/skills.registry.yaml').read_text(encoding='utf8'), 'registry')
+    active, triggers = {}, {}
+    for item in registry['skills']:
+        if item['status'] in ('retired', 'deprecated'):
+            continue
+        name = item['id']
+        active[name] = root / item['path'] / 'SKILL.md'
+        for trigger in item['triggers']:
+            key = norm(trigger)
+            check(key not in triggers, f'duplicate trigger {key}: {triggers.get(key)}, {name}')
+            triggers[key] = name
+    seen, signatures = set(), set()
+    for r in rules:
+        key = r['id']
+        check(key not in seen and r['skill'] in active, f'duplicate or inactive: {key}')
+        seen.add(key)
+        check(dt.date.fromisoformat(r['review_by']) >= today, f'review overdue: {key}')
+        check(r['action'].strip() and r['scope'].strip(), f'incomplete: {key}')
+        check(r['effect'] in ('warn', 'block'), f'bad effect: {key}')
+        check(digest(active[r['skill']]) == r['skill_sha256'], f'skill changed: {key}')
+        src = (root / r['source']).resolve()
+        check(src.is_relative_to(root.resolve()) and src.is_file() and
+              digest(src) == r['sha256'], f'evidence drift: {key}')
+        check(r['terms'] and all(norm(t) for t in r['terms']), f'empty trigger: {key}')
+        if r['effect'] == 'block':
+            check(r['when'] and all(norm(t) for t in r['when']), f'missing guard: {key}')
+        for term in r['terms']:
+            sig = (norm(term), norm(r['claim']))
+            check(sig not in signatures, f'conflicting or redundant advice: {sig}')
+            signatures.add(sig)
+    return len(active)
+
+
+def match(rules, task, claim=''):
+    query = norm(task)
+    matches = []
+    for r in rules:
+        if any(norm(term) in query for term in r['terms']):
+            applicable = any(re.search(r'(?<![a-z0-9])' + re.escape(norm(t)) + r'(?![a-z0-9])',
+                                       query) for t in r['when'])
+            stop = applicable and r['effect'] == 'block' and norm(claim) == norm(r['claim'])
+            matches.append(dict(id=r['id'], scope=r['scope'], skill=r['skill'], blocked=stop,
+                                action=r['action'], when=r['when'], claim=r['claim'], source=r['source']))
+    return matches
+
+
+def evaluate(rules, cases):
+    result = {}
+    for c in cases:
+        key = c['task'], c['claim']
+        check(key not in result, 'duplicate evaluation')
+        hits = match(rules, *key)
+        actual = sorted(r['id'] for r in hits)
+        result[key] = actual == sorted(c['expect']) and any(r['blocked'] for r in hits) == c['stop']
+    check(result, 'no evaluations')
+    return result
+
+
+def compare(before, after, cases):
+    old, new = (evaluate(r, cases) for r in (before, after))
+    return dict(total=len(old), before=sum(old.values()), after=sum(new.values()),
+                fixed=[k for k in old if new[k] and not old[k]],
+                regressed=[k for k in old if old[k] and not new[k]],
+                missed=[k for k in new if not new[k]])
+
+
+def metrics(pairs):
+    """Compare actual observations only for unique, matched workloads."""
+    names = ('elapsed_s', 'npu_seconds', 'repeat_runs', 'interventions', 'failure_recurrences',
+             'first_pass', 'baseline_reused')
+    seen = set()
+    totals = {k: [0, 0] for k in names}
+    check(pairs, 'missing measurements')
+    for pair in pairs:
+        a, b = pair['before'], pair['after']
+        key = a['workload_sha256']
+        check(re.fullmatch('[0-9a-f]{64}', key) and key == b['workload_sha256'] and
+              key not in seen, 'unmatched or duplicate workload')
+        seen.add(key)
+        check(a['skill_sha256'] != b['skill_sha256'], 'same revision')
+        for i, row in enumerate((a, b)):
+            for field in ('skill_sha256', 'evidence_sha256'):
+                check(re.fullmatch('[0-9a-f]{64}', row[field]), field)
+            check(a['evidence_sha256'] != b['evidence_sha256'], 'same run')
+            for k in names:
+                v = row[k]
+                check(type(v) in (float, int) and 0 <= v < float('inf'), k)
+                if k not in names[:2]:
+                    check(type(v) is int and (k not in names[-2:] or v <= 1), k)
+                totals[k][i] += v
+    return {k: dict(before_mean=a/len(seen), after_mean=b/len(seen),
+                    delta_mean=(b-a)/len(seen)) for k, (a, b) in totals.items()}
+
+
+def git(root, *args):
+    return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+
+
+def recover(root, revision, apply=False, runner=subprocess.run):
+    """Reverse a reviewed skill-only checkpoint. Never reset history or push."""
+    check(re.fullmatch('[0-9a-f]{40}', revision), 'full commit required')
+    check(git(root, 'branch', '--show-current').startswith(('codex/', 'work/')), 'use a task branch')
+    check(not git(root, 'status', '--porcelain'), 'dirty worktree')
+    check(len(git(root, 'rev-list', '--parents', '-1', revision).split()) == 2, 'single parent required')
+    git(root, 'merge-base', '--is-ancestor', revision, 'HEAD')
+    paths = git(root, 'diff', '--name-only', revision + '^', revision).splitlines()
+    check(paths and all(p == POLICY or re.fullmatch(r'\.agents/skills/[a-z0-9-]+/SKILL\.md', p)
+                        for p in paths), 'mixed change: isolate a reviewed fix')
+    check(not git(root, 'diff', '--name-only', revision, 'HEAD', '--', *paths), 'newer edits')
+    check(not git(root, 'diff', '--name-only', '--diff-filter=ADRT', revision+'^', revision),
+          'modifications only')
+    if apply:
+        git(root, 'restore', '--source='+revision+'^', '--worktree', '--', *paths)
+        try:
+            runner([sys.executable, '-B', 'scripts/verify_main.py'], cwd=root, check=True)
+        except BaseException:
+            git(root, 'restore', '--source=HEAD', '--worktree', '--', *paths)
+            raise
+    return dict(paths=paths, restore_from=revision+'^', applied=apply)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--task')
+    parser.add_argument('--claim', default='')
+    parser.add_argument('--pairs', type=Path)
+    parser.add_argument('--before', type=Path)
+    parser.add_argument('--recover')
+    parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args()
+    if args.recover:
+        print(json.dumps(recover(ROOT, args.recover, args.apply)))
+        return 0
+    check(not args.apply and (not args.claim or args.task), 'missing --recover or --task')
+    data = mapping((ROOT / POLICY).read_text(encoding='utf8'), POLICY)
+    rules = data['rules']
+    count = audit(ROOT, rules, dt.date.today())
+    proposals = extract(ROOT)
+    before = json.loads(args.before.read_text(encoding='utf8'))['rules'] if args.before else []
+    cases = data['cases']
+    if args.before:
+        prior = json.loads(args.before.read_text(encoding='utf8'))
+        check(all(c in cases for c in prior['cases']), 'prior cases changed or removed')
+    report = compare(before, rules, cases)
+    hits = match(rules, args.task or '', args.claim)
+    result = dict(skills=count, proposals=proposals, preflight=hits, routing=report,
+                  measured=metrics(json.loads(args.pairs.read_text(encoding='utf8'))) if args.pairs else None)
+    if args.json or args.task or args.pairs:
+        print(json.dumps(result if not args.task else hits, ensure_ascii=False, indent=2, default=str))
+    else:
+        for key, proposal in proposals.items():
+            print(f"{key} [{proposal['outcome']}] -> review {proposal['source']}")
+        print(f"{count} skills, {len(proposals)} candidates, routing {report['after']}/{report['total']}")
+    check(not report['missed'], f"routing regressions: {report['missed']}")
+    return 2 if any(h['blocked'] for h in hits) else 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(f'FAIL: {exc}')

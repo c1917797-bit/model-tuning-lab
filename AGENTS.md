@@ -43,3 +43,8 @@ Before changing code:
 11. Run `./scripts/validate-mst.sh`, plus focused tests when applicable.
 
 Tool-specific files are adapters, not the source of truth.
+
+## Experience checks
+
+Before tuning or making a historical claim, run `python -B scripts/skill_evolution.py --task "TASK" --claim CLAIM` with the actual task and applicable claim from [the guide](docs/SKILL_EVOLUTION.md). Check version and scope. Stop the affected claim on exit 2. A missing match gives no approval.
+At task close, record the experiment outcome where applicable, review the candidates from `python -B scripts/skill_evolution.py --json` and run `python -B scripts/verify_main.py`. Preserve rejected, failed and inconclusive evidence.
