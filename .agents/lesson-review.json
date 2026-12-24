@@ -839,5 +839,29 @@
     "reason": "成对计分仅用于质量分流，发布前复核基础图和旧案例。",
     "state": "adopted",
     "review_by": "2027-06-24"
+  },
+  ".agents/workstreams/general-evolution/integration-evidence.json": {
+    "sha256": "ed4149ff4271ba870587fbdca98f1897ae8d31bc5aaabf56fd6aab0ea726fe2d",
+    "skills": [
+      "paper-to-ascend",
+      "mst-experience-ingestion"
+    ],
+    "reason": "验收记录支持本次提案，合并审阅，避免重复计入。",
+    "state": "declined",
+    "review_by": "2027-06-24",
+    "covered_by": ".agents/workstreams/general-evolution/knowledge-proposals.json"
+  },
+  ".agents/workstreams/general-evolution/knowledge-proposals.json": {
+    "sha256": "2fb6c3ed52fdc1d9d655377e1b7118757e1e806cd5169db45905d85841fe56b3",
+    "skills": [
+      "paper-to-ascend",
+      "mst-experience-ingestion"
+    ],
+    "reason": "同域指标要求不同配对证据，组合收益保留单项退步，来源冲突阻止自动更新。",
+    "state": "adopted",
+    "review_by": "2027-06-24",
+    "related": [
+      ".agents/workstreams/general-evolution/integration-evidence.json"
+    ]
   }
 }

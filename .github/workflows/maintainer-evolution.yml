@@ -1,0 +1,100 @@
+name: Maintainer metric evolution
+on:
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.agents/observations/**'
+      - '.github/workflows/maintainer-evolution.yml'
+      - 'scripts/maintainer_evolution.py'
+      - 'scripts/pg/observations.py'
+      - 'scripts/pg/metric_learning.py'
+
+concurrency:
+  group: maintainer-metric-graph
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.check.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.3
+      - id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B scripts/maintainer_evolution.py --update > "$RUNNER_TEMP/assessment.json"
+          python - "$RUNNER_TEMP/assessment.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          from collections import Counter
+          data = json.load(open(sys.argv[1], encoding='utf8'))
+          print(f"回放 {len(data['reports'])} 份材料，已验证 {data['rules']} 条指标规则，待核查 {len(data['pending'])} 条组合。")
+          print(dict(Counter(r['action'] for r in data['reports'])))
+          print("仅用于分流，保留精度和部署限制。")
+          PY
+          python -B scripts/maintainer_evolution.py --check > /dev/null
+          if git diff --quiet -- .agents/metric-graph.json; then exit 0; fi
+          expected=$(git hash-object .agents/metric-graph.json)
+          python -B scripts/skill_evolution.py --base-commit "$GITHUB_SHA"
+          python -B scripts/verify_main.py
+          test "$(git hash-object .agents/metric-graph.json)" = "$expected"
+          test "$(git diff --name-only)" = .agents/metric-graph.json
+          git diff --check
+          echo "digest=$expected" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && needs.verify.outputs.digest != '' && vars.METRIC_READ_ONLY != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.3
+      - name: Reproduce the verified data file in a fresh checkout
+        env:
+          EXPECTED: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python -B scripts/maintainer_evolution.py --update > /dev/null
+          test "$(git hash-object .agents/metric-graph.json)" = "$EXPECTED"
+          git add -- .agents/metric-graph.json
+          test "$(git diff --cached --name-only)" = .agents/metric-graph.json
+          git diff --cached --check
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update verified metric rules"
+      - name: Fast-forward only the checked main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git diff --name-only "$GITHUB_SHA" HEAD)" = .agents/metric-graph.json
+          test "$(git rev-parse HEAD:.agents/metric-graph.json)" = "$EXPECTED"
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git push --no-follow-tags origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"

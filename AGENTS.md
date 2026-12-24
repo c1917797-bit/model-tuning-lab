@@ -57,3 +57,7 @@ For skill changes compare against the reviewed main commit using --base-commit a
 For automatic offline Paper-to-Ascend graph refinement use [the local optimizer](docs/PG_OPTIMIZER.md). Never treat fault recovery as a new device result.
 
 For paired quality observations use [autonomous graph learning](docs/PG_AUTONOMY.md). Use --publish only for authorized main updates from a trusted checkout. Keep device and deployment gates independent.
+
+## General metric learning
+
+For new metric reports follow [general evolution](docs/GENERAL_EVOLUTION.md). Preview external material with scripts/maintainer_evolution.py --input PATH --scope DOMAIN and retain conflicting evidence for review. Only checked changes to the metric graph may be learned automatically.

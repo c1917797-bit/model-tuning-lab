@@ -1,0 +1,34 @@
+{
+  "task_id": "general-evolution",
+  "status": "merged",
+  "target_parent": "8feb9e4fe4f886fe87e2a43d1ee62382f33ccd6a",
+  "validated_source": "e30fb8c35c1a6cb8ee9339811659bbf23bd35e8f",
+  "tests": 178,
+  "offline": true,
+  "history": {
+    "archive": "ac44722b6d4c18af564728981eaed7629948dcea",
+    "decisions": {
+      "oct-4429e35-speed": true,
+      "oct-r19-longbench": true,
+      "oct-r19-gsm8k-alone": true,
+      "oct-canary-59": true,
+      "oct-r13-handle": true,
+      "oct-uninstall": true,
+      "oct-cpu-binding": true,
+      "oct-C3": true,
+      "dec-dev5-token-difference": true,
+      "dec-v2p2-c16": true
+    }
+  },
+  "graph_blob": "b78f1db87256877aaae31a07c2033686ec7dcb40",
+  "historical_docs": 5,
+  "observations": 14,
+  "learned": 6,
+  "local_sandbox": {
+    "rules_after_two_demo_reports": 9,
+    "future_case": "risk",
+    "second_run_changed": false
+  },
+  "deployment_approved": false,
+  "source_tip": "34dbdbb39d5e4359b06a5fad5d86c1862e27e960"
+}

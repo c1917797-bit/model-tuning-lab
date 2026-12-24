@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [General metric learning](../docs/GENERAL_EVOLUTION.md) derives scoped
+  routes from reports. Keep conflicting evidence pending and restore paired
+  inputs together with the metric graph. Historical rejections still apply.
+
 - [Reviewed evidence groups](../docs/SKILL_EVOLUTION.md) link the 58 prior pending materials to 16 scoped actions, 37 supporting records and five exclusions. No new device verdict.
 
 - [Autonomous graph learning](../docs/PG_AUTONOMY.md) extends quality
