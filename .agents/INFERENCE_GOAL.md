@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S176 统一版 32K 长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER176.md)和[回执](experiments/exp-20261224-tokenweave-release-q32-long.yaml)。四秩局部检查通过，自由逐 token 24/32。两档正式仍为 0/3。
+
 [S175 长程交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER175.md)和[回执](experiments/exp-20261224-tokenweave-long-admission.yaml)。交付版两档只做长程诊断，正式各 0/3。
 
 [S174 统一版 64K 与分组差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER174.md)和[回执](experiments/exp-20261224-tokenweave-release-split.yaml)。同一交付包的 128 题实机诊断，32K 128/128、64K 90/128 整条 ID 一致。分开保留正式门槛及自由调度失败。

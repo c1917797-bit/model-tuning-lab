@@ -1,0 +1,504 @@
+{
+  "id": "exp-20261224-tokenweave-release-q32-long",
+  "parent": "exp-20261224-tokenweave-long-admission",
+  "source_parent": "5e3d308ccdac9c98c6b32bca4385c03af67d1806",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER176.md",
+  "status": "Q32 verified numerical coverage. Free token mismatch on 8 requests. Independent native control waiting behind the Q64 long arm.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw174-check.Ozx7gRpJ",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "launch": "cac9a5211bd6fabd7446956d5590078abe1a8962c787596c8052877cd3374aa5",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "observed_utc": "2026-12-24T13:50:57Z",
+  "release": {
+    "apc_hit_tokens": 516096,
+    "client": "71b100fd41ffafb65773dc87af562e41fe2f3d9e77f5ee83e34c997f1f210641",
+    "common": "363bab8912c5a4b736b5b7a3bceda2bf85fecacada62a40d158cc0991d677038",
+    "coverage": {
+      "direct_exercised": true,
+      "geometry": "7ce051b457157af123d497e14b6f4183a516b123711caee219d7ad6793cd7d01",
+      "projection_steps": 68
+    },
+    "diagnostic_only": true,
+    "entry": "14713e759eed26edc63d602eff583676e3d45e6df7ebee6f0ac9667579c43fa3",
+    "formal": false,
+    "lossless": false,
+    "manifest": "ef69e59a788e4a321bc68adcacd25abd5b0b272baa723c7686ae5aa73e076b61",
+    "native": "ppas-q32-A-probe02.zpMY6PPS",
+    "owner": "tw174-long32-ozx7grpj.viVabBmp",
+    "peak": 32,
+    "previous": "tw26-cm.0sA8Nq8d",
+    "profile": 32,
+    "proof": {
+      "direct_calls": 13440,
+      "input_checks": 51408,
+      "mixed_events": 70,
+      "output_checks": 51408,
+      "pids": [
+        2648568,
+        2648569,
+        2648570,
+        2648571
+      ],
+      "projection_rows": [
+        7170,
+        7170,
+        7682,
+        7172,
+        7684,
+        7174,
+        7686,
+        7176,
+        7688,
+        7178,
+        7178,
+        7690,
+        7180,
+        7692,
+        7182,
+        7694,
+        7184,
+        7696,
+        7186,
+        7186,
+        7698,
+        7188,
+        7700,
+        7190,
+        7702,
+        7192,
+        7704,
+        7194,
+        7194,
+        7706,
+        7196,
+        7708,
+        7198,
+        7710,
+        7200,
+        7712,
+        7202,
+        7202,
+        7714,
+        7204,
+        7716,
+        7206,
+        7718,
+        7208,
+        7720,
+        7210,
+        7210,
+        7722,
+        7212,
+        7724,
+        7214,
+        7726,
+        7216,
+        7728,
+        7218,
+        7218,
+        7730,
+        7220,
+        7732,
+        7222,
+        7734,
+        7224,
+        7736,
+        7226,
+        7226,
+        7738,
+        7228,
+        7740
+      ],
+      "resident": 0,
+      "scored_case_attribution": false
+    },
+    "vs_native": {
+      "exact_streams": 26,
+      "first_differences": [
+        {
+          "first_difference": 184,
+          "key": "request-10"
+        },
+        {
+          "first_difference": 126,
+          "key": "request-13"
+        },
+        {
+          "first_difference": 136,
+          "key": "request-19"
+        },
+        {
+          "first_difference": 136,
+          "key": "request-20"
+        },
+        {
+          "first_difference": 280,
+          "key": "request-21"
+        },
+        {
+          "first_difference": 352,
+          "key": "request-23"
+        },
+        {
+          "first_difference": 328,
+          "key": "request-25"
+        },
+        {
+          "first_difference": 280,
+          "key": "request-26"
+        }
+      ],
+      "measured_exact": 24
+    },
+    "vs_previous": {
+      "exact_streams": 24,
+      "first_differences": [
+        {
+          "first_difference": 229,
+          "key": "request-00"
+        },
+        {
+          "first_difference": 409,
+          "key": "request-10"
+        },
+        {
+          "first_difference": 304,
+          "key": "request-12"
+        },
+        {
+          "first_difference": 30,
+          "key": "request-13"
+        },
+        {
+          "first_difference": 136,
+          "key": "request-19"
+        },
+        {
+          "first_difference": 136,
+          "key": "request-20"
+        },
+        {
+          "first_difference": 208,
+          "key": "request-21"
+        },
+        {
+          "first_difference": 352,
+          "key": "request-23"
+        },
+        {
+          "first_difference": 160,
+          "key": "request-26"
+        },
+        {
+          "first_difference": 184,
+          "key": "request-30"
+        }
+      ],
+      "measured_exact": 22
+    },
+    "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+  },
+  "review": {
+    "directory": "report.fvHKbxyD",
+    "sha256": {
+      "review.sha256": "e62f5013b93743caafd4ea91014a0f88e8cc593f1ec85e82229faf9744859a3e",
+      "order32.json": "4fc2edd71bda22a4e9d2cf4202bd6aad1dce3dc22e908ca6cf6029dfe4e614f5",
+      "result-32.json": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81"
+    }
+  },
+  "positions": {
+    "directory": "packet.jocvgona",
+    "sha256": {
+      "positions176.py": "bef027c3eb24aa6805ea6ab783aed8fe0a9b99f9e603432516cd85ab25ff81f8",
+      "positions32.json": "8d4dd726664fdc6eb1d5d051cfe36a47d3f976bc3a5849797b05de10edbba440"
+    },
+    "summary": {
+      "changes": [
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 93,
+            "rows": 64,
+            "step": 131,
+            "width": 2
+          },
+          "earlier_width_change": false,
+          "first_width_change": 93,
+          "http_ranks": [
+            14,
+            17
+          ],
+          "key": "request-10",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 93,
+            "rows": 64,
+            "step": 125,
+            "width": 1
+          },
+          "position": 184,
+          "prefill_end_steps": [
+            33,
+            39
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 64,
+            "rows": 64,
+            "step": 87,
+            "width": 1
+          },
+          "earlier_width_change": false,
+          "first_width_change": 64,
+          "http_ranks": [
+            21,
+            10
+          ],
+          "key": "request-13",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 64,
+            "rows": 64,
+            "step": 111,
+            "width": 2
+          },
+          "position": 126,
+          "prefill_end_steps": [
+            48,
+            24
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 69,
+            "rows": 64,
+            "step": 96,
+            "width": 1
+          },
+          "earlier_width_change": false,
+          "first_width_change": 69,
+          "http_ranks": [
+            11,
+            12
+          ],
+          "key": "request-19",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 69,
+            "rows": 64,
+            "step": 94,
+            "width": 2
+          },
+          "position": 136,
+          "prefill_end_steps": [
+            26,
+            28
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 69,
+            "rows": 64,
+            "step": 123,
+            "width": 1
+          },
+          "earlier_width_change": false,
+          "first_width_change": 69,
+          "http_ranks": [
+            27,
+            24
+          ],
+          "key": "request-20",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 69,
+            "rows": 64,
+            "step": 130,
+            "width": 2
+          },
+          "position": 136,
+          "prefill_end_steps": [
+            62,
+            55
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 141,
+            "rows": 64,
+            "step": 211,
+            "width": 2
+          },
+          "earlier_width_change": false,
+          "first_width_change": 141,
+          "http_ranks": [
+            16,
+            31
+          ],
+          "key": "request-21",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 141,
+            "rows": 64,
+            "step": 177,
+            "width": 1
+          },
+          "position": 280,
+          "prefill_end_steps": [
+            37,
+            71
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 177,
+            "rows": 64,
+            "step": 240,
+            "width": 2
+          },
+          "earlier_width_change": false,
+          "first_width_change": 177,
+          "http_ranks": [
+            12,
+            28
+          ],
+          "key": "request-23",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 177,
+            "rows": 64,
+            "step": 204,
+            "width": 1
+          },
+          "position": 352,
+          "prefill_end_steps": [
+            28,
+            64
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 165,
+            "rows": 64,
+            "step": 233,
+            "width": 2
+          },
+          "earlier_width_change": false,
+          "first_width_change": 165,
+          "http_ranks": [
+            18,
+            30
+          ],
+          "key": "request-25",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 165,
+            "rows": 64,
+            "step": 206,
+            "width": 1
+          },
+          "position": 328,
+          "prefill_end_steps": [
+            42,
+            69
+          ]
+        },
+        {
+          "candidate": {
+            "column": 1,
+            "mixed": false,
+            "packet": 141,
+            "rows": 64,
+            "step": 184,
+            "width": 1
+          },
+          "earlier_width_change": false,
+          "first_width_change": 141,
+          "http_ranks": [
+            29,
+            19
+          ],
+          "key": "request-26",
+          "native": {
+            "column": 1,
+            "mixed": false,
+            "packet": 141,
+            "rows": 64,
+            "step": 206,
+            "width": 2
+          },
+          "position": 280,
+          "prefill_end_steps": [
+            66,
+            44
+          ]
+        }
+      ],
+      "first_frame_change": 280,
+      "formal": false,
+      "matched": 24,
+      "order_hypothesis_only": true,
+      "profile": 32,
+      "result": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81"
+    }
+  },
+  "control": {
+    "directory": "tw176-control.rr9pvPQm",
+    "sha256": {
+      "launch.sha256": "eab34448e226e064822b0f138bf643307a96a1dc41927a00bb1b251123e5b507",
+      "native176.py": "87f9395e2ce2bca008330fde5e10e0c7cfdf8630100596401aac8e8eebbedaab",
+      "test176.py": "2d6c749ea69691320a0811ee96eda8a89fe9d40075cd0a2ea8142e0500e03162",
+      "queue176.py": "1bdb2b855bae0a234fb43409d38a7514ac77d26c06d5e450de2cc1a874342d97",
+      "long174.py": "982b608681f278ebde5293d57041b19a6718597a12d22e11aec7359b7608c730"
+    },
+    "controller": [
+      2654027,
+      717752985
+    ],
+    "prior": "tw174-long64-ozx7grpj",
+    "tag": "tw176-order32-rr9pvpqm",
+    "prompt_order_sha256": "5c5a654a3b136db769f9093e24209f03c3acba2169d57154e0115bc16cec44f3"
+  },
+  "ops": [
+    "exec-0000000000000f98",
+    "exec-0000000000000f9a",
+    "exec-0000000000000f9b",
+    "exec-0000000000000f9c",
+    "exec-0000000000000f9d",
+    "exec-0000000000000f9e"
+  ],
+  "formal": {
+    "q32": 0,
+    "q64": 0
+  },
+  "lossless": false,
+  "rollback": "No change to the installed stack. Preserve the free mismatch and the frozen wheel.",
+  "next": "Audit the Q64 release. Recheck the Q32 controller before any intervention. Compare native responses at the inferred enqueue order and retain the independent free baseline."
+}

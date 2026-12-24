@@ -56,13 +56,13 @@ def spec(t,plan,root,port,key,meta):
                 diagnostic_only=True,simultaneous=True,profiling=False),env
 
 
-def collect(t,root,port,until,binding):
+def collect(t,root,port,until,binding,*,intent="free-numerical"):
     """Use installed request_case and the S26/S53 metrics cadence with a common clock."""
     path=root/"client"
     path.mkdir(mode=0o700)
     base=f"http://127.0.0.1:{port}"
     deadline=t.wire.Deadline(until,780 if t.k==32 else 1500)
-    summary=dict(schema="q38.weave.long-check/v1",arm=root.name,intent="free-numerical",
+    summary=dict(schema="q38.weave.long-check/v1",arm=root.name,intent=intent,
                  binding=binding,diagnostic_only=True,concurrency=32,warmups=[],measured=[],error=None)
     def release():
         summary["release_ns"]=time.monotonic_ns()
