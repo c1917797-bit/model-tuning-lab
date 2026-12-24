@@ -1,0 +1,387 @@
+{
+  "id": "exp-20261224-tokenweave-recover-mmlu-scoring",
+  "parent": "exp-20261224-tokenweave-mixed-answer-format",
+  "source_parent": "ff6c0a8ae83e129470c56a64a997b01263eae6a3",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER168.md",
+  "status": "partial",
+  "hypothesis": "Recover the first Q64 renewal grade from the completed raw transport. Continue both deployments from the first missing B under the original MAIN rules.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "asof": "2026-12-24T10:08:19Z",
+  "results": {
+    "q32": {
+      "op": "exec-0000000000000e9c",
+      "path": "tw168-pair.DDzX5Ikp/result.json",
+      "sha256": "d98e1aea71bc2bae2c61aa32c62d7fa6412b9cfac1a1ba2f66b9e4640aa95d87",
+      "result": {
+        "concurrency": 1,
+        "diagnostic_credit": false,
+        "formal": false,
+        "formats": {
+          "count": 384,
+          "different": [],
+          "frozen": {
+            "correct": [
+              26,
+              26
+            ],
+            "loss_pp": 0,
+            "missing": [
+              355,
+              355
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 384,
+          "last_line_diagnostic": {
+            "correct": [
+              309,
+              309
+            ],
+            "loss_pp": 0,
+            "missing": [
+              53,
+              53
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        },
+        "history": [
+          {
+            "A": {
+              "entry": "a00792bcef842d091e6074945170888fc01520a7473a25764e82d9d0f5c263c7",
+              "generation_rows_including_barrier": 87082,
+              "mixed": 0,
+              "owner": "tw151-c013a.EgPFAnHM",
+              "seconds": 2090,
+              "steps_including_barrier": 43670
+            },
+            "B": {
+              "entry": "4e28728962d6936953e7414fe05316d119dea32d5e7de0d916a00b2bc363b63a",
+              "generation_rows_including_barrier": 87082,
+              "mixed": 0,
+              "owner": "tw151-c013b.zwti7rv0",
+              "seconds": 2096,
+              "steps_including_barrier": 43670
+            },
+            "index": 13,
+            "receipt": "20553a01681d5f22bd85557b7ed5206369d509a43dc800e8b9dcbc62e9c6ef3b",
+            "renewed": false
+          },
+          {
+            "A": {
+              "entry": "a40c01789becfbe5531344a60d5b10f784dc89e04955675bc882fdbc8a37d001",
+              "generation_rows_including_barrier": 34526,
+              "mixed": 0,
+              "owner": "tw151-c014a.1EhRntRQ",
+              "seconds": 977,
+              "steps_including_barrier": 17392
+            },
+            "B": {
+              "entry": "a8a58509b0d33d3768a59038466e148406002b96f8e6f2feff7943c5e3c7f523",
+              "generation_rows_including_barrier": 34526,
+              "mixed": 0,
+              "owner": "tw151-c014b.yU71FAQ4",
+              "seconds": 977,
+              "steps_including_barrier": 17392
+            },
+            "index": 14,
+            "receipt": "b87e1cbc63f3dab7da222c9ac0dc279987762842111fad08060556a119849142",
+            "renewed": false
+          },
+          {
+            "A": {
+              "entry": "72f0bed7fb310d7ee894153b6c328a13f26077ac15939eb213e02a0f02563740",
+              "generation_rows_including_barrier": 32346,
+              "mixed": 0,
+              "owner": "tw151-c015a.zrpa2aci",
+              "seconds": 919,
+              "steps_including_barrier": 16302
+            },
+            "B": {
+              "entry": "5bf2c429f909d75020e0a371372840595d6ba254088e4b85df5ed48df474788e",
+              "generation_rows_including_barrier": 32346,
+              "mixed": 0,
+              "owner": "tw151-c015b.cM53CxZZ",
+              "seconds": 924,
+              "steps_including_barrier": 16302
+            },
+            "index": 15,
+            "receipt": "2ef2cc7a0dc78fff359d1a7ebd1b31fc4bf3f1e011fadfc9bae875fcb9a6c3ac",
+            "renewed": true
+          }
+        ],
+        "lossless": false,
+        "official": {
+          "accuracy_pct": [
+            6.770833333333333,
+            6.770833333333333
+          ],
+          "complete": false,
+          "correct": [
+            26,
+            26
+          ],
+          "different": [],
+          "execution_timeout": [
+            [],
+            []
+          ],
+          "identical": 384,
+          "loss_pp": 0,
+          "observed_non_regression": true,
+          "output_tokens": [
+            147434,
+            147434
+          ],
+          "paired": 384,
+          "relative_loss_pct": 0,
+          "right_to_wrong": [],
+          "same_ids_grade_changes": [],
+          "total": 14042,
+          "truncated": [
+            [
+              1536,
+              1553,
+              1569,
+              1656
+            ],
+            [
+              1536,
+              1553,
+              1569,
+              1656
+            ]
+          ],
+          "within_one_percent_relative": true,
+          "within_one_pp": true,
+          "wrong_to_right": []
+        },
+        "profile": 32,
+        "response_differences": [],
+        "task": "MMLU"
+      }
+    },
+    "q64": {
+      "op": "exec-0000000000000ea1",
+      "path": "tw168-pair.DsoibRkW/result.json",
+      "sha256": "25622849e74fe7365eea46a0d18022ec62411785b7ebef5fd56337f56f4ec050",
+      "result": {
+        "concurrency": 1,
+        "diagnostic_credit": false,
+        "formal": false,
+        "formats": {
+          "count": 384,
+          "different": [],
+          "frozen": {
+            "correct": [
+              26,
+              26
+            ],
+            "loss_pp": 0,
+            "missing": [
+              355,
+              355
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 384,
+          "last_line_diagnostic": {
+            "correct": [
+              309,
+              309
+            ],
+            "loss_pp": 0,
+            "missing": [
+              53,
+              53
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        },
+        "history": [
+          {
+            "A": {
+              "entry": "b11fe10b30ca8a36c6e77c57afea0a543b20f82ade137986cb6f18ca8fa51659",
+              "generation_rows_including_barrier": 87082,
+              "mixed": 0,
+              "owner": "tw142-s013a.Haus2nnW",
+              "seconds": 2097,
+              "steps_including_barrier": 43670
+            },
+            "B": {
+              "entry": "2ce4802264756c3d17b9d23b0e59fd76b9af4c3a37ae0dfc44e8b8a3243a1fda",
+              "generation_rows_including_barrier": 87082,
+              "mixed": 0,
+              "owner": "tw142-s013b.4j5W5aw1",
+              "seconds": 2099,
+              "steps_including_barrier": 43670
+            },
+            "index": 13,
+            "receipt": "373c203de36c6963dfdee05f9d9c72ed4af84eacbc44d6c60bd796a9fdf2dca1",
+            "renewed": false
+          },
+          {
+            "A": {
+              "entry": "ebc8dee743b193fae3ac19abb01495ccf82a771702c4ab563b66d81f3b7559d5",
+              "generation_rows_including_barrier": 34526,
+              "mixed": 0,
+              "owner": "tw142-s014a.pajs8UiY",
+              "seconds": 970,
+              "steps_including_barrier": 17392
+            },
+            "B": {
+              "entry": "e1d1d297fc571113425528edfb442581d6554fe616967cb34beffd99e7a8a5a3",
+              "generation_rows_including_barrier": 34526,
+              "mixed": 0,
+              "owner": "tw142-s014b.BXJnP5UR",
+              "seconds": 968,
+              "steps_including_barrier": 17392
+            },
+            "index": 14,
+            "receipt": "d9246157026cd59336c348afe09042db024bab18256452f9d78275c9ad23ddb4",
+            "renewed": false
+          },
+          {
+            "A": {
+              "entry": "f0f9611cc5915436eb5160cf5cdafbf0df93abbbd85f3f2d39f0db85f1eef423",
+              "generation_rows_including_barrier": 32346,
+              "mixed": 0,
+              "owner": "tw142-s015a.5S4vIfBy",
+              "seconds": 913,
+              "steps_including_barrier": 16302
+            },
+            "B": {
+              "entry": "7546dc1d2476e0cf7f45f8699908a9c40d8f60cac65e9e4127979f9145aa003a",
+              "generation_rows_including_barrier": 32346,
+              "mixed": 0,
+              "owner": "tw142-s015b.TbVhwNfm",
+              "seconds": 930,
+              "steps_including_barrier": 16302
+            },
+            "index": 15,
+            "receipt": "5ba70d2f77cf8bc977729b0b25abaa743cce78ffe23c0df8dff6892e9c759b51",
+            "renewed": true
+          }
+        ],
+        "lossless": false,
+        "official": {
+          "accuracy_pct": [
+            6.770833333333333,
+            6.770833333333333
+          ],
+          "complete": false,
+          "correct": [
+            26,
+            26
+          ],
+          "different": [],
+          "execution_timeout": [
+            [],
+            []
+          ],
+          "identical": 384,
+          "loss_pp": 0,
+          "observed_non_regression": true,
+          "output_tokens": [
+            147434,
+            147434
+          ],
+          "paired": 384,
+          "relative_loss_pct": 0,
+          "right_to_wrong": [],
+          "same_ids_grade_changes": [],
+          "total": 14042,
+          "truncated": [
+            [
+              1536,
+              1553,
+              1569,
+              1656
+            ],
+            [
+              1536,
+              1553,
+              1569,
+              1656
+            ]
+          ],
+          "within_one_percent_relative": true,
+          "within_one_pp": true,
+          "wrong_to_right": []
+        },
+        "profile": 64,
+        "response_differences": [],
+        "task": "MMLU"
+      }
+    }
+  },
+  "ops": {
+    "r168aa_3": "exec-0000000000000e92",
+    "failure168": "exec-0000000000000e93",
+    "recover168a": "exec-0000000000000e94",
+    "launch168": "exec-0000000000000e95",
+    "run168b": "exec-0000000000000e96",
+    "state168c": "exec-0000000000000e97",
+    "restore168b32_3": "exec-0000000000000e9b",
+    "restore168b64_3": "exec-0000000000000ea0",
+    "live168next": "exec-0000000000000ea2"
+  },
+  "renewal": {
+    "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "first": {
+      "32": 15,
+      "64": 15
+    },
+    "pid": 2584199,
+    "start_ticks": 715362786,
+    "status": "failed-after-64-A",
+    "start": "2026-12-24T09:03:02Z",
+    "stop": "2026-12-26T09:03:02Z",
+    "errors": [
+      "ValueError: transport drift",
+      "KeyError: tokens"
+    ],
+    "attempt": "tw168-restore.TieAhbxR",
+    "continuation": {
+      "path": "tw168-restore.Hqlq5t7Z",
+      "launch": "bfda2cd7b5f03e52ea3aede88f39478eb90641204c2e9f099e8324d7028ffbce",
+      "pid": 2598326,
+      "ticks": 716235866,
+      "current": "tw151-c016a.R9x21fSb",
+      "start_ticks": 716424952,
+      "service_pid": 2602317
+    },
+    "hashes": {
+      "score168.py": "d33bc903368798612b856de09bfb762b33b6147f93198270478783d9569b9664",
+      "resume168.py": "98a7fe55887dbaf2450ad02628f7bf4557e04258bcc1076cf80d08470e9733c5",
+      "identity.json": "d60d9b6c74104728ede7830fecd6e8671faa29899842d48539f725ea75bd0ff6",
+      "failure.json": "fe7c9c0278916256658b52ceed8f50219d400b303268a1c89e94239d43de7f8e",
+      "queue.log": "96e10bbf5dc1c633bbb22180b012d212cba163c67a4c3507937166dde40f7482",
+      "64/part-015/A.json": "15c4e84915d98e676feb59375b69ad97ace310b5f1b80087fb8e0b23da73d0e3",
+      "64/part-015/A.score.json": "fdb6d12bac6f91751a48801e0c8c8f85857b9d3b9087a2e3435c8367acce8900",
+      "32/part-015/A.score.json": "bc7102948e059c416c93fe1d010a215f02c751509dc42c10417e4f7a0fbeff0e"
+    }
+  },
+  "validation": "Both 015 pairs verified from raw HTTP evidence in the second window. No rerun of either A. 132 local CPU tests passed.",
+  "formal": false,
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "lossless": false,
+  "rollback": "No original receipt modified. Keep S164 root failure as historical record. Follow the recovery subdirectory for subsequent events. Never relaunch the one-off recovery after B exists.",
+  "next": "Audit the next consecutive sealed pairs with S165. Stop on any regression or expiry."
+}
