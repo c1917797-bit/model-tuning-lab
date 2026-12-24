@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S189 逐批检查相同形状下的分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER189.md)和[回执](experiments/exp-20261224-tokenweave-sealed-cohorts.yaml)。复核进程 2733547 / 719318845 已运行，结果 tw189-watch.FIQn5SY9。另核原控制器 2666495 / 718181062。
+
 [S188 第 023 组先核排批再复查回答](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER188.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-023-shape-first.yaml)。两档 B 已正常释放，原控制器等待 026。先查身份与封存清单，勿重发。
 
 [S187 全目录核对与第 023 组原生对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER187.md)和[回执](experiments/exp-20261224-tokenweave-catalog-paired-prefix.yaml)。两份原生已完成，第 023 组 32K B 按 MAIN 等待，核实身份后读取回执。原机地图目录 tw187-quality.hx3qzz23。
