@@ -120,6 +120,8 @@ def metrics(pairs):
     names = ('elapsed_s', 'npu_seconds', 'repeat_runs', 'interventions', 'failure_recurrences',
              'first_pass', 'baseline_reused')
     seen = set()
+    receipts = set()
+    regressions = {k: [] for k in names}
     totals = {k: [0, 0] for k in names}
     check(pairs, 'missing measurements')
     for pair in pairs:
@@ -133,14 +135,18 @@ def metrics(pairs):
             for field in ('skill_sha256', 'evidence_sha256'):
                 check(re.fullmatch('[0-9a-f]{64}', row[field]), field)
             check(a['evidence_sha256'] != b['evidence_sha256'], 'same run')
+            check(row['evidence_sha256'] not in receipts, 'reused evidence')
+            receipts.add(row['evidence_sha256'])
             for k in names:
                 v = row[k]
                 check(type(v) in (float, int) and 0 <= v < float('inf'), k)
                 if k not in names[:2]:
                     check(type(v) is int and (k not in names[-2:] or v <= 1), k)
                 totals[k][i] += v
+                if i and (v < a[k] if k in names[-2:] else v > a[k]):
+                    regressions[k].append(key)
     return {k: dict(before_mean=a/len(seen), after_mean=b/len(seen),
-                    delta_mean=(b-a)/len(seen)) for k, (a, b) in totals.items()}
+                    delta_mean=(b-a)/len(seen), regressed_workloads=regressions[k]) for k, (a, b) in totals.items()}
 
 
 def git(root, *args):
@@ -170,12 +176,18 @@ def recover(root, revision, apply=False, runner=subprocess.run):
     return dict(paths=paths, restore_from=revision+'^', applied=apply)
 
 
+def retained_cases(prior, cases):
+    check(all(c in cases for c in prior['cases']), 'prior cases changed or removed')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task')
     parser.add_argument('--claim', default='')
     parser.add_argument('--pairs', type=Path)
-    parser.add_argument('--before', type=Path)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--before', type=Path)
+    group.add_argument('--base-commit')
     parser.add_argument('--recover')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--json', action='store_true')
@@ -188,11 +200,17 @@ def main():
     rules = data['rules']
     count = audit(ROOT, rules, dt.date.today())
     proposals = extract(ROOT)
-    before = json.loads(args.before.read_text(encoding='utf8'))['rules'] if args.before else []
     cases = data['cases']
-    if args.before:
-        prior = json.loads(args.before.read_text(encoding='utf8'))
-        check(all(c in cases for c in prior['cases']), 'prior cases changed or removed')
+    prior = None
+    if args.base_commit:
+        check(re.fullmatch('[0-9a-f]{40}', args.base_commit), 'full base commit required')
+        content = subprocess.check_output(['git', 'show', args.base_commit + ':' + POLICY], cwd=ROOT)
+        prior = mapping(content.decode('utf8'), POLICY)
+    elif args.before:
+        prior = mapping(args.before.read_text(encoding='utf8'), str(args.before))
+    if prior is not None:
+        retained_cases(prior, cases)
+    before = prior['rules'] if prior is not None else []
     report = compare(before, rules, cases)
     hits = match(rules, args.task or '', args.claim)
     result = dict(skills=count, proposals=proposals, preflight=hits, routing=report,
