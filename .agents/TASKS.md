@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S175 长程交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER175.md)和[回执](experiments/exp-20261224-tokenweave-long-admission.yaml)。按原作业回读四秩、状态及完整输出。先确认是否已有模型目录，避免超时后重复启动。
+
 [S174 统一版 64K 与分组差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER174.md)和[回执](experiments/exp-20261224-tokenweave-release-split.yaml)。重读两档独立长程验证及逐 token 首差，单列 014 组的末行诊断损失。冻结协议未改，正式均 0/3。
 
 [S173 交付版实机核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER173.md)和[回执](experiments/exp-20261224-tokenweave-release-quality.yaml)。分别复核统一版 64K 与旧版 014 批，禁止跨包拼接。两档正式仍 0/3。

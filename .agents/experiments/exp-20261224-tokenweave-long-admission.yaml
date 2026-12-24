@@ -1,0 +1,57 @@
+{
+  "id": "exp-20261224-tokenweave-long-admission",
+  "parent": "exp-20261224-tokenweave-release-split",
+  "source_parent": "d6b927e7340397c12692e76d75dd3b0da6aefabb",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER175.md",
+  "status": "Handoff snapshot only. Q32 long diagnostic started. Q64 pre-admission wait expired and was requeued.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw174-check.Ozx7gRpJ",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "launch": "cac9a5211bd6fabd7446956d5590078abe1a8962c787596c8052877cd3374aa5",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "observed_utc": "2026-12-24T13:41:17Z",
+  "q32": {
+    "owner": "tw174-long32-ozx7grpj.viVabBmp",
+    "controller": [
+      2637003,
+      717557910
+    ],
+    "entered": "2026-12-24T13:34:35Z",
+    "rank0_last_seen_step": 29
+  },
+  "q64": {
+    "expired": [
+      2635295,
+      717490491
+    ],
+    "controller": [
+      2649976,
+      717703273
+    ],
+    "resume_utc": "2026-12-24T13:40:51Z",
+    "proof": {
+      "identity-64.json": "7e1be006ef766aeca8decade89e3b8ea2a73e584a94c78e3a1ea6621df518bea",
+      "64.log": "b53a46abe3e5ccc398115f447a26e106c0d74caa7f5c33477c9a3b47d1a50bc0",
+      "resume-64.json": "b15503467cebb0e936eb8bf33ddf125999df71b3a59d568bf741ab067422ad76",
+      "recover175.py": "1aa4eaf15af520d5c2783440c86628a291dac8e34cdb7350db24bfd4581f2e2d"
+    },
+    "tag": "tw174-long64-ozx7grpj"
+  },
+  "ops": [
+    "exec-0000000000000f90",
+    "exec-0000000000000f93",
+    "exec-0000000000000f94",
+    "exec-0000000000000f95"
+  ],
+  "formal": {
+    "q32": 0,
+    "q64": 0
+  },
+  "lossless": false,
+  "next": "Read same owners and current job identities before any admission. Audit closed results using S174, compare full responses, check state and profile-specific branch activity."
+}

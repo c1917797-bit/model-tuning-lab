@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S175 长程交接](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER175.md)和[回执](experiments/exp-20261224-tokenweave-long-admission.yaml)。32K 已获卡，64K 首次候卡超时，核实未进 MAIN 后重新等待。按启动时钟复核在场作业。
+
 [S174 统一版 64K 与分组差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER174.md)和[回执](experiments/exp-20261224-tokenweave-release-split.yaml)。先查 tw174-check.Ozx7gRpJ 的 retry32.log、64.log、result-*.json 及真实 MAIN。32K 首次被拒且未创建 owner，恢复等待 2637003 / 717557910。64K 等待 2635295 / 717490491。旧队列仍独立。
 
 [S173 交付版实机核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER173.md)和[回执](experiments/exp-20261224-tokenweave-release-quality.yaml)。旧队列 2610982 / 716797627 继续，统一 64K 等待进程 2628332 / 717368331。查 tw173-pilot.QG4MlHzL 后按实际终态离线重读，勿重复提交。
