@@ -1,4 +1,8 @@
 {
   "task_id": "paper-procedural-graph",
-  "status": "pending"
+  "status": "proposed",
+  "lessons": [
+    "Use local decision evidence without stitching mismatched runs.",
+    "Review proposed changes on held-out cases. Retain refusals per graph version."
+  ]
 }

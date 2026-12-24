@@ -1,4 +1,24 @@
 {
   "task_id": "paper-procedural-graph",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "a1c688ff1ee775428c087ccc8db85753ef983f0f",
+  "validated_source": "8df3d14bad4819c1ce6eff7c9cbcc71eaee3a100",
+  "tests": 141,
+  "offline": true,
+  "history": {
+    "archive": "ac44722b6d4c18af564728981eaed7629948dcea",
+    "decisions": {
+      "oct-4429e35-speed": true,
+      "oct-r19-longbench": true,
+      "oct-r19-gsm8k-alone": true,
+      "oct-canary-59": true,
+      "oct-r13-handle": true,
+      "oct-uninstall": true,
+      "oct-cpu-binding": true,
+      "oct-C3": true,
+      "dec-dev5-token-difference": true,
+      "dec-v2p2-c16": true
+    }
+  },
+  "graph_blob": "89edaf334654293afad8eaef648fb4bd4f2af659"
 }
