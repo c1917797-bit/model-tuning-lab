@@ -11,7 +11,7 @@ import unittest
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDES = ("docs/PAPER_GRAPH.md", "docs/SKILL_EVOLUTION.md", "README.md", "AGENTS.md", ".agents/HANDOFF.md", "docs/RUNBOOK.md",
+GUIDES = ("docs/PG_OPTIMIZER.md", "docs/PAPER_GRAPH.md", "docs/SKILL_EVOLUTION.md", "README.md", "AGENTS.md", ".agents/HANDOFF.md", "docs/RUNBOOK.md",
           "docs/ACTIVE_WORKSTREAMS.md", "docs/SKILL_ACCEPTANCE.md",
           "docs/SKILL_REPLAY.md", "docs/DEVICE_EVIDENCE.md", "deliveries/README.md",
           "examples/hypic-prefix-replay/README.md", "deliveries/q38-weave/0.2.0/REPLAY.md")

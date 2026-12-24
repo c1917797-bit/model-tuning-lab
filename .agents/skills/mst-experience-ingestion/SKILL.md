@@ -118,3 +118,7 @@ Run `python -B scripts/skill_evolution.py --json` at close. Inspect scope, sourc
 ## Paper decision feedback
 
 Compare reviewed successful and failed decisions under a matching scope using [graph refinement](../../../docs/PAPER_GRAPH.md). Retain rejection reasons, validate on separate cases and review candidate edits before integration.
+
+## Automatic offline refinement
+
+Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.

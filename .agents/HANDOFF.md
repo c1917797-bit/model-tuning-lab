@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Offline LLM optimizer](../docs/PG_OPTIMIZER.md) uses local Qwen CPU scores
+  and validation-gated edits. Fault recovery restored the original ten
+  decisions. No claim of new model or device performance.
+
 - [Paper procedural graph](../docs/PAPER_GRAPH.md) guides evidence-based
   resumption and reviewed edits. Ten historical decisions replay offline.
   Recommendations grant no device or deployment approval.
