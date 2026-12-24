@@ -1,0 +1,48 @@
+{
+  "weights": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "fault_graph": "bc90ad9af0c389cb93f1ed580f9d19b8e2c38cb13031fba76487a26fe2f864e2",
+  "retained": "31cd72761da4b3f30777c01bd35fe7d9a1491eea5cd048baba9411016bf6f6bf",
+  "fault_injected": true,
+  "training_hash": "e92462d7ace7e88f10de4068226f6dbcae64e7975e10ce29a8f0b4439e247458",
+  "validation_hash": "67f1af1b85b52d8649cf4da0c34e53a8249d8d4a248259a20ef5fb4595ad44cf",
+  "calls": [
+    {
+      "prompt": "b76560355986235eca6cb0dff146138e3b5ef357eae81efd2ccaeab4daa8b225",
+      "logits": {
+        "A": 21.460981369018555,
+        "B": 21.301734924316406,
+        "C": 22.22538948059082,
+        "D": 21.27405548095703,
+        "E": 22.54119873046875,
+        "F": 22.79229736328125,
+        "G": 20.180675506591797,
+        "H": 20.350601196289062,
+        "I": 24.494958877563477
+      }
+    },
+    {
+      "prompt": "7e4fa47798e863798cbca3326dceffd89ba5a3ab3f7fef5d3f92bac12de94a5a",
+      "logits": {
+        "A": 24.694005966186523,
+        "B": 23.138254165649414,
+        "C": 22.75267791748047,
+        "D": 23.151500701904297,
+        "E": 23.04098892211914
+      }
+    }
+  ],
+  "targets": [
+    "stop_scale",
+    "reconcile",
+    "check_stop_scale",
+    "check_restore",
+    "check_qualify",
+    "restore",
+    "check_reconcile",
+    "risk"
+  ],
+  "scores": [
+    1,
+    2
+  ]
+}

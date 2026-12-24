@@ -205,3 +205,7 @@ each paper considered.
   applicability gate and workstream checkpoint are in Git.
 - Do not commit papers, model weights, datasets, checkpoints, raw profiler
   traces, credentials, or AWMCP verification values.
+
+## Automatic offline refinement
+
+Use the [local optimizer](../../../docs/PG_OPTIMIZER.md) to partition audited decisions, propose edits with a local LLM and retain only improvements on held-out evidence. Keep the shared graph unchanged until integration review. Never repeat a device experiment for graph training.
