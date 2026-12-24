@@ -110,3 +110,7 @@ Report:
 - files changed,
 - validation result,
 - and commit/push status if applicable.
+
+## Candidate extraction
+
+Run `python -B scripts/skill_evolution.py --json` at close. Inspect scope, source and limitations before promoting a candidate. Follow [experience checks](../../../docs/SKILL_EVOLUTION.md).

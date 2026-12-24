@@ -1,0 +1,79 @@
+{
+  "schema": "mst-workstream/v1",
+  "owner": "Codex",
+  "worktree": "Reused dedicated governance checkout",
+  "target_branch": "main",
+  "remote": "origin",
+  "task_id": "skill-evolution-v1",
+  "branch": "codex/skill-evolution-v1",
+  "created_at": "2026-12-24T12:54:08.085054+00:00",
+  "original_base": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
+  "execution_state": "completed",
+  "integration_state": "merged",
+  "objective": "Automate scoped experience review and regression checks",
+  "claims": [
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "AGENTS.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/skill_evolution.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/verify_main.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "tests/test_skill_evolution.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "docs/SKILL_EVOLUTION.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/evolution.json"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/experiments/README.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/mst-experience-ingestion/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/mst-skill-governor/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/workstreams/skill-evolution-v1"
+    }
+  ],
+  "boundaries": [
+    "Offline records only, no device jobs"
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "validation_commands": [
+    "python -B scripts/verify_main.py"
+  ],
+  "retention": "Reclaim exact merged task branch after verification",
+  "resume": "Use docs/SKILL_EVOLUTION.md for scoped preflight and review.",
+  "validated_source": "53aef473c0a814cf1beaee4ef9c2e934c06f6fb7",
+  "target_parent": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
+  "integrated_source": "6db794be95c0b0423e728873a494d00731ba363f"
+}

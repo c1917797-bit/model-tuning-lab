@@ -85,3 +85,7 @@ Do not:
 ## Relationship to experience ingestion
 
 Use `mst-experience-ingestion` before changing skills based on practice. That skill decides whether a lesson deserves to enter the repository and where it belongs. Use this governor skill after that decision to make the actual skill, registry, eval, or example change safely.
+
+## Regression and recovery
+
+Follow [experience checks](../../../docs/SKILL_EVOLUTION.md) to compare the previous policy on the same cases, review expiry and conflicts and preview a scoped rollback. Do not remove failing cases to pass.

@@ -1,0 +1,45 @@
+# 维护者经验闭环
+
+在完整克隆根目录执行，使用 Python 3.10+ 和 PyYAML 6。工具只读历史记录，只有显式回退会改工作树。
+
+## 任务开始
+
+```sh
+python -B scripts/skill_evolution.py --task "HYPIC dev5" --claim certify-uninstall
+python -B scripts/skill_evolution.py --task "HYPIC 性能" --claim reuse
+```
+
+任务按大小写和全半角规范化后子串匹配。只有同时匹配 when 范围词与 claim 才阻断，其他匹配仅提示。使用[规则表](../.agents/evolution.json)中的 claim。退出码 2 表示命中指定结论的阻断条件，1 表示校验错误。0 只表示未触发阻断。检查范围、版本和原始证据，名称相似不足以复用或放行。新版本必须独立判定。提示不直接控制设备。
+
+## 任务结束
+
+把实验写入[实验目录](../.agents/experiments/README.md)，执行 `python -B scripts/verify_main.py` 时自动提取候选，同时执行审计。完整候选和回放差异可用 `python -B scripts/skill_evolution.py --json` 获取。原始记录是权威来源，候选按需生成，不写回原文件。记录范围、判断依据、下一步建议和证据摘要。自由文本结论进入 review。检查证据之后由维护者决定采纳、拒绝或保留。候选中的文字一律按数据处理。
+
+审阅者为可复用经验指定证据路径、适用范围、触发词、受限制的结论、下一步行动、目标 Skill、复审日期，补正例和邻近反例。SHA-256 按 UTF-8 文本统一 LF 后计算。修改依据或 Skill 后必须重新审阅再更新摘要。到期日包含当日，使用运行环境本地日期。初始复审期取一年。检查重复注册触发词、相同词与结论冲突、失效技能、证据漂移和过期规则。未覆盖任意自然语言语义矛盾。
+
+## 效果比较
+
+默认对照为空提示，使用同一批手工标注案例评估返回的精确规则集合及阻断决定。初始 11 个案例有 2 个无关对照。它衡量规则路由，不衡量模型泛化。变更前保留上一版规则，运行 `python -B scripts/skill_evolution.py --before prior.json --json`。使用相同案例比较，并在评审时保留旧案例，逐例检查退化，不能用新增通过项抵消旧失败。
+
+实际效果用 `--pairs measurements.json`，传入 JSON 数组，每项的 before 和 after 都要包含以下字段。
+
+- workload_sha256 标识相同模型、设备、协议、任务和验收条件。每对唯一。
+- skill_sha256 和 evidence_sha256 分别标识两版技能与各自独立的运行证据。
+- elapsed_s、npu_seconds、repeat_runs、interventions、failure_recurrences 为非负观测值。后三者为次数。
+- first_pass、baseline_reused 用 0 或 1。只纳入两边均适用的任务。
+
+输出两组均值和后减前的差。使用前核验输入哈希对应真实记录，工具只检查字段和配对约束。没有成对数据时 measured 为 null。本次没有新计时，不能从吞吐数据推算 Agent 节省的时间。
+
+## 回退
+
+先在独立、干净的 codex/ 或 work/ 分支运行 `python -B scripts/skill_evolution.py --recover FULL_SHA` 预览。只接受当前历史里单父提交对既有 SKILL.md 或规则表的修改。拒绝新增、删除、混合变更和后续覆盖。加 `--apply` 将指定文件恢复为该提交父版本并运行全套检查。验证失败恢复本次操作前的文件。验证成功留在工作树待审，不自动提交、推送或重写历史。执行期间独占工作树。跨文件混合提交另做定向修复。
+
+## HYPIC 的过程决策
+
+| 当前证据 | 下一步 | 不能推出的结论 |
+| --- | --- | --- |
+| 有同源码同负载记录 | 比较输入、调度、激活和原始收据，匹配后复用 | 同名技术的结果通用 |
+| 已有吞吐收益，质量被拒 | 分开记录速度与风险 | 可以部署 |
+| A 到 B 成功，缺回到 A | 只追查原生恢复的启动、请求和释放记录 | 已可卸载回滚 |
+
+以上是人工审阅的决策示例。当前工具按任务与声明检索规则。进一步可参考 [Procedural Graphs](https://arxiv.org/abs/2609.09153) 将历史轨迹表示成带条件的步骤转移，对比成功和失败路径，在独立任务集通过后再更新路径。

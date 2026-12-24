@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Experience checks](../docs/SKILL_EVOLUTION.md) extract candidates at validation,
+  match historical warnings and compare routing on retained cases. Keep task
+  costs unmeasured until matching before/after logs are available.
+
 - [Archived plugin sources](../deliveries/README.md) include HYPIC v2p2,
   HYPIC automatic prefix dev1 and q38-weave 0.2.0. Use the
   [pinned replay client](../examples/hypic-prefix-replay/README.md).
