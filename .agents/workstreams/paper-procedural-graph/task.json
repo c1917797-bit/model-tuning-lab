@@ -1,0 +1,76 @@
+{
+  "schema": "mst-workstream/v1",
+  "owner": "Codex",
+  "worktree": "Reused dedicated governance checkout",
+  "target_branch": "main",
+  "remote": "origin",
+  "retention": "Reclaim exact merged task branch after verification",
+  "validation_commands": [
+    "python -B scripts/verify_main.py"
+  ],
+  "task_id": "paper-procedural-graph",
+  "branch": "codex/paper-procedural-graph",
+  "created_at": "2026-12-24T13:03:04.060202+00:00",
+  "original_base": "a1c688ff1ee775428c087ccc8db85753ef983f0f",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Paper-to-Ascend procedural graph and reviewed offline evolution",
+  "claims": [
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "AGENTS.md"
+    },
+    {
+      "type": "directory",
+      "mode": "exclusive",
+      "path": "scripts/pg"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/paper_graph.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/verify_main.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "tests/test_paper_graph.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "docs/PAPER_GRAPH.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/paper-graph.json"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/paper-to-ascend/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/mst-experience-ingestion/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/workstreams/paper-procedural-graph"
+    }
+  ],
+  "boundaries": [
+    "Offline records only, no device jobs"
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "resume": "Review HYPIC outcomes"
+}
