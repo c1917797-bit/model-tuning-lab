@@ -114,3 +114,7 @@ Report:
 ## Candidate extraction
 
 Run `python -B scripts/skill_evolution.py --json` at close. Inspect scope, source and limitations before promoting a candidate. Follow [experience checks](../../../docs/SKILL_EVOLUTION.md).
+
+## Paper decision feedback
+
+Compare reviewed successful and failed decisions under a matching scope using [graph refinement](../../../docs/PAPER_GRAPH.md). Retain rejection reasons, validate on separate cases and review candidate edits before integration.

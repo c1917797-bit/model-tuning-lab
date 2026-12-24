@@ -26,6 +26,10 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Paper procedural graph](../docs/PAPER_GRAPH.md) guides evidence-based
+  resumption and reviewed edits. Ten historical decisions replay offline.
+  Recommendations grant no device or deployment approval.
+
 - [Experience checks](../docs/SKILL_EVOLUTION.md) extract candidates at validation,
   match historical warnings and compare routing on retained cases. Keep task
   costs unmeasured until matching before/after logs are available.
