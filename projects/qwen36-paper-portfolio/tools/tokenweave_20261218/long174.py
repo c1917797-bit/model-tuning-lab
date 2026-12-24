@@ -43,7 +43,7 @@ def payload(site):
         check(len(names)==len(set(names))==9,"layout")
         hashes={n:sha256(z.read(n)).hexdigest() for n in names}
     for path in site.rglob("*"):
-        check(not path.is_symlink() and (path.is_dir() or str(path.relative_to(site)) in hashes
+        check(not path.is_symlink() and (path.is_dir() or path.relative_to(site).as_posix() in hashes
               or (path.parent.name=="q38_weave-0.2.0.dist-info" and path.name in
               {"WHEEL","INSTALLER","RECORD","REQUESTED","top_level.txt","direct_url.json"})),"extra file")
     check(all(digest(site/n)==h for n,h in hashes.items()),"installed code")

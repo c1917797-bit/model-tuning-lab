@@ -16,6 +16,13 @@ import stage160 as stage
 from plan160 import score, tag, check, digest, read, save, profile
 
 
+def deployment(t):
+    if getattr(t,"unified",False) is True:
+        import deploy183
+        return deploy183
+    return stage
+
+
 def entry(t,plan,slot,owner,port,proof_sha):
     check(type(port) is int and 0<port<65536 and slot in plan["slots"],"slot")
     args=plan["runtime"]["common_server"]["argv_template"].copy()
@@ -23,7 +30,8 @@ def entry(t,plan,slot,owner,port,proof_sha):
     check(profile(args,t.k)==plan["runtime"]["common_server"],"server")
     added={k:v.replace("{owner}",str(owner)) for k,v in slot["plugin_env"].items()}
     env=dict(t.env,**added)
-    return dict(schema="q38.paired.entry/v1",plan=stage.BIND[t.k],slot=slot,owner=owner.name,
+    binding=stage.BIND[t.k] if deployment(t) is stage else tag(plan)
+    return dict(schema="q38.paired.entry/v1",plan=binding,slot=slot,owner=owner.name,
                 port=port,argv=args,environment_sha=score.q.sha_env(env),
                 profiling=False,qualification=proof_sha),env
 
@@ -80,7 +88,7 @@ def run(t,folder,proof,stamp,key):
     check(left>1890,"insufficient window")
     until=now+min(1710,left-100)
     port=t.h.open_port()
-    root,argv,env,_=stage.materialize(t,plan,slot,owner,port)
+    root,argv,env,_=deployment(t).materialize(t,plan,slot,owner,port)
     record,expected=entry(t,plan,slot,owner,port,stamp)
     check(record["argv"]==argv and env==expected,"deployment")
     save(root/"ENTRY_PLAN.json",dict(record,main=scope))
@@ -112,12 +120,12 @@ def inspect(t,plan,slot,owner,stamp):
     record=read(root/"ENTRY_PLAN.json")
     expected,env=entry(t,plan,slot,owner,record["port"],stamp)
     check(record==dict(expected,main=scope),"entry")
-    stage.verify_stage(t,root,slot["arm"],env)
+    deployment(t).verify_stage(t,root,slot["arm"],env)
     pid=read(root/"pid.json")
     check(pid["start_ticks"]>0 and read(root/"cleanup.json")==dict(pid=pid["pid"],server_exit=0),
           "server exit")
     check_client(read(root/"client/CLIENT_RESULT.json"),slot,stamp)
-    stats,raw=score.readback(t,root,slot["arm"])
+    stats,raw=score.readback(t,root,slot["arm"],unified=deployment(t) is not stage)
     check(tree(root)==stamp_tree,"files changed")
     item=dict(profile=t.k,round=slot["round"],arm=slot["arm"],owner=owner.name,
               receipt=stats["client_sha256"],tree=stamp_tree,protocol=slot["common"],main=scope,
@@ -137,7 +145,7 @@ def report(t,folder,proof,stamp,owners):
         check(a["warm_apc"]==b["warm_apc"],"warmup cache mismatch")
         pairs.append((a,b))
         comparisons.append(score.qa.compare_streams(t.h.KEYS,aa,bb))
-    return dict(score.three(pairs),pairs=pairs,free_schedule=comparisons,qualification=stamp,
+    return dict(score.three(pairs,unified=deployment(t) is not stage),pairs=pairs,free_schedule=comparisons,qualification=stamp,
                 timing_only=True)
 
 
@@ -145,6 +153,9 @@ if __name__=="__main__":
     action,d,k,folder,proof,stamp,*args=sys.argv[1:]
     os.umask(0o077)
     t=score.context(Path(d).resolve(strict=True),int(k))
+    t.unified=action in ("run-unified","report-unified")
+    if t.unified:
+        action=action.removesuffix("-unified")
     base=t,Path(folder),Path(proof),stamp
     if action=="run":
         key,=args

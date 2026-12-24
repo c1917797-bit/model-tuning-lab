@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S183 统一包计时入口与原生格式复查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER183.md)和[回执](experiments/exp-20261224-tokenweave-unified-paired-entry-native-mmlu.yaml)。两档原生 020 答案已有 28 条不同，全部在第 4 批。保留各自 A。先做同档 A/B 配对，不以跨档差异抵消原对变错。
+
 [S182 64K 受控原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER182.md)和[回执](experiments/exp-20261224-tokenweave-q64-recompute-release.yaml)。同输入与容量控制可重现 64K 的全部 25 条差异。复用有效回执，不再重复 A/B/C 诊断。完成 020 两档配对并复查评分缺失。
 
 [S181 统一版 64K 自由长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER181.md)和[回执](experiments/exp-20261224-tokenweave-q64-release-free.yaml)。核对 25 条差异能否在原生重现，尤其是 request-08 和 request-23。不要把 924 块和 892 块混作同一容量，不得把受控结果当作自由通过。

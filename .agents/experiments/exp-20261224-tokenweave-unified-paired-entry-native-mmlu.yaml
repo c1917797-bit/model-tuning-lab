@@ -1,0 +1,422 @@
+{
+  "id": "exp-20261224-tokenweave-unified-paired-entry-native-mmlu",
+  "parent": "exp-20261224-tokenweave-q64-recompute-release",
+  "source_parent": "63dcd9fd2026237daa4cee72b58c285ebc7cb084",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER183.md",
+  "status": "0.2.0 deployment checked offline. Both native 020 score replays complete. First B observed, no paired score yet.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "observed_utc": "2026-12-24T16:13:07Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "active": "tw180-q32-020b.RW134eCZ",
+    "workers": [
+      2681498,
+      2681499,
+      2681500,
+      2681501
+    ],
+    "preflight": "tw183-measure.TFIognYx",
+    "format": "tw183-format.6c9LzJ0g",
+    "wave": "tw183-audit.ZhRMX8Jr",
+    "failed": [
+      "tw183-format.agXdL7qe",
+      "tw183-measure.BqItIgwF",
+      "tw183-audit.ZBbnza9u"
+    ]
+  },
+  "preflight": {
+    "pins": [
+      "592fb2d5e3317933abb1db19f714100ead8028dac3afc98f88b9cf2bd2bf32e9  code.sha256",
+      "d3a3dd166198191889af90737ba53f3b4157ad6b4ba07cb0d48fbfaee942115b  deploy183.py",
+      "41954f5ccb9c279c2d09f59393a2d09bc5456c78e08b9a5df965df017eec651a  run162.py",
+      "959d09c9ca8ae4d050361601377616771bdaf6ad729305fa4689a7aa49464c9b  score157.py",
+      "a7ccfd0ddcb0bb08266cbb8d1ce92aeed78c5bf2c0e6a82de6f3572e92b57d6f  client160.py",
+      "fb01674b1ad5cc83488716e63618cfd91ff0852b36876939cc0e97e1c60ec275  32.json",
+      "1fb30d907bb494c51c646638e3bf2267457c4aba027a728a697a6516b2035ae1  32/plan.json",
+      "bce3d86869edfa99ee087f898dcf6114604d19841663714950617e5507ebb384  64.json",
+      "5d6b5f690549b66111b9ba11138e9bedd5fd722e2e247387f4fbbe3d423ba3f2  64/plan.json"
+    ],
+    "design": [
+      {
+        "checked": 34,
+        "common": "363bab8912c5a4b736b5b7a3bceda2bf85fecacada62a40d158cc0991d677038",
+        "eligible": false,
+        "formal_pairs": 0,
+        "plan": "27d4c83517adab2049bf0a3d0cfb76b33259d3afb949fc0d0329a4c38cbad1e4",
+        "profile": 32,
+        "requests": "361f59a80fc51c75d725e14af6f44694f1213eade6572ff82720805a8164400b",
+        "rounds": [
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q32-r1-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q32-r1-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q32-r2-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q32-r2-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q32-r3-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q32-r3-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          }
+        ],
+        "service_started": false,
+        "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+      },
+      {
+        "checked": 34,
+        "common": "a14fe370664856f269a57ff507fccb0dc81d005cd38898592850228e0d572a6e",
+        "eligible": false,
+        "formal_pairs": 0,
+        "plan": "dc524d57f7acb22d90b61b56e0ff5f2f81118812b47d1f5bff1faa23c37f67a0",
+        "profile": 64,
+        "requests": "a879832becc1f4993a74e1fcd9e6c0fda6346c4f9185915c74a6edd6a602327b",
+        "rounds": [
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q64-r1-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q64-r1-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q64-r2-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q64-r2-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "changes": [],
+            "files": 0,
+            "key": "q64-r3-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "changes": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 9,
+            "key": "q64-r3-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          }
+        ],
+        "service_started": false,
+        "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+      }
+    ],
+    "missing_qualification_denied": [
+      32,
+      64
+    ]
+  },
+  "quality": {
+    "a32": {
+      "arm": "A",
+      "diagnostic_only": true,
+      "histogram": {
+        "accepted": 1,
+        "length": 26,
+        "other": 15,
+        "strict_final_after_text": 342
+      },
+      "index": 20,
+      "lengths": [
+        444,
+        1408
+      ],
+      "lossless": false,
+      "owner": "tw180-q32-020a.dnm6XCGo",
+      "profile": 32,
+      "prompt": {
+        "assistant": 384,
+        "count": 384,
+        "empty_closed_think": 384,
+        "ends_answer": 384,
+        "open_think": 0,
+        "options": 384
+      },
+      "score": "30a340050c296500cd7967f4d53114c792984ba4f61ee6e7746e8044b44b84c2",
+      "totals": {
+        "correct": 1,
+        "count": 384,
+        "explicit_think_markup": 0,
+        "length": 26,
+        "missing": 383,
+        "strict_correct": 318,
+        "strict_correct_in_missing": 318,
+        "strict_scored": 342
+      },
+      "wheel": null
+    },
+    "a64": {
+      "arm": "A",
+      "diagnostic_only": true,
+      "histogram": {
+        "accepted": 1,
+        "length": 25,
+        "other": 17,
+        "strict_final_after_text": 341
+      },
+      "index": 20,
+      "lengths": [
+        444,
+        1408
+      ],
+      "lossless": false,
+      "owner": "tw180-q64-020a.vsaEGAYo",
+      "profile": 64,
+      "prompt": {
+        "assistant": 384,
+        "count": 384,
+        "empty_closed_think": 384,
+        "ends_answer": 384,
+        "open_think": 0,
+        "options": 384
+      },
+      "score": "b867455cb145ab6944bc1d003faed377e15b9e4a96854fcf177f4d76759275b5",
+      "totals": {
+        "correct": 1,
+        "count": 384,
+        "explicit_think_markup": 0,
+        "length": 25,
+        "missing": 383,
+        "strict_correct": 317,
+        "strict_correct_in_missing": 317,
+        "strict_scored": 341
+      },
+      "wheel": null
+    },
+    "native": {
+      "apc_observed": false,
+      "arms": [
+        "tw180-q32-020a.dnm6XCGo",
+        "tw180-q64-020a.vsaEGAYo"
+      ],
+      "audits": [
+        "04f220f5627cbc595a6f074767f7a0ce3f5d4105b638e578c1f7d25b5d4aebd1",
+        "f7001d5be80dc0e7ca5198f35b124c06c34170a5cb84680bb222715d137985a9"
+      ],
+      "auxiliary_changes": 3,
+      "changed": 28,
+      "context_gaps": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          896,
+          896
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          896,
+          896
+        ]
+      ],
+      "count": 384,
+      "exceptions": [
+        {
+          "changed": 28,
+          "direct": [
+            0,
+            0
+          ],
+          "first": 2475,
+          "prefill": [
+            [
+              [
+                1,
+                525,
+                0,
+                0
+              ],
+              [
+                10,
+                7684,
+                1,
+                2
+              ],
+              [
+                12,
+                7681,
+                8,
+                16
+              ],
+              [
+                11,
+                7380,
+                18,
+                36
+              ],
+              [
+                3,
+                2449,
+                29,
+                58
+              ]
+            ],
+            [
+              [
+                2,
+                1077,
+                0,
+                0
+              ],
+              [
+                10,
+                7940,
+                2,
+                4
+              ],
+              [
+                12,
+                7687,
+                9,
+                18
+              ],
+              [
+                11,
+                7434,
+                19,
+                38
+              ],
+              [
+                2,
+                1581,
+                30,
+                60
+              ]
+            ]
+          ],
+          "steps": [
+            1133,
+            1100
+          ]
+        }
+      ],
+      "finish_changes": 1,
+      "formal": false,
+      "frozen_changes": 0,
+      "lossless": false,
+      "packets": 12
+    },
+    "pins": [
+      "5fa9f61e2d089a1de58041f7b74a56678d24370aa74b4c59f9c3a01c948524e4  format183.py",
+      "34963f31ff10487a2c8dca66594e6112041b69233e153c602e112e29133ffc59  wave183.py",
+      "7925bea8c32356e2780b70824073b0af5dfadf02bd339dddb723b6ae1c4b033f  pairAA.json"
+    ]
+  },
+  "ops": {
+    "status183": "exec-0000000000000ffa",
+    "got183": "exec-0000000000000ffb",
+    "gotTemplate183": "exec-0000000000000ffd",
+    "rep183": "exec-0000000000000ffe",
+    "rep183b": "exec-0000000000000fff",
+    "checkdry183c": "exec-0000000000001000",
+    "deploytrial183b": "exec-0000000000001001",
+    "deploytrial183c": "exec-0000000000001002",
+    "gatecheck183b": "exec-0000000000001005",
+    "f64a183": "exec-0000000000001003",
+    "aa183r": "exec-0000000000001006",
+    "diag183": "exec-0000000000001007",
+    "sum183": "exec-0000000000001009",
+    "tail183": "exec-000000000000100a",
+    "prior183r": "exec-000000000000100b",
+    "aa2_183": "exec-0000000000001008",
+    "aa3_183": "exec-000000000000100c",
+    "watchb183_0": "exec-000000000000100d"
+  },
+  "formal": false,
+  "lossless": false,
+  "next": "Read both 020 B results on yyp, compare frozen, final-line diagnostics and actual batch geometry. No new baseline. No formal run without qualification."
+}

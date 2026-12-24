@@ -45,9 +45,11 @@ def metrics(rows,release_ns):
                 p95={k:sorted(v)[math.ceil(.95*len(v))-1]/1e6 for k,v in cols.items()})
 
 
-def three(pairs):
+def three(pairs,*,unified=False):
     """Timing only. Use exact integer walls and six distinct closed runs."""
     check(len(pairs)==3,"three rounds")
+    if unified:
+        from long174 import WHEEL
     runs=set()
     receipts=set()
     gain=[]
@@ -58,7 +60,7 @@ def three(pairs):
             check(r["round"]==i and r["arm"]==arm and r["eligible"] is True and
                   r["diagnostic"] is False and r["owner"] not in runs and
                   r["receipt"] not in receipts and r["output_tokens"]==TOTAL and
-                  r["profile"] in (32,64) and r["wheel"]==(WHEELS[r["profile"]] if arm=="B" else None),
+                  r["profile"] in (32,64) and r["wheel"]==((WHEEL if unified else WHEELS[r["profile"]]) if arm=="B" else None),
                   "invalid or repeated measurement")
             runs.add(r["owner"])
             receipts.add(r["receipt"])
@@ -74,7 +76,8 @@ def three(pairs):
     middle=median(gain)
     return dict(profile=binding[0],rounds=per,median_gain_pct=float(100*middle),
                 range_gain_pct=[float(100*v) for v in (min(gain),max(gain))],
-                throughput_threshold=middle>=Fraction(1,10),lossless=False)
+                throughput_threshold=middle>=Fraction(1,10),
+                at_least_30_pct=middle>=Fraction(3,10),lossless=False)
 
 
 def context(d,k):
@@ -112,7 +115,7 @@ def projection(head,hit,pins,rank,pid,n):
           hit==dict(step=1,n=n,k=((n+576)//1152)*384,calls=63),"S26 split or timing mode")
 
 
-def readback(t,root,arm):
+def readback(t,root,arm,*,unified=False):
     c=root/"client"
     result=read(c/"CLIENT_RESULT.json")
     check(result["arm"]==root.name and not result["error"] and result["concurrency"]==32
@@ -154,7 +157,10 @@ def readback(t,root,arm):
     hits,steps=qa.timeline(log,g)
     check(.90 < steps["step_s"]*1e9/m["wall_ns"] < 1.02,"timing reconciliation")
     direct=resident=0
-    if arm=="B":
+    if arm=="B" and unified:
+        import deploy183
+        direct,resident=deploy183.takeover(t,root,hits,steps)
+    elif arm=="B":
         work=deploy.check_workers(t,root)
         for rank,pid in enumerate(work["pids"]):
             head,hit=map(json.loads,(root/"q38_weave"/f"rank-{rank}.jsonl").read_bytes().splitlines())

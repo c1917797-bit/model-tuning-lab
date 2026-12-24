@@ -15,10 +15,16 @@ def qualification(t,folder,proof,expected_sha):
     plan=bound(t,folder)
     check(proof.is_file() and proof.resolve()==proof and digest(proof)==expected_sha,"qualification")
     data=t.wire.qualification(proof,input_path(t),folder/str(t.k)/"runtime.json")
-    check(t.wire.verify_ref(data["candidate_source"])==wheel(t)
-          and data["candidate_source"]["sha256"]==score.WHEELS[t.k],"wheel binding")
+    if getattr(t,"unified",False) is True:
+        import deploy183 as delivery
+        plan=delivery.convert(t,plan)
+        source,expected=delivery.wheel(t),delivery.WHEEL
+    else:
+        source,expected=wheel(t),score.WHEELS[t.k]
+    check(t.wire.verify_ref(data["candidate_source"])==source
+          and data["candidate_source"]["sha256"]==expected,"wheel binding")
     evidence=t.wire.verify_ref(data["independent_evidence"])
-    check(evidence not in (proof,wheel(t),input_path(t)) and
+    check(evidence not in (proof,wheel(t),source,input_path(t)) and
           evidence.name not in ("plan.json","runtime.json","CLIENT_RESULT.json"),"independent proof")
     return plan
 
@@ -84,12 +90,19 @@ def capture(t,folder,proof,proof_sha,slot,root,port,until,env):
           and root.parent.name.startswith("tw-"+slot["key"]+"."),"MAIN")
     scope,now,left=lease.live(t,root.parent)
     entry=read(root/"ENTRY_PLAN.json")
-    check(entry["slot"]==slot and entry["plan"]==BIND[t.k] and entry["port"]==port
+    if getattr(t,"unified",False) is True:
+        import deploy183 as delivery
+        stage_check=delivery.verify_stage
+        stamp=delivery.tag(plan)
+    else:
+        stage_check=verify_stage
+        stamp=BIND[t.k]
+    check(entry["slot"]==slot and entry["plan"]==stamp and entry["port"]==port
           and entry["qualification"]==proof_sha and entry["profiling"] is False
           and entry["argv"][entry["argv"].index("--port")+1]==str(port)
           and profile(entry["argv"],t.k)==plan["runtime"]["common_server"]
           and entry["environment_sha"]==score.q.sha_env(env),"wrong environment")
-    verify_stage(t,root,slot["arm"],env)
+    stage_check(t,root,slot["arm"],env)
     check(entry["main"]==scope and now<until<=now+left-100,"stop bound")
     os.environ["NO_PROXY"]=os.environ["no_proxy"]="127.0.0.1,localhost"
     collect(t,root,port,until,slot,proof_sha)
