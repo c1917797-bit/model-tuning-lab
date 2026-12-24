@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S188 第 023 组先核排批再复查回答](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER188.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-023-shape-first.yaml)。共同的聚合形状重现 32K 原生回答。64K 与本档原生仍有 24 条差异。
+
 [S187 全目录核对与第 023 组原生对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER187.md)和[回执](experiments/exp-20261224-tokenweave-catalog-paired-prefix.yaml)。023 两档原生在第 6 包已有 24 条不同。按同档对照验收，先查是否同形状仍有分歧。
 
 [S186 MMLU 变化题评分覆盖](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER186.md)和[回执](experiments/exp-20261224-tokenweave-paired-parser-coverage.yaml)。第 020 组 64K 的 28 条变化全部首行未解析。末行 23 条选项相同，2 条双截断，2 条未解析变正确，2504 正确变截断。保留风险。

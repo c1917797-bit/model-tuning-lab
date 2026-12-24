@@ -1,0 +1,376 @@
+{
+  "id": "exp-20261224-tokenweave-mmlu-023-shape-first",
+  "parent": "exp-20261224-tokenweave-catalog-paired-prefix",
+  "source_parent": "ad22acd3654880232fefd43ff766ebc43e40cd52",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER188.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "0.2.0 measure MMLU part 023, raw prompt lengths, up to 32 per HTTP request, thinking off, greedy with EOS and max_tokens 2048. No performance claim, no change of baseline.",
+  "utc": "2026-12-24T18:02:57Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "legacy": "tw170-batch.8gufva77",
+    "catalog": "tw187-quality.hx3qzz23",
+    "format023": "tw185-format023.Tz4l0BVE",
+    "folder": "tw188-packet.8dTiiElB",
+    "shape_source": "86d3938fbbd339118ff988cb3d783f0a6e7ce09218847d124366d950c578ad73",
+    "pins": {
+      "32": {
+        "manifest": "6751641e66e641e6ab411019bedd007d9fd84668491d91a66a67bece24f72d29",
+        "fmt": "19a246ea13f5426327c60a6d74453126299767aed89c0ef76d2d552c42d83f85",
+        "audit": "3b5b6aed65305fdb961ce80cbbc36593c4fca9dd1f486d095bde3082feeaee67",
+        "shape": "eb1914e474bc5e68106466fc4d545751d191642208a31ae683b982448d19341f"
+      },
+      "64": {
+        "manifest": "9591ed10f629bc31223ab03e83d5f49683db5bf164cffb6bb0cd2a2c7408a3a7",
+        "fmt": "1c6f69a4e213a70cc6e86b73ed7f61e164e9c8a03d2f8bfd4b7ef5c829e476c0",
+        "audit": "8b0efe57618529766dd64af619df614caa097cd36487b644a05d6c90bd48322b",
+        "shape": "246bc6004f37e7d009b9d9dfcf5e23489a0b1a67f3d7acd0934d897bb7f0898a"
+      }
+    },
+    "four": "53a10aa7d05961b0fb60c766f12ee780932c4fbcc84ee54a805f453d71d35626",
+    "next": "tw180-q32-026a waiting at 18:01:52 UTC. Do not relaunch the queue."
+  },
+  "ops": {
+    "status188": "exec-0000000000001066",
+    "prep188r": "exec-0000000000001068",
+    "shape188b": "exec-000000000000106a",
+    "shape188c": "exec-000000000000106b",
+    "pair32_188": "exec-000000000000106c",
+    "main188": "exec-000000000000106e",
+    "shape188d": "exec-000000000000106d",
+    "shape188e": "exec-000000000000106f",
+    "shape188f": "exec-0000000000001070",
+    "pair64_188": "exec-0000000000001071",
+    "four188r": "exec-0000000000001072"
+  },
+  "blind": [
+    {
+      "exceptions": [
+        {
+          "all_steps_match": [
+            true,
+            false
+          ],
+          "context_gap": 0,
+          "first": 2923,
+          "prefill": [
+            [
+              1,
+              533,
+              0,
+              0
+            ],
+            [
+              15,
+              7741,
+              1,
+              2
+            ],
+            [
+              15,
+              7750,
+              16,
+              32
+            ],
+            [
+              1,
+              367,
+              31,
+              62
+            ]
+          ],
+          "prefill_matches": [
+            true,
+            false
+          ],
+          "steps": 646
+        }
+      ],
+      "log": "d44f97723999fd0392e9202f5046281f668ebd4ecd2bbfa8f60ea77bcc67a259",
+      "observed_worker_order": false,
+      "packets": 12,
+      "references": [
+        "tw180-q32-023a.4XXAwwsR",
+        "tw180-q64-023a.uCU9dtbZ"
+      ],
+      "subject": "tw180-q32-023b.S5ky1Nzh"
+    },
+    {
+      "exceptions": [
+        {
+          "all_steps_match": [
+            true,
+            false
+          ],
+          "context_gap": 0,
+          "first": 2923,
+          "prefill": [
+            [
+              1,
+              533,
+              0,
+              0
+            ],
+            [
+              15,
+              7741,
+              1,
+              2
+            ],
+            [
+              15,
+              7750,
+              16,
+              32
+            ],
+            [
+              1,
+              367,
+              31,
+              62
+            ]
+          ],
+          "prefill_matches": [
+            true,
+            false
+          ],
+          "steps": 646
+        }
+      ],
+      "log": "43dac0bfe204dcd996e9fe26e8a74cbb5c400bb57b66f3456d9a7d3bc0385e01",
+      "observed_worker_order": false,
+      "packets": 12,
+      "references": [
+        "tw180-q32-023a.4XXAwwsR",
+        "tw180-q64-023a.uCU9dtbZ"
+      ],
+      "subject": "tw180-q64-023b.ZU0Qsva0"
+    }
+  ],
+  "four": {
+    "changes": [
+      {
+        "correct": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "finish": [
+          "stop",
+          "stop",
+          "stop",
+          "stop"
+        ],
+        "first_change_64": 16,
+        "first_change_native": 16,
+        "last": [
+          true,
+          true,
+          null,
+          true
+        ],
+        "length": [
+          916,
+          916,
+          590,
+          916
+        ],
+        "missing": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "ordinal": 2926,
+        "same_as_32A": [
+          true,
+          true,
+          false,
+          true
+        ]
+      }
+    ],
+    "formal": false,
+    "lossless": false,
+    "order": [
+      "32A",
+      "32B",
+      "64A",
+      "64B"
+    ],
+    "pairs": {
+      "32A-32B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "32A-64A": {
+        "changed": 24,
+        "count": 384,
+        "different_batches": [
+          2923
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      },
+      "32A-64B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "32B-64A": {
+        "changed": 24,
+        "count": 384,
+        "different_batches": [
+          2923
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      },
+      "32B-64B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "64A-64B": {
+        "changed": 24,
+        "count": 384,
+        "different_batches": [
+          2923
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      }
+    },
+    "sources": {
+      "32A": "fe256058455baec6cd118729413e65321cb2b55d9aa1c26ae057ce17d2ddb40d",
+      "32B": "19a246ea13f5426327c60a6d74453126299767aed89c0ef76d2d552c42d83f85",
+      "64A": "cb23c721d0e110f059b58189edaad5183da7c3ba1518620db81b740d0748a317",
+      "64B": "1c6f69a4e213a70cc6e86b73ed7f61e164e9c8a03d2f8bfd4b7ef5c829e476c0"
+    }
+  },
+  "parts": [
+    {
+      "profile": 32,
+      "pids": [
+        2712120,
+        2712121,
+        2712122,
+        2712123
+      ],
+      "release": "17:40:57Z",
+      "scored": "17:41:27Z",
+      "mixed": 28,
+      "direct": 5376,
+      "projection_rows": [
+        7746
+      ],
+      "resident": 0,
+      "tokens": [
+        150261,
+        150261
+      ],
+      "exact": 384,
+      "diagnostic": [
+        316,
+        316
+      ]
+    },
+    {
+      "profile": 64,
+      "pids": [
+        2722313,
+        2722314,
+        2722315,
+        2722316
+      ],
+      "release": "18:01:19Z",
+      "scored": "18:01:49Z",
+      "mixed": 28,
+      "direct": 0,
+      "projection_rows": [
+        7746
+      ],
+      "resident": 692,
+      "tokens": [
+        151556,
+        150261
+      ],
+      "exact": 360,
+      "diagnostic": [
+        315,
+        316
+      ]
+    }
+  ],
+  "both": {
+    "count": 384,
+    "accepted": [
+      20,
+      20
+    ],
+    "frozen": [
+      13,
+      13
+    ],
+    "truncated": [
+      8,
+      8
+    ],
+    "frozen_lost": [],
+    "diagnostic_lost": [],
+    "worker_state_verified": false
+  },
+  "coverage": {
+    "legacy_each": 896,
+    "unified_each": 768,
+    "remaining_each": 12378,
+    "unified_exact": [
+      768,
+      716
+    ],
+    "frozen_both": [
+      14,
+      14
+    ],
+    "unified_parsed": 21,
+    "diagnostic32": [
+      634,
+      634
+    ],
+    "diagnostic64": [
+      632,
+      634
+    ],
+    "diagnostic_losses64": [
+      2504
+    ]
+  },
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false,
+  "tests": 233
+}
