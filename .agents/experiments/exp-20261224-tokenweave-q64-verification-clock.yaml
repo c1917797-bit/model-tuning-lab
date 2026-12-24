@@ -1,0 +1,84 @@
+{
+  "id": "exp-20261224-tokenweave-q64-verification-clock",
+  "parent": "exp-20261224-tokenweave-release-q32-long",
+  "source_parent": "140c25416f278be89898fe039677128d0c357500",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER177.md",
+  "status": "Q64 client deadline, no lossless result. S170 legacy MMLU resumed. Two diagnostic arms waiting.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "observed_utc": "2026-12-24T14:25:53Z",
+  "failed": {
+    "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw174-check.Ozx7gRpJ",
+    "owner": "tw174-long64-ozx7grpj.Y3PKbt73",
+    "release": "2026-12-24T14:24:47Z",
+    "rc": 1,
+    "server_exit": 0,
+    "manifest": "e2cecd4a342123fb5a95418cdb60f8451a717baceb0b078c6934235ca9510a2f",
+    "client": "f61cc03fe3ae6ca1dfbdd17114a8117c950e51624f453d7de9a66fd84e8a63ac",
+    "complete": 18,
+    "timeout": 14,
+    "projection_steps_per_rank": 242,
+    "error_steps_per_rank": 0,
+    "verify_client_s": 1500
+  },
+  "prior_native_control": {
+    "directory": "tw176-control.rr9pvPQm",
+    "rc_reason": "prior failed",
+    "owner": null
+  },
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "q32": "tw176-control.kg8vZY0o",
+    "q64": "tw174-check.GVFrpp0E",
+    "q64_client_s": 2000,
+    "q64_arm_s": 2450,
+    "cleanup_s": 180,
+    "handles": [
+      {
+        "key": "eab34448e226e064822b0f138bf643307a96a1dc41927a00bb1b251123e5b507",
+        "label": "tw176-order32-kg8vzy0o",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658480,
+        "prior": "tw170-q32-017b",
+        "source": "8c5e77542fceabeafe492d255426b2b2bdf653941109fbf94c7465513221eb81",
+        "start_ticks": 717972476,
+        "started": "2026-12-24T14:25:43Z"
+      },
+      {
+        "key": "0adb0eb28835227085de7e331417572aafd35be02eef33681a7e641945653761",
+        "label": "tw174-long64-gvfrpp0e",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "pid": 2658481,
+        "pilot": "307b910e3e5c1777028a8f4f765f367b90d9085901bd9749546d449fb63e4fd8",
+        "previous": "tw170-q64-017b",
+        "start_ticks": 717972476,
+        "utc": "2026-12-24T14:25:43Z"
+      }
+    ]
+  },
+  "ops": [
+    "exec-0000000000000fa8",
+    "exec-0000000000000faa",
+    "exec-0000000000000fb2",
+    "exec-0000000000000fb4",
+    "exec-0000000000000fb5"
+  ],
+  "formal": {
+    "q32": 0,
+    "q64": 0
+  },
+  "lossless": false,
+  "next": "Observe S170 stage 017, new native replay and Q64 verify independently. Run offline audit on each sealed arm. Do not mix 0.1 and 0.2.0."
+}

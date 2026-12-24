@@ -23,6 +23,18 @@ HERE=Path(__file__).resolve().parent
 LIMIT={32:1450,64:2450}
 
 
+def client_limit(k,intent):
+    """Include verify-mode per-layer comparisons without extending the arm.
+
+    Deadline still takes the minimum with the boot-clock stop minus 180 s.
+    The performance client is separate and never uses this allowance.
+    """
+    check(k in LIMIT and intent in ("free-numerical","controlled-native-enqueue"),"diagnostic")
+    if k==32:
+        return 780
+    return 2000 if intent=="free-numerical" else 1500
+
+
 def payload(site):
     wheel=site.parent/"q38_weave-0.2.0-py3-none-any.whl"
     check(digest(wheel)==WHEEL and site.resolve(strict=True)==site,"release")
@@ -61,7 +73,7 @@ def collect(t,root,port,until,binding,*,intent="free-numerical"):
     path=root/"client"
     path.mkdir(mode=0o700)
     base=f"http://127.0.0.1:{port}"
-    deadline=t.wire.Deadline(until,780 if t.k==32 else 1500)
+    deadline=t.wire.Deadline(until,client_limit(t.k,intent))
     summary=dict(schema="q38.weave.long-check/v1",arm=root.name,intent=intent,
                  binding=binding,diagnostic_only=True,concurrency=32,warmups=[],measured=[],error=None)
     def release():
