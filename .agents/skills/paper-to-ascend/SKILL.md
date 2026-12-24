@@ -101,6 +101,9 @@ When merging builds, replacing a wheel or resuming quality runs, follow
 [插件交付与精度复核](references/plugin-release-and-quality.md). Bind the
 delivered build to its loaded worker code, deployment profile, exercised
 branches and scores before carrying any result across a release.
+For a divergence confined to one profile, group first differences by the
+original submission batch. Check branch activity in those batches and keep
+the native reference specific to that profile.
 
 Before implementation, device admission, result promotion or handoff, read
 [the validity/non-drift contract and matched-control DAG](../ascend-inference-tuning-loop/references/paper-validation-dag-and-matched-controls.md).

@@ -101,6 +101,8 @@ NPU tensor/state numerical tolerance.
 交付插件时，按[版本与质量复核](../paper-to-ascend/references/plugin-release-and-quality.md)
 逐档绑定交付件与实际加载代码。单列各分支命中和数值检查数。若冻结评分缺少可判正例，
 即使两组同为零分也不能证明无损。保留原始分母和解析失败，诊断解析器另列。
+服务上限、真实提示长度、生成规则分别登记。按提交批次关联首差与实际分支命中，
+区分加载时的常驻变换与按步触发的优化。缺少逐批回执时将覆盖标为未知。
 
 Before tuning a cache, measure reusable spans after native prefix reuse on
 the frozen inputs. Separate within-request repetition from cross-request
