@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S158 64K HumanEval 全量配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER158.md)和[回执](experiments/exp-20261224-tokenweave-q64-humaneval-complete.yaml)。继续 32K GSM8K 第 6 片及 64K MMLU 第 13 片。检查新队列终态，不能把旧 failure.json 当成新失败。单列混合批与自由调度差异。未完成的任务精度、逐 token 和各三轮正式配对仍须核验。
+
 [S157 64K 部署 GSM8K 全量完成](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER157.md)和[回执](experiments/exp-20261223-tokenweave-q64-gsm8k-complete.yaml)。检查 64K HumanEval 的 128、36 题两片独立隔离判分，32K 继续从题号 512 配对。保留 S154 原判和换块复核、自由调度分歧及两档 0/3。按原窗口执行，未完留存断点。
 
 [S156 两档精度与 32K 状态复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER156.md)和[回执](experiments/exp-20261223-tokenweave-q32-state-quality.yaml)。接续现有精度队列，核验 32K 第三片和 64K 第十片。按原门槛分别核对自由调度和同序结果。保留 S154 原判与 S62 换块复核，不为原生同样的重置重跑。正式三轮与无损均未完成。

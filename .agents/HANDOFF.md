@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S158 64K HumanEval 全量配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER158.md)和[回执](experiments/exp-20261224-tokenweave-q64-humaneval-complete.yaml)。12 月 24 日 00:16 UTC，原队列已退出并保留失败。隔离判题器预加载 heapq 后通过 164 道参考复验。只看 tw158-next.b0pdTqwx 的 2526151 / 712715707 和新 owner。32K 第 6 片 A 已启动，64K 下一片 13。保留原截止，勿重发。
+
 [S157 64K 部署 GSM8K 全量完成](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER157.md)和[回执](experiments/exp-20261223-tokenweave-q64-gsm8k-complete.yaml)。2026-12-23 21:47 UTC，64K 已排 HumanEval 第 11 片（队列 2414990 / 707452573），32K 已排 GSM8K 第 4 片（2451432 / 709500496）。均从零编号。按原身份查证，不重复启动。
 
 [S156 两档精度与 32K 状态复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER156.md)和[回执](experiments/exp-20261223-tokenweave-q32-state-quality.yaml)。2026-12-23 19:05 UTC，tw154-state.TZ3lGMOJ 已到终态 observed-difference，勿重投。32K 第三片原生 tw151-c002a.UDMO0czS（2490239 / 711008658）已接手。已配对 GSM8K 32K 双方 244/256，64K 双方 1089/1152，均无原对变错。
