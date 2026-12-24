@@ -1,0 +1,203 @@
+{
+  "id": "exp-20261224-tokenweave-q64-release-free",
+  "parent": "exp-20261224-tokenweave-unified-mmlu-continuation",
+  "source_parent": "896b2ab36ef7de531c87ddf679a69d8a183d8e5c",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER181.md",
+  "status": "Q64 release numerical run closed. 7/32 free sequences exact, 25 mismatches. Independent native control waiting via MAIN.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "observed_utc": "2026-12-24T15:25:19Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "job": "tw174-check.GVFrpp0E",
+    "owner": "tw174-long64-gvfrpp0e.9m64qnwH",
+    "source": {
+      "key": "0adb0eb28835227085de7e331417572aafd35be02eef33681a7e641945653761",
+      "label": "tw174-long64-gvfrpp0e",
+      "lease": {
+        "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+        "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+      },
+      "pid": 2658481,
+      "pilot": "307b910e3e5c1777028a8f4f765f367b90d9085901bd9749546d449fb63e4fd8",
+      "previous": "tw170-q64-017b",
+      "start_ticks": 717972476,
+      "utc": "2026-12-24T14:25:43Z"
+    },
+    "started": "2026-12-24T14:51:10Z",
+    "released": "2026-12-24T15:23:11Z",
+    "exit": 0,
+    "review": "tw176-control.fiX64tZe",
+    "identity": {
+      "event": "waiting",
+      "key": "7bbe0e29ef4737829beb78ea8855103ef1dbdb22d8bdd430eac513c13ec06847",
+      "label": "tw176-order64-fix64tze",
+      "lease": {
+        "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+        "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+      },
+      "pid": 2674074,
+      "prior": "tw174-long64-gvfrpp0e",
+      "source": "c73e5bd1102e357e2c4312631475ae5d0e458aaeac785f83674aaf94e3edc5c2",
+      "start_ticks": 718322623,
+      "started": "2026-12-24T15:24:14Z",
+      "utc": "2026-12-24T15:24:20Z"
+    },
+    "sha": [
+      "3d7fc1f1a0eef4c2c23ef0a0ac37e42a3d135fb9f524a94c8dfba74cfee0e352  decision.json",
+      "0e9c7d7392f19364b0b3b91ab79e2282ca50616e98ae36e59bfd87a73e41b2f7  positions.json",
+      "0807303685f6ec7af46d2c7dd2ac781777bea6f26b1aae2682304bf503a07281  order.json"
+    ],
+    "files": [
+      "295b4a35cc8fb27232e3c78243279f270621e72345234e8d064a294ff293e9ba  code.sha256",
+      "0b5db706d8be3beb0aabef09ea72a4a44f2abfdee34055913439e334c288b6bc  after181.py",
+      "bc87c7db598a1cbcf00c20bce04a60bafad5542f5ab35a31868543ac9c46ec8f  test181.py"
+    ],
+    "failed_review": {
+      "root": "tw176-control.RDrlZz7g",
+      "record": {
+        "code": "90323abba0709f3d6b039fdfc357b15f6a7fc83093e304f08320d542a552d161",
+        "lease": {
+          "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+          "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+        },
+        "owner": "tw174-long64-gvfrpp0e.9m64qnwH",
+        "pid": 2668578,
+        "start_ticks": 718214348,
+        "utc": "2026-12-24T15:06:02Z"
+      },
+      "reason": "transport drift from initializing the frozen Q64 adapter twice in one process. No owner or target. Preserved, readers now isolated."
+    },
+    "quality": "tw180-release.PXYluumt",
+    "quality_pid": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "quality_owner": "tw180-q32-020a.dnm6XCGo",
+    "quality_workers": [
+      2673985,
+      2673986,
+      2673987,
+      2673988
+    ]
+  },
+  "ops": {
+    "live181r": "exec-0000000000000fd4",
+    "armed181": "exec-0000000000000fd8",
+    "status181": "exec-0000000000000fdd",
+    "cross181": "exec-0000000000000fe6",
+    "watch180_8": "exec-0000000000000fe7",
+    "afterfree181": "exec-0000000000000fe8",
+    "rearmed181": "exec-0000000000000fe9",
+    "loc181": "exec-0000000000000fea",
+    "extra181": "exec-0000000000000feb"
+  },
+  "numerical": {
+    "profile": 64,
+    "first_frame": 277,
+    "width_before": 4,
+    "first_mixed_native": 14,
+    "first_mixed_plugin": 16,
+    "changed_rank": 23,
+    "changed_completion": 25,
+    "first_positions": [
+      1,
+      1,
+      8,
+      10,
+      19,
+      20,
+      25,
+      27,
+      29,
+      38,
+      39,
+      46,
+      57,
+      60,
+      80,
+      94,
+      100,
+      128,
+      147,
+      155,
+      219,
+      230,
+      331,
+      474,
+      493
+    ],
+    "geometry": {
+      "vs_native": {
+        "first_geometry_delta": 277,
+        "first_http_rank_delta": 1,
+        "matched": 7,
+        "same_http_rank": 3,
+        "steps": [
+          938,
+          950
+        ]
+      },
+      "vs_previous": {
+        "first_geometry_delta": 281,
+        "first_http_rank_delta": 1,
+        "matched": 8,
+        "same_http_rank": 0,
+        "steps": [
+          942,
+          950
+        ]
+      }
+    },
+    "receipt": {
+      "apc_hit_tokens": 0,
+      "client": "3523aed8c3dc0949690982aaa38c7e07634e9ee14976fd1cb61b9f033828f20a",
+      "coverage": {
+        "direct_exercised": true,
+        "geometry": "c1c973180f6739ec5a6b5d4febdb977f681fd18e87e154be909d167ed1a29a05",
+        "projection_steps": 271
+      },
+      "diagnostic_only": true,
+      "entry": "71b75d8c293b1c2cf16ea100f757a1395ec491843d0e9e48dd23e9f0e797e123",
+      "formal": false,
+      "lossless": false,
+      "manifest": "d6c4abc933cd70077197962345bcc18e9f42fd3c4d2e9c60cc7118262cc7047f",
+      "native": "q64cap-A-natural02.yGux2Bo8",
+      "owner": "tw174-long64-gvfrpp0e.9m64qnwH",
+      "peak": 32,
+      "previous": "tw53-m1.wDAnx3gO",
+      "profile": 64,
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    },
+    "counts": {
+      "direct_calls": 53952,
+      "input_checks": 204876,
+      "mixed_events": 292,
+      "output_checks": 204876,
+      "pids": [
+        2664598,
+        2664599,
+        2664600,
+        2664601
+      ],
+      "resident": 692,
+      "scored_case_attribution": false
+    },
+    "rows": 1949570
+  },
+  "capacity": {
+    "native": 924,
+    "release": 892
+  },
+  "formal": false,
+  "lossless": false,
+  "next": "Read three.json, result-64.json and MAIN for tw176-order64-fix64tze, then recheck 020 paired MMLU. No second free launch."
+}

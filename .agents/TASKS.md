@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S181 统一版 64K 自由长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER181.md)和[回执](experiments/exp-20261224-tokenweave-q64-release-free.yaml)。核对 25 条差异能否在原生重现，尤其是 request-08 和 request-23。不要把 924 块和 892 块混作同一容量，不得把受控结果当作自由通过。
+
 [S180 统一版精度接续](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER180.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-continuation.yaml)。先核对 64K 长程终态和 020 双档 A/B，保留分版本分母，不重复旧版。未完成正式三轮或无损验收。
 
 [S179 32K 原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER179.md)和[回执](experiments/exp-20261224-tokenweave-q32-release-recompute.yaml)。先查 64K 第 017 组及 tw174-check.GVFrpp0E，已闭合 32K 不重复生成。

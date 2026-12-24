@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S181 统一版 64K 自由长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER181.md)和[回执](experiments/exp-20261224-tokenweave-q64-release-free.yaml)。271 步投影核对通过。自由对照 7/32 全等，首个 token 即不同的有两条。两档都未取得无损和正式配对结论。
+
 [S180 统一版精度接续](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER180.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-continuation.yaml)。旧版 MMLU 前 896 题封存，两档均从第 897 题只跑统一版候选和未覆盖的原生对照。旧版单轮收益不外推至其他部署。
 
 [S179 32K 原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER179.md)和[回执](experiments/exp-20261224-tokenweave-q32-release-recompute.yaml)。原生独立重现全部 8 条差异，B/C 32/32。保留自由 A/B 24/32 和工作进程状态的证据边界。

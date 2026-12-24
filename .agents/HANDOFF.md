@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S181 统一版 64K 自由长程](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER181.md)和[回执](experiments/exp-20261224-tokenweave-q64-release-free.yaml)。64K 已释放。tw176-control.fiX64tZe 等待 MAIN 做原生对照，先查三组结果和退出记录。MMLU 已进入 tw180-q32-020a。
+
 [S180 统一版精度接续](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER180.md)和[回执](experiments/exp-20261224-tokenweave-unified-mmlu-continuation.yaml)。原候卡控制器已暂停，无子进程。tw180-release.PXYluumt 等待 tw174-long64-gvfrpp0e.9m64qnwH 自然释放。先查两个回执，不要再次发车。
 
 [S179 32K 原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER179.md)和[回执](experiments/exp-20261224-tokenweave-q32-release-recompute.yaml)。第 017 组 32K MMLU 384/384 输出一致，冻结 373 题未解析。接续 64K。
