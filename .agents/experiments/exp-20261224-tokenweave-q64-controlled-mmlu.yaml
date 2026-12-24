@@ -1,0 +1,254 @@
+{
+  "id": "exp-20261224-tokenweave-q64-controlled-mmlu",
+  "parent": "exp-20261224-tokenweave-mmlu-026-second-step",
+  "source_parent": "bba8be154d1f4b42d2b779ca8ad5e8ff0ee09240",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER191.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "Independent native arithmetic, controlled engine input releases, --num-gpu-blocks-override 892, q38_weave absent. First four complete BS32 prompt lists from Q64 026, greedy, normal EOS, 2048 cap. No throughput or new accuracy samples.",
+  "utc": [
+    "2026-12-24T19:36:01Z",
+    "2026-12-24T19:40:25Z"
+  ],
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "catalog": "tw187-quality.hx3qzz23",
+    "source": "tw189-src.FIQn5SY9",
+    "source_manifest": "392145b7847cde6fb28d444c37e4cc77b2131f321af57d855a91942c7333f7e2",
+    "check": "tw189-check.FIQn5SY9",
+    "watch": "tw189-watch.FIQn5SY9",
+    "watch_pid": 2733547,
+    "watch_ticks": 719318845,
+    "failed_initial": "tw189-src.u0tQeFUE",
+    "next": "Check original controller 029B and observer. Verify any existing 32.start/32.queue/32.exit and owner before scheduling the 32K C control.",
+    "diagnostic": "tw191-check.H1tkPrNz",
+    "launch191": "6af2a7356c721d24076cbc52540dffab9074f4795c8ce1da359ab2c665774030",
+    "prior_failed_preflight": "tw191-check.9J7ftW5Z",
+    "admission64": "tp4-tw191-mmlu64-h1tkprnz.88qp8mz7",
+    "review": "audit191a.json",
+    "review_sha": "9eadfc4bae6d9b05817c1273c113e7dc1eecb9c825bd79d5e6bde27d8f919fb5"
+  },
+  "ops": [
+    "exec-00000000000010ad",
+    "exec-00000000000010af",
+    "exec-00000000000010b0",
+    "exec-00000000000010b3",
+    "exec-00000000000010b4"
+  ],
+  "source_manifest": "2516cd4c1d22d1834df5c5d962d90c4a7232ad6c565bbadf5d1a8e24609d1e7d",
+  "native64": {
+    "admission": "0783c00fd826eec91b80a89df1f77b6fc85e4ab97ce043e66cd1755bf2c6fec5",
+    "entry": "c667335796eaff01f7c180eb1afb46c2dd6d63e148765e458278f2b47d2192f6",
+    "formal": false,
+    "lossless": false,
+    "manifest": "9eab9d79108d927c4bd963bc918c7853a365ea941e785651c8ef31cd280b49ea",
+    "output": [
+      {
+        "first": 3147,
+        "full_steps": true,
+        "ids_text_finish_differences": {},
+        "matched": true,
+        "native_changes": [],
+        "prefill": [
+          [
+            1,
+            305,
+            0,
+            0
+          ],
+          [
+            26,
+            8033,
+            1,
+            2
+          ],
+          [
+            5,
+            1551,
+            27,
+            54
+          ]
+        ],
+        "reproduced": [],
+        "verified": 32
+      },
+      {
+        "first": 3179,
+        "full_steps": true,
+        "ids_text_finish_differences": {},
+        "matched": true,
+        "native_changes": [
+          3180,
+          3184,
+          3185,
+          3187,
+          3189,
+          3190,
+          3191,
+          3193,
+          3194,
+          3195,
+          3197,
+          3198,
+          3199,
+          3200,
+          3201,
+          3204,
+          3206,
+          3209,
+          3210
+        ],
+        "prefill": [
+          [
+            1,
+            286,
+            0,
+            0
+          ],
+          [
+            9,
+            2724,
+            1,
+            2
+          ],
+          [
+            22,
+            6778,
+            10,
+            20
+          ]
+        ],
+        "reproduced": [
+          3180,
+          3184,
+          3185,
+          3187,
+          3189,
+          3190,
+          3191,
+          3193,
+          3194,
+          3195,
+          3197,
+          3198,
+          3199,
+          3200,
+          3201,
+          3204,
+          3206,
+          3209,
+          3210
+        ],
+        "verified": 32
+      },
+      {
+        "first": 3211,
+        "full_steps": true,
+        "ids_text_finish_differences": {},
+        "matched": true,
+        "native_changes": [],
+        "prefill": [
+          [
+            1,
+            306,
+            0,
+            0
+          ],
+          [
+            26,
+            7996,
+            1,
+            2
+          ],
+          [
+            5,
+            1527,
+            27,
+            54
+          ]
+        ],
+        "reproduced": [],
+        "verified": 32
+      },
+      {
+        "first": 3243,
+        "full_steps": true,
+        "ids_text_finish_differences": {},
+        "matched": true,
+        "native_changes": [
+          3245,
+          3249,
+          3257,
+          3259,
+          3261,
+          3263,
+          3267,
+          3272,
+          3274
+        ],
+        "prefill": [
+          [
+            1,
+            319,
+            0,
+            0
+          ],
+          [
+            15,
+            4663,
+            1,
+            2
+          ],
+          [
+            16,
+            4931,
+            16,
+            32
+          ]
+        ],
+        "reproduced": [
+          3245,
+          3249,
+          3257,
+          3259,
+          3261,
+          3263,
+          3267,
+          3272,
+          3274
+        ],
+        "verified": 32
+      }
+    ],
+    "owner": "tw191-mmlu64-h1tkprnz.gyrv68qW",
+    "profile": 64
+  },
+  "summary": {
+    "responses": 128,
+    "exact": 128,
+    "reproduced": 28,
+    "generated_tokens": 20573,
+    "barrier_tokens_excluded": 1,
+    "reported_kv_capacity": 709817,
+    "observed_internal_states": false
+  },
+  "q32": "CPU check only. Dispatch approval timed out, no launch marker observed on readback.",
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false
+}

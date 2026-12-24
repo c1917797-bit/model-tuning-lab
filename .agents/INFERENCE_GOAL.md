@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S191 64K 原生重现 28 条变化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER191.md)和[回执](experiments/exp-20261224-tokenweave-q64-controlled-mmlu.yaml)。使用相同预填充步骤和 KV 池，原生独立生成的 128 题全部逐 token 等于 B，包括 3206 末行错误。保留自由 A/B 和原判分，无损仍待验。
+
 [S190 第二步排批与末行退化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER190.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-026-second-step.yaml)。第 026 组 32K、64K 分别 368、356 题逐 token 全等，分母均为 384。末行诊断 3260、3206 各有一道明确原对变错，冻结首行同分不能证明无损。
 
 [S189 逐批检查相同形状下的分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER189.md)和[回执](experiments/exp-20261224-tokenweave-sealed-cohorts.yaml)。已有 46 包匹配，1,472 次对照逐 token 全等，另 2 包变化 52 条。相同聚合形状不能证明实际行序或状态。
