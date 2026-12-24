@@ -1,0 +1,460 @@
+{
+  "id": "exp-20261224-tokenweave-release-split",
+  "parent": "exp-20261224-tokenweave-release-quality",
+  "source_parent": "95b5167af4fca0904ea44239d2940f3f35f0f436",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER174.md",
+  "status": "Free mismatch on Q64 released pilot. S170 legacy scores separate. S174 long checks independent.",
+  "hypothesis": "Are the changes between release and native pilot localized to waves with different prefill grouping? Test real mixed branch execution under both service profiles.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "job": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw174-check.Ozx7gRpJ",
+  "prior": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/tw173-pilot.QG4MlHzL",
+  "s170": "tw170-batch.8gufva77",
+  "main_source": "a415dbcfdc0513d9299932e75e75f96338b3cc52",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "launch": "cac9a5211bd6fabd7446956d5590078abe1a8962c787596c8052877cd3374aa5",
+  "pilot": {
+    "Q32": "e50d6be0a0fd1f14e92acc0bc9d2c0ece08988c4df2d0c6602b07d10273f727e",
+    "Q64": {
+      "candidate": "41d9b62cbb5b305ae7ec380f3efa847243d75778c7fc9caeb561301b72e9590b",
+      "changed_ids_vs_old": [
+        1516,
+        1517,
+        1518,
+        1519,
+        1521,
+        1522,
+        1524,
+        1526,
+        1528,
+        1529,
+        1530,
+        1533,
+        1536,
+        1538,
+        1539,
+        1540,
+        1541,
+        1542,
+        1543,
+        1544,
+        1546,
+        1582,
+        1583,
+        1584,
+        1586,
+        1588,
+        1589,
+        1590,
+        1593,
+        1594,
+        1595,
+        1596,
+        1597,
+        1605,
+        1606,
+        1607
+      ],
+      "diagnostic_only": true,
+      "entry": "048e812cfe88739af7130c06de78cc265549f67bbd63a23490bfe3925e69bfd3",
+      "finished": "2026-12-24T13:03:28Z",
+      "formal": false,
+      "launch": "806b443f1b47a3cdef64b35649f4025adfc669907e0af9e6b9c76d88a4518929",
+      "lossless": false,
+      "manifest": "73c16b89ce37ca1aa05c1ec399993374769838a1015a991eaaab025843b27b83",
+      "owner": "tw173-q64-qg4mlhzl.lLoVNqIg",
+      "proof": {
+        "direct_calls": 0,
+        "input_checks": 756,
+        "mixed_events": 8,
+        "output_checks": 756,
+        "pids": [
+          2631010,
+          2631011,
+          2631012,
+          2631013
+        ],
+        "projection_rows": [
+          8048
+        ],
+        "resident": 692,
+        "scored_case_attribution": false
+      },
+      "reference": "ea3c57e11391c95031e00d66a928e7fd6fbdeb660bcad36eceef93e96755fc77",
+      "versus_native": {
+        "auxiliary": {
+          "correct": [
+            116,
+            116
+          ],
+          "loss_pp": 0,
+          "lost": [],
+          "missing": [
+            4,
+            4
+          ],
+          "relative_loss_pct": 0,
+          "won": []
+        },
+        "count": 128,
+        "different_finish": [
+          1517,
+          1597
+        ],
+        "different_ids": [
+          1516,
+          1517,
+          1518,
+          1519,
+          1520,
+          1522,
+          1524,
+          1525,
+          1526,
+          1528,
+          1529,
+          1530,
+          1531,
+          1533,
+          1536,
+          1537,
+          1538,
+          1539,
+          1540,
+          1541,
+          1542,
+          1544,
+          1546,
+          1582,
+          1583,
+          1584,
+          1586,
+          1588,
+          1589,
+          1590,
+          1593,
+          1594,
+          1595,
+          1596,
+          1597,
+          1605,
+          1606,
+          1607
+        ],
+        "different_text": [
+          1516,
+          1517,
+          1518,
+          1519,
+          1520,
+          1522,
+          1524,
+          1525,
+          1526,
+          1528,
+          1529,
+          1530,
+          1531,
+          1533,
+          1536,
+          1537,
+          1538,
+          1539,
+          1540,
+          1541,
+          1542,
+          1544,
+          1546,
+          1582,
+          1583,
+          1584,
+          1586,
+          1588,
+          1589,
+          1590,
+          1593,
+          1594,
+          1595,
+          1596,
+          1597,
+          1605,
+          1606,
+          1607
+        ],
+        "direct": 0,
+        "formal_timing": false,
+        "frozen": {
+          "correct": [
+            0,
+            0
+          ],
+          "loss_pp": 0,
+          "lost": [],
+          "missing": [
+            127,
+            127
+          ],
+          "relative_loss_pct": null,
+          "won": []
+        },
+        "full": false,
+        "index": 13,
+        "lossless": false,
+        "mixed_events": 8,
+        "non_regression": true,
+        "profile": 64,
+        "tokens": [
+          85619,
+          88231
+        ],
+        "truncations": [
+          4,
+          4
+        ]
+      },
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    },
+    "Q64_summary_sha256": "307b910e3e5c1777028a8f4f765f367b90d9085901bd9749546d449fb63e4fd8",
+    "six_arms": "78c559b3870316c557609c4f38e1cb35d8e3fd900d3c010a7ae2e4b8311fbb7c"
+  },
+  "controls": {
+    "old_rows": "order.HSxZGZpm",
+    "c1": "control.i7dvd3ZA",
+    "c1_digest": "54f9440d272967ec0d1ec04f91dcced8e88bdd96e5cb4cdca6b4407f8e402819",
+    "first": {
+      "candidate": 5,
+      "different_prefix": 5,
+      "ended": 1,
+      "native": 10
+    }
+  },
+  "monitor": {
+    "old": [
+      2610982,
+      716797627
+    ],
+    "Q32": [
+      2637003,
+      717557910
+    ],
+    "Q64": [
+      2635295,
+      717490491
+    ]
+  },
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "formal": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "lossless": false,
+  "rollback": "Original installation and queues unchanged. Preserve failed receipts. No repeated submission or reuse of pilot data as timing.",
+  "next": "Audit S174 on actual closure. Compare free timing references separately. Diagnose any difference before paired deployment.",
+  "denial": {
+    "original": [
+      2630478,
+      717420689
+    ],
+    "status": 75,
+    "owners": [],
+    "path": "tp4-tw174-long32-ozx7grpj.2q8t58sw/admission_denied.json",
+    "sha256": "587228a892309c075103baf2554a29a1cc4b3e80367fe216ffb861deac92ace5"
+  },
+  "ops": {
+    "pre174b": "exec-0000000000000f4b",
+    "queue174a": "exec-0000000000000f4c",
+    "queue174b": "exec-0000000000000f6b",
+    "wave174a": "exec-0000000000000f4e",
+    "a014_32": "exec-0000000000000f4d",
+    "waitPair174_2": "exec-0000000000000f7c",
+    "ctl174d": "exec-0000000000000f65",
+    "pilot64wait174_1": "exec-0000000000000f64",
+    "p3_174": "exec-0000000000000f69",
+    "order174a": "exec-0000000000000f70",
+    "why174": "exec-0000000000000f81",
+    "busy174b": "exec-0000000000000f83",
+    "requeue174": "exec-0000000000000f84",
+    "q174s": "exec-0000000000000f85"
+  },
+  "legacy_014": [
+    {
+      "auxiliary": {
+        "correct": [
+          283,
+          281
+        ],
+        "loss_pp": 0.5208333333333334,
+        "lost": [
+          1652,
+          1674
+        ],
+        "missing": [
+          70,
+          72
+        ],
+        "relative_loss_pct": 0.7067137809187279,
+        "won": []
+      },
+      "count": 384,
+      "different_finish": [
+        1656
+      ],
+      "different_ids": [
+        1645,
+        1647,
+        1648,
+        1649,
+        1650,
+        1651,
+        1652,
+        1654,
+        1656,
+        1658,
+        1662,
+        1663,
+        1664,
+        1665,
+        1667,
+        1668,
+        1669,
+        1670,
+        1671,
+        1673,
+        1674
+      ],
+      "different_text": [
+        1645,
+        1647,
+        1648,
+        1649,
+        1650,
+        1651,
+        1652,
+        1654,
+        1656,
+        1658,
+        1662,
+        1663,
+        1664,
+        1665,
+        1667,
+        1668,
+        1669,
+        1670,
+        1671,
+        1673,
+        1674
+      ],
+      "direct": 6144,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          29,
+          29
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          350,
+          350
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "full": false,
+      "index": 14,
+      "lossless": false,
+      "mixed_events": 32,
+      "non_regression": true,
+      "packet_hash": "1de21c0b64467fc141c92ac515ff1b21d2b226c744f89a71e43e1d08eabc97b3",
+      "profile": 32,
+      "receipt": "aa2e8724299761992d1db44db1f8e41a67f6c510445dfed597f94fae911477c4",
+      "tokens": [
+        109458,
+        109492
+      ],
+      "truncations": [
+        4,
+        5
+      ],
+      "owners": [
+        "tw170-q32-014a.v0i7XO0n",
+        "tw170-q32-014b.AyV5XCTN"
+      ],
+      "owner_seconds": [
+        663,
+        677
+      ]
+    },
+    {
+      "auxiliary": {
+        "correct": [
+          283,
+          283
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          70,
+          70
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "count": 384,
+      "different_finish": [],
+      "different_ids": [],
+      "different_text": [],
+      "direct": 0,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          29,
+          29
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          350,
+          350
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "full": false,
+      "index": 14,
+      "lossless": false,
+      "mixed_events": 32,
+      "non_regression": true,
+      "packet_hash": "1de21c0b64467fc141c92ac515ff1b21d2b226c744f89a71e43e1d08eabc97b3",
+      "profile": 64,
+      "receipt": "da3b9cbc4bf4b851bae5d559001a383cc6a0d1a3d30606b41fef6317a893bf17",
+      "tokens": [
+        109458,
+        109458
+      ],
+      "truncations": [
+        4,
+        4
+      ],
+      "owners": [
+        "tw170-q64-014a.gNDhwYtl",
+        "tw170-q64-014b.rYwv1Avo"
+      ],
+      "owner_seconds": [
+        660,
+        677
+      ]
+    }
+  ],
+  "legacy_sha256": {
+    "pair32": "eba2bb9582e40b3465c8c32ed8509de3667e524616ad4e50caed735b9cea0adb",
+    "pair64": "66cd4d66e7716262ed0e1af60ac6bf7f9723fe225d3756be420e5b96908d3aa8",
+    "comparison": "3d4a859c875175a3cbe9e8bf35c29d6b1f70fa57973e01d0f03eac079712efd3"
+  },
+  "validation": "165 local tests. yyp offline S174 preflight passed both deployments, five controller tests. Neither plan is a qualification."
+}
