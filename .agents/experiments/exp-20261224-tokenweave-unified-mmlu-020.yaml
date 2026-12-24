@@ -1,0 +1,501 @@
+{
+  "id": "exp-20261224-tokenweave-unified-mmlu-020",
+  "parent": "exp-20261224-tokenweave-unified-paired-entry-native-mmlu",
+  "source_parent": "7a5f0a9dfc7f395d4874fe50ba46e3245fd4a8a1",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER184.md",
+  "status": "First full 384-question paired segment on 0.2.0 measure. Q32 exact, Q64 28 changes and one auxiliary lost to truncation. No full credit.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "observed_utc": "2026-12-24T16:43:16Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "active": "tw180-q32-023a.4XXAwwsR",
+    "workers": [
+      2686650,
+      2686651,
+      2686652,
+      2686653
+    ],
+    "format": "tw183-format.6c9LzJ0g",
+    "wave": "tw183-audit.ZhRMX8Jr",
+    "files": [
+      "1c053359194c4e6ec25303ae09372ba3503aa95ed3c74cda61dcc26ccfa9b0c9  four184.py",
+      "e43fdb056c80da38daf752af854e64ff549e6594775526489f68d16bef4a4298  four184.json"
+    ],
+    "part_sha": {
+      "32": "10c7b2d20d8018f7a3545f980b5e39e9cea1a11f194c2475fe2dc5009cc9abdb",
+      "64": "48bc7ee79188429bf8aec96d0d35a87afd226d3f9126135071f16d9265f1fa91"
+    }
+  },
+  "q32": {
+    "pair": {
+      "auxiliary": {
+        "correct": [
+          318,
+          318
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          42,
+          42
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "count": 384,
+      "different_finish": [],
+      "different_ids": [],
+      "different_text": [],
+      "direct": 6720,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          1,
+          1
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          383,
+          383
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "full": false,
+      "index": 20,
+      "lossless": false,
+      "mixed_events": 35,
+      "non_regression": true,
+      "profile": 32,
+      "tokens": [
+        286579,
+        286579
+      ],
+      "truncations": [
+        26,
+        26
+      ]
+    },
+    "format": {
+      "arm": "B",
+      "diagnostic_only": true,
+      "histogram": {
+        "accepted": 1,
+        "length": 26,
+        "other": 15,
+        "strict_final_after_text": 342
+      },
+      "index": 20,
+      "lengths": [
+        444,
+        1408
+      ],
+      "lossless": false,
+      "owner": "tw180-q32-020b.RW134eCZ",
+      "profile": 32,
+      "prompt": {
+        "assistant": 384,
+        "count": 384,
+        "empty_closed_think": 384,
+        "ends_answer": 384,
+        "open_think": 0,
+        "options": 384
+      },
+      "score": "fd30140c179ca949422f77c39b5a124853c741eab100119b10acc8032cb7c0ec",
+      "totals": {
+        "correct": 1,
+        "count": 384,
+        "explicit_think_markup": 0,
+        "length": 26,
+        "missing": 383,
+        "strict_correct": 318,
+        "strict_correct_in_missing": 318,
+        "strict_scored": 342
+      },
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    },
+    "workers": [
+      2681498,
+      2681499,
+      2681500,
+      2681501
+    ]
+  },
+  "q64": {
+    "pair": {
+      "auxiliary": {
+        "correct": [
+          317,
+          318
+        ],
+        "loss_pp": -0.2604166666666667,
+        "lost": [
+          2504
+        ],
+        "missing": [
+          43,
+          42
+        ],
+        "relative_loss_pct": -0.31545741324921134,
+        "won": [
+          2478,
+          2490
+        ]
+      },
+      "count": 384,
+      "different_finish": [
+        2504
+      ],
+      "different_ids": [
+        2475,
+        2476,
+        2477,
+        2478,
+        2479,
+        2480,
+        2481,
+        2483,
+        2484,
+        2485,
+        2486,
+        2487,
+        2488,
+        2489,
+        2490,
+        2491,
+        2492,
+        2493,
+        2494,
+        2495,
+        2496,
+        2497,
+        2498,
+        2500,
+        2501,
+        2502,
+        2504,
+        2506
+      ],
+      "different_text": [
+        2475,
+        2476,
+        2477,
+        2478,
+        2479,
+        2480,
+        2481,
+        2483,
+        2484,
+        2485,
+        2486,
+        2487,
+        2488,
+        2489,
+        2490,
+        2491,
+        2492,
+        2493,
+        2494,
+        2495,
+        2496,
+        2497,
+        2498,
+        2500,
+        2501,
+        2502,
+        2504,
+        2506
+      ],
+      "direct": 0,
+      "formal_timing": false,
+      "frozen": {
+        "correct": [
+          1,
+          1
+        ],
+        "loss_pp": 0,
+        "lost": [],
+        "missing": [
+          383,
+          383
+        ],
+        "relative_loss_pct": 0,
+        "won": []
+      },
+      "full": false,
+      "index": 20,
+      "lossless": false,
+      "mixed_events": 35,
+      "non_regression": true,
+      "profile": 64,
+      "tokens": [
+        285279,
+        286579
+      ],
+      "truncations": [
+        25,
+        26
+      ]
+    },
+    "format": {
+      "arm": "B",
+      "diagnostic_only": true,
+      "histogram": {
+        "accepted": 1,
+        "length": 26,
+        "other": 15,
+        "strict_final_after_text": 342
+      },
+      "index": 20,
+      "lengths": [
+        444,
+        1408
+      ],
+      "lossless": false,
+      "owner": "tw180-q64-020b.0Pi5Qm4Z",
+      "profile": 64,
+      "prompt": {
+        "assistant": 384,
+        "count": 384,
+        "empty_closed_think": 384,
+        "ends_answer": 384,
+        "open_think": 0,
+        "options": 384
+      },
+      "score": "65a04ae171dff3cfe15b435c5313d3bda7fabeb116af175034e98acd903cab09",
+      "totals": {
+        "correct": 1,
+        "count": 384,
+        "explicit_think_markup": 0,
+        "length": 26,
+        "missing": 383,
+        "strict_correct": 318,
+        "strict_correct_in_missing": 318,
+        "strict_scored": 342
+      },
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    },
+    "workers": [
+      2684336,
+      2684337,
+      2684338,
+      2684339
+    ]
+  },
+  "four": {
+    "changes": [
+      {
+        "correct": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "finish": [
+          "stop",
+          "stop",
+          "stop",
+          "stop"
+        ],
+        "first_change_64": 16,
+        "first_change_native": 16,
+        "last": [
+          true,
+          true,
+          null,
+          true
+        ],
+        "length": [
+          701,
+          701,
+          725,
+          701
+        ],
+        "missing": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "ordinal": 2478,
+        "same_as_32A": [
+          true,
+          true,
+          false,
+          true
+        ]
+      },
+      {
+        "correct": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "finish": [
+          "stop",
+          "stop",
+          "stop",
+          "stop"
+        ],
+        "first_change_64": 165,
+        "first_change_native": 165,
+        "last": [
+          true,
+          true,
+          null,
+          true
+        ],
+        "length": [
+          366,
+          366,
+          426,
+          366
+        ],
+        "missing": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "ordinal": 2490,
+        "same_as_32A": [
+          true,
+          true,
+          false,
+          true
+        ]
+      },
+      {
+        "correct": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "finish": [
+          "length",
+          "length",
+          "stop",
+          "length"
+        ],
+        "first_change_64": 27,
+        "first_change_native": 27,
+        "last": [
+          null,
+          null,
+          true,
+          null
+        ],
+        "length": [
+          2048,
+          2048,
+          1041,
+          2048
+        ],
+        "missing": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "ordinal": 2504,
+        "same_as_32A": [
+          true,
+          true,
+          false,
+          true
+        ]
+      }
+    ],
+    "formal": false,
+    "lossless": false,
+    "order": [
+      "32A",
+      "32B",
+      "64A",
+      "64B"
+    ],
+    "pairs": {
+      "32A-32B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "32A-64A": {
+        "changed": 28,
+        "count": 384,
+        "different_batches": [
+          2475
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      },
+      "32A-64B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "32B-64A": {
+        "changed": 28,
+        "count": 384,
+        "different_batches": [
+          2475
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      },
+      "32B-64B": {
+        "changed": 0,
+        "count": 384,
+        "different_batches": [],
+        "same_packet_step_counts": true,
+        "same_prefill": true
+      },
+      "64A-64B": {
+        "changed": 28,
+        "count": 384,
+        "different_batches": [
+          2475
+        ],
+        "same_packet_step_counts": false,
+        "same_prefill": false
+      }
+    },
+    "sources": {
+      "32A": "04f220f5627cbc595a6f074767f7a0ce3f5d4105b638e578c1f7d25b5d4aebd1",
+      "32B": "fbe022560fa5d801924fee4bd7963a08bdec6dfdd3618f106c649471884b878f",
+      "64A": "f7001d5be80dc0e7ca5198f35b124c06c34170a5cb84680bb222715d137985a9",
+      "64B": "8a7fb059c79000308459781f9c79514044498eff44181121cdc64b8b5a8d23c1"
+    }
+  },
+  "ops": {
+    "watchb183_2": "exec-0000000000001010",
+    "results32_184": "exec-0000000000001011",
+    "audit32_184": "exec-0000000000001012",
+    "watchb183_6": "exec-0000000000001016",
+    "results64_184": "exec-0000000000001017",
+    "fourrun184": "exec-0000000000001018"
+  },
+  "formal": false,
+  "lossless": false,
+  "next": "Continue Q32/Q64 023 via controller, recheck full paired segments and per-item changes. No duplicate 020. Preserve the last-line truncation risk separately."
+}
