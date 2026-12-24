@@ -1,0 +1,107 @@
+{
+  "schema": "mst-workstream/v1",
+  "owner": "Codex",
+  "worktree": "Reused dedicated governance checkout",
+  "target_branch": "main",
+  "remote": "origin",
+  "retention": "Reclaim exact merged task branch after verification",
+  "validation_commands": [
+    "python -B scripts/verify_main.py"
+  ],
+  "task_id": "general-evolution",
+  "branch": "codex/general-evolution",
+  "created_at": "2026-12-24T14:09:20.996902+00:00",
+  "original_base": "8feb9e4fe4f886fe87e2a43d1ee62382f33ccd6a",
+  "execution_state": "started",
+  "integration_state": "not-ready",
+  "objective": "Reusable metric induction, free-text evidence, recurring checked evolution",
+  "claims": [
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "AGENTS.md"
+    },
+    {
+      "type": "directory",
+      "mode": "exclusive",
+      "path": "scripts/pg"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/maintainer_evolution.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "scripts/verify_main.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "tests/test_general_evolution.py"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": "docs/GENERAL_EVOLUTION.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/paper-to-ascend/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/skills/mst-experience-ingestion/SKILL.md"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/metric-graph.json"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".github/workflows/maintainer-evolution.yml"
+    },
+    {
+      "type": "file",
+      "mode": "exclusive",
+      "path": ".agents/workstreams/general-evolution"
+    },
+    {
+      "type": "strategy",
+      "key": "general evolution",
+      "mode": "exclusive"
+    },
+    {
+      "type": "semantic",
+      "key": "typed metrics",
+      "mode": "exclusive"
+    },
+    {
+      "type": "knowledge",
+      "key": "cross-domain measurements",
+      "mode": "exclusive"
+    },
+    {
+      "type": "resource",
+      "key": "dedicated governance checkout",
+      "mode": "exclusive"
+    }
+  ],
+  "boundaries": [
+    "Offline validation, no device jobs or external inference"
+  ],
+  "dependencies": [],
+  "resource_leases": [],
+  "resume": "Review HYPIC reports and task controls",
+  "frozen_git_blobs": {
+    "AGENTS.md": "06ee1b2a7bde9875267604a11e7eabe66c9a03bc",
+    ".agents/paper-graph.json": "f1f1efbf3b2ec6b110949477d94c4a2915e0a49a",
+    ".agents/evolution.json": "a8e468572d508997295ab4a4cf3362e60f52b07d",
+    ".agents/skills.registry.yaml": "c5811d5af281ef80a2e8289410fef118164d46e4"
+  }
+}
