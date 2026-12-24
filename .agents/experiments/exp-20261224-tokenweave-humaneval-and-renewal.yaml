@@ -1,0 +1,389 @@
+{
+  "id": "exp-20261224-tokenweave-humaneval-and-renewal",
+  "status": "completed",
+  "parent": "exp-20261224-tokenweave-q32-gsm8k-complete",
+  "source_parent": "cc2ca6eb139f547ce4bb518edb263a10d2e87b9b",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER164.md",
+  "hypothesis": "Complete both HumanEval arms with zero new failures and admit only MMLU from the next 48-hour authorization.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "rollback": "Remove B-specific paths from the process environment by starting the original A command in its original environment. Both wheels were installed only in private targets.",
+  "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+  "lease": "Existing MAIN 2–5 through 2026-12-24T09:03:02Z. User renewed same MAIN rotation for 48 hours after that, through 2026-12-26T09:03:02Z. TP4 arms release separately.",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "formal": false,
+  "throughput_claim": false,
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "current_budget": {
+    "Q32": {
+      "A": 123.85580427,
+      "B": 112.03856272,
+      "margin": 0.55762298,
+      "free_exact": 22,
+      "sha256": "f633df0fafdc2393b9c0009509c77ee642fdaef9b7b2543e83fd918aa3cb18fd"
+    },
+    "Q64": {
+      "A": 433.23878248,
+      "B": 374.76627287,
+      "margin": 19.087165748,
+      "free_exact": 5,
+      "sha256": "2da75282ff6683b0e1eb5d1d29ad7ca14e46cd24a9b44ae13d2786a341070ea0"
+    }
+  },
+  "ops": {
+    "live163": "exec-0000000000000e36",
+    "live12": "exec-0000000000000e37",
+    "verified163": "exec-0000000000000e3a",
+    "usage163": "exec-0000000000000e3c",
+    "preflight163": "exec-0000000000000e3f",
+    "armed163": "exec-0000000000000e41",
+    "lease163": "exec-0000000000000e45",
+    "leasecode163": "exec-0000000000000e47",
+    "scan164": "exec-0000000000000e48",
+    "new164": "exec-0000000000000e4a",
+    "written164": "exec-0000000000000e4b",
+    "preflight164": "exec-0000000000000e4c",
+    "armed164": "exec-0000000000000e4f",
+    "timeproof164": "exec-0000000000000e50"
+  },
+  "next": "Check original Q32 013 and possible 014 closure. After UTC 09:03:02 inspect first live MAIN owner of the 48 h controller and each arm's evidence. Never promote C1 results to BS32 losslessness.",
+  "quality_snapshot_utc": "2026-12-24T06:42:28Z",
+  "Q64": {
+    "verified": "tw142-verified-014.R4uyC491",
+    "sha256": "b2a3243e7fdc0c4b9127ffb28f45c3a22a3b716361af1bfe69aecbe8b85f1f60",
+    "next": {
+      "index": 15,
+      "arm": "A",
+      "task": "MMLU"
+    }
+  },
+  "Q32": {
+    "verified": "tw163-verified.WRhXahof",
+    "sha256": "1fdc435ad1d6147540d157d35bf2075e25b9411f9771040022dfb3b001909a98",
+    "outcome": {
+      "GSM8K": {
+        "accuracy_pct": [
+          94.69294920394238,
+          94.69294920394238
+        ],
+        "complete": true,
+        "correct": [
+          1249,
+          1249
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 1319,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          486489,
+          486489
+        ],
+        "paired": 1319,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 1319,
+        "truncated": [
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ],
+          [
+            93,
+            119,
+            304,
+            353,
+            406,
+            423,
+            510,
+            611,
+            796,
+            1089,
+            1119,
+            1303
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      },
+      "HumanEval": {
+        "accuracy_pct": [
+          97.5609756097561,
+          97.5609756097561
+        ],
+        "complete": true,
+        "correct": [
+          160,
+          160
+        ],
+        "different": [],
+        "execution_timeout": [
+          [],
+          []
+        ],
+        "identical": 164,
+        "loss_pp": 0,
+        "observed_non_regression": true,
+        "output_tokens": [
+          42138,
+          42138
+        ],
+        "paired": 164,
+        "relative_loss_pct": 0,
+        "right_to_wrong": [],
+        "same_ids_grade_changes": [],
+        "total": 164,
+        "truncated": [
+          [
+            1435
+          ],
+          [
+            1435
+          ]
+        ],
+        "within_one_percent_relative": true,
+        "within_one_pp": true,
+        "wrong_to_right": []
+      }
+    },
+    "breakdown": {
+      "GSM8K": {
+        "A": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        },
+        "B": {
+          "correct": {
+            "count": 1249,
+            "truncated": 0
+          },
+          "parsed_wrong": {
+            "count": 58,
+            "truncated": 0
+          },
+          "unparsed": {
+            "count": 12,
+            "truncated": 12
+          }
+        }
+      },
+      "HumanEval": {
+        "A": {
+          "failed": {
+            "count": 4,
+            "truncated": 1
+          },
+          "passed": {
+            "count": 160,
+            "truncated": 0
+          }
+        },
+        "B": {
+          "failed": {
+            "count": 4,
+            "truncated": 1
+          },
+          "passed": {
+            "count": 160,
+            "truncated": 0
+          }
+        }
+      }
+    },
+    "mixed_path_verified": false,
+    "next": {
+      "index": 13,
+      "task": "MMLU",
+      "arm": "A",
+      "owner": "tw151-c013a.EgPFAnHM",
+      "pid": 2581996,
+      "ticks": 715217638
+    }
+  },
+  "audit_tests": {
+    "python": "3.12",
+    "passed": 123,
+    "suite": "test164 test163 test162 test161 test160 test159 test158 test157 test_depth156 test_depth62 test_cache41 test156 test153 test154 test152 test_native135 test151 test150 test_cross148 test_coverage147 test_breakdown145 test_cohort144 test_paired143 test_serial142 test_full141"
+  },
+  "tail": {
+    "dir": "tw161-tail.Bgk3t8QA",
+    "launch": "c0375f47afac9012d448759380a506a4dea66d4e53e11690ba69ef4c6e0c289a",
+    "pid": 2554417,
+    "ticks": 714073832,
+    "bounds": [
+      {
+        "ceiling": 2894,
+        "count": 128,
+        "index": 13,
+        "old": 9866,
+        "past_seconds": [
+          2097,
+          2099
+        ],
+        "receipt": "373c203de36c6963dfdee05f9d9c72ed4af84eacbc44d6c60bd796a9fdf2dca1",
+        "task": "MMLU"
+      },
+      {
+        "ceiling": 1500,
+        "count": 128,
+        "index": 14,
+        "old": 9866,
+        "past_seconds": [
+          970,
+          968
+        ],
+        "receipt": "d9246157026cd59336c348afe09042db024bab18256452f9d78275c9ad23ddb4",
+        "task": "MMLU"
+      }
+    ],
+    "status": "running",
+    "observed_utc": "2026-12-24T07:11:12Z",
+    "stop_utc": "2026-12-24T09:03:02Z",
+    "requires": [
+      "predecessor retired after 64-15A and 32-11A budget events",
+      "Q32 10B success and paired non-regression",
+      "MAIN TP4 admission with time for both arms before A, 310s gap"
+    ],
+    "slot": "tw151-c013a"
+  },
+  "pairs": [
+    {
+      "owner": "tw151-c011a.Ocp2gl3O",
+      "arm": "A",
+      "index": 11,
+      "clocks": [
+        "2026-12-24T05:40:23Z",
+        "2026-12-24T05:55:12Z",
+        "0"
+      ],
+      "correct": 126,
+      "count": 128,
+      "tokens": 30596,
+      "receipt": "4add350da0a80584e713e6ab366ca311d3d48c06c201b6dddc38f9c035f1c7c1",
+      "failed": [
+        116,
+        127
+      ]
+    },
+    {
+      "owner": "tw151-c011b.ziftZlqo",
+      "arm": "B",
+      "index": 11,
+      "clocks": [
+        "2026-12-24T06:00:35Z",
+        "2026-12-24T06:15:25Z",
+        "0"
+      ],
+      "correct": 126,
+      "count": 128,
+      "tokens": 30596,
+      "receipt": "4add350da0a80584e713e6ab366ca311d3d48c06c201b6dddc38f9c035f1c7c1",
+      "failed": [
+        116,
+        127
+      ]
+    },
+    {
+      "owner": "tw151-c012a.JTpXDzkm",
+      "arm": "A",
+      "index": 12,
+      "clocks": [
+        "2026-12-24T06:20:40Z",
+        "2026-12-24T06:28:12Z",
+        "0"
+      ],
+      "correct": 34,
+      "count": 36,
+      "tokens": 11542,
+      "receipt": "5062ba3b47b738d2501b007080946169eecbcfc030141c6e31d204ec41f26e6f",
+      "failed": [
+        140,
+        145
+      ]
+    },
+    {
+      "owner": "tw151-c012b.mJP9PMgu",
+      "arm": "B",
+      "index": 12,
+      "clocks": [
+        "2026-12-24T06:33:29Z",
+        "2026-12-24T06:41:12Z",
+        "0"
+      ],
+      "correct": 34,
+      "count": 36,
+      "tokens": 11542,
+      "receipt": "5062ba3b47b738d2501b007080946169eecbcfc030141c6e31d204ec41f26e6f",
+      "failed": [
+        140,
+        145
+      ]
+    }
+  ],
+  "slot14": {
+    "dir": "tw163-last.15MCbwMj",
+    "pid": 2583317,
+    "ticks": 715244298,
+    "launch": "afd68c2c4bff6126e03e325889201970e53d8ac47d9bc8af6ffd99c4d369bc49",
+    "status": "waiting_previous",
+    "minimum_s": [
+      3160,
+      1745
+    ],
+    "outer_s": 1070
+  },
+  "renewal": {
+    "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "config": {
+      "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/YYP_LEASE_CONFIG.json",
+      "sha256": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+      "bytes": 979
+    },
+    "start": 7160364.20841216,
+    "end": 7333163.240741968,
+    "utc_stop": "2026-12-26T09:03:02+00:00",
+    "window": {
+      "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK/window.json",
+      "sha256": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c",
+      "bytes": 844
+    },
+    "pid": 2584199,
+    "ticks": 715362786,
+    "launch": "b68cf49939a203cf0f90c377cb241ba7402f17e578cedc6824d6ca3748c1f01c",
+    "utc_start": "2026-12-24T09:03:02Z",
+    "status": "armed",
+    "observed_utc": "2026-12-24T07:10:52Z"
+  }
+}
