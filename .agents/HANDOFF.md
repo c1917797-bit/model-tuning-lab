@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S172 初次批量分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER172.md)和[回执](experiments/exp-20261224-tokenweave-wave-admission.yaml)。S170 已接手。控制器 2610982 / 716797627，先查 tw170-batch.8gufva77。第 014 组按 384 题推进，单并发两档 512 题结果独立保留。
+
 [S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。统一 wheel 的真实设备初始化尚未验证。S170 仍运行冻结的 0.1 双档，不在途中换包。
 
 [S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。新控制器 tw170-batch.8gufva77 等待两档 016 自然闭合。按启动标识查终态，不要重新提交。

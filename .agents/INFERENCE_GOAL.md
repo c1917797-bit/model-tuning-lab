@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S172 初次批量分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER172.md)和[回执](experiments/exp-20261224-tokenweave-wave-admission.yaml)。批量首 128 题两档分别 128 和 107 条全等。64K 的 21 条分歧集中在一批，无 VTC 直写或符合投影门槛的混合步。正式各 0/3。
+
 [S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。0.2.0 在安装栈完成两档入口检查，历史收益不转记。正式仍各 0/3。
 
 [S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。批量精度单独从首题配对，冻结判分，原单并发单列。两档正式仍 0/3。
