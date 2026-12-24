@@ -1,4 +1,25 @@
 {
   "task_id": "pg-autonomy",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "7a9f7f59f8e6f30448c519380ad838d69fe426bb",
+  "validated_source": "70fcd155a5b2d027158f74be805f80f00ccf76e0",
+  "tests": 159,
+  "offline": true,
+  "history": {
+    "archive": "ac44722b6d4c18af564728981eaed7629948dcea",
+    "decisions": {
+      "oct-4429e35-speed": true,
+      "oct-r19-longbench": true,
+      "oct-r19-gsm8k-alone": true,
+      "oct-canary-59": true,
+      "oct-r13-handle": true,
+      "oct-uninstall": true,
+      "oct-cpu-binding": true,
+      "oct-C3": true,
+      "dec-dev5-token-difference": true,
+      "dec-v2p2-c16": true
+    }
+  },
+  "cpu_receipt": "8fe89eca3c3a622883f5fa938647cd7dfc6a8e37",
+  "graph_blob": "f1f1efbf3b2ec6b110949477d94c4a2915e0a49a"
 }

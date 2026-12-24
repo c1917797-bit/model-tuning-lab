@@ -12,8 +12,8 @@
   "branch": "codex/pg-autonomy",
   "created_at": "2026-12-24T13:43:15.207073+00:00",
   "original_base": "2c542a881025e8b35213ce1889a4dd159feaadfa",
-  "execution_state": "started",
-  "integration_state": "not-ready",
+  "execution_state": "completed",
+  "integration_state": "ready",
   "objective": "Autonomous graph synthesis, derived feedback and isolated promotion",
   "claims": [
     {
@@ -82,5 +82,7 @@
   ],
   "dependencies": [],
   "resource_leases": [],
-  "resume": "Review HYPIC outcomes"
+  "resume": "Check exact source and base, verify staged merge before integration.",
+  "validated_source": "70fcd155a5b2d027158f74be805f80f00ccf76e0",
+  "target_parent": "7a9f7f59f8e6f30448c519380ad838d69fe426bb"
 }
