@@ -1,0 +1,273 @@
+{
+  "id": "exp-20261224-tokenweave-mmlu-026-second-step",
+  "parent": "exp-20261224-tokenweave-sealed-cohorts",
+  "source_parent": "3249dc2478472f8ac4a84629ac0842c5fc24323b",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER190.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "MMLU 026, 384 original length prompts per service, lists of 32, no thinking, greedy, normal EOS, cap 2048. Unified q38_weave 0.2.0 measure. No performance attribution.",
+  "utc": "2026-12-24T19:26:31Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "catalog": "tw187-quality.hx3qzz23",
+    "source": "tw189-src.FIQn5SY9",
+    "source_manifest": "392145b7847cde6fb28d444c37e4cc77b2131f321af57d855a91942c7333f7e2",
+    "check": "tw189-check.FIQn5SY9",
+    "watch": "tw189-watch.FIQn5SY9",
+    "watch_pid": 2733547,
+    "watch_ticks": 719318845,
+    "failed_initial": "tw189-src.u0tQeFUE",
+    "next": "029A32 via original controller. Preserve 026 losses. Look for same-prompt native reproduction of candidate prefill transitions and retain full free-schedule comparisons."
+  },
+  "ops": [
+    "exec-000000000000108f",
+    "exec-0000000000001098",
+    "exec-00000000000010a2",
+    "exec-000000000000109d",
+    "exec-00000000000010a4"
+  ],
+  "profiles": [
+    {
+      "k": 32,
+      "result": "ea5c6e678a9151ed4ffddbc98a33d553a8138d5d7cd6d1002f3844bd4eecb292",
+      "shapes": "d72dd42a211126b7ba219ee022c22fc1bc20cfed253a76d610aedf77f50faf47",
+      "manifest": "4321718ca08c6e7035f261fe0ce79f2a4aa5aef939685f970396ced253cdb0bd",
+      "owners": [
+        "tw180-q32-026a.ezRfH0fc",
+        "tw180-q32-026b.4rDkcTPY"
+      ],
+      "counts": [
+        384,
+        16
+      ],
+      "geometry": [
+        {
+          "all_steps_equal": false,
+          "changed": 16,
+          "count": 32,
+          "first": 3243,
+          "first_counts": [
+            1,
+            1
+          ],
+          "prefill_equal": false,
+          "steps": [
+            150,
+            151
+          ]
+        }
+      ],
+      "diagnostics": {
+        "correct_to_unparsed": [
+          3245
+        ],
+        "explicit_loss": [
+          3260
+        ],
+        "unresolved": [
+          3273
+        ]
+      },
+      "frozen_lost": [],
+      "release_cumulative": {
+        "n": 1152,
+        "exact": 1136,
+        "frozen": {
+          "correct": [
+            22,
+            22
+          ],
+          "loss_pp": 0,
+          "relative_loss_pct": 0,
+          "lost": []
+        },
+        "diagnostic": {
+          "correct": [
+            959,
+            957
+          ],
+          "loss_pp": 0.1736111111111111,
+          "relative_loss_pct": 0.20855057351407716,
+          "lost": [
+            3245,
+            3260
+          ]
+        }
+      }
+    },
+    {
+      "k": 64,
+      "result": "431f516299ac3d1b08bfb368c2cc742cfe84775bff58bfd268722da83b22dd55",
+      "shapes": "b57b2d54b4796dd9c6a0e33545b0ce5aa6b70a5fd279ea52932992c7c9fa73d2",
+      "manifest": "2516cd4c1d22d1834df5c5d962d90c4a7232ad6c565bbadf5d1a8e24609d1e7d",
+      "owners": [
+        "tw180-q64-026a.iIlprT8G",
+        "tw180-q64-026b.xXQBisju"
+      ],
+      "counts": [
+        384,
+        28
+      ],
+      "geometry": [
+        {
+          "all_steps_equal": false,
+          "changed": 19,
+          "count": 32,
+          "first": 3179,
+          "first_counts": [
+            1,
+            1
+          ],
+          "prefill_equal": false,
+          "steps": [
+            777,
+            259
+          ]
+        },
+        {
+          "all_steps_equal": false,
+          "changed": 9,
+          "count": 32,
+          "first": 3243,
+          "first_counts": [
+            1,
+            1
+          ],
+          "prefill_equal": false,
+          "steps": [
+            150,
+            151
+          ]
+        }
+      ],
+      "diagnostics": {
+        "correct_to_unparsed": [
+          3193,
+          3210,
+          3245
+        ],
+        "explicit_loss": [
+          3206
+        ],
+        "unparsed_to_correct": [
+          3197
+        ],
+        "unresolved": [
+          3198
+        ]
+      },
+      "frozen_lost": [],
+      "release_cumulative": {
+        "n": 1152,
+        "exact": 1072,
+        "frozen": {
+          "correct": [
+            22,
+            22
+          ],
+          "loss_pp": 0,
+          "relative_loss_pct": 0,
+          "lost": []
+        },
+        "diagnostic": {
+          "correct": [
+            957,
+            956
+          ],
+          "loss_pp": 0.08680555555555555,
+          "relative_loss_pct": 0.1044932079414838,
+          "lost": [
+            2504,
+            3193,
+            3206,
+            3210,
+            3245
+          ]
+        }
+      }
+    }
+  ],
+  "diagnostic": {
+    "start_3179": {
+      "prefill_request_counts": [
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          9,
+          22
+        ]
+      ],
+      "direct": [
+        0,
+        384,
+        0
+      ]
+    },
+    "start_3243": {
+      "prefill_request_counts": [
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          1,
+          9,
+          22
+        ],
+        [
+          1,
+          15,
+          16
+        ]
+      ],
+      "direct": [
+        0,
+        384,
+        0
+      ],
+      "identical_changed_outputs": [
+        3245,
+        3249,
+        3261,
+        3263,
+        3272,
+        3274
+      ]
+    },
+    "order": [
+      "both_native",
+      "32B",
+      "64B"
+    ],
+    "observed_worker_order": false,
+    "causal": false
+  },
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false
+}

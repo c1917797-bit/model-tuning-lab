@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S190 第二步排批与末行退化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER190.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-026-second-step.yaml)。保留 026。优先核对第 2、4 包的第二步新请求数和后续行数。首步相同不足以判定排批一致，64K 两包均未直写仍有退化。按原队列接续 029。
+
 [S189 逐批检查相同形状下的分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER189.md)和[回执](experiments/exp-20261224-tokenweave-sealed-cohorts.yaml)。等待第 026 组封存，先看新结果里的 geometry.same、unknown 和评分损失。按同档原生对照，保持现有队列。
 
 [S188 第 023 组先核排批再复查回答](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER188.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-023-shape-first.yaml)。统一版 32K 为 768/768、64K 为 716/768 题逐 token 相同。保留第 2504 题风险，继续查同形状差异。

@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S190 第二步排批与末行退化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER190.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-026-second-step.yaml)。统一版累计每档 1,152 题，旧版 896 题分列。第 029 组 32K A 已由原控制器准入。自动复核仍用 2733547 / 719318845。
+
 [S189 逐批检查相同形状下的分歧](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER189.md)和[回执](experiments/exp-20261224-tokenweave-sealed-cohorts.yaml)。复核进程 2733547 / 719318845 已运行，结果 tw189-watch.FIQn5SY9。另核原控制器 2666495 / 718181062。
 
 [S188 第 023 组先核排批再复查回答](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER188.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-023-shape-first.yaml)。两档 B 已正常释放，原控制器等待 026。先查身份与封存清单，勿重发。
