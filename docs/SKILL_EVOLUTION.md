@@ -43,3 +43,15 @@ python -B scripts/skill_evolution.py --task "HYPIC 性能" --claim reuse
 | A 到 B 成功，缺回到 A | 只追查原生恢复的启动、请求和释放记录 | 已可卸载回滚 |
 
 以上是人工审阅的决策示例。当前工具按任务与声明检索规则。进一步可参考 [Procedural Graphs](https://arxiv.org/abs/2609.09153) 将历史轨迹表示成带条件的步骤转移，对比成功和失败路径，在独立任务集通过后再更新路径。
+
+## 自动复核
+
+启用 GitHub Actions 后，合入 main 的 PR、main 推送、每周一 03:17 UTC 和手动触发都会运行只读复核。查看 Skill evolution 日志中的候选、路由与论文步骤回放。PR 对照目标分支提交，推送对照推送前提交，定期及手动检查对照自身以发现到期和证据漂移。缺少历史对象时停止检查。工作流不会写回规则、操作设备或自动回退。若要阻止合并，需在分支保护中要求该检查通过。
+
+本地在任务分支运行以下命令，审查前先确认 origin/main 已更新。
+
+```sh
+python -B scripts/skill_evolution.py --base-commit "$(git rev-parse origin/main)" --json
+```
+
+旧案例必须仍在当前集合中。确需修订旧案例时保留原始判定，单独评审迁移。使用 --pairs 时每个运行证据摘要只能出现一次。逐指标检查 regressed_workloads，其中首次通过与基线复用下降、其他成本上升均列为复查项。即使平均值改善也要复查。先核对任务条件及原因，再决定是否按上文预览回退。

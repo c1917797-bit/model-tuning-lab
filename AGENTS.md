@@ -52,5 +52,6 @@ At task close, record the experiment outcome where applicable, review the candid
 ## Paper workflow decisions
 
 For Paper-to-Ascend tasks use [the procedural guide](docs/PAPER_GRAPH.md) and `python -B scripts/paper_graph.py next TRACE` to resume a matching snapshot. Start a new scope if none matches. Record supported outcomes only. No transition grants permission to run, redeploy or rewrite evidence.
+For skill changes compare against the reviewed main commit using --base-commit as documented in docs/SKILL_EVOLUTION.md. Review per-workload regressions before promotion.
 
 For automatic offline Paper-to-Ascend graph refinement use [the local optimizer](docs/PG_OPTIMIZER.md). Never treat fault recovery as a new device result.

@@ -49,6 +49,21 @@ class Evolution(unittest.TestCase):
             with self.assertRaises(ValueError):
                 e.metrics([dict(pair, after=dict(b, **{k: v}))])
 
+        with self.assertRaisesRegex(ValueError, 'reused evidence'):
+            e.metrics([pair, dict(before=dict(a, workload_sha256='1'*64),
+                                  after=dict(b, workload_sha256='1'*64))])
+        slower = dict(before=dict(a, workload_sha256='2'*64, evidence_sha256='3'*64),
+                      after=dict(b, workload_sha256='2'*64, evidence_sha256='4'*64, elapsed_s=6))
+        timing = e.metrics([pair, slower])['elapsed_s']
+        self.assertLess(timing['delta_mean'], 0)
+        self.assertEqual(timing['regressed_workloads'], ['2'*64])
+
+    def test_prior_case_retention(self):
+        prior = dict(cases=self.cases)
+        e.retained_cases(prior, list(reversed(self.cases)))
+        with self.assertRaisesRegex(ValueError, 'prior cases'):
+            e.retained_cases(prior, self.cases[1:])
+
     def test_recovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
