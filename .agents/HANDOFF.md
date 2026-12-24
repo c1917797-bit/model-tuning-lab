@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S160 双档部署预检和精度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER160.md)和[回执](experiments/exp-20261224-tokenweave-paired-preflight.yaml)。2026-12-24 03:26 UTC，tw158-next.b0pdTqwx 的 2526151 / 712715707 已交接 tw151-c008a.oKInwkQs。64K 下一片 15 的双组预算已不足。保留原始失败和窗口。双档配置及隔离文件已重核，未启动正式服务。
+
 [S159 MMLU 首片与混合批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER159.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-first-pair.yaml)。2026-12-24 02:10 UTC。tw158-next.b0pdTqwx 的 2526151 / 712715707 已交接到 tw151-c007a.adA0kzf4。64K 下一片 14，注意预算限制。原首行评分与末行诊断分开，未增加授权。
 
 [S158 64K HumanEval 全量配对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER158.md)和[回执](experiments/exp-20261224-tokenweave-q64-humaneval-complete.yaml)。12 月 24 日 00:16 UTC，原队列已退出并保留失败。隔离判题器预加载 heapq 后通过 164 道参考复验。只看 tw158-next.b0pdTqwx 的 2526151 / 712715707 和新 owner。32K 第 6 片 A 已启动，64K 下一片 13。保留原截止，勿重发。
