@@ -6,6 +6,7 @@ import threading
 import time
 import os
 
+import lease169 as lease
 from stage160 import bound, BIND, verify_stage
 from plan160 import score, check, digest, read, save, input_path, wheel, profile
 
@@ -80,7 +81,8 @@ def collect(t,root,port,until,slot,proof_sha):
 def capture(t,folder,proof,proof_sha,slot,root,port,until,env):
     plan=qualification(t,folder,proof,proof_sha)
     check(slot in plan["slots"] and root.name==("native" if slot["arm"]=="A" else "candidate")
-          and root.parent==t.h.owner_dir() and root.parent.parent==t.d.parent,"MAIN")
+          and root.parent.name.startswith("tw-"+slot["key"]+"."),"MAIN")
+    scope,now,left=lease.live(t,root.parent)
     entry=read(root/"ENTRY_PLAN.json")
     check(entry["slot"]==slot and entry["plan"]==BIND[t.k] and entry["port"]==port
           and entry["qualification"]==proof_sha and entry["profiling"] is False
@@ -88,6 +90,6 @@ def capture(t,folder,proof,proof_sha,slot,root,port,until,env):
           and profile(entry["argv"],t.k)==plan["runtime"]["common_server"]
           and entry["environment_sha"]==score.q.sha_env(env),"wrong environment")
     verify_stage(t,root,slot["arm"],env)
-    check(until<=read(t.d.parent/"window.json")["boottime_stop_seconds"]-100,"stop bound")
+    check(entry["main"]==scope and now<until<=now+left-100,"stop bound")
     os.environ["NO_PROXY"]=os.environ["no_proxy"]="127.0.0.1,localhost"
     collect(t,root,port,until,slot,proof_sha)

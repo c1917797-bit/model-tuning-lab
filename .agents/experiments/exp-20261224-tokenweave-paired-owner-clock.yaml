@@ -1,0 +1,228 @@
+{
+  "id": "exp-20261224-tokenweave-paired-owner-clock",
+  "parent": "exp-20261224-tokenweave-recover-mmlu-scoring",
+  "source_parent": "8981cfc07ce81723c07f2da1069f92a196a228dd",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md",
+  "status": "verified",
+  "hypothesis": "Can a renewed MAIN window verify new owners while keeping the frozen deployment location, expired windows and independent qualification separate?",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "check_dir": "tw169-window.BWyhrW0T",
+  "ops": {
+    "current": "exec-0000000000000ea5",
+    "clock": "exec-0000000000000ea9",
+    "found": "exec-0000000000000eae",
+    "verified": "exec-0000000000000eaf"
+  },
+  "hashes": {
+    "client160.py": "d0c2c026d453aad744c7aea36e41e8f328a8bb66e55f55d1be2e6f88208d061c",
+    "lease169.py": "cdc8bd7bb95bce21ba530ce8396f4a0d812e4f4497a75c85b499057e028ea963",
+    "run162.py": "7023d9c27f2cc325405a538e36e464c489f3d467b66e2e58b7e4a98ceb2f0325",
+    "test169.py": "170848f9e0d38c66383cb53c794a77ac1b497636fda45a74363789bfac6d91f8",
+    "validate169.py": "af2699e1ded694e1951af7c32da530966e16a4abd3a410f076ebfb802aa861b2",
+    "preflight.sha256": "dfba219b1e41f0894fd0e04145119616db2a01b7daf32bec5b3ac9fef6e5f77e",
+    "32.json": "5401c0effdf69bd5fde1ab87ee05d9fe61efbf842f2ebf6e3e36cc6fbdcfb8a3",
+    "64.json": "27709375605485902d38f389265d2c3f47e5b3deedda68e6bf929cea54bd4152"
+  },
+  "checks": [
+    {
+      "approved": false,
+      "dry": {
+        "arms": [
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r1-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r1-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r2-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r2-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q32-r3-a",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q32-r3-b",
+            "server": "0f596179036dfb33c650e16b2210ebe3e79f92c31588ed19a5c435dd5ed812af"
+          }
+        ],
+        "formal_pairs": 0,
+        "historical": [
+          {
+            "client": "4592fbaa74553e7900067d7076dda17872009b263e19c76ce852af3420ca6794",
+            "formal": false,
+            "owner": "ppas-q32-A-probe02.zpMY6PPS",
+            "responses": 34,
+            "tree": "555caada161d5c4b8ebd3237ce6651a2eef77ed6dfc1f17d67500b25ff4f435a",
+            "wall_ns": 123855804270
+          },
+          {
+            "client": "21989701c2ed393056a8697e261937a3cc0a6aa028f9ec268a59fce0253836e3",
+            "formal": false,
+            "owner": "tw26-cm.0sA8Nq8d",
+            "responses": 34,
+            "tree": "19d39e32f7db63309843ca239190b42248473f16b2a1f3268dace535578ce025",
+            "wall_ns": 112038562720
+          }
+        ],
+        "measured": false,
+        "plan": "5e23576fa35365c7e9a3ebd47611a8a6343e175ba63e8c5051fd14eb94d18894",
+        "profile": 32,
+        "unqualified_rejection": "ValueError"
+      },
+      "formal": false,
+      "original_inputs_checked": 34,
+      "prior_expired": true,
+      "profile": 32,
+      "quality_owner_checks": [
+        "tw151-c015a.zrpa2aci",
+        "tw151-c015b.cM53CxZZ"
+      ],
+      "window": {
+        "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+        "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+      }
+    },
+    {
+      "approved": false,
+      "dry": {
+        "arms": [
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r1-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r1-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r2-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r2-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [],
+            "files": 0,
+            "key": "q64-r3-a",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          },
+          {
+            "additions": [
+              "PYTHONPATH",
+              "Q38_WEAVE_DIR",
+              "Q38_WEAVE_MODE",
+              "VLLM_PLUGINS"
+            ],
+            "files": 7,
+            "key": "q64-r3-b",
+            "server": "ea04c14afba4bf9fb6cb63a6425702e4351bfa2110e9d7f49c662685b94e1a5d"
+          }
+        ],
+        "formal_pairs": 0,
+        "historical": [
+          {
+            "client": "be92016ad285593627c15ed32662c53171b60c6602f6b7323bc96226199a0f24",
+            "formal": false,
+            "owner": "q64cap-A-natural02.yGux2Bo8",
+            "responses": 34,
+            "tree": "3c8cfeae17450cd05c5fe0170ca2e6c803de5660b6a7919983b6de3298881602",
+            "wall_ns": 433238782480
+          },
+          {
+            "client": "2cc9b3e481d6e42d3f62517b1d9059fabce9cfb6ffcbb3cc7e698575a4d56596",
+            "formal": false,
+            "owner": "tw53-m1.wDAnx3gO",
+            "responses": 34,
+            "tree": "ed4b20ceabf27c559569cd7f07e32c0fc6b71149ee0af91337aaf411d5d88898",
+            "wall_ns": 374766272870
+          }
+        ],
+        "measured": false,
+        "plan": "fa5bd45d0829b42f96e0e72292f5082921b3168f00a6323749d5ae4e9a30fb92",
+        "profile": 64,
+        "unqualified_rejection": "ValueError"
+      },
+      "formal": false,
+      "original_inputs_checked": 34,
+      "prior_expired": true,
+      "profile": 64,
+      "quality_owner_checks": [
+        "tw142-s015a.5S4vIfBy",
+        "tw142-s015b.TbVhwNfm"
+      ],
+      "window": {
+        "config": "302140da5ea354ca583e4d850fea9c845845e26a5ddbc5bacf8ec650899728fb",
+        "window": "84e8219db11a5eb2b770e11da89266a96514b332edf1eb4e176170967ca1266c"
+      }
+    }
+  ],
+  "validation": "136 local tests. 18 focused tests on yyp. All 12 isolated deployments matched, the previous lease was expired and the preflight cannot qualify a service. No measured owners.",
+  "formal": false,
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "lossless": false,
+  "rollback": "The original runner is at the parent commit. Never reuse its expired live window. This change does not touch the installed runtime, wheel, running controllers or MAIN files.",
+  "next": "Continue the active quality queue. Independent qualification and scope authorization are still required before fresh performance measurements."
+}

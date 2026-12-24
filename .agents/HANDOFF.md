@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S169 配对入口的窗口校验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md)和[回执](experiments/exp-20261224-tokenweave-paired-owner-clock.yaml)。执行、采集、复核三处按实际 MAIN 目录校验时间，模型和冻结输入仍读原目录。精度接续仍看 S168 的恢复子目录，原 S164 根目录中的失败记录仅供回查。
+
 [S168 恢复判分与续跑](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER168.md)和[回执](experiments/exp-20261224-tokenweave-recover-mmlu-scoring.yaml)。S164 根目录中的 failure.json 保留。恢复目录 tw168-restore.Hqlq5t7Z，PID 2598326，启动标识 716235866。已从原响应修复 64K 判分，两档第 015 批均已封存，10:07:45 UTC 接入 32K 第 016 批。先核对恢复目录和最新 owner，勿重发。
 
 [S167 混合批末行核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER167.md)和[回执](experiments/exp-20261224-tokenweave-mixed-answer-format.yaml)。沿用 S159 独立检查四批历史结果。12 月 24 日 09:18:38 UTC，续期第 015 批 32K 原生已判分，交给 64K 原生。按 S165 复核新窗口的首次 A/B 配对。

@@ -3,13 +3,13 @@
 The caller supplies the externally pinned qualification and the MAIN owner.
 This module cannot create a qualification, take locks, or schedule another arm.
 """
-from datetime import datetime
+import lease169 as lease
 import json
 import os
 from pathlib import Path
 import signal
 import sys
-import time
+
 
 import client160 as client
 import stage160 as stage
@@ -74,21 +74,16 @@ def run(t,folder,proof,stamp,key):
     plan=client.qualification(t,folder,proof,stamp)
     slot,=[s for s in plan["slots"] if s["key"]==key]
     owner=t.h.owner_dir()
-    check(owner.parent==t.d.parent and owner.name.startswith("tw-"+key+".")
+    check(owner.name.startswith("tw-"+key+".")
           and not any((owner/x).exists() for x in ("native","candidate")),"MAIN slot")
-    window=read(owner.parent/"window.json")
-    now=time.clock_gettime(time.CLOCK_BOOTTIME)
-    left=min(window["boottime_stop_seconds"]-now,
-             datetime.fromisoformat(window["utc_stop"]).timestamp()-time.time())
-    check(window["uid"]==os.getuid() and left>1890 and
-          now>=window["boottime_start_seconds"] and
-          time.time()>=datetime.fromisoformat(window["utc_start"]).timestamp(),"window")
+    scope,now,left=lease.live(t,owner)
+    check(left>1890,"insufficient window")
     until=now+min(1710,left-100)
     port=t.h.open_port()
     root,argv,env,_=stage.materialize(t,plan,slot,owner,port)
     record,expected=entry(t,plan,slot,owner,port,stamp)
     check(record["argv"]==argv and env==expected,"deployment")
-    save(root/"ENTRY_PLAN.json",record)
+    save(root/"ENTRY_PLAN.json",dict(record,main=scope))
     serve(t,root,argv,env,port,lambda:client.capture(
           t,folder,proof,stamp,slot,root,port,until,env))
     print("PAIR_TREE",tree(root),flush=True)
@@ -102,8 +97,9 @@ def check_client(result,slot,stamp):
 
 
 def inspect(t,plan,slot,owner,stamp):
-    check(owner.resolve(strict=True)==owner and owner.parent==t.d.parent and
+    check(owner.resolve(strict=True)==owner and
           owner.name.startswith("tw-"+slot["key"]+"."),"wrong run")
+    scope=lease.closed(t,owner)
     score.qa.closed(owner)
     check(any(line==digest(owner/"stdout.log")+"  stdout.log"
               for line in (owner/"SHA256SUMS").read_text().splitlines()),"unbound stdout")
@@ -115,7 +111,7 @@ def inspect(t,plan,slot,owner,stamp):
     check(lines==["PAIR_TREE "+stamp_tree],"incomplete or modified evidence")
     record=read(root/"ENTRY_PLAN.json")
     expected,env=entry(t,plan,slot,owner,record["port"],stamp)
-    check(record==expected,"entry")
+    check(record==dict(expected,main=scope),"entry")
     stage.verify_stage(t,root,slot["arm"],env)
     pid=read(root/"pid.json")
     check(pid["start_ticks"]>0 and read(root/"cleanup.json")==dict(pid=pid["pid"],server_exit=0),
@@ -124,7 +120,7 @@ def inspect(t,plan,slot,owner,stamp):
     stats,raw=score.readback(t,root,slot["arm"])
     check(tree(root)==stamp_tree,"files changed")
     item=dict(profile=t.k,round=slot["round"],arm=slot["arm"],owner=owner.name,
-              receipt=stats["client_sha256"],tree=stamp_tree,protocol=slot["common"],
+              receipt=stats["client_sha256"],tree=stamp_tree,protocol=slot["common"],main=scope,
               inputs=plan["request"]["inputs"]["sha256"],base_env=plan["runtime"]["base_env_sha"],
               argv=tag(profile(record["argv"],t.k)),wheel=(slot["wheel"] or {}).get("sha256"),
               output_tokens=score.TOTAL,eligible=True,diagnostic=False,**stats)
