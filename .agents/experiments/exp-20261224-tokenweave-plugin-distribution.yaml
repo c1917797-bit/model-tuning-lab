@@ -1,0 +1,34 @@
+{
+  "id": "exp-20261224-tokenweave-plugin-distribution",
+  "parent": "exp-20261224-tokenweave-humaneval-and-renewal",
+  "source_parent": "a0e3c8c54f2cfd0e7cc44a23305beae39471fd4b",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md",
+  "status": "completed",
+  "hypothesis": "Rebuild both deployment wheels using only public Git sources and require exact equality to the two timed plugin packages.",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr/tw150-plugins.Aw2IJh4X",
+  "plugin": "projects/qwen36-paper-portfolio/plugin/q38_weave/",
+  "sha256": {
+    "32": "116e451275a13d428d432ca9e2c525fcfaf3251c969cc64efb4655f58d0c89e1",
+    "64": "6cd56206429ec025efa5e0bdcf72b7a0f867e283ed11c15d8e6a015ac1874cd9"
+  },
+  "entry": "vllm.general_plugins / q38_weave = tw_live:register",
+  "ops": {
+    "node": "exec-0000000000000e54",
+    "entry": "exec-0000000000000e55",
+    "inventory": "exec-0000000000000e60"
+  },
+  "validation": "Both local builds and their isolated installs matched. Stored response datasets and credentials are excluded.",
+  "formal": false,
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "throughput_claim": false,
+  "rollback": "Remove B-specific paths from the process environment by starting the original A command in its original environment. Both wheels were installed only in private targets.",
+  "next": "Continue paired MMLU from S164. The package checks give no new numerical or throughput qualification."
+}

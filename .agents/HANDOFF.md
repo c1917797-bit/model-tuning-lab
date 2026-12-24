@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。[插件源码和 wheel](../projects/qwen36-paper-portfolio/plugin/q38_weave/)已归档。S150 的仅原机存放说明适用于当时的构建。现在可直接取用 Git 重建版。实际运行队列和原始数据仍在 yyp。
+
 [S163–164 两档 HumanEval 与续期](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER164.md)和[回执](experiments/exp-20261224-tokenweave-humaneval-and-renewal.yaml)。原队列正在 32K MMLU 013，014 按剩余预算执行。用户已明确从原截止续期 48 小时，新目录 continuation-48h-20261224T090302Z.xcQBvQAK，进程 2584199 / 715362786 在 07:10 UTC 已等待。核实原队列与交接后再报告运行进度。
 
 [S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。2026-12-24 05:35 UTC，S158 在 64-15A 与 32-11A 达到预算边界后正常退出。S161 已接续，tw161-tail.Bgk3t8QA 进程 2554417 / 714073832 等待 tw151-c011a。下一步先查实际进程、回执和判分。09:03:02 UTC 截止。

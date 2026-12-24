@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。只需按档位选择对应包，避免混装。继续 S164 的 MMLU 和后续交付验证，归档不改变原始结果和审批窗口。
+
 [S163–164 两档 HumanEval 与续期](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER164.md)和[回执](experiments/exp-20261224-tokenweave-humaneval-and-renewal.yaml)。新窗口 2026-12-24 09:03:02 至 12-26 09:03:02 UTC，yyp 2–5 卡依旧 MAIN 共享轮转。先查身份与 terminal/failure，再看首个实际 owner。32K 下一片 014 或 015 取决于真实回执，64K 为 015。不得重复启动。
 
 [S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。继续核对 32K HumanEval 第 011、012 片及有余量的 MMLU，不重跑已通过的 GSM8K。原评分不变，保留 64K MMLU 第 015 片断点。三轮启动和评分入口已接好，待独立无损证据与实际 MAIN 联调。

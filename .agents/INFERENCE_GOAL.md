@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。用已有 Git 源码重建 32K 和 64K 两份 wheel，整包哈希均与 yyp 实测版本一致。仅归档代码，双档 ≥10% 且无损的正式验证继续沿用 S164。
+
 [S163–164 两档 HumanEval 与续期](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER164.md)和[回执](experiments/exp-20261224-tokenweave-humaneval-and-renewal.yaml)。两档 GSM8K 均 1,249/1,319，HumanEval 均 160/164，原生与插件逐题无退化。MMLU 未完成。BS32 自由全等 22/32、5/32，正式各 0/3。两档目标仍为各三轮吞吐增益中位数 ≥10% 且无损。
 
 [S162 双档 GSM8K 全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER162.md)和[回执](experiments/exp-20261224-tokenweave-q32-gsm8k-complete.yaml)。32K 与 64K 各自原生、插件均答对 1,249/1,319，94.69%，每档 486,489 个输出 token 全等、原对变错 0。单并发未覆盖混合批。历史单轮 +10.55% / +15.60%，BS32 自由全等 22/32、5/32，正式各 0/3。
