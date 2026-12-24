@@ -1,3 +1,4 @@
+src/**/*.py text eol=lf
 site32/** -text
 site64/** -text
 wheels/*.whl binary

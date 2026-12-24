@@ -1,0 +1,36 @@
+{
+  "id": "exp-20261224-tokenweave-unified-plugin",
+  "parent": "exp-20261224-tokenweave-mmlu-batch",
+  "source_parent": "658ffed23172e5870b26768e8e91f5fb995633ed",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md",
+  "status": "partial",
+  "hypothesis": "Can a single wheel choose both established mixed-prefill paths at worker initialization on the installed stack?",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "dir": "tw171-wheel.YYxI0pgH",
+  "wheel": "projects/qwen36-paper-portfolio/plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl",
+  "sha256": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "ops": {
+    "config": "exec-0000000000000ee1",
+    "test": "exec-0000000000000ee4",
+    "readback": "exec-0000000000000ee7"
+  },
+  "test_summary": "553abe293fe8c2b5b0d08d5bfb318bec9242746482f81caf68d8411770be6fc3",
+  "profiles": [
+    33280,
+    66048
+  ],
+  "modes": [
+    "verify",
+    "measure"
+  ],
+  "validation": "146 local tests. On yyp, four fresh interpreters loaded one installed wheel. Device initialization was stubbed and worker configuration supplied by the test. No NPU run, no model load or performance credit.",
+  "formal": false,
+  "lossless": false,
+  "rollback": "Restore the native plugin allowlist in a new service. The frozen v0.1 deployments continue in separate site directories.",
+  "next": "Keep historical scores separate. Qualify 0.2.0 on yyp before crediting throughput or accuracy."
+}

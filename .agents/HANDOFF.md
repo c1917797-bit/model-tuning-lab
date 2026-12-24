@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。统一 wheel 的真实设备初始化尚未验证。S170 仍运行冻结的 0.1 双档，不在途中换包。
+
 [S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。新控制器 tw170-batch.8gufva77 等待两档 016 自然闭合。按启动标识查终态，不要重新提交。
 
 [S169 配对入口的窗口校验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md)和[回执](experiments/exp-20261224-tokenweave-paired-owner-clock.yaml)。执行、采集、复核三处按实际 MAIN 目录校验时间，模型和冻结输入仍读原目录。精度接续仍看 S168 的恢复子目录，原 S164 根目录中的失败记录仅供回查。

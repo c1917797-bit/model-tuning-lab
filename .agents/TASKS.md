@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S171 单插件双档](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER171.md)和[回执](experiments/exp-20261224-tokenweave-unified-plugin.yaml)。用户入口见 [安装目录](../projects/qwen36-paper-portfolio/plugin/q38_weave/README.md)，测试和报告单列。按 S170 先查精度控制器。
+
 [S170 MMLU 批量评测](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER170.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-batch.yaml)。全量输入及分组重解码已核验。等待首轮真实批量结果，原单并发保留。
 
 [S169 配对入口的窗口校验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER169.md)和[回执](experiments/exp-20261224-tokenweave-paired-owner-clock.yaml)。原精度作业不重启。独立证明、长程和自由调度问题仍待解决。当前窗口用于精度续跑，预检不代表正式调度或计时。
