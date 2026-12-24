@@ -1,4 +1,25 @@
 {
   "task_id": "pg-llm-refiner",
-  "status": "pending"
+  "status": "ready",
+  "target_parent": "ca52ac22a4e5f2de2d4ba622c4d0eceea61e8488",
+  "validated_source": "724b88e5447c06a84a2d81ce1461d588b7114ae3",
+  "tests": 149,
+  "offline": true,
+  "history": {
+    "archive": "ac44722b6d4c18af564728981eaed7629948dcea",
+    "decisions": {
+      "oct-4429e35-speed": true,
+      "oct-r19-longbench": true,
+      "oct-r19-gsm8k-alone": true,
+      "oct-canary-59": true,
+      "oct-r13-handle": true,
+      "oct-uninstall": true,
+      "oct-cpu-binding": true,
+      "oct-C3": true,
+      "dec-dev5-token-difference": true,
+      "dec-v2p2-c16": true
+    }
+  },
+  "cpu_receipt": "77ecc96dbf1bb8124c460e91eb82361dc0e17d89",
+  "graph_blob": "89edaf334654293afad8eaef648fb4bd4f2af659"
 }

@@ -1,4 +1,8 @@
 {
   "task_id": "pg-llm-refiner",
-  "status": "pending"
+  "status": "proposed",
+  "lessons": [
+    "Avoid repeated abstention. Rank bounded edits and persist rejection memory.",
+    "Distinguish fault recovery from production gains. Keep validation labels out of the model input."
+  ]
 }
