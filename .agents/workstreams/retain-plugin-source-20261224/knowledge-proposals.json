@@ -1,0 +1,13 @@
+{
+  "task_id": "retain-plugin-source-20261224",
+  "proposals": [
+    {
+      "destination": ".agents/skills/runtime-monkeypatch-delivery/SKILL.md",
+      "reason": "Preserve versioned buildable code independently of runtime promotion."
+    },
+    {
+      "destination": ".agents/skills/mst-experience-ingestion/SKILL.md",
+      "reason": "Connect reusable lessons with the exact source archive."
+    }
+  ]
+}

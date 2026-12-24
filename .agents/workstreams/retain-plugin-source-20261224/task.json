@@ -1,0 +1,83 @@
+{
+  "schema": "mst-workstream/v1",
+  "task_id": "retain-plugin-source-20261224",
+  "branch": "work/retain-plugin-source-20261224",
+  "owner": "Codex",
+  "created_at": "2026-12-24T12:13:18Z",
+  "original_base": "f68fea125cbdfb61dfe1403de1eeec30ccb5a0a3",
+  "target_branch": "main",
+  "remote": "origin",
+  "worktree": "Dedicated source-retention worktree",
+  "execution_state": "active",
+  "integration_state": "pending",
+  "objective": "Keep deliverable plugin source, build metadata, evidence and rollback accessible from a fresh main checkout.",
+  "boundaries": [
+    "No active plugin installs in the repository runtime, publication to a package index, model files or measured result transfers.",
+    "Keep historical and registration-only builds distinct. No change to a quality or performance decision."
+  ],
+  "claims": [
+    {
+      "type": "file",
+      "path": "deliveries/**",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/build_delivery.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "scripts/verify_main.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "tests/test_delivery_archive.py",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": "README.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills.registry.yaml",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/runtime-monkeypatch-delivery/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/skills/mst-experience-ingestion/SKILL.md",
+      "mode": "exclusive"
+    },
+    {
+      "type": "file",
+      "path": ".agents/workstreams/retain-plugin-source-20261224/**",
+      "mode": "exclusive"
+    }
+  ],
+  "frozen_git_blobs": {
+    ".agents/git-policy.yaml": "e13acac7e842ca710fda0197c516eccb458dfc0e",
+    ".agents/skills.registry.yaml": "7aa66f51190b3e689c780472879128b69be1dc73",
+    ".agents/skills/mst-experience-ingestion/SKILL.md": "19c77677ea4024e9e15e7538e569772d029dafb0",
+    ".agents/skills/runtime-monkeypatch-delivery/SKILL.md": "5ac9f8b07d8e092dcba7e1b0cfd5423469534666",
+    "README.md": "18eb2715ace3df1170579854fe474bcef3a9c803",
+    "scripts/verify_main.py": "426b3977c2385e4c3839b7d3ad32d99826cefa18"
+  },
+  "resource_leases": [],
+  "dependencies": [],
+  "validation_commands": [
+    "python -B scripts/verify_main.py",
+    "git diff --check",
+    "python -B scripts/build_delivery.py",
+    "Build each archive with --out and inspect wheel contents and entry points"
+  ],
+  "retention": "Keep immutable source in main. Retain the work branch. No remote deletion.",
+  "resume": "Validate staged source archives and offline builder against pinned Git blobs."
+}
