@@ -1,0 +1,13 @@
+{
+  "target_parent": "f68fea125cbdfb61dfe1403de1eeec30ccb5a0a3",
+  "validated_remote_source": "f9027cba5881853d4d2ec9a02541484efebd69c6",
+  "validated_source_tree": "f8a6cbdf27bd9e502d3ae9b204596dd464ca4c7c",
+  "checks": [
+    "126 offline tests",
+    "All three source trees built in isolation. Verified wheel payload and entry point. q38-weave matched the full original wheel digest.",
+    "HYPIC dev1 payload matched all three measured Python modules on yyp. Whole rebuilt wheel hash differs. Observed --enable-hypic via installed 0.30.0 CLI help.",
+    "Historical fixed prefix replay returned 118.8110 -> 164.0356 output tokens/s. 27, 24 and 24 responses differed. No new device measurement."
+  ],
+  "status": "source-retained",
+  "runtime_promotion": false
+}

@@ -26,6 +26,12 @@ and inconclusive results alongside successful ones.
 
 ## 3. Recent Progress
 
+- [Archived plugin sources](../deliveries/README.md) include HYPIC v2p2,
+  HYPIC automatic prefix dev1 and q38-weave 0.2.0. Use the
+  [pinned replay client](../examples/hypic-prefix-replay/README.md).
+  The +38.06% hot-prefix result has long-output differences. None of these
+  snapshots is a production promotion. Match source bytes before reuse.
+
 - [Qwen3.8 910B4 rebuild](workstreams/qwen38-stable30-20261221/README.md)
   passed all 20 matched comparisons with a minimum 32.70% gain, exact checked
   BF16 results and 23,488 matching output tokens. Use the new preflight

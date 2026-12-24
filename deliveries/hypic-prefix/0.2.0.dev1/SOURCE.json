@@ -1,0 +1,24 @@
+{
+  "entry_point": "hypic_prefix:register",
+  "files": {
+    "hypic_prefix/__init__.py": "f1c7476e7a900cd3c9989582a3b7e05c362da50c1196554078f0619b8ea9ed88",
+    "hypic_prefix/boundary.py": "fd0a04261c7c013a233e9c6642b914c0306cafa203c370a276ebcbf530c5ca03",
+    "hypic_prefix/scheduler.py": "d06d1e5b5aebe89839e0a987a59c3d0ae07b933a6db6e34460a17d88b70b61a3",
+    "pyproject.toml": "881cfe95927668c0e8745892865f8320575b38223a02822f590b8a2003cab14c"
+  },
+  "framework": "0.30.0",
+  "id": "hypic-prefix",
+  "original_wheel_sha256": "8d9631017829be91d6e9f07a1c4b5301cfec56786a0bb743eab0a27e35032c93",
+  "plugin": "hypic_prefix",
+  "production_approved": false,
+  "reports": [
+    "https://github.com/c1917797-bit/model-tuning-lab/blob/101a724f9805cc2cd366dc10d22188c6a6e480df/projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md",
+    "https://github.com/c1917797-bit/model-tuning-lab/blob/101a724f9805cc2cd366dc10d22188c6a6e480df/projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_QUALITY_030.md"
+  ],
+  "schema": 1,
+  "scope": "performance-only",
+  "source_commit": "426d7fca6468e2a47710f32c15a69c181c7e7863",
+  "source_path": "projects/hypic-paper-ascend-20261209/monkeypatch/hypic-prefix",
+  "switch": "--enable-hypic",
+  "version": "0.2.0.dev1"
+}

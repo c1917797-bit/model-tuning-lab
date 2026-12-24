@@ -26,8 +26,15 @@ inapplicable; they are not silently exempt.
 
 - New local inference-runtime techniques are disabled by default and delivered
   first as a removable plugin or monkeypatch against the pinned official image.
-- Keep the candidate on its owning work branch until every promotion gate
-  passes. Main may receive the reusable rule, not unaccepted active code.
+- Keep active candidates on the work branch until all promotion gates pass.
+  Preserve every deliverable in main as an inert, versioned [source archive](../../../deliveries/README.md).
+  Include the build metadata, original commit, file hashes, plugin entry point,
+  activation and rollback instructions, evidence and known failures. Separate
+  replay tools and reports from runtime source. Never overwrite measured versions.
+  Check a clean rebuild with `scripts/build_delivery.py` and compare every module
+  against the measured wheel when available. Archive status alone grants no
+  performance, quality or production approval. For restricted sources retain an
+  authorized reference, record missing files and leave independent delivery open.
 - One package represents one primary treatment. Do not bundle unrelated wins.
 - Bind the package to exact live source, image, patch bytes, experiment, and
   commit identities in `MANIFEST.json`.

@@ -1,0 +1,27 @@
+{
+  "entry_point": "q38_weave:register",
+  "files": {
+    "pyproject.toml": "91482db7c99b414b1fd46849a8f4aa089a4dff564cae4c6326f66a7ebf5f8c2c",
+    "src/q38_weave/__init__.py": "d48be79380e4764d432a475a8e24d3a5017e34ba43edc61e3ed6232f1d47e812",
+    "src/q38_weave/pack38.py": "f09b086534b5e8106b3f402c9be6f323c75ce5b9b9c2bd3f427a6dd97fea488b",
+    "src/q38_weave/tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+    "src/q38_weave/tw_lean.py": "cd99339c48d1d013cb86509e3184652adaa79eb6be15809fff42ce6e4708f369",
+    "src/q38_weave/tw_live.py": "50432e321d135e5a5e8c56c7e238b1da1be5b012ce1997f559542c9cd118097d",
+    "src/q38_weave/tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+    "src/q38_weave/vtc22.py": "d2ce2a3909234910a2c70d37caed13e121877308b1c5d0a9df6c74ab0ded1185"
+  },
+  "framework": "0.30.0",
+  "id": "q38-weave",
+  "original_wheel_sha256": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "plugin": "q38_weave",
+  "production_approved": false,
+  "reports": [
+    "https://github.com/c1917797-bit/model-tuning-lab/blob/101a724f9805cc2cd366dc10d22188c6a6e480df/projects/qwen36-paper-portfolio/reports/Q38_WEAVE_VALIDATION.md"
+  ],
+  "schema": 1,
+  "scope": "registration-only",
+  "source_commit": "101a724f9805cc2cd366dc10d22188c6a6e480df",
+  "source_path": "projects/qwen36-paper-portfolio/plugin/q38_weave",
+  "switch": "VLLM_PLUGINS includes q38_weave",
+  "version": "0.2.0"
+}

@@ -254,8 +254,11 @@ skills:
       - runtime monkeypatch delivery
       - runtime monkeypatch activation proof
       - 新技术 monkeypatch 交付
+      - 留存可交付的 monkeypatch 源码
       - 可移除运行时补丁
     scope:
+      - deliveries/**
+      - examples/hypic-prefix-replay/**
       - AGENTS.md
       - configs/**
       - scripts/**
@@ -344,7 +347,9 @@ skills:
     triggers:
       - ingest maintenance lessons
       - 沉淀成功失败经验
+      - 关联实测插件源码和经验
     scope:
+      - deliveries/**
       - .agents/experiments/**
       - .agents/evals/**
       - .agents/skills/**

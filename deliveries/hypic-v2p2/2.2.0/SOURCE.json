@@ -1,0 +1,29 @@
+{
+  "entry_point": "vllm_hypic_plugin:register",
+  "files": {
+    "ascend_prefill_plan.py": "66ebaa9f87ba2ffb9251358733af1a9b048183acd6982072aa98469e3eee1db8",
+    "pyproject.toml": "516957af42178cdec9585e057fa7d3f90bceec20bd641d17b2809a3f47afea0d",
+    "vllm_batch_metadata.py": "9c6da07797d0bb4f2d101eb012baf19e8b087f469e1bf4583ad2cb89df55374b",
+    "vllm_batch_plan.py": "d05f4a48393d9fdf2b8adf631c5b97d77c4b82a38ef238dd4e1fbec8b678b3f1",
+    "vllm_capsule_store.py": "7479bad4faabcae1bca074276147649de044b0e07571864a96a753d91e9ab026",
+    "vllm_conv_cache.py": "e040b682c7b38990491275a9064499c90f4e18563f8e374252ff09973b525a90",
+    "vllm_hypic_batch.py": "bb9de4f163d94e3a9e28115bb9e92251b73e44e13e344de9756964fab4579918",
+    "vllm_hypic_fa.py": "dd4d3114592113cd7de191065f316a8185032772c511eea225281aee2b282e1f",
+    "vllm_hypic_gdn.py": "5ea976ece5b63d10481846105269498fe5db96c33a5bed368b34bed2ed27125b",
+    "vllm_hypic_plugin.py": "2337d199db4db8bffab115c87b80e1456b05e1ae2db06d372f093c7469435fce"
+  },
+  "framework": "0.23.0",
+  "id": "hypic-v2p2",
+  "original_wheel_sha256": null,
+  "plugin": "hypic_paper_ascend",
+  "production_approved": false,
+  "reports": [
+    "https://github.com/c1917797-bit/model-tuning-lab/blob/101a724f9805cc2cd366dc10d22188c6a6e480df/projects/hypic-paper-ascend-20261209/reports/HYPIC_V2P2_VALIDATION.md"
+  ],
+  "schema": 1,
+  "scope": "historical-only",
+  "source_commit": "101a724f9805cc2cd366dc10d22188c6a6e480df",
+  "source_path": "projects/hypic-paper-ascend-20261209/monkeypatch/v2p2",
+  "switch": "HYPIC_WORKER_CONFIG",
+  "version": "2.2.0"
+}
