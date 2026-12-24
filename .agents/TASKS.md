@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S167 混合批末行核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER167.md)和[回执](experiments/exp-20261224-tokenweave-mixed-answer-format.yaml)。背景样本不并入正式分母。两档继续第 015 批，严禁以字母相同替代逐 token 无损。
+
 [S165 双档 MMLU 前 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER165.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-dual-window.yaml)。两档继续第 015 片，各剩 13,786 题。保留冻结首行评分，末行结果独立列示。单并发无混合预填充命中，不能认定 BS32 无损。
 
 [S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。只需按档位选择对应包，避免混装。继续 S164 的 MMLU 和后续交付验证，归档不改变原始结果和审批窗口。

@@ -1,0 +1,439 @@
+{
+  "id": "exp-20261224-tokenweave-mixed-answer-format",
+  "parent": "exp-20261224-tokenweave-mmlu-dual-window",
+  "source_parent": "670ceaea2385a966f75f5a1d6627bb43d35119cc",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER167.md",
+  "status": "completed",
+  "hypothesis": "Do the retained simultaneous MMLU requests contain different parseable final choices even though the frozen first-line grades are equal?",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "evidence_dir": "tw167-labels.tuSYpcYR",
+  "checksums": {
+    "script": "133ccb27f83e5b6e4e942d6c1c39f599248cacad5afc4682104341483e5fdf6a",
+    "result": "fa700fa50667921f8bcef17435b48afb503e835889cc0e06c1bd29a208803eb9"
+  },
+  "ops": {
+    "initial": "exec-0000000000000e89",
+    "format": "exec-0000000000000e8b",
+    "cross": "exec-0000000000000e8c",
+    "first_arm": "exec-0000000000000e8d"
+  },
+  "decision": "No different parsed final choices in these waves. S57 case 12015 has a strict last-line parse failure on B, kept as a diagnostic regression. Different token IDs and unknown answers remain unresolved.",
+  "summary": {
+    "changes_grade": false,
+    "cross_check": [
+      {
+        "candidate_first": 59,
+        "four_single_letters_identical": true,
+        "native_first": 60,
+        "ordinal": 12015,
+        "other_endings": [
+          {
+            "bold": true,
+            "chars": 15,
+            "has_box": false,
+            "last_parsed": false,
+            "nonempty_lines": 18,
+            "single_uppercase_choice": true
+          },
+          {
+            "bold": true,
+            "chars": 15,
+            "has_box": false,
+            "last_parsed": false,
+            "nonempty_lines": 17,
+            "single_uppercase_choice": true
+          }
+        ],
+        "other_first": 59,
+        "other_profile": 150
+      }
+    ],
+    "formal": false,
+    "full_credit": false,
+    "lossless": false,
+    "waves": {
+      "57": {
+        "background": {
+          "count": 14,
+          "frozen": {
+            "both_missing": 13,
+            "both_parsed": 1,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              13,
+              13
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 2,
+          "label_changes": [
+            {
+              "endings": [
+                {
+                  "bold": false,
+                  "chars": 9,
+                  "has_box": false,
+                  "last_parsed": true,
+                  "nonempty_lines": 21,
+                  "single_uppercase_choice": true
+                },
+                {
+                  "bold": true,
+                  "chars": 15,
+                  "has_box": false,
+                  "last_parsed": false,
+                  "nonempty_lines": 18,
+                  "single_uppercase_choice": true
+                }
+              ],
+              "first": 178,
+              "lengths": [
+                515,
+                368
+              ],
+              "ordinal": 12015
+            }
+          ],
+          "last_line_diagnostic": {
+            "both_missing": 2,
+            "both_parsed": 11,
+            "correct": [
+              12,
+              11
+            ],
+            "different_labels": [],
+            "different_parseability": [
+              12015
+            ],
+            "loss_pp": 7.142857142857143,
+            "missing": [
+              2,
+              3
+            ],
+            "relative_loss_pct": 8.333333333333334,
+            "right_to_wrong": [
+              12015
+            ],
+            "wrong_to_right": []
+          }
+        },
+        "refs": {
+          "A": {
+            "entry": "459a666cdcb77b68512807b8e9162ea155fc3c5956d05beaee1f20689cddce68",
+            "owner": "tw57-q1a.dmmwPFsq"
+          },
+          "B": {
+            "direct": 0,
+            "entry": "0f6eb4269db643b2fceb2a20d48a416a0efcbeb944c248e4584976bb53c8b3d4",
+            "owner": "tw57-q1b.bEl6IHj1"
+          }
+        },
+        "smoke": {
+          "count": 2,
+          "frozen": {
+            "both_missing": 2,
+            "both_parsed": 0,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              2,
+              2
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 0,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 0,
+            "both_parsed": 2,
+            "correct": [
+              2,
+              2
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              0,
+              0
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        }
+      },
+      "136": {
+        "background": {
+          "count": 26,
+          "frozen": {
+            "both_missing": 23,
+            "both_parsed": 3,
+            "correct": [
+              3,
+              3
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              23,
+              23
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 6,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 3,
+            "both_parsed": 23,
+            "correct": [
+              21,
+              21
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              3,
+              3
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        },
+        "refs": {
+          "A": {
+            "entry": "1b285eb3f2175c829f8b7d039f35088600fb1cbd2c4e505c93d8a65a5faa946e",
+            "owner": "tw136-q1a.1gYPZ6EG"
+          },
+          "B": {
+            "direct": 0,
+            "entry": "a7fe5fbba4b6cd4b2181ff20987695e1964e6518e44bce2e6f2f41189f6fb53c",
+            "owner": "tw136-q1b.Z7Xk24nd"
+          }
+        },
+        "smoke": {
+          "count": 2,
+          "frozen": {
+            "both_missing": 2,
+            "both_parsed": 0,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              2,
+              2
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 1,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 0,
+            "both_parsed": 2,
+            "correct": [
+              2,
+              2
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              0,
+              0
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        }
+      },
+      "137": {
+        "refs": {
+          "A": {
+            "entry": "e1aa5914bf11c79cbc906536d2eab2732a162c85199516bf9e4b74389cd9c9e6",
+            "owner": "tw137-q1a.tvDXT2KN"
+          },
+          "B": {
+            "direct": 1728,
+            "entry": "9994382911049dda10055ce5391f85cc5443a043ece2c9914b8479c3f373a47f",
+            "owner": "tw137-q1b.Mb6Ws8DH"
+          }
+        },
+        "smoke": {
+          "count": 2,
+          "frozen": {
+            "both_missing": 2,
+            "both_parsed": 0,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              2,
+              2
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 1,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 0,
+            "both_parsed": 2,
+            "correct": [
+              2,
+              2
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              0,
+              0
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        }
+      },
+      "150": {
+        "background": {
+          "count": 14,
+          "frozen": {
+            "both_missing": 13,
+            "both_parsed": 1,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              13,
+              13
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 4,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 3,
+            "both_parsed": 11,
+            "correct": [
+              11,
+              11
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              3,
+              3
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        },
+        "refs": {
+          "A": {
+            "entry": "5d70f8e3b9e9b47020cf0881864990b77d9c0c14e6ef17326f104e62e6e3705d",
+            "owner": "tw150-q1a.TxesHQdg"
+          },
+          "B": {
+            "direct": 576,
+            "entry": "e7f75eb93e2bb8c8644626f6b83a6edfa404cf6b7a9aae426d0b4992afbbe1ee",
+            "owner": "tw150-q1b.puIoWhLS"
+          }
+        },
+        "smoke": {
+          "count": 2,
+          "frozen": {
+            "both_missing": 2,
+            "both_parsed": 0,
+            "correct": [
+              0,
+              0
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              2,
+              2
+            ],
+            "relative_loss_pct": null,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          },
+          "identical": 0,
+          "label_changes": [],
+          "last_line_diagnostic": {
+            "both_missing": 0,
+            "both_parsed": 2,
+            "correct": [
+              2,
+              2
+            ],
+            "different_labels": [],
+            "different_parseability": [],
+            "loss_pp": 0,
+            "missing": [
+              0,
+              0
+            ],
+            "relative_loss_pct": 0,
+            "right_to_wrong": [],
+            "wrong_to_right": []
+          }
+        }
+      }
+    }
+  },
+  "formal_pairs": {
+    "Q32": 0,
+    "Q64": 0
+  },
+  "lossless": false,
+  "rollback": "Read only. No change to scorers, scheduler, clocks or plugins.",
+  "next": "Audit both first renewed pairs with MMLU reader S165. Never pool repeated smoke cases or attach diagnostic credit."
+}

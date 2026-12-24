@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S167 混合批末行核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER167.md)和[回执](experiments/exp-20261224-tokenweave-mixed-answer-format.yaml)。沿用 S159 独立检查四批历史结果。12 月 24 日 09:18:38 UTC，续期第 015 批 32K 原生已判分，交给 64K 原生。按 S165 复核新窗口的首次 A/B 配对。
+
 [S165 双档 MMLU 前 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER165.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-dual-window.yaml)。旧窗口末批于 08:44:50 UTC 配对结束。续期控制器读回两档下一片均为 015，先核实原机 PID 和启动时钟，再检查新目录的逐片结果。复核脚本读取两窗口的连续已完成批次。
 
 [S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。[插件源码和 wheel](../projects/qwen36-paper-portfolio/plugin/q38_weave/)已归档。S150 的仅原机存放说明适用于当时的构建。现在可直接取用 Git 重建版。实际运行队列和原始数据仍在 yyp。

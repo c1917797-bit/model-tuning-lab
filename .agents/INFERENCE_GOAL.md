@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S167 混合批末行核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER167.md)和[回执](experiments/exp-20261224-tokenweave-mixed-answer-format.yaml)。四批中双方末行均可解析的 MMLU 请求没有不同选项。S57 背景题 12015 仍有一侧解析失败，冻结得分不变，保留逐 token 分歧。
+
 [S165 双档 MMLU 前 256 题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER165.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-dual-window.yaml)。两档各完成 256/14,042 题，每档原生和插件均答对 6 题，248 题未解析，117,139 个输出 token 全等。末行诊断不计分。两档正式配对仍为 0/3。
 
 [S166 独立插件交付](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER166.md)和[回执](experiments/exp-20261224-tokenweave-plugin-distribution.yaml)。用已有 Git 源码重建 32K 和 64K 两份 wheel，整包哈希均与 yyp 实测版本一致。仅归档代码，双档 ≥10% 且无损的正式验证继续沿用 S164。
