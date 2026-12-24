@@ -1,0 +1,94 @@
+{
+  "id": "exp-20261224-tokenweave-unified-mmlu-continuation",
+  "parent": "exp-20261224-tokenweave-q32-release-recompute",
+  "source_parent": "1357272904c5f25c1ec315b1c573567ed7399a52",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER180.md",
+  "status": "0.1 paired prefix sealed. 0.2.0 queue waiting behind long64, not full or formal.",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "observed_utc": "2026-12-24T15:00:38Z",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "prior": "tw170-batch.8gufva77",
+    "prior_pid": 2610982,
+    "prior_ticks": 716797627,
+    "prior_state": "T, waiting only. Do not resume alongside successor.",
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "current": "tw180-release.PXYluumt",
+    "identity": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "long64": "tw174-long64-gvfrpp0e.9m64qnwH",
+    "control": "tw174-check.GVFrpp0E",
+    "launch": [
+      "b44f4bc733bef55e46fb93fb3384915f306a9c9fdc6242a5f3d3580e92c971ec  audit173.py",
+      "c3e44ada39bb8e7fda68be9014da73cb156a5797bae8ddd2d3b2b0816915b090  queue180.py",
+      "84618ec5db523fcd1b1a3047b04eb1a58968d9a5dc57086efde6a12d96d02326  ranks173.py",
+      "85ba41e10623e0b089c3eb09f1f2b3668db98cfc73a4d9e1cca9d1a78afd3744  release180.py",
+      "347e9d0b02d5b39a6d97403ad3678b4a5cdf1565fcc808a364a1d81b2232f12c  snapshot.json",
+      "74d98c76cb2eedbe63ddd45d2eb2638f6ac3c2c181e1728d66fba0dccdec5e91  prefix.sha256"
+    ],
+    "old_manifests": [
+      "76171fdc026b7a0917f46e2993d93d1685cabe863a0439a7ba1aa32aba9ff470  32/part-013/results.sha256",
+      "aa2e8724299761992d1db44db1f8e41a67f6c510445dfed597f94fae911477c4  32/part-014/results.sha256",
+      "5e1f9cfa5aec64a134718f1931df949bee68b06fa651e3ed315837b5ae2c4e72  32/part-017/results.sha256",
+      "ea3c57e11391c95031e00d66a928e7fd6fbdeb660bcad36eceef93e96755fc77  64/part-013/results.sha256",
+      "da3b9cbc4bf4b851bae5d559001a383cc6a0d1a3d30606b41fef6317a893bf17  64/part-014/results.sha256",
+      "e0925f0bb47fde70f6eb7fbdf134e937f2cc90e05c0176a7fd80c64258a31f4d  64/part-017/results.sha256"
+    ]
+  },
+  "ops": {
+    "a180r": "exec-0000000000000fc7",
+    "cross180": "exec-0000000000000fc8",
+    "task180": "exec-0000000000000fcb",
+    "held180": "exec-0000000000000fcd",
+    "pins180": "exec-0000000000000fce",
+    "dry180": "exec-0000000000000fcf",
+    "started180": "exec-0000000000000fd0"
+  },
+  "quality": {
+    "protocol": "MMLU-v030-batched-prompts-32",
+    "old_paired_each": 896,
+    "old_id_exact_each": 875,
+    "old_frozen_correct_each_arm": 33,
+    "old_unparsed_each_arm": 850,
+    "old_auxiliary": [
+      [
+        718,
+        716
+      ],
+      [
+        718,
+        719
+      ]
+    ],
+    "part017": {
+      "root": "tw179-pair64.oG7WJeGk",
+      "comparison": "2eef7c6232f31fe841c2072cc25cd1ff2d6682ce80a21117a5d08c4be15c97d9  compare.json",
+      "four": "tw180-merged.APzw7TbB",
+      "pin": "5b4e4152d8ab863d7a04f98b96683e33af18cb38dcead712262280982b204209  four.json",
+      "four_equal": 384,
+      "rank_direct_calls": [
+        4608,
+        0
+      ]
+    },
+    "first_uncovered_mmlu": 897,
+    "first_catalog_ordinal": 2379,
+    "remaining_each": 13146,
+    "first_part": 20,
+    "arm": "native A then unified B only",
+    "wheel_sha256": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+  },
+  "formal": false,
+  "lossless": false,
+  "next": "Inspect long64 terminal and MAIN handoffs. Recheck sealed 020 with release180. No old B relaunch or retest of matched evidence."
+}
