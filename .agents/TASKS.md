@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S194 第 071 组冻结回退](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER194.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-071-first-rejection.yaml)。32K 第 9134 题从答对变为首行未判，第 9242 题反向变化。原始无损判定拒绝。复核 071 后只接续尚缺的 MMLU 题目，核对 tw194-tail.zBLXxjqe 的身份、终态和现有 2–5 卡授权。不得重复启动。
+
 [S193 双档 MMLU 068 与 64K 自由排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER193.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-068-burst.yaml)。先核对 071 两档和终态，再接续原 MMLU 队列。S193 已自然释放，不能为取得活动记录重复启动同一轮。先用有入场差异的独立样本检验新增请求数和原本相同请求是否退化。
 
 [S192 排批对照与 MMLU 062](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER192.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-062-admission.yaml)。先核 MAIN 与原控制器。32K 自然容量对照未获准入，返回 75，需确认无 owner 后才可接续。不得重复运行 C32、C64、D64 或复用诊断成绩。
