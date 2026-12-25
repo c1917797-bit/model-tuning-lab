@@ -1,0 +1,670 @@
+{
+  "id": "exp-20261225-tokenweave-free071-activity",
+  "parent": "exp-20261225-tokenweave-next-window",
+  "source_parent": "b054b7847ba3ea3033f9568d05b7757133672506",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER196.md",
+  "model": "Qwen3.8-27B BF16",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "Diagnostic only. Original 32K S180 part 071, 384 prompts. Repeated prompts add no MMLU coverage. Never merge 64K results into the 32K acceptance decision.",
+  "original_root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+  "prior_job": "tw180-release.PXYluumt",
+  "continuation": {
+    "accepted": false,
+    "folder": "tw194-tail.zBLXxjqe",
+    "launch": "23e00023c061fffe6588f106dccf2f6b379832391450746b2b52ad62a088cf0d",
+    "pid": 2980975,
+    "prior": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "ticks": 725668897
+  },
+  "standby": {
+    "accepted": false,
+    "folder": "tw195-resume.4gXHL2fW",
+    "launch": "f6b5758e8d1f7819f2dcbbd80ecdde55df389afb50abfc9f013b8e5b10d0b434",
+    "pid": 3005642,
+    "prior": "23e00023c061fffe6588f106dccf2f6b379832391450746b2b52ad62a088cf0d",
+    "ticks": 726136814
+  },
+  "stop": "2026-12-28T09:03:02+00:00",
+  "main": "tp4-tw196-q32-zhououay.nrtjr1ub",
+  "diagnostic": "tw196-burst.ZHouOUAY",
+  "service_exit": 0,
+  "measurement": {
+    "added": 8,
+    "formal": false,
+    "launch": "7d4ec2519cbfc9ca4889f420e0f67254446a059e8c258fcd8cc1d29b7a10f2f7",
+    "lossless": false,
+    "manifest": "8846d6403a6016c233895df25dcca34410cfc6c65f29199a7498f395e6818a8b",
+    "owner": "tw196-q32-zhououay.Gx8GMTEX",
+    "profile": 32,
+    "proof": {
+      "direct_calls": 4608,
+      "input_checks": 0,
+      "mixed_events": 24,
+      "output_checks": 0,
+      "pids": [
+        3007942,
+        3007943,
+        3007944,
+        3007945
+      ],
+      "projection_rows": [
+        7970
+      ],
+      "resident": 0,
+      "scored_case_attribution": false
+    },
+    "reference": "3bb1b488c1a58faf9a05f752aad76108486b4b0e7577be94d7dee1d60d6d7ed3",
+    "shape_match_AB": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    ],
+    "tokens": 20336,
+    "trace": [
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2080480,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2080150,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2075470,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 25,
+        "waiting": 6
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2075590,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2076890,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 25,
+        "waiting": 6
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2076000,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 25,
+        "waiting": 6
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2074820,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 25,
+        "waiting": 6
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2074450,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2074780,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 8,
+        "elapsed_ns": 908060,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 1,
+        "waiting": 23
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2074650,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 26,
+        "waiting": 5
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "full",
+        "running": 1,
+        "waiting": 31
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 2075300,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "collect",
+        "running": 25,
+        "waiting": 6
+      },
+      {
+        "added": 0,
+        "elapsed_ns": 0,
+        "limit": 32,
+        "pid": 3007916,
+        "reason": "initial",
+        "running": 0,
+        "waiting": 1
+      }
+    ],
+    "versus_AB": [
+      {
+        "different": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "exact": 366,
+        "frozen_lost": [],
+        "last_lost": [
+          8945,
+          9123
+        ]
+      },
+      {
+        "different": [
+          9134,
+          9148,
+          9153
+        ],
+        "exact": 381,
+        "frozen_lost": [],
+        "last_lost": []
+      }
+    ]
+  },
+  "review_folder": "tw196-review.Wshh7Fuz",
+  "review": {
+    "added": 8,
+    "attempted": 12,
+    "changed_vs_A32_B32_A64": [
+      18,
+      3,
+      0
+    ],
+    "diagnostic_only": true,
+    "exceptions": [
+      {
+        "changes": [
+          7,
+          0,
+          0
+        ],
+        "counts": [
+          [
+            1,
+            21,
+            10
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            26,
+            5
+          ]
+        ],
+        "full_match": [
+          false,
+          true,
+          true
+        ],
+        "start": 8939
+      },
+      {
+        "changes": [
+          5,
+          0,
+          0
+        ],
+        "counts": [
+          [
+            1,
+            7,
+            24
+          ],
+          [
+            1,
+            25,
+            6
+          ],
+          [
+            1,
+            25,
+            6
+          ],
+          [
+            1,
+            25,
+            6
+          ]
+        ],
+        "full_match": [
+          false,
+          true,
+          true
+        ],
+        "start": 9099
+      },
+      {
+        "changes": [
+          0,
+          3,
+          0
+        ],
+        "counts": [
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            14,
+            17
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            26,
+            5
+          ]
+        ],
+        "full_match": [
+          true,
+          false,
+          true
+        ],
+        "start": 9131
+      },
+      {
+        "changes": [
+          6,
+          0,
+          0
+        ],
+        "counts": [
+          [
+            2,
+            26,
+            4
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            26,
+            5
+          ]
+        ],
+        "full_match": [
+          false,
+          true,
+          true
+        ],
+        "start": 9227
+      }
+    ],
+    "introduced": [],
+    "lossless": false,
+    "owner": "tw196-q32-zhououay.Gx8GMTEX",
+    "productive": 1,
+    "receipt": "fcaf748aab398702e814e074c66d89fb5f36382a0a0b35029461c92df95850d6",
+    "recovered": [
+      9134,
+      9148,
+      9153
+    ],
+    "retained": [
+      8944,
+      8945,
+      8946,
+      8956,
+      8957,
+      8962,
+      8966,
+      9116,
+      9119,
+      9123,
+      9124,
+      9129,
+      9234,
+      9242,
+      9245,
+      9250,
+      9254,
+      9258
+    ]
+  },
+  "policy": {
+    "additional_requests": 8,
+    "attempts": [
+      12,
+      1
+    ],
+    "model_validation": false,
+    "skipped_original_elapsed_ns": 22838580,
+    "source": "455390a9455a59a302ea69aaa9d92ba568559eb01d4790a88259bd6686cd4cbc"
+  },
+  "policy_dir": "tw196-policy.K4qvQNjt",
+  "ops": [
+    "exec-0000000000001127",
+    "exec-0000000000001128",
+    "exec-000000000000112c",
+    "exec-000000000000112f",
+    "exec-0000000000001131"
+  ],
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false,
+  "decision": "No promotion. All 18 residual differences reproduced by the other native deployment. The only observed extra arrivals occurred outside the recovered packet."
+}
