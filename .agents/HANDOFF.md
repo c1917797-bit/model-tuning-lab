@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S198 受控插件 384 题逐 token 全等](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER198.md)和[回执](experiments/exp-20261225-tokenweave-071-controlled-verify.yaml)。原始自由 A/B 21 条、补收诊断 D 的 18 条仍保留。首条立即执行再尽量装满，三包均匹配原 B，不能据此签署无损。按 S194、S195 接续全量 MMLU，保留 9134 拒绝，不重复跑这组。
+
 [S197 原生复测与第 077 组](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER197.md)和[回执](experiments/exp-20261225-tokenweave-native-stability-077.yaml)。两档已配对各 8,576/14,042，含旧版 896。原生同配置复测自身有 16 条变化，完整重现诊断 D 的 14/18 条差异。其余 4 条在 8939 包内。保留所有原始拒绝，优先完成全量 MMLU，S194、S195 按原窗口交接。
 
 [S196 第 071 组独立诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER196.md)和[回执](experiments/exp-20261225-tokenweave-free071-activity.yaml)。32K 分歧从 21 条变为 18 条，实际补收发生在另一包，无损仍拒绝。保留 S194 原队列和 S195 独立续期，不把重复诊断计入覆盖。优先核对后续同形状分歧。

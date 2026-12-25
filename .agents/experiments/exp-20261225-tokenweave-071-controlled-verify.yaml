@@ -1,0 +1,238 @@
+{
+  "id": "exp-20261225-tokenweave-071-controlled-verify",
+  "parent": "exp-20261225-tokenweave-native-stability-077",
+  "source_parent": "38ba8fbc1c7df34e6bc601c6db783aa437c4ea6c",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER198.md",
+  "model": "Qwen3.8-27B BF16",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "original_root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+  "prior_job": "tw180-release.PXYluumt",
+  "continuation": {
+    "accepted": false,
+    "folder": "tw194-tail.zBLXxjqe",
+    "launch": "23e00023c061fffe6588f106dccf2f6b379832391450746b2b52ad62a088cf0d",
+    "pid": 2980975,
+    "prior": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "ticks": 725668897
+  },
+  "standby": {
+    "accepted": false,
+    "folder": "tw195-resume.4gXHL2fW",
+    "launch": "f6b5758e8d1f7819f2dcbbd80ecdde55df389afb50abfc9f013b8e5b10d0b434",
+    "pid": 3005642,
+    "prior": "23e00023c061fffe6588f106dccf2f6b379832391450746b2b52ad62a088cf0d",
+    "ticks": 726136814
+  },
+  "stop": "2026-12-28T09:03:02+00:00",
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false,
+  "scope": "Controlled input-only diagnostic 071, verify instead of measure. Not a free run. No score replacement or performance credit. No changes to the production wheel or existing queue.",
+  "main": "tp4-tw198-q32-opv0bzlc.di59j6_p",
+  "diagnostic": "tw198-control.OPV0bzLC",
+  "sha256": {
+    "METADATA": "cf180f8a315371856bd99404f1f3bcb4cc1f203884faae7029571c1f7a3f273e",
+    "entry_points.txt": "8df7a74ccb9b0eea73812a3931cd319fc7fb74c28dddd5c6d34542303506a0d5",
+    "q191_gate.py": "d89ecfe51796a133295eb68809060e75b3ff3181a4c376151755034e70a9d055",
+    "control198.py": "5ba6b92991bcd45bb1de5db9c68f44a70b9b050cdcefaa2efd35aec9a947529b",
+    "input.json": "d461cbdd03af92e3cd08b006d5abaebeeade41d24c84890a277b01664c6e33b0",
+    "audit198.json": "8cb4ebfc8be2627889db512c7f5303b8d2e30016241158a5df8e66c325c1c9b8"
+  },
+  "start": "2026-12-25T17:22:03Z",
+  "end": "2026-12-25T17:29:39Z",
+  "measurement": {
+    "admissions": 37,
+    "all_steps": [
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    ],
+    "formal": false,
+    "launch": "dab887043f4d510524c052feb3945accfec751276f2d381943bc2e5a35f47513",
+    "lossless": false,
+    "manifest": "04568abc4a81b40258f06d1a0c91b6823f011501ebcaf3bf248f74d8875e41a6",
+    "owner": "tw198-q32-opv0bzlc.Xjg1GwZM",
+    "profile": 32,
+    "proof": {
+      "direct_calls": 4608,
+      "input_checks": 6048,
+      "mixed_events": 24,
+      "output_checks": 6048,
+      "pids": [
+        3078836,
+        3078837,
+        3078838,
+        3078839
+      ],
+      "projection_rows": [
+        7970,
+        7978,
+        7850,
+        7550,
+        7894,
+        7936,
+        7904,
+        7780
+      ],
+      "resident": 0,
+      "scored_case_attribution": false
+    },
+    "reference": "3bb1b488c1a58faf9a05f752aad76108486b4b0e7577be94d7dee1d60d6d7ed3",
+    "shape_match_AB": [
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    ],
+    "tokens": 22153,
+    "versus_AB": [
+      {
+        "different": [],
+        "exact": 384,
+        "fields": 384,
+        "frozen_lost": [],
+        "last_lost": []
+      },
+      {
+        "different": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9134,
+          9148,
+          9153,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "exact": 363,
+        "fields": 363,
+        "frozen_lost": [
+          9242
+        ],
+        "last_lost": []
+      }
+    ]
+  },
+  "fifo": {
+    "folder": "tw198-fifo.aPtX7cI7",
+    "sha256": "51aeac1c107f90cd84e0ce9ce0a56c02ade8ee16fec34ca3c2cb30793e916618",
+    "scope": "Offline only. Compare whole prompt counts and rows for a first immediate prompt and a full second FIFO wave, at most three waves. Never infer output equivalence.",
+    "results": {
+      "32": {
+        "counts": {
+          "A_only": 192,
+          "A_only_changed": 90,
+          "B_only": 128,
+          "B_only_changed": 42,
+          "both": 3840,
+          "unknown": 384,
+          "unsupported": 3136,
+          "unsupported_changed": 19
+        },
+        "packet071": {
+          "8939": "B_only",
+          "9099": "B_only",
+          "9131": "A_only",
+          "9227": "B_only"
+        }
+      },
+      "64": {
+        "counts": {
+          "A_only": 352,
+          "A_only_changed": 216,
+          "B_only": 64,
+          "B_only_changed": 34,
+          "both": 3744,
+          "unknown": 384,
+          "unsupported": 3136,
+          "unsupported_changed": 165
+        },
+        "packet071": {
+          "8939": "both",
+          "9099": "both",
+          "9131": "both",
+          "9227": "both"
+        }
+      }
+    }
+  },
+  "ops": [
+    "exec-000000000000113f",
+    "exec-0000000000001140",
+    "exec-0000000000001148",
+    "exec-000000000000114e",
+    "exec-000000000000114f"
+  ]
+}
