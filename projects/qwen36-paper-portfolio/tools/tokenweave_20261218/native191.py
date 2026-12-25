@@ -38,14 +38,16 @@ PINS={32:"4321718ca08c6e7035f261fe0ce79f2a4aa5aef939685f970396ced253cdb0bd",
       64:"2516cd4c1d22d1834df5c5d962d90c4a7232ad6c565bbadf5d1a8e24609d1e7d"}
 POOL={32:(893,632320),64:(892,709817)}
 TIME=780
+NATURAL={32:654270,64:735281}
 
 
 def name(k):
-    return f"tw191-mmlu{k}-"+HERE.name.split(".")[-1].lower()
+    stage="tw192" if HERE.name.startswith("tw192-natural.") else "tw191"
+    return f"{stage}-mmlu{k}-"+HERE.name.split(".")[-1].lower()
 
 
 def setup(stack,k,key):
-    need(HERE.parent==r.N and HERE.name.startswith("tw191-check."),"scope")
+    need(HERE.parent==r.N and HERE.name.startswith(("tw191-check.","tw192-natural.")),"scope")
     q.checked(HERE,key)
     source.guard(KEY)
     part=JOB/str(k)/'part-026'
@@ -92,6 +94,13 @@ def entry(t,data,k,root,port,key,admissions):
                 reference=PINS[k],packets_used=4,served_rows=128,plugin_env=extra,
                 plugin_hashes={n:sha256(v).hexdigest() for n,v in files().items()},
                 argv=[*argv,"--num-gpu-blocks-override",str(POOL[k][0])])
+    if HERE.name.startswith("tw192-natural."):
+        old=q.read(JOB/str(k)/'part-026'/'A.score.json')
+        stock=q.read(r.N/old['owner']/'native'/'ENTRY_PLAN.json')
+        baseline=list(stock["argv"])
+        baseline[baseline.index("--port")+1]=str(port)
+        need(argv==baseline and stock["base_env_sha"]==plan["base_env_sha"],"stock comparison")
+        plan.update(stage="S192-native-pool-admission-only",arm="D",argv=baseline)
     return plan,env
 
 
@@ -160,11 +169,14 @@ def review(t,data,k,key,ref,frames,packets,admissions):
          [(x["packet"],x["step"],x["n"]) for x in logs]==[(i,j,len(group))
               for i,p in enumerate(admissions) for j,group in enumerate(p)],"delivery")
     pattern=r"NPU KV cache size:\s+([0-9,]+) tokens"
-    for src in (root,ref):
-        need({int(s.replace(",","")) for s in re.findall(pattern,(src/"server.stdout").read_text(errors="replace"))}
-             =={POOL[k][1]},"capacity")
-    result=[]
     origin=r.N/q.read(JOB/str(k)/'part-026'/'A.score.json')['owner']/'native'
+    expected=NATURAL[k] if plan["arm"]=="D" else POOL[k][1]
+    for src,size in ((root,expected),(ref,POOL[k][1]),(origin,NATURAL[k])):
+        log=(src/"server.stdout").read_text(errors="replace")
+        need({int(s.replace(",","")) for s in re.findall(pattern,log)}=={size},"capacity")
+        if size==NATURAL[k]:
+            need("Overriding num_gpu_blocks" not in log,"unexpected pool override")
+    result=[]
     for (folder,_,body),p,g in zip(packets,frames,geometry(root),strict=True):
         _,_,outputs=batch.read_http(root/folder,body,f"tw191-{done['nonce']}-{folder}")
         check=lambda src: batch.parse(body,q.read(src/folder/'RESPONSE.json'))
@@ -177,7 +189,7 @@ def review(t,data,k,key,ref,frames,packets,admissions):
                       ids_text_finish_differences=diff,verified=len(outputs)-len(diff),
                       reproduced=[i for i in changed if i not in diff]))
     batch.read_http(root/"retirement-barrier",batch.barrier(data),f"tw191-{done['nonce']}-retirement-barrier")
-    return dict(owner=owner.name,manifest=digest(owner/"SHA256SUMS"),entry=digest(root/"ENTRY_PLAN.json"),
+    return dict(capacity=expected,arm=plan["arm"],owner=owner.name,manifest=digest(owner/"SHA256SUMS"),entry=digest(root/"ENTRY_PLAN.json"),
                 admission=digest(root/"admission.jsonl"),profile=k,output=result,formal=False,lossless=False)
 
 

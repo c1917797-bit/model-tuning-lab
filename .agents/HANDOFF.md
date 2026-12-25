@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S192 排批对照与 MMLU 062](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER192.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-062-admission.yaml)。C32、C64 共重现 44 条变化，D64 保留原生容量仍重现 28 条。独立复核 056、059，038 未唯一分组。保留原 065+ 队列。
+
 [S191 64K 原生重现 28 条变化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER191.md)和[回执](experiments/exp-20261224-tokenweave-q64-controlled-mmlu.yaml)。64K C 在 19:40:25 UTC 退出，029 的 64K A 已接手并完成。32K C 仅完成检查，目录 tw191-check.H1tkPrNz，先核 32.start、32.queue、32.exit 和 MAIN。
 
 [S190 第二步排批与末行退化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER190.md)和[回执](experiments/exp-20261224-tokenweave-mmlu-026-second-step.yaml)。统一版累计每档 1,152 题，旧版 896 题分列。第 029 组 32K A 已由原控制器准入。自动复核仍用 2733547 / 719318845。

@@ -1,0 +1,768 @@
+{
+  "id": "exp-20261225-tokenweave-mmlu-062-admission",
+  "parent": "exp-20261224-tokenweave-q64-controlled-mmlu",
+  "source_parent": "b7ceb176968e49b96b8b12da5444037ea4fa3751",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER192.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "runtime": "Extracted 0.30.0 stack: vllm 0.30.0+empty, vllm-ascend 0.30.0, torch 2.10.0+cpu, torch_npu 2.10.0.post7, driver npu-smi 25.5.0, image CANN 9.2.1 (host CANN 9.0.0), Python 3.12.16, no repackaged framework.",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "goal": "Q32 and Q64, BS32 x 512, each median of three formal throughput uplifts >=10%, lossless. Single-run 10% triggers task evaluation.",
+  "evidence": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr",
+  "lease_end": "2026-12-26T09:03:02+00:00",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "scope": "0.2.0 MMLU 020 through 062, 15 consecutive sealed parts, 384 prompts per arm and part, original task lengths, BS32 per HTTP list, thinking off, greedy, normal EOS, max 2048. Controlled replays do not add coverage.",
+  "recovery": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
+    "quality": "tw180-release.PXYluumt",
+    "controller": {
+      "launch": "be93f09511ec13fb6ae869d53d8f2a46f55dc02768030a856c37fcbbbd34adea",
+      "pid": 2666495,
+      "ticks": 718181062
+    },
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "catalog": "tw187-quality.hx3qzz23",
+    "source": "tw189-src.FIQn5SY9",
+    "source_manifest": "392145b7847cde6fb28d444c37e4cc77b2131f321af57d855a91942c7333f7e2",
+    "check": "tw189-check.FIQn5SY9",
+    "watch": "tw189-watch.FIQn5SY9",
+    "watch_pid": 2733547,
+    "watch_ticks": 719318845,
+    "failed_initial": "tw189-src.u0tQeFUE",
+    "next": "Resume original 065+ controller. Natural-pool D32 missed MAIN (exit 75, no owner). Check prior handles and real lease before scheduling any unfinished arm. Never replay completed C32, C64 or D64 as a new score.",
+    "diagnostic": "tw191-check.H1tkPrNz",
+    "launch191": "6af2a7356c721d24076cbc52540dffab9074f4795c8ce1da359ab2c665774030",
+    "prior_failed_preflight": "tw191-check.9J7ftW5Z",
+    "admission64": "tp4-tw191-mmlu64-h1tkprnz.88qp8mz7",
+    "review": "audit191a.json",
+    "review_sha": "9eadfc4bae6d9b05817c1273c113e7dc1eecb9c825bd79d5e6bde27d8f919fb5",
+    "diagnostic192": "tw192-natural.GprVPHPE",
+    "launch192": "1f2a62c58fc011365507e898b2eb6e95c0826f7640d272ddba57a85c1e3f93b3",
+    "admission32C": "tp4-tw191-mmlu32-h1tkprnz.iy1wvqcm",
+    "admission64D": "tp4-tw192-mmlu64-gprvphpe.r0e_43z6",
+    "replay": "tw192-replay.zd6ibwqN",
+    "shape_results": "tw192-shapes.zd6ibwqN",
+    "sha32": "6ff67e49cfabe9e2168a2106a5cd6e4edcb9040bfb6cfb680b5c7c3dc76d9e6e",
+    "sha64": "7144448eeb4fd6a88e3b2042405aee94f75ad7b3da4194e691d2c29939cbd7ab"
+  },
+  "ops": [
+    "exec-00000000000010b7",
+    "exec-00000000000010b9",
+    "exec-00000000000010bd",
+    "exec-00000000000010be",
+    "exec-00000000000010d4",
+    "exec-00000000000010db",
+    "exec-00000000000010d3"
+  ],
+  "profiles": [
+    {
+      "covered": 6656,
+      "profile": 32,
+      "remaining": 7386,
+      "summary": {
+        "changed_both_first_missing": 56,
+        "conflicts": [
+          32,
+          32
+        ],
+        "count": 5760,
+        "diagnostic": {
+          "correct": [
+            4860,
+            4860
+          ],
+          "loss_pp": 0,
+          "lost": [
+            3245,
+            3260
+          ],
+          "relative_loss_pct": 0
+        },
+        "diagnostic_ordinals": {
+          "correct_to_unparsed": [
+            3245
+          ],
+          "explicit_loss": [
+            3260
+          ],
+          "unparsed_to_correct": [
+            5634,
+            6738
+          ],
+          "unresolved": [
+            3273,
+            6742
+          ]
+        },
+        "exact": 5703,
+        "frozen": {
+          "correct": [
+            213,
+            213
+          ],
+          "loss_pp": 0,
+          "lost": [],
+          "relative_loss_pct": 0
+        },
+        "indices": [
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          47,
+          50,
+          53,
+          56,
+          59,
+          62
+        ],
+        "parsed": [
+          265,
+          265
+        ],
+        "receipts": [
+          "10c7b2d20d8018f7a3545f980b5e39e9cea1a11f194c2475fe2dc5009cc9abdb",
+          "6751641e66e641e6ab411019bedd007d9fd84668491d91a66a67bece24f72d29",
+          "4321718ca08c6e7035f261fe0ce79f2a4aa5aef939685f970396ced253cdb0bd",
+          "5e9d540cf2d12cf5e93cd1b6b5ca1e94d230e6f300b7ba3711045d0065fdc09f",
+          "644cbdff3174a01ef00d012c1c8af36d994faa182b502aae272c78da38d22b69",
+          "65592f9c8daf7792698ee193edffe0a9982c12ace35bad5a6b51e04c8b61efcb",
+          "68ffe6e8149e9f977d00b8c433024ffede5cf646497f401578a70d3d01f50aaa",
+          "d93bc8efd71d6dfb816a2ba105b2120189bfe16064d1952a8a8936f03b6a0ce9",
+          "a51fa72bc1afbff2004ac54b31084836fc895bcd01d1476c8e271b7ff16d59cc",
+          "feb1cc54e68fa65ba774b8cd2d606084d20ee9e4c08faae3c6106ff1bcd096f0",
+          "1d0ab99b77f15a8e08cc768dd7593e7c60a96dd5398128a82f59dce6f2aed41e",
+          "ba6e29bb5b1cb7d7613a59e27c0db567cf6a58b20a99d173aea0a39232769426",
+          "8bf831d4cc268a36cc1ba2be695bf724629f98c3a7efe6988c6dee16dea1178a",
+          "40eb313bc710be84b16ece4bd76c7428edd96a9a93add74d172a65a8ba2da04f",
+          "57cd3da5d2c31c67b16d891b908b15f8ee0a6223c089b7415bf3b88051261f0d"
+        ],
+        "truncated": [
+          98,
+          97
+        ],
+        "version": "0.2.0"
+      },
+      "initial": {
+        "counts": {
+          "changed_different": 57,
+          "changed_matched": 0,
+          "changed_unknown": 0,
+          "different": 96,
+          "matched": 4512,
+          "unknown": 1152
+        },
+        "unassigned": {
+          "38": "ambiguous search",
+          "56": "ambiguous search",
+          "59": "ambiguous search"
+        }
+      },
+      "resolved": [
+        56,
+        59
+      ],
+      "unknown": [
+        38
+      ],
+      "final_rows_and_changes": {
+        "same": [
+          5280,
+          0
+        ],
+        "different": [
+          96,
+          57
+        ],
+        "unknown": [
+          384,
+          0
+        ]
+      }
+    },
+    {
+      "covered": 6656,
+      "profile": 64,
+      "remaining": 7386,
+      "summary": {
+        "changed_both_first_missing": 357,
+        "conflicts": [
+          32,
+          32
+        ],
+        "count": 5760,
+        "diagnostic": {
+          "correct": [
+            4856,
+            4862
+          ],
+          "loss_pp": -0.10416666666666667,
+          "lost": [
+            2504,
+            3193,
+            3206,
+            3210,
+            3245,
+            6001,
+            6034,
+            6180,
+            6184,
+            6844,
+            7447,
+            7603,
+            7630,
+            7857,
+            7866
+          ],
+          "relative_loss_pct": -0.12355848434925865
+        },
+        "diagnostic_ordinals": {
+          "both_length": [
+            2484,
+            2488,
+            4029,
+            4038,
+            5968
+          ],
+          "correct_to_length": [
+            2504,
+            6184
+          ],
+          "correct_to_unparsed": [
+            3193,
+            3210,
+            3245,
+            6001,
+            6034,
+            6180,
+            6844,
+            7447,
+            7603,
+            7630,
+            7866
+          ],
+          "explicit_gain": [
+            6018,
+            6460,
+            7638,
+            7859,
+            7863
+          ],
+          "explicit_loss": [
+            3206,
+            7857
+          ],
+          "unparsed_to_correct": [
+            2478,
+            2490,
+            2926,
+            3197,
+            6021,
+            6041,
+            6073,
+            6170,
+            6181,
+            6186,
+            6830,
+            7441,
+            7623,
+            7655,
+            7873,
+            7880
+          ],
+          "unresolved": [
+            3198,
+            5993,
+            5996,
+            6040,
+            6075,
+            6083,
+            6450,
+            6854,
+            6858,
+            7449,
+            7597,
+            7601,
+            7607,
+            7619,
+            7632,
+            7646,
+            7657,
+            7869,
+            7871
+          ]
+        },
+        "exact": 5397,
+        "frozen": {
+          "correct": [
+            213,
+            215
+          ],
+          "loss_pp": -0.034722222222222224,
+          "lost": [],
+          "relative_loss_pct": -0.9389671361502347
+        },
+        "indices": [
+          20,
+          23,
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          47,
+          50,
+          53,
+          56,
+          59,
+          62
+        ],
+        "parsed": [
+          265,
+          267
+        ],
+        "receipts": [
+          "48bc7ee79188429bf8aec96d0d35a87afd226d3f9126135071f16d9265f1fa91",
+          "9591ed10f629bc31223ab03e83d5f49683db5bf164cffb6bb0cd2a2c7408a3a7",
+          "2516cd4c1d22d1834df5c5d962d90c4a7232ad6c565bbadf5d1a8e24609d1e7d",
+          "d8f7eb186fd6273207beb8772d5e5155c1a0cd183d744d76dbff5861e5e1e87a",
+          "6b3319256c974a2f9019494cbec1648297e0c193bcf59173873c1b2f4165aae1",
+          "070c4db2d3a936f840bef81f1aa4b3df360ae10c96ac86b3de393f1309289339",
+          "e11a4af1824092c88c081b070ac89bd5a11e00c79c933e6061f5eed9d4ca0eb1",
+          "c40def2673d39c2592eac166fdfc718c613991cb19b6bf8ffee24c7b7b4af62d",
+          "959bbd7cba80b3dc3ae3a4feeac91d6f6e9634528a12e580dea718795eb1c2f9",
+          "a42d97b737ee61996f8133f6fda8025fb33c70ffd59d51db2023ea40b5f510a1",
+          "6c6ed3efeac9f937ff0d4bc7773793c0dbd8e8225a1f119ef645a02e699ecef6",
+          "7c59980981344325b6a5a12192ac67dd7c11c68813ef4a02e70f3d8cf975b93a",
+          "28984932e9faa92426ba8c5eb5979584c23136310b2cfc7745f0bf66de6a5711",
+          "d78ccc687d6c907fe3895bcce11e26f56f8cfb6a4c00cdfec47910198391ecfc",
+          "7099fdf06d098d6ffb16d8617f079091fed58c442ebe9a188b899a329fa6bcfc"
+        ],
+        "truncated": [
+          97,
+          100
+        ],
+        "version": "0.2.0"
+      },
+      "initial": {
+        "counts": {
+          "changed_different": 297,
+          "changed_matched": 0,
+          "changed_unknown": 66,
+          "different": 448,
+          "matched": 4160,
+          "unknown": 1152
+        },
+        "unassigned": {
+          "38": "ambiguous search",
+          "56": "ambiguous search",
+          "59": "ambiguous search"
+        }
+      },
+      "resolved": [
+        56,
+        59
+      ],
+      "unknown": [
+        38
+      ],
+      "final_rows_and_changes": {
+        "same": [
+          4832,
+          0
+        ],
+        "different": [
+          544,
+          363
+        ],
+        "unknown": [
+          384,
+          0
+        ]
+      }
+    }
+  ],
+  "controls": {
+    "C32": {
+      "summary": {
+        "admission": "3c6b00d455004ef57e661241afd5ab864662f8f780bac3b7b31aa95968b8a74f",
+        "entry": "c9161e10b4fea969c0a47e080acb4203edfb7707370da0e6f01e6c0e24794b21",
+        "formal": false,
+        "lossless": false,
+        "manifest": "2cabdc9749c64940379ee3ac63fb93670b6a30af499ae3c84035d9a365dd0298",
+        "output": [
+          {
+            "first": 3147,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [],
+            "prefill": [
+              [
+                1,
+                305,
+                0,
+                0
+              ],
+              [
+                26,
+                8033,
+                1,
+                2
+              ],
+              [
+                5,
+                1551,
+                27,
+                54
+              ]
+            ],
+            "reproduced": [],
+            "verified": 32
+          },
+          {
+            "first": 3179,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [],
+            "prefill": [
+              [
+                1,
+                286,
+                0,
+                0
+              ],
+              [
+                26,
+                7951,
+                1,
+                2
+              ],
+              [
+                5,
+                1551,
+                27,
+                54
+              ]
+            ],
+            "reproduced": [],
+            "verified": 32
+          },
+          {
+            "first": 3211,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [],
+            "prefill": [
+              [
+                1,
+                306,
+                0,
+                0
+              ],
+              [
+                26,
+                7996,
+                1,
+                2
+              ],
+              [
+                5,
+                1527,
+                27,
+                54
+              ]
+            ],
+            "reproduced": [],
+            "verified": 32
+          },
+          {
+            "first": 3243,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [
+              3244,
+              3245,
+              3249,
+              3252,
+              3256,
+              3257,
+              3259,
+              3260,
+              3261,
+              3263,
+              3266,
+              3269,
+              3271,
+              3272,
+              3273,
+              3274
+            ],
+            "prefill": [
+              [
+                1,
+                319,
+                0,
+                0
+              ],
+              [
+                9,
+                2843,
+                1,
+                2
+              ],
+              [
+                22,
+                6751,
+                10,
+                20
+              ]
+            ],
+            "reproduced": [
+              3244,
+              3245,
+              3249,
+              3252,
+              3256,
+              3257,
+              3259,
+              3260,
+              3261,
+              3263,
+              3266,
+              3269,
+              3271,
+              3272,
+              3273,
+              3274
+            ],
+            "verified": 32
+          }
+        ],
+        "owner": "tw191-mmlu32-h1tkprnz.wqLtMTvz",
+        "profile": 32
+      },
+      "sha": "e873477b3fcc6192104f19d71e1a74ab0b0dcc5046d3e3742999fe160a1f7c30",
+      "path": "tw191-check.H1tkPrNz/audit191b.json"
+    },
+    "D64": {
+      "summary": {
+        "admission": "c94f55f6446f1e25178d115cde5f41378c4fd9f9bdab25d1d1f9cc8ed3738b83",
+        "arm": "D",
+        "capacity": 735281,
+        "entry": "57b711090479f3ce0b2dc38b16c02ef949cb7d74389a2ae466c017ad1ead6836",
+        "formal": false,
+        "lossless": false,
+        "manifest": "c226534a906f312e964f1969ef396d51c4b0ed71779bcdd1b368398e34ec15cc",
+        "output": [
+          {
+            "first": 3147,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [],
+            "prefill": [
+              [
+                1,
+                305,
+                0,
+                0
+              ],
+              [
+                26,
+                8033,
+                1,
+                2
+              ],
+              [
+                5,
+                1551,
+                27,
+                54
+              ]
+            ],
+            "reproduced": [],
+            "verified": 32
+          },
+          {
+            "first": 3179,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [
+              3180,
+              3184,
+              3185,
+              3187,
+              3189,
+              3190,
+              3191,
+              3193,
+              3194,
+              3195,
+              3197,
+              3198,
+              3199,
+              3200,
+              3201,
+              3204,
+              3206,
+              3209,
+              3210
+            ],
+            "prefill": [
+              [
+                1,
+                286,
+                0,
+                0
+              ],
+              [
+                9,
+                2724,
+                1,
+                2
+              ],
+              [
+                22,
+                6778,
+                10,
+                20
+              ]
+            ],
+            "reproduced": [
+              3180,
+              3184,
+              3185,
+              3187,
+              3189,
+              3190,
+              3191,
+              3193,
+              3194,
+              3195,
+              3197,
+              3198,
+              3199,
+              3200,
+              3201,
+              3204,
+              3206,
+              3209,
+              3210
+            ],
+            "verified": 32
+          },
+          {
+            "first": 3211,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [],
+            "prefill": [
+              [
+                1,
+                306,
+                0,
+                0
+              ],
+              [
+                26,
+                7996,
+                1,
+                2
+              ],
+              [
+                5,
+                1527,
+                27,
+                54
+              ]
+            ],
+            "reproduced": [],
+            "verified": 32
+          },
+          {
+            "first": 3243,
+            "full_steps": true,
+            "ids_text_finish_differences": {},
+            "matched": true,
+            "native_changes": [
+              3245,
+              3249,
+              3257,
+              3259,
+              3261,
+              3263,
+              3267,
+              3272,
+              3274
+            ],
+            "prefill": [
+              [
+                1,
+                319,
+                0,
+                0
+              ],
+              [
+                15,
+                4663,
+                1,
+                2
+              ],
+              [
+                16,
+                4931,
+                16,
+                32
+              ]
+            ],
+            "reproduced": [
+              3245,
+              3249,
+              3257,
+              3259,
+              3261,
+              3263,
+              3267,
+              3272,
+              3274
+            ],
+            "verified": 32
+          }
+        ],
+        "owner": "tw192-mmlu64-gprvphpe.D1fJ6QTN",
+        "profile": 64
+      },
+      "sha": "d2665a0f6d73a6459420e0268080d86c40f733ae773d133f69ef358151a55d88",
+      "path": "tw192-natural.GprVPHPE/audit192a.json"
+    },
+    "D32": "TP4 reservation has priority, no launch. tp4-tw192-mmlu32-gprvphpe.k0rq6h08"
+  },
+  "tests": {
+    "new_alignment": 6,
+    "local_recent": 170,
+    "earlier_windows_full": {
+      "total": 1566,
+      "errors": 149,
+      "skipped": 80,
+      "example": "torch missing in one interpreter, not all errors attributed."
+    }
+  },
+  "formal_runs": [
+    0,
+    0
+  ],
+  "lossless": false
+}

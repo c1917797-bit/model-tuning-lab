@@ -104,6 +104,10 @@ branches and scores before carrying any result across a release.
 For a divergence confined to one profile, group first differences by the
 original submission batch. Check branch activity in those batches and keep
 the native reference specific to that profile.
+For equal aggregate scores with changed answers, report per-item losses and
+unparsed answers. Before attributing drift to a kernel, follow the
+[排批与原生重算对照](references/plugin-release-and-quality.md#当排批改变时怎样区分调度影响与计算误差).
+Keep controlled replays separate from free scheduling and performance runs.
 
 Before implementation, device admission, result promotion or handoff, read
 [the validity/non-drift contract and matched-control DAG](../ascend-inference-tuning-loop/references/paper-validation-dag-and-matched-controls.md).
