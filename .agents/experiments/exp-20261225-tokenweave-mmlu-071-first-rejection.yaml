@@ -10,7 +10,7 @@
   "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
   "lease_end": "2026-12-26T09:03:02+00:00",
   "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
-  "scope": "32K paired through part 071, 64K through 068, A64 071 available. 896 legacy rows per profile separate. MMLU evidence only. Existing release rejected regardless of later totals.",
+  "scope": "Both service profiles paired through 071. Prior S180 controller exited on the frozen 32K regression. 896 legacy rows per profile separate. MMLU evidence only. Existing release rejected regardless of later totals.",
   "recovery": {
     "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261224T090302Z.xcQBvQAK",
     "job": "tw180-release.PXYluumt",
@@ -45,7 +45,8 @@
     "exec-0000000000001112",
     "exec-0000000000001113",
     "exec-0000000000001114",
-    "exec-0000000000001118"
+    "exec-0000000000001118",
+    "exec-000000000000111e"
   ],
   "paired32": {
     "acceptance": false,
@@ -601,31 +602,35 @@
       ]
     },
     {
-      "covered": 7424,
+      "covered": 7808,
       "formal": false,
       "lossless": false,
-      "next_index": 71,
-      "packets_checked": 232,
+      "next_index": 74,
+      "packets_checked": 244,
       "profile": 64,
-      "remaining": 6618,
-      "through": 68,
-      "exact": 6113,
-      "count": 6528,
+      "remaining": 6234,
+      "through": 71,
       "frozen": {
         "correct": [
-          273,
-          275
+          535,
+          537
         ],
-        "loss_pp": -0.030637254901960783,
+        "loss_pp": -0.028935185185185185,
         "lost": [],
-        "relative_loss_pct": -0.7326007326007326
+        "relative_loss_pct": -0.37383177570093457
       },
+      "parsed": [
+        624,
+        626
+      ],
+      "count": 6912,
+      "exact": 6497,
       "diagnostic": {
         "correct": [
-          5475,
-          5477
+          5824,
+          5826
         ],
-        "loss_pp": -0.030637254901960783,
+        "loss_pp": -0.028935185185185185,
         "lost": [
           2504,
           3193,
@@ -649,16 +654,13 @@
           8609,
           8678
         ],
-        "relative_loss_pct": -0.0365296803652968
+        "relative_loss_pct": -0.034340659340659344
       },
       "truncated": [
         105,
         109
       ],
-      "parsed": [
-        341,
-        343
-      ]
+      "sha": "1ffd631cae7e8ced3df1aac48b8c276dd6d552c2151a163e301df922bb9e43fb"
     }
   ],
   "manifest": {
@@ -670,5 +672,26 @@
   "formal_runs": [
     0,
     0
-  ]
+  ],
+  "handoff": {
+    "prior_terminal": "regression-71-[32]",
+    "prior_end": "2026-12-25T12:15:45Z",
+    "observer_closed_pairs": 36,
+    "next": "tw180-q32-074a",
+    "waiting_since": "2026-12-25T12:15:52Z",
+    "granted_at_observation": false,
+    "accepted": false
+  },
+  "paired64": {
+    "receipt": "1ffd631cae7e8ced3df1aac48b8c276dd6d552c2151a163e301df922bb9e43fb",
+    "exact": 384,
+    "count": 384,
+    "frozen": [
+      262,
+      262
+    ],
+    "lost": [],
+    "review": "0e399e4ac15685367d8c539b482c7c30871443dc9f7a1dd81e54d244bdd8961a",
+    "roll_sha": "89ff81f24d586e4ff71454759dbe49d97a266c4352e5e154e6d38babeac7dee2"
+  }
 }
