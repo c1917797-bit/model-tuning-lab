@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S195 接续 48 小时](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER195.md)和[回执](experiments/exp-20261225-tokenweave-next-window.yaml)。yyp 物理 2–5 卡依 MAIN 共享轮转。用户将截止时间从北京时间 2026-12-26 17:03:02 续至 2026-12-28 17:03:02。先核对 S194 和 S195 两份身份、终态与缺项。保留第 9134 题拒绝，优先完成 MMLU。
+
 [S194 第 071 组冻结回退](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER194.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-071-first-rejection.yaml)。32K 第 9134 题从答对变为首行未判，第 9242 题反向变化。原始无损判定拒绝。复核 071 后只接续尚缺的 MMLU 题目，核对 tw194-tail.zBLXxjqe 的身份、终态和现有 2–5 卡授权。不得重复启动。
 
 [S193 双档 MMLU 068 与 64K 自由排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER193.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-068-burst.yaml)。统一版各 6,528 题，32K 与 64K 分别 106、415 条 ID 变化。新增 64K 诊断的 128 题均与 A 一致，收包逻辑未证实触发，不作无损验收。
