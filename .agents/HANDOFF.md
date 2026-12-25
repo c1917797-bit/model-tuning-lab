@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S193 双档 MMLU 068 与 64K 自由排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER193.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-068-burst.yaml)。保留 S180 控制器 2666495 / 718181062 与观察进程 2733547 / 719318845。071 起按现有组别复核。原生两档也有 18 条变化，尤其关注 9242。独立诊断未证实收包触发，不能合入全量。
+
 [S192 排批对照与 MMLU 062](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER192.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-062-admission.yaml)。C32、C64 共重现 44 条变化，D64 保留原生容量仍重现 28 条。独立复核 056、059，038 未唯一分组。保留原 065+ 队列。
 
 [S191 64K 原生重现 28 条变化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER191.md)和[回执](experiments/exp-20261224-tokenweave-q64-controlled-mmlu.yaml)。64K C 在 19:40:25 UTC 退出，029 的 64K A 已接手并完成。32K C 仅完成检查，目录 tw191-check.H1tkPrNz，先核 32.start、32.queue、32.exit 和 MAIN。

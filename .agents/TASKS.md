@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S193 双档 MMLU 068 与 64K 自由排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER193.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-068-burst.yaml)。先核对 071 两档和终态，再接续原 MMLU 队列。S193 已自然释放，不能为取得活动记录重复启动同一轮。先用有入场差异的独立样本检验新增请求数和原本相同请求是否退化。
+
 [S192 排批对照与 MMLU 062](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER192.md)和[回执](experiments/exp-20261225-tokenweave-mmlu-062-admission.yaml)。先核 MAIN 与原控制器。32K 自然容量对照未获准入，返回 75，需确认无 owner 后才可接续。不得重复运行 C32、C64、D64 或复用诊断成绩。
 
 [S191 64K 原生重现 28 条变化](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER191.md)和[回执](experiments/exp-20261224-tokenweave-q64-controlled-mmlu.yaml)。保留 029 全量队列。32K C 尚需单独重算 3260 和 3245。若有同预填充形状异常，优先追踪具体执行差异。受控结果不替换自由评测。
