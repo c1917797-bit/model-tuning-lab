@@ -1,0 +1,319 @@
+{
+  "id": "exp-20261226-tokenweave-human-and-idle",
+  "parent": "exp-20261226-tokenweave-mmlu-final",
+  "source_parent": "46d0f97f3bbe758991321a45d8f935dae345c421",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER212.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "e2e": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/e2e-48h-20261226T102424Z.2xVT5rEr",
+    "window": "d7de45063b97164cd0de8873a26579ab92de58fc98c2b14507a19d51a12c2d87",
+    "config": "fe6f018d9473590f882eab63c3eab39f07d010fa0d80ab82822933b16d44d1c8",
+    "start": "2026-12-26T10:24:24+00:00",
+    "stop": "2026-12-28T10:24:24+00:00",
+    "duration": 172800,
+    "pin": "3f21f962d38cef775b6ad249ab4ee390acaa90a2791840da0a2ed8f2477ef166"
+  },
+  "operations": [
+    "exec-0000000000001206",
+    "exec-0000000000001207",
+    "exec-0000000000001208",
+    "exec-0000000000001209",
+    "exec-000000000000120a",
+    "exec-000000000000120b",
+    "exec-000000000000120c"
+  ],
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "receipts": [
+      "27999414aabfe97ff4bbf6351c91b34bfc071cb689d134b483799d0abab4b437  audit32-11.json",
+      "8d5f312be83b5353506ba7ab4dc82df9ba2ff64774907fdbdcf3212f1a1ba71c  audit32-12.json",
+      "4457c9ad4b8a749c04b02d7ee3e1d166df38790c4ab9d42bd51dcce888f6c69b  audit64-11.json",
+      "e2ae37dcefad680ce65ddb37dddc508393cae86392a636a3537b81c3d039ff23  audit64-12.json"
+    ],
+    "result": {
+      "all_serial_pairs": false,
+      "collected": 4,
+      "delivery_accepted": false,
+      "formal": false,
+      "groups": {
+        "32": {
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        },
+        "64": {
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        }
+      },
+      "mixed_verified": false
+    },
+    "state": "Q32-000-main"
+  },
+  "trial211": {
+    "folder": "tw211-burst.2ZaRLL1N",
+    "launch": "8abf6d5a416309a372191dfa96866a6d82d26f52c23e8554e8897e022c223a6b",
+    "results": [
+      {
+        "added": 0,
+        "attempts": 0,
+        "elapsed_ns": 15080,
+        "formal": false,
+        "introduced": 0,
+        "launch": "8abf6d5a416309a372191dfa96866a6d82d26f52c23e8554e8897e022c223a6b",
+        "lengths_2122": [
+          6,
+          188,
+          6
+        ],
+        "lossless": false,
+        "manifest": "6346e7f49eb19b90821b5a08cb6666987afaa8f9dfdc3d4e5b3368eec3a1e6d5",
+        "owner": "tw211-q32-2zarll1n.J08fFgFZ",
+        "profile": 32,
+        "proof": {
+          "direct_calls": 4608,
+          "input_checks": 0,
+          "mixed_events": 24,
+          "output_checks": 0,
+          "pids": [
+            3426058,
+            3426059,
+            3426060,
+            3426061
+          ],
+          "projection_rows": [
+            7948
+          ],
+          "resident": 0,
+          "scored_case_attribution": false
+        },
+        "recovered": 64,
+        "reference": "a368d1558d5cbe679c69204df9dd1046b141eee6bc2f944fd8b9141f7f8f164d",
+        "second_polls": 12,
+        "tokens": 119473,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "changed": 0,
+            "exact": 384,
+            "frozen_lost": [],
+            "geometry_exact": true,
+            "last_lost": [],
+            "prefill_matches": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "arm": "B",
+            "changed": 64,
+            "exact": 320,
+            "frozen_lost": [],
+            "geometry_exact": false,
+            "last_lost": [
+              2121,
+              2252,
+              2278
+            ],
+            "prefill_matches": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true
+            ]
+          }
+        ],
+        "audit": "10f90b6cf545023e6acb74404411940b47af668309d3c68a9b4ac3d1f40fcb9a"
+      },
+      {
+        "added": 13,
+        "attempts": 2,
+        "elapsed_ns": 1814080,
+        "formal": false,
+        "introduced": 0,
+        "launch": "8abf6d5a416309a372191dfa96866a6d82d26f52c23e8554e8897e022c223a6b",
+        "lengths_2122": [
+          6,
+          115,
+          6
+        ],
+        "lossless": false,
+        "manifest": "94751cb4f730af52bbb516722f9b19b8b710aa5fd7eb62901add253971381b98",
+        "owner": "tw211-q64-2zarll1n.dq27OyUp",
+        "profile": 64,
+        "proof": {
+          "direct_calls": 0,
+          "input_checks": 0,
+          "mixed_events": 24,
+          "output_checks": 0,
+          "pids": [
+            3428658,
+            3428659,
+            3428660,
+            3428661
+          ],
+          "projection_rows": [
+            7948
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "recovered": 123,
+        "reference": "9e734a78e12e04f8e31d680136d63d09832fc0fe16c654bf94dc97596cd9e74e",
+        "second_polls": 11,
+        "tokens": 119473,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "changed": 0,
+            "exact": 384,
+            "frozen_lost": [],
+            "geometry_exact": true,
+            "last_lost": [],
+            "prefill_matches": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "arm": "B",
+            "changed": 123,
+            "exact": 261,
+            "frozen_lost": [
+              2041
+            ],
+            "geometry_exact": false,
+            "last_lost": [
+              2052,
+              2120,
+              2122,
+              2133,
+              2150,
+              2207
+            ],
+            "prefill_matches": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              true
+            ]
+          }
+        ],
+        "audit": "d83077cf61737aca0ef1f41897a12e7394a240e7399764684a123ede6bdfe13a"
+      }
+    ],
+    "state": "completed"
+  },
+  "trial212": {
+    "folder": "tw212-burst.DpDhqtQl",
+    "formal": false,
+    "launch": "aef732cf3bd713b026f9881df9c96e935e6a23260b99292e74474e84209bd25e",
+    "pid": 3432925,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 738568854,
+    "manifest": [
+      "fc5d0ba6a07c3dff0d644731005e1a1cfefb0dfaa7ad5783151762c340181098  trial212.py",
+      "6e1a578e91398d7a358836ded9c93cb32aa36f4dfd43f6fb115b7bb45ebb1af7  trial211.py",
+      "4640040430e987aba65f493258b809870a818b4cc3556d6e045a9c7d335b2f8a  site/q211_idle.py",
+      "8fb0b176c20bf95550b1dab0bcc5afe28f5063f4bad588fd9d269c7d9fe58952  site/q211_idle-0.1.dist-info/METADATA",
+      "d40dd907cf9dc3511853cb46ddc7072f2e6ed6f307b3f6779e57bf2f4fb49abe  site/q211_idle-0.1.dist-info/entry_points.txt"
+    ],
+    "state": "wait_for_serial_release"
+  },
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "accepted": false,
+  "lossless": false,
+  "analysis": {
+    "folder": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw212-analysis.uBZQ9a7P",
+    "sha256": "3bc5125c69af3bce6a4da85c8cb49b8929302c5189c915342014e9c3d945978c",
+    "accepted": false,
+    "deployments": {
+      "32": {
+        "digest": "10f90b6cf545023e6acb74404411940b47af668309d3c68a9b4ac3d1f40fcb9a",
+        "exact": 384,
+        "lengths": [
+          6,
+          188,
+          6
+        ],
+        "native_repeats": {
+          "max_exact_if_fixed": 80,
+          "observed": 96,
+          "one": 19,
+          "three": 3,
+          "two": 10
+        },
+        "new": 0,
+        "removed": 64,
+        "unresolved": 0
+      },
+      "64": {
+        "digest": "d83077cf61737aca0ef1f41897a12e7394a240e7399764684a123ede6bdfe13a",
+        "exact": 384,
+        "lengths": [
+          6,
+          115,
+          6
+        ],
+        "native_repeats": {
+          "max_exact_if_fixed": 45,
+          "observed": 96,
+          "one": 3,
+          "three": 22,
+          "two": 7
+        },
+        "new": 0,
+        "removed": 123,
+        "unresolved": 0
+      }
+    }
+  }
+}
