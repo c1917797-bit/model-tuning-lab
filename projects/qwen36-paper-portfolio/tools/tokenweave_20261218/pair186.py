@@ -101,9 +101,19 @@ def compare(left,right):
 
 
 def extract(job,part,k,i,arm,score):
+    return _extract(job,part,k,i,arm,score,180 if i>=20 else 170)
+
+
+def extract_supplement(job,part,k,i,score):
+    check(i in (13,14,17) and k in (32,64) and score["wheel"]==WHEEL
+          and score["release"]==KEY and job.name=="tw200-fill.Sf0MITCl","supplement")
+    return _extract(job,part,k,i,"B",score,200)
+
+
+def _extract(job,part,k,i,arm,score,stage):
     owner=job.parent/score["owner"]
     check(owner.resolve(strict=True)==owner and owner.parent==job.parent and
-          owner.name.startswith(f"tw{180 if i>=20 else 170}-q{k}-{i:03d}{arm.lower()}.")
+          owner.name.startswith(f"tw{stage}-q{k}-{i:03d}{arm.lower()}.")
           and score["index"]==i and score["profile"]==k and score["arm"]==arm
           and score["spec"]["task"]=="MMLU" and score["concurrency"]==32, "owner")
     closed(owner)
