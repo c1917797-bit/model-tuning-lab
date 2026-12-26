@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。Q32 +10.55%、Q64 +15.60% 已达单轮启动线，正式均 0/3。停止额外提速探索。保留现有精度队列和所有原始拒绝，优先完成无损与交付验证。
 
+[S203 首轮正式 A/B](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER203.md)和[回执](experiments/exp-20261226-tokenweave-formal-r1.yaml)。32K +11.69%，64K +15.50%，各 1/3。自由逐条相同 21/32 和 6/32，保留第 9134 题拒绝。第 110 组后统一版各 11,904/14,042。S195、S200、S202 按原队列继续。
+
 [S202 两档三轮正式计时与全量自动复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER202.md)和[回执](experiments/exp-20261226-tokenweave-paired-admission.yaml)。先核对 S195、S200、S202 的原机身份与回执。统一版截至第 107 组每档 11,520/14,042，32K 第 9134 题拒绝仍在。按同调度原生逐项重算通过计时准入，两档正式轮转已启动。原生重复、自由 A/B 和受控长程分别判定。禁止重复启动已在运行的队列。
 
 [S201 统一插件两档整模诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER201.md)和[回执](experiments/exp-20261226-tokenweave-measure-pair.yaml)。32K +11.41%、64K +15.08%，各一次对封存 A。自由全等 20/32 和 3/32，受控原生重算均 32/32。三轮正式仍各 0/3。第 101 组后各 11,648/14,042，继续 S195 后接 S200。保留第 9134 题拒绝，避免重复跑原始诊断。
