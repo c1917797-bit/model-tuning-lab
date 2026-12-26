@@ -1,0 +1,630 @@
+{
+  "id": "exp-20261226-tokenweave-serial-fill",
+  "parent": "exp-20261226-tokenweave-order-64",
+  "source_parent": "db21348b1d35bca239f30066363c94aae6595240",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER209.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "e2e": {
+    "root": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/e2e-48h-20261226T102424Z.2xVT5rEr",
+    "window": "d7de45063b97164cd0de8873a26579ab92de58fc98c2b14507a19d51a12c2d87",
+    "config": "fe6f018d9473590f882eab63c3eab39f07d010fa0d80ab82822933b16d44d1c8",
+    "start": "2026-12-26T10:24:24+00:00",
+    "stop": "2026-12-28T10:24:24+00:00",
+    "duration": 172800,
+    "pin": "3f21f962d38cef775b6ad249ab4ee390acaa90a2791840da0a2ed8f2477ef166"
+  },
+  "operations": [
+    "exec-00000000000011e3",
+    "exec-00000000000011e4",
+    "exec-00000000000011e8",
+    "exec-00000000000011ea",
+    "exec-00000000000011ed",
+    "exec-00000000000011ee",
+    "exec-00000000000011f0",
+    "exec-00000000000011f1",
+    "exec-00000000000011f2"
+  ],
+  "mmlu": {
+    "source": "2992410dade3d563a8bfa3b0ebf89fdaad0779a8dd847d3dce4824dbc7200498",
+    "throughSupplement": 14,
+    "supplement_file": "tw209-audit.YaGyaqHQ/through14.json",
+    "hash": "2fe9c2eace1242d31d6769f42e5cb0cec01118f28eb367f6135ef91c9e3b5110",
+    "supplements": [
+      {
+        "candidate": {
+          "a_word": 0,
+          "a_word_correct": 0,
+          "accepted": 1,
+          "conflict": 1,
+          "conflict_final_correct": 1,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 125,
+          "final_correct": 116,
+          "frozen_correct": 0,
+          "length": 3,
+          "n": 128
+        },
+        "changed": 21,
+        "index": 13,
+        "losses": [],
+        "native": {
+          "a_word": 0,
+          "a_word_correct": 0,
+          "accepted": 1,
+          "conflict": 1,
+          "conflict_final_correct": 1,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 125,
+          "final_correct": 116,
+          "frozen_correct": 0,
+          "length": 3,
+          "n": 128
+        },
+        "profile": 32,
+        "receipt": "c88178ce7678f1a00a5f031d4a4bbbf253ba85c61df75b192a07b2527e2d3989"
+      },
+      {
+        "candidate": {
+          "a_word": 0,
+          "a_word_correct": 0,
+          "accepted": 1,
+          "conflict": 1,
+          "conflict_final_correct": 1,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 126,
+          "final_correct": 117,
+          "frozen_correct": 0,
+          "length": 2,
+          "n": 128
+        },
+        "changed": 50,
+        "index": 13,
+        "losses": [],
+        "native": {
+          "a_word": 0,
+          "a_word_correct": 0,
+          "accepted": 1,
+          "conflict": 1,
+          "conflict_final_correct": 1,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 124,
+          "final_correct": 116,
+          "frozen_correct": 0,
+          "length": 4,
+          "n": 128
+        },
+        "profile": 64,
+        "receipt": "f9a7b07f152091b2a129db4c8f8e4a47ef8f0d74b73eb615d8db7eae32f0ded9"
+      },
+      {
+        "candidate": {
+          "a_word": 4,
+          "a_word_correct": 0,
+          "accepted": 33,
+          "conflict": 4,
+          "conflict_final_correct": 3,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 315,
+          "final_correct": 283,
+          "frozen_correct": 28,
+          "length": 4,
+          "n": 384
+        },
+        "changed": 15,
+        "index": 14,
+        "losses": [
+          {
+            "first_diff": 1,
+            "ordinal": 1731,
+            "other_candidate_matches_B": false,
+            "other_native_matches_A": true,
+            "other_native_matches_B": false,
+            "rows": [
+              {
+                "arm": "A",
+                "correct": true,
+                "finish": "stop",
+                "gap": 0,
+                "last": null,
+                "length": 123,
+                "missing": false,
+                "prefill": [
+                  1,
+                  17,
+                  13,
+                  1
+                ],
+                "profile": 32
+              },
+              {
+                "arm": "B",
+                "correct": false,
+                "finish": "stop",
+                "gap": 0,
+                "last": true,
+                "length": 115,
+                "missing": true,
+                "prefill": [
+                  1,
+                  16,
+                  13,
+                  2
+                ],
+                "profile": 32
+              },
+              {
+                "arm": "A",
+                "correct": true,
+                "finish": "stop",
+                "gap": 0,
+                "last": null,
+                "length": 123,
+                "missing": false,
+                "prefill": [
+                  1,
+                  17,
+                  13,
+                  1
+                ],
+                "profile": 64
+              },
+              {
+                "arm": "B",
+                "correct": true,
+                "finish": "stop",
+                "gap": 0,
+                "last": null,
+                "length": 123,
+                "missing": false,
+                "prefill": [
+                  1,
+                  17,
+                  13,
+                  1
+                ],
+                "profile": 64
+              }
+            ]
+          }
+        ],
+        "native": {
+          "a_word": 4,
+          "a_word_correct": 0,
+          "accepted": 34,
+          "conflict": 4,
+          "conflict_final_correct": 4,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 314,
+          "final_correct": 283,
+          "frozen_correct": 29,
+          "length": 4,
+          "n": 384
+        },
+        "profile": 32,
+        "receipt": "0b0e602fd390a753875cf3288a51745b65f81baa8a77ac57792567dd1e453f5d"
+      },
+      {
+        "candidate": {
+          "a_word": 4,
+          "a_word_correct": 0,
+          "accepted": 34,
+          "conflict": 4,
+          "conflict_final_correct": 4,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 314,
+          "final_correct": 283,
+          "frozen_correct": 29,
+          "length": 4,
+          "n": 384
+        },
+        "changed": 0,
+        "index": 14,
+        "losses": [],
+        "native": {
+          "a_word": 4,
+          "a_word_correct": 0,
+          "accepted": 34,
+          "conflict": 4,
+          "conflict_final_correct": 4,
+          "conflict_frozen_correct": 0,
+          "explicit_final": 314,
+          "final_correct": 283,
+          "frozen_correct": 29,
+          "length": 4,
+          "n": 384
+        },
+        "profile": 64,
+        "receipt": "ba5e556c68de79fbe8026693decb47be327f3373b02580bbbef3c03c6d0ac9b4"
+      }
+    ],
+    "totals": {
+      "32": {
+        "paired": 13658,
+        "correct": [
+          1135,
+          1133
+        ],
+        "auxiliary": [
+          10862,
+          10861
+        ],
+        "parsed": [
+          1287,
+          1285
+        ],
+        "lost": [
+          9134,
+          14719,
+          15468,
+          1731
+        ],
+        "exact": 13214
+      },
+      "64": {
+        "paired": 13658,
+        "correct": [
+          1134,
+          1135
+        ],
+        "auxiliary": [
+          10859,
+          10867
+        ],
+        "parsed": [
+          1286,
+          1286
+        ],
+        "lost": [
+          14735
+        ],
+        "exact": 12936
+      }
+    },
+    "accepted": false
+  },
+  "control208": {
+    "folder": "tw208-control.iDtjKxOW",
+    "launch": "0649f089cc6b9fe9bd0407a73ebab1ac73cce39cd670cc2c4fe9da8ac686acd8",
+    "state": "completed",
+    "results": [
+      {
+        "admissions": 37,
+        "formal": false,
+        "index": 116,
+        "launch": "0649f089cc6b9fe9bd0407a73ebab1ac73cce39cd670cc2c4fe9da8ac686acd8",
+        "lossless": false,
+        "manifest": "627254d3b880ff2fe24ce6b2f53d80f67c20b6a4827edbf51ce3cea62b883eb9",
+        "owner": "tw208-q32-116-idtjkxow.JTFe3x1h",
+        "profile": 32,
+        "proof": {
+          "direct_calls": 4416,
+          "input_checks": 4536,
+          "mixed_events": 23,
+          "output_checks": 4536,
+          "pids": [
+            3412590,
+            3412591,
+            3412592,
+            3412593
+          ],
+          "projection_rows": [
+            7910,
+            7886,
+            8060,
+            7770,
+            7646,
+            8000
+          ],
+          "resident": 0,
+          "scored_case_attribution": false
+        },
+        "reference": "d407f4d019a3dbc0b6ac32edba84bf0dee34fe4bf4520f7f5445d93f8bc58244",
+        "tokens": 148870,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [],
+            "exact": 384,
+            "frozen_lost": [],
+            "geometry_exact": true,
+            "last_lost": [],
+            "prefill_matches": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              14699,
+              14701,
+              14702,
+              14703,
+              14704,
+              14706,
+              14707,
+              14708,
+              14709,
+              14710,
+              14711,
+              14712,
+              14713,
+              14714,
+              14715,
+              14716,
+              14718,
+              14719,
+              14720,
+              14721,
+              14722,
+              14723,
+              14724,
+              14725,
+              14727,
+              14728,
+              14729,
+              14730
+            ],
+            "exact": 356,
+            "frozen_lost": [],
+            "geometry_exact": false,
+            "last_lost": [
+              14712
+            ],
+            "prefill_matches": [
+              true,
+              false,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          }
+        ],
+        "audit": "44a8cc4147e6c3c37393c32c378b6b12b3ed6e955056aeb2b454c7499030cc7a"
+      },
+      {
+        "admissions": 10,
+        "formal": false,
+        "index": 122,
+        "launch": "0649f089cc6b9fe9bd0407a73ebab1ac73cce39cd670cc2c4fe9da8ac686acd8",
+        "lossless": false,
+        "manifest": "b2a4f27bbefe15db1be623f92e11c468cf5bcc3d9ca3786d36ea7c3a71da393e",
+        "owner": "tw208-q32-122-idtjkxow.dy0WyUhN",
+        "profile": 32,
+        "proof": {
+          "direct_calls": 1152,
+          "input_checks": 756,
+          "mixed_events": 6,
+          "output_checks": 756,
+          "pids": [
+            3409974,
+            3409975,
+            3409976,
+            3409977
+          ],
+          "projection_rows": [
+            7914
+          ],
+          "resident": 0,
+          "scored_case_attribution": false
+        },
+        "reference": "9bc9c3af26ffa4b4253b955d56b42d47fcfe3587c1763269fc76ba01d1a0180d",
+        "tokens": 6212,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [],
+            "exact": 90,
+            "frozen_lost": [],
+            "geometry_exact": true,
+            "last_lost": [],
+            "prefill_matches": [
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              15467,
+              15468,
+              15470,
+              15477,
+              15480,
+              15483,
+              15485,
+              15489,
+              15493,
+              15494,
+              15501,
+              15502,
+              15507,
+              15508,
+              15511,
+              15513,
+              15514,
+              15517,
+              15523
+            ],
+            "exact": 71,
+            "frozen_lost": [],
+            "geometry_exact": false,
+            "last_lost": [
+              15513
+            ],
+            "prefill_matches": [
+              true,
+              false,
+              false
+            ]
+          }
+        ],
+        "audit": "a8795c64db8b098cccd339eecfb62c74d4c689ea81310ad8c49dcba981d3d3e2"
+      },
+      {
+        "admissions": 37,
+        "formal": false,
+        "index": 116,
+        "launch": "0649f089cc6b9fe9bd0407a73ebab1ac73cce39cd670cc2c4fe9da8ac686acd8",
+        "lossless": false,
+        "manifest": "812b95b5230899f73e5e2a7224ea1a8ee95406ec8e596a001b650a5141f4cbbb",
+        "owner": "tw208-q64-116-idtjkxow.CM2toasf",
+        "profile": 64,
+        "proof": {
+          "direct_calls": 0,
+          "input_checks": 4536,
+          "mixed_events": 23,
+          "output_checks": 4536,
+          "pids": [
+            3415297,
+            3415298,
+            3415299,
+            3415300
+          ],
+          "projection_rows": [
+            7910,
+            7886,
+            8060,
+            7770,
+            7646,
+            8000
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "reference": "efcba045c766be7ef7ffa7598eb35d5ca009751b8a8fbbd3dae1ff3e9b73ca7f",
+        "tokens": 148870,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [],
+            "exact": 384,
+            "frozen_lost": [],
+            "geometry_exact": true,
+            "last_lost": [],
+            "prefill_matches": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              14732,
+              14733,
+              14734,
+              14735,
+              14736,
+              14737,
+              14738,
+              14740,
+              14742,
+              14743,
+              14744,
+              14745,
+              14746,
+              14747,
+              14748,
+              14749,
+              14750,
+              14753,
+              14754,
+              14755,
+              14756,
+              14757,
+              14758,
+              14759,
+              14760,
+              14762
+            ],
+            "exact": 358,
+            "frozen_lost": [],
+            "geometry_exact": false,
+            "last_lost": [
+              14756
+            ],
+            "prefill_matches": [
+              true,
+              true,
+              false,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          }
+        ],
+        "audit": "02c43bd4f71c94689fec7d6d6e1716c2d522940d52e5f424d10a18471b026836"
+      }
+    ]
+  },
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "formal": false,
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "pid": 3418198,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 737893707,
+    "manifest": [
+      "460b726e0117a04b13b52be4850abfefcd3eefa50f67efbc8fd78029a94d8b65  serial209.py",
+      "6eac089a9590f3f3f3590dce51b2a72ce5b55d8f4f4c8fd19ed79d73a6d493bc  bindings32.json",
+      "a93c2a63dd9f6bbb8590bb33aa2f1bac3d15aa368cf3f9354326a1e6fb725adf  bindings64.json"
+    ],
+    "state": "await_mmlu"
+  },
+  "control210": {
+    "folder": "tw210-control.xdbImUEr",
+    "formal": false,
+    "launch": "e8777fbfe2b016d0495df9d568ee338c1d076cb41248ffb084e0bfb5cfcf9098",
+    "pid": 3418741,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 737905009,
+    "manifest": [
+      "71695efef2cd9c6b90c1fc2bbd3cbd2c812af094ab7a9f461961deff56b9ecf6  control210.py",
+      "a0c99d72ea6c8631c6967583933e7b5613af06f94c668c9f1b72016bef6d6b38  input-32-14.json",
+      "d89ecfe51796a133295eb68809060e75b3ff3181a4c376151755034e70a9d055  site/q191_gate.py",
+      "cf180f8a315371856bd99404f1f3bcb4cc1f203884faae7029571c1f7a3f273e  site/q191_gate-0.1.dist-info/METADATA",
+      "8df7a74ccb9b0eea73812a3931cd319fc7fb74c28dddd5c6d34542303506a0d5  site/q191_gate-0.1.dist-info/entry_points.txt"
+    ],
+    "state": "waiting_after_q64_014b"
+  },
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "accepted": false,
+  "lossless": false
+}

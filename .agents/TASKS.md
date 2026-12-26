@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S209 与 S210 两档统一版任务精度接续](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER209.md)和[回执](experiments/exp-20261226-tokenweave-serial-fill.yaml)。优先核实 S200 的第 017 组及 S202 的独立全量复判。已复核每档 13,658/14,042，32K 新增第 1731 题原对变未判。S208 三组 858 条同序全部逐 token 一致，自由分歧仍保留。S210 接续复核第 014 组。S209 等待原统一版 MMLU 补测结束，之后只补单并发 HumanEval、GSM8K 的 B，检查原机身份与终态，勿重复启动。
+
 [S208 统一版补测与 64K 三轮原生复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER208.md)和[回执](experiments/exp-20261226-tokenweave-order-64.yaml)。S195 原目录已闭合并保留拒绝，优先检查 S200 补测、S202 独立检查和 S208 三组受控验证，勿重启 S195。统一版 32K、64K 分别已复核 13,274、13,146 题，32K 新增第 15468 题原对变未判。两档正式计时已经通过，受控原生复现全部 107 个分歧请求轮次，自由无损未通过。
 
 [S207 自由排批与独立原生复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER207.md)和[回执](experiments/exp-20261226-tokenweave-order-32.yaml)。统一版 MMLU 各 13,056/14,042，三条原对变未判仍保留。先检查 S195 尾包、S200 旧题补测及 S202 独立检查，再读 S206、S207 诊断终态。32K 三轮同序原生完整复现 25 个分歧请求轮次，自由 A/B 仍只有 71/96 条全等。双档正式计时已结束，不追加计时。
