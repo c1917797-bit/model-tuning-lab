@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S206 双档三轮正式性能通过](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md)和[回执](experiments/exp-20261226-tokenweave-both-formal.yaml)。32K、64K 吞吐增益中位数 +11.57%、+15.50%。保留所有正式轮，不重跑。第 116 组后统一版各 12,672/14,042，32K 第 9134、14719 及 64K 第 14735 题原对变未判。先核对 S195、S200、S205 和 S206 的原机回执，S202 计时已结束，独立复核仍等待全量。
+
 [S205 32K 三轮正式吞吐通过](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER205.md)和[回执](experiments/exp-20261226-tokenweave-q32-r3.yaml)。32K 吞吐增益中位数 +11.57%，64K 两轮 +15.50%、+15.61%。第 113 组后 MMLU 统一版每档 12,288/14,042。第 9134 题仍拒绝。S205 控制器仅在 S202 两档计时结束后按 MAIN 逐段穿插，不重复启动。
 
 [S204 32K 正式第二轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER204.md)和[回执](experiments/exp-20261226-tokenweave-q32-r2.yaml)。32K 前两轮 +11.69%、+9.84%，第三轮需达到 10%。64K 第二轮 A 已封存，现有控制器继续。保留第 9134 题拒绝及自由差异。
