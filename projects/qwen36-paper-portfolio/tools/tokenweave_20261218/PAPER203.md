@@ -40,8 +40,15 @@ B=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z
 E="$B/e2e-48h-20261226T102424Z.2xVT5rEr"
 L="$B/continuation-48h-20261226T090302Z.78m6y5ZG"
 N="$B/continuation-48h-20261224T090302Z.xcQBvQAK"
-for k in 32 64; do
-    python3.11 -B read203.py "$k" 1 | cmp - "$E/tw203-pair.AL875QVr/$k.json"
-done
+F=$(pwd)
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+(
+    cd "$E/tw202-review.tsc8inyD"
+    echo 'd7afd943d5c746515f20bf4e3ead8377a2c1c850e4e2b7ebbc5653a1b66579cc  launch.sha256' | sha256sum --quiet -c -
+    sha256sum --quiet -c launch.sha256
+    for k in 32 64; do
+        python3.11 -B - "$k" 1 < "$F/read203.py" | cmp - "$E/tw203-pair.AL875QVr/$k.json"
+    done
+)
 python3.11 -B census199.py "$N/tw180-release.PXYluumt" "$L/tw195-resume.4gXHL2fW" 110 | cmp - "$L/tw199-audit.W3vomh1R/through110.json"
 ```
