@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。先完成精度与必要的无损复核，后做合格的正式配对。Q64 原队列 2414990 / 707452573 已调起 tw142-s005b，Q32 应独立核验。
 
+[S201 统一插件两档整模诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER201.md)和[回执](experiments/exp-20261226-tokenweave-measure-pair.yaml)。32K +11.41%、64K +15.08%，各一次对封存 A。自由全等 20/32 和 3/32，受控原生重算均 32/32。三轮正式仍各 0/3。第 101 组后各 11,648/14,042，继续 S195 后接 S200。保留第 9134 题拒绝，避免重复跑原始诊断。
+
 [S199–200 双档端到端交付与全量补齐](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER199.md)和[回执](experiments/exp-20261226-tokenweave-unified-coverage-098.yaml)。yyp 物理 2–5 经 MAIN 轮转，最晚目标机 UTC 2026-12-28 10:24:24 收口。第 098 组后各 11,264/14,042，统一版 10,368。优先核对 S195、S200 和两项统一版自由长程诊断的终态。保留第 9134 题拒绝，旧版前 896 题仅补统一版 B。正式仍各 0/3。
 
 [S198 受控插件 384 题逐 token 全等](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER198.md)和[回执](experiments/exp-20261225-tokenweave-071-controlled-verify.yaml)。原始自由 A/B 21 条、补收诊断 D 的 18 条仍保留。首条立即执行再尽量装满，三包均匹配原 B，不能据此签署无损。按 S194、S195 接续全量 MMLU，保留 9134 拒绝，不重复跑这组。
