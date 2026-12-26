@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S208 统一版补测与 64K 三轮原生复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER208.md)和[回执](experiments/exp-20261226-tokenweave-order-64.yaml)。S195 原目录已闭合并保留拒绝，优先检查 S200 补测、S202 独立检查和 S208 三组受控验证，勿重启 S195。统一版 32K、64K 分别已复核 13,274、13,146 题，32K 新增第 15468 题原对变未判。两档正式计时已经通过，受控原生复现全部 107 个分歧请求轮次，自由无损未通过。
+
 [S207 自由排批与独立原生复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER207.md)和[回执](experiments/exp-20261226-tokenweave-order-32.yaml)。统一版 MMLU 各 13,056/14,042，三条原对变未判仍保留。先检查 S195 尾包、S200 旧题补测及 S202 独立检查，再读 S206、S207 诊断终态。32K 三轮同序原生完整复现 25 个分歧请求轮次，自由 A/B 仍只有 71/96 条全等。双档正式计时已结束，不追加计时。
 
 [S206 双档三轮正式性能通过](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md)和[回执](experiments/exp-20261226-tokenweave-both-formal.yaml)。32K、64K 吞吐增益中位数 +11.57%、+15.50%。保留所有正式轮，不重跑。第 116 组后统一版各 12,672/14,042，32K 第 9134、14719 及 64K 第 14735 题原对变未判。先核对 S195、S200、S205 和 S206 的原机回执，S202 计时已结束，独立复核仍等待全量。
