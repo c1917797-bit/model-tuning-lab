@@ -146,14 +146,20 @@ def audit(folder):
         check(sha256(wire).hexdigest()==clocks["sse_sha256"],"stream digest")
         rows.append(sample(wire,clocks,run["length"],i>=2))
     mode=run.get("transport","threads")
-    check(mode in ("threads","burst") and (mode=="burst")==("dispatch" in run),"transport")
+    check(mode in ("threads","burst","split","bounded") and (mode!="threads")==("dispatch" in run),"transport")
     metrics=result(rows,run["release"])
-    if mode=="burst":
-        from tokenweave_20261218.burst230 import verify
+    if mode!="threads":
+        if mode=="split":
+            from tokenweave_20261218.split234 import verify
+        else:
+            from tokenweave_20261218.burst230 import verify
+            check(all("head" not in x for x in run["dispatch"]),"unexpected split timestamps")
         receipts=[dict(key=i,request_sha256=run["requests"][i],submit_ns=c["start"],done_ns=c["end"])
                   for i,c in enumerate(run["clocks"][2:],2)]
         span=verify(run["dispatch"],range(2,34),receipts,run["release"])
         metrics["last_write_ms"]=span/1e6
+        if mode=="split":
+            metrics["final_bytes_ms"]=(run["dispatch"][-1]["end"]-run["dispatch"][0]["begin"])/1e6
     return run,rows,metrics
 
 
@@ -172,11 +178,16 @@ def run(args):
             sample((folder/f"{i:02}.sse").read_bytes(),stamp,args.length,False)
             clocks.append(stamp)
         mode=getattr(args,"transport","threads")
-        check(mode in ("threads","burst"),"transport")
+        check(mode in ("threads","burst","split","bounded"),"transport")
         info["transport"]=mode
         sender=None
-        if mode=="burst":
-            from tokenweave_20261218.burst230 import Burst
+        if mode!="threads":
+            if mode=="split":
+                from tokenweave_20261218.split234 import Split as Burst
+            elif mode=="bounded":
+                from tokenweave_20261218.bound235 import Bounded as Burst
+            else:
+                from tokenweave_20261218.burst230 import Burst
             sender=Burst(args.port,range(2,34),None,time.perf_counter_ns)
 
         def release():
@@ -212,11 +223,13 @@ def checked(path):
     return run,rows,metrics
 
 
-def check_pair(left,right):
-    """Report one free A/B diagnostic with per-request first differences."""
+def check_pair(left,right,*,native=False):
+    """Check independent A/A cold starts or one free A/B pair."""
     a,x,m=checked(left)
     b,y,n=checked(right)
-    check(a["arm"]=="A" and b["arm"]=="B" and a["round"]==b["round"]
+    roles=(b["arm"]=="A" and a["round"]!=b["round"] if native else
+           b["arm"]=="B" and a["round"]==b["round"])
+    check(a["arm"]=="A" and roles
           and a["length"]==b["length"] and a["requests"]==b["requests"]
           and a.get("transport","threads")==b.get("transport","threads")
           and [p["cached"] for p in x]==[p["cached"] for p in y]
@@ -228,6 +241,18 @@ def check_pair(left,right):
             ids=[parse((f/f"{j:02}.sse").read_bytes())[1] for f in (left,right)]
             first=next(i for i,(l,r) in enumerate(zip(*ids,strict=True),1) if l!=r)
             changes.append(dict(request=j-2,first_token=first))
+    if native:
+        def order(rows):
+            stamps=[p["start"]+p["ttft"] for p in rows[2:]]
+            return sorted(range(32),key=stamps.__getitem__) if len(set(stamps))==32 else None
+        same_order=order(x) is not None and order(x)==order(y)
+        def widths(folder,j):
+            return list(map(len,parse((folder/f"{j:02}.sse").read_bytes())[3]))
+        changed_widths=[i-2 for i in range(2,34) if widths(left,i)!=widths(right,i)]
+        return dict(formal=False,transport=a.get("transport","threads"),length=a["length"],
+                    rounds=[a["round"],b["round"]],free_exact_of_32=32-len(changes),
+                    different=changes,same_http_rank=same_order,changed_widths=changed_widths,
+                    repeatable=not changes and same_order and not changed_widths,A1=m,A2=n)
     return dict(formal=False,transport=a.get("transport","threads"),length=a["length"],round=a["round"],
                 free_exact_of_32=32-len(changes),different=changes,A=m,B=n,
                 delta={k:n[k]-m[k] for k in METRICS},
@@ -271,13 +296,16 @@ if __name__=="__main__":
     job.add_argument("--length",type=int,choices=[32768,65536],required=True)
     job.add_argument("--inputs",type=Path,required=True)
     job.add_argument("--out",type=Path,required=True)
-    job.add_argument("--transport",choices=["threads","burst"],default="threads",
-                     help="burst uses a single sender after simultaneous release for free-scheduling diagnostics")
+    job.add_argument("--transport",choices=["threads","burst","split","bounded"],default="threads",
+                     help="diagnostics: burst for ordered POSTs, split for two writes, bounded for 8 KiB send buffers")
     modes.add_parser("compare").add_argument("folders",type=Path,nargs=6)
     modes.add_parser("check-pair").add_argument("folders",type=Path,nargs=2,metavar="DIR")
+    modes.add_parser("check-native").add_argument("folders",type=Path,nargs=2,metavar="DIR")
     args=p.parse_args()
     if args.action=="run":
         report=run(args)
+    elif args.action=="check-native":
+        report=check_pair(*args.folders,native=True)
     elif args.action=="check-pair":
         report=check_pair(*args.folders)
     else:

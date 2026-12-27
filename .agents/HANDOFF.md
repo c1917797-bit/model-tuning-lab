@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S234–238 64K 缓存容量验证](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER235.md)和[回执](experiments/exp-20261227-tokenweave-bounded-client.yaml)。32K / 64K 各三轮 +11.57% / +15.50%，最终各 ≥10% 且无损。MMLU 原判 5 / 2 回退仍在。64K 受限发送缓冲区的独立原生两次 32/32，相对插件 24/32。仅将诊断原生的 KV 容量从 924 改为 892 即与插件 32/32 全等。S238 复核完毕，四卡释放。优先核实 B 混合分支临时张量寿命和启动预算，不强改容量或挪用诊断原生，不再重复已完成计时和同序检查。
+
 [S231–233 复核 MMLU 回退](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER232.md)和[回执](experiments/exp-20261227-tokenweave-reverse-native.yaml)。两档正式三轮 +11.57% / +15.50%，最终各 ≥10% 且无损。六组反向原生检查共 2,304 条、980,852 个 token 全等，重现 286 条差异。合并 S217、S227，七次回退均有双向验证。原判 5 / 2 仍未通过。第 104 组超时后独立续跑通过，四卡释放。不重复同序诊断，优先保留原生 A 的自由调度改进。
 
 [S229–230 自由调度诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER230.md)和[回执](experiments/exp-20261227-tokenweave-free-ingress.yaml)。两档正式三轮吞吐中位增益 +11.57% / +15.50%，最终门槛各 +10% 且无损。MMLU 原对变未判仍为 5 / 2。单核原生两次 37/384 条不同。32K 双原生与一次插件在相同新客户端下 32/32 全等，单对 +10.52%。64K 两次原生仅 5/32 全等，按预案跳过 B，已释放。保留原判，不复跑旧队列。下一步核对批内首差，不能用诊断代替自由无损。

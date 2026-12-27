@@ -13,16 +13,28 @@ JOB="tw202-pairs.ingress230.oK3c2ldf"
 PIN="212cb7970fde5acc207c5cd1defc5ddaad9803a8630bf12d6967c5a76103211d"
 
 
-def read_arm(e,k,arm,tmp):
-    job=e/JOB
-    label=f"ingress230-{k}-{arm}-ok3c2ldf"
+def read_arm(e,k,arm,tmp,*,folder=JOB,pin=PIN,mode="burst"):
+    job=e/folder
+    if mode=="split":
+        from split234 import verify as check_writes
+        label=f"split234-{k}-{arm}-rsti4pxv"
+        control="control234.py"
+    elif mode=="bounded":
+        check_writes=verify
+        label=f"bound235-{k}-{arm}-mtmlt88t"
+        control="control235.py"
+    else:
+        check(mode=="burst","mode")
+        check_writes=verify
+        label=f"ingress230-{k}-{arm}-ok3c2ldf"
+        control="control230.py"
     p=job/(label+".json")
-    raw=sp.check_output(["python3.11","-B","control230.py","audit",PIN,str(k),label],
+    raw=sp.check_output(["python3.11","-B",control,"audit",pin,str(k),label],
                         cwd=job,timeout=420)
     check(read(p)==json.loads(raw),"on-host audit")
     x=read(p)
     root=e/x["owner"]/("native" if arm.startswith("a") else "candidate")
-    check(x["arm"]==arm and x["profile"]==k and x["launch"]==PIN and not x["formal"]
+    check(x["arm"]==arm and x["profile"]==k and x["launch"]==pin and not x["formal"]
           and x["owner"].startswith("tw-"+label+".") and x["direct"]>=int(arm=="b1"),"arm")
     client=root/"client"
     result=read(client/"CLIENT_RESULT.json")
@@ -53,9 +65,9 @@ def read_arm(e,k,arm,tmp):
         rows.append(row)
         clocks.append(clock)
         wire.append(receipt)
-    span=verify(trace,[q["key"] for q in wire[2:]],wire[2:],result["release_ns"])
+    span=check_writes(trace,[q["key"] for q in wire[2:]],wire[2:],result["release_ns"])
     check(span==x["release_to_last_write_ns"] and len(wire)==34,"writes")
-    bench.save(out/"run.json",dict(length=k*1024,params=bench.PARAMS,transport="burst",
+    bench.save(out/"run.json",dict(length=k*1024,params=bench.PARAMS,transport=mode,
                round=int(arm[1]),arm=arm[0].upper(),requests=requests,clocks=clocks,
                dispatch=[dict(r,key=i) for i,r in enumerate(trace,2)],release=result["release_ns"]))
     m=bench.audit(out)[2]

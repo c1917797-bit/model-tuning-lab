@@ -110,6 +110,30 @@ class Client(unittest.TestCase):
                 (cfg.out/"run.json").write_bytes(bench.encode(other))
                 with self.assertRaisesRegex(ValueError,"late or reordered"):
                     bench.checked(cfg.out)
+                cfg.transport="split"
+                cfg.arm="A"
+                cfg.out=root/"first"
+                bench.run(cfg)
+                cfg.round=2
+                cfg.out=root/"second"
+                bench.run(cfg)
+                result=bench.check_pair(root/"first",cfg.out,native=True)
+                self.assertEqual(result["free_exact_of_32"],32)
+                self.assertFalse(result["changed_widths"])
+                self.assertNotIn("improvement_pct",result)
+                self.assertGreaterEqual(result["A2"]["final_bytes_ms"],0)
+                with self.assertRaises(ValueError):
+                    bench.check_pair(root/"first",cfg.out)
+                with self.assertRaises(ValueError):
+                    bench.check_pair(root/"first",root/"first",native=True)
+                with self.assertRaises(ValueError):
+                    bench.check_pair(root/"trial",cfg.out,native=True)
+                cfg.transport="bounded"
+                cfg.out=root/"bounded"
+                bench.run(cfg)
+                self.assertGreater(bench.checked(cfg.out)[2]["last_write_ms"],0)
+                with self.assertRaises(ValueError):
+                    bench.check_pair(root/"first",cfg.out,native=True)
                 cfg.out=root/"trial"
                 f=cfg.out/"17.sse"
                 f.write_bytes(f.read_bytes()[:-10])
