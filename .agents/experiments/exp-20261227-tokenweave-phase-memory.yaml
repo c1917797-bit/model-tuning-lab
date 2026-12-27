@@ -1,0 +1,2962 @@
+{
+  "id": "exp-20261227-tokenweave-phase-memory",
+  "parent": "exp-20261227-tokenweave-bounded-client",
+  "source_parent": "37b56b2e4c14ee5e0f34200a4b89afc4698f0ce7",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER239.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    [
+      "live239",
+      "exec-000000000000135b"
+    ],
+    [
+      "peaks239",
+      "exec-000000000000135c"
+    ],
+    [
+      "alloc239",
+      "exec-000000000000135d"
+    ],
+    [
+      "graph239",
+      "exec-000000000000135e"
+    ],
+    [
+      "prep239",
+      "exec-000000000000135f"
+    ],
+    [
+      "start239",
+      "exec-0000000000001360"
+    ],
+    [
+      "wait239",
+      "exec-0000000000001361"
+    ],
+    [
+      "rev239",
+      "exec-0000000000001376"
+    ],
+    [
+      "prior239out",
+      "exec-0000000000001369"
+    ],
+    [
+      "schema239",
+      "exec-0000000000001372"
+    ],
+    [
+      "shapes239out",
+      "exec-0000000000001373"
+    ],
+    [
+      "prep240",
+      "exec-0000000000001377"
+    ],
+    [
+      "start240",
+      "exec-0000000000001378"
+    ],
+    [
+      "wait240",
+      "exec-0000000000001379"
+    ],
+    [
+      "retry240",
+      "exec-0000000000001384"
+    ],
+    [
+      "rev240",
+      "exec-0000000000001385"
+    ],
+    [
+      "startup241",
+      "exec-000000000000137b"
+    ],
+    [
+      "prep241",
+      "exec-0000000000001386"
+    ],
+    [
+      "start241",
+      "exec-0000000000001387"
+    ],
+    [
+      "wait241",
+      "exec-0000000000001388"
+    ],
+    [
+      "edge241",
+      "exec-000000000000138d"
+    ],
+    [
+      "rev241",
+      "exec-000000000000138f"
+    ]
+  ],
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "controllers": [
+    {
+      "formal": false,
+      "job": "tw202-pairs.mem239.UEyYM1Da",
+      "launch": "87e4687c191a360583635fd211a4e39226af0aa64b8ef58ae2fd6d36e64113bb",
+      "pid": 3556211,
+      "ticks": 743855650,
+      "until": "2026-12-28T10:24:24+00:00"
+    },
+    {
+      "formal": false,
+      "job": "tw202-pairs.mem240.EUdSlVap",
+      "launch": "662192d2f44aefad0296deec0fff40c05ec6ced9c67460a22d3919c505857982",
+      "pid": 3560197,
+      "ticks": 743929795,
+      "until": "2026-12-28T10:24:24+00:00"
+    },
+    {
+      "formal": false,
+      "job": "tw202-pairs.mem241.kWd77pDP",
+      "launch": "af192f88615b83a98643ce256cc71302bfe5ffa4cd8b640bd5507159a0183a48",
+      "pid": 3563303,
+      "ticks": 744003230,
+      "until": "2026-12-28T10:24:24+00:00"
+    }
+  ],
+  "released": [
+    {
+      "event": "released",
+      "utc": "2026-12-27T14:30:26Z",
+      "key": "mem239-64-ueyym1da",
+      "owner": "tw-mem239-64-ueyym1da.zrPAWa8O"
+    },
+    {
+      "event": "released",
+      "utc": "2026-12-27T14:42:43Z",
+      "key": "mem240-64-eudslvap",
+      "owner": "tw-mem240-64-eudslvap.2IgLa8h2"
+    },
+    {
+      "event": "released",
+      "utc": "2026-12-27T14:54:35Z",
+      "key": "mem241-64-kwd77pdp",
+      "owner": "tw-mem241-64-kwd77pdp.qvKJkI6d"
+    }
+  ],
+  "receipts": [
+    [
+      "1571fc22712893e1860d3cb777b6766922cdb903b5ffcff8ed730e148b86ed19  terminal.json",
+      "ff352015a98e8c9e2929aef47a6eca20dbc75348247a980add9c2efed15fd4aa  result.json"
+    ],
+    [
+      "1571fc22712893e1860d3cb777b6766922cdb903b5ffcff8ed730e148b86ed19  terminal.json",
+      "3f3113a6adae1d48d13e8f12c3859d92738b089271d4ee41d3e330baf0ff68de  result.json"
+    ],
+    [
+      "556890162b79cae762d9232dd320dfd13924105b32de2c5a08482d94ffe00405  terminal.json",
+      "4506511b0ecc046dec68e392c52d77b9d57fa1da5f93e42937229e4308797cdc  result.json"
+    ]
+  ],
+  "previous": {
+    "coverage": {
+      "calls": 1501,
+      "decode": 1178,
+      "idle": [
+        279,
+        561,
+        1500
+      ],
+      "mixed": 290,
+      "prefill": 30,
+      "steps": 1498
+    },
+    "ranks": [
+      [
+        {
+          "after": 29210628096,
+          "before": 28857990144,
+          "frame": [
+            0,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 0,
+          "left": 28598698496
+        },
+        {
+          "after": 29210628608,
+          "before": 29210628096,
+          "frame": [
+            1,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 1,
+          "left": 28598774784
+        },
+        {
+          "after": 29212987904,
+          "before": 29210628608,
+          "frame": [
+            568,
+            2,
+            8064,
+            0,
+            0
+          ],
+          "index": 570,
+          "left": 28598774784
+        }
+      ],
+      [
+        {
+          "after": 29210628096,
+          "before": 28857990144,
+          "frame": [
+            0,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 0,
+          "left": 28598698496
+        },
+        {
+          "after": 29210628608,
+          "before": 29210628096,
+          "frame": [
+            1,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 1,
+          "left": 28598774784
+        },
+        {
+          "after": 29212987904,
+          "before": 29210628608,
+          "frame": [
+            568,
+            2,
+            8064,
+            0,
+            0
+          ],
+          "index": 570,
+          "left": 28598774784
+        }
+      ],
+      [
+        {
+          "after": 29210628096,
+          "before": 28857990144,
+          "frame": [
+            0,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 0,
+          "left": 28598698496
+        },
+        {
+          "after": 29210628608,
+          "before": 29210628096,
+          "frame": [
+            1,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 1,
+          "left": 28598774784
+        },
+        {
+          "after": 29212987904,
+          "before": 29210628608,
+          "frame": [
+            568,
+            2,
+            8064,
+            0,
+            0
+          ],
+          "index": 570,
+          "left": 28598774784
+        }
+      ],
+      [
+        {
+          "after": 29210628096,
+          "before": 28857990144,
+          "frame": [
+            0,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 0,
+          "left": 28598698496
+        },
+        {
+          "after": 29210628608,
+          "before": 29210628096,
+          "frame": [
+            1,
+            1,
+            8064,
+            0,
+            0
+          ],
+          "index": 1,
+          "left": 28598774784
+        },
+        {
+          "after": 29212987904,
+          "before": 29210628608,
+          "frame": [
+            568,
+            2,
+            8064,
+            0,
+            0
+          ],
+          "index": 570,
+          "left": 28598774784
+        }
+      ]
+    ]
+  },
+  "mmlu": {
+    "formal": false,
+    "lossless": false,
+    "profiles": {
+      "32": {
+        "cases": {
+          "A_only_shape": {
+            "different": 185,
+            "different_steps": 10,
+            "lost": 3,
+            "packs": 10,
+            "rows": 320
+          },
+          "B_possible": {
+            "different": 242,
+            "different_steps": 13,
+            "lost": 1,
+            "packs": 285,
+            "rows": 9120
+          },
+          "neither_shape": {
+            "different": 81,
+            "different_steps": 6,
+            "lost": 1,
+            "packs": 144,
+            "rows": 4602
+          }
+        },
+        "losses": [
+          [
+            1731,
+            "B_possible"
+          ],
+          [
+            2122,
+            "A_only_shape"
+          ],
+          [
+            9134,
+            "A_only_shape"
+          ],
+          [
+            14719,
+            "A_only_shape"
+          ],
+          [
+            15468,
+            "neither_shape"
+          ]
+        ]
+      },
+      "64": {
+        "cases": {
+          "A_only_shape": {
+            "different": 247,
+            "different_steps": 12,
+            "lost": 1,
+            "packs": 12,
+            "rows": 384
+          },
+          "B_possible": {
+            "different": 342,
+            "different_steps": 16,
+            "lost": 1,
+            "packs": 280,
+            "rows": 8960
+          },
+          "neither_shape": {
+            "different": 256,
+            "different_steps": 12,
+            "packs": 147,
+            "rows": 4698
+          }
+        },
+        "losses": [
+          [
+            2122,
+            "A_only_shape"
+          ],
+          [
+            14735,
+            "B_possible"
+          ]
+        ]
+      }
+    }
+  },
+  "stages": [
+    {
+      "id": 239,
+      "server": {
+        "apc": 0,
+        "arm": "b1",
+        "client": "b9f06a452620e0fc1775fb9bd79693af396f8a08e17798bb18cb54f34d6c8d35",
+        "counters": [
+          {
+            "alloc_and_max_external": 30407074304,
+            "before": {
+              "alloc": 28598698496,
+              "free": 1532608512,
+              "oom": 0,
+              "peak": 28598698496,
+              "reserved": 28965863424,
+              "reserved_peak": 28965863424,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1194086400,
+            "largest": 8064,
+            "max_alloc": 29212987904,
+            "max_reserved": 29920067584,
+            "min_free": 548646912,
+            "oom": 0,
+            "pid": 3556534,
+            "rank": 0,
+            "retries": 0,
+            "sha": "aab47672c27755535976f0eac3931bf35943ef943faa3b634384522e1ee3a36f",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30338716160,
+            "before": {
+              "alloc": 28598698496,
+              "free": 1601306624,
+              "oom": 0,
+              "peak": 28598698496,
+              "reserved": 28965863424,
+              "reserved_peak": 28965863424,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1125728256,
+            "largest": 8064,
+            "max_alloc": 29212987904,
+            "max_reserved": 29920067584,
+            "min_free": 617005056,
+            "oom": 0,
+            "pid": 3556535,
+            "rank": 1,
+            "retries": 0,
+            "sha": "3fbf36315af96e542f12d0157fed90785c1d74ad54dbe2b8b9e082b9ca5bd5a2",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30341333504,
+            "before": {
+              "alloc": 28598698496,
+              "free": 1597554688,
+              "oom": 0,
+              "peak": 28598698496,
+              "reserved": 28965863424,
+              "reserved_peak": 28965863424,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1128345600,
+            "largest": 8064,
+            "max_alloc": 29212987904,
+            "max_reserved": 29920067584,
+            "min_free": 614387712,
+            "oom": 0,
+            "pid": 3556536,
+            "rank": 2,
+            "retries": 0,
+            "sha": "ddc030024a237b2b674afc1b75b8fdc11008c9778d80cf9260519e76a8de958d",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30338281984,
+            "before": {
+              "alloc": 28598698496,
+              "free": 1601646592,
+              "oom": 0,
+              "peak": 28598698496,
+              "reserved": 28965863424,
+              "reserved_peak": 28965863424,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1125294080,
+            "largest": 8064,
+            "max_alloc": 29212987904,
+            "max_reserved": 29920067584,
+            "min_free": 617439232,
+            "oom": 0,
+            "pid": 3556537,
+            "rank": 3,
+            "retries": 0,
+            "sha": "35358bd60abc93e2a551adead44c9e2075c81d2d403ca8039c601982213361a3",
+            "total": 31662800896
+          }
+        ],
+        "direct": 53568,
+        "formal": false,
+        "launch": "87e4687c191a360583635fd211a4e39226af0aa64b8ef58ae2fd6d36e64113bb",
+        "lossless": false,
+        "metrics": {
+          "e2e_ms": 280032.77913125,
+          "output_tok_s": 43.4118285201886,
+          "p95": {
+            "e2e_ms": 377241.3655,
+            "tpot_ms": 230.8108577299413,
+            "ttft_ms": 347606.15144
+          },
+          "release_spread_ms": 21.59253,
+          "tpot_ms": 188.57841032901175,
+          "ttft_ms": 183669.0726815625,
+          "wall_ns": 377408659310
+        },
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "owner": "tw-mem239-64-ueyym1da.zrPAWa8O",
+        "pool": 892,
+        "profile": 64,
+        "reference": "phase_peak_trim",
+        "release_to_last_write_ns": 821897780,
+        "steps": 938,
+        "tree": "d1c4b82fd4b55ce28166fdfd06ada8a47e25b5d69091ff6c61dd12c59a766201",
+        "vs_a": {
+          "different": [
+            {
+              "http_ranks": [
+                23,
+                23
+              ],
+              "key": "request-22",
+              "position": 430,
+              "prefill_end_steps": [
+                577,
+                577
+              ]
+            },
+            {
+              "http_ranks": [
+                24,
+                24
+              ],
+              "key": "request-23",
+              "position": 506,
+              "prefill_end_steps": [
+                590,
+                590
+              ]
+            },
+            {
+              "http_ranks": [
+                27,
+                27
+              ],
+              "key": "request-26",
+              "position": 177,
+              "prefill_end_steps": [
+                618,
+                618
+              ]
+            },
+            {
+              "http_ranks": [
+                28,
+                28
+              ],
+              "key": "request-27",
+              "position": 10,
+              "prefill_end_steps": [
+                626,
+                626
+              ]
+            },
+            {
+              "http_ranks": [
+                29,
+                29
+              ],
+              "key": "request-28",
+              "position": 247,
+              "prefill_end_steps": [
+                635,
+                635
+              ]
+            },
+            {
+              "http_ranks": [
+                30,
+                30
+              ],
+              "key": "request-29",
+              "position": 344,
+              "prefill_end_steps": [
+                650,
+                650
+              ]
+            },
+            {
+              "http_ranks": [
+                31,
+                31
+              ],
+              "key": "request-30",
+              "position": 397,
+              "prefill_end_steps": [
+                659,
+                659
+              ]
+            },
+            {
+              "http_ranks": [
+                32,
+                32
+              ],
+              "key": "request-31",
+              "position": 219,
+              "prefill_end_steps": [
+                668,
+                668
+              ]
+            }
+          ],
+          "first_geometry_delta": 850,
+          "first_http_rank_delta": null,
+          "matched": 24,
+          "same_http_rank": 32,
+          "steps": [
+            939,
+            938
+          ]
+        },
+        "vs_b": {
+          "different": [],
+          "first_geometry_delta": null,
+          "first_http_rank_delta": null,
+          "matched": 32,
+          "same_http_rank": 32,
+          "steps": [
+            938,
+            938
+          ]
+        }
+      },
+      "phases": {
+        "coverage": {
+          "calls": 1501,
+          "decode": 1178,
+          "idle": [
+            279,
+            561,
+            1500
+          ],
+          "mixed": 290,
+          "prefill": 30,
+          "steps": 1498
+        },
+        "details": [
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 551239680,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 548646912,
+                "index": 664,
+                "n": 22,
+                "peak": 28625807360,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 29920067584,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 551239680,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 550588416,
+                "index": 856,
+                "n": 7314,
+                "peak": 29166568960,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 550445056,
+                "index": 1135,
+                "n": 7188,
+                "peak": 29155936768,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1133
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 552603648,
+                "index": 653,
+                "n": 7314,
+                "peak": 29166453248,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 601968640,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611854848,
+                "free": 601006080,
+                "index": 562,
+                "n": 8064,
+                "peak": 29210628096,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 560
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 601968640,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 619872256,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 617005056,
+                "index": 664,
+                "n": 22,
+                "peak": 28625807360,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 29920067584,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 619872256,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 620158976,
+                "index": 856,
+                "n": 7314,
+                "peak": 29166568960,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554875392,
+                "free": 619016192,
+                "index": 889,
+                "n": 7186,
+                "peak": 29155867136,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 887
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 621789184,
+                "index": 653,
+                "n": 7314,
+                "peak": 29166453248,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 670429184,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 669646848,
+                "index": 285,
+                "n": 8064,
+                "peak": 29210628608,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 284
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 670429184,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 616624128,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 614387712,
+                "index": 664,
+                "n": 22,
+                "peak": 28625807360,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 29920067584,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 616624128,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 616390656,
+                "index": 856,
+                "n": 7314,
+                "peak": 29166568960,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 615579648,
+                "index": 847,
+                "n": 7188,
+                "peak": 29155936768,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 845
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 618242048,
+                "index": 653,
+                "n": 7314,
+                "peak": 29166453248,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 666382336,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 665923584,
+                "index": 281,
+                "n": 8064,
+                "peak": 29210628608,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 280
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 666382336,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 619675648,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 617439232,
+                "index": 664,
+                "n": 22,
+                "peak": 28625807360,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 29920067584,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 619675648,
+                "index": 1127,
+                "n": 21,
+                "peak": 28681655808,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 620130304,
+                "index": 856,
+                "n": 7314,
+                "peak": 29166568960,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 619130880,
+                "index": 899,
+                "n": 7188,
+                "peak": 29155936768,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 897
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 621375488,
+                "index": 653,
+                "n": 7314,
+                "peak": 29166453248,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 29920067584,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 670556160,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 669618176,
+                "index": 285,
+                "n": 8064,
+                "peak": 29210628608,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 284
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 670556160,
+                "index": 570,
+                "n": 8064,
+                "peak": 29212987904,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 29873930240,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          }
+        ],
+        "formal": false,
+        "lossless": false
+      }
+    },
+    {
+      "id": 240,
+      "server": {
+        "apc": 0,
+        "arm": "b1",
+        "client": "742063e8fa70032c398f46ee663800267ca9cd4cb96b8d1fd123d5536cbba5cc",
+        "counters": [
+          {
+            "alloc_and_max_external": 30909412352,
+            "before": {
+              "alloc": 29102015488,
+              "free": 1025282048,
+              "oom": 0,
+              "peak": 29102015488,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1193107456,
+            "first_relief": null,
+            "held_all": true,
+            "largest": 8064,
+            "max_alloc": 29716304896,
+            "max_reserved": 30423384064,
+            "min_free": 46309376,
+            "oom": 0,
+            "pid": 3560412,
+            "rank": 0,
+            "retries": 1,
+            "sha": "802d2e4ffd58b2191d46a58c8e974d19341ab2d3d5b5a67b39e0930be465457d",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30841213952,
+            "before": {
+              "alloc": 29102015488,
+              "free": 1093615616,
+              "oom": 0,
+              "peak": 29102015488,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1124909056,
+            "first_relief": null,
+            "held_all": true,
+            "largest": 8064,
+            "max_alloc": 29716304896,
+            "max_reserved": 30423384064,
+            "min_free": 114507776,
+            "oom": 0,
+            "pid": 3560413,
+            "rank": 1,
+            "retries": 1,
+            "sha": "bf2b00ef94896186c1a3a57659ca257c961b6537853b4ab4be0c615d8b310144",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30843429888,
+            "before": {
+              "alloc": 29102015488,
+              "free": 1090273280,
+              "oom": 0,
+              "peak": 29102015488,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1127124992,
+            "first_relief": null,
+            "held_all": true,
+            "largest": 8064,
+            "max_alloc": 29716304896,
+            "max_reserved": 30423384064,
+            "min_free": 112291840,
+            "oom": 0,
+            "pid": 3560414,
+            "rank": 2,
+            "retries": 1,
+            "sha": "f6f36a749e2de65cc23bbfa08bcf5c91a5bac0ebc997f175459538a3fb69003d",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30840898560,
+            "before": {
+              "alloc": 29102015488,
+              "free": 1094033408,
+              "oom": 0,
+              "peak": 29102015488,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1501,
+            "external": 1124593664,
+            "first_relief": null,
+            "held_all": true,
+            "largest": 8064,
+            "max_alloc": 29716304896,
+            "max_reserved": 30423384064,
+            "min_free": 114823168,
+            "oom": 0,
+            "pid": 3560415,
+            "rank": 3,
+            "retries": 1,
+            "sha": "309f884fc8d9125098529071c77d48ff06dbd50bdf26f734f8aaa97af81ff2ac",
+            "total": 31662800896
+          }
+        ],
+        "direct": 53568,
+        "formal": false,
+        "launch": "662192d2f44aefad0296deec0fff40c05ec6ced9c67460a22d3919c505857982",
+        "lossless": false,
+        "metrics": {
+          "e2e_ms": 281393.75576375,
+          "output_tok_s": 43.25018222631694,
+          "p95": {
+            "e2e_ms": 378636.38146,
+            "tpot_ms": 230.73646045009787,
+            "ttft_ms": 349110.01888
+          },
+          "release_spread_ms": 35.9531,
+          "tpot_ms": 189.44953212512232,
+          "ttft_ms": 184584.87339,
+          "wall_ns": 378819213160
+        },
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "owner": "tw-mem240-64-eudslvap.2IgLa8h2",
+        "pool": 892,
+        "profile": 64,
+        "reference": "releasable_pressure",
+        "release_to_last_write_ns": 864351260,
+        "steps": 938,
+        "tree": "ddcad4a667b4bd1a16b0f5c9a9198e8d0ba35d8dd0390f5b0bb8a40706c8cc86",
+        "vs_a": {
+          "different": [
+            {
+              "http_ranks": [
+                23,
+                23
+              ],
+              "key": "request-22",
+              "position": 430,
+              "prefill_end_steps": [
+                577,
+                577
+              ]
+            },
+            {
+              "http_ranks": [
+                24,
+                24
+              ],
+              "key": "request-23",
+              "position": 506,
+              "prefill_end_steps": [
+                590,
+                590
+              ]
+            },
+            {
+              "http_ranks": [
+                27,
+                27
+              ],
+              "key": "request-26",
+              "position": 177,
+              "prefill_end_steps": [
+                618,
+                618
+              ]
+            },
+            {
+              "http_ranks": [
+                28,
+                28
+              ],
+              "key": "request-27",
+              "position": 10,
+              "prefill_end_steps": [
+                626,
+                626
+              ]
+            },
+            {
+              "http_ranks": [
+                29,
+                29
+              ],
+              "key": "request-28",
+              "position": 247,
+              "prefill_end_steps": [
+                635,
+                635
+              ]
+            },
+            {
+              "http_ranks": [
+                30,
+                30
+              ],
+              "key": "request-29",
+              "position": 344,
+              "prefill_end_steps": [
+                650,
+                650
+              ]
+            },
+            {
+              "http_ranks": [
+                31,
+                31
+              ],
+              "key": "request-30",
+              "position": 397,
+              "prefill_end_steps": [
+                659,
+                659
+              ]
+            },
+            {
+              "http_ranks": [
+                32,
+                32
+              ],
+              "key": "request-31",
+              "position": 219,
+              "prefill_end_steps": [
+                668,
+                668
+              ]
+            }
+          ],
+          "first_geometry_delta": 850,
+          "first_http_rank_delta": null,
+          "matched": 24,
+          "same_http_rank": 32,
+          "steps": [
+            939,
+            938
+          ]
+        },
+        "vs_b": {
+          "different": [],
+          "first_geometry_delta": null,
+          "first_http_rank_delta": null,
+          "matched": 32,
+          "same_http_rank": 32,
+          "steps": [
+            938,
+            938
+          ]
+        }
+      },
+      "phases": {
+        "coverage": {
+          "calls": 1501,
+          "decode": 1178,
+          "idle": [
+            279,
+            561,
+            1500
+          ],
+          "mixed": 290,
+          "prefill": 30,
+          "steps": 1498
+        },
+        "details": [
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 50425856,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 46309376,
+                "index": 664,
+                "n": 22,
+                "peak": 29129124352,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 50425856,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "first_relief": null,
+            "held_all": true,
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 47607808,
+                "index": 856,
+                "n": 7314,
+                "peak": 29669885952,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554875392,
+                "free": 47202304,
+                "index": 853,
+                "n": 7186,
+                "peak": 29659184128,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 851
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 49930240,
+                "index": 653,
+                "n": 7314,
+                "peak": 29669770240,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 413044736,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 564231680,
+                "free": 262307840,
+                "index": 571,
+                "n": 7296,
+                "peak": 29666323456,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30209474560,
+                "step": 569
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 413044736,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [
+              [
+                861,
+                7187,
+                0,
+                1
+              ]
+            ],
+            "trim": {
+              "free_gain": 740294656,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 740294656
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 119046144,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 114507776,
+                "index": 664,
+                "n": 22,
+                "peak": 29129124352,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 119046144,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "first_relief": null,
+            "held_all": true,
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 116285440,
+                "index": 856,
+                "n": 7314,
+                "peak": 29669885952,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 116002816,
+                "index": 846,
+                "n": 7188,
+                "peak": 29659253248,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 844
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 118685696,
+                "index": 653,
+                "n": 7314,
+                "peak": 29669770240,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 481816576,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 564231680,
+                "free": 330878976,
+                "index": 571,
+                "n": 7296,
+                "peak": 29666323456,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30209474560,
+                "step": 569
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 481816576,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [
+              [
+                861,
+                7187,
+                0,
+                1
+              ]
+            ],
+            "trim": {
+              "free_gain": 740294656,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 740294656
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 114970624,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 112308224,
+                "index": 791,
+                "n": 22,
+                "peak": 29129124352,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 789
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 114970624,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "first_relief": null,
+            "held_all": true,
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 112467968,
+                "index": 856,
+                "n": 7314,
+                "peak": 29669885952,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 112291840,
+                "index": 860,
+                "n": 7188,
+                "peak": 29659253760,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 858
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 114413568,
+                "index": 653,
+                "n": 7314,
+                "peak": 29669770240,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 478388224,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 564231680,
+                "free": 329388032,
+                "index": 571,
+                "n": 7296,
+                "peak": 29666323456,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30209474560,
+                "step": 569
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 478388224,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [
+              [
+                861,
+                7187,
+                0,
+                1
+              ]
+            ],
+            "trim": {
+              "free_gain": 740294656,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 740294656
+            }
+          },
+          {
+            "decode": {
+              "count": 1178,
+              "highest": {
+                "delta": 80664576,
+                "free": 119070720,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 114823168,
+                "index": 664,
+                "n": 22,
+                "peak": 29129124352,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 119070720,
+                "index": 1127,
+                "n": 21,
+                "peak": 29184972800,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1170,
+              "replay_steps": 1170
+            },
+            "first_relief": null,
+            "held_all": true,
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 115896320,
+                "index": 856,
+                "n": 7314,
+                "peak": 29669885952,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 557234688,
+                "free": 115896320,
+                "index": 855,
+                "n": 7186,
+                "peak": 29661543424,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 853
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 119029760,
+                "index": 653,
+                "n": 7314,
+                "peak": 29669770240,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 481882112,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 564231680,
+                "free": 330944512,
+                "index": 571,
+                "n": 7296,
+                "peak": 29666323456,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30209474560,
+                "step": 569
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 481882112,
+                "index": 570,
+                "n": 8064,
+                "peak": 29716304896,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30062673920,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [
+              [
+                861,
+                7187,
+                0,
+                1
+              ]
+            ],
+            "trim": {
+              "free_gain": 740294656,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 740294656
+            }
+          }
+        ],
+        "formal": false,
+        "lossless": false
+      }
+    },
+    {
+      "id": 241,
+      "server": {
+        "apc": 0,
+        "arm": "b1",
+        "client": "2ca6d5d4b6c6090902f93ec17e06d68e6294bbc479c6316bb02423e979df5671",
+        "counters": [
+          {
+            "alloc_and_max_external": 30906073600,
+            "before": {
+              "alloc": 29097820672,
+              "free": 1029955584,
+              "oom": 0,
+              "peak": 29097820672,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1502,
+            "external": 1193963520,
+            "largest": 8064,
+            "max_alloc": 29712110080,
+            "max_reserved": 30423384064,
+            "min_free": 45453312,
+            "oom": 0,
+            "pid": 3563635,
+            "rank": 0,
+            "retries": 0,
+            "sha": "66033e4235b467737113df7c4ffc7c3f898e43b84906a2e3f32ec9299ca7e943",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30839288320,
+            "before": {
+              "alloc": 29097820672,
+              "free": 1098829824,
+              "oom": 0,
+              "peak": 29097820672,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1502,
+            "external": 1127178240,
+            "largest": 8064,
+            "max_alloc": 29712110080,
+            "max_reserved": 30423384064,
+            "min_free": 115265536,
+            "oom": 0,
+            "pid": 3563636,
+            "rank": 1,
+            "retries": 0,
+            "sha": "a859283cd48bdd41cc4fbd4476a6c13ae3191bc18ade084c9f2fb49492397da2",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30840345088,
+            "before": {
+              "alloc": 29097820672,
+              "free": 1094225920,
+              "oom": 0,
+              "peak": 29097820672,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1502,
+            "external": 1128235008,
+            "largest": 8064,
+            "max_alloc": 29712110080,
+            "max_reserved": 30423384064,
+            "min_free": 111181824,
+            "oom": 0,
+            "pid": 3563637,
+            "rank": 2,
+            "retries": 0,
+            "sha": "4b5f18e3b7fbe9b9256262d85db0d77913e8d4a9d3c07000f4dddaf46b582339",
+            "total": 31662800896
+          },
+          {
+            "alloc_and_max_external": 30838764032,
+            "before": {
+              "alloc": 29097820672,
+              "free": 1098731520,
+              "oom": 0,
+              "peak": 29097820672,
+              "reserved": 29469179904,
+              "reserved_peak": 29469179904,
+              "retries": 0,
+              "total": 31662800896
+            },
+            "events": 1502,
+            "external": 1126653952,
+            "largest": 8064,
+            "max_alloc": 29712110080,
+            "max_reserved": 30423384064,
+            "min_free": 114655232,
+            "oom": 0,
+            "pid": 3563638,
+            "rank": 3,
+            "retries": 0,
+            "sha": "bbc5a9d73b709eb9f95cf292e01379efc56d3d71a7df31740fb7e5473f11bcbf",
+            "total": 31662800896
+          }
+        ],
+        "direct": 53568,
+        "formal": false,
+        "launch": "af192f88615b83a98643ce256cc71302bfe5ffa4cd8b640bd5507159a0183a48",
+        "lossless": false,
+        "markers": [
+          {
+            "before": 1098063872,
+            "during": 108208128,
+            "pid": 3563636,
+            "probe": 990904320,
+            "released": 1093869568,
+            "total": 31662800896
+          },
+          {
+            "before": 1094815744,
+            "during": 105017344,
+            "pid": 3563637,
+            "probe": 990904320,
+            "released": 1090678784,
+            "total": 31662800896
+          },
+          {
+            "before": 1095475200,
+            "during": 105762816,
+            "pid": 3563638,
+            "probe": 990904320,
+            "released": 1098645504,
+            "total": 31662800896
+          },
+          {
+            "before": 1029697536,
+            "during": 39841792,
+            "pid": 3563635,
+            "probe": 990904320,
+            "released": 1025503232,
+            "total": 31662800896
+          }
+        ],
+        "metrics": {
+          "e2e_ms": 279936.9089625,
+          "output_tok_s": 43.35706002079709,
+          "p95": {
+            "e2e_ms": 377302.27292,
+            "tpot_ms": 230.44004643835615,
+            "ttft_ms": 347321.23076
+          },
+          "release_spread_ms": 21.59806,
+          "tpot_ms": 188.70303070817027,
+          "ttft_ms": 183509.5148834375,
+          "wall_ns": 377885400720
+        },
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "owner": "tw-mem241-64-kwd77pdp.qvKJkI6d",
+        "pool": 924,
+        "profile": 64,
+        "reference": "post_graph_admission",
+        "release_to_last_write_ns": 815782740,
+        "steps": 939,
+        "tree": "553a4dbc0dd7ca5a34b3d2b1e104b1e28c5a9f2f2c1559d29bfd9ad1e4cd25ef",
+        "vs_a": {
+          "different": [],
+          "first_geometry_delta": null,
+          "first_http_rank_delta": null,
+          "matched": 32,
+          "same_http_rank": 32,
+          "steps": [
+            939,
+            939
+          ]
+        },
+        "vs_b": {
+          "different": [
+            {
+              "http_ranks": [
+                23,
+                23
+              ],
+              "key": "request-22",
+              "position": 430,
+              "prefill_end_steps": [
+                577,
+                577
+              ]
+            },
+            {
+              "http_ranks": [
+                24,
+                24
+              ],
+              "key": "request-23",
+              "position": 506,
+              "prefill_end_steps": [
+                590,
+                590
+              ]
+            },
+            {
+              "http_ranks": [
+                27,
+                27
+              ],
+              "key": "request-26",
+              "position": 177,
+              "prefill_end_steps": [
+                618,
+                618
+              ]
+            },
+            {
+              "http_ranks": [
+                28,
+                28
+              ],
+              "key": "request-27",
+              "position": 10,
+              "prefill_end_steps": [
+                626,
+                626
+              ]
+            },
+            {
+              "http_ranks": [
+                29,
+                29
+              ],
+              "key": "request-28",
+              "position": 247,
+              "prefill_end_steps": [
+                635,
+                635
+              ]
+            },
+            {
+              "http_ranks": [
+                30,
+                30
+              ],
+              "key": "request-29",
+              "position": 344,
+              "prefill_end_steps": [
+                650,
+                650
+              ]
+            },
+            {
+              "http_ranks": [
+                31,
+                31
+              ],
+              "key": "request-30",
+              "position": 397,
+              "prefill_end_steps": [
+                659,
+                659
+              ]
+            },
+            {
+              "http_ranks": [
+                32,
+                32
+              ],
+              "key": "request-31",
+              "position": 219,
+              "prefill_end_steps": [
+                668,
+                668
+              ]
+            }
+          ],
+          "first_geometry_delta": 850,
+          "first_http_rank_delta": null,
+          "matched": 24,
+          "same_http_rank": 32,
+          "steps": [
+            938,
+            939
+          ]
+        }
+      },
+      "phases": {
+        "coverage": {
+          "calls": 1502,
+          "decode": 1179,
+          "idle": [
+            279,
+            561,
+            1501
+          ],
+          "mixed": 290,
+          "prefill": 30,
+          "steps": 1499
+        },
+        "details": [
+          {
+            "decode": {
+              "count": 1179,
+              "highest": {
+                "delta": 80664576,
+                "free": 48328704,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 45453312,
+                "index": 664,
+                "n": 22,
+                "peak": 29124929536,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 48328704,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1168,
+              "replay_steps": 1168
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 48033792,
+                "index": 856,
+                "n": 7314,
+                "peak": 29665691136,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554875392,
+                "free": 46936064,
+                "index": 918,
+                "n": 7186,
+                "peak": 29654989312,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 916
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 50741248,
+                "index": 653,
+                "n": 7314,
+                "peak": 29665575424,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "post_capture": {
+              "before": 1029697536,
+              "during": 39841792,
+              "pid": 3563635,
+              "probe": 990904320,
+              "released": 1025503232,
+              "total": 31662800896
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 98209792,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 97771520,
+                "index": 565,
+                "n": 8064,
+                "peak": 29709750784,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 563
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 98209792,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [],
+            "transition": [
+              [
+                861,
+                7187,
+                952107008
+              ]
+            ],
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1179,
+              "highest": {
+                "delta": 80664576,
+                "free": 117121024,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 115265536,
+                "index": 664,
+                "n": 22,
+                "peak": 29124929536,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 117121024,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1168,
+              "replay_steps": 1168
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 116576256,
+                "index": 856,
+                "n": 7314,
+                "peak": 29665691136,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 115765248,
+                "index": 910,
+                "n": 7188,
+                "peak": 29655058944,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 908
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 119287808,
+                "index": 653,
+                "n": 7314,
+                "peak": 29665575424,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "post_capture": {
+              "before": 1098063872,
+              "during": 108208128,
+              "pid": 3563636,
+              "probe": 990904320,
+              "released": 1093869568,
+              "total": 31662800896
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 167690240,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 166490112,
+                "index": 565,
+                "n": 8064,
+                "peak": 29709750784,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 563
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 167690240,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [],
+            "transition": [
+              [
+                861,
+                7187,
+                952107008
+              ]
+            ],
+            "trim": {
+              "free_gain": 908099584,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1179,
+              "highest": {
+                "delta": 80664576,
+                "free": 112685056,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 111181824,
+                "index": 664,
+                "n": 22,
+                "peak": 29124929536,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 112685056,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1168,
+              "replay_steps": 1168
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 113373184,
+                "index": 856,
+                "n": 7314,
+                "peak": 29665691136,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 111771648,
+                "index": 1191,
+                "n": 7188,
+                "peak": 29655058944,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1189
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 115408896,
+                "index": 653,
+                "n": 7314,
+                "peak": 29665575424,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "post_capture": {
+              "before": 1094815744,
+              "during": 105017344,
+              "pid": 3563637,
+              "probe": 990904320,
+              "released": 1090678784,
+              "total": 31662800896
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 162947072,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611853824,
+                "free": 162807808,
+                "index": 285,
+                "n": 8064,
+                "peak": 29709750784,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 284
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 162947072,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [],
+            "transition": [
+              [
+                861,
+                7187,
+                952107008
+              ]
+            ],
+            "trim": {
+              "free_gain": 908124160,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          },
+          {
+            "decode": {
+              "count": 1179,
+              "highest": {
+                "delta": 80664576,
+                "free": 116887552,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "lowest_free": {
+                "delta": 24816128,
+                "free": 114655232,
+                "index": 664,
+                "n": 22,
+                "peak": 29124929536,
+                "phase": "decode",
+                "replay": 1,
+                "reserved": 30423384064,
+                "step": 662
+              },
+              "max_delta": {
+                "delta": 80664576,
+                "free": 116887552,
+                "index": 1127,
+                "n": 21,
+                "peak": 29180777984,
+                "phase": "decode",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 1125
+              },
+              "replay_calls": 1168,
+              "replay_steps": 1168
+            },
+            "mixed": {
+              "count": 290,
+              "highest": {
+                "delta": 565577216,
+                "free": 116621312,
+                "index": 856,
+                "n": 7314,
+                "peak": 29665691136,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 854
+              },
+              "lowest_free": {
+                "delta": 554945024,
+                "free": 114941952,
+                "index": 947,
+                "n": 7188,
+                "peak": 29655058944,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 945
+              },
+              "max_delta": {
+                "delta": 565694976,
+                "free": 118345728,
+                "index": 653,
+                "n": 7314,
+                "peak": 29665575424,
+                "phase": "mixed",
+                "replay": 0,
+                "reserved": 30423384064,
+                "step": 651
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "post_capture": {
+              "before": 1095475200,
+              "during": 105762816,
+              "pid": 3563638,
+              "probe": 990904320,
+              "released": 1098645504,
+              "total": 31662800896
+            },
+            "prefill": {
+              "count": 30,
+              "highest": {
+                "delta": 614213120,
+                "free": 167473152,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "lowest_free": {
+                "delta": 611854848,
+                "free": 166817792,
+                "index": 562,
+                "n": 8064,
+                "peak": 29709750272,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 560
+              },
+              "max_delta": {
+                "delta": 614213120,
+                "free": 167473152,
+                "index": 570,
+                "n": 8064,
+                "peak": 29712110080,
+                "phase": "prefill",
+                "replay": 0,
+                "reserved": 30377246720,
+                "step": 568
+              },
+              "replay_calls": 0,
+              "replay_steps": 0
+            },
+            "retries": [],
+            "transition": [
+              [
+                861,
+                7187,
+                952107008
+              ]
+            ],
+            "trim": {
+              "free_gain": 908066816,
+              "index": 572,
+              "n": 7170,
+              "reserved_drop": 908066816
+            }
+          }
+        ],
+        "formal": false,
+        "lossless": false
+      }
+    }
+  ],
+  "guard241": {
+    "staged": "a73ff44300f80c329447f01f27af32143e52927501145f1be99cef000fbcfd6f",
+    "normalized_one_final_newline": "30298af0c634a52cf81834d895d848a537689b1a9a0891125dee2d7ab688fd4b"
+  }
+}
