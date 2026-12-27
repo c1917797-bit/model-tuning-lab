@@ -1,5 +1,7 @@
 # q38_weave 0.2.1 长程数值、原生对照与用户安装
 
+> [后续结果](PAPER254.md)已确认 S251 通过同序输出核对。S252 的 64K 三轮已全部结束，配对吞吐增益中位数为 15.06%。下文保留本阶段原始进度。
+
 [用户安装](../../plugin/q38_weave/README.md) · [上一阶段](PAPER242.md) · [旧包报告](../../reports/Q38_WEAVE_VALIDATION.md) · [回执](../../../../.agents/experiments/exp-20261227-tokenweave-long021.yaml)
 
 2026-12-27 UTC，yyp 物理 2–5，910B4，TP4，Qwen3.8-27B BF16，vLLM 和 vLLM-Ascend 0.30.0，原生 MTP1、APC、FULL_DECODE_ONLY。32,768 与 65,536 输入，512 输出，32 个并发 HTTP 请求同时放行。只交付一个独立的 [wheel](../../plugin/q38_weave/wheels/q38_weave-0.2.1-py3-none-any.whl)，SHA-256 为 `fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93`。当前**未达到无损交付**。

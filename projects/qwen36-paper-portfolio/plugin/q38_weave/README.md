@@ -52,6 +52,8 @@ export VLLM_PLUGINS="${VLLM_PLUGINS:-ascend,ascend_kv_connector,ascend_model_loa
 
 ## 复核
 
+[0.2.1 的 64K 正式配对](../../tools/tokenweave_20261218/PAPER254.md)三轮吞吐增益中位数为 **15.06%**，自由调度 14/96 条完整序列一致。此结果只适用于报告中的硬件与配置。
+
 [0.2.1 双档普通安装实测](../../tools/tokenweave_20261218/PAPER248.md)已确认同一 wheel 由原生入口加载。两档各四个 worker 在默认模式实际执行优化。64K 这次运行出现额外的前缀缓存命中，未计入性能收益。自由调度和精度无损仍待通过。
 
 [插件验证报告](../../reports/Q38_WEAVE_VALIDATION.md)列出历史吞吐、精度、已知分歧及统一包测试范围。0.1 的 [site32](site32/)、[site64](site64/) 和两个历史 wheel 仅用于复核[原实验](../../tools/tokenweave_20261218/PAPER166.md)。复核历史结果使用其对应的 wheel。
