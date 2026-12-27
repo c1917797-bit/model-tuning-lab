@@ -49,7 +49,7 @@ class Client(unittest.TestCase):
                     return
                 if prompt[0]>=2:
                     ready.wait(timeout=20)
-                buf=response("test-"+str(prompt[0]))
+                buf=response(f"test-{self.client_address[1]}-{prompt[0]}")
                 self.send_response(200)
                 self.send_header("Content-Type","text/event-stream")
                 self.send_header("Content-Length",str(len(buf)))
@@ -80,6 +80,37 @@ class Client(unittest.TestCase):
                 fixtures[-1][1][-1]["cached"]=0
                 with self.assertRaises(ValueError):
                     bench.compare(fixtures)
+                cfg.transport="burst"
+                cfg.out=root/"burst"
+                bench.run(cfg)
+                other,second,stats=bench.checked(cfg.out)
+                self.assertEqual(len(other["dispatch"]),32)
+                self.assertGreaterEqual(stats["last_write_ms"],0)
+                incompatible=list(fixtures)
+                incompatible[-1]=(dict(other,round=3,arm="B"),second,stats)
+                with self.assertRaisesRegex(ValueError,"cache mismatch"):
+                    bench.compare(incompatible)
+                cfg.arm="B"
+                cfg.out=root/"burst-b"
+                bench.run(cfg)
+                pair=bench.check_pair(root/"burst",cfg.out)
+                self.assertEqual(pair["free_exact_of_32"],32)
+                wire=cfg.out/"04.sse"
+                before=wire.read_bytes()
+                wire.write_bytes(before.replace(b'"token_ids":[1,2]',b'"token_ids":[3,2]',1))
+                changed=json.loads((cfg.out/"run.json").read_bytes())
+                changed["clocks"][4]["sse_sha256"]=bench.sha256(wire.read_bytes()).hexdigest()
+                (cfg.out/"run.json").write_bytes(bench.encode(changed))
+                pair=bench.check_pair(root/"burst",cfg.out)
+                self.assertEqual(pair["different"],[dict(request=2,first_token=2)])
+                with self.assertRaises(ValueError):
+                    bench.check_pair(root/"trial",cfg.out)
+                cfg.out=root/"burst"
+                other["dispatch"][0]["body"]="tampered"
+                (cfg.out/"run.json").write_bytes(bench.encode(other))
+                with self.assertRaisesRegex(ValueError,"late or reordered"):
+                    bench.checked(cfg.out)
+                cfg.out=root/"trial"
                 f=cfg.out/"17.sse"
                 f.write_bytes(f.read_bytes()[:-10])
                 with self.assertRaises(ValueError):

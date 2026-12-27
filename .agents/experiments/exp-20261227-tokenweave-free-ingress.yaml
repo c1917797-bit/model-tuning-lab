@@ -1,0 +1,1086 @@
+{
+  "id": "exp-20261227-tokenweave-free-ingress",
+  "parent": "exp-20261227-tokenweave-full-qa",
+  "source_parent": "34324887795fbf11f84edd54a2f8a14c410b66fd",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER230.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    [
+      "live229",
+      "exec-00000000000012cc"
+    ],
+    [
+      "stock229",
+      "exec-00000000000012cd"
+    ],
+    [
+      "spin229",
+      "exec-00000000000012ce"
+    ],
+    [
+      "aff229",
+      "exec-00000000000012cf"
+    ],
+    [
+      "prep229",
+      "exec-00000000000012d0"
+    ],
+    [
+      "start229",
+      "exec-00000000000012d1"
+    ],
+    [
+      "tree229d",
+      "exec-00000000000012da"
+    ],
+    [
+      "watch229A1",
+      "exec-00000000000012d4"
+    ],
+    [
+      "wire229",
+      "exec-00000000000012d7"
+    ],
+    [
+      "wire229b",
+      "exec-00000000000012d9"
+    ],
+    [
+      "prep230",
+      "exec-00000000000012dd"
+    ],
+    [
+      "prep230b",
+      "exec-00000000000012de"
+    ],
+    [
+      "start230",
+      "exec-00000000000012e0"
+    ],
+    [
+      "watch229A2",
+      "exec-00000000000012e1"
+    ],
+    [
+      "audit229",
+      "exec-00000000000012e7"
+    ],
+    [
+      "label229",
+      "exec-00000000000012f6"
+    ],
+    [
+      "r23032a1",
+      "exec-00000000000012e3"
+    ],
+    [
+      "r23032a2",
+      "exec-00000000000012eb"
+    ],
+    [
+      "r23032b1",
+      "exec-00000000000012ef"
+    ],
+    [
+      "smoke230",
+      "exec-00000000000012f1"
+    ],
+    [
+      "review230a",
+      "exec-00000000000012f4"
+    ],
+    [
+      "r23064a1",
+      "exec-00000000000012f2"
+    ],
+    [
+      "r23064a2",
+      "exec-00000000000012f9"
+    ],
+    [
+      "review230b",
+      "exec-00000000000012fa"
+    ]
+  ],
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "controllers": [
+    {
+      "folder": "tw229-place.SKKQs4KD",
+      "formal": false,
+      "launch": "614fb1d2ab1515c48c6212837cbf61ca2bc70f47ce5aa81c8dc63c830bf56943",
+      "pid": 3507276,
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 742273526
+    },
+    {
+      "formal": false,
+      "job": "tw202-pairs.ingress230.oK3c2ldf",
+      "launch": "212cb7970fde5acc207c5cd1defc5ddaad9803a8630bf12d6967c5a76103211d",
+      "pid": 3510183,
+      "ticks": 742322433,
+      "until": "2026-12-28T10:24:24+00:00"
+    }
+  ],
+  "native_qa": [
+    {
+      "arm": "A1",
+      "correct": 261,
+      "count": 384,
+      "cpu": 30,
+      "entry": "e6e740291669d5567fed8ca38f65f28b419120d95b6e560775a2540bac0fd98f",
+      "first": null,
+      "formal": false,
+      "launch": "614fb1d2ab1515c48c6212837cbf61ca2bc70f47ce5aa81c8dc63c830bf56943",
+      "lossless": false,
+      "original": {
+        "changed": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9006,
+          9008,
+          9011,
+          9022,
+          9027,
+          9029,
+          9030,
+          9033,
+          9044,
+          9047,
+          9048,
+          9049,
+          9050,
+          9051,
+          9052,
+          9055,
+          9059,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9148,
+          9153,
+          9173,
+          9176,
+          9177,
+          9184,
+          9190,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "geometry": false,
+        "last_lost": [
+          8945,
+          9030,
+          9123
+        ],
+        "lost": [
+          9030,
+          9153
+        ]
+      },
+      "owner": "tw229-a1-skkqs4kd.f0DS7YBi",
+      "placement": "331876fa22f2d2bf42a962e6b72be97f9e5841a8b8c0c58c17c7fca93bd60a92",
+      "prefill": [
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          2,
+          25,
+          5
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          25,
+          6
+        ]
+      ],
+      "reference": "3bb1b488c1a58faf9a05f752aad76108486b4b0e7577be94d7dee1d60d6d7ed3",
+      "tokens": 21101
+    },
+    {
+      "arm": "A2",
+      "correct": 263,
+      "count": 384,
+      "cpu": 30,
+      "entry": "c4a1392f80b73192eada744c308796463f26a409496ac5ee68e37f673f1e91d9",
+      "first": {
+        "changed": [
+          8944,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          8968,
+          9006,
+          9008,
+          9011,
+          9022,
+          9027,
+          9029,
+          9030,
+          9033,
+          9044,
+          9047,
+          9048,
+          9049,
+          9050,
+          9051,
+          9052,
+          9055,
+          9059,
+          9105,
+          9116,
+          9119,
+          9123,
+          9124,
+          9148,
+          9153,
+          9199,
+          9211,
+          9212,
+          9217,
+          9221,
+          9223
+        ],
+        "geometry": false,
+        "last_lost": [
+          9221
+        ],
+        "lost": [
+          9055
+        ]
+      },
+      "formal": false,
+      "launch": "614fb1d2ab1515c48c6212837cbf61ca2bc70f47ce5aa81c8dc63c830bf56943",
+      "lossless": false,
+      "original": {
+        "changed": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8966,
+          8968,
+          9105,
+          9116,
+          9123,
+          9124,
+          9129,
+          9173,
+          9176,
+          9177,
+          9184,
+          9190,
+          9199,
+          9211,
+          9212,
+          9217,
+          9221,
+          9223,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "geometry": false,
+        "last_lost": [
+          8945,
+          9221
+        ],
+        "lost": []
+      },
+      "owner": "tw229-a2-skkqs4kd.aiYHvYQ2",
+      "placement": "98915aca5114b3c0f6f6ee5eb78f1e5c50356edefcc4705f480930ea04c2bac5",
+      "prefill": [
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          1,
+          25,
+          6
+        ],
+        [
+          2,
+          25,
+          5
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          2,
+          26,
+          4
+        ],
+        [
+          1,
+          26,
+          5
+        ],
+        [
+          1,
+          25,
+          6
+        ]
+      ],
+      "reference": "3bb1b488c1a58faf9a05f752aad76108486b4b0e7577be94d7dee1d60d6d7ed3",
+      "tokens": 20426
+    }
+  ],
+  "native_qa_hashes": [
+    "e0eea00b5e0daa80dd361013ec7dd1a54a01739925c86f17e1afad422c3aae0d",
+    "3bc2e939190824fe1371bb2311c903d3e02adee9475ad45a7c5f23c4f68492e5"
+  ],
+  "qa_AA_different": 37,
+  "qa_B_started": false,
+  "results": [
+    {
+      "formal": false,
+      "native_exact": 32,
+      "pair": {
+        "A": {
+          "apc_hit_tokens": 516096,
+          "e2e_ms": 117813.8685609375,
+          "last_write_ms": 42.1153,
+          "output_tok_s": 132.47226138120587,
+          "tpot_ms": 133.49042999143836,
+          "ttft_ms": 49600.0609403125,
+          "wall_ns": 123678722090
+        },
+        "B": {
+          "apc_hit_tokens": 516096,
+          "e2e_ms": 105662.966945,
+          "last_write_ms": 54.56268,
+          "output_tok_s": 146.40700123119612,
+          "tpot_ms": 122.27204169275929,
+          "ttft_ms": 43181.774095,
+          "wall_ns": 111907216610
+        },
+        "delta": {
+          "e2e_ms": -12150.901615937502,
+          "output_tok_s": 13.934739849990251,
+          "tpot_ms": -11.218388298679074,
+          "ttft_ms": -6418.2868453124975
+        },
+        "different": [],
+        "formal": false,
+        "free_exact_of_32": 32,
+        "improvement_pct": {
+          "e2e_ms": 10.313642837093173,
+          "output_tok_s": 10.518986922017781,
+          "tpot_ms": 8.403889551781784,
+          "ttft_ms": 12.940078547556844
+        },
+        "length": 32768,
+        "round": 1,
+        "transport": "burst"
+      },
+      "profile": 32,
+      "runs": [
+        {
+          "audit": "ce4a093e2a8dc0e79c7cfd83f32eeec9f7aa8cb6d91a2f0d854c7a3529e3c8b4",
+          "direct": 0,
+          "metrics": {
+            "apc_hit_tokens": 516096,
+            "e2e_ms": 117813.8685609375,
+            "last_write_ms": 42.1153,
+            "output_tok_s": 132.47226138120587,
+            "tpot_ms": 133.49042999143836,
+            "ttft_ms": 49600.0609403125,
+            "wall_ns": 123678722090
+          },
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "owner": "tw-ingress230-32-a1-ok3c2ldf.ac4qtMau",
+          "steps": 329
+        },
+        {
+          "audit": "954a84ba453352956a5cbf5a7a9312ad1f968a576d02244aa53e280187f74d37",
+          "direct": 0,
+          "metrics": {
+            "apc_hit_tokens": 516096,
+            "e2e_ms": 117797.895820625,
+            "last_write_ms": 66.78495,
+            "output_tok_s": 132.53507879255855,
+            "tpot_ms": 133.30982407473093,
+            "ttft_ms": 49676.3940803125,
+            "wall_ns": 123620102310
+          },
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "owner": "tw-ingress230-32-a2-ok3c2ldf.xz1SCiFh",
+          "steps": 329
+        },
+        {
+          "audit": "dda6ad66b07a88d65259f47c56d18955d580c6eb77a12e51d86f23d35538fb53",
+          "direct": 13440,
+          "metrics": {
+            "apc_hit_tokens": 516096,
+            "e2e_ms": 105662.966945,
+            "last_write_ms": 54.56268,
+            "output_tok_s": 146.40700123119612,
+            "tpot_ms": 122.27204169275929,
+            "ttft_ms": 43181.774095,
+            "wall_ns": 111907216610
+          },
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "owner": "tw-ingress230-32-b1-ok3c2ldf.a3BdgkZD",
+          "steps": 329
+        }
+      ]
+    },
+    {
+      "formal": false,
+      "native_exact": 5,
+      "profile": 64,
+      "runs": [
+        {
+          "audit": "ae359b11e4eb74273e94e12eafbe9e8ccd1e4833a81c6ad9d5b3e03bdca82ec8",
+          "direct": 0,
+          "metrics": {
+            "apc_hit_tokens": 0,
+            "e2e_ms": 323319.36200375,
+            "last_write_ms": 66.3878,
+            "output_tok_s": 37.748215736575546,
+            "tpot_ms": 216.11951819838552,
+            "ttft_ms": 212882.1489359375,
+            "wall_ns": 434033759750
+          },
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "owner": "tw-ingress230-64-a1-ok3c2ldf.hgMqHkpv",
+          "steps": 939
+        },
+        {
+          "audit": "66bfea1483efe2ea57487d021e86d238d230c3c91864ed4abb3feb1ca32ccff2",
+          "direct": 0,
+          "metrics": {
+            "apc_hit_tokens": 0,
+            "e2e_ms": 322128.818978125,
+            "last_write_ms": 71.65069,
+            "output_tok_s": 37.709186189456425,
+            "tpot_ms": 213.74809352984346,
+            "ttft_ms": 212903.4021015625,
+            "wall_ns": 434482990900
+          },
+          "order": [
+            0,
+            1,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            2,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "owner": "tw-ingress230-64-a2-ok3c2ldf.Q3jyywm2",
+          "steps": 943
+        }
+      ]
+    }
+  ],
+  "replay": [
+    [
+      "tw230-client.ertYrEOk/result32.json",
+      "89672f1fc2a681449fbe0650896f3b8cc9d826a1e22db2d0852314ae816b7c97"
+    ],
+    [
+      "tw230-64.KBXAsyVi/result64.json",
+      "a7be76d50b3a3ab0df7be9371191c6d0278c9d93b18074e3cc60587f0ccdd21b"
+    ]
+  ],
+  "q64_B_started": false,
+  "release_utc": "2026-12-27T10:53:04Z",
+  "idle_observed": true,
+  "preflight_failure": "tw202-pairs.ingress230.P5loZl4z: transport drift, stopped before MAIN. Reuse prepared context by profile.",
+  "controller_sha256": "9621e154c309912edb331946cc6ea083d7e21a8b162685e8b13073155268dea1",
+  "sender_frozen": "4a07836764570384b48bde2fcf95e5b1df6beec2bcc362a8575fd76c55c72ce5",
+  "sender_portable": "56f23a665d5121e8a9cb478ecedfef8923cfd750221c21cc2a550a2f8454e36f",
+  "q64_comparison": {
+    "different": [
+      {
+        "http_ranks": [
+          3,
+          11
+        ],
+        "key": "request-02",
+        "position": 391,
+        "prefill_end_steps": [
+          28,
+          101
+        ]
+      },
+      {
+        "http_ranks": [
+          4,
+          3
+        ],
+        "key": "request-03",
+        "position": 57,
+        "prefill_end_steps": [
+          37,
+          28
+        ]
+      },
+      {
+        "http_ranks": [
+          5,
+          4
+        ],
+        "key": "request-04",
+        "position": 59,
+        "prefill_end_steps": [
+          46,
+          37
+        ]
+      },
+      {
+        "http_ranks": [
+          6,
+          5
+        ],
+        "key": "request-05",
+        "position": 9,
+        "prefill_end_steps": [
+          55,
+          46
+        ]
+      },
+      {
+        "http_ranks": [
+          7,
+          6
+        ],
+        "key": "request-06",
+        "position": 111,
+        "prefill_end_steps": [
+          64,
+          55
+        ]
+      },
+      {
+        "http_ranks": [
+          8,
+          7
+        ],
+        "key": "request-07",
+        "position": 8,
+        "prefill_end_steps": [
+          73,
+          64
+        ]
+      },
+      {
+        "http_ranks": [
+          9,
+          8
+        ],
+        "key": "request-08",
+        "position": 15,
+        "prefill_end_steps": [
+          82,
+          73
+        ]
+      },
+      {
+        "http_ranks": [
+          10,
+          9
+        ],
+        "key": "request-09",
+        "position": 272,
+        "prefill_end_steps": [
+          92,
+          82
+        ]
+      },
+      {
+        "http_ranks": [
+          12,
+          12
+        ],
+        "key": "request-11",
+        "position": 106,
+        "prefill_end_steps": [
+          295,
+          295
+        ]
+      },
+      {
+        "http_ranks": [
+          13,
+          13
+        ],
+        "key": "request-12",
+        "position": 46,
+        "prefill_end_steps": [
+          304,
+          304
+        ]
+      },
+      {
+        "http_ranks": [
+          14,
+          14
+        ],
+        "key": "request-13",
+        "position": 27,
+        "prefill_end_steps": [
+          313,
+          313
+        ]
+      },
+      {
+        "http_ranks": [
+          15,
+          15
+        ],
+        "key": "request-14",
+        "position": 169,
+        "prefill_end_steps": [
+          322,
+          325
+        ]
+      },
+      {
+        "http_ranks": [
+          16,
+          16
+        ],
+        "key": "request-15",
+        "position": 178,
+        "prefill_end_steps": [
+          335,
+          334
+        ]
+      },
+      {
+        "http_ranks": [
+          17,
+          17
+        ],
+        "key": "request-16",
+        "position": 489,
+        "prefill_end_steps": [
+          344,
+          343
+        ]
+      },
+      {
+        "http_ranks": [
+          18,
+          18
+        ],
+        "key": "request-17",
+        "position": 23,
+        "prefill_end_steps": [
+          353,
+          354
+        ]
+      },
+      {
+        "http_ranks": [
+          19,
+          19
+        ],
+        "key": "request-18",
+        "position": 38,
+        "prefill_end_steps": [
+          362,
+          363
+        ]
+      },
+      {
+        "http_ranks": [
+          20,
+          20
+        ],
+        "key": "request-19",
+        "position": 407,
+        "prefill_end_steps": [
+          371,
+          372
+        ]
+      },
+      {
+        "http_ranks": [
+          21,
+          21
+        ],
+        "key": "request-20",
+        "position": 106,
+        "prefill_end_steps": [
+          380,
+          381
+        ]
+      },
+      {
+        "http_ranks": [
+          22,
+          22
+        ],
+        "key": "request-21",
+        "position": 183,
+        "prefill_end_steps": [
+          389,
+          390
+        ]
+      },
+      {
+        "http_ranks": [
+          23,
+          23
+        ],
+        "key": "request-22",
+        "position": 80,
+        "prefill_end_steps": [
+          577,
+          579
+        ]
+      },
+      {
+        "http_ranks": [
+          24,
+          24
+        ],
+        "key": "request-23",
+        "position": 123,
+        "prefill_end_steps": [
+          590,
+          592
+        ]
+      },
+      {
+        "http_ranks": [
+          27,
+          27
+        ],
+        "key": "request-26",
+        "position": 439,
+        "prefill_end_steps": [
+          618,
+          620
+        ]
+      },
+      {
+        "http_ranks": [
+          28,
+          28
+        ],
+        "key": "request-27",
+        "position": 170,
+        "prefill_end_steps": [
+          626,
+          628
+        ]
+      },
+      {
+        "http_ranks": [
+          29,
+          29
+        ],
+        "key": "request-28",
+        "position": 247,
+        "prefill_end_steps": [
+          635,
+          637
+        ]
+      },
+      {
+        "http_ranks": [
+          30,
+          30
+        ],
+        "key": "request-29",
+        "position": 16,
+        "prefill_end_steps": [
+          650,
+          649
+        ]
+      },
+      {
+        "http_ranks": [
+          31,
+          31
+        ],
+        "key": "request-30",
+        "position": 26,
+        "prefill_end_steps": [
+          659,
+          658
+        ]
+      },
+      {
+        "http_ranks": [
+          32,
+          32
+        ],
+        "key": "request-31",
+        "position": 219,
+        "prefill_end_steps": [
+          668,
+          670
+        ]
+      }
+    ],
+    "first_geometry_delta": 297,
+    "first_http_rank_delta": 3,
+    "matched": 5,
+    "same_http_rank": 23,
+    "steps": [
+      939,
+      943
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 """Standalone loopback-only replication aid for q38_weave. Python 3.11+."""
 import argparse
+from contextlib import ExitStack
+from urllib.request import Request
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from http.client import HTTPConnection
@@ -95,16 +97,25 @@ def result(rows, release):
                 apc_hit_tokens=sum(x["cached"] for x in measured))
 
 
-def fetch(port,body,gate,folder,i):
-    conn=HTTPConnection("127.0.0.1",port,timeout=1500)
+def fetch(port,body,gate,folder,i,sender=None):
+    managed=ExitStack()
+    if sender is None:
+        conn=HTTPConnection("127.0.0.1",port,timeout=1500)
+        managed.callback(conn.close)
+    else:
+        sender.thread.key=i
+        req=Request(f"http://127.0.0.1:{port}/v1/completions",data=body,method="POST")
     chunks=[]
     stamps=[]
     try:
         if gate:
             gate.wait(timeout=45)
         start=time.perf_counter_ns()
-        conn.request("POST","/v1/completions",body,{"Content-Type":"application/json"})
-        response=conn.getresponse()
+        if sender is None:
+            conn.request("POST","/v1/completions",body,{"Content-Type":"application/json"})
+            response=conn.getresponse()
+        else:
+            response=managed.enter_context(sender.open(req,timeout=1500))
         check(response.status==200 and response.headers.get_content_type()=="text/event-stream","HTTP status or MIME")
         while True:
             line=response.readline()
@@ -119,7 +130,7 @@ def fetch(port,body,gate,folder,i):
             check(now-start<1500*10**9,"deadline")
         end=time.perf_counter_ns()
     finally:
-        conn.close()
+        managed.close()
         with (folder/f"{i:02}.sse").open("xb") as out:
             out.writelines(chunks)
     return dict(start=start,end=end,tokens=stamps,sse_sha256=sha256(b"".join(chunks)).hexdigest())
@@ -134,7 +145,16 @@ def audit(folder):
         wire=(folder/f"{i:02}.sse").read_bytes()
         check(sha256(wire).hexdigest()==clocks["sse_sha256"],"stream digest")
         rows.append(sample(wire,clocks,run["length"],i>=2))
-    return run,rows,result(rows,run["release"])
+    mode=run.get("transport","threads")
+    check(mode in ("threads","burst") and (mode=="burst")==("dispatch" in run),"transport")
+    metrics=result(rows,run["release"])
+    if mode=="burst":
+        from tokenweave_20261218.burst230 import verify
+        receipts=[dict(key=i,request_sha256=run["requests"][i],submit_ns=c["start"],done_ns=c["end"])
+                  for i,c in enumerate(run["clocks"][2:],2)]
+        span=verify(run["dispatch"],range(2,34),receipts,run["release"])
+        metrics["last_write_ms"]=span/1e6
+    return run,rows,metrics
 
 
 def run(args):
@@ -151,14 +171,31 @@ def run(args):
             stamp=fetch(args.port,bodies[i],None,folder,i)
             sample((folder/f"{i:02}.sse").read_bytes(),stamp,args.length,False)
             clocks.append(stamp)
-        gate=threading.Barrier(33,action=lambda:info.update(release=time.perf_counter_ns()))
-        with ThreadPoolExecutor(max_workers=32) as pool:
-            jobs=[pool.submit(fetch,args.port,bodies[i],gate,folder,i) for i in range(2,34)]
-            try:
-                gate.wait(timeout=45)
-                clocks.extend(job.result() for job in jobs)
-            finally:
-                gate.abort()
+        mode=getattr(args,"transport","threads")
+        check(mode in ("threads","burst"),"transport")
+        info["transport"]=mode
+        sender=None
+        if mode=="burst":
+            from tokenweave_20261218.burst230 import Burst
+            sender=Burst(args.port,range(2,34),None,time.perf_counter_ns)
+
+        def release():
+            info["release"]=time.perf_counter_ns()
+
+        gate=threading.Barrier(33,action=release)
+        try:
+            with ThreadPoolExecutor(max_workers=32) as pool:
+                jobs=[pool.submit(fetch,args.port,bodies[i],gate,folder,i,sender) for i in range(2,34)]
+                try:
+                    gate.wait(timeout=45)
+                    clocks.extend(job.result() for job in jobs)
+                finally:
+                    gate.abort()
+            if sender is not None:
+                info["dispatch"]=sender.report()
+        finally:
+            if sender is not None:
+                sender.close()
         save(folder/"run.json",dict(info,clocks=clocks))
         metrics=audit(folder)[2]
         save(folder/"verified.json",metrics)
@@ -175,13 +212,35 @@ def checked(path):
     return run,rows,metrics
 
 
+def check_pair(left,right):
+    """Report one free A/B diagnostic with per-request first differences."""
+    a,x,m=checked(left)
+    b,y,n=checked(right)
+    check(a["arm"]=="A" and b["arm"]=="B" and a["round"]==b["round"]
+          and a["length"]==b["length"] and a["requests"]==b["requests"]
+          and a.get("transport","threads")==b.get("transport","threads")
+          and [p["cached"] for p in x]==[p["cached"] for p in y]
+          and not {p["response_id"] for p in x}&{p["response_id"] for p in y},"pair identity")
+    changes=[]
+    for j,(p,q) in enumerate(zip(x,y,strict=True)):
+        if p["output_sha256"]!=q["output_sha256"]:
+            check(j>=2,"different warmups")
+            ids=[parse((f/f"{j:02}.sse").read_bytes())[1] for f in (left,right)]
+            first=next(i for i,(l,r) in enumerate(zip(*ids,strict=True),1) if l!=r)
+            changes.append(dict(request=j-2,first_token=first))
+    return dict(formal=False,transport=a.get("transport","threads"),length=a["length"],round=a["round"],
+                free_exact_of_32=32-len(changes),different=changes,A=m,B=n,
+                delta={k:n[k]-m[k] for k in METRICS},
+                improvement_pct={k:100*(n[k]/m[k]-1)*(1 if k=="output_tok_s" else -1) for k in METRICS})
+
+
 def compare(runs):
     common=None
     seen=set()
     pairs={}
     for run,rows,metrics in runs:
         key=(run["round"],run["arm"])
-        ident=(run["length"],run["requests"],[x["cached"] for x in rows])
+        ident=(run["length"],run["requests"],[x["cached"] for x in rows],run.get("transport","threads"))
         if common is None:
             common=ident
         ids={x["response_id"] for x in rows}
@@ -212,6 +271,15 @@ if __name__=="__main__":
     job.add_argument("--length",type=int,choices=[32768,65536],required=True)
     job.add_argument("--inputs",type=Path,required=True)
     job.add_argument("--out",type=Path,required=True)
+    job.add_argument("--transport",choices=["threads","burst"],default="threads",
+                     help="burst uses a single sender after simultaneous release for free-scheduling diagnostics")
     modes.add_parser("compare").add_argument("folders",type=Path,nargs=6)
+    modes.add_parser("check-pair").add_argument("folders",type=Path,nargs=2,metavar="DIR")
     args=p.parse_args()
-    print(json.dumps(run(args) if args.action=="run" else compare(map(checked,args.folders)),indent=2,allow_nan=False))
+    if args.action=="run":
+        report=run(args)
+    elif args.action=="check-pair":
+        report=check_pair(*args.folders)
+    else:
+        report=compare(map(checked,args.folders))
+    print(json.dumps(report,indent=2,allow_nan=False))

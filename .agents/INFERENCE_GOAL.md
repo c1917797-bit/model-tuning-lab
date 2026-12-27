@@ -10,6 +10,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S229–230 自由调度诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER230.md)和[回执](experiments/exp-20261227-tokenweave-free-ingress.yaml)。两档正式三轮吞吐中位增益 +11.57% / +15.50%，最终门槛各 +10% 且无损。MMLU 原对变未判仍为 5 / 2。单核原生两次 37/384 条不同。32K 双原生与一次插件在相同新客户端下 32/32 全等，单对 +10.52%。64K 两次原生仅 5/32 全等，按预案跳过 B，已释放。保留原判，不复跑旧队列。下一步核对批内首差，不能用诊断代替自由无损。
+
 [S227–228 统一版全量精度及自由入批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md)和[回执](experiments/exp-20261227-tokenweave-full-qa.yaml)。双档性能三轮 +11.57% / +15.50%，达到 10% 尚缺 0 秒。统一版 GSM8K、HumanEval 两档全量全等。MMLU 两档各 14,042 已复判，自由原对变未判 5 / 2，同序七组全等。S209、S225、S226、S228 和两次独立终审均结束，2–5 卡已释放。首步线程试验收全仍差 18 条，未发版。先验证未改原生在相同外部到达条件下的自由入批稳定性，勿重跑已完成队列或按答案指定边界。无损仍未通过。
 
 [S226 自然容量与独立复验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER226.md)和[回执](experiments/exp-20261227-tokenweave-path-and-client.yaml)。64K 第三轮 D 自然 924 块、仅按 B 观测顺序入场即重现 16,384 个 ID，不据此宣称自由通过。GSM8K 两档已核 1,280、1,152 题全等。独立客户端复核 408 份历史响应。先查 S209、S225、S226 已有进程和终态，S226 在前两者结束后运行。
