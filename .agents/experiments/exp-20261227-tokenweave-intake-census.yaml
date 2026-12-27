@@ -1,0 +1,381 @@
+{
+  "id": "exp-20261227-tokenweave-intake-census",
+  "parent": "exp-20261227-tokenweave-goal-alignment",
+  "source_parent": "311d275a36db0ee5651ca80278f8ce6428a129b0",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER220.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    "exec-0000000000001242",
+    "exec-0000000000001243",
+    "exec-0000000000001244",
+    "exec-0000000000001245",
+    "exec-0000000000001246"
+  ],
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "extra": "89dec0013bc1a116a12fc6fcb9c205b291a98cd7192273a9e6573e5f5135035c",
+    "result": {
+      "all_serial_pairs": false,
+      "collected": 20,
+      "delivery_accepted": false,
+      "formal": false,
+      "groups": {
+        "32": {
+          "GSM8K": {
+            "correct": 968,
+            "count": 1024,
+            "exact": 1024,
+            "tokens": 374362
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        },
+        "64": {
+          "GSM8K": {
+            "correct": 968,
+            "count": 1024,
+            "exact": 1024,
+            "tokens": 374362
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        }
+      },
+      "mixed_verified": false
+    },
+    "hashes": [
+      "e382adccacfded8e6080046c8c9da6d0d0e4880dc6dac11dcb990d8e6dd12432  tw220-audit.fs2DA9Vo/increment.py",
+      "6fc5d98dbc6c871c9fa14e03add278dd38d9211148d8c19582e72ae677645f98  tw220-audit.fs2DA9Vo/prefix.json"
+    ]
+  },
+  "hashes": [
+    "9dcda203a4ecf5e6ab89cc684a27e3d1977a236d522a87e6fc5916bd96395554  tw220-intake.H7gvoJVo/intake220.py",
+    "06474e00f605c7de0fb1642d601c598f2d804c18158738814a37e5685fd084fa  tw220-intake.H7gvoJVo/summary.json"
+  ],
+  "profiles": {
+    "32": {
+      "total": {
+        "changed": 508,
+        "changed_packets": 29,
+        "lost": 5,
+        "native_multi": 1,
+        "packets": 439,
+        "plugin_multi": 2,
+        "rows": 14042,
+        "won": 2
+      },
+      "cases": {
+        "identical": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 410,
+          "plugin_multi": 0,
+          "rows": 13120,
+          "won": 0
+        },
+        "second_larger": {
+          "changed": 112,
+          "changed_packets": 9,
+          "lost": 1,
+          "native_multi": 0,
+          "packets": 9,
+          "plugin_multi": 0,
+          "rows": 282,
+          "won": 0
+        },
+        "second_smaller": {
+          "changed": 340,
+          "changed_packets": 17,
+          "lost": 3,
+          "native_multi": 0,
+          "packets": 17,
+          "plugin_multi": 0,
+          "rows": 544,
+          "won": 1
+        },
+        "start_larger": {
+          "changed": 50,
+          "changed_packets": 2,
+          "lost": 1,
+          "native_multi": 0,
+          "packets": 2,
+          "plugin_multi": 2,
+          "rows": 64,
+          "won": 0
+        },
+        "start_smaller": {
+          "changed": 6,
+          "changed_packets": 1,
+          "lost": 0,
+          "native_multi": 1,
+          "packets": 1,
+          "plugin_multi": 0,
+          "rows": 32,
+          "won": 1
+        }
+      },
+      "critical": [
+        {
+          "changed": 15,
+          "first": 1707,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            1731
+          ],
+          "reason": "second_smaller",
+          "second": [
+            [
+              17,
+              7797,
+              1,
+              2
+            ],
+            [
+              16,
+              7138,
+              1,
+              2
+            ]
+          ],
+          "stage": 14
+        },
+        {
+          "changed": 20,
+          "first": 2091,
+          "initial": [
+            1,
+            2
+          ],
+          "lost": [
+            2122
+          ],
+          "reason": "start_larger",
+          "second": null,
+          "stage": 17
+        },
+        {
+          "changed": 3,
+          "first": 9131,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            9134
+          ],
+          "reason": "second_smaller",
+          "second": [
+            [
+              26,
+              7892,
+              1,
+              2
+            ],
+            [
+              14,
+              4220,
+              1,
+              2
+            ]
+          ],
+          "stage": 71
+        },
+        {
+          "changed": 28,
+          "first": 14699,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            14719
+          ],
+          "reason": "second_smaller",
+          "second": [
+            [
+              29,
+              7908,
+              1,
+              2
+            ],
+            [
+              24,
+              6657,
+              1,
+              2
+            ]
+          ],
+          "stage": 116
+        },
+        {
+          "changed": 10,
+          "first": 15467,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            15468
+          ],
+          "reason": "second_larger",
+          "second": [
+            [
+              11,
+              2980,
+              1,
+              2
+            ],
+            [
+              28,
+              7545,
+              1,
+              2
+            ]
+          ],
+          "stage": 122
+        }
+      ]
+    },
+    "64": {
+      "total": {
+        "changed": 845,
+        "changed_packets": 40,
+        "lost": 2,
+        "native_multi": 3,
+        "packets": 439,
+        "plugin_multi": 3,
+        "rows": 14042,
+        "won": 3
+      },
+      "cases": {
+        "identical": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 399,
+          "plugin_multi": 0,
+          "rows": 12762,
+          "won": 0
+        },
+        "second_larger": {
+          "changed": 125,
+          "changed_packets": 6,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 6,
+          "plugin_multi": 0,
+          "rows": 192,
+          "won": 0
+        },
+        "second_smaller": {
+          "changed": 594,
+          "changed_packets": 28,
+          "lost": 2,
+          "native_multi": 0,
+          "packets": 28,
+          "plugin_multi": 0,
+          "rows": 896,
+          "won": 3
+        },
+        "start_larger": {
+          "changed": 60,
+          "changed_packets": 3,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 3,
+          "plugin_multi": 3,
+          "rows": 96,
+          "won": 0
+        },
+        "start_smaller": {
+          "changed": 66,
+          "changed_packets": 3,
+          "lost": 0,
+          "native_multi": 3,
+          "packets": 3,
+          "plugin_multi": 0,
+          "rows": 96,
+          "won": 0
+        }
+      },
+      "critical": [
+        {
+          "changed": 17,
+          "first": 2091,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            2122
+          ],
+          "reason": "second_smaller",
+          "second": [
+            [
+              19,
+              7882,
+              1,
+              2
+            ],
+            [
+              10,
+              4084,
+              1,
+              2
+            ]
+          ],
+          "stage": 17
+        },
+        {
+          "changed": 26,
+          "first": 14731,
+          "initial": [
+            1,
+            1
+          ],
+          "lost": [
+            14735
+          ],
+          "reason": "second_smaller",
+          "second": [
+            [
+              25,
+              7884,
+              1,
+              2
+            ],
+            [
+              7,
+              2051,
+              1,
+              2
+            ]
+          ],
+          "stage": 116
+        }
+      ]
+    }
+  },
+  "accepted": false,
+  "lossless": false
+}

@@ -10,6 +10,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S220 双档首差与精度进度](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER220.md)和[回执](experiments/exp-20261227-tokenweave-intake-census.yaml)。两档 GSM8K 分别已核 1,024/1,319，均逐 token 全等。MMLU 所有 69 个出现输出变化的包在前两步已有可见差异，第二步 B 较少及较多均有回退。保持无损拒绝，先查 S209 原队列及已有 26 份终审进程。
+
 [S219 双档终验与精度复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER219.md)和[回执](experiments/exp-20261227-tokenweave-goal-alignment.yaml)。两档最终目标均为三轮配对整模吞吐提升中位数 ≥10% 且精度无损。0.2.0 两档性能已过，复用 S206。HumanEval 全等，GSM8K 前 19 份合并回执中 32K 已核 1,024 题、64K 已核 896 题。MMLU 全量仍有原对变错，自由调度未过，继续补齐精度与交付。
 
 [S217 同序原生逐条重现 38 条差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER217.md)和[回执](experiments/exp-20261227-tokenweave-native-coverage.yaml)。第 071、122 组的控制已闭合，选择分片上的 38 条自由差异均由同序原生重现，保留无损拒绝。优先核实 tw209-serial.TRU5Lrmx，GSM8K 32K 已复核 768 题，64K 已复核 640 题。仅补缺项，不重复控制或 S206 计时。
