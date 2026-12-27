@@ -1,0 +1,70 @@
+{
+  "id": "exp-20261227-tokenweave-release-recipe",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER222.md",
+  "parent": "exp-20261227-tokenweave-free-intake-probe",
+  "source_parent": "166270a1af83a805d990289f27bb014bf031bf1b",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    "exec-0000000000001257",
+    "exec-0000000000001258",
+    "exec-0000000000001259",
+    "exec-000000000000125a",
+    "exec-000000000000125b",
+    "exec-000000000000125c",
+    "exec-000000000000125e",
+    "exec-000000000000125f",
+    "exec-0000000000001260",
+    "exec-0000000000001261"
+  ],
+  "hashes": [
+    "f9a998d4c1161b81e693001eaa3eff78a00de818780b2300064dbd38d7830c1a  tw222-recipe.w2HP1hPw/recipe222.py",
+    "1236381507bb3d776876f18ed0dce026e6c84739d1f529d44a50b631d3609b5a  tw222-recipe.w2HP1hPw/check/reports/Q38_WEAVE_VALIDATION.md",
+    "72bdc37e896ecf6373f7dab39206abcf6a75d4b2e5b6af4a74ab4037fac185ae  tw222-recipe.w2HP1hPw/summary.json"
+  ],
+  "result": {
+    "accepted": false,
+    "modules": 7,
+    "profiles": {
+      "32": {
+        "free_exact": [
+          21,
+          27,
+          23
+        ],
+        "input_hash": "d822f49d6d28fd33dc73e0217e925518044a928a898277006b63a4ea68b3ab99",
+        "median_gain_pct": 11.569538639282344,
+        "requests": 204,
+        "timing_pass": true
+      },
+      "64": {
+        "free_exact": [
+          6,
+          4,
+          4
+        ],
+        "input_hash": "ac61bd44c17e9420c642ed16891edf8714b2184bc4db9a623c48cbf79b0e9ea6",
+        "median_gain_pct": 15.496437853039572,
+        "requests": 204,
+        "timing_pass": true
+      }
+    },
+    "services": 12,
+    "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+  },
+  "timing_pins": [
+    {
+      "hash": "fe15c4735955e292d0f95063eb22697c121ae466440c30e47d62ca04224bf0e8",
+      "file": "tw202-pairs.byqoKWRE/report32.json"
+    },
+    {
+      "hash": "6010c1af44e6a98e7e42869cda0d5c3e43b3253bbbd03aa0a824f6883e3c5f6c",
+      "file": "tw202-pairs.byqoKWRE/report64.json"
+    }
+  ],
+  "accepted": false,
+  "lossless": false
+}
