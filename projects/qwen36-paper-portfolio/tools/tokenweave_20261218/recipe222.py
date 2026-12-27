@@ -60,7 +60,20 @@ def inspect(root, project):
         check(names and names == {str(p.relative_to(bundle/"src")).replace(chr(92),"/")
                                   for p in (bundle/"src/q38_weave").rglob("*.py")}, "module inventory")
         files = {name:z.read(name) for name in names}
-    check(all((bundle/"src"/name).read_bytes() == data for name,data in files.items()), "source drift")
+    # The current checkout can contain the 0.2.1 candidate. Validate the
+    # historical sources at their recorded revision, never against a new build.
+    if not all((bundle/"src"/name).read_bytes() == data for name,data in files.items()):
+        import subprocess
+        historical = "c4a9f52102facc1d0fc91fe451677f281dfe23d6"
+        for name,data in files.items():
+            ref = historical+":projects/qwen36-paper-portfolio/plugin/q38_weave/src/"+name
+            check(subprocess.check_output(["git","show",ref], cwd=project) == data,
+                  "archived 0.2.0 source drift")
+        current = bundle/"wheels/q38_weave-0.2.1-py3-none-any.whl"
+        check(digest(current) == "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93", "candidate release")
+        with zipfile.ZipFile(current) as candidate:
+            check(all((bundle/"src"/name).read_bytes() == candidate.read(name) for name in names),
+                  "candidate source drift")
     result = {}
     seen = set()
     for k,pin in PINS.items():

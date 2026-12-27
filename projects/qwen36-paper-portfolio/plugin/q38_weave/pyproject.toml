@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "q38-weave"
-version = "0.2.0"
+version = "0.2.1"
 description = "Qwen3.8-27B TP4 mixed prefill plugin for the installed vLLM-Ascend 0.30.0 stack"
 requires-python = ">=3.11"
 

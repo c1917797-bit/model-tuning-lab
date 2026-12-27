@@ -1,8 +1,10 @@
 # q38_weave 0.2.0 在 Qwen3.8-27B 上的端到端验证
 
+> 当前[独立插件](../plugin/q38_weave/README.md)已更新为 0.2.1 候选版。[新包验证记录](../tools/tokenweave_20261218/PAPER242.md)单列。下文三轮计时、精度与复现命令始终对应 0.2.0。
+
 **两档性能通过，精度无损未通过。** 2026 年 12 月 27 日复核，原生 MTP1 与统一版插件各启动 6 次服务。每档独立三轮 A/B 配对，吞吐增益中位数均达到 10%。两档 GSM8K 和 HumanEval 全量通过。全量 MMLU 仍有 7 次原对变未判。保留自由调度失败，当前制品可用于复验，不能按无损版本交付。
 
-[安装说明](../plugin/q38_weave/README.md) · [源码](../plugin/q38_weave/src/q38_weave/) · [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [正式计时](../tools/tokenweave_20261218/PAPER206.md) · [复核入口](../tools/tokenweave_20261218/PAPER222.md) · [历史构建与中途结果](Q38_WEAVE_HISTORY_20261227.md)
+[安装说明](../plugin/q38_weave/README.md) · [源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/) · [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [正式计时](../tools/tokenweave_20261218/PAPER206.md) · [复核入口](../tools/tokenweave_20261218/PAPER222.md) · [历史构建与中途结果](Q38_WEAVE_HISTORY_20261227.md)
 
 ## 1　验收范围
 
@@ -14,7 +16,7 @@
 每列改善取三轮配对变化的中位数。自由全等按 32 个请求 × 3 轮统计，每条 512 个输出 token 均相同才算全等。同序结果单列，不计入性能。
 
 - yyp 的 4 张 910B4，物理 2–5 映射逻辑 0–3。Qwen3.8-27B BF16，TP4，Python 3.12.16，vLLM 0.30.0+empty，vLLM-Ascend 0.30.0，CANN 9.2.1。A 使用原安装版。B 只增加同一份独立插件。原生 MTP1、APC、FULL_DECODE_ONLY 保持开启。计时不启用 profiling 和诊断钩子。
-- [tw_live.py](../plugin/q38_weave/src/q38_weave/tw_live.py) 组织混合预填充投影、跨卡归约与相邻层重叠。[vtc22.py](../plugin/q38_weave/src/q38_weave/vtc22.py) 在满足布局与依赖条件时将 GDN 两个原生分支直接写入合并结果。64K 另有 [pack38.py](../plugin/q38_weave/src/q38_weave/pack38.py) 常驻布局与形状检查。收益属于整个组合，未拆分给单篇论文。
+- [tw_live.py](https://github.com/c1917797-bit/model-tuning-lab/blob/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/tw_live.py) 组织混合预填充投影、跨卡归约与相邻层重叠。[vtc22.py](https://github.com/c1917797-bit/model-tuning-lab/blob/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/vtc22.py) 在满足布局与依赖条件时将 GDN 两个原生分支直接写入合并结果。64K 另有 [pack38.py](https://github.com/c1917797-bit/model-tuning-lab/blob/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/pack38.py) 常驻布局与形状检查。收益属于整个组合，未拆分给单篇论文。
 - **BS32 表示 32 条独立 HTTP 请求同时放行。** 两档在途峰值均为 32，引擎运行请求采样峰值分别为 32 和 11。32K 主测每轮 APC 命中 516,096 个 token，64K 为 0。所有轮次均无抢占。不能把 64K 解读为 32 条始终同时驻留，也不能把此结果外推到其他前缀分布。
 
 ## 2　正式性能明细

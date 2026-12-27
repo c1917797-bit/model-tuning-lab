@@ -8,7 +8,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import patch
 
 P = Path(__file__).resolve().parents[2] / "plugin/q38_weave"
-W = P / "wheels/q38_weave-0.2.0-py3-none-any.whl"
+W = P / "wheels/q38_weave-0.2.1-py3-none-any.whl"
 
 
 class Unified(unittest.TestCase):
@@ -22,7 +22,7 @@ class Unified(unittest.TestCase):
                              {"q38_weave/"+name for name in py})
             for name,data in py.items():
                 self.assertEqual(z.read("q38_weave/"+name), data)
-            self.assertEqual(z.read("q38_weave-0.2.0.dist-info/entry_points.txt").decode().splitlines(),
+            self.assertEqual(z.read("q38_weave-0.2.1.dist-info/entry_points.txt").decode().splitlines(),
                              ["[vllm.general_plugins]", "q38_weave = q38_weave:register"])
 
     def test_routing(self):

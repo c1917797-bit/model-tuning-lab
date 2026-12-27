@@ -35,7 +35,7 @@ def _activate(limit):
         raise RuntimeError("Q38_WEAVE_DIR must be private")
     os.environ.setdefault("Q38_WEAVE_MODE", "measure")
     tw_live.install(extended=limit == 66048)
-    print(f"q38_weave 0.2.0 max_model_len={limit} pid={os.getpid()} dir={path}", flush=True)
+    print(f"q38_weave 0.2.1 max_model_len={limit} pid={os.getpid()} dir={path}", flush=True)
 
 
 def register():

@@ -1,18 +1,31 @@
 # q38_weave
 
-Qwen3.8-27B BF16 混合预填充插件。**安装一次，32K 和 64K 服务共用 [q38_weave 0.2.0](wheels/q38_weave-0.2.0-py3-none-any.whl)**。[源码](src/q38_weave/)仅包含一个 `vllm.general_plugins` 入口 [q38_weave:register](src/q38_weave/__init__.py)。保留已安装的 vLLM 和 vLLM-Ascend 0.30.0。
+Qwen3.8-27B BF16 混合预填充插件。**安装一次，32K 和 64K 服务共用 [q38_weave 0.2.1](wheels/q38_weave-0.2.1-py3-none-any.whl)**。[源码](src/q38_weave/)仅包含一个 `vllm.general_plugins` 入口 [q38_weave:register](src/q38_weave/__init__.py)。保留已安装的 vLLM 和 vLLM-Ascend 0.30.0。
+
+0.2.1 为候选版本，尚未通过完整交付验收。0.2.0 的三轮测量仅适用于[旧版 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl)。[旧版源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave)与其一一对应。
 
 ## 安装和加载
 
-在本目录下，用实际运行 vLLM 的 Python 安装。建议在干净的虚拟环境执行。若旧服务通过 `PYTHONPATH`、`--target` 挂载 0.1，先从新服务环境移除旧目录，避免两个同名入口。
+用户只需要一个 wheel。先正常安装 vLLM 和 vLLM-Ascend 0.30.0，确认原生服务能在下表的配置下启动。用运行该服务的 Python，在 wheel 所在目录执行以下命令。若使用仓库副本，先进入本目录下的 `wheels/`。先清除旧插件的 `PYTHONPATH` 挂载。无需安装本仓库、替换框架文件或启动旁路进程。
 
 ```bash
-set -euo pipefail
-sha256sum -c SHA256SUMS
-python -m pip install --no-deps --no-index ./wheels/q38_weave-0.2.0-py3-none-any.whl
+WHEEL=q38_weave-0.2.1-py3-none-any.whl
+echo "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93  $WHEEL" | sha256sum -c - &&
+python -m pip install --no-deps --no-index "./$WHEEL"
 ```
 
-基线服务保持原生配置，插件默认不接管。候选服务在**同一份原生启动脚本**中将 `q38_weave` 追加到原生插件名单。以下为 yyp 的原生名单与增量。若已有明确名单，保留其值。
+安装后可在同一环境检查入口。只读元数据，不会初始化设备。
+
+```bash
+python - <<'PY'
+from importlib.metadata import entry_points
+ep, = [e for e in entry_points(group="vllm.general_plugins") if e.name == "q38_weave"]
+assert ep.dist.version == "0.2.1" and ep.value == "q38_weave:register"
+print(ep.dist.version, ep.value)
+PY
+```
+
+**仅在候选服务的启动环境中**增加一个 `VLLM_PLUGINS` 设置。以下示例在已有名单上追加插件，未设置时使用 yyp 的原生名单。如果环境还有其他插件，请保留完整的原生名单。仅安装 wheel、未明确列出 `q38_weave` 时，入口保持原生行为。
 
 ```bash
 export VLLM_PLUGINS="${VLLM_PLUGINS:-ascend,ascend_kv_connector,ascend_model_loader,ascend_service_profiling,ascend_model},q38_weave"
@@ -27,8 +40,16 @@ export VLLM_PLUGINS="${VLLM_PLUGINS:-ascend,ascend_kv_connector,ascend_model_loa
 
 策略在 worker 初始化时选定。64K 服务接收较短输入仍使用 64K 策略。切换服务上限需启动新进程，无需重装。其他服务上限暂未开放。实际是否走优化仍取决于混合批条件。
 
-默认 `measure`。日志包含 `q38_weave 0.2.0 max_model_len=...` 和每个 worker 的目录。可选设置 `Q38_WEAVE_DIR="$(mktemp -d)/q38_weave"` 并导出，统一收集本次新服务的四秩日志。每次用新目录。检查 `vtc22/vtc22-*.jsonl` 中的 `bound`、`mixed`、`hits` 和回退计数。64K 权重记录在相邻的 `q38_resident38`。设置 `Q38_WEAVE_MODE=verify` 仅用于数值检查。回退时关闭候选服务，恢复原生名单并重新启动。
+64K 的 `measure` 需要 `--gpu-memory-utilization 0.94` 和自动 KV 容量。不要设置 `--num-gpu-blocks-override` 或 `--kv-cache-memory-bytes`。图捕获完成后若设备可见空闲不足 953 MiB，或无法分配并归还 945 MiB 的临时工作区，启动会失败。检查每个进程的 `weave-post-guard` 记录。该测试只检查启动时空间，持续运行仍需核查显存压力。首次进入大混合形状和随后首次进入大奇数行形状，各释放一次未使用的分配器缓存。32K 服务和独立校验模式沿用原有探测方式。
+
+默认 `measure`。日志包含 `q38_weave 0.2.1 max_model_len=...` 和每个 worker 的目录。可选设置 `Q38_WEAVE_DIR="$(mktemp -d)/q38_weave"` 并导出，统一收集本次新服务的四秩日志。每次用新目录。检查 `vtc22/vtc22-*.jsonl` 中的 `bound`、`mixed`、`hits` 和回退计数。64K 权重记录在相邻的 `q38_resident38`。设置 `Q38_WEAVE_MODE=verify` 仅用于数值检查。回退时关闭候选服务，恢复原生名单并重新启动。
+
+## 确认与回退
+
+1. 在新进程的启动日志中确认四个不同的 worker 都打印 `q38_weave 0.2.1 max_model_len=...`。只看到 Python 入口不能证明模型已实际走优化路径。
+2. 发送混合预填充请求，检查每个 worker 的 `vtc22` 记录是否出现命中。纯解码或不满足形状条件时允许回退。
+3. 回退时关闭候选服务，在原启动环境去掉 `,q38_weave`。原来未设置名单时恢复 `unset VLLM_PLUGINS`。用原命令重启。运行中修改环境变量不会撤销已安装的钩子。彻底卸载可执行 `python -m pip uninstall q38-weave`。
 
 ## 复核
 
-[插件验证报告](../../reports/Q38_WEAVE_VALIDATION.md)列出历史吞吐、精度、已知分歧及统一包测试范围。0.1 的 [site32](site32/)、[site64](site64/) 和两个历史 wheel 仅用于复核[原实验](../../tools/tokenweave_20261218/PAPER166.md)。新服务统一使用 0.2.0。
+[插件验证报告](../../reports/Q38_WEAVE_VALIDATION.md)列出历史吞吐、精度、已知分歧及统一包测试范围。0.1 的 [site32](site32/)、[site64](site64/) 和两个历史 wheel 仅用于复核[原实验](../../tools/tokenweave_20261218/PAPER166.md)。复核历史结果使用其对应的 wheel。

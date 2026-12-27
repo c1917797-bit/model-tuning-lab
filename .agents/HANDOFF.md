@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S242–247 独立安装和 64K 对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER242.md)和[回执](experiments/exp-20261227-tokenweave-integrated-021.yaml)。0.2.0 正式 32K / 64K +11.57% / +15.50%，MMLU 原判 5 / 2 回退仍在。0.2.1 安装、注册、回退通过。64K 有界 32/32，原始同时放行 2/32、诊断 +15.13%。对三轮原生均稳定的请求 17 首差 99。先读 S245 终态，禁止重复申请，补普通安装四秩实际命中，追查自由分歧。两档各 ≥10% 且无损，未通过交付。
+
 [S239–241 分阶段显存检查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER239.md)和[回执](experiments/exp-20261227-tokenweave-phase-memory.yaml)。原版 32K / 64K 各三轮 +11.57% / +15.50%，最终各 ≥10% 且无损。64K 候选自然容量 924 块，受限客户端自由 A1/B 全等 32/32，零重试、零 OOM，诊断 +14.50%。MMLU 原判 5 / 2 回退仍在。四卡已释放。下一项将 S241 的 64K 准入和切换清理并入单一插件，移除观测扩展，补验变更路径与原始客户端，分开解决 MMLU 入批。不能继承旧版验收或再做同序回放。
 
 [S234–238 64K 缓存容量验证](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER235.md)和[回执](experiments/exp-20261227-tokenweave-bounded-client.yaml)。32K / 64K 各三轮 +11.57% / +15.50%，最终各 ≥10% 且无损。MMLU 原判 5 / 2 回退仍在。64K 受限发送缓冲区的独立原生两次 32/32，相对插件 24/32。仅将诊断原生的 KV 容量从 924 改为 892 即与插件 32/32 全等。S238 复核完毕，四卡释放。优先核实 B 混合分支临时张量寿命和启动预算，不强改容量或挪用诊断原生，不再重复已完成计时和同序检查。

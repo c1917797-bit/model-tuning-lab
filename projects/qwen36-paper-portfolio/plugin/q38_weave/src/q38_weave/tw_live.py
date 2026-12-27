@@ -309,6 +309,68 @@ def with_oracle_workspace(original,torch):
     return profile
 
 
+def _install_long_workspace(runner, torch):
+    """Check mixed-path capacity after real KV allocation and graph capture.
+
+    The native dry run and the mixed forward do not execute simultaneously.
+    Keep the native sizing pass intact. Reserve twice the six-buffer envelope
+    as a separate allocation test before serving. Never force a KV block count.
+    """
+    from vllm_ascend.worker.worker import NPUWorker
+    warmup = NPUWorker.compile_or_warm_up_model
+    execute = runner.execute_model
+    if getattr(warmup, "_weave_workspace", False):
+        return
+
+    @wraps(warmup)
+    def admit(worker, *args, **kwargs):
+        cfg = worker.cache_config
+        model = worker.model_runner
+        if (worker.model_config.max_model_len != 66048 or model.max_num_tokens != 8064
+                or cfg.num_gpu_blocks_override is not None or cfg.kv_cache_memory_bytes is not None
+                or cfg.gpu_memory_utilization != 0.94):
+            raise RuntimeError("q38_weave 64K requires 0.94 utilization and automatic KV sizing")
+        result = warmup(worker, *args, **kwargs)
+        size = 2 * 8064 * 5120 * 2 * 6
+        torch.npu.synchronize()
+        torch.npu.empty_cache()
+        before, total = torch.npu.mem_get_info()
+        if before < size + (8 << 20):
+            raise RuntimeError("insufficient free device memory after warmup")
+        scratch = torch.empty(size, device=model.device, dtype=torch.uint8)
+        try:
+            if scratch.numel() != size:
+                raise RuntimeError("workspace size")
+            during = torch.npu.mem_get_info()[0]
+        finally:
+            del scratch
+            torch.npu.empty_cache()
+        released = torch.npu.mem_get_info()[0]
+        print("weave-post-guard", json.dumps(dict(pid=os.getpid(), total=total,
+              before=before, during=during, released=released, probe=size)), flush=True)
+        return result
+
+    @wraps(execute)
+    def forward(self, scheduler_output, *args, **kwargs):
+        # Only release unused cached memory at the first large mixed shape
+        # and the first large odd shape (native projection fallback).
+        phase = getattr(self, "_weave_memory_phase", 0)
+        if phase < 2:
+            n = scheduler_output.total_num_scheduled_tokens
+            counts = scheduler_output.num_scheduled_tokens
+            if phase == 0 and n >= 7168 and counts and min(counts.values()) <= 2:
+                torch.npu.empty_cache()
+                self._weave_memory_phase = phase = 1
+            if phase == 1 and 7168 <= n <= 8064 and n % 2:
+                torch.npu.empty_cache()
+                self._weave_memory_phase = 2
+        return execute(self, scheduler_output, *args, **kwargs)
+
+    admit._weave_workspace = True
+    NPUWorker.compile_or_warm_up_model = admit
+    runner.execute_model = forward
+
+
 def _install_stream(extended):
     if not os.getenv("Q38_WEAVE_DIR"):
         return
@@ -324,7 +386,9 @@ def _install_stream(extended):
     check(verify or os.environ["Q38_WEAVE_MODE"]=="measure","unknown mode")
     if verify:
         NPUModelRunner.profile_run=with_oracle_workspace(NPUModelRunner.profile_run,torch)
-    if not verify:
+    elif extended:
+        _install_long_workspace(NPUModelRunner, torch)
+    else:
         # The stock dummy batch never takes our mixed path. Account for
         # three sharded outputs, their ordered copies and two permutations,
         # plus three producer buffers spanning the stream hand-off.
@@ -375,7 +439,7 @@ def _install_stream(extended):
                                   core=sha(flow.__file__),pid=os.getpid(),
                                   reference=sha(flow.reference.__file__),
                                   capture=sha(capture_source.__file__),
-                                  restore=flow.RESTORE,buffers=(6 if verify else 6))),file=io[3])
+                                  restore=flow.RESTORE,buffers=(12 if extended and not verify else 6))),file=io[3])
         group,mapping,stream,fp=io
         k=((n+576)//1152)*384
         if n not in cache:
