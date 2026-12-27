@@ -1,0 +1,1561 @@
+{
+  "id": "exp-20261227-tokenweave-release-cohort",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER264.md",
+  "parent": "exp-20261227-tokenweave-worker-binding",
+  "source_parent": "95a0e2ee9faaf6f2d844f768cba719c68aaedba7",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "lossless": false,
+  "accepted": false,
+  "S264": {
+    "claim": {
+      "folder": "tw264-release.I8CVvndZ",
+      "formal": false,
+      "launch": "b01ea31ddaa10d72477fe8bbe876417a7531cbeba5d3e35349b4e9b914884af9",
+      "pid": 3622905,
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 745289088
+    },
+    "jobs": [
+      {
+        "correct": [
+          4,
+          4,
+          4
+        ],
+        "formal": false,
+        "index": 17,
+        "introduced": 1,
+        "launch": "b01ea31ddaa10d72477fe8bbe876417a7531cbeba5d3e35349b4e9b914884af9",
+        "lossless": false,
+        "manifest": "6f19fb76beb763f9abbe1d5a8e2e4e2e53520b383ea226b31be97a71ac1eb841",
+        "owner": "tw264-q64-017-i8cvvndz.tCfOPQVj",
+        "prefill": [
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            15,
+            16
+          ],
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            19,
+            12
+          ],
+          [
+            1,
+            18,
+            13
+          ],
+          [
+            1,
+            16,
+            15
+          ],
+          [
+            1,
+            16,
+            15
+          ],
+          [
+            1,
+            16,
+            15
+          ],
+          [
+            1,
+            16,
+            15
+          ]
+        ],
+        "profile": 64,
+        "proof": {
+          "cache_tokens": 735281,
+          "direct_calls": 0,
+          "guard": [
+            {
+              "before": 1096073216,
+              "during": 106217472,
+              "pid": 3623128,
+              "probe": 990904320,
+              "released": 1091878912,
+              "total": 31662800896
+            },
+            {
+              "before": 1091702784,
+              "during": 101847040,
+              "pid": 3623129,
+              "probe": 990904320,
+              "released": 1087508480,
+              "total": 31662800896
+            },
+            {
+              "before": 1025409024,
+              "during": 35553280,
+              "pid": 3623127,
+              "probe": 990904320,
+              "released": 1021214720,
+              "total": 31662800896
+            },
+            {
+              "before": 1096663040,
+              "during": 106807296,
+              "pid": 3623130,
+              "probe": 990904320,
+              "released": 1092468736,
+              "total": 31662800896
+            }
+          ],
+          "input_checks": 0,
+          "mixed_events": 24,
+          "output_checks": 0,
+          "pids": [
+            3623127,
+            3623128,
+            3623129,
+            3623130
+          ],
+          "projection_rows": [
+            7948
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "recovered": 106,
+        "reference": "9e734a78e12e04f8e31d680136d63d09832fc0fe16c654bf94dc97596cd9e74e",
+        "step_exact": [
+          false,
+          false
+        ],
+        "targets_exact": [
+          2122
+        ],
+        "tokens": 119319,
+        "unresolved": 17,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [
+              2062,
+              2063,
+              2064,
+              2065,
+              2067,
+              2068,
+              2069,
+              2071,
+              2072,
+              2073,
+              2075,
+              2077,
+              2079,
+              2081,
+              2083,
+              2085,
+              2087,
+              2090
+            ],
+            "exact": 366,
+            "frozen_gain": [],
+            "frozen_lost": [],
+            "last_lost": [
+              2063,
+              2079,
+              2081
+            ],
+            "prefill": [
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                18,
+                13
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ]
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              2027,
+              2028,
+              2030,
+              2031,
+              2032,
+              2033,
+              2038,
+              2039,
+              2041,
+              2043,
+              2045,
+              2046,
+              2049,
+              2051,
+              2052,
+              2053,
+              2054,
+              2055,
+              2056,
+              2062,
+              2063,
+              2064,
+              2067,
+              2068,
+              2070,
+              2071,
+              2072,
+              2073,
+              2077,
+              2078,
+              2080,
+              2081,
+              2083,
+              2084,
+              2085,
+              2086,
+              2087,
+              2088,
+              2090,
+              2091,
+              2093,
+              2094,
+              2098,
+              2099,
+              2100,
+              2102,
+              2105,
+              2106,
+              2110,
+              2111,
+              2112,
+              2115,
+              2116,
+              2118,
+              2120,
+              2122,
+              2125,
+              2126,
+              2127,
+              2128,
+              2129,
+              2131,
+              2132,
+              2133,
+              2135,
+              2138,
+              2140,
+              2142,
+              2144,
+              2145,
+              2146,
+              2147,
+              2150,
+              2151,
+              2154,
+              2187,
+              2188,
+              2189,
+              2190,
+              2191,
+              2192,
+              2193,
+              2194,
+              2195,
+              2196,
+              2197,
+              2198,
+              2203,
+              2205,
+              2206,
+              2207,
+              2208,
+              2209,
+              2210,
+              2214,
+              2217,
+              2218,
+              2220,
+              2222,
+              2223,
+              2224,
+              2228,
+              2229,
+              2230,
+              2233,
+              2234,
+              2235,
+              2237,
+              2238,
+              2239,
+              2241,
+              2242,
+              2243,
+              2244,
+              2245,
+              2246,
+              2247,
+              2248,
+              2249,
+              2250
+            ],
+            "exact": 264,
+            "frozen_gain": [
+              2122
+            ],
+            "frozen_lost": [
+              2041
+            ],
+            "last_lost": [
+              2052,
+              2063,
+              2081,
+              2120,
+              2122,
+              2133,
+              2150,
+              2207
+            ],
+            "prefill": [
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                7,
+                19,
+                5
+              ],
+              [
+                1,
+                6,
+                19,
+                6
+              ],
+              [
+                1,
+                10,
+                19,
+                2
+              ],
+              [
+                1,
+                15,
+                16
+              ],
+              [
+                1,
+                19,
+                12
+              ],
+              [
+                1,
+                11,
+                19,
+                1
+              ],
+              [
+                1,
+                11,
+                17,
+                3
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ],
+              [
+                1,
+                16,
+                15
+              ]
+            ]
+          }
+        ],
+        "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+      },
+      {
+        "correct": [
+          24,
+          23,
+          23
+        ],
+        "formal": false,
+        "index": 116,
+        "introduced": 28,
+        "launch": "b01ea31ddaa10d72477fe8bbe876417a7531cbeba5d3e35349b4e9b914884af9",
+        "lossless": false,
+        "manifest": "9485fbf43d68f6c8e8ef081535811af37386114832e8f18372346c125c36759e",
+        "owner": "tw264-q64-116-i8cvvndz.zsfUiExF",
+        "prefill": [
+          [
+            1,
+            26,
+            6
+          ],
+          [
+            1,
+            16,
+            15
+          ],
+          [
+            1,
+            25,
+            6
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            18,
+            13
+          ]
+        ],
+        "profile": 64,
+        "proof": {
+          "cache_tokens": 735281,
+          "direct_calls": 0,
+          "guard": [
+            {
+              "before": 1091719168,
+              "during": 102043648,
+              "pid": 3627947,
+              "probe": 990904320,
+              "released": 1087705088,
+              "total": 31662800896
+            },
+            {
+              "before": 1092194304,
+              "during": 102338560,
+              "pid": 3627946,
+              "probe": 990904320,
+              "released": 1088000000,
+              "total": 31662800896
+            },
+            {
+              "before": 1096339456,
+              "during": 106483712,
+              "pid": 3627945,
+              "probe": 990904320,
+              "released": 1092145152,
+              "total": 31662800896
+            },
+            {
+              "before": 1026854912,
+              "during": 36999168,
+              "pid": 3627944,
+              "probe": 990904320,
+              "released": 1022660608,
+              "total": 31662800896
+            }
+          ],
+          "input_checks": 0,
+          "mixed_events": 23,
+          "output_checks": 0,
+          "pids": [
+            3627944,
+            3627945,
+            3627946,
+            3627947
+          ],
+          "projection_rows": [
+            7886
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "recovered": 26,
+        "reference": "4885eb7baf863e67d9ee5d06e6198bdd47f1b6928126a57a1b6a6fdcf8be5b75",
+        "step_exact": [
+          false,
+          false
+        ],
+        "targets_exact": [
+          14735
+        ],
+        "tokens": 149359,
+        "unresolved": 0,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [
+              14699,
+              14701,
+              14702,
+              14703,
+              14704,
+              14705,
+              14706,
+              14707,
+              14708,
+              14709,
+              14711,
+              14712,
+              14713,
+              14714,
+              14716,
+              14717,
+              14718,
+              14719,
+              14720,
+              14721,
+              14722,
+              14723,
+              14724,
+              14725,
+              14727,
+              14728,
+              14729,
+              14730
+            ],
+            "exact": 356,
+            "frozen_gain": [],
+            "frozen_lost": [
+              14719
+            ],
+            "last_lost": [
+              14714
+            ],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                25,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              14699,
+              14701,
+              14702,
+              14703,
+              14704,
+              14705,
+              14706,
+              14707,
+              14708,
+              14709,
+              14711,
+              14712,
+              14713,
+              14714,
+              14716,
+              14717,
+              14718,
+              14719,
+              14720,
+              14721,
+              14722,
+              14723,
+              14724,
+              14725,
+              14727,
+              14728,
+              14729,
+              14730,
+              14732,
+              14733,
+              14734,
+              14735,
+              14736,
+              14737,
+              14738,
+              14740,
+              14742,
+              14743,
+              14744,
+              14745,
+              14746,
+              14747,
+              14748,
+              14749,
+              14750,
+              14753,
+              14754,
+              14755,
+              14756,
+              14757,
+              14758,
+              14759,
+              14760,
+              14762
+            ],
+            "exact": 330,
+            "frozen_gain": [
+              14735
+            ],
+            "frozen_lost": [
+              14719
+            ],
+            "last_lost": [
+              14714,
+              14756
+            ],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                7,
+                24
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          }
+        ],
+        "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+      }
+    ],
+    "terminal": {
+      "completed": [
+        17,
+        116
+      ],
+      "formal": false,
+      "lossless": false
+    },
+    "new_release_only": true,
+    "full_complete": false
+  },
+  "S265_267": {
+    "jobs": [
+      "tw265-wire.e4hTKSf1",
+      "tw266-wire.CRgCFSkf",
+      "tw267-wire.B5sTNscQ"
+    ],
+    "pins": [
+      "5184f9a60fbf725b919e5eb30f30cac9df47eca84ad40e24a514e3be2eda2b3a",
+      "b76d8453e6ff85a7fbcdd6e235b7cfaeb57db94dcb598ee9d5d94ac22109dcdb",
+      "b3f38bd88462ce400d97a1d9cdb0d33e97a3021e26f5afd381740482b2ebf07a"
+    ],
+    "failed_first": "tw265-wire.kUg7z2jz",
+    "failure_pin": "d5909913d154e8bfe94c20c16513a373e75f240d81c6e117b57a76473d85481a",
+    "verification": {
+      "formal": false,
+      "lossless": false,
+      "model": false,
+      "report": {
+        "265": {
+          "profiles": {
+            "32": {
+              "eligible": false,
+              "max_moved": 21,
+              "min_margin_ns": -144941750,
+              "ordered": 6,
+              "overlap": 1,
+              "write_ns": [
+                19193740,
+                113014840
+              ]
+            },
+            "64": {
+              "eligible": false,
+              "max_moved": 21,
+              "min_margin_ns": 191350,
+              "ordered": 3,
+              "overlap": 12,
+              "write_ns": [
+                23584850,
+                211803670
+              ]
+            }
+          },
+          "source": "f0013d18bb662bb0adb8cd36f1a688d258d89103931b51ede726064167e98ce0",
+          "wire": "35b61a3603a8ae78a6a1f45d68ed023fa3f4ffe253d24473aed7550db818957d"
+        },
+        "266": {
+          "profiles": {
+            "32": {
+              "eligible": true,
+              "max_moved": 0,
+              "min_margin_ns": 402290,
+              "ordered": 12,
+              "overlap": 12,
+              "write_ns": [
+                191313250,
+                199678200
+              ]
+            },
+            "64": {
+              "eligible": false,
+              "max_moved": 19,
+              "min_margin_ns": 528470,
+              "ordered": 0,
+              "overlap": 12,
+              "write_ns": [
+                114450220,
+                270290350
+              ]
+            }
+          },
+          "source": "169a5468ecd09fe51d9665f42e109ea5707aa82f5f08fad526072e437eb72930",
+          "wire": "284dd5bab02326b6c6e0f10c432d7d9c60d9fe60aad329935218e127c04395c5"
+        },
+        "267": {
+          "profiles": {
+            "32": {
+              "eligible": true,
+              "max_moved": 0,
+              "min_margin_ns": 353330,
+              "ordered": 12,
+              "overlap": 12,
+              "write_ns": [
+                183906110,
+                194500490
+              ]
+            },
+            "64": {
+              "eligible": true,
+              "max_moved": 0,
+              "min_margin_ns": 676460,
+              "ordered": 12,
+              "overlap": 12,
+              "write_ns": [
+                378957550,
+                389787700
+              ]
+            }
+          },
+          "source": "3bd29dceb4cf6d5756d5cc597109298c901f8a3d86672bbf99fa05272df84c74",
+          "wire": "db88f1998c8af024294e7f1756787a79ba4c1cf782345be66d494fde337d7311"
+        }
+      }
+    }
+  },
+  "S268": {
+    "claim": {
+      "formal": false,
+      "job": "tw202-pairs.wire268.PwZ9pxVN",
+      "launch": "fefd04e9abbdf527bf5c305feb07f1437aa5b26a60d786a10059541628ea48d4",
+      "pid": 3627389,
+      "ticks": 745343039,
+      "until": "2026-12-28T10:24:24+00:00"
+    },
+    "snapshot": [
+      {
+        "event": "quality_first",
+        "utc": "2026-12-27T18:27:29Z",
+        "owner": "tw264-release.I8CVvndZ"
+      },
+      {
+        "event": "waiting",
+        "utc": "2026-12-27T18:43:13Z",
+        "key": "wire268-32-a1-pwz9pxvn",
+        "previous": null
+      },
+      {
+        "event": "main",
+        "utc": "2026-12-27T18:43:14Z",
+        "key": "wire268-32-a1-pwz9pxvn",
+        "after": null,
+        "remaining": 56470
+      }
+    ],
+    "terminal": null,
+    "formal": false,
+    "lossless": false
+  },
+  "S269": {
+    "job": "tw269-review.kBcjuira",
+    "grades": [
+      {
+        "A": {
+          "alternate_losses": [
+            2063,
+            2079,
+            2081
+          ],
+          "coverage": {
+            "different": {
+              "changed": 18,
+              "packets": 1,
+              "questions": 32
+            },
+            "same": {
+              "changed": 0,
+              "packets": 11,
+              "questions": 352
+            }
+          },
+          "exact": 366,
+          "grades": [],
+          "owner": "tw170-q64-017a.ljMUBfjb"
+        },
+        "B": {
+          "alternate_losses": [
+            2052,
+            2063,
+            2081,
+            2120,
+            2122,
+            2133,
+            2150,
+            2207
+          ],
+          "coverage": {
+            "different": {
+              "changed": 120,
+              "packets": 6,
+              "questions": 192
+            },
+            "same": {
+              "changed": 0,
+              "packets": 6,
+              "questions": 192
+            }
+          },
+          "exact": 264,
+          "grades": [
+            {
+              "after": false,
+              "before": true,
+              "finish": "stop",
+              "gap": [
+                0,
+                0
+              ],
+              "lengths": [
+                2,
+                138
+              ],
+              "missing": true,
+              "ordinal": 2041,
+              "same_prefill": false,
+              "shapes": [
+                [
+                  [
+                    1,
+                    412,
+                    0,
+                    0
+                  ],
+                  [
+                    7,
+                    2960,
+                    1,
+                    2
+                  ],
+                  [
+                    19,
+                    7904,
+                    8,
+                    16
+                  ],
+                  [
+                    5,
+                    2074,
+                    27,
+                    54
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    412,
+                    0,
+                    0
+                  ],
+                  [
+                    19,
+                    7946,
+                    1,
+                    2
+                  ],
+                  [
+                    12,
+                    4992,
+                    20,
+                    40
+                  ]
+                ]
+              ]
+            },
+            {
+              "after": true,
+              "before": false,
+              "finish": "stop",
+              "gap": [
+                0,
+                0
+              ],
+              "lengths": [
+                115,
+                6
+              ],
+              "missing": false,
+              "ordinal": 2122,
+              "same_prefill": false,
+              "shapes": [
+                [
+                  [
+                    1,
+                    408,
+                    0,
+                    0
+                  ],
+                  [
+                    10,
+                    4084,
+                    1,
+                    2
+                  ],
+                  [
+                    19,
+                    7945,
+                    11,
+                    22
+                  ],
+                  [
+                    2,
+                    824,
+                    30,
+                    60
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    408,
+                    0,
+                    0
+                  ],
+                  [
+                    19,
+                    7882,
+                    1,
+                    2
+                  ],
+                  [
+                    12,
+                    4971,
+                    20,
+                    40
+                  ]
+                ]
+              ]
+            }
+          ],
+          "owner": "tw200-q64-017b.5OcdmVNM"
+        },
+        "audit": "e2c49cd7fd5db7c103430ed61fe68c2a1a18299c1cdc6338b129124ab9a64b14",
+        "correct": [
+          4,
+          4,
+          4
+        ],
+        "formal": false,
+        "full_complete": false,
+        "index": 17,
+        "launch": "b01ea31ddaa10d72477fe8bbe876417a7531cbeba5d3e35349b4e9b914884af9",
+        "lossless": false,
+        "lost_restored": [
+          2122
+        ],
+        "owner": "tw264-q64-017-i8cvvndz.tCfOPQVj",
+        "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+      },
+      {
+        "A": {
+          "alternate_losses": [
+            14714
+          ],
+          "coverage": {
+            "different": {
+              "changed": 28,
+              "packets": 1,
+              "questions": 32
+            },
+            "same": {
+              "changed": 0,
+              "packets": 11,
+              "questions": 352
+            }
+          },
+          "exact": 356,
+          "grades": [
+            {
+              "after": false,
+              "before": true,
+              "finish": "stop",
+              "gap": [
+                28672,
+                28672
+              ],
+              "lengths": [
+                2,
+                430
+              ],
+              "missing": true,
+              "ordinal": 14719,
+              "same_prefill": false,
+              "shapes": [
+                [
+                  [
+                    1,
+                    258,
+                    0,
+                    0
+                  ],
+                  [
+                    29,
+                    7908,
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    644,
+                    30,
+                    60
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    258,
+                    0,
+                    0
+                  ],
+                  [
+                    16,
+                    4734,
+                    1,
+                    2
+                  ],
+                  [
+                    15,
+                    3818,
+                    17,
+                    34
+                  ]
+                ]
+              ]
+            }
+          ],
+          "owner": "tw180-q64-116a.dUnbZccU"
+        },
+        "B": {
+          "alternate_losses": [
+            14714,
+            14756
+          ],
+          "coverage": {
+            "different": {
+              "changed": 54,
+              "packets": 2,
+              "questions": 64
+            },
+            "same": {
+              "changed": 0,
+              "packets": 10,
+              "questions": 320
+            }
+          },
+          "exact": 330,
+          "grades": [
+            {
+              "after": false,
+              "before": true,
+              "finish": "stop",
+              "gap": [
+                28672,
+                28672
+              ],
+              "lengths": [
+                2,
+                430
+              ],
+              "missing": true,
+              "ordinal": 14719,
+              "same_prefill": false,
+              "shapes": [
+                [
+                  [
+                    1,
+                    258,
+                    0,
+                    0
+                  ],
+                  [
+                    29,
+                    7908,
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    644,
+                    30,
+                    60
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    258,
+                    0,
+                    0
+                  ],
+                  [
+                    16,
+                    4734,
+                    1,
+                    2
+                  ],
+                  [
+                    15,
+                    3818,
+                    17,
+                    34
+                  ]
+                ]
+              ]
+            },
+            {
+              "after": true,
+              "before": false,
+              "finish": "stop",
+              "gap": [
+                28672,
+                28672
+              ],
+              "lengths": [
+                224,
+                2
+              ],
+              "missing": false,
+              "ordinal": 14735,
+              "same_prefill": false,
+              "shapes": [
+                [
+                  [
+                    1,
+                    255,
+                    0,
+                    0
+                  ],
+                  [
+                    7,
+                    2051,
+                    1,
+                    2
+                  ],
+                  [
+                    24,
+                    7464,
+                    7,
+                    14
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    255,
+                    0,
+                    0
+                  ],
+                  [
+                    25,
+                    7884,
+                    1,
+                    2
+                  ],
+                  [
+                    6,
+                    1631,
+                    25,
+                    50
+                  ]
+                ]
+              ]
+            }
+          ],
+          "owner": "tw180-q64-116b.DZYZbTNs"
+        },
+        "audit": "2d7d1b893bc5203e1d7c0f000337298894b29997d2efd69a0ceb2980a00caa3e",
+        "correct": [
+          24,
+          23,
+          23
+        ],
+        "formal": false,
+        "full_complete": false,
+        "index": 116,
+        "launch": "b01ea31ddaa10d72477fe8bbe876417a7531cbeba5d3e35349b4e9b914884af9",
+        "lossless": false,
+        "lost_restored": [
+          14735
+        ],
+        "owner": "tw264-q64-116-i8cvvndz.zsfUiExF",
+        "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+      }
+    ],
+    "pins": [
+      "f4a213c7f85f854183b227c0e039cac9004eb639447ca13b3ed1dd36f3d8224f",
+      "79cdf9413f10d5ef29ade81cb3c523e8a51ba91a5fe1217da4a5c78c2fedfb86",
+      "254479b3615b17f19fa410388d73faf483f91b1d9d06b6351153d3e3648db308"
+    ]
+  },
+  "operations": [
+    [
+      "state264",
+      "exec-0000000000001446"
+    ],
+    [
+      "entry264",
+      "exec-0000000000001447"
+    ],
+    [
+      "bindings264",
+      "exec-0000000000001448"
+    ],
+    [
+      "site264",
+      "exec-0000000000001449"
+    ],
+    [
+      "prep264",
+      "exec-000000000000144a"
+    ],
+    [
+      "start264",
+      "exec-000000000000144b"
+    ],
+    [
+      "wait264",
+      "exec-000000000000144c"
+    ],
+    [
+      "live264a",
+      "exec-000000000000144d"
+    ],
+    [
+      "inputs265",
+      "exec-000000000000144e"
+    ],
+    [
+      "run265",
+      "exec-000000000000144f"
+    ],
+    [
+      "run265b",
+      "exec-0000000000001450"
+    ],
+    [
+      "live264b",
+      "exec-0000000000001451"
+    ],
+    [
+      "live264c",
+      "exec-0000000000001452"
+    ],
+    [
+      "live264d",
+      "exec-0000000000001454"
+    ],
+    [
+      "run266b",
+      "exec-0000000000001455"
+    ],
+    [
+      "run267",
+      "exec-0000000000001456"
+    ],
+    [
+      "binding268",
+      "exec-0000000000001457"
+    ],
+    [
+      "prep268",
+      "exec-0000000000001458"
+    ],
+    [
+      "start268",
+      "exec-0000000000001459"
+    ],
+    [
+      "prep269",
+      "exec-000000000000145a"
+    ],
+    [
+      "audit267",
+      "exec-000000000000145b"
+    ],
+    [
+      "audit264a",
+      "exec-000000000000145c"
+    ],
+    [
+      "live264e",
+      "exec-000000000000145d"
+    ],
+    [
+      "wait264b",
+      "exec-000000000000145e"
+    ],
+    [
+      "live264f",
+      "exec-000000000000145f"
+    ],
+    [
+      "audit264b",
+      "exec-0000000000001460"
+    ],
+    [
+      "live264g",
+      "exec-0000000000001461"
+    ],
+    [
+      "live264h",
+      "exec-0000000000001462"
+    ],
+    [
+      "live268a",
+      "exec-0000000000001463"
+    ],
+    [
+      "a132268",
+      "exec-0000000000001464"
+    ]
+  ]
+}

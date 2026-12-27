@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S264–269 新包 64K 失分复判与长请求传输](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER264.md)和[回执](experiments/exp-20261227-tokenweave-release-cohort.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。S264 两个分片已结束。新版对原生 722/768 全等，两处旧失分恢复，新增 14719。旧全量 5 / 2 原对变未判不变。S267 双档 24 批回环均按序且传输重叠。S268 已提交，查 tw202-pairs.wire268.PwZ9pxVN 的实际终态和逐臂回执，禁止重复发起。传输方式改变，仅限独立诊断。
+
 [S262–263 原生跨卡求和首差与自由调度反例](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER262.md)和[回执](experiments/exp-20261227-tokenweave-worker-binding.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。两档全量 MMLU 仍有 5 / 2 原对变未判。32K 分片 122 的两种原生入批分别 90/90 复现，15468、15478 全部提示行在四卡首层 O 投影本地输出相同，首个观测差异在求和后。49 条相同局部值的归约变化均符合旧分区模型。S263 两次原生仍有 22/90 输出不同，拒绝 CPU 调度方案，未启动 B1。均已结束。按 PAPER262.md 的准入条件继续，只补实质新机制，不重复启动已完成的控制或全量队列。
 
 [S254–261 新版 64K 三轮与精度定位](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER254.md)和[回执](experiments/exp-20261227-tokenweave-q64-retest-and-fifo.yaml)。0.2.1 的 64K 已按原生 A 配对三轮，吞吐中位 +15.06%，自由 14/96。32K 路径未变，旧包 3/3 +11.57%。单一独立 wheel 普通加载已验证。两档各 ≥10% 且无损，MMLU 原对变未判 5 / 2 未过。S251、S252 均已结束。勿重复计时或重复原全量。S254、S256 排批策略已淘汰。冻结退化五次从首 token、两次从第二个 token 出现。S259 三种输出层行数均未改变这 90 题的首选，S261 未证明第一层投影导致失分。下一步用实际 worker 请求摘要绑定上游层间差异。
