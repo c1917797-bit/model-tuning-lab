@@ -1,0 +1,394 @@
+{
+  "id": "exp-20261227-tokenweave-native-boundary",
+  "parent": "exp-20261227-tokenweave-free-64",
+  "source_parent": "88550e14c1f39f3d21c8d502600be0ea6de923a8",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER216.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "operations": [
+    "exec-0000000000001229",
+    "exec-000000000000122a",
+    "exec-000000000000122b",
+    "exec-000000000000122c",
+    "exec-000000000000122d",
+    "exec-000000000000122e",
+    "exec-000000000000122f"
+  ],
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "formal": false,
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "pid": 3418198,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 737893707,
+    "receipts": [
+      "e9f671253ec9b626a783962b64dab985caf15a475dda53ea827293bc9d2e2a01  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-0.json",
+      "8bb8a058a76496a2b4edba920ddcb88568022c5a5d5b08f480a5395321bab0eb  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-0.json",
+      "ee1d75dd5f1a7f78a5f80ebcd11318871c8dc3727d086443e1b2c2230670c500  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-1.json",
+      "21285649e823d5a33f016146933d3ff7acdb31281e34e78dff59867a8b549729  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-1.json",
+      "d7c3bce319cc0657895a1a77fcbe63aa3d3f58c7baf7988a005bd9b40fc9c0e7  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-2.json",
+      "a5271d8df3d1a77a7ad79b535d4d32447cfe0f2df89de5076d4eb01b59a43c23  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-2.json",
+      "c916990f9b290e032035ad613ada249b369e001e28b497ff8ddb9904bca8060f  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-3.json",
+      "b1afc226bb41a978c3bec4131d4428bf334be5be3f06b9874c9fadcfa3b60840  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-3.json"
+    ],
+    "prefix": {
+      "all_serial_pairs": false,
+      "collected": 12,
+      "delivery_accepted": false,
+      "formal": false,
+      "groups": {
+        "32": {
+          "GSM8K": {
+            "correct": 488,
+            "count": 512,
+            "exact": 512,
+            "tokens": 188527
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        },
+        "64": {
+          "GSM8K": {
+            "correct": 488,
+            "count": 512,
+            "exact": 512,
+            "tokens": 188527
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        }
+      },
+      "mixed_verified": false
+    },
+    "pending": "Q32-004",
+    "report": "d8bd7d2280d7fc019728f37eaece3f50a1e1ca46df88fbbe216616a357fc5852",
+    "folder_review": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw216-check.gmjmtWRu"
+  },
+  "closed": {
+    "folder": "tw215-native.mrwEzs3X",
+    "launch": "9c3abc0ee3a75b71e124c24b88efe1bb27fb5d482bbeca2076c5ed7bedfe58bf",
+    "final_receipts": [
+      "d50417ca46af2b08bef126507465e5ef49817004867b95829b550165a1894318  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw215-native.mrwEzs3X/auditB.json",
+      "669fdd7d4d1ea750c1c7aa7fd011c74c9c2e602ed5646bd145498d3d1cc721e6  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw215-native.mrwEzs3X/auditD.json",
+      "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw215-native.mrwEzs3X/terminal.json"
+    ],
+    "controls": [
+      {
+        "admissions": 9,
+        "cache": 632320,
+        "changed": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15480,
+          15483,
+          15485,
+          15489,
+          15493,
+          15494,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "differences": {},
+        "exact": 90,
+        "formal": false,
+        "full_steps": true,
+        "launch": "9c3abc0ee3a75b71e124c24b88efe1bb27fb5d482bbeca2076c5ed7bedfe58bf",
+        "lossless": false,
+        "manifest": "d263ff4e8691066af7be16a31aa0cf31cae8cd54a8a30c540f8c22557ef1dfec",
+        "original": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+        "owner": "tw215-q32-122b-mrwezs3x.1KjMQrKK",
+        "reproduced": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15480,
+          15483,
+          15485,
+          15489,
+          15493,
+          15494,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "role": "B"
+      },
+      {
+        "admissions": 9,
+        "cache": 632320,
+        "changed": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15478,
+          15482,
+          15483,
+          15485,
+          15489,
+          15493,
+          15497,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "differences": {},
+        "exact": 90,
+        "formal": false,
+        "full_steps": true,
+        "launch": "9c3abc0ee3a75b71e124c24b88efe1bb27fb5d482bbeca2076c5ed7bedfe58bf",
+        "lossless": false,
+        "manifest": "a00a69fa4baa6431cf95e6f38c380ecaceae70fbd97b55e6f8b382bf410968de",
+        "original": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+        "owner": "tw215-q32-122d-mrwezs3x.mvnUcJTt",
+        "reproduced": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15478,
+          15482,
+          15483,
+          15485,
+          15489,
+          15493,
+          15497,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "role": "D"
+      }
+    ]
+  },
+  "comparison": {
+    "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw216-boundary.7ThdbqrL",
+    "script": "ce94166a29cd4d3c7178b9b3e00123609c0807a2090c0a2311ed54f13b30ce40",
+    "report": "9587753178f23cb056bf3d4f2ecbdf6040cce3d7dfcc41557eeb87a7f407752c",
+    "changed_without_moving": [
+      15467,
+      15470,
+      15478,
+      15480,
+      15482,
+      15489,
+      15494,
+      15497
+    ],
+    "detail": [
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 9,
+        "ordinal": 15467,
+        "sizes": [
+          116,
+          873
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": null,
+        "ordinal": 15468,
+        "sizes": [
+          100,
+          100
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 6,
+        "ordinal": 15470,
+        "sizes": [
+          107,
+          97
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 1,
+        "ordinal": 15478,
+        "sizes": [
+          2,
+          106
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 61,
+        "ordinal": 15480,
+        "sizes": [
+          110,
+          111
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 1,
+        "ordinal": 15482,
+        "sizes": [
+          2,
+          4
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 29,
+        "ordinal": 15489,
+        "sizes": [
+          47,
+          50
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 78,
+        "ordinal": 15494,
+        "sizes": [
+          88,
+          90
+        ]
+      },
+      {
+        "ends": [
+          "stop",
+          "stop"
+        ],
+        "first": 63,
+        "ordinal": 15497,
+        "sizes": [
+          98,
+          94
+        ]
+      }
+    ],
+    "different": [
+      15467,
+      15470,
+      15478,
+      15480,
+      15482,
+      15489,
+      15494,
+      15497
+    ],
+    "formal": false,
+    "index": 122,
+    "lossless": false,
+    "original_reproduced": [
+      19,
+      20
+    ],
+    "packets": [
+      {
+        "B": [
+          1,
+          28,
+          3
+        ],
+        "D": [
+          1,
+          29,
+          2
+        ],
+        "moved": [
+          15496
+        ],
+        "start": 15467
+      }
+    ],
+    "receipts": [
+      "d50417ca46af2b08bef126507465e5ef49817004867b95829b550165a1894318",
+      "669fdd7d4d1ea750c1c7aa7fd011c74c9c2e602ed5646bd145498d3d1cc721e6"
+    ],
+    "stable": 82
+  },
+  "native216": {
+    "folder": "tw216-native.yQs0VOVt",
+    "formal": false,
+    "launch": "45d09f74380d2197f61bd3d9ea6d1902d1468bc80c8454eebe2463e92490ef5f",
+    "pid": 3458102,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 740034753,
+    "manifest": [
+      "36eb0283751a7a0d5acc07575542695c11cc0668dbddfc4ac51b2db4b8bc857a  native216.py",
+      "6e1a578e91398d7a358836ded9c93cb32aa36f4dfd43f6fb115b7bb45ebb1af7  trial211.py",
+      "49b4c517a672d05f413a4519676c927ee05378259226449a42f8873fef277b96  native191.py",
+      "d89ecfe51796a133295eb68809060e75b3ff3181a4c376151755034e70a9d055  gate191.py"
+    ],
+    "plans": [
+      "tw216-q32-071d-yqs0vovt f5a6649e4c050fb09e83b34f6fe4e901a14b04ad83ba85ffbcf250f6b6e209f5 105463",
+      "tw216-q32-071b-yqs0vovt eb0d1157ae41c25f83b5e75ad0fa07a91c4d21f9271ee75fd592d3d0fb6f9cd9 105460"
+    ],
+    "state": "waiting_for_serial_handoff",
+    "order": [
+      "D",
+      "B"
+    ]
+  },
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "accepted": false,
+  "lossless": false
+}
