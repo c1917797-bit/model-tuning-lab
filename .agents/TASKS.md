@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S217 同序原生逐条重现 38 条差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER217.md)和[回执](experiments/exp-20261227-tokenweave-native-coverage.yaml)。第 071、122 组的控制已闭合，选择分片上的 38 条自由差异均由同序原生重现，保留无损拒绝。优先核实 tw209-serial.TRU5Lrmx，GSM8K 32K 已复核 768 题，64K 已复核 640 题。仅补缺项，不重复控制或 S206 计时。
+
 [S216 原生计算复现第 122 组的全部差异](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER216.md)和[回执](experiments/exp-20261227-tokenweave-native-boundary.yaml)。同序原生完整重现 B 的 19 条、D 的 20 条变化。两个原生对照只改变一个请求的入批步次，另八个请求的输出发生变化，保留自由拒绝。GSM8K 前 512 题两档均逐 token 一致。优先核实 tw209-serial.TRU5Lrmx 和 tw216-native.yQs0VOVt 的第 071 组对照。
 
 [S215 两档失分分片实验收尾](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER215.md)和[回执](experiments/exp-20261227-tokenweave-free-64.yaml)。GSM8K 前 384 条两档原生与插件均正确 366 条，全序列一致。S212 已终止并复核，额外钩子在 64K 两个选定分片全等，32K 仍有失分。保留正式拒绝。优先核实 tw209-serial.TRU5Lrmx 和 tw215-native.mrwEzs3X 的原机终态及控制回执。
