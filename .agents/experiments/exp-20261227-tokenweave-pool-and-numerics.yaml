@@ -1,0 +1,409 @@
+{
+  "id": "exp-20261227-tokenweave-pool-and-numerics",
+  "parent": "exp-20261227-tokenweave-second-step-capacity",
+  "source_parent": "39d37d2f71ec0c5acac6b21969777c5a0521d738",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER225.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    [
+      "live224b",
+      "exec-000000000000126e"
+    ],
+    [
+      "e224",
+      "exec-000000000000126f"
+    ],
+    [
+      "base224",
+      "exec-0000000000001270"
+    ],
+    [
+      "p224",
+      "exec-0000000000001271"
+    ],
+    [
+      "start224",
+      "exec-0000000000001272"
+    ],
+    [
+      "inc224",
+      "exec-0000000000001273"
+    ],
+    [
+      "live224c",
+      "exec-0000000000001274"
+    ],
+    [
+      "check225",
+      "exec-0000000000001275"
+    ],
+    [
+      "p225",
+      "exec-0000000000001276"
+    ],
+    [
+      "start225",
+      "exec-0000000000001277"
+    ],
+    [
+      "old225",
+      "exec-0000000000001278"
+    ],
+    [
+      "link225",
+      "exec-0000000000001279"
+    ],
+    [
+      "i225",
+      "exec-000000000000127a"
+    ],
+    [
+      "link225b",
+      "exec-000000000000127b"
+    ],
+    [
+      "watch225",
+      "exec-000000000000127c"
+    ],
+    [
+      "last221",
+      "exec-000000000000127d"
+    ],
+    [
+      "live225",
+      "exec-000000000000127e"
+    ],
+    [
+      "live225b",
+      "exec-000000000000127f"
+    ],
+    [
+      "live225c",
+      "exec-0000000000001280"
+    ],
+    [
+      "live225d",
+      "exec-0000000000001281"
+    ],
+    [
+      "live225e",
+      "exec-0000000000001282"
+    ],
+    [
+      "live225f",
+      "exec-0000000000001283"
+    ],
+    [
+      "nat225",
+      "exec-0000000000001284"
+    ],
+    [
+      "gaps225",
+      "exec-0000000000001285"
+    ],
+    [
+      "cpu225",
+      "exec-0000000000001286"
+    ],
+    [
+      "thread225",
+      "exec-0000000000001287"
+    ],
+    [
+      "nat225b",
+      "exec-0000000000001288"
+    ]
+  ],
+  "pool": {
+    "folder": "tw202-pairs.pool224.acwT9HP5",
+    "formal": false,
+    "launch": "1d817ce22478d1800fa16d537f58962337f8b423c4669e8267b99ba802d80c2d",
+    "pid": 3482811,
+    "stop": "2026-12-28T10:24:24+00:00",
+    "ticks": 741435526
+  },
+  "plan": {
+    "formal": false,
+    "key": "pool224-r3",
+    "order": "4f1005ffc46484b6d34cbccc0f629f49a1687af920c451b1f09b8cb632bb0bdb",
+    "pool": 924,
+    "reference": "b5bd924ba207b2fae876e7a3ee2dab7b327668db0a76bfc7d087dd057d3ecad8",
+    "reference_pool": 892,
+    "report": "6010c1af44e6a98e7e42869cda0d5c3e43b3253bbbd03aa0a824f6883e3c5f6c",
+    "source": "f9baffc0bfaa431dd6a8597fd14d7030576d3469e924d0be9303db8bd8ec1c56"
+  },
+  "pool_reference": [
+    [
+      1,
+      924,
+      892
+    ],
+    [
+      2,
+      924,
+      892
+    ],
+    [
+      3,
+      924,
+      892
+    ]
+  ],
+  "numeric": {
+    "folder": "tw225-control.0NchBVPe",
+    "formal": false,
+    "launch": "bc4cdc3c3780366c405676a0dc07d5000cfc1c01312e7daad3b78c656a83df79",
+    "pid": 3483344,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 741464706
+  },
+  "closure": {
+    "pid": 3483787,
+    "source": {
+      "folder": "tw225-control.0NchBVPe",
+      "formal": false,
+      "launch": "bc4cdc3c3780366c405676a0dc07d5000cfc1c01312e7daad3b78c656a83df79",
+      "pid": 3483344,
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 741464706
+    },
+    "ticks": 741483704,
+    "utc": 1798357455.8434904
+  },
+  "prior": {
+    "accepted": false,
+    "controlled_only": true,
+    "free_lossless": false,
+    "results": [
+      {
+        "audit": "c2c9e94ef1d681ba660677b76ef7b3690a59a223b37bb41808bd954bba345a97",
+        "changed": 15,
+        "checks_each": 7560,
+        "direct": 6144,
+        "ids": 109458,
+        "index": 14,
+        "ordinal": 1731,
+        "owner": "tw210-q32-14-xdbimuer.0u5dFG6C",
+        "profile": 32,
+        "rows": 384
+      },
+      {
+        "audit": "8cb4ebfc8be2627889db512c7f5303b8d2e30016241158a5df8e66c325c1c9b8",
+        "changed": 21,
+        "checks_each": 6048,
+        "direct": 4608,
+        "ids": 22153,
+        "index": 71,
+        "ordinal": 9134,
+        "owner": "tw198-q32-opv0bzlc.Xjg1GwZM",
+        "profile": 32,
+        "rows": 384
+      },
+      {
+        "audit": "44a8cc4147e6c3c37393c32c378b6b12b3ed6e955056aeb2b454c7499030cc7a",
+        "changed": 28,
+        "checks_each": 4536,
+        "direct": 4416,
+        "ids": 148870,
+        "index": 116,
+        "ordinal": 14719,
+        "owner": "tw208-q32-116-idtjkxow.JTFe3x1h",
+        "profile": 32,
+        "rows": 384
+      },
+      {
+        "audit": "a8795c64db8b098cccd339eecfb62c74d4c689ea81310ad8c49dcba981d3d3e2",
+        "changed": 19,
+        "checks_each": 756,
+        "direct": 1152,
+        "ids": 6212,
+        "index": 122,
+        "ordinal": 15468,
+        "owner": "tw208-q32-122-idtjkxow.dy0WyUhN",
+        "profile": 32,
+        "rows": 90
+      },
+      {
+        "audit": "02c43bd4f71c94689fec7d6d6e1716c2d522940d52e5f424d10a18471b026836",
+        "changed": 26,
+        "checks_each": 4536,
+        "direct": 0,
+        "ids": 148870,
+        "index": 116,
+        "ordinal": 14735,
+        "owner": "tw208-q64-116-idtjkxow.CM2toasf",
+        "profile": 64,
+        "rows": 384
+      }
+    ],
+    "total": 5
+  },
+  "priorHash": "ab8ea2c27819a4beb46e9fd0e2295885f00210e62d7e26a8fbffb14a521366c2",
+  "rejectedLink": "tw225-link.wccGUpVh",
+  "closureFolder": "tw225-link.IsN2qfSj/verify7",
+  "accepted": false,
+  "lossless": false,
+  "formal": false,
+  "serial": {
+    "all_serial_pairs": false,
+    "collected": 22,
+    "delivery_accepted": false,
+    "formal": false,
+    "groups": {
+      "32": {
+        "GSM8K": {
+          "correct": 1089,
+          "count": 1152,
+          "exact": 1152,
+          "tokens": 424441
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      },
+      "64": {
+        "GSM8K": {
+          "correct": 1089,
+          "count": 1152,
+          "exact": 1152,
+          "tokens": 424441
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      }
+    },
+    "mixed_verified": false
+  },
+  "serialReceipt": "tw224-gsm.xe1sClpG/serial.json",
+  "serialHash": "d49c0fc391c906c1fda382d187ad7575cd71cd70faef37391dbf14b8745dac2e",
+  "serialNew": {
+    "owner": "tw209-q64-008b-tru5lrmx.ZMKBTcQO",
+    "index": 8,
+    "profile": 64,
+    "correct": 121,
+    "exact": 128,
+    "hash": "e521799d9707c44ed13ecf367cc4d472c35b4743af57dae92812791fcd493375"
+  },
+  "timing": {
+    "folder": "tw225-queue.wXAqAq4o",
+    "digest": "12077ef880cf9bd76fccfdc7589052346ca0f43d107d5596c1c4d3a856bd49fa",
+    "status": [
+      {
+        "index": 122,
+        "receipt": "d1537f412824c6f89cf5c3a6f364e33d246a2738079b3221b458d66f2f5b634a",
+        "counts": {
+          "all_taken": 3
+        },
+        "changedA": 20,
+        "changedB": 8,
+        "lostA": [
+          15468,
+          15478
+        ]
+      },
+      {
+        "index": 71,
+        "receipt": "5d99e93528961b7b892c83db6c7c477ee9ebe02f0e38ca1cf32a8ea16a390a99",
+        "counts": {
+          "all_taken": 11,
+          "late_arrivals": 1
+        },
+        "changedA": 28,
+        "changedB": 13,
+        "lostA": []
+      }
+    ],
+    "exception": {
+      "candidate": {
+        "changed": 10,
+        "lost": [],
+        "prefill": [
+          1,
+          25,
+          6
+        ],
+        "same_steps": false
+      },
+      "cumulative_second": 19,
+      "drain_to_poll_ns": 256569660,
+      "enqueue_span_ns": 435016400,
+      "first": 9035,
+      "first_intake": 1,
+      "first_prefill": 1,
+      "last_put_minus_return_ns": 178254910,
+      "late": 13,
+      "max_interarrival_ns": 135951470,
+      "native": {
+        "changed": 10,
+        "lost": [],
+        "prefill": [
+          1,
+          25,
+          6
+        ],
+        "same_steps": false
+      },
+      "second_context": 5697,
+      "second_prefill": 18,
+      "size": 32,
+      "visible_by_return": 19
+    }
+  },
+  "natural": {
+    "folder": "tw225-idle.csat2f8h",
+    "digest": "65fa2fd7e722476bafd4a8291cc2defa77813b486b6d54184d9ce4f1b9c14b44",
+    "vsIdle": [
+      {
+        "index": 122,
+        "size": 90,
+        "different": 0,
+        "same_frames": true
+      },
+      {
+        "index": 71,
+        "size": 384,
+        "different": 10,
+        "same_frames": false
+      }
+    ],
+    "late": {
+      "at_limit": false,
+      "different": 10,
+      "first": 9035,
+      "frontier": "late_arrivals",
+      "late_ns": [
+        10197580,
+        38242920,
+        174194390,
+        174323380,
+        174438750,
+        175252420,
+        175394220,
+        175511470,
+        175621970,
+        175732540,
+        175838850,
+        178148060,
+        178254910
+      ],
+      "same_steps": false,
+      "volume": {
+        "capacity": 25,
+        "next_total": 6003,
+        "observed": 18,
+        "used": 5699
+      }
+    }
+  }
+}

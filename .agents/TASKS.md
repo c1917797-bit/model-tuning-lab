@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S225 原生排批和数值核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER225.md)和[回执](experiments/exp-20261227-tokenweave-pool-and-numerics.yaml)。双档性能已通过，各 3/3，GSM8K 各 1,152 题全等。S221 已退出，第 071 组 356/384，出现 13 条晚到。MMLU 原对变未判仍为 5、2 次。先核对 S209、S224 和 S225 的 MAIN、终态与自动复核，不重复提交。
+
 [S223 真实排批与容量复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER223.md)和[回执](experiments/exp-20261227-tokenweave-second-step-capacity.yaml)。32K GSM8K 已核 1,152 题，64K 已核 1,024 题，逐 token 一致。S221 第 122 组第二次轮询时所有请求均已取走，原生 A 仅 70/90 一致。先核对第 071 组和 S209 新分片。保留自由失败。
 
 [S222 统一版交付说明复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER222.md)和[回执](experiments/exp-20261227-tokenweave-release-recipe.yaml)。已回查 12 个正式服务及 408 条请求，指标一致。性能通过，MMLU 和自由调度仍未通过。继续 S209 与 S221 原队列。
