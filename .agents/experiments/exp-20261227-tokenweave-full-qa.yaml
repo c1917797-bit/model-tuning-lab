@@ -1,0 +1,633 @@
+{
+  "id": "exp-20261227-tokenweave-full-qa",
+  "parent": "exp-20261227-tokenweave-path-and-client",
+  "source_parent": "5e6273bcefd0c1c112fc19eef2d86dbff1f004f4",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    [
+      "live227",
+      "exec-00000000000012a1"
+    ],
+    [
+      "inc227",
+      "exec-00000000000012a2"
+    ],
+    [
+      "wr227",
+      "exec-00000000000012a5"
+    ],
+    [
+      "inc227last",
+      "exec-00000000000012a8"
+    ],
+    [
+      "shape227",
+      "exec-00000000000012a9"
+    ],
+    [
+      "lane227b",
+      "exec-00000000000012ab"
+    ],
+    [
+      "read7",
+      "exec-00000000000012ac"
+    ],
+    [
+      "ingress227",
+      "exec-00000000000012ad"
+    ],
+    [
+      "bi227",
+      "exec-00000000000012ae"
+    ],
+    [
+      "biz227",
+      "exec-00000000000012af"
+    ],
+    [
+      "biz227b",
+      "exec-00000000000012b0"
+    ],
+    [
+      "scope227",
+      "exec-00000000000012b1"
+    ],
+    [
+      "boundres227",
+      "exec-00000000000012b2"
+    ],
+    [
+      "readc227",
+      "exec-00000000000012b3"
+    ],
+    [
+      "boundres227b",
+      "exec-00000000000012b4"
+    ],
+    [
+      "read26",
+      "exec-00000000000012b5"
+    ],
+    [
+      "lane227d",
+      "exec-00000000000012b7"
+    ],
+    [
+      "ob227",
+      "exec-00000000000012b8"
+    ],
+    [
+      "cpu227",
+      "exec-00000000000012b9"
+    ],
+    [
+      "cpu227b",
+      "exec-00000000000012ba"
+    ],
+    [
+      "d26watch227",
+      "exec-00000000000012bb"
+    ],
+    [
+      "serialend227",
+      "exec-00000000000012bc"
+    ],
+    [
+      "live226close",
+      "exec-00000000000012bd"
+    ],
+    [
+      "cpu227c",
+      "exec-00000000000012be"
+    ],
+    [
+      "qresult227",
+      "exec-00000000000012bf"
+    ],
+    [
+      "cause227",
+      "exec-00000000000012c0"
+    ],
+    [
+      "engine227",
+      "exec-00000000000012c1"
+    ],
+    [
+      "prep228",
+      "exec-00000000000012c2"
+    ],
+    [
+      "prep228b",
+      "exec-00000000000012c3"
+    ],
+    [
+      "start228",
+      "exec-00000000000012c4"
+    ],
+    [
+      "ob228",
+      "exec-00000000000012c5"
+    ],
+    [
+      "lane228",
+      "exec-00000000000012c6"
+    ],
+    [
+      "lane228b",
+      "exec-00000000000012c7"
+    ],
+    [
+      "lane228c",
+      "exec-00000000000012c8"
+    ],
+    [
+      "lane228d",
+      "exec-00000000000012c9"
+    ],
+    [
+      "rescompare228",
+      "exec-00000000000012ca"
+    ]
+  ],
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "quality": {
+    "free_pass": false,
+    "pins": {
+      "mmlu": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+      "numeric": "ab939bf2c554c147585124731165b1fe2110cff8e7aeb8ede399d64122d640e1",
+      "serial": "6af16809d2b8114f974ef081083d99cb5cbf34b8b7926d537877beecf6d55327"
+    },
+    "profiles": {
+      "32": {
+        "diagnostic_only": {
+          "changed": 147,
+          "checks_each": 24948,
+          "direct": 20928,
+          "ids": 406166,
+          "rows": 1626
+        },
+        "free": {
+          "GSM8K": {
+            "baseline": 1249,
+            "candidate": 1249,
+            "count": 1319,
+            "exact": 1319,
+            "gained": 0,
+            "ids_exact": true,
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0,
+            "score_nonregression": true,
+            "tokens": 486489
+          },
+          "HumanEval": {
+            "baseline": 160,
+            "candidate": 160,
+            "count": 164,
+            "exact": 164,
+            "gained": 0,
+            "ids_exact": true,
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0,
+            "score_nonregression": true,
+            "tokens": 42138
+          },
+          "MMLU": {
+            "baseline": 1139,
+            "candidate": 1136,
+            "count": 14042,
+            "exact": 13534,
+            "gained": 2,
+            "ids_exact": false,
+            "loss_pp": 0.021364477994587665,
+            "lost": [
+              1731,
+              2122,
+              9134,
+              14719,
+              15468
+            ],
+            "relative_loss_pct": 0.2633889376646181,
+            "score_nonregression": false
+          }
+        }
+      },
+      "64": {
+        "diagnostic_only": {
+          "changed": 149,
+          "checks_each": 10584,
+          "direct": 0,
+          "ids": 268343,
+          "rows": 768
+        },
+        "free": {
+          "GSM8K": {
+            "baseline": 1249,
+            "candidate": 1249,
+            "count": 1319,
+            "exact": 1319,
+            "gained": 0,
+            "ids_exact": true,
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0,
+            "score_nonregression": true,
+            "tokens": 486489
+          },
+          "HumanEval": {
+            "baseline": 160,
+            "candidate": 160,
+            "count": 164,
+            "exact": 164,
+            "gained": 0,
+            "ids_exact": true,
+            "loss_pp": 0,
+            "lost": [],
+            "relative_loss_pct": 0,
+            "score_nonregression": true,
+            "tokens": 42138
+          },
+          "MMLU": {
+            "baseline": 1138,
+            "candidate": 1139,
+            "count": 14042,
+            "exact": 13197,
+            "gained": 3,
+            "ids_exact": false,
+            "loss_pp": -0.007121492664862555,
+            "lost": [
+              2122,
+              14735
+            ],
+            "relative_loss_pct": -0.08787346221441125,
+            "score_nonregression": false
+          }
+        }
+      }
+    },
+    "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+  },
+  "summary": "tw227-full.mt2aEiSF/summary.json",
+  "summary_sha256": "4e1687465c52ed974e07a7ae5c485f8210e69d818917fb3cb387c1d3eb645fa5",
+  "numeric": [
+    {
+      "audit": "c2c9e94ef1d681ba660677b76ef7b3690a59a223b37bb41808bd954bba345a97",
+      "changed": 15,
+      "checks_each": 7560,
+      "direct": 6144,
+      "ids": 109458,
+      "index": 14,
+      "ordinal": 1731,
+      "owner": "tw210-q32-14-xdbimuer.0u5dFG6C",
+      "profile": 32,
+      "rows": 384
+    },
+    {
+      "audit": "fe38e9eef700b6e7dfed0f9e60b5b9b127964182cd8f439a6f55d594b87e2021",
+      "changed": 64,
+      "checks_each": 6048,
+      "direct": 4608,
+      "ids": 119473,
+      "index": 17,
+      "ordinal": 2122,
+      "owner": "tw225-q32-17-0nchbvpe.UrbWKg5n",
+      "profile": 32,
+      "rows": 384
+    },
+    {
+      "audit": "8cb4ebfc8be2627889db512c7f5303b8d2e30016241158a5df8e66c325c1c9b8",
+      "changed": 21,
+      "checks_each": 6048,
+      "direct": 4608,
+      "ids": 22153,
+      "index": 71,
+      "ordinal": 9134,
+      "owner": "tw198-q32-opv0bzlc.Xjg1GwZM",
+      "profile": 32,
+      "rows": 384
+    },
+    {
+      "audit": "44a8cc4147e6c3c37393c32c378b6b12b3ed6e955056aeb2b454c7499030cc7a",
+      "changed": 28,
+      "checks_each": 4536,
+      "direct": 4416,
+      "ids": 148870,
+      "index": 116,
+      "ordinal": 14719,
+      "owner": "tw208-q32-116-idtjkxow.JTFe3x1h",
+      "profile": 32,
+      "rows": 384
+    },
+    {
+      "audit": "a8795c64db8b098cccd339eecfb62c74d4c689ea81310ad8c49dcba981d3d3e2",
+      "changed": 19,
+      "checks_each": 756,
+      "direct": 1152,
+      "ids": 6212,
+      "index": 122,
+      "ordinal": 15468,
+      "owner": "tw208-q32-122-idtjkxow.dy0WyUhN",
+      "profile": 32,
+      "rows": 90
+    },
+    {
+      "audit": "3ed4cb8c35271dce171fb0db72733d7e47c44d5782935ad1890a2e355c698607",
+      "changed": 123,
+      "checks_each": 6048,
+      "direct": 0,
+      "ids": 119473,
+      "index": 17,
+      "ordinal": 2122,
+      "owner": "tw225-q64-17-0nchbvpe.a2GWbtHY",
+      "profile": 64,
+      "rows": 384
+    },
+    {
+      "audit": "02c43bd4f71c94689fec7d6d6e1716c2d522940d52e5f424d10a18471b026836",
+      "changed": 26,
+      "checks_each": 4536,
+      "direct": 0,
+      "ids": 148870,
+      "index": 116,
+      "ordinal": 14735,
+      "owner": "tw208-q64-116-idtjkxow.CM2toasf",
+      "profile": 64,
+      "rows": 384
+    }
+  ],
+  "bound": {
+    "32": {
+      "candidate_variants": {
+        "1": 15,
+        "2": 12,
+        "3": 5
+      },
+      "control_equal": 96,
+      "min_fixed_misses": 16,
+      "native_variants": {
+        "1": 19,
+        "2": 10,
+        "3": 3
+      },
+      "outside_native": 18,
+      "paired_misses": 25,
+      "stable_cases": {
+        "11": [
+          136
+        ],
+        "12": [
+          304
+        ],
+        "13": [
+          30
+        ],
+        "14": [
+          184
+        ],
+        "22": [
+          246,
+          280
+        ],
+        "28": [
+          402,
+          402
+        ]
+      },
+      "stable_misses": 8
+    },
+    "64": {
+      "candidate_variants": {
+        "1": 3,
+        "2": 7,
+        "3": 22
+      },
+      "control_equal": 96,
+      "min_fixed_misses": 51,
+      "native_variants": {
+        "1": 3,
+        "2": 7,
+        "3": 22
+      },
+      "outside_native": 75,
+      "paired_misses": 82,
+      "stable_cases": {
+        "17": [
+          23
+        ]
+      },
+      "stable_misses": 1
+    }
+  },
+  "bound_path": "tw227-bound.iTmextOn/bound.json",
+  "bound_sha256": "0976225ea74a9ae0d173dbbf2d0b3484ed5cecd5a13829c909d3b7d05eb8ae0a",
+  "observer": {
+    "folder": "tw226-path.J16BLT0O",
+    "formal": false,
+    "launch": "0ecccd32ea5d78104f5db575f93fe5b04962a44443af050961fc75b380b48052",
+    "pid": 3488446,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 741619688
+  },
+  "fairness": {
+    "folder": "tw228-path.4DH2L8dC",
+    "formal": false,
+    "launch": "8011c513246d2cb8c8e4ef5c9b502f61284a9b1b5abd12a9bf519cd6c239dbcd",
+    "pid": 3504238,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 742182641
+  },
+  "runs": [
+    {
+      "taken": [
+        32,
+        28,
+        18,
+        32,
+        32,
+        25,
+        32,
+        27,
+        32,
+        32,
+        32,
+        32
+      ],
+      "submitted": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "late": 30,
+      "in_transit": 30,
+      "max_submit_ms": 8.99738,
+      "max_decode_lag_ms": 330.08766,
+      "max_post_decode_ms": 0.37305,
+      "owner": "tw226-q32-071-j16blt0o.fSX117iQ",
+      "hashes": {
+        "arrival.jsonl": "e850385488da5a8daf5738dca97a5756cc62dbfc0fbd44e39c0cd3ea02c3dcf1",
+        "decoded.bin": "3d701fc68b4b8bf70b92a63fa8582da2c2ed3504dbf30ff2dcada85319d7211e",
+        "submit.bin": "baad5402af8ffbef82accbb8fcfe3e7b68c14041f38ed832ae745d027fb7e479"
+      },
+      "versus_AB": [
+        {
+          "arm": "A",
+          "exact": 357,
+          "lost": [
+            9093
+          ],
+          "last": [
+            8945,
+            9123
+          ]
+        },
+        {
+          "arm": "B",
+          "exact": 372,
+          "lost": [
+            9093
+          ],
+          "last": []
+        }
+      ]
+    },
+    {
+      "taken": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "submitted": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "late": 0,
+      "in_transit": 0,
+      "max_submit_ms": 9.06173,
+      "max_decode_lag_ms": 193.29545,
+      "max_post_decode_ms": 0.29412,
+      "owner": "tw228-q32-071-4dh2l8dc.ZguwXuqc",
+      "hashes": {
+        "arrival.jsonl": "ea678f3fb04704e47f4f24a28673136bc8a437f2e33be49941e3fd1c5322a9b5",
+        "decoded.bin": "bdc046ab612273ea626b0a4d2a8edbef47a84ec1042da58fc4740ba2ae598c8e",
+        "submit.bin": "fe27adcc535f9de5affa7d8adc845c375d521c8385fae550933105fe1094eeb9"
+      },
+      "versus_AB": [
+        {
+          "arm": "A",
+          "exact": 366,
+          "lost": [],
+          "last": [
+            8945,
+            9123
+          ]
+        },
+        {
+          "arm": "B",
+          "exact": 381,
+          "lost": [],
+          "last": []
+        }
+      ],
+      "fair": {
+        "active": 0.00025,
+        "before": 0.005,
+        "events": 13,
+        "pid": 3504533,
+        "restored": 0.005,
+        "sha256": "3881473980eeac6291b857ea8e0b0c2faa4e6f8630bae842427ffad038c7dd38",
+        "waiting": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "diagnostic_receipts": [
+    "2cc45e85a75f30bff93d0832a4655cab04770d32ec5c5b35ac3ea4ae989137cd",
+    "2a9b61e9a978e2a186cc7068e9f09e12e6affb3ad92ee464631db904fd54ee4d"
+  ],
+  "control_diff": [
+    {
+      "all_steps": false,
+      "different": [
+        8974,
+        8977,
+        8995,
+        9002,
+        9074,
+        9075,
+        9084,
+        9085,
+        9093
+      ],
+      "late": 30,
+      "max_interval_ns": 330087660,
+      "owner": "tw226-q32-071-j16blt0o.fSX117iQ",
+      "tokens": 21175
+    },
+    {
+      "all_steps": true,
+      "different": [],
+      "late": 0,
+      "max_interval_ns": 193295450,
+      "owner": "tw228-q32-071-4dh2l8dc.ZguwXuqc",
+      "tokens": 20336
+    }
+  ],
+  "control_path": "tw228-match.Ev7OP7ts/comparison.json",
+  "control_sha256": "be31f51e8eb7db948e435141073e0cb164cad8868b896f89c4b18ea51466eae9",
+  "batch_invariance": {
+    "guide": "e847eb733ef154b6fb0c5fa403f84857de0953e3a1fe16cbc6e1295b507ac8bc",
+    "implementation": "699dae5e294c50cd6fb86d13b2b485d6b2021a00cc2d20c6a789abb8e3a5899e"
+  },
+  "preflight_failure": "tw228-path.DBca8iUL before MAIN. queue142 lacks digest. Fresh package uses hashlib.",
+  "released": "2026-12-27T09:47:04Z",
+  "idle_observed": "2026-12-27T09:48:51Z"
+}
