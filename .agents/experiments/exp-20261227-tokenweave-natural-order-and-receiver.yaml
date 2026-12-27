@@ -1,0 +1,1792 @@
+{
+  "id": "exp-20261227-tokenweave-natural-order-and-receiver",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER285.md",
+  "source_parent": "685ad1085ed40352d2463f9e3c0698adab680934",
+  "parent": "exp-20261227-tokenweave-asgi-projection",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "lossless": false,
+  "accepted": false,
+  "full_complete": false,
+  "condition": "S284 controls reconstruct three S252 B order hypotheses without optimized computation. One MMLU 071 receive probe and two isolated candidate-only interventions use the historical Q32 0.2.0 stack. No product or score changes.",
+  "S284": {
+    "folder": "tw202-pairs.control284.7qYeCbI7",
+    "launch": "2c8564d71bc40577df736601a106ce83c0a5be5cc7fcf468454a653d16a26a7d",
+    "pid": 3678903,
+    "ticks": 746712329,
+    "until": "2026-12-28T10:24:24+00:00",
+    "order": [
+      2,
+      1,
+      3
+    ],
+    "closed": true,
+    "terminal": "588d8985b0ce67763accc7b86d5ea2999ca38d80b89e145b4154020723840643"
+  },
+  "S285": {
+    "folder": "tw285-independent.XdX5tcGv",
+    "code": "d4bafe42a5e55339d15ce3ca5ff9ab21ccb4a096fad395fdda50ddf8ec073283",
+    "before": "129d3fbef80c6a06e041a542b3d193a99ffc344f7400ce0ecc9095f0b3092f88",
+    "offline_failures": [
+      [
+        "tw285-independent.8gLyi3Xy",
+        "counted MTP1 decodes without drafts as speculative"
+      ],
+      [
+        "tw285-independent.dW3NHUjS",
+        "reloaded the single-use 64K context in the same interpreter"
+      ]
+    ],
+    "after": "8992ce9f92b2ba6ce378a31f638d73348ab23f10d541f241f43c63b05d871692",
+    "summary": {
+      "accepted": false,
+      "allowed_totals": [
+        146,
+        148,
+        916,
+        1810,
+        1812,
+        2708,
+        7170,
+        7172,
+        7174,
+        7176,
+        7178,
+        7180,
+        7182,
+        7184,
+        7186,
+        7188,
+        7298,
+        7300,
+        7302,
+        7304,
+        7306,
+        7308,
+        7310,
+        7312,
+        7314
+      ],
+      "control_complete": true,
+      "formal": false,
+      "launch": "2c8564d71bc40577df736601a106ce83c0a5be5cc7fcf468454a653d16a26a7d",
+      "lossless": false,
+      "quality_per_rank": {
+        "tw264-q64-017-i8cvvndz.tCfOPQVj": {
+          "mixed": 24,
+          "outside_guard": 24,
+          "readbacks": 24,
+          "writes": 0
+        },
+        "tw264-q64-116-i8cvvndz.zsfUiExF": {
+          "mixed": 23,
+          "outside_guard": 23,
+          "readbacks": 23,
+          "writes": 0
+        }
+      },
+      "report": "d78642aaf1488b5c743158d87a9aace89eb0d11422f002e02c8b97dca9729583",
+      "rounds": [
+        {
+          "changed": 26,
+          "control": "tw-ctrl284-r1.1SMVe9IB",
+          "first_change_step_kind": {
+            "direct": 12,
+            "pure": 14
+          },
+          "manifest": "a255f83f8a0292ca68f1ac7938b403a3ca2d974df61c71962d47e75b39640069",
+          "native": "tw-q64-r1-a.xQTlIuvM",
+          "per_rank": {
+            "mixed": 294,
+            "outside_guard": 10,
+            "readbacks": 294,
+            "writes": 13632
+          },
+          "receipt": "19249c43438ed92918f14390d4482b72e695c711f9ca21c7ecab864a5a86646c",
+          "release": "tw-m252-q64-r1-b.cIqUDFgI",
+          "request17": [],
+          "round": 1,
+          "same_http_rank": 0,
+          "three": {
+            "changed": 26,
+            "first_change_records_equal": true,
+            "formal": false,
+            "free_all_ids_equal": false,
+            "full_changed_streams_reproduced": 26,
+            "matched_tokens": 16384,
+            "native_vs_control": 6,
+            "native_vs_release": 6,
+            "release_vs_control": 32,
+            "response_control_exact": true,
+            "same_geometry": true,
+            "same_observed_order": true,
+            "same_packet_widths": 32,
+            "step_counts": [
+              935,
+              941,
+              941
+            ],
+            "worker_state_proven": false
+          }
+        },
+        {
+          "changed": 29,
+          "control": "tw-ctrl284-r2.KkWvqMCS",
+          "first_change_step_kind": {
+            "direct": 14,
+            "pure": 15
+          },
+          "manifest": "400d6272175f967a874364d219376070dc02f7a78c31a3bc03bff18de23d5d38",
+          "native": "tw-q64-r2-a.dvu1yQAQ",
+          "per_rank": {
+            "mixed": 294,
+            "outside_guard": 12,
+            "readbacks": 294,
+            "writes": 13536
+          },
+          "receipt": "1c641dd2c6a2039d0784c10da6015bdb0da3c2313d5566194547fced592321f0",
+          "release": "tw-m252-q64-r2-b.bWQRFBMq",
+          "request17": [
+            {
+              "change": {
+                "candidate": {
+                  "column": 1,
+                  "mixed": true,
+                  "packet": 54,
+                  "rows": 7188,
+                  "step": 663,
+                  "width": 2
+                },
+                "earlier_width_change": false,
+                "first_width_change": 54,
+                "http_ranks": [
+                  8,
+                  26
+                ],
+                "key": "request-17",
+                "native": {
+                  "column": 1,
+                  "mixed": false,
+                  "packet": 54,
+                  "rows": 22,
+                  "step": 126,
+                  "width": 1
+                },
+                "position": 99,
+                "prefill_end_steps": [
+                  73,
+                  610
+                ]
+              },
+              "shape": [
+                20,
+                7168,
+                0,
+                20
+              ],
+              "vtc_step": 289,
+              "writes": 48
+            }
+          ],
+          "round": 2,
+          "same_http_rank": 0,
+          "three": {
+            "changed": 29,
+            "first_change_records_equal": true,
+            "formal": false,
+            "free_all_ids_equal": false,
+            "full_changed_streams_reproduced": 29,
+            "matched_tokens": 16384,
+            "native_vs_control": 3,
+            "native_vs_release": 3,
+            "release_vs_control": 32,
+            "response_control_exact": true,
+            "same_geometry": true,
+            "same_observed_order": true,
+            "same_packet_widths": 32,
+            "step_counts": [
+              945,
+              930,
+              930
+            ],
+            "worker_state_proven": false
+          }
+        },
+        {
+          "changed": 27,
+          "control": "tw-ctrl284-r3.yzSkrkrB",
+          "first_change_step_kind": {
+            "direct": 14,
+            "fallback": 2,
+            "pure": 11
+          },
+          "manifest": "8d6e5f5f2a07089c97c97565445af8b9ce5aa2cd244137bc120785f15237e567",
+          "native": "tw-q64-r3-a.CaFr9hoW",
+          "per_rank": {
+            "mixed": 294,
+            "outside_guard": 14,
+            "readbacks": 294,
+            "writes": 13440
+          },
+          "receipt": "8c81e39bcc85a3a3999dd6ce71eb8ca88ae97e39c34f994c0f73dc95bfd97494",
+          "release": "tw-m252-q64-r3-b.O00ENqEe",
+          "request17": [],
+          "round": 3,
+          "same_http_rank": 1,
+          "three": {
+            "changed": 27,
+            "first_change_records_equal": true,
+            "formal": false,
+            "free_all_ids_equal": false,
+            "full_changed_streams_reproduced": 27,
+            "matched_tokens": 16384,
+            "native_vs_control": 5,
+            "native_vs_release": 5,
+            "release_vs_control": 32,
+            "response_control_exact": true,
+            "same_geometry": true,
+            "same_observed_order": true,
+            "same_packet_widths": 32,
+            "step_counts": [
+              961,
+              940,
+              940
+            ],
+            "worker_state_proven": false
+          }
+        }
+      ],
+      "stability": {
+        "minimum_fixed_misses": 51,
+        "native": {
+          "1": 3,
+          "2": 7,
+          "3": 22
+        },
+        "native_pair_equal": {
+          "1-2": 6,
+          "1-3": 5,
+          "2-3": 5
+        },
+        "outside_native": 76,
+        "release": {
+          "1": 2,
+          "2": 8,
+          "3": 22
+        },
+        "stable_misses": [
+          {
+            "first": 99,
+            "key": "request-17",
+            "round": 2
+          }
+        ]
+      }
+    }
+  },
+  "S286": {
+    "folder": "tw286-clocks.S5oEvbvK",
+    "code": "abf6cc155090b16d25b67222cd2aac91e764f60622ca61578090f6c9ea389f7c",
+    "receipt": "2c87d2490cc9d9c2c13155c85f2f739bcc239758dacf7ec380693f803310a4ca",
+    "summary": {
+      "tw226-q32-071-j16blt0o.fSX117iQ": {
+        "already_returned": 30,
+        "late": 30,
+        "max_cpu_ns": 114390180,
+        "max_gap_ns": 119731740,
+        "max_wait_cpu_ns": 41931860,
+        "min_send_return_margin_ns": 229961530,
+        "rows": [
+          {
+            "cpu_during_gap_ns": 15819830,
+            "first": 8971,
+            "gap_after_request": 18,
+            "late": 4,
+            "late_send_calls_already_returned": 4,
+            "max_gap_ns": 47960860,
+            "receiver_cpu_ns": 88976490,
+            "receiver_span_ns": 255048310,
+            "send_return_margin_ns": 233554580,
+            "start_margin_ns": -13935730
+          },
+          {
+            "cpu_during_gap_ns": 20465360,
+            "first": 9003,
+            "gap_after_request": 3,
+            "late": 14,
+            "late_send_calls_already_returned": 14,
+            "max_gap_ns": 60263450,
+            "receiver_cpu_ns": 114390180,
+            "receiver_span_ns": 337355160,
+            "send_return_margin_ns": 233547890,
+            "start_margin_ns": -96243450
+          },
+          {
+            "cpu_during_gap_ns": 22999490,
+            "first": 9099,
+            "gap_after_request": 4,
+            "late": 7,
+            "late_send_calls_already_returned": 7,
+            "max_gap_ns": 67900100,
+            "receiver_cpu_ns": 97280260,
+            "receiver_span_ns": 288170670,
+            "send_return_margin_ns": 235282240,
+            "start_margin_ns": -44158500
+          },
+          {
+            "cpu_during_gap_ns": 34741830,
+            "first": 9163,
+            "gap_after_request": 17,
+            "late": 5,
+            "late_send_calls_already_returned": 5,
+            "max_gap_ns": 95094770,
+            "receiver_cpu_ns": 89319760,
+            "receiver_span_ns": 251354940,
+            "send_return_margin_ns": 229961530,
+            "start_margin_ns": -12795520
+          }
+        ]
+      },
+      "tw228-q32-071-4dh2l8dc.ZguwXuqc": {
+        "already_returned": 0,
+        "late": 0,
+        "max_cpu_ns": 75135200,
+        "max_gap_ns": 75831740,
+        "max_wait_cpu_ns": 27597090,
+        "min_send_return_margin_ns": 217321020,
+        "rows": []
+      }
+    }
+  },
+  "S287": {
+    "folder": "tw287-path.UEgHPX8I",
+    "launch": "c908efa6d1833a7a519ee451dc47d3029e3085a9709e6faadc036c91b93c4c0b",
+    "pid": 3681512,
+    "ticks": 746783972,
+    "until": "2026-12-28T09:03:02+00:00",
+    "closed": true,
+    "pre_main_failure": {
+      "folder": "tw287-path.PXXaFk2d",
+      "pid": 3681334,
+      "ticks": 746781353,
+      "launch": "330f315d015b14c86d4acfb72f1ad472e1dfae9bf43c5096b95a46499264ae2c",
+      "reason": "missing Path import writing controller identity before any MAIN request"
+    },
+    "owner": "tw287-q32-071-ueghpx8i.KoivKxQ5",
+    "manifest": "18aad4b50704129efb958362c929cb50ae017e1472e8d3ac74dafafcf74b44a2",
+    "receipt": "3af0e51eeff7a109c94c6ca9d61c729157bf312fa5a4eeeccaaf9cc66afb79b2",
+    "terminal": "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68",
+    "trace": "67c9993c50d4f0ef3fcedcd0628fe413617b91e6b22abf00dab5503737e77ca5",
+    "hashes": {
+      "arrival.jsonl": "67c9993c50d4f0ef3fcedcd0628fe413617b91e6b22abf00dab5503737e77ca5",
+      "decoded.bin": "12e31c67098c7113cb694b459de865f833cfeab08137907fc1b8221f43d5e5c5",
+      "submit.bin": "e0f97f82d78761f8af1114b0489e9bc7757ed8c5f19a765080e6118595b5a2ed"
+    },
+    "receiver": {
+      "ns": {
+        "decode": [
+          16494180,
+          15818190
+        ],
+        "other": [
+          267847750,
+          107195340
+        ],
+        "poll": [
+          1418906220,
+          482996400
+        ],
+        "preprocess": [
+          8680790,
+          8651370
+        ],
+        "receive": [
+          251821440,
+          94487020
+        ]
+      },
+      "sha256": "e06ff50f70b69ce22fc7d9cbe467ec28a58e7d7ae51ea58a31dff3aab2a6adfd",
+      "late": 13,
+      "tags": 385,
+      "first_late": [
+        {
+          "already_returned": 13,
+          "first": 8939,
+          "intervals_ns": {
+            "decode": [
+              1348300,
+              1311780
+            ],
+            "other": [
+              37862050,
+              15312240
+            ],
+            "poll": [
+              250197870,
+              91942130
+            ],
+            "preprocess": [
+              730340,
+              731990
+            ],
+            "receive": [
+              165530370,
+              60203050
+            ]
+          },
+          "late": 13,
+          "preprocess_span_ns": 455668930,
+          "receiver_at_cut": "in_receive",
+          "thread_cpu_ns": 169501190
+        }
+      ]
+    },
+    "versus_AB": [
+      {
+        "arm": "A",
+        "different": [
+          8942,
+          8944,
+          8945,
+          8946,
+          8957,
+          8966,
+          8968,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "exact": 366,
+        "frozen_lost": [],
+        "last_lost": [
+          8945,
+          9123
+        ]
+      },
+      {
+        "arm": "B",
+        "different": [
+          8942,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          8968,
+          9134,
+          9148,
+          9153
+        ],
+        "exact": 374,
+        "frozen_lost": [],
+        "last_lost": []
+      }
+    ],
+    "packets": [
+      {
+        "first": 8907,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 8939,
+        "original": [
+          1,
+          21
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          18
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 7
+      },
+      {
+        "first": 8971,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9003,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9035,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9067,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9099,
+        "original": [
+          1,
+          7
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 5
+      },
+      {
+        "first": 9131,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          14
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9163,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9195,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9227,
+        "original": [
+          2,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 6
+      },
+      {
+        "first": 9259,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      }
+    ],
+    "vs_control_D": {
+      "all_steps": false,
+      "different": [
+        8942,
+        8946,
+        8956,
+        8957,
+        8962,
+        8966,
+        8968
+      ],
+      "late": 13,
+      "max_interval_ns": 448321610,
+      "owner": "tw287-q32-071-ueghpx8i.KoivKxQ5",
+      "tokens": 20282
+    },
+    "stop": true
+  },
+  "S288": {
+    "folder": "tw288-path.bxcIBbW2",
+    "launch": "862524fce21658407ae3caee7f1503d5a7f28f0c75dc19978a3bf10f0a12c639",
+    "pid": 3684476,
+    "ticks": 746842025,
+    "until": "2026-12-28T09:03:02+00:00",
+    "closed": true,
+    "owner": "tw288-q32-071-bxcibbw2.WIW8bosR",
+    "receipt": "0ac2673feec8f181a0845511dc06809addf87fc4ed80bda3fba33ddf6eda6d0c",
+    "terminal": "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68",
+    "manifest": "dc2537764cd54db08d5f173544f4b51019f0516f73384e565741bb2d29861819",
+    "trace": "51b5f1f1d37c9fce621bb834b01abd72a9d22479ec5c0b5d2d0eb57e630fb7b7",
+    "hashes": {
+      "arrival.jsonl": "51b5f1f1d37c9fce621bb834b01abd72a9d22479ec5c0b5d2d0eb57e630fb7b7",
+      "decoded.bin": "9c3b313d6611bdcfab2013cfb943e00054c35a493223d24c196e89f39658fe11",
+      "submit.bin": "5b81e8e5a594ce13add068040746c7ad07d0a04d7394951ba45210b53903eee0"
+    },
+    "receiver": {
+      "ns": {
+        "decode": [
+          15040160,
+          14023260
+        ],
+        "other": [
+          18754910,
+          18325920
+        ],
+        "poll": [
+          101732460,
+          34859670
+        ],
+        "preprocess": [
+          8026700,
+          7670840
+        ],
+        "receive": [
+          919480,
+          582230
+        ]
+      },
+      "sha256": "4f8e76e044dc346ce8bc929826057a5f1f5ea510b5495272f9a57707f868ffb4",
+      "late": 0,
+      "tags": 385,
+      "first_late": []
+    },
+    "versus_AB": [
+      {
+        "arm": "A",
+        "different": [
+          8908,
+          8915,
+          8931,
+          8935,
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8966,
+          8968,
+          8974,
+          8995,
+          9001,
+          9002,
+          9006,
+          9008,
+          9011,
+          9022,
+          9027,
+          9029,
+          9030,
+          9033,
+          9044,
+          9047,
+          9048,
+          9049,
+          9050,
+          9051,
+          9052,
+          9055,
+          9059,
+          9073,
+          9074,
+          9075,
+          9080,
+          9085,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9148,
+          9153,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258,
+          9264,
+          9268,
+          9285
+        ],
+        "exact": 331,
+        "frozen_lost": [
+          9030,
+          9153
+        ],
+        "last_lost": [
+          8945,
+          9030,
+          9123,
+          9268
+        ]
+      },
+      {
+        "arm": "B",
+        "different": [
+          8908,
+          8915,
+          8931,
+          8935,
+          8944,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          8968,
+          8974,
+          8995,
+          9001,
+          9002,
+          9006,
+          9008,
+          9011,
+          9022,
+          9027,
+          9029,
+          9030,
+          9033,
+          9044,
+          9047,
+          9048,
+          9049,
+          9050,
+          9051,
+          9052,
+          9055,
+          9059,
+          9073,
+          9074,
+          9075,
+          9080,
+          9085,
+          9134,
+          9153,
+          9264,
+          9268,
+          9285
+        ],
+        "exact": 342,
+        "frozen_lost": [
+          9030,
+          9153
+        ],
+        "last_lost": [
+          9030,
+          9268
+        ]
+      }
+    ],
+    "direct": {
+      "blocking": true,
+      "pid": 3685309,
+      "sockets": 1,
+      "tid": 3686487
+    },
+    "packets": [
+      {
+        "first": 8907,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          3,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 4
+      },
+      {
+        "first": 8939,
+        "original": [
+          1,
+          21
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          2,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 7
+      },
+      {
+        "first": 8971,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          2,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 4
+      },
+      {
+        "first": 9003,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          2,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 8
+      },
+      {
+        "first": 9035,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          2,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 9
+      },
+      {
+        "first": 9067,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          2,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 5
+      },
+      {
+        "first": 9099,
+        "original": [
+          1,
+          7
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 5
+      },
+      {
+        "first": 9131,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          14
+        ],
+        "observed": [
+          2,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 2
+      },
+      {
+        "first": 9163,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9195,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9227,
+        "original": [
+          2,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 6
+      },
+      {
+        "first": 9259,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          2,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 3
+      }
+    ],
+    "vs_control_D": {
+      "all_steps": false,
+      "different": [
+        8908,
+        8915,
+        8931,
+        8935,
+        8944,
+        8946,
+        8956,
+        8957,
+        8962,
+        8966,
+        8968,
+        8974,
+        8995,
+        9001,
+        9002,
+        9006,
+        9008,
+        9011,
+        9022,
+        9027,
+        9029,
+        9030,
+        9033,
+        9044,
+        9047,
+        9048,
+        9049,
+        9050,
+        9051,
+        9052,
+        9055,
+        9059,
+        9073,
+        9074,
+        9075,
+        9080,
+        9085,
+        9148,
+        9153,
+        9264,
+        9268,
+        9285
+      ],
+      "late": 0,
+      "max_interval_ns": 32994090,
+      "owner": "tw288-q32-071-bxcibbw2.WIW8bosR",
+      "tokens": 21303
+    },
+    "stop": true
+  },
+  "S289": {
+    "folder": "tw289-path.FygjE7Xz",
+    "pid": 3687810,
+    "ticks": 746945577,
+    "launch": "a1463e024035a6747498289c3ccf198fb5a0081bc8a76565261e394ae8cefde1",
+    "until": "2026-12-28T09:03:02+00:00",
+    "closed": true,
+    "owner": "tw289-q32-071-fygje7xz.zpxZTUrK",
+    "receipt": "d37531509c53903bfa4b7f4a913f057fd28b86ce7b1fd9a66abf589ad986342f",
+    "terminal": "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68",
+    "manifest": "4328d8756c2a1ed3c67f8e169c368a31da0bb31b12a1dede958b619383f64a55",
+    "trace": "4aa044a93f5f79a828e2c00cf7c95525485be5c9ee3422533042095105197b22",
+    "hashes": {
+      "arrival.jsonl": "4aa044a93f5f79a828e2c00cf7c95525485be5c9ee3422533042095105197b22",
+      "decoded.bin": "7d3930c1ebf258ad2a4d436f50b82e3b55695e74257c1c961f3f757927de05d7",
+      "submit.bin": "dd38054121177b0dfc50136ab5258cd1885188b70426b2b7ac9df716ca7d3ad6"
+    },
+    "receiver": {
+      "ns": {
+        "decode": [
+          13889830,
+          13491130
+        ],
+        "other": [
+          38373110,
+          24853890
+        ],
+        "poll": [
+          170041720,
+          61668420
+        ],
+        "preprocess": [
+          7611730,
+          7617260
+        ],
+        "receive": [
+          2226450,
+          1836340
+        ]
+      },
+      "sha256": "6fb2b9948e9b52b90973080953a0c92de4d72c2d7e7cdc292f8e651bbe70ff53",
+      "late": 0,
+      "tags": 385,
+      "first_late": []
+    },
+    "versus_AB": [
+      {
+        "arm": "A",
+        "different": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9073,
+          9074,
+          9075,
+          9080,
+          9085,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "exact": 361,
+        "frozen_lost": [],
+        "last_lost": [
+          8945,
+          9123
+        ]
+      },
+      {
+        "arm": "B",
+        "different": [
+          9073,
+          9074,
+          9075,
+          9080,
+          9085,
+          9134,
+          9148,
+          9153
+        ],
+        "exact": 376,
+        "frozen_lost": [],
+        "last_lost": []
+      }
+    ],
+    "direct": {
+      "blocking": true,
+      "pid": 3688955,
+      "sockets": 1,
+      "tid": 3690026
+    },
+    "tail": {
+      "empty": 61,
+      "hits": 310,
+      "native": 78
+    },
+    "packets": [
+      {
+        "first": 8907,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 8939,
+        "original": [
+          1,
+          21
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 7
+      },
+      {
+        "first": 8971,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9003,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9035,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9067,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          2,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 5
+      },
+      {
+        "first": 9099,
+        "original": [
+          1,
+          7
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 5
+      },
+      {
+        "first": 9131,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          14
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9163,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9195,
+        "original": [
+          1,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      },
+      {
+        "first": 9227,
+        "original": [
+          2,
+          26
+        ],
+        "plugin": [
+          1,
+          26
+        ],
+        "observed": [
+          1,
+          26
+        ],
+        "same_visible_steps_A": false,
+        "diff_A": 6
+      },
+      {
+        "first": 9259,
+        "original": [
+          1,
+          25
+        ],
+        "plugin": [
+          1,
+          25
+        ],
+        "observed": [
+          1,
+          25
+        ],
+        "same_visible_steps_A": true,
+        "diff_A": 0
+      }
+    ],
+    "vs_control_D": {
+      "all_steps": false,
+      "different": [
+        9073,
+        9074,
+        9075,
+        9080,
+        9085
+      ],
+      "late": 0,
+      "max_interval_ns": 37618070,
+      "owner": "tw289-q32-071-fygje7xz.zpxZTUrK",
+      "tokens": 19525
+    },
+    "stop": true
+  },
+  "events": [
+    {
+      "event": "waiting",
+      "utc": "2026-12-27T22:16:01Z",
+      "key": "ctrl284-r2",
+      "previous": null
+    },
+    {
+      "event": "main",
+      "utc": "2026-12-27T22:16:02Z",
+      "key": "ctrl284-r2",
+      "after": null,
+      "remaining": 43702
+    },
+    {
+      "event": "await_priority",
+      "tag": "tw287-q32-071-ueghpx8i",
+      "utc": "2026-12-27T22:27:38Z"
+    },
+    {
+      "event": "released",
+      "utc": "2026-12-27T22:27:39Z",
+      "key": "ctrl284-r2",
+      "owner": "tw-ctrl284-r2.KkWvqMCS"
+    },
+    {
+      "event": "audited",
+      "utc": "2026-12-27T22:27:44Z",
+      "key": "ctrl284-r2",
+      "three": {
+        "changed": 29,
+        "first_change_records_equal": true,
+        "formal": false,
+        "free_all_ids_equal": false,
+        "full_changed_streams_reproduced": 29,
+        "matched_tokens": 16384,
+        "native_vs_control": 3,
+        "native_vs_release": 3,
+        "release_vs_control": 32,
+        "response_control_exact": true,
+        "same_geometry": true,
+        "same_observed_order": true,
+        "same_packet_widths": 32,
+        "step_counts": [
+          945,
+          930,
+          930
+        ],
+        "worker_state_proven": false
+      }
+    },
+    {
+      "event": "main",
+      "tag": "tw287-q32-071-ueghpx8i",
+      "utc": "2026-12-27T22:27:54Z"
+    },
+    {
+      "event": "waiting",
+      "utc": "2026-12-27T22:28:04Z",
+      "key": "ctrl284-r1",
+      "previous": null
+    },
+    {
+      "event": "released",
+      "owner": "tw287-q32-071-ueghpx8i.KoivKxQ5",
+      "utc": "2026-12-27T22:34:28Z"
+    },
+    {
+      "event": "main",
+      "utc": "2026-12-27T22:34:29Z",
+      "key": "ctrl284-r1",
+      "after": null,
+      "remaining": 42595
+    },
+    {
+      "event": "diagnostic_only",
+      "exact": 366,
+      "lost": [],
+      "utc": "2026-12-27T22:34:58Z"
+    },
+    {
+      "event": "await_priority",
+      "tag": "tw288-q32-071-bxcibbw2",
+      "utc": "2026-12-27T22:37:19Z"
+    },
+    {
+      "event": "released",
+      "utc": "2026-12-27T22:45:48Z",
+      "key": "ctrl284-r1",
+      "owner": "tw-ctrl284-r1.1SMVe9IB"
+    },
+    {
+      "event": "main",
+      "tag": "tw288-q32-071-bxcibbw2",
+      "utc": "2026-12-27T22:45:49Z"
+    },
+    {
+      "event": "audited",
+      "utc": "2026-12-27T22:45:53Z",
+      "key": "ctrl284-r1",
+      "three": {
+        "changed": 26,
+        "first_change_records_equal": true,
+        "formal": false,
+        "free_all_ids_equal": false,
+        "full_changed_streams_reproduced": 26,
+        "matched_tokens": 16384,
+        "native_vs_control": 6,
+        "native_vs_release": 6,
+        "release_vs_control": 32,
+        "response_control_exact": true,
+        "same_geometry": true,
+        "same_observed_order": true,
+        "same_packet_widths": 32,
+        "step_counts": [
+          935,
+          941,
+          941
+        ],
+        "worker_state_proven": false
+      }
+    },
+    {
+      "event": "waiting",
+      "utc": "2026-12-27T22:46:13Z",
+      "key": "ctrl284-r3",
+      "previous": null
+    },
+    {
+      "event": "released",
+      "owner": "tw288-q32-071-bxcibbw2.WIW8bosR",
+      "utc": "2026-12-27T22:52:31Z"
+    },
+    {
+      "event": "main",
+      "utc": "2026-12-27T22:52:32Z",
+      "key": "ctrl284-r3",
+      "after": null,
+      "remaining": 41511
+    },
+    {
+      "event": "diagnostic_only",
+      "exact": 331,
+      "lost": [
+        9030,
+        9153
+      ],
+      "utc": "2026-12-27T22:53:01Z"
+    },
+    {
+      "event": "await_priority",
+      "tag": "tw289-q32-071-fygje7xz",
+      "utc": "2026-12-27T22:54:34Z"
+    },
+    {
+      "event": "released",
+      "utc": "2026-12-27T23:04:15Z",
+      "key": "ctrl284-r3",
+      "owner": "tw-ctrl284-r3.yzSkrkrB"
+    },
+    {
+      "event": "main",
+      "tag": "tw289-q32-071-fygje7xz",
+      "utc": "2026-12-27T23:04:20Z"
+    },
+    {
+      "event": "audited",
+      "utc": "2026-12-27T23:04:21Z",
+      "key": "ctrl284-r3",
+      "three": {
+        "changed": 27,
+        "first_change_records_equal": true,
+        "formal": false,
+        "free_all_ids_equal": false,
+        "full_changed_streams_reproduced": 27,
+        "matched_tokens": 16384,
+        "native_vs_control": 5,
+        "native_vs_release": 5,
+        "release_vs_control": 32,
+        "response_control_exact": true,
+        "same_geometry": true,
+        "same_observed_order": true,
+        "same_packet_widths": 32,
+        "step_counts": [
+          961,
+          940,
+          940
+        ],
+        "worker_state_proven": false
+      }
+    },
+    {
+      "event": "released",
+      "owner": "tw289-q32-071-fygje7xz.zpxZTUrK",
+      "utc": "2026-12-27T23:10:24Z"
+    },
+    {
+      "event": "diagnostic_only",
+      "exact": 361,
+      "lost": [],
+      "utc": "2026-12-27T23:10:54Z"
+    }
+  ],
+  "operations": [
+    [
+      "inspect284",
+      "exec-00000000000014ed"
+    ],
+    [
+      "scan284",
+      "exec-00000000000014ef"
+    ],
+    [
+      "ready284",
+      "exec-00000000000014f0"
+    ],
+    [
+      "start284",
+      "exec-00000000000014f1"
+    ],
+    [
+      "watch284r2",
+      "exec-00000000000014f4"
+    ],
+    [
+      "watch284r1",
+      "exec-000000000000150a"
+    ],
+    [
+      "watch284r3",
+      "exec-0000000000001513"
+    ],
+    [
+      "before285",
+      "exec-00000000000014f9"
+    ],
+    [
+      "before285b",
+      "exec-00000000000014fb"
+    ],
+    [
+      "before285c",
+      "exec-00000000000014fc"
+    ],
+    [
+      "final285",
+      "exec-0000000000001518"
+    ],
+    [
+      "result286",
+      "exec-00000000000014fe"
+    ],
+    [
+      "src286a",
+      "exec-0000000000001501"
+    ],
+    [
+      "dry287b",
+      "exec-0000000000001505"
+    ],
+    [
+      "start287",
+      "exec-0000000000001506"
+    ],
+    [
+      "start287b",
+      "exec-0000000000001507"
+    ],
+    [
+      "w287",
+      "exec-0000000000001509"
+    ],
+    [
+      "dry288",
+      "exec-000000000000150f"
+    ],
+    [
+      "start288",
+      "exec-0000000000001510"
+    ],
+    [
+      "w288",
+      "exec-0000000000001511"
+    ],
+    [
+      "start289",
+      "exec-0000000000001514"
+    ],
+    [
+      "w289",
+      "exec-0000000000001515"
+    ],
+    [
+      "read289",
+      "exec-0000000000001516"
+    ],
+    [
+      "review289",
+      "exec-0000000000001519"
+    ]
+  ],
+  "outcome": "S284 exact in all three controls, not free agreement. S288 and S289 fail the release criterion. All six owners closed and devices 2-5 idle on 2026-12-27 23:11:37 UTC."
+}
