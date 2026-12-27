@@ -1,0 +1,310 @@
+{
+  "id": "exp-20261227-tokenweave-free-64",
+  "parent": "exp-20261227-tokenweave-free-32",
+  "source_parent": "fc472805f8aa41b26571678ebe3fdb1a2afc06da",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER215.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "operations": [
+    "exec-0000000000001221",
+    "exec-0000000000001222",
+    "exec-0000000000001223",
+    "exec-0000000000001224",
+    "exec-0000000000001225",
+    "exec-0000000000001226",
+    "exec-0000000000001227"
+  ],
+  "prior_error": "1222 stopped before verification. An earlier stdout was mistakenly treated as a saved shell command. 1223 ran the explicit checks independently.",
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "formal": false,
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "pid": 3418198,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 737893707,
+    "receipts": [
+      "e9f671253ec9b626a783962b64dab985caf15a475dda53ea827293bc9d2e2a01  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-0.json",
+      "8bb8a058a76496a2b4edba920ddcb88568022c5a5d5b08f480a5395321bab0eb  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-0.json",
+      "ee1d75dd5f1a7f78a5f80ebcd11318871c8dc3727d086443e1b2c2230670c500  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-1.json",
+      "21285649e823d5a33f016146933d3ff7acdb31281e34e78dff59867a8b549729  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-1.json",
+      "d7c3bce319cc0657895a1a77fcbe63aa3d3f58c7baf7988a005bd9b40fc9c0e7  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit32-2.json",
+      "a5271d8df3d1a77a7ad79b535d4d32447cfe0f2df89de5076d4eb01b59a43c23  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw209-serial.TRU5Lrmx/audit64-2.json"
+    ],
+    "prefix": {
+      "all_serial_pairs": false,
+      "collected": 10,
+      "delivery_accepted": false,
+      "formal": false,
+      "groups": {
+        "32": {
+          "GSM8K": {
+            "correct": 366,
+            "count": 384,
+            "exact": 384,
+            "tokens": 140316
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        },
+        "64": {
+          "GSM8K": {
+            "correct": 366,
+            "count": 384,
+            "exact": 384,
+            "tokens": 140316
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        }
+      },
+      "mixed_verified": false
+    },
+    "pending": "Q32-003",
+    "report": "6a3c5bd8f93de3b6a31c01095e6e6fad7eab44fac78c2a2928b33877cde02978",
+    "folder_review": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw215-check.GyBahmu2"
+  },
+  "closed": {
+    "folder": "tw212-burst.DpDhqtQl",
+    "launch": "aef732cf3bd713b026f9881df9c96e935e6a23260b99292e74474e84209bd25e",
+    "final_receipts": [
+      "9c8036e56ca4eb7b0dc3ba3e77a1ead044f7974c962cba092227af839783837b  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw212-burst.DpDhqtQl/audit64-116.json",
+      "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68  /home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw212-burst.DpDhqtQl/terminal.json"
+    ],
+    "cross_sha256": "ad9afedf38ad6359a2b379bef99e98ad013c12e651552d2891b8f3f080622c97",
+    "final_cross": {
+      "added": 0,
+      "attempts": 0,
+      "cases": [],
+      "count": 384,
+      "exact": {
+        "32A": 384,
+        "32B": 356,
+        "64A": 384,
+        "64B": 358
+      },
+      "full_steps": [
+        "64A",
+        "32A"
+      ],
+      "index": 116,
+      "introduced": [],
+      "profile": 64,
+      "receipt": "9c8036e56ca4eb7b0dc3ba3e77a1ead044f7974c962cba092227af839783837b",
+      "recovered": [
+        14732,
+        14733,
+        14734,
+        14735,
+        14736,
+        14737,
+        14738,
+        14740,
+        14742,
+        14743,
+        14744,
+        14745,
+        14746,
+        14747,
+        14748,
+        14749,
+        14750,
+        14753,
+        14754,
+        14755,
+        14756,
+        14757,
+        14758,
+        14759,
+        14760,
+        14762
+      ],
+      "target_matches": [
+        14735
+      ],
+      "unresolved": []
+    },
+    "last": {
+      "added": 0,
+      "attempts": 0,
+      "elapsed_ns": 15750,
+      "formal": false,
+      "index": 116,
+      "introduced": 0,
+      "launch": "aef732cf3bd713b026f9881df9c96e935e6a23260b99292e74474e84209bd25e",
+      "lossless": false,
+      "manifest": "092f39ef4fc9b4d4f512a89e5b467fb1e981490b3866ae1b74763b4278f351f7",
+      "owner": "tw212-q64-116-dpdhqtql.aS92Ab0L",
+      "profile": 64,
+      "proof": {
+        "direct_calls": 0,
+        "input_checks": 0,
+        "mixed_events": 23,
+        "output_checks": 0,
+        "pids": [
+          3446983,
+          3446984,
+          3446985,
+          3446986
+        ],
+        "projection_rows": [
+          7910
+        ],
+        "resident": 692,
+        "scored_case_attribution": false
+      },
+      "recovered": 26,
+      "reference": "4885eb7baf863e67d9ee5d06e6198bdd47f1b6928126a57a1b6a6fdcf8be5b75",
+      "second_polls": 12,
+      "targets_exact": [
+        14735
+      ],
+      "tokens": 148870,
+      "unresolved": 0,
+      "versus_AB": [
+        {
+          "arm": "A",
+          "different": [],
+          "exact": 384,
+          "frozen_lost": [],
+          "geometry_exact": true,
+          "last_lost": [],
+          "prefill_matches": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "arm": "B",
+          "different": [
+            14732,
+            14733,
+            14734,
+            14735,
+            14736,
+            14737,
+            14738,
+            14740,
+            14742,
+            14743,
+            14744,
+            14745,
+            14746,
+            14747,
+            14748,
+            14749,
+            14750,
+            14753,
+            14754,
+            14755,
+            14756,
+            14757,
+            14758,
+            14759,
+            14760,
+            14762
+          ],
+          "exact": 358,
+          "frozen_lost": [],
+          "geometry_exact": false,
+          "last_lost": [
+            14756
+          ],
+          "prefill_matches": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    "previous_cross_equal": true
+  },
+  "aggregate": {
+    "path": "/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z/continuation-48h-20261226T090302Z.78m6y5ZG/tw215-summary.sVPufUev",
+    "script": "f3c0bc4fe3850ab3b6b6f049b32581e7c354fe6549dd05e640f9610a52bad3d3",
+    "report": "d03930bdaf9c3bf11c3a5637e5324788bc3377c50c05fae70d2adb60dbaab144",
+    "formal": false,
+    "lossless": false,
+    "profiles": {
+      "32": {
+        "count": 1626,
+        "different": 38,
+        "exact": 1588,
+        "introduced": 3,
+        "lost": [
+          15468,
+          15478
+        ],
+        "old": 147,
+        "recovered": 112,
+        "unresolved": 35
+      },
+      "64": {
+        "count": 768,
+        "different": 0,
+        "exact": 768,
+        "introduced": 0,
+        "lost": [],
+        "old": 149,
+        "recovered": 149,
+        "unresolved": 0
+      }
+    }
+  },
+  "native215": {
+    "folder": "tw215-native.mrwEzs3X",
+    "formal": false,
+    "launch": "9c3abc0ee3a75b71e124c24b88efe1bb27fb5d482bbeca2076c5ed7bedfe58bf",
+    "pid": 3451707,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 739701553,
+    "manifest": [
+      "310a048b3059d88f63e9d518b3d1cef1b95b017eee965c92c31453d98f4ff6fb  native215.py",
+      "6e1a578e91398d7a358836ded9c93cb32aa36f4dfd43f6fb115b7bb45ebb1af7  trial211.py",
+      "49b4c517a672d05f413a4519676c927ee05378259226449a42f8873fef277b96  native191.py",
+      "d89ecfe51796a133295eb68809060e75b3ff3181a4c376151755034e70a9d055  gate191.py"
+    ],
+    "plans": [
+      "tw215-q32-122d-mrwezs3x 6f39cdaa5b8d3189082752a9600a888e4719cb55630a0de212bfaf91e72e9965 108794",
+      "tw215-q32-122b-mrwezs3x 908f08eb9f68898775331d082ebff1e27c01074e761bd1014d71d32555a5a4e2 108791"
+    ],
+    "state": "waiting_for_serial_handoff",
+    "order": [
+      "D",
+      "B"
+    ]
+  },
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "accepted": false,
+  "lossless": false
+}

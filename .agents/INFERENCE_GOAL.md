@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S215 两档失分分片实验收尾](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER215.md)和[回执](experiments/exp-20261227-tokenweave-free-64.yaml)。GSM8K 前 384 条两档原生与插件均正确 366 条，全序列一致。S212 已终止并复核，额外钩子在 64K 两个选定分片全等，32K 仍有失分。保留正式拒绝。优先核实 tw209-serial.TRU5Lrmx 和 tw215-native.mrwEzs3X 的原机终态及控制回执。
+
 [S214 五个 32K 分片自由实验及整段核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER214.md)和[回执](experiments/exp-20261227-tokenweave-free-32.yaml)。GSM8K 两档各完成前 256 条独立复核。实验 D 在选出的 1,626 条中将与原生不同的序列从 147 条降至 38 条，保留新增失分，无损仍拒绝。优先核实 S209 及 S212 末组 64K 第 116 组。修正 cross213.py 的第 071 组来源。
 
 [S213 排批跨组反例及 GSM8K 首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER213.md)和[回执](experiments/exp-20261227-tokenweave-free-cross.yaml)。两档 GSM8K 各 128 题全等。独立实验 D 在 32K 第 014 组全等，第 122 组仅 70/90，新增第 15478 题失分，拒绝合入。继续核实 S209 及 S212 后三组，见 cross213.py。保留正式计时和无损拒绝。
