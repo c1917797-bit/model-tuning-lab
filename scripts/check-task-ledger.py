@@ -48,14 +48,41 @@ def show_goal():
         print(ident,model,prompt,"in",output,"out","BS"+bs,">="+gain,quality)
 
 
+def check_objective(text):
+    """Check current goal text only. Historical receipts have their own targets."""
+    text = re.sub(r"\s+", "", text).replace(">=", "≥").replace("％", "%")
+    def matches(sentence):
+        return (all(term in sentence for term in ("两档", "三轮正式", "吞吐", "精度无损"))
+                and re.search(r"中位数各?≥10%", sentence))
+
+    limits = re.findall(r"(?:中位数|增益|提升|目标|门槛|启动线)[各为是≥至少]*(\d+(?:\.\d+)?)%", text)
+    if (not any(map(matches, text.split("。"))) or re.search(r"10%(?:只|仅)", text)
+            or any(value != "10" for value in limits)):
+        raise ValueError("check current objective: Q32 and Q64 each require three formal "
+                         "pairs, median whole-model throughput gain >=10% and lossless quality")
+
+
 def main():
+    args = sys.argv[1:]
+    if "--objective-stdin" in args:
+        args.remove("--objective-stdin")
+        check_objective(sys.stdin.buffer.read().decode("utf-8-sig"))
+        print("PASS current objective")
+    if len(args) > 1:
+        raise ValueError("expected at most one base revision")
     show_goal()
     current=(ROOT/FILE).read_text(encoding="utf-8")
     tasks=parse(current)
+    check_objective(tasks["TARGET"][4])
+    goal = (ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
+    check_objective(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
+    for skill in ("paper-to-ascend", "ascend-inference-tuning-loop"):
+        body = (ROOT/".agents/skills"/skill/"SKILL.md").read_text(encoding="utf-8")
+        check_objective(next((line for line in body.splitlines() if "两档最终目标" in line), ""))
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)",current):
         if "://" not in link and not (ROOT/FILE).parent.joinpath(link).is_file():
             raise ValueError("missing local evidence "+link)
-    base=sys.argv[1] if len(sys.argv)>1 else "HEAD"
+    base=args[0] if args else "HEAD"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./~^-]*",base):
         raise ValueError("expected a local Git revision")
     if (ROOT/".git").exists():

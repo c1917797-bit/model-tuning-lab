@@ -1,0 +1,91 @@
+{
+  "id": "exp-20261227-tokenweave-goal-alignment",
+  "parent": "exp-20261227-tokenweave-native-coverage",
+  "source_parent": "899e1da1c8c6cf2e9c11b9736cac577dc1ee86ba",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER219.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "operations": [
+    "exec-000000000000123b",
+    "exec-000000000000123c"
+  ],
+  "goal": {
+    "profiles": [
+      "Q32",
+      "Q64"
+    ],
+    "median_gain_min": 0.1,
+    "pairs_per_profile": 3,
+    "lossless_required": true
+  },
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "serial": {
+    "folder": "tw209-serial.TRU5Lrmx",
+    "launch": "ef553f7137db66527c986a39e869dc516ebb7a143ebc3e8cd546e5ff3fc1e2df",
+    "receipts": [
+      "e9f671253ec9b626a783962b64dab985caf15a475dda53ea827293bc9d2e2a01  audit32-0.json",
+      "ee1d75dd5f1a7f78a5f80ebcd11318871c8dc3727d086443e1b2c2230670c500  audit32-1.json",
+      "27999414aabfe97ff4bbf6351c91b34bfc071cb689d134b483799d0abab4b437  audit32-11.json",
+      "8d5f312be83b5353506ba7ab4dc82df9ba2ff64774907fdbdcf3212f1a1ba71c  audit32-12.json",
+      "d7c3bce319cc0657895a1a77fcbe63aa3d3f58c7baf7988a005bd9b40fc9c0e7  audit32-2.json",
+      "c916990f9b290e032035ad613ada249b369e001e28b497ff8ddb9904bca8060f  audit32-3.json",
+      "831f12aa743056dba1596103a540eb4f6ebd814f0cea05d9b1407f47b56aa323  audit32-4.json",
+      "fa78cf1542f426233d380d0f6dabd32db81765d5926cf8918bfeaa64d8c8e0fd  audit32-5.json",
+      "310daaaf3cf6926214cb19cd4487f1bb9f01d158e461ac4177f6c57b720bb364  audit32-6.json",
+      "c78c284dc3737ca245b49901974c1048939a89d0748fd2d7130a3b15c105053e  audit32-7.json",
+      "8bb8a058a76496a2b4edba920ddcb88568022c5a5d5b08f480a5395321bab0eb  audit64-0.json",
+      "21285649e823d5a33f016146933d3ff7acdb31281e34e78dff59867a8b549729  audit64-1.json",
+      "4457c9ad4b8a749c04b02d7ee3e1d166df38790c4ab9d42bd51dcce888f6c69b  audit64-11.json",
+      "e2ae37dcefad680ce65ddb37dddc508393cae86392a636a3537b81c3d039ff23  audit64-12.json",
+      "a5271d8df3d1a77a7ad79b535d4d32447cfe0f2df89de5076d4eb01b59a43c23  audit64-2.json",
+      "b1afc226bb41a978c3bec4131d4428bf334be5be3f06b9874c9fadcfa3b60840  audit64-3.json",
+      "93897df21b8efc0c8eef3e6cd88c02f86e4ac3795cb90a0dab0d89fbc64b76b2  audit64-4.json",
+      "0e79ca18ae746117559bb61aad73ca9ba1924ae73d22630e460c26c14400b3e5  audit64-5.json",
+      "6b1ed803de044dffeec925b4c942c35e918098df8a9d9fc98bac6fe0da8017ad  audit64-6.json"
+    ],
+    "review": "7cf464e476eea824347eda6c88b9d78bdcc45a8f1b7b5fe6cbbdbbcc9977b83f  tw219-check.4CcqHFFI/serial.json",
+    "time": "Sun Dec 27 06:46:46 UTC 2026",
+    "result": {
+      "all_serial_pairs": false,
+      "collected": 19,
+      "delivery_accepted": false,
+      "formal": false,
+      "groups": {
+        "32": {
+          "GSM8K": {
+            "correct": 968,
+            "count": 1024,
+            "exact": 1024,
+            "tokens": 374362
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        },
+        "64": {
+          "GSM8K": {
+            "correct": 847,
+            "count": 896,
+            "exact": 896,
+            "tokens": 326732
+          },
+          "HumanEval": {
+            "correct": 160,
+            "count": 164,
+            "exact": 164,
+            "tokens": 42138
+          }
+        }
+      },
+      "mixed_verified": false
+    }
+  },
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "accepted": false,
+  "lossless": false
+}

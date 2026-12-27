@@ -12,6 +12,8 @@ and [task ledger](../../TASKS.md) first. Carry every active workload into paper
 selection and evaluation. Separate paper-specific controls from the two
 deployment baselines. Preserve unresolved goals across new requests.
 
+本仓 Qwen3.8-27B 的 Q32、Q64 按用户最新修订执行。两档最终目标为三轮正式配对整模输出吞吐增益中位数各 ≥10% 且精度无损。单档达到 10% 可启动精度评测。两档计时均通过后，沿用同一制品、同一协议的有效证据，优先解决自由调度差异、任务精度与 E2E 交付。用户改目标时同步会话目标、定时任务、验收表和台账。将回读的目标及定时任务正文各自通过标准输入交给 `python3 -B scripts/check-task-ledger.py --objective-stdin`，发现旧门槛先纠正，再做计划。历史记录保留原判。
+
 - **Lossless inference speedup.** Rank the paper alongside native runtime,
   scheduling, communication and data movement changes using the
   [measured bottleneck and opportunity](../ascend-inference-tuning-loop/references/architecture-and-bottleneck-selection.md).
