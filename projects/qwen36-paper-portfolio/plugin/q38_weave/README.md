@@ -52,6 +52,8 @@ export VLLM_PLUGINS="${VLLM_PLUGINS:-ascend,ascend_kv_connector,ascend_model_loa
 
 ## 复核
 
+[0.2.1 的双档逐 token 诊断](../../tools/tokenweave_20261218/PAPER270.md)在两侧共用的独立复验客户端上，每档单轮各 32/32 条长请求全等。该客户端无需装入模型服务。更改传输条件的诊断不代替原协议和任务精度。
+
 [0.2.1 的 64K 正式配对](../../tools/tokenweave_20261218/PAPER254.md)三轮吞吐增益中位数为 **15.06%**，自由调度 14/96 条完整序列一致。此结果只适用于报告中的硬件与配置。
 
 [0.2.1 双档普通安装实测](../../tools/tokenweave_20261218/PAPER248.md)已确认同一 wheel 由原生入口加载。两档各四个 worker 在默认模式实际执行优化。64K 这次运行出现额外的前缀缓存命中，未计入性能收益。自由调度和精度无损仍待通过。

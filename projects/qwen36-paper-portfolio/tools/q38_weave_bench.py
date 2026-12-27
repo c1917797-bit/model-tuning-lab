@@ -16,6 +16,7 @@ PARAMS = dict(ignore_eos=True, max_tokens=512, min_tokens=512, model="qwen38-27b
               return_token_ids=True, seed=0, stream=True, stream_options={"include_usage":True},
               temperature=0, top_p=1)
 METRICS = ("output_tok_s","ttft_ms","tpot_ms","e2e_ms")
+TRANSPORTS = ("threads","burst","split","bounded","overlap")
 
 
 def check(ok, label):
@@ -146,10 +147,12 @@ def audit(folder):
         check(sha256(wire).hexdigest()==clocks["sse_sha256"],"stream digest")
         rows.append(sample(wire,clocks,run["length"],i>=2))
     mode=run.get("transport","threads")
-    check(mode in ("threads","burst","split","bounded") and (mode!="threads")==("dispatch" in run),"transport")
+    check(mode in TRANSPORTS and (mode!="threads")==("dispatch" in run),"transport")
     metrics=result(rows,run["release"])
     if mode!="threads":
-        if mode=="split":
+        if mode=="overlap":
+            from tokenweave_20261218.overlap267 import verify
+        elif mode=="split":
             from tokenweave_20261218.split234 import verify
         else:
             from tokenweave_20261218.burst230 import verify
@@ -178,11 +181,13 @@ def run(args):
             sample((folder/f"{i:02}.sse").read_bytes(),stamp,args.length,False)
             clocks.append(stamp)
         mode=getattr(args,"transport","threads")
-        check(mode in ("threads","burst","split","bounded"),"transport")
+        check(mode in TRANSPORTS,"transport")
         info["transport"]=mode
         sender=None
         if mode!="threads":
-            if mode=="split":
+            if mode=="overlap":
+                from tokenweave_20261218.overlap267 import Overlap as Burst
+            elif mode=="split":
                 from tokenweave_20261218.split234 import Split as Burst
             elif mode=="bounded":
                 from tokenweave_20261218.bound235 import Bounded as Burst
@@ -241,20 +246,20 @@ def check_pair(left,right,*,native=False):
             ids=[parse((f/f"{j:02}.sse").read_bytes())[1] for f in (left,right)]
             first=next(i for i,(l,r) in enumerate(zip(*ids,strict=True),1) if l!=r)
             changes.append(dict(request=j-2,first_token=first))
+    def order(rows):
+        stamps=[p["start"]+p["ttft"] for p in rows[2:]]
+        return sorted(range(32),key=stamps.__getitem__) if len(set(stamps))==32 else None
+    same_order=order(x) is not None and order(x)==order(y)
+    def widths(folder,j):
+        return list(map(len,parse((folder/f"{j:02}.sse").read_bytes())[3]))
+    changed_widths=[i-2 for i in range(2,34) if widths(left,i)!=widths(right,i)]
+    details=dict(formal=False,transport=a.get("transport","threads"),length=a["length"],
+                 free_exact_of_32=32-len(changes),different=changes,
+                 same_http_rank=same_order,changed_widths=changed_widths)
     if native:
-        def order(rows):
-            stamps=[p["start"]+p["ttft"] for p in rows[2:]]
-            return sorted(range(32),key=stamps.__getitem__) if len(set(stamps))==32 else None
-        same_order=order(x) is not None and order(x)==order(y)
-        def widths(folder,j):
-            return list(map(len,parse((folder/f"{j:02}.sse").read_bytes())[3]))
-        changed_widths=[i-2 for i in range(2,34) if widths(left,i)!=widths(right,i)]
-        return dict(formal=False,transport=a.get("transport","threads"),length=a["length"],
-                    rounds=[a["round"],b["round"]],free_exact_of_32=32-len(changes),
-                    different=changes,same_http_rank=same_order,changed_widths=changed_widths,
+        return dict(details,rounds=[a["round"],b["round"]],
                     repeatable=not changes and same_order and not changed_widths,A1=m,A2=n)
-    return dict(formal=False,transport=a.get("transport","threads"),length=a["length"],round=a["round"],
-                free_exact_of_32=32-len(changes),different=changes,A=m,B=n,
+    return dict(details,round=a["round"],A=m,B=n,
                 delta={k:n[k]-m[k] for k in METRICS},
                 improvement_pct={k:100*(n[k]/m[k]-1)*(1 if k=="output_tok_s" else -1) for k in METRICS})
 
@@ -296,8 +301,9 @@ if __name__=="__main__":
     job.add_argument("--length",type=int,choices=[32768,65536],required=True)
     job.add_argument("--inputs",type=Path,required=True)
     job.add_argument("--out",type=Path,required=True)
-    job.add_argument("--transport",choices=["threads","burst","split","bounded"],default="threads",
-                     help="diagnostics: burst for ordered POSTs, split for two writes, bounded for 8 KiB send buffers")
+    job.add_argument("--transport",choices=TRANSPORTS,default="threads",
+                     help="diagnostics: burst for ordered POSTs, split for two writes, "
+                          "bounded for 8 KiB send buffers, overlap for parallel prefixes on Linux")
     modes.add_parser("compare").add_argument("folders",type=Path,nargs=6)
     modes.add_parser("check-pair").add_argument("folders",type=Path,nargs=2,metavar="DIR")
     modes.add_parser("check-native").add_argument("folders",type=Path,nargs=2,metavar="DIR")

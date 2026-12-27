@@ -99,7 +99,8 @@ def audit(k,arm,pin):
 
 
 def eligible(r):
-    if r["apc"]!=0 or (r["profile"]==64 and r["pool"]!=924):
+    k=r["profile"]
+    if k not in LIMITS or r["apc"]!=(32*16128 if k==32 else 0) or (k==64 and r["pool"]!=924):
         return False
     if r["arm"]=="a1":
         return True

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import tempfile
+import sys
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -39,6 +40,7 @@ class Client(unittest.TestCase):
 
         ready=threading.Barrier(32)
         class Endpoint(BaseHTTPRequestHandler):
+            protocol_version="HTTP/1.1"
             def log_message(self,*a):
                 pass
             def do_POST(self):
@@ -95,6 +97,8 @@ class Client(unittest.TestCase):
                 bench.run(cfg)
                 pair=bench.check_pair(root/"burst",cfg.out)
                 self.assertEqual(pair["free_exact_of_32"],32)
+                self.assertFalse(pair["changed_widths"])
+                self.assertIn("same_http_rank",pair)
                 wire=cfg.out/"04.sse"
                 before=wire.read_bytes()
                 wire.write_bytes(before.replace(b'"token_ids":[1,2]',b'"token_ids":[3,2]',1))
@@ -134,6 +138,17 @@ class Client(unittest.TestCase):
                 self.assertGreater(bench.checked(cfg.out)[2]["last_write_ms"],0)
                 with self.assertRaises(ValueError):
                     bench.check_pair(root/"first",cfg.out,native=True)
+                if sys.platform.startswith("linux"):
+                    cfg.transport="overlap"
+                    cfg.out=root/"overlap"
+                    bench.run(cfg)
+                    trial,_,metrics=bench.checked(cfg.out)
+                    self.assertGreater(metrics["last_write_ms"],0)
+                    self.assertEqual(len(trial["dispatch"]),32)
+                    trial["dispatch"][1]["suffix"]=trial["dispatch"][0]["prefix"]-1
+                    (cfg.out/"run.json").write_bytes(bench.encode(trial))
+                    with self.assertRaisesRegex(ValueError,"wire trace"):
+                        bench.checked(cfg.out)
                 cfg.out=root/"trial"
                 f=cfg.out/"17.sse"
                 f.write_bytes(f.read_bytes()[:-10])
