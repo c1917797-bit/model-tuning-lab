@@ -1,0 +1,734 @@
+{
+  "id": "exp-20261227-tokenweave-asgi-projection",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER281.md",
+  "source_parent": "5a3d5dc04eaf302eeeab53deeb67a74193e2f2be",
+  "parent": "exp-20261227-tokenweave-stock-submission",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "lossless": false,
+  "accepted": false,
+  "full_complete": false,
+  "condition": "A1, A2, B1 all use the same test-only ASGI middleware on private services, no dev endpoints, no request logs, no schedule inputs. B1 only also loads q38_weave 0.2.1. Not the original free run.",
+  "S281": {
+    "arms": {
+      "A1": {
+        "cache_tokens": 654270,
+        "checked_exact": 384,
+        "correct": 26,
+        "direct": null,
+        "exit": 0,
+        "owner": "tw281-a1-7o1du1hq.Ugixm0qR",
+        "sha256": "219fb48b818d6811593372b5b74ccb768bbc7f328e6f218e6ea22440092a4e0a",
+        "tokens": 115339
+      },
+      "A2": {
+        "cache_tokens": 654270,
+        "checked_exact": 384,
+        "correct": 26,
+        "direct": null,
+        "exit": 0,
+        "owner": "tw281-a2-7o1du1hq.15wm9w1i",
+        "sha256": "9480cc404bc1f4361c7e26e9ebce30244ad5d3a3e1962f79414bf8f652e2f8da",
+        "tokens": 115339
+      },
+      "B1": {
+        "cache_tokens": 632320,
+        "checked_exact": 384,
+        "correct": 26,
+        "direct": 3840,
+        "exit": 0,
+        "owner": "tw281-b1-7o1du1hq.j8SwrmFp",
+        "sha256": "ee76594b42c1e4e28e72a17cf71edffdf24c7f7866f0d2c9d9c0d457ef18354e",
+        "tokens": 115339
+      }
+    },
+    "cohort": 14,
+    "eligible": [
+      8058
+    ],
+    "estimate": [
+      8058
+    ],
+    "formal": false,
+    "frame_matches_to_estimate": 8,
+    "free": false,
+    "historical_loss": [
+      1731
+    ],
+    "last_lost": [
+      1652,
+      1685,
+      1686,
+      1717,
+      1796,
+      1802,
+      1812,
+      1850,
+      1874,
+      1929,
+      1985
+    ],
+    "lossless": false,
+    "new_vs_original_losses": [
+      1731,
+      1766,
+      1850,
+      1858
+    ],
+    "original_correct": 29,
+    "original_owner": "tw170-q32-014a.v0i7XO0n",
+    "previous_correct": 28,
+    "profile": 32,
+    "proof": {
+      "direct_calls": 3840,
+      "input_checks": 0,
+      "mixed_events": 20,
+      "output_checks": 0,
+      "pids": [
+        3672954,
+        3672955,
+        3672956,
+        3672957
+      ],
+      "projection_rows": [
+        8058
+      ],
+      "resident": 0,
+      "scored_case_attribution": false
+    },
+    "selected": {
+      "first": 1,
+      "lengths": [
+        123,
+        115
+      ],
+      "ordinal": 1731
+    },
+    "sha_identical_ids_and_grades": "b6d7ba5ad31c98697a0d0b6cdf3d4b60b5f96d13d79b748030323d170e35266b",
+    "vs_original": {
+      "changed_sha256": "55e14e04211e5db467703cfb6e8b954e6b03656b0debc3217f091dd71fc9d43b",
+      "exact": 140,
+      "first_token": 7
+    },
+    "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "who": {
+      "folder": "tw281-uds.7o1Du1hq",
+      "formal": false,
+      "launch": "877451ad1d8040b43d47aae6221551b109c29cddd67d98dc4619fcf2c5463b36",
+      "pid": 3665227,
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 746239258
+    }
+  },
+  "S282": {
+    "arms": {
+      "A1": {
+        "cache_tokens": 735281,
+        "checked_exact": 384,
+        "correct": 4,
+        "direct": null,
+        "exit": 0,
+        "owner": "tw282-a1-zquq8lar.ezdqiXd2",
+        "sha256": "1e31529c344e361320e1fb7d75377f0743e69be9d2958fdb21a44a74a67f5b43",
+        "tokens": 120942
+      },
+      "A2": {
+        "cache_tokens": 735281,
+        "checked_exact": 384,
+        "correct": 4,
+        "direct": null,
+        "exit": 0,
+        "owner": "tw282-a2-zquq8lar.7fLIpIUC",
+        "sha256": "653c47b02514c1f03cb83de88635c2bb9791f2d2b2fd9facf4e89f875eadca07",
+        "tokens": 120942
+      },
+      "B1": {
+        "cache_tokens": 735281,
+        "checked_exact": 384,
+        "correct": 4,
+        "direct": 0,
+        "exit": 0,
+        "owner": "tw282-b1-zquq8lar.YkayoMSd",
+        "sha256": "804592e827dc68e7521c78b927d59cbccea62071bc7eb7c434202c3e5942b9f1",
+        "tokens": 120942
+      }
+    },
+    "cohort": 17,
+    "eligible": [
+      8002,
+      7768,
+      7858
+    ],
+    "estimate": [
+      8002,
+      7768,
+      7858
+    ],
+    "formal": false,
+    "frame_matches_to_estimate": 12,
+    "free": false,
+    "historical_loss": [
+      2122
+    ],
+    "last_lost": [
+      2049,
+      2079,
+      2263
+    ],
+    "lossless": false,
+    "new_vs_original_losses": [],
+    "original_correct": 4,
+    "original_owner": "tw170-q64-017a.ljMUBfjb",
+    "previous_correct": 4,
+    "profile": 64,
+    "proof": {
+      "cache_tokens": 735281,
+      "direct_calls": 0,
+      "guard": [
+        {
+          "before": 1095663616,
+          "during": 105865216,
+          "pid": 3674810,
+          "probe": 990904320,
+          "released": 1091526656,
+          "total": 31662800896
+        },
+        {
+          "before": 1093279744,
+          "during": 103424000,
+          "pid": 3674811,
+          "probe": 990904320,
+          "released": 1089085440,
+          "total": 31662800896
+        },
+        {
+          "before": 1097674752,
+          "during": 107819008,
+          "pid": 3674812,
+          "probe": 990904320,
+          "released": 1093480448,
+          "total": 31662800896
+        },
+        {
+          "before": 1024143360,
+          "during": 41922560,
+          "pid": 3674809,
+          "probe": 990904320,
+          "released": 1027584000,
+          "total": 31662800896
+        }
+      ],
+      "input_checks": 0,
+      "mixed_events": 12,
+      "output_checks": 0,
+      "pids": [
+        3674809,
+        3674810,
+        3674811,
+        3674812
+      ],
+      "projection_rows": [
+        8002
+      ],
+      "resident": 692,
+      "scored_case_attribution": false
+    },
+    "selected": {
+      "first": null,
+      "lengths": [
+        6,
+        6
+      ],
+      "ordinal": 2122
+    },
+    "sha_identical_ids_and_grades": "10fe6baded5c6acb1597555c2920592cbc5f8bbdd6e5aa129b56340a2fcf9a2c",
+    "vs_original": {
+      "changed_sha256": "d2a9ef8257198e65c310126e319ffdcda0785c6b969ee89488f33e7d54cad5f2",
+      "exact": 117,
+      "first_token": 9
+    },
+    "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "who": {
+      "folder": "tw282-uds.ZqUQ8LAR",
+      "formal": false,
+      "launch": "1f7e9b73607d50010dd8ec4c465e412f144c626ee3115045ea2d5901e3cb4b3a",
+      "pid": 3667195,
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 746262622
+    }
+  },
+  "S283": {
+    "folder": "tw283-review.WNYryj3D",
+    "launch": "7330ffbab9706c9094b82677c4fca889b178931a376431575b0f3861b630247e",
+    "initial_fixture_failure": "test281 expected control277.py beside test file, added a verified fixture in a new path and retested",
+    "clock_fixture": "tw283-tests.PAeJfGdB/test281.py 3b5641c0e389a49664a6759c8b69c49eb62e87ad42f2f563133c2ca82e477998 exec-00000000000014e9",
+    "summary32": "79d1923481a5cf6974d4ebf0d6d981c958ad956c32560af2533a26c2654e8a40",
+    "summary64": "0f1448f64a419053638ef2b11dfb5c9086f52add066d24eba3c239dbbfe2597a",
+    "packet_sha256": "77b56c376dfdf9862828bb42c1211b2d3ba36fbda9263560e2892236c7d80dbb",
+    "packets": [
+      {
+        "details": [
+          {
+            "fifo_estimate": [
+              2,
+              4448,
+              5064,
+              8058
+            ],
+            "first": 1707,
+            "lengths": [
+              123,
+              115,
+              115
+            ],
+            "new_exact": 32,
+            "old": [
+              [
+                1,
+                349,
+                0,
+                0
+              ],
+              [
+                17,
+                7797,
+                1,
+                2
+              ],
+              [
+                13,
+                7999,
+                18,
+                36
+              ],
+              [
+                1,
+                601,
+                30,
+                60
+              ]
+            ],
+            "old_first": 1,
+            "selected": 1731,
+            "steps": [
+              [
+                17,
+                7487,
+                0,
+                0
+              ],
+              [
+                13,
+                8024,
+                17,
+                34
+              ],
+              [
+                2,
+                1235,
+                29,
+                58
+              ]
+            ],
+            "vs_original": 15
+          }
+        ],
+        "profile": 32
+      },
+      {
+        "details": [
+          {
+            "fifo_estimate": [
+              2,
+              5048,
+              5446,
+              5446
+            ],
+            "first": 2091,
+            "lengths": [
+              6,
+              6,
+              6
+            ],
+            "new_exact": 32,
+            "old": [
+              [
+                1,
+                408,
+                0,
+                0
+              ],
+              [
+                19,
+                7882,
+                1,
+                2
+              ],
+              [
+                12,
+                4971,
+                20,
+                40
+              ]
+            ],
+            "old_first": null,
+            "selected": 2122,
+            "steps": [
+              [
+                19,
+                7853,
+                0,
+                0
+              ],
+              [
+                13,
+                5408,
+                19,
+                38
+              ]
+            ],
+            "vs_original": 15
+          },
+          {
+            "first": 2251,
+            "new_exact": 32,
+            "old": [
+              [
+                1,
+                505,
+                0,
+                0
+              ],
+              [
+                16,
+                7685,
+                1,
+                2
+              ],
+              [
+                15,
+                7462,
+                17,
+                34
+              ]
+            ],
+            "steps": [
+              [
+                16,
+                7682,
+                0,
+                0
+              ],
+              [
+                16,
+                7970,
+                16,
+                32
+              ]
+            ],
+            "vs_original": 12
+          },
+          {
+            "first": 2283,
+            "new_exact": 32,
+            "old": [
+              [
+                1,
+                459,
+                0,
+                0
+              ],
+              [
+                16,
+                8048,
+                1,
+                2
+              ],
+              [
+                15,
+                7209,
+                17,
+                34
+              ]
+            ],
+            "steps": [
+              [
+                16,
+                7980,
+                0,
+                0
+              ],
+              [
+                16,
+                7736,
+                16,
+                32
+              ]
+            ],
+            "vs_original": 5
+          },
+          {
+            "first": 2315,
+            "new_exact": 32,
+            "old": [
+              [
+                1,
+                471,
+                0,
+                0
+              ],
+              [
+                16,
+                7783,
+                1,
+                2
+              ],
+              [
+                15,
+                7329,
+                17,
+                34
+              ]
+            ],
+            "steps": [
+              [
+                16,
+                7757,
+                0,
+                0
+              ],
+              [
+                16,
+                7826,
+                16,
+                32
+              ]
+            ],
+            "vs_original": 10
+          }
+        ],
+        "profile": 64
+      }
+    ],
+    "output_tokens_per_arm": 236281,
+    "graded_per_arm": 768,
+    "identical_vs_common": 768,
+    "checked_arms": 6
+  },
+  "events": [
+    {
+      "event": "main",
+      "tag": "tw281-a1-7o1du1hq",
+      "utc": "2026-12-27T20:56:52Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw281-a1-7o1du1hq.Ugixm0qR",
+      "utc": "2026-12-27T21:08:43Z"
+    },
+    {
+      "arm": "A1",
+      "event": "observed",
+      "original": 244,
+      "utc": "2026-12-27T21:09:15Z",
+      "vs_first": null
+    },
+    {
+      "event": "main",
+      "tag": "tw281-a2-7o1du1hq",
+      "utc": "2026-12-27T21:19:20Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw281-a2-7o1du1hq.15wm9w1i",
+      "utc": "2026-12-27T21:31:08Z"
+    },
+    {
+      "arm": "A2",
+      "event": "observed",
+      "original": 244,
+      "utc": "2026-12-27T21:32:07Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw281-b1-7o1du1hq",
+      "utc": "2026-12-27T21:41:28Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw281-b1-7o1du1hq.j8SwrmFp",
+      "utc": "2026-12-27T21:53:15Z"
+    },
+    {
+      "arm": "B1",
+      "event": "observed",
+      "original": 244,
+      "utc": "2026-12-27T21:54:14Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw282-a1-zquq8lar",
+      "utc": "2026-12-27T21:08:45Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw282-a1-zquq8lar.ezdqiXd2",
+      "utc": "2026-12-27T21:19:05Z"
+    },
+    {
+      "arm": "A1",
+      "event": "observed",
+      "original": 267,
+      "utc": "2026-12-27T21:19:36Z",
+      "vs_first": null
+    },
+    {
+      "event": "main",
+      "tag": "tw282-a2-zquq8lar",
+      "utc": "2026-12-27T21:31:12Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw282-a2-zquq8lar.7fLIpIUC",
+      "utc": "2026-12-27T21:41:19Z"
+    },
+    {
+      "arm": "A2",
+      "event": "observed",
+      "original": 267,
+      "utc": "2026-12-27T21:42:18Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw282-b1-zquq8lar",
+      "utc": "2026-12-27T21:53:24Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw282-b1-zquq8lar.YkayoMSd",
+      "utc": "2026-12-27T22:04:08Z"
+    },
+    {
+      "arm": "B1",
+      "event": "observed",
+      "original": 267,
+      "utc": "2026-12-27T22:05:06Z",
+      "vs_first": 0
+    }
+  ],
+  "operations": [
+    [
+      "live281",
+      "exec-00000000000014c0"
+    ],
+    [
+      "api281",
+      "exec-00000000000014c2"
+    ],
+    [
+      "mid281",
+      "exec-00000000000014c3"
+    ],
+    [
+      "async281",
+      "exec-00000000000014c5"
+    ],
+    [
+      "layout281",
+      "exec-00000000000014c6"
+    ],
+    [
+      "engine281",
+      "exec-00000000000014c8"
+    ],
+    [
+      "batch281",
+      "exec-00000000000014c9"
+    ],
+    [
+      "ready281",
+      "exec-00000000000014cb"
+    ],
+    [
+      "start281",
+      "exec-00000000000014cc"
+    ],
+    [
+      "ingress281a",
+      "exec-00000000000014cd"
+    ],
+    [
+      "ready283",
+      "exec-00000000000014cf"
+    ],
+    [
+      "ready283b",
+      "exec-00000000000014d0"
+    ],
+    [
+      "start282",
+      "exec-00000000000014d2"
+    ],
+    [
+      "end281a1",
+      "exec-00000000000014d4"
+    ],
+    [
+      "bound281",
+      "exec-00000000000014d8"
+    ],
+    [
+      "end282a1",
+      "exec-00000000000014d7"
+    ],
+    [
+      "end281a2",
+      "exec-00000000000014dc"
+    ],
+    [
+      "end282a2",
+      "exec-00000000000014dd"
+    ],
+    [
+      "hit281",
+      "exec-00000000000014df"
+    ],
+    [
+      "end281b1",
+      "exec-00000000000014de"
+    ],
+    [
+      "recheck281",
+      "exec-00000000000014e3"
+    ],
+    [
+      "end282b1",
+      "exec-00000000000014e4"
+    ],
+    [
+      "recheck282",
+      "exec-00000000000014e5"
+    ],
+    [
+      "closed283",
+      "exec-00000000000014e6"
+    ],
+    [
+      "detail283",
+      "exec-00000000000014e7"
+    ],
+    [
+      "packets283",
+      "exec-00000000000014e8"
+    ]
+  ]
+}
