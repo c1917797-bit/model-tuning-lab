@@ -1,0 +1,368 @@
+{
+  "id": "exp-20261227-tokenweave-path-and-client",
+  "parent": "exp-20261227-tokenweave-pool-and-numerics",
+  "source_parent": "df8fc64fbfa44d14701b0adce2edf5ba0be76946",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER226.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    [
+      "live226",
+      "exec-000000000000128b"
+    ],
+    [
+      "src226",
+      "exec-000000000000128c"
+    ],
+    [
+      "src226b",
+      "exec-000000000000128d"
+    ],
+    [
+      "path226",
+      "exec-000000000000128e"
+    ],
+    [
+      "src226c",
+      "exec-000000000000128f"
+    ],
+    [
+      "methods226",
+      "exec-0000000000001290"
+    ],
+    [
+      "scan226",
+      "exec-0000000000001291"
+    ],
+    [
+      "runtime226",
+      "exec-0000000000001292"
+    ],
+    [
+      "p226",
+      "exec-0000000000001293"
+    ],
+    [
+      "start226",
+      "exec-0000000000001294"
+    ],
+    [
+      "inc226",
+      "exec-0000000000001295"
+    ],
+    [
+      "pool226",
+      "exec-0000000000001296"
+    ],
+    [
+      "verify226",
+      "exec-0000000000001297"
+    ],
+    [
+      "verify226b",
+      "exec-0000000000001298"
+    ],
+    [
+      "stat226",
+      "exec-0000000000001299"
+    ],
+    [
+      "stat226b",
+      "exec-000000000000129a"
+    ],
+    [
+      "stat226c",
+      "exec-000000000000129b"
+    ],
+    [
+      "stat226d",
+      "exec-000000000000129c"
+    ],
+    [
+      "stat226e",
+      "exec-000000000000129d"
+    ],
+    [
+      "post226",
+      "exec-000000000000129e"
+    ],
+    [
+      "rank226",
+      "exec-000000000000129f"
+    ]
+  ],
+  "observer": {
+    "folder": "tw226-path.J16BLT0O",
+    "formal": false,
+    "launch": "0ecccd32ea5d78104f5db575f93fe5b04962a44443af050961fc75b380b48052",
+    "pid": 3488446,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 741619688
+  },
+  "pins": {
+    "core": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
+    "client": "fd6ca0cb7499b3086eef2fc57674b7ace56ef1c648f09e92e144b255b79018f8",
+    "server": "52cbf404f1dbc99c6bebf4a50a7eb18ff842a1f53106a45f365523192d816be1"
+  },
+  "portable": {
+    "path": "projects/qwen36-paper-portfolio/tools/q38_weave_bench.py",
+    "tool": "2fbf166dc8d385d81bf70d0aeff73dbdd005447b44993e00ba4a4b042e30cecf",
+    "receipt": "tw226-recheck.4CdRUwRj/summary.json",
+    "digest": "2ba7d8b8d1b4da6258f990a6931e4a9181baec3eb7ce232f566cda6c9c1f3bae",
+    "replay": {
+      "32": {
+        "exact": [
+          21,
+          27,
+          23
+        ],
+        "median_pct": {
+          "e2e_ms": 10.551297448937657,
+          "output_tok_s": 11.569538639282339,
+          "tpot_ms": 8.6248761406444,
+          "ttft_ms": 13.179397316776098
+        },
+        "requests": 204
+      },
+      "64": {
+        "exact": [
+          6,
+          4,
+          4
+        ],
+        "median_pct": {
+          "e2e_ms": 13.54831066180402,
+          "output_tok_s": 15.49643785303958,
+          "tpot_ms": 12.814894767452678,
+          "ttft_ms": 13.903074427473793
+        },
+        "requests": 204
+      }
+    }
+  },
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "serial": {
+    "all_serial_pairs": false,
+    "collected": 23,
+    "delivery_accepted": false,
+    "formal": false,
+    "groups": {
+      "32": {
+        "GSM8K": {
+          "correct": 1212,
+          "count": 1280,
+          "exact": 1280,
+          "tokens": 471986
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      },
+      "64": {
+        "GSM8K": {
+          "correct": 1089,
+          "count": 1152,
+          "exact": 1152,
+          "tokens": 424441
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      }
+    },
+    "mixed_verified": false
+  },
+  "serialReceipt": "tw226-gsm.spykvfXb/serial.json",
+  "serialHash": "388dacce2ba125272779fe26799b72dabd454d713c7f338fb6f051882b2fd64a",
+  "serialNew": {
+    "owner": "tw209-q32-009b-tru5lrmx.w3P7sHtI",
+    "index": 9,
+    "profile": 32,
+    "correct": 123,
+    "exact": 128,
+    "hash": "814d3ea8be8761f36352fdcf58264dd116936eb756aa75716a47667b2000361d"
+  },
+  "pool": {
+    "order": {
+      "all_queued_in_dispatch_order": true,
+      "complete_single_wave": true,
+      "configured_window_ms": 750,
+      "max_timer_overrun_ms": 0,
+      "max_visible_span_ms": 475.00343,
+      "measured_core_span_ms": 1197.19899,
+      "measured_host_dispatch_span_ms": 81.64479,
+      "measured_max_window_ms": 475.02259,
+      "measured_waves": [
+        32
+      ],
+      "moved_in_api": 30,
+      "verified_native_enqueues": 34
+    },
+    "plan": {
+      "formal": false,
+      "key": "pool224-r3",
+      "order": "4f1005ffc46484b6d34cbccc0f629f49a1687af920c451b1f09b8cb632bb0bdb",
+      "pool": 924,
+      "reference": "b5bd924ba207b2fae876e7a3ee2dab7b327668db0a76bfc7d087dd057d3ecad8",
+      "reference_pool": 892,
+      "report": "6010c1af44e6a98e7e42869cda0d5c3e43b3253bbbd03aa0a824f6883e3c5f6c",
+      "source": "f9baffc0bfaa431dd6a8597fd14d7030576d3469e924d0be9303db8bd8ec1c56"
+    },
+    "three": {
+      "changed": 28,
+      "first_change_records_equal": true,
+      "formal": false,
+      "free_all_ids_equal": false,
+      "full_changed_streams_reproduced": 28,
+      "matched_tokens": 16384,
+      "native_vs_control": 4,
+      "native_vs_release": 4,
+      "release_vs_control": 32,
+      "response_control_exact": true,
+      "same_geometry": true,
+      "same_observed_order": true,
+      "same_packet_widths": 32,
+      "step_counts": [
+        961,
+        948,
+        948
+      ],
+      "worker_state_proven": false
+    },
+    "reference_start_matches": 32,
+    "owner": "tw-pool224-r3.xkCr1RIV",
+    "blocks": 924,
+    "manifest": "31191af32f155eb0a1adf60fac5e05e596b2b604f10eb26e5b3896f7a6d022e3",
+    "entry": "c979307a0838566ec31d910bd1148f80ada6387cd384db915a09846ab5920eaf",
+    "client": "22c6fbd3ad4a827f4eb384c424fafdff2c8635bc1c8b2971349476b3d3303b74",
+    "receipt": "tw226-pool.zV3l8Egj/verified.json",
+    "sha256": "12166aaef64f7c6cd534f70221f89ec44c7f301b49443a6b17b09b7ac4403a1d",
+    "first_shape_delta_vs_a": {
+      "step": 285,
+      "native": [
+        0,
+        0,
+        11,
+        22
+      ],
+      "order_control": [
+        0,
+        0,
+        11,
+        21
+      ]
+    }
+  },
+  "order": {
+    "path": "tw226-ranks.QHd8fFYy/orders.json",
+    "sha256": "cd6931c20d2c5da968a854e0730aa9e3fc3380fae4d156f200b2d751eccaff4f",
+    "data": {
+      "32": [
+        {
+          "changes": 11,
+          "changes_before_geometry": 11,
+          "changes_other_rank": 11,
+          "changes_same_rank": 0,
+          "equal_rank_examples": [],
+          "first_step_change": 268,
+          "same_rank": 4
+        },
+        {
+          "changes": 5,
+          "changes_before_geometry": 4,
+          "changes_other_rank": 5,
+          "changes_same_rank": 0,
+          "equal_rank_examples": [],
+          "first_step_change": 268,
+          "same_rank": 3
+        },
+        {
+          "changes": 9,
+          "changes_before_geometry": 9,
+          "changes_other_rank": 9,
+          "changes_same_rank": 0,
+          "equal_rank_examples": [],
+          "first_step_change": 277,
+          "same_rank": 3
+        }
+      ],
+      "64": [
+        {
+          "changes": 26,
+          "changes_before_geometry": 2,
+          "changes_other_rank": 26,
+          "changes_same_rank": 0,
+          "equal_rank_examples": [],
+          "first_step_change": 291,
+          "same_rank": 2
+        },
+        {
+          "changes": 28,
+          "changes_before_geometry": 2,
+          "changes_other_rank": 25,
+          "changes_same_rank": 3,
+          "equal_rank_examples": [
+            {
+              "key": "request-26",
+              "position": 222,
+              "rank": 30
+            },
+            {
+              "key": "request-27",
+              "position": 257,
+              "rank": 31
+            },
+            {
+              "key": "request-30",
+              "position": 339,
+              "rank": 32
+            }
+          ],
+          "first_step_change": 283,
+          "same_rank": 3
+        },
+        {
+          "changes": 28,
+          "changes_before_geometry": 2,
+          "changes_other_rank": 24,
+          "changes_same_rank": 4,
+          "equal_rank_examples": [
+            {
+              "key": "request-07",
+              "position": 27,
+              "rank": 28
+            },
+            {
+              "key": "request-19",
+              "position": 369,
+              "rank": 10
+            },
+            {
+              "key": "request-27",
+              "position": 128,
+              "rank": 29
+            },
+            {
+              "key": "request-28",
+              "position": 142,
+              "rank": 13
+            }
+          ],
+          "first_step_change": 285,
+          "same_rank": 4
+        }
+      ]
+    }
+  }
+}

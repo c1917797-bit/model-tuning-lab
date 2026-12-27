@@ -10,6 +10,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S226 自然容量与独立复验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER226.md)和[回执](experiments/exp-20261227-tokenweave-path-and-client.yaml)。64K 第三轮 D 自然 924 块、仅按 B 观测顺序入场即重现 16,384 个 ID，不据此宣称自由通过。GSM8K 两档已核 1,280、1,152 题全等。独立客户端复核 408 份历史响应。先查 S209、S225、S226 已有进程和终态，S226 在前两者结束后运行。
+
 [S225 原生排批和数值核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER225.md)和[回执](experiments/exp-20261227-tokenweave-pool-and-numerics.yaml)。双档性能已通过，各 3/3，GSM8K 各 1,152 题全等。S221 已退出，第 071 组 356/384，出现 13 条晚到。MMLU 原对变未判仍为 5、2 次。先核对 S209、S224 和 S225 的 MAIN、终态与自动复核，不重复提交。
 
 [S223 真实排批与容量复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER223.md)和[回执](experiments/exp-20261227-tokenweave-second-step-capacity.yaml)。32K GSM8K 已核 1,152 题，64K 已核 1,024 题，逐 token 一致。S221 第 122 组第二次轮询时所有请求均已取走，原生 A 仅 70/90 一致。先核对第 071 组和 S209 新分片。保留自由失败。
