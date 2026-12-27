@@ -8,6 +8,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S213 排批跨组反例及 GSM8K 首片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER213.md)和[回执](experiments/exp-20261227-tokenweave-free-cross.yaml)。两档 GSM8K 各 128 题全等。独立实验 D 在 32K 第 014 组全等，第 122 组仅 70/90，新增第 15478 题失分，拒绝合入。继续核实 S209 及 S212 后三组，见 cross213.py。保留正式计时和无损拒绝。
+
 [S212 双档 HumanEval 与排批诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER212.md)和[回执](experiments/exp-20261226-tokenweave-human-and-idle.yaml)。0.2.0 两档 HumanEval 均与原生同为 160/164，逐 token 全等。GSM8K 继续核实 tw209-serial.TRU5Lrmx。另加实验钩子的第 017 组两档各 384 条全等，核实 tw212-burst.DpDhqtQl 其余五组。保留 S211 全量拒绝和 S206 计时，不将实验收益归入正式包。
 
 [S211 统一版 MMLU 双档全量复判](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER211.md)和[回执](experiments/exp-20261226-tokenweave-mmlu-final.yaml)。两档各 14,042 题完成，S200 和 S202 均已结束。32K 冻结正确 1,139 → 1,136，64K 为 1,138 → 1,139，首行仅约 9.2% 可判。七次原对变未判，自由无损未通过。S209 正在补单并发 HumanEval、GSM8K 的 B，S211 按 MAIN 轮转诊断第 2122 题及全组自由分歧。先核对两队列进程身份、终态和原始证据，勿重跑正式计时。
