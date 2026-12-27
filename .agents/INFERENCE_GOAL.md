@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S248–253 双档普通安装和独立原生重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER248.md)和[回执](experiments/exp-20261227-tokenweave-long021.yaml)。0.2.0 正式 32K / 64K +11.57% / +15.50%，MMLU 原对变未判仍有 5 / 2。单一 0.2.1 wheel 普通安装两档均四秩实际命中，64K 此次 APC 多命中 60,928 个 token，拒绝计时。S245 逐层原生重算已通过所测项，S248 受控原生复现 S244 全部 30 条变化，不能判自由无损。先核对 S251 的实际 claim 和 S253 等待记录，再核对 S252，每轮只补同条件缺项，禁止重复申请。两档各 ≥10% 且无损，未通过交付。
+
 [S242–247 独立安装和 64K 对照](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER242.md)和[回执](experiments/exp-20261227-tokenweave-integrated-021.yaml)。0.2.0 正式 32K / 64K +11.57% / +15.50%，MMLU 原判 5 / 2 回退仍在。0.2.1 安装、注册、回退通过。64K 有界 32/32，原始同时放行 2/32、诊断 +15.13%。对三轮原生均稳定的请求 17 首差 99。先读 S245 终态，禁止重复申请，补普通安装四秩实际命中，追查自由分歧。两档各 ≥10% 且无损，未通过交付。
 
 [S239–241 分阶段显存检查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER239.md)和[回执](experiments/exp-20261227-tokenweave-phase-memory.yaml)。原版 32K / 64K 各三轮 +11.57% / +15.50%，最终各 ≥10% 且无损。64K 候选自然容量 924 块，受限客户端自由 A1/B 全等 32/32，零重试、零 OOM，诊断 +14.50%。MMLU 原判 5 / 2 回退仍在。四卡已释放。下一项将 S241 的 64K 准入和切换清理并入单一插件，移除观测扩展，补验变更路径与原始客户端，分开解决 MMLU 入批。不能继承旧版验收或再做同序回放。
