@@ -1,0 +1,53 @@
+{
+  "id": "exp-20261227-tokenweave-free-intake-probe",
+  "parent": "exp-20261227-tokenweave-intake-census",
+  "source_parent": "a52d6895d6111e3c93b1d1c6e749e90e61752802",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER221.md",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "mmlu_digest": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "operations": [
+    "exec-000000000000124f",
+    "exec-0000000000001250",
+    "exec-0000000000001251",
+    "exec-0000000000001252",
+    "exec-0000000000001253",
+    "exec-0000000000001254",
+    "exec-0000000000001255"
+  ],
+  "launch": {
+    "folder": "tw221-probe.v1BBumQt",
+    "formal": false,
+    "launch": "574be30ee3839a1cd429bfd29853f8ab0c8de6d98d241e83b2b4e62c791bbe44",
+    "pid": 3476947,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 741251637
+  },
+  "order": [
+    [
+      32,
+      122
+    ],
+    [
+      32,
+      71
+    ]
+  ],
+  "files": [
+    "4feb3b1be02ce7d9df4c9a05b11e2150e45ba0ece97251c5455a52922491a289  trial221.py",
+    "7ae3aaea9e4884c99f65db93390f923d4b6fe73f383505e0fc3cf25d8bfb5c82  arrival221.py",
+    "6e1a578e91398d7a358836ded9c93cb32aa36f4dfd43f6fb115b7bb45ebb1af7  trial211.py",
+    "fc5d0ba6a07c3dff0d644731005e1a1cfefb0dfaa7ad5783151762c340181098  trial212.py",
+    "c6b186af5d4104e663d1ff205b121421a264aa0f4898725136ee22795b3fa851  site/q221_probe.py",
+    "a023c68e88c22b4468bde3ffa2651f99b6ed484c0ae8ad026d952b97e4973192  site/q221_probe-0.1.dist-info/METADATA",
+    "31b7892299bd397a3fb12476f8ef0cb7a44386f098392217d4e5c9b89f97d88a  site/q221_probe-0.1.dist-info/entry_points.txt"
+  ],
+  "state_at_launch": "waiting for tw209-q32-008b handoff",
+  "serial_verified": 20,
+  "formal": false,
+  "accepted": false,
+  "lossless": false
+}
