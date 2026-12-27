@@ -8,13 +8,22 @@ from align192 import geometry
 from loss208 import first_diff
 from matrix211 import FINAL
 from q64_audit import check, digest, read
-from review200 import OLD, catalog187
+from review200 import OLD
 from review209 import HOMES
 from read170 import manifest
 
 ORDER=((32,122),(32,14),(32,71),(32,116),(64,116))
 TRIAL="tw212-burst.DpDhqtQl"
 KEY="aef732cf3bd713b026f9881df9c96e935e6a23260b99292e74474e84209bd25e"
+
+
+def source(l,i):
+    check(i in {index for _,index in ORDER},"unregistered shard")
+    if i==14:
+        return l/"tw200-fill.Sf0MITCl"
+    if i==71:
+        return l.parent/OLD/"tw180-release.PXYluumt"
+    return l/"tw195-resume.4gXHL2fW"
 
 
 def rows(root):
@@ -77,7 +86,7 @@ def inspect(l,v,n):
         arms={}
         for p in (k,96-k):
             index=review[str(p)]
-            parent=l/"tw200-fill.Sf0MITCl" if i==14 else old/catalog187.JOB if i==71 else l/"tw195-resume.4gXHL2fW"
+            parent=source(l,i)
             part=parent/str(p)/f"part-{i:03d}"
             pin=index["receipts"][index["indices"].index(i)]
             check(manifest(part,[read(part/f"{a}.score.json")["owner"] for a in "AB"])==pin,"prior version")
