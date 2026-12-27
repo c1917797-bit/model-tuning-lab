@@ -1,0 +1,1230 @@
+{
+  "id": "exp-20261227-tokenweave-stock-submission",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER277.md",
+  "parent": "exp-20261227-tokenweave-overlap267-native272",
+  "source_parent": "e833313aa38a8b08c0fcf789a2e7542a81d5f6ee",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "accepted": false,
+  "lossless": false,
+  "formal": false,
+  "common_change": "Experimental UDS stock pause keep (APC retained) before each list; resume after client ADD submissions. No user plugin changes.",
+  "S277": {
+    "folder": "tw277-uds.BUMXNRUl",
+    "formal": false,
+    "launch": "3389ff75775badd4c1eb4c043301e8ec1d555919b5ff37a82dffa8189ebfc31e",
+    "pid": 3650241,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 745869206,
+    "summary": {
+      "arms": {
+        "A1": {
+          "all_steps_equal": true,
+          "cache_tokens": 654270,
+          "code": 0,
+          "correct": 41,
+          "eligible_mixed": [],
+          "exact": 90,
+          "original_losses": [
+            15468
+          ],
+          "owner": "tw277-a1-bumxnrul.CsoqUB52",
+          "scores_and_ids": "8771a239b0923d8d4ea757db306870f8676fc6781fb0bc0f3a96f406c7a43928",
+          "sha256": "b2931589afbb38a1837f3c39cd52707f1a5bac913384ffba1dd4c90067652c25",
+          "tokens": 5915
+        },
+        "A2": {
+          "all_steps_equal": true,
+          "cache_tokens": 654270,
+          "code": 0,
+          "correct": 41,
+          "eligible_mixed": [],
+          "exact": 90,
+          "original_losses": [
+            15468
+          ],
+          "owner": "tw277-a2-bumxnrul.y0VHJNPU",
+          "scores_and_ids": "8771a239b0923d8d4ea757db306870f8676fc6781fb0bc0f3a96f406c7a43928",
+          "sha256": "edb3e3f96711ec25abf177f52680eb8bf6f3b97a81aede4120ed65b73bea062c",
+          "tokens": 5915
+        },
+        "B1": {
+          "all_steps_equal": true,
+          "cache_tokens": 632320,
+          "code": 0,
+          "correct": 41,
+          "eligible_mixed": [],
+          "exact": 90,
+          "original_losses": [
+            15468
+          ],
+          "owner": "tw277-b1-bumxnrul.0Jn9byEi",
+          "scores_and_ids": "8771a239b0923d8d4ea757db306870f8676fc6781fb0bc0f3a96f406c7a43928",
+          "sha256": "5b21ffaf231cef1ab6fc8d3fee14a868c86091f9db28ca92aece423a8e6641e3",
+          "tokens": 5915
+        }
+      },
+      "compared_with_A1": {
+        "different": [
+          15437,
+          15438,
+          15439,
+          15443,
+          15445,
+          15448,
+          15449,
+          15454,
+          15456,
+          15458,
+          15460,
+          15464,
+          15467,
+          15468,
+          15470,
+          15477,
+          15480,
+          15483,
+          15485,
+          15493,
+          15494,
+          15501,
+          15502,
+          15508,
+          15513,
+          15514,
+          15516,
+          15517,
+          15521,
+          15523
+        ],
+        "exact": 60,
+        "examples": [
+          {
+            "finish": [
+              "stop",
+              "stop"
+            ],
+            "first": 1,
+            "lengths": [
+              2,
+              100
+            ],
+            "ordinal": 15468
+          },
+          {
+            "finish": [
+              "stop",
+              "stop"
+            ],
+            "first": null,
+            "lengths": [
+              2,
+              2
+            ],
+            "ordinal": 15478
+          }
+        ]
+      },
+      "correct": 42,
+      "formal": false,
+      "gaps": [
+        0,
+        0,
+        0
+      ],
+      "historical_protocol": false,
+      "launch": "3389ff75775badd4c1eb4c043301e8ec1d555919b5ff37a82dffa8189ebfc31e",
+      "lossless": false,
+      "original": "tw180-q32-122a.iMFf5JGg",
+      "prefill": [
+        [
+          [
+            29,
+            7914,
+            0,
+            0
+          ],
+          [
+            3,
+            800,
+            29,
+            58
+          ]
+        ],
+        [
+          [
+            29,
+            7817,
+            0,
+            0
+          ],
+          [
+            3,
+            814,
+            29,
+            58
+          ]
+        ],
+        [
+          [
+            26,
+            7041,
+            0,
+            0
+          ]
+        ]
+      ],
+      "proof": {
+        "direct_calls": 384,
+        "input_checks": 0,
+        "mixed_events": 2,
+        "output_checks": 0,
+        "pids": [
+          3654946,
+          3654947,
+          3654948,
+          3654949
+        ],
+        "projection_rows": [],
+        "resident": 0,
+        "scored_case_attribution": false
+      },
+      "terminal": {
+        "formal": false,
+        "last": "B1",
+        "lossless": false,
+        "matched": true
+      },
+      "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+    }
+  },
+  "S278": {
+    "folder": "tw278-uds.2KHBayp3",
+    "formal": false,
+    "launch": "aa8a1c244dce48a956208568c2a4317c4ab972fc35d4f1e2968add49bbbdf702",
+    "pid": 3656567,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 745945677,
+    "summary": {
+      "arms": {
+        "A1": {
+          "all_steps_equal": true,
+          "cache_tokens": 735281,
+          "code": 0,
+          "correct": 25,
+          "eligible_mixed": [],
+          "exact": 384,
+          "original_losses": [
+            14719,
+            14780
+          ],
+          "owner": "tw278-a1-2khbayp3.FuIOkk9M",
+          "scores_and_ids": "e45158118e1014407a22fa52f93f4deee34716ca39629029b917ced4213902ab",
+          "sha256": "a6ed484cfe24c458405bcbc5cc9b50a5ffc6c9f261be73825f63ef0f201b0920",
+          "tokens": 145312
+        },
+        "A2": {
+          "all_steps_equal": true,
+          "cache_tokens": 735281,
+          "code": 0,
+          "correct": 25,
+          "eligible_mixed": [],
+          "exact": 384,
+          "original_losses": [
+            14719,
+            14780
+          ],
+          "owner": "tw278-a2-2khbayp3.57YsCDBz",
+          "scores_and_ids": "e45158118e1014407a22fa52f93f4deee34716ca39629029b917ced4213902ab",
+          "sha256": "ac08cf5693b5640b7c9ed63333c01ec9d7808964021f1124d144cde02f764250",
+          "tokens": 145312
+        },
+        "B1": {
+          "all_steps_equal": true,
+          "cache_tokens": 735281,
+          "code": 0,
+          "correct": 25,
+          "eligible_mixed": [],
+          "exact": 384,
+          "original_losses": [
+            14719,
+            14780
+          ],
+          "owner": "tw278-b1-2khbayp3.zaazIDwa",
+          "scores_and_ids": "e45158118e1014407a22fa52f93f4deee34716ca39629029b917ced4213902ab",
+          "sha256": "2925ca51a9eb237f3b1050cb057e1710b10f97ccbc2876f51e45a2d8452692e0",
+          "tokens": 145312
+        }
+      },
+      "compared_with_A1": {
+        "different": [
+          14699,
+          14701,
+          14702,
+          14703,
+          14704,
+          14706,
+          14707,
+          14708,
+          14709,
+          14710,
+          14711,
+          14712,
+          14713,
+          14714,
+          14715,
+          14716,
+          14717,
+          14718,
+          14719,
+          14720,
+          14721,
+          14722,
+          14723,
+          14724,
+          14725,
+          14727,
+          14728,
+          14729,
+          14730,
+          14733,
+          14734,
+          14736,
+          14738,
+          14740,
+          14741,
+          14743,
+          14744,
+          14745,
+          14746,
+          14747,
+          14748,
+          14749,
+          14750,
+          14753,
+          14754,
+          14755,
+          14756,
+          14757,
+          14758,
+          14759,
+          14760,
+          14761,
+          14762,
+          14763,
+          14764,
+          14766,
+          14767,
+          14768,
+          14769,
+          14770,
+          14771,
+          14772,
+          14773,
+          14775,
+          14776,
+          14777,
+          14778,
+          14779,
+          14780,
+          14781,
+          14782,
+          14783,
+          14784,
+          14785,
+          14786,
+          14787,
+          14788,
+          14789,
+          14790,
+          14791,
+          14792,
+          14794,
+          14795,
+          14797,
+          14798,
+          14799,
+          14802,
+          14803,
+          14804,
+          14807,
+          14808,
+          14810,
+          14811,
+          14812,
+          14813,
+          14814,
+          14815,
+          14816,
+          14817,
+          14819,
+          14820,
+          14821,
+          14822,
+          14823,
+          14825,
+          14826,
+          14827,
+          14828,
+          14829,
+          14830,
+          14831,
+          14832,
+          14833,
+          14834,
+          14835,
+          14836,
+          14838,
+          14839,
+          14841,
+          14842,
+          14844,
+          14846,
+          14847,
+          14848,
+          14849,
+          14850,
+          14851,
+          14852,
+          14853,
+          14854,
+          14855,
+          14856,
+          14857,
+          14858,
+          14860,
+          14861,
+          14863,
+          14864,
+          14866,
+          14867,
+          14868,
+          14869,
+          14870,
+          14872,
+          14873,
+          14874,
+          14875,
+          14876,
+          14877,
+          14879,
+          14880,
+          14881,
+          14882,
+          14883,
+          14884,
+          14887,
+          14891,
+          14893,
+          14894,
+          14895,
+          14896,
+          14898,
+          14899,
+          14900,
+          14901,
+          14902,
+          14904,
+          14905,
+          14906,
+          14907,
+          14908,
+          14909,
+          14910,
+          14911,
+          14912,
+          14913,
+          14914,
+          14915,
+          14917,
+          14918,
+          14920,
+          14921,
+          14922,
+          14923,
+          14925,
+          14927,
+          14929,
+          14931,
+          14932,
+          14933,
+          14935,
+          14938,
+          14939,
+          14940,
+          14943,
+          14944,
+          14946,
+          14947,
+          14948,
+          14950,
+          14952,
+          14953,
+          14954,
+          14955,
+          14957,
+          14959,
+          14960,
+          14961,
+          14962,
+          14963,
+          14964,
+          14965,
+          14966,
+          14967,
+          14968,
+          14969,
+          14972,
+          14973,
+          14974,
+          14975,
+          14977,
+          14980,
+          14981,
+          14982,
+          14983,
+          14984,
+          14985,
+          14986,
+          14987,
+          14988,
+          14989,
+          14990,
+          14991,
+          14993,
+          14996,
+          14997,
+          14999,
+          15000,
+          15001,
+          15002,
+          15004,
+          15007,
+          15008,
+          15009,
+          15010,
+          15011,
+          15012,
+          15015,
+          15016,
+          15017,
+          15020,
+          15021,
+          15022,
+          15025,
+          15026,
+          15027,
+          15030,
+          15031,
+          15032,
+          15033,
+          15035,
+          15036,
+          15037,
+          15038,
+          15040,
+          15041,
+          15043,
+          15044,
+          15045,
+          15046,
+          15047
+        ],
+        "exact": 113,
+        "examples": [
+          {
+            "finish": [
+              "stop",
+              "stop"
+            ],
+            "first": 1,
+            "lengths": [
+              2,
+              257
+            ],
+            "ordinal": 14719
+          },
+          {
+            "finish": [
+              "stop",
+              "stop"
+            ],
+            "first": null,
+            "lengths": [
+              2,
+              2
+            ],
+            "ordinal": 14735
+          }
+        ]
+      },
+      "correct": 24,
+      "formal": false,
+      "gaps": [
+        27776,
+        28672,
+        28672,
+        28672,
+        28672,
+        28672,
+        25088,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "historical_protocol": false,
+      "launch": "aa8a1c244dce48a956208568c2a4317c4ab972fc35d4f1e2968add49bbbdf702",
+      "lossless": false,
+      "original": "tw180-q64-116a.dUnbZccU",
+      "prefill": [
+        [
+          [
+            1,
+            896,
+            0,
+            0
+          ],
+          [
+            26,
+            8002,
+            0,
+            0
+          ],
+          [
+            6,
+            2078,
+            26,
+            52
+          ]
+        ],
+        [
+          [
+            29,
+            7785,
+            0,
+            0
+          ],
+          [
+            3,
+            1025,
+            29,
+            58
+          ]
+        ],
+        [
+          [
+            25,
+            7732,
+            0,
+            0
+          ],
+          [
+            7,
+            2038,
+            25,
+            50
+          ]
+        ],
+        [
+          [
+            29,
+            7905,
+            0,
+            0
+          ],
+          [
+            3,
+            1044,
+            29,
+            58
+          ]
+        ],
+        [
+          [
+            27,
+            7855,
+            0,
+            0
+          ],
+          [
+            5,
+            1459,
+            27,
+            54
+          ]
+        ],
+        [
+          [
+            26,
+            7953,
+            0,
+            0
+          ],
+          [
+            6,
+            1863,
+            26,
+            52
+          ]
+        ],
+        [
+          [
+            28,
+            8006,
+            0,
+            0
+          ],
+          [
+            4,
+            1797,
+            28,
+            56
+          ]
+        ],
+        [
+          [
+            17,
+            7631,
+            0,
+            0
+          ],
+          [
+            15,
+            6759,
+            17,
+            34
+          ]
+        ],
+        [
+          [
+            17,
+            7678,
+            0,
+            0
+          ],
+          [
+            15,
+            6916,
+            17,
+            34
+          ]
+        ],
+        [
+          [
+            17,
+            7791,
+            0,
+            0
+          ],
+          [
+            15,
+            6835,
+            17,
+            34
+          ]
+        ],
+        [
+          [
+            17,
+            7681,
+            0,
+            0
+          ],
+          [
+            15,
+            6663,
+            17,
+            34
+          ]
+        ],
+        [
+          [
+            18,
+            8032,
+            0,
+            0
+          ],
+          [
+            14,
+            6274,
+            18,
+            36
+          ]
+        ]
+      ],
+      "proof": {
+        "cache_tokens": 735281,
+        "direct_calls": 0,
+        "guard": [
+          {
+            "before": 1091465216,
+            "during": 101638144,
+            "pid": 3660500,
+            "probe": 990904320,
+            "released": 1087299584,
+            "total": 31662800896
+          },
+          {
+            "before": 1095000064,
+            "during": 105144320,
+            "pid": 3660502,
+            "probe": 990904320,
+            "released": 1090805760,
+            "total": 31662800896
+          },
+          {
+            "before": 1085759488,
+            "during": 98148352,
+            "pid": 3660501,
+            "probe": 990904320,
+            "released": 1083809792,
+            "total": 31662800896
+          },
+          {
+            "before": 1025769472,
+            "during": 35971072,
+            "pid": 3660499,
+            "probe": 990904320,
+            "released": 1021632512,
+            "total": 31662800896
+          }
+        ],
+        "input_checks": 0,
+        "mixed_events": 12,
+        "output_checks": 0,
+        "pids": [
+          3660499,
+          3660500,
+          3660501,
+          3660502
+        ],
+        "projection_rows": [],
+        "resident": 692,
+        "scored_case_attribution": false
+      },
+      "terminal": {
+        "formal": false,
+        "last": "B1",
+        "lossless": false,
+        "matched": true
+      },
+      "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+    }
+  },
+  "S279": {
+    "folder": "tw279-review.klnxKoez",
+    "summary32": "a22263b90481a5248bd0b6a3458b12cddc3ad09207407848c1d886d84a6e62f3",
+    "summary64": "b4e1e3ea3844d5cd67ef55314a7ba290d6fc1ebc6c16337e31e175c80d7722de",
+    "verified_arms": 6,
+    "exact_vs_common_native": 474,
+    "output_tokens_per_arm": 151227,
+    "first_long_readback": "rejected: directory tree and outer manifest digests are different scopes",
+    "separate_prior_long_diagnostics": [
+      {
+        "manifest": "da1e2c20df9a02276066e7a62f570698a90d8705ef7c2fc6d97283283842e98b",
+        "owner": "tw-wire270-32-b1-m2a891m9.zHgrR0mT",
+        "profile": 32,
+        "proof": {
+          "direct_calls": 13440,
+          "input_checks": 0,
+          "mixed_events": 70,
+          "output_checks": 0,
+          "pids": [
+            3645148,
+            3645149,
+            3645150,
+            3645151
+          ],
+          "projection_rows": [
+            7170
+          ],
+          "resident": 0,
+          "scored_case_attribution": false
+        },
+        "tree": "489be020de8bd04832651f0ce770b82a16dd09af971a2461c1fb7342665d3fcf"
+      },
+      {
+        "manifest": "4123344d4eff457afb568e4cd0a1251f47763bdb93d9858041935a7ceb90c8c0",
+        "owner": "tw-wire268-64-b1-pwz9pxvn.W2k7WSyQ",
+        "profile": 64,
+        "proof": {
+          "direct_calls": 53568,
+          "input_checks": 0,
+          "mixed_events": 290,
+          "output_checks": 0,
+          "pids": [
+            3646713,
+            3646714,
+            3646715,
+            3646716
+          ],
+          "projection_rows": [
+            7170
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "tree": "d6316587d713b449c78576d9852b93de3c2aaf33b0c5002645ff987f9c05dd96"
+      }
+    ]
+  },
+  "S280": {
+    "folder": "tw280-cpu.T7F4XWTc",
+    "launch": "d767fe527f6b8b773f0cd54fa0441286a331ca1053482b8c2b42c11bcfcfde21",
+    "result": "a18fe6384c577d7cbdc34ecb3ceb76f21ea23a468c1577f10cb700b43d112265",
+    "cpu": 159,
+    "formal": false,
+    "model": false,
+    "profiles": {
+      "32": {
+        "runs": [
+          {
+            "order": [
+              1,
+              2,
+              0,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              25,
+              26,
+              27,
+              28,
+              29,
+              24,
+              30,
+              31
+            ],
+            "overlap": true,
+            "receiving_overlap": false
+          },
+          {
+            "order": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              9,
+              14,
+              15,
+              16,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              28,
+              29,
+              30,
+              31,
+              27,
+              17
+            ],
+            "overlap": false,
+            "receiving_overlap": false
+          }
+        ],
+        "stable": false,
+        "moved": 21
+      },
+      "64": {
+        "runs": [
+          {
+            "order": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              9,
+              13,
+              14,
+              15,
+              16,
+              18,
+              19,
+              20,
+              17,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31
+            ],
+            "overlap": true,
+            "receiving_overlap": false
+          },
+          {
+            "order": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              18,
+              19,
+              20,
+              17,
+              21,
+              22,
+              23,
+              24,
+              26,
+              27,
+              28,
+              29,
+              25,
+              30,
+              31
+            ],
+            "overlap": true,
+            "receiving_overlap": false
+          }
+        ],
+        "stable": false,
+        "moved": 7
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "main",
+      "tag": "tw277-a1-bumxnrul",
+      "utc": "2026-12-27T19:55:11Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw277-a1-bumxnrul.CsoqUB52",
+      "utc": "2026-12-27T19:58:50Z"
+    },
+    {
+      "arm": "A1",
+      "event": "observed",
+      "original": 30,
+      "utc": "2026-12-27T19:59:02Z",
+      "vs_first": null
+    },
+    {
+      "event": "main",
+      "tag": "tw277-a2-bumxnrul",
+      "utc": "2026-12-27T19:59:23Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw277-a2-bumxnrul.y0VHJNPU",
+      "utc": "2026-12-27T20:03:03Z"
+    },
+    {
+      "arm": "A2",
+      "event": "observed",
+      "original": 30,
+      "utc": "2026-12-27T20:03:24Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw277-b1-bumxnrul",
+      "utc": "2026-12-27T20:03:45Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw277-b1-bumxnrul.0Jn9byEi",
+      "utc": "2026-12-27T20:07:31Z"
+    },
+    {
+      "arm": "B1",
+      "event": "observed",
+      "original": 30,
+      "utc": "2026-12-27T20:07:52Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw278-a1-2khbayp3",
+      "utc": "2026-12-27T20:07:56Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw278-a1-2khbayp3.FuIOkk9M",
+      "utc": "2026-12-27T20:19:06Z"
+    },
+    {
+      "arm": "A1",
+      "event": "observed",
+      "original": 271,
+      "utc": "2026-12-27T20:19:37Z",
+      "vs_first": null
+    },
+    {
+      "event": "main",
+      "tag": "tw278-a2-2khbayp3",
+      "utc": "2026-12-27T20:19:58Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw278-a2-2khbayp3.57YsCDBz",
+      "utc": "2026-12-27T20:31:06Z"
+    },
+    {
+      "arm": "A2",
+      "event": "observed",
+      "original": 271,
+      "utc": "2026-12-27T20:32:05Z",
+      "vs_first": 0
+    },
+    {
+      "event": "main",
+      "tag": "tw278-b1-2khbayp3",
+      "utc": "2026-12-27T20:32:25Z"
+    },
+    {
+      "event": "released",
+      "owner": "tw278-b1-2khbayp3.zaazIDwa",
+      "utc": "2026-12-27T20:43:44Z"
+    },
+    {
+      "arm": "B1",
+      "event": "observed",
+      "original": 271,
+      "utc": "2026-12-27T20:44:43Z",
+      "vs_first": 0
+    }
+  ],
+  "operations": [
+    [
+      "ready277",
+      "exec-0000000000001498"
+    ],
+    [
+      "start277",
+      "exec-0000000000001499"
+    ],
+    [
+      "ready278",
+      "exec-000000000000149e"
+    ],
+    [
+      "ready279",
+      "exec-00000000000014a7"
+    ],
+    [
+      "ready280",
+      "exec-00000000000014a9"
+    ],
+    [
+      "end277b1",
+      "exec-00000000000014ac"
+    ],
+    [
+      "start278",
+      "exec-00000000000014ad"
+    ],
+    [
+      "audit277",
+      "exec-00000000000014af"
+    ],
+    [
+      "trial278a",
+      "exec-00000000000014b1"
+    ],
+    [
+      "end278a1",
+      "exec-00000000000014b2"
+    ],
+    [
+      "frames278a1",
+      "exec-00000000000014b6"
+    ],
+    [
+      "end278a2",
+      "exec-00000000000014b5"
+    ],
+    [
+      "partial278",
+      "exec-00000000000014b9"
+    ],
+    [
+      "audit278",
+      "exec-00000000000014b8"
+    ],
+    [
+      "close280a",
+      "exec-00000000000014ba"
+    ],
+    [
+      "proof280",
+      "exec-00000000000014bc"
+    ],
+    [
+      "proof280b",
+      "exec-00000000000014bd"
+    ],
+    [
+      "proof280c",
+      "exec-00000000000014be"
+    ]
+  ]
+}

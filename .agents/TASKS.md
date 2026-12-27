@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S277–280 同包提交复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER277.md)和[回执](experiments/exp-20261227-tokenweave-stock-submission.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。原自由全等 71/96、14/96。原 MMLU 5 / 2 原对变未判保留。安装版私有套接字共同提交诊断已全部结束，两次独立原生和一次 0.2.1 在 32K 的 90/90、64K 的 384/384 题逐 token 全等，相对历史原生仍有 1 / 2 题失分。未命中投影，不替换原判。只在已证明有真实命中且可以改变交付判定时追加上卡。先找不依赖开发接口的原生可重复提交方式，禁止重跑相同队列。
+
 [S270–276 长请求全等与失分重算](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER270.md)和[回执](experiments/exp-20261227-tokenweave-overlap267-native272.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。原自由全等 71/96、14/96。新客户端单轮 0.2.1 两档各 32/32 全等，+9.94% 和 +15.86%，不计正式。64K 两分片的 46 条变化已全部由同序原生重现，160/160 全等。原 MMLU 全量 5 / 2 原对变未判与新版局部新增 14719 仍保留。S268、S270、S272、S275 均已结束，S270 审计失败由 S275 回读修复。勿重复发起。优先解决单个 HTTP 内多条提示的自然入批可重复性，禁止向用户插件写入历史次序。
 
 [S264–269 新包 64K 失分复判与长请求传输](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER264.md)和[回执](experiments/exp-20261227-tokenweave-release-cohort.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。S264 两个分片已结束。新版对原生 722/768 全等，两处旧失分恢复，新增 14719。旧全量 5 / 2 原对变未判不变。S267 双档 24 批回环均按序且传输重叠。S268 已提交，查 tw202-pairs.wire268.PwZ9pxVN 的实际终态和逐臂回执，禁止重复发起。传输方式改变，仅限独立诊断。
