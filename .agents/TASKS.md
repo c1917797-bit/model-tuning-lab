@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S223 真实排批与容量复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER223.md)和[回执](experiments/exp-20261227-tokenweave-second-step-capacity.yaml)。32K GSM8K 已核 1,152 题，64K 已核 1,024 题，逐 token 一致。S221 第 122 组第二次轮询时所有请求均已取走，原生 A 仅 70/90 一致。先核对第 071 组和 S209 新分片。保留自由失败。
+
 [S222 统一版交付说明复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER222.md)和[回执](experiments/exp-20261227-tokenweave-release-recipe.yaml)。已回查 12 个正式服务及 408 条请求，指标一致。性能通过，MMLU 和自由调度仍未通过。继续 S209 与 S221 原队列。
 
 [S221 原生输入队列时序诊断](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER221.md)和[执行记录](experiments/exp-20261227-tokenweave-free-intake-probe.yaml)。已启动独立控制器，在 S209 分片间经 MAIN 轮转检查 32K 第 122 和 071 组。先查队列和终态，使用 read221.py 复核。S209 继续优先，正式计时复用 S206，无损仍未通过。

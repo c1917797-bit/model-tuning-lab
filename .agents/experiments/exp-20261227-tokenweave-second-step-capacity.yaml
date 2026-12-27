@@ -1,0 +1,330 @@
+{
+  "id": "exp-20261227-tokenweave-second-step-capacity",
+  "parent": "exp-20261227-tokenweave-release-recipe",
+  "source_parent": "8a261a23b1b56161bc0527670e2e814d7438a6a8",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER223.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "timing_source": "exp-20261226-tokenweave-both-formal",
+  "operations": [
+    "exec-0000000000001264",
+    "exec-0000000000001265",
+    "exec-0000000000001266",
+    "exec-0000000000001267",
+    "exec-0000000000001268",
+    "exec-0000000000001269",
+    "exec-000000000000126a",
+    "exec-000000000000126b"
+  ],
+  "serial": {
+    "all_serial_pairs": false,
+    "collected": 21,
+    "delivery_accepted": false,
+    "formal": false,
+    "groups": {
+      "32": {
+        "GSM8K": {
+          "correct": 1089,
+          "count": 1152,
+          "exact": 1152,
+          "tokens": 424441
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      },
+      "64": {
+        "GSM8K": {
+          "correct": 968,
+          "count": 1024,
+          "exact": 1024,
+          "tokens": 374362
+        },
+        "HumanEval": {
+          "correct": 160,
+          "count": 164,
+          "exact": 164,
+          "tokens": 42138
+        }
+      }
+    },
+    "mixed_verified": false
+  },
+  "observation": {
+    "accepted": false,
+    "diagnostic": true,
+    "stages": [
+      {
+        "counts": {
+          "all_taken": 3
+        },
+        "index": 122,
+        "receipt": "d1537f412824c6f89cf5c3a6f364e33d246a2738079b3221b458d66f2f5b634a",
+        "timing": {
+          "packets": [
+            {
+              "candidate": {
+                "changed": 0,
+                "lost": [],
+                "prefill": [
+                  1,
+                  29,
+                  2
+                ],
+                "same_steps": true
+              },
+              "cumulative_second": 32,
+              "drain_to_poll_ns": 396593690,
+              "enqueue_span_ns": 7274700,
+              "first": 15435,
+              "first_intake": 1,
+              "first_prefill": 1,
+              "last_put_minus_return_ns": -389683550,
+              "late": 0,
+              "max_interarrival_ns": 1037500,
+              "native": {
+                "changed": 0,
+                "lost": [],
+                "prefill": [
+                  1,
+                  29,
+                  2
+                ],
+                "same_steps": true
+              },
+              "second_context": 7912,
+              "second_prefill": 29,
+              "size": 32,
+              "visible_by_return": 32
+            },
+            {
+              "candidate": {
+                "changed": 8,
+                "lost": [
+                  15478
+                ],
+                "prefill": [
+                  1,
+                  28,
+                  3
+                ],
+                "same_steps": false
+              },
+              "cumulative_second": 32,
+              "drain_to_poll_ns": 240947910,
+              "enqueue_span_ns": 9153860,
+              "first": 15467,
+              "first_intake": 1,
+              "first_prefill": 1,
+              "last_put_minus_return_ns": -232116440,
+              "late": 0,
+              "max_interarrival_ns": 2207320,
+              "native": {
+                "changed": 11,
+                "lost": [
+                  15468,
+                  15478
+                ],
+                "prefill": [
+                  1,
+                  11,
+                  20
+                ],
+                "same_steps": false
+              },
+              "second_context": 7818,
+              "second_prefill": 29,
+              "size": 32,
+              "visible_by_return": 32
+            },
+            {
+              "candidate": {
+                "changed": 0,
+                "lost": [],
+                "prefill": [
+                  1,
+                  25
+                ],
+                "same_steps": true
+              },
+              "cumulative_second": 26,
+              "drain_to_poll_ns": 236889270,
+              "enqueue_span_ns": 10131970,
+              "first": 15499,
+              "first_intake": 1,
+              "first_prefill": 1,
+              "last_put_minus_return_ns": -227042720,
+              "late": 0,
+              "max_interarrival_ns": 2103430,
+              "native": {
+                "changed": 9,
+                "lost": [],
+                "prefill": [
+                  1,
+                  22,
+                  3
+                ],
+                "same_steps": false
+              },
+              "second_context": 6765,
+              "second_prefill": 25,
+              "size": 26,
+              "visible_by_return": 26
+            }
+          ],
+          "requests": 90,
+          "retirement_seen": true
+        }
+      }
+    ]
+  },
+  "bounds": {
+    "accepted": false,
+    "historical_arrival_known": false,
+    "observed": [
+      {
+        "capacity": 29,
+        "first": 15435,
+        "last_put_minus_return_ns": -389683550,
+        "next_total": 8186,
+        "observed": 29,
+        "used": 7914
+      },
+      {
+        "capacity": 29,
+        "first": 15467,
+        "last_put_minus_return_ns": -232116440,
+        "next_total": 8093,
+        "observed": 29,
+        "used": 7820
+      },
+      {
+        "capacity": 25,
+        "first": 15499,
+        "last_put_minus_return_ns": -227042720,
+        "next_total": null,
+        "observed": 25,
+        "used": 6767
+      }
+    ],
+    "profiles": {
+      "32": {
+        "full-full": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 309,
+          "plugin_multi": 0,
+          "rows": 9888,
+          "won": 0
+        },
+        "full-short": {
+          "changed": 257,
+          "changed_packets": 14,
+          "lost": 2,
+          "native_multi": 0,
+          "packets": 14,
+          "plugin_multi": 0,
+          "rows": 448,
+          "won": 1
+        },
+        "outside": {
+          "changed": 139,
+          "changed_packets": 6,
+          "lost": 2,
+          "native_multi": 1,
+          "packets": 107,
+          "plugin_multi": 2,
+          "rows": 3424,
+          "won": 1
+        },
+        "short-full": {
+          "changed": 102,
+          "changed_packets": 8,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 8,
+          "plugin_multi": 0,
+          "rows": 250,
+          "won": 0
+        },
+        "short-short": {
+          "changed": 10,
+          "changed_packets": 1,
+          "lost": 1,
+          "native_multi": 0,
+          "packets": 1,
+          "plugin_multi": 0,
+          "rows": 32,
+          "won": 0
+        }
+      },
+      "64": {
+        "full-full": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 299,
+          "plugin_multi": 0,
+          "rows": 9562,
+          "won": 0
+        },
+        "full-short": {
+          "changed": 513,
+          "changed_packets": 25,
+          "lost": 1,
+          "native_multi": 0,
+          "packets": 25,
+          "plugin_multi": 0,
+          "rows": 800,
+          "won": 3
+        },
+        "outside": {
+          "changed": 207,
+          "changed_packets": 9,
+          "lost": 1,
+          "native_multi": 3,
+          "packets": 109,
+          "plugin_multi": 3,
+          "rows": 3488,
+          "won": 0
+        },
+        "short-full": {
+          "changed": 125,
+          "changed_packets": 6,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 6,
+          "plugin_multi": 0,
+          "rows": 192,
+          "won": 0
+        }
+      }
+    }
+  },
+  "hashes": [
+    "8fe2897d2fdbcdc070b5576301c43a8f50e31806ead89809cfa1f970d5bd100c  tw209-serial.TRU5Lrmx/audit32-8.json",
+    "408f284becb47b260d079ea616c7bf934ebd43decdb24856a4b5ecf004679ab2  tw222-gsm.nw8Lpdke/serial.json",
+    "60e648d06923a601560320e1d431a3b0d446db2a1695ad9e9fa3876689e16499  tw223-first.T9pjAkR1/summary.json",
+    "47305fbc2d65dbec8ab7c4dea70c3e8a3470c63f762b83ee6ac37d4cdf4afc2a  tw223-bound.LSSynORQ/capacity223.py",
+    "039b4aec615a7348479f738c1d4445b0b9da6fb310c73bf44413c3b1b7514f26  tw223-bound.LSSynORQ/summary.json"
+  ],
+  "accepted": false,
+  "lossless": false,
+  "comparison_with_s212": {
+    "exact": 90,
+    "count": 90,
+    "visible_steps_equal": true,
+    "unparsed": [
+      15468,
+      15478
+    ]
+  }
+}
