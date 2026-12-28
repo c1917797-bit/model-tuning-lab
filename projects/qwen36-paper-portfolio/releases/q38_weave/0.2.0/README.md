@@ -4,6 +4,20 @@
 
 [安装与回退](../../../plugin/q38_weave/INSTALL_020.md) · [冻结源码](plugin/src/q38_weave/) · [交付报告与数值证据](../../../reports/Q38_WEAVE_020_RELEASE.md) · [复现参数](../../../reports/Q38_WEAVE_VALIDATION.md#reproduce-020)
 
+[下载完整交付包](q38_weave-0.2.0.zip) · [校验清单](SHA256SUMS)
+
+**离线复核**　先核对 ZIP 的 SHA-256。解压至独立目录，在解压根目录执行以下命令。第一条检查每个文件，第二条复核七个模块、原包、汇总精度及数值证据，第三条列出三轮结果。无需安装推理框架。原始张量和逐请求答卷仍保留在 yyp。
+
+```bash
+sha256sum -c SHA256SUMS
+python -B tools/verify370.py
+python -B tools/verify348.py
+```
+
+预期 `delivery_pass=true`、`free_token_lossless=false`。32K 的旧深度检查在两边都记录了相同的 136 次换块，详见报告。ZIP SHA-256 为 `10bf094378c8b53c29388e2131e3b90e9786e5719f6b8e49210e583b52ff8687`。
+
+**重新生成归档**　使用完整仓库和 Python 3.11 或以上，在独立的干净检出中选择[报告提交](https://github.com/c1917797-bit/model-tuning-lab/commit/2e2273d15a94d2887b2842166aafd7327376b544)，从仓库根执行 `python -B projects/qwen36-paper-portfolio/tools/tokenweave_20261218/package341.py /path/to/new.zip`。输出路径必须未被占用。该命令保留实测 wheel，并使用 Git 中的原始模块做交叉核对。
+
 ## 适用条件及结果
 
 基于 Qwen3.8-27B BF16，原生 MTP1、APC、FULL_DECODE_ONLY，四张 910B4，TP4。插件检查逻辑秩 0–3 对应物理卡 2–5。BS32 为同时放行 32 条 HTTP 主测请求，每条固定生成 512 个 token。两档独立冷启动。

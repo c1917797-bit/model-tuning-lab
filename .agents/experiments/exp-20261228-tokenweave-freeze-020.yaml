@@ -1,0 +1,79 @@
+{
+  "schema": "model-tuning-experiment/v1",
+  "id": "exp-20261228-tokenweave-freeze-020",
+  "date": "2026-12-28",
+  "status": "completed",
+  "decision": "accepted",
+  "scope": "Frozen 0.2.0 for the two specified deployments. All runtime evidence is reused. No new device, timing or task-accuracy executions.",
+  "objective": "Single opt-in monkeypatch installed on vLLM and vLLM-Ascend 0.30.0. Median paired throughput improvement >=10% and relative loss <1% on each task in each profile.",
+  "git": {
+    "branch": "work/qwen36-yyp-maintainer-resume-20261202",
+    "base_commit": "e5f86ffac317e6979eccd216d2c5342aede51a9a",
+    "source_commit": "c4a9f52102facc1d0fc91fe451677f281dfe23d6",
+    "src_tree": "953c5561294d3b1222217a3bdadcd51027d2fee9",
+    "report_commit": "2e2273d15a94d2887b2842166aafd7327376b544",
+    "tag": "q38-weave-v0.2.0"
+  },
+  "artifact": {
+    "folder": "projects/qwen36-paper-portfolio/releases/q38_weave/0.2.0",
+    "archive": "q38_weave-0.2.0.zip",
+    "archive_sha256": "10bf094378c8b53c29388e2131e3b90e9786e5719f6b8e49210e583b52ff8687",
+    "wheel_sha256": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+    "sha256sums_digest": "6c665f77613e02ad6b21402a6a6b2870bc5753f85ad732dfe9496614be79c6ed",
+    "archive_files": 29,
+    "matching_python_sources": 7,
+    "entry": "vllm.general_plugins/q38_weave = q38_weave:register",
+    "rebuilt_wheel": false
+  },
+  "environment": {
+    "model": "Qwen3.8-27B BF16",
+    "framework": "vLLM 0.30.0+empty, vLLM-Ascend 0.30.0, CANN 9.2.1, Python 3.12.16",
+    "hardware": "yyp, four Ascend 910B4, TP4, logical 0..3 => physical 2..5"
+  },
+  "protocol": {
+    "mode": "Native MTP1 + APC + FULL_DECODE_ONLY. 2 sequential warmups, 32 simultaneous requests, 512 fixed response tokens. No profiling.",
+    "tasks": "GSM8K 1319, HumanEval 164, MMLU 14042 per deployment. Greedy, no thinking, normal EOS, maximum 2048 tokens. Frozen first-line MMLU parses ~9.2%, auxiliary extended parsing ~94.9%.",
+    "PLUGINS": "B adds q38_weave. No controlled admission in timing.",
+    "profiles": [
+      {
+        "input": 32768,
+        "gain_pct": 11.57,
+        "max_relative_loss_pct": 0.26339,
+        "free_full": 71,
+        "ordered_ids": 49152,
+        "observed_cache_pairs": 434688,
+        "prior_depth_pass": false,
+        "paired_block_shifts": 136
+      },
+      {
+        "input": 65536,
+        "gain_pct": 15.5,
+        "max_relative_loss_pct": 0,
+        "free_full": 14,
+        "ordered_ids": 49152,
+        "observed_cache_pairs": 769024,
+        "prior_depth_pass": true,
+        "paired_block_shifts": 0
+      }
+    ]
+  },
+  "boundary": {
+    "free_token_lossless": false,
+    "no_item_regression": false,
+    "observation": "No additional mismatch observed at tested boundaries, committed positions or active cache writes under matched admission. No universal equality claim.",
+    "excluded": "Draft model internals, unobserved graph internals and untouched cache pages. 0.2.1 and 0.2.3rc1 do not contribute release results."
+  },
+  "validation": [
+    "isolated offline installation and source check",
+    "12 unit tests across test_verify370, test_verify348 and test_package341",
+    "archive extraction in new directory, SHA256SUMS, standalone verify370.py and verify348.py, client help",
+    "20 skills, 19 ledger rows"
+  ],
+  "references": [
+    "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_RELEASE.md",
+    "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_NUMERICS.json",
+    ".agents/skills/paper-to-ascend/references/plugin-release-and-quality.md",
+    "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER350.md",
+    "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER364.md"
+  ]
+}
