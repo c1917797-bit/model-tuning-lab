@@ -1,0 +1,154 @@
+{
+  "id": "exp-20261228-tokenweave-natural-kv-and-prefix",
+  "parent": "exp-20261228-tokenweave-second-step-frontier",
+  "date": "2026-12-28",
+  "source_parent": "189b0b4185d49f7c95c50a4b547d2571a6062de7",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "installed vLLM and vLLM-Ascend 0.30.0, MTP1 APC FULL_DECODE_ONLY",
+  "hardware": "yyp, original TP4 runs on 910B4 physical 2..5, offline reads only",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER361.md",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "release_changed": false,
+  "formal": false,
+  "lossless": false,
+  "changes_to_scores": false,
+  "protocol": "65536 input, 512 output, 2 warmups + simultaneous 32 free requests; controlled order and alternate transport records diagnostic only",
+  "archive_checks": {
+    "reopen_S224": "exec-0000000000001774",
+    "S227": "exec-000000000000176e",
+    "inventory": "exec-0000000000001770",
+    "incomplete": "exec-0000000000001771",
+    "S224_pin": "1d817ce22478d1800fa16d537f58962337f8b423c4669e8267b99ba802d80c2d",
+    "S224_audit": "12166aaef64f7c6cd534f70221f89ec44c7f301b49443a6b17b09b7ac4403a1d"
+  },
+  "reads": {
+    "natural361.py": {
+      "op": "exec-0000000000001776",
+      "host_start": "Mon Dec 28 11:15:48 UTC 2026",
+      "host_stop": "Mon Dec 28 11:16:12 UTC 2026",
+      "root": "tw361-natural.8Nmf2E78",
+      "files": {
+        "natural361.py": "c0b6c2c43cdefd419af4b1b7fed7cfbd66b078d6484d072567757b9b99d92d5d",
+        "r1.json": "be07fefcd4ae8be3d26c8964a406b9d5cab1da275f9d8c2a341ae24a164fb5f5",
+        "r2.json": "e4a56232f46be8127d8172626b427ab52cb532c083068dd85eab59b9b3226539",
+        "r3.json": "2a3b9bfa6f2515bfc987821ec94b05f7c0cb3f5eb437a9b8654a2710d8c719d9",
+        "rbounded.json": "ceb0bda4ec5d5e52913a742e4832aae49a9ffa62d4545e394ee09b251db0cfd2"
+      }
+    },
+    "witness362.py": {
+      "op": "exec-0000000000001780",
+      "host_start": "Mon Dec 28 11:19:00 UTC 2026",
+      "host_stop": "Mon Dec 28 11:19:11 UTC 2026",
+      "root": "tw362-witness.fKzAlpB0",
+      "files": {
+        "summary.json": "d3401cbcd963e89047f047612494e5535464e27013a8e4ef177aaa34b5eda6c4",
+        "witness362.py": "d0d8d78089c81e092ab77bb80a2bdf5198273ac2e7228fa7bfa6197f6c6be138"
+      }
+    }
+  },
+  "natural_924_controls": [
+    {
+      "round": 1,
+      "source": "1758683465c8c6a797bba427f94500bfb0f14e82cd9170c3f2642d897f30528d",
+      "order": "8b5d715fb4a5878eae4b82cfe9f4379ed7f096cd1b0c076b6820a19da87da6f8",
+      "paired_misses": 26,
+      "response_control_exact": null
+    },
+    {
+      "round": 2,
+      "source": "18e7b24713f5a774fda7098e331d9c90ba7038183b984a11553c5b385303aa02",
+      "order": "de4933d4a78870226dd5b243f3ea5a9fb877d5dfa57e04c5ee4a8624d12cd565",
+      "paired_misses": 28,
+      "response_control_exact": null
+    },
+    {
+      "round": 3,
+      "source": "f9baffc0bfaa431dd6a8597fd14d7030576d3469e924d0be9303db8bd8ec1c56",
+      "order": "4f1005ffc46484b6d34cbccc0f629f49a1687af920c451b1f09b8cb632bb0bdb",
+      "paired_misses": 28,
+      "response_control_exact": true
+    }
+  ],
+  "same_order_924_missing": [
+    1,
+    2
+  ],
+  "decision": "No change to the wheel. Both R1 and R2 lack 924 block same-order controls. R2 first. No additional inference without renewed authorization.",
+  "other_client": {
+    "source": "S235 and S237",
+    "reverted_to_native": 8
+  },
+  "additional_native_services": {
+    "uncontrolled": 8,
+    "controlled": 5,
+    "held_out": 1,
+    "trees": "99f120a204cbc9c5f872ce533b85d7f9c74c7efbb0785521a232013671aeff74"
+  },
+  "support": [
+    {
+      "round": 1,
+      "additional_free": {
+        "absent": 8,
+        "full": 5,
+        "prefix_only": 10
+      },
+      "combined": {
+        "absent": 5,
+        "full": 9,
+        "prefix_only": 9
+      },
+      "identical_native_prefix": {
+        "absent": 0,
+        "full": 3,
+        "prefix_only": 1
+      }
+    },
+    {
+      "round": 2,
+      "additional_free": {
+        "absent": 14,
+        "full": 3,
+        "prefix_only": 8
+      },
+      "combined": {
+        "absent": 5,
+        "full": 6,
+        "prefix_only": 14
+      },
+      "identical_native_prefix": {
+        "absent": 0,
+        "full": 1,
+        "prefix_only": 5
+      }
+    },
+    {
+      "round": 3,
+      "additional_free": {
+        "absent": 16,
+        "full": 1,
+        "prefix_only": 10
+      },
+      "combined": {
+        "absent": 9,
+        "full": 7,
+        "prefix_only": 11
+      },
+      "identical_native_prefix": {
+        "absent": 1,
+        "full": 3,
+        "prefix_only": 2
+      }
+    }
+  ],
+  "single_stable_case": {
+    "round": 2,
+    "first_diff": 23,
+    "request": 17,
+    "prefix_len": 89,
+    "witness": [
+      "ingress230-a2",
+      "ctrl345-q64"
+    ]
+  }
+}
