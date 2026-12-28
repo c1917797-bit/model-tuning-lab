@@ -1,0 +1,132 @@
+{
+  "id": "exp-20261228-tokenweave-cold-receive",
+  "parent": "exp-20261228-tokenweave-layout-and-intake",
+  "source_parent": "3959159e000cc7f7f721f901ef49f43d0cc9adc6",
+  "date": "2026-12-28",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "installed vLLM and vLLM-Ascend 0.30.0, MTP1 APC FULL_DECODE_ONLY",
+  "hardware": "yyp, original TP4 runs on 910B4 physical 2..5, offline queue tests only",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER356.md",
+  "candidate_package": "projects/qwen36-paper-portfolio/plugin/q38_weave/candidates/0.2.2rc7",
+  "version": "0.2.2rc7",
+  "control": "0.2.2rc4",
+  "shipping": "0.2.0",
+  "release_changed": false,
+  "formal": false,
+  "lossless": false,
+  "install": {
+    "op": "exec-00000000000016d0",
+    "root": "tw356-recv.mdgaRdct",
+    "sha": "a78b74684a3004555e4d492950b62dc691f38a9bfa4b28bf0d229cc6aab69d53",
+    "python": "3.12.16"
+  },
+  "audit": {
+    "op": "exec-00000000000016d4",
+    "root": "tw357-queue.aEKqrj2D",
+    "start": "Mon Dec 28 10:45:34 UTC 2026",
+    "end": "Mon Dec 28 10:45:57 UTC 2026",
+    "sha": {
+      "cut356.py": "2d53fb2cea0b466d9e85b919232c23f65494c74d77149be93ee7629182905fd5",
+      "scope357.py": "dccb95e76b3817b4c37e054a69e3f3f9e969a380689501e7591bd8e96745bc33",
+      "summary.json": "01ca30339095494a12c6deb67c432280edcb978b15f268a125ce04125b29c449",
+      "test_cut356.py": "1608fb47cc95dc1727ff7fbf2e1842bc435b32d5ccf57c164361a0750f14992a"
+    }
+  },
+  "aggregate": {
+    "accuracy_measured": false,
+    "actual_arrival_known": false,
+    "arrivals": [
+      "ready",
+      "between",
+      "late"
+    ],
+    "candidate": "a78b74684a3004555e4d492950b62dc691f38a9bfa4b28bf0d229cc6aab69d53",
+    "core": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
+    "first_width_rc4": [
+      1,
+      2,
+      1
+    ],
+    "first_width_rc7": [
+      1,
+      1,
+      1
+    ],
+    "formal": false,
+    "generated_tokens": 0,
+    "npu": false,
+    "parent": "85bcfa975168cb8b04dc86e623ba6b623ebff666eb4abefd179d68069c244df7",
+    "profiles": {
+      "32": {
+        "cases": 192,
+        "historical_cold_head_packets": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 32,
+          "plugin_multi": 0,
+          "rows": 1024,
+          "start_changed_ids": 0,
+          "start_lost": 0,
+          "won": 0
+        },
+        "original_prefill_counts_A_to_020": {
+          "1->1": 32
+        },
+        "rc2_changed_identified": 63,
+        "rc2_changed_in_eligible_packets_by_shard": {
+          "17": 25
+        },
+        "totals": {
+          "changed": 508,
+          "changed_packets": 29,
+          "lost": 5,
+          "native_multi": 1,
+          "packets": 439,
+          "plugin_multi": 2,
+          "rows": 14042,
+          "won": 2
+        }
+      },
+      "64": {
+        "cases": 192,
+        "historical_cold_head_packets": {
+          "changed": 0,
+          "changed_packets": 0,
+          "lost": 0,
+          "native_multi": 0,
+          "packets": 32,
+          "plugin_multi": 0,
+          "rows": 1024,
+          "start_changed_ids": 0,
+          "start_lost": 0,
+          "won": 0
+        },
+        "original_prefill_counts_A_to_020": {
+          "1->1": 32
+        },
+        "rc2_changed_identified": 0,
+        "rc2_changed_in_eligible_packets_by_shard": {},
+        "totals": {
+          "changed": 845,
+          "changed_packets": 40,
+          "lost": 2,
+          "native_multi": 3,
+          "packets": 439,
+          "plugin_multi": 3,
+          "rows": 14042,
+          "won": 3
+        }
+      }
+    },
+    "replayed_native_drain": true,
+    "simulated_queue": true,
+    "source": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+    "versions": {
+      "vllm": "0.30.0+empty",
+      "vllm-ascend": "0.30.0"
+    }
+  }
+}
