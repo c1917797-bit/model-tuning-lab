@@ -1,12 +1,14 @@
 # q38_weave 0.2.0 安装与回退
 
-[下载已测 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl) · [本版源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave) · [性能和精度实测](../../reports/Q38_WEAVE_020_RELEASE.md)
+[下载已测 wheel](../../releases/q38_weave/0.2.0/plugin/wheels/q38_weave-0.2.0-py3-none-any.whl) · [本版源码](../../releases/q38_weave/0.2.0/plugin/src/q38_weave/) · [性能和精度实测](../../reports/Q38_WEAVE_020_RELEASE.md)
 
 在已安装 vLLM 和 vLLM-Ascend 0.30.0 的服务环境中加载单一 wheel。使用已测 **0.2.0**，Git 仓库开发目录的 src 对应 0.2.1，交付压缩包内的 plugin/src 对应 0.2.0。两档共用一个入口，保留原生 MTP1、APC 和解码图。无需克隆仓库或设置插件源码路径。
 
 ## 1　核对原生服务
 
 先确认原有 `vllm serve` 可以运行。已验证的环境是 Qwen3.8-27B BF16，Python 3.12.16，CANN 9.2.1，4 张 910B4，物理 2–5 映射逻辑 0–3。需要 TP4、`--max-num-seqs 32 --max-num-batched-tokens 8064`、`VLLM_USE_V2_MODEL_RUNNER=0`、`HCCL_DETERMINISTIC=true`。完整服务参数见[复现命令](../../reports/Q38_WEAVE_VALIDATION.md#reproduce-020)。框架源码、模型结构和设备映射有运行时校验。其他硬件或不同构建需重新验证。
+
+**设备映射是硬性条件。** 0.2.0 在 worker 内检查 TP 秩 0–3 的物理编号依次为 2、3、4、5。先从获准的容器和驱动确认映射。仅把四张任意卡重编号到逻辑 0–3 不能满足检查。
 
 | 原生配置 | 工作负载 | 启用分支 |
 |---|---|---|
@@ -17,17 +19,29 @@
 
 ## 2　安装一次
 
-在 wheel 所在目录，用运行服务的 Python 执行。建议在独立环境操作，启动前清除指向其他版本 q38_weave 的路径，保留原生环境所需的路径。
+在解压后的 `plugin/wheels/` 或下载 wheel 的目录，用运行服务的 Python 执行。建议使用只服务于本次部署的虚拟环境，清除其他版本插件的源码路径。下面会在该环境中覆盖同名旧包，保留 vLLM、vLLM-Ascend 和依赖版本。
 
 ```bash
 set -eu
 wheel=q38_weave-0.2.0-py3-none-any.whl
 echo "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f  $wheel" | sha256sum -c -
-python -m pip install --no-deps --no-index "./$wheel"
-python - <<'PY'
+python -m pip install --no-deps --no-index --force-reinstall "./$wheel"
+python - "$wheel" <<'PY'
+from importlib.util import find_spec
+from pathlib import Path
+import sys, zipfile
 from importlib.metadata import entry_points
 ep, = [e for e in entry_points(group="vllm.general_plugins") if e.name == "q38_weave"]
-assert ep.dist.version == "0.2.0" and ep.value == "q38_weave:register"
+if (ep.dist.version, ep.value) != ("0.2.0", "q38_weave:register"):
+    raise SystemExit("unexpected entry point")
+entry = Path(ep.dist.locate_file("q38_weave/__init__.py")).resolve()
+if Path(find_spec("q38_weave").origin).resolve() != entry:
+    raise SystemExit("q38_weave is shadowed on sys.path")
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    modules = [p for p in wheel.namelist() if p.endswith(".py")]
+    if len(modules) != 7 or any(Path(ep.dist.locate_file(p)).read_bytes() != wheel.read(p) for p in modules):
+        raise SystemExit("installed source differs from wheel")
+print(entry)
 print(ep.dist.version, ep.value)
 PY
 ```
@@ -37,7 +51,12 @@ PY
 新开服务进程，在该进程的原生插件名单上追加一次 `q38_weave`。以下默认名单来自 yyp，若已有自己的原生名单，请保留它。无需设置 `Q38_WEAVE_DIR` 或 `Q38_WEAVE_MODE`。
 
 ```bash
-export VLLM_PLUGINS="${VLLM_PLUGINS:-ascend,ascend_kv_connector,ascend_model_loader,ascend_service_profiling,ascend_model},q38_weave"
+unset Q38_WEAVE_MODE Q38_WEAVE_DIR
+base=${VLLM_PLUGINS-ascend,ascend_kv_connector,ascend_model_loader,ascend_service_profiling,ascend_model}
+case ",$base," in
+  *,q38_weave,*) export VLLM_PLUGINS="$base" ;;
+  *) export VLLM_PLUGINS="${base:+$base,}q38_weave" ;;
+esac
 ```
 
 执行原来的 `vllm serve`。若使用继承系统包的虚拟环境，确认启动解释器与安装解释器一致。若原有 `vllm` 脚本的首行指向外层 Python，可用 `python "$(command -v vllm)" serve` 加上原参数。

@@ -1,8 +1,10 @@
 # q38_weave 0.2.0 双档交付报告
 
-[下载 wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [安装与回退](../plugin/q38_weave/INSTALL_020.md) · [对应源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave) · [复现参数](Q38_WEAVE_VALIDATION.md#reproduce-020) · [复核脚本](../tools/tokenweave_20261218/threshold337.py)
+[下载 wheel](../releases/q38_weave/0.2.0/plugin/wheels/q38_weave-0.2.0-py3-none-any.whl) · [冻结源码](../releases/q38_weave/0.2.0/plugin/src/q38_weave/) · [安装与回退](../plugin/q38_weave/INSTALL_020.md) · [服务与复现参数](Q38_WEAVE_VALIDATION.md#reproduce-020) · [数值证据](#逐-token-差异和运行限制) · [离线复核](#如何复核)
 
-**2026-12-28　同一个 0.2.0 wheel 通过两档各三轮吞吐与各档各任务相对精度损失 <1% 的验收。** 这是根据用户更新的交付要求复核已测版本。原有自由调度逐 token 差异和 MMLU 逐题回退仍存在，不能宣称完全无损。未修改模型、算子、提示、采样、判题或原始分母。
+**2026-12-28 正式交付，版本标签 `q38-weave-v0.2.0`。** Qwen3.8-27B 两档三轮的整模吞吐增益中位数均达到 10%，每档每项任务的相对精度损失均小于 1%。在已验证的同序计算与状态观测范围内，未发现 0.2.0 额外引入的数值误差。独立自由调度仍有逐 token 差异，MMLU 仍有逐题回退，详见下文。
+
+本次冻结直接保留[原始源码提交](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave)的 7 个模块、构建元数据和实测 wheel。已核对 wheel 的 RECORD、每个文件摘要、入口及安装后的模块路径。部署只需安装这一个文件，并在原有 `VLLM_PLUGINS` 名单中追加 `q38_weave`。0.2.3rc1 的服务端排序未进入交付版，所有数字沿用 0.2.0 的原始测量。
 
 | 输入 / 输出 / BS | 输出吞吐中位数 A → B（tok/s） | 配对吞吐增益中位数 | TTFT 下降 | TPOT 下降 | E2E 下降 | 最大相对精度损失 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -79,9 +81,40 @@
 
 ## 逐 token 差异和运行限制
 
-原生按相同排批独立重算，两档各 **49,152 / 49,152** 个输出 token 相同。自由调度按整条 512 token 序列计，各轮分别为 21、27、23 条和 6、4、4 条，合计 **71/96、14/96**。相同 HTTP 放行不保证相同的预填充分组和行位置。[七次回退的双向重放](../tools/tokenweave_20261218/PAPER232.md)表明改变入批分组可在原生侧重现变化。[四秩定位](../tools/tokenweave_20261218/PAPER262.md)在部分样本中观察到首层 O 投影本地相同、跨卡 BF16 求和后不同。无法由此证明所有分歧都具有相同来源。若业务要求逐请求完全可复现，本版不满足。
+**在受控入队的长程请求以及下表覆盖的计算边界和活跃状态上，未发现 0.2.0 引入额外数值误差。** 结论来自同一 wheel 的三类独立验证。三轮性能服务没有采集逐步张量。下述诊断不计入吞吐、不改写自由调度结果，也没有借用其他版本的观测。
 
-[交付版逐步核验](../tools/tokenweave_20261218/PAPER350.md)另取两组有完整原生观察记录的长请求，在相同输入和入队顺序下分别运行 0.2.0。两档各 17,408 个提交位置（含预热）的隐藏态与 logits 摘要一致，四秩目标活跃缓存写入共 1,203,712 份摘要无差异。32K 原深度检查两臂均失败，136 条记录均对应同一位置的换块，按既有换块规则无未解释项。64K 原检查通过。未观测草稿模型内部状态和未触及页。这些诊断不改变自由调度结果。
+### 1　插件接管的计算是否与原生一致
+
+单独用 `Q38_WEAVE_MODE=verify` 运行长程请求。在接管边界用原生路径计算参考值，核对张量形状、BF16 位模式及有效元素的有限性。投影按原逻辑行序比较，GDN 直接写出与参考写出逐位比较。计时用 `measure`，不开这些额外检查。
+
+| 档位 | 覆盖的投影步 | 四秩输入检查 | 四秩输出检查 | GDN 直写校验 | 失败 |
+|---|---:|---:|---:|---:|---:|
+| [32K](../tools/tokenweave_20261218/PAPER176.md) | 68 | 51,408 | 51,408 | 13,440 | 0 |
+| [64K](../tools/tokenweave_20261218/PAPER181.md) | 271 | 204,876 | 204,876 | 53,952 | 0 |
+
+### 2　给定同一入队次序，原生能否独立生成插件的完整输出
+
+A 和 B 为每轮正式计时的自由原生和自由插件。对每轮 B，按其 HTTP 首包名次推定入队顺序。另启原生计算服务 C，只给入场控制器相同请求的提示摘要排列。核对 API 发送和引擎实际入队，不传入 B 的答案、logits、草稿或缓存。按请求逐项比较输入、APC 命中、512 个输出 ID、SSE 分包宽度、主测步形和首差位置。预热不计入下表。
+
+| 档位 | 自由 A/B 每轮全等请求 | B/C 三轮全等请求 | B/C 相同输出 ID | C 重现 A/B 差异的完整序列 |
+|---|---|---:|---:|---:|
+| [32K，自然 KV 容量](../tools/tokenweave_20261218/PAPER207.md) | 21、27、23，共 71/96 | 96/96 | 49,152/49,152 | 25/25 |
+| [64K，C 对齐 B 的 892 块](../tools/tokenweave_20261218/PAPER208.md) | 6、4、4，共 14/96 | 96/96 | 49,152/49,152 | 82/82 |
+
+[64K 另一次容量对照 D](../tools/tokenweave_20261218/PAPER364.md)保留各轮顺序，去掉固定块数，原生自动分配 924 块。三轮仍复现同一批 B 的 49,152 个 ID，包含上述 82 条差异。D 与 C 共用 B，不能把它们相加扩大样本量。首包名次无法证明 worker 的物理行布局，其他到达次序下仍可能有容量影响。
+
+### 3　相同输出是否掩盖了中间数值变化
+
+[逐步状态核验](../tools/tokenweave_20261218/PAPER350.md)每档另取一组带四秩观测的原生长程服务。0.2.0 按该组入队次序独立生成，64K 两臂均为 892 块。按请求、游标和执行步对齐 MTP 草稿与接受事件，比较采样前隐藏向量和 logits 原始字节的 SHA-256。逐步逐秩核对目标模型 16 个 Attention 层的 K/V 及 48 个 GDN 层的递推与卷积缓存活跃写入。每步每秩 128 份有序摘要。详见[封存摘要与原机回执索引](../../../.agents/experiments/exp-20261228-tokenweave-weave020-active-states.yaml)。
+
+| 档位 | 执行步数 | 含两条预热的已提交位置摘要一致 | 活跃写入摘要对数 | 差异数 |
+|---|---:|---:|---:|---:|
+| 32K | 849 | 17,408/17,408 | 434,688 | 0 |
+| 64K | 1,502 | 17,408/17,408 | 769,024 | 0 |
+
+32K 的旧深度判据在两臂各失败 136 次，原判保留。34 条请求各在 4 个秩切换一次 896-token 块，上一轮提交 2 个 token 后，从新块首槽读取深度为 1。[逐位置比对](../tools/tokenweave_20261218/shift351.py)确认两组在相同位置换块，按既有规则未解释项为 0。64K 原判通过。观测未覆盖草稿模型内部状态、图内任意中间读写和未触及页。
+
+**适用限制。** 相同 HTTP 放行不能固定分组或行位置。[七次 MMLU 回退的双向重放](../tools/tokenweave_20261218/PAPER232.md)表明改变入批分组可在原生侧重现变化。[四秩定位](../tools/tokenweave_20261218/PAPER262.md)在部分样本中观察到首层 O 投影本地相同、跨卡 BF16 求和后不同。无法由此证明所有分歧都具有相同来源。若业务要求独立自由调度下每条回答完全可复现，本版不满足。
 
 ## 用户安装验证与正式计时分开记录
 
@@ -104,6 +137,90 @@
 **原始失败与修复**　64K 服务退出后，首次读取脚本沿用 0.2.1 的 12 个缓冲区断言。固定版 0.2.0 的 `tw_live.py` 在两个服务档位均记录 6 个，与八份实际 worker 回执完全一致。[独立复核](../tools/tokenweave_20261218/audit342.py)仅修正该断言。两档用原始进程、请求、响应与归档目录重验，32K 复核结果与原结果相同。未改动用户 wheel 或原判分规则。原始 64K 读回失败保留，后续[准备入口](../tools/tokenweave_20261218/prepare338.py)也已修正。两次服务退出码均为 0。Python 退出时各有 4 个信号量与 6 个共享内存对象的资源跟踪清理警告。08:54:37 UTC 复查 MAIN 已释放，物理 2–5 卡无进程，未据此推断主机内存对象全部回收。
 
 ## 如何复核
+
+### 无设备检查交付包
+
+解压 `q38_weave-0.2.0.zip`，进入解压根目录。仅需 Python 3.9 或以上和标准库。先按发布目录的校验清单核对 ZIP，再检查包内文件。
+
+```bash
+sha256sum -c SHA256SUMS
+python -B tools/verify370.py
+python -B tools/verify348.py
+```
+
+[交付校验器](../tools/tokenweave_20261218/verify370.py)逐字节比对 7 个源码模块与原 wheel，检查项目元数据、[两份四秩状态报告及换块摘要](Q38_WEAVE_020_NUMERICS.json)的封存哈希，并调用[分数校验器](../tools/tokenweave_20261218/verify348.py)重算两档收益和逐任务精度。第二个脚本单独执行可展开分轮数据。预期 `delivery_pass=true`、`free_token_lossless=false`，每档 `ordered_ids=49152`，32K 的 `original_depth_pass=false` 与 `paired_block_shifts=136` 同时保留。这些命令复核已归档的汇总。重新计算原始隐藏态、logits 和缓存的比对结论还需下文列出的 yyp 记录。
+
+### 在其他环境验证同一问题
+
+1. 按[服务和请求协议](Q38_WEAVE_VALIDATION.md#reproduce-020)固定模型、分词器、TP4、MTP1、APC、解码图、前缀共享率和原生参数。每档独立冷启动 A 与 B，B 只多启用已核验的 0.2.0。保留各轮独立目录、插件和四秩日志、请求摘要、APC 命中、SSE、停因和退出记录。两组都使用 2 次预热和 32 个同时放行的独立请求，输出各 512 个 token。用 [客户端](../tools/q38_weave_bench.py)的 `check-native` 比较两次原生冷启动，`check-pair` 定位同轮 A/B 的首差。该客户端只能核对外部响应。
+2. 单独启动 B 的正确性服务。在服务命令清理旧环境变量之后、执行 `vllm serve` 之前设置 `Q38_WEAVE_MODE=verify`。确认四秩版本、实际投影与 GDN 命中、输入输出检查数和失败数。零命中时不能据此签署数值一致。此服务的计时不参与收益计算。
+3. 检查调度影响时，用当地已获准的观测工具，在独立原生进程中按本次 B 的请求摘要次序入队，比较完整响应与执行步。要证明中间状态一致，另在原生与插件两侧记录相同的采样位置、请求槽位、草稿及接受事件和活跃写入摘要。先核对输入与对齐位置，再比较摘要。若顺序、布局或覆盖不符，标记为不可比。若同序仍有差异，保留第一个分歧步、秩、层和位置，不得用自由调度波动解释。用户 wheel 不含观测器，缺少观测的环境只能报告实际核对的项目。
+
+### 在 yyp 重读封存的数值证据
+
+以下 Bash 命令从维护者仓库根目录执行，使用当时的运行环境及保留的原始服务目录。脚本只做离线复核，不启动推理。原始提示、响应、张量和观测器留在 yyp。每个 `cmp` 均应退出 0。若原始目录或签名缺失，应报告无法复核。
+
+```bash
+set -euo pipefail
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+F="$PWD/projects/qwen36-paper-portfolio/tools/tokenweave_20261218"
+BASE=/home/chicaihong/ascend/qwen36-resume.61jWrLqC/execution-20261202T131927Z
+E="$BASE/e2e-48h-20261226T102424Z.2xVT5rEr"
+N="$BASE/weave-48h-20261228T132024Z.8wVouQnw"
+
+# 各轮同序原生 C。按档位隔离运行环境。
+for r in 1 2 3
+do
+  (cd "$E/tw202-pairs.control205.VESUBaY1"
+   pin=32f5daf9e96bfe8915300f32f837be5885caf6788fa961589c35dc58e4fc1a83
+   python3.11 -B control205.py audit "$pin" 32 "ctrl205-r$r" | cmp - "ctrl205-r$r.audit.json")
+  (cd "$E/tw202-pairs.control207.vjNGAcT1"
+   pin=7b675ab721e85fe4c51634bbfff58e9dfcf4b5beed3f696aae8b2cf91a31bdee
+   python3.11 -B control207.py audit "$pin" 64 "ctrl207-r$r" | cmp - "ctrl207-r$r.audit.json")
+done
+
+# 64K 自然容量 D。按原轮次重算自由全等数、同序全等数及相同 ID 数。
+(cd "$E/tw202-pairs.pool224.acwT9HP5"
+ pin=1d817ce22478d1800fa16d537f58962337f8b423c4669e8267b99ba802d80c2d
+ echo "$pin  launch.sha256" | sha256sum --quiet -c -
+ sha256sum --quiet -c launch.sha256
+ python3.11 -B "$F/review364.py" "$N" | python3.11 -B -c '
+import json,sys
+d=json.load(sys.stdin)
+counts=(d["free_exact"],d["same_order_exact"],d["matched_tokens"])
+print(counts)
+if counts != (14,96,49152) or not all(x["independent"]["response_control_exact"] for x in d["rounds"]):
+    raise SystemExit("64K control mismatch")')
+
+# 隔离的四秩观测组。核实两档服务身份、入队与完整传输。
+(cd "$E/tw202-pairs.state350.mPFQwM6Z"
+ pin=24ee81f6d0e817d81c22023a341fca00a76af5b501fffac13869cc7e7c060141
+ echo "$pin  launch.sha256" | sha256sum --quiet -c -
+ sha256sum --quiet -c launch.sha256
+ cmp state350.py "$F/state350.py"
+ cmp identity.json "$E/tw350-claim.json"
+ for k in 32 64
+ do
+   python3.11 -B state350.py audit "$pin" "$k" "state350-q$k" | cmp - "state350-q$k.json"
+ done)
+
+# 对实际采样摘要、活跃缓存及换块逐项重读。每档独立设置观测器导入路径。
+D="$BASE/continuation-7d-20261217T090302Z/hypic-c16-v030.ij5eJbRr"
+W="$D/tw38-oracle.PYEzbwtI"
+(cd "$D/tw154-state.TZ3lGMOJ"
+ export PYTHONPATH="$D/tw19wd:$W:$D/tw22paper:$F"
+ X="$E/tw-state350-q32.43LpNpbF/Bobs"
+ python3 -B - 32 "$X" < "$F/legacy350.py" | cmp - "$E/tw350-read-32.9jH57l71/result.json"
+ python3 -B - "$X" < "$F/shift351.py" | cmp - "$E/tw351-shift.E46NOFoB/result.json")
+(cd "$D/tw153-native.ppfLYx8Q"
+ export PYTHONPATH="$D/tw41-cache.7FXX4Eoi:$W:$D/tw19wd:$D/tw22paper"
+ X="$E/tw-state350-q64.sRoHwYcV/Bobs"
+ python3 -B - 64 "$X" < "$F/legacy350.py" | cmp - "$E/tw350-read-64.Fqm8cZPd/result.json")
+```
+
+[逐步核对结果](../tools/tokenweave_20261218/legacy350.py)应与封存记录逐字节一致。预期两档 `active_writes_equal` 和 `observed_exact_with_depth_accounting` 均为真，`original_exact` 则为 32K 假、64K 真。仅通过服务回执检查不能替代逐步核对。
+
+### 安装、性能及精度复核
 
 1. 运行插件只需要一个 [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl)，[安装说明](../plugin/q38_weave/INSTALL_020.md)中给出逐步核对与撤销方法。独立客户端的使用方法见[服务命令与输入协议](Q38_WEAVE_VALIDATION.md#reproduce-020)。原始题目、张量、模型和 HTTP 内容留在 yyp。用其他输入重复实验时，必须单独记录 APC、并行与输出长度。
 2. 在完整 Git 工作区复核三轮及精度，执行下列只读命令。其输出的 `delivery_pass` 只判断两档的吞吐和任务分数，另列 `free_token_lossless` 和 `no_item_regression`。安装记录见[同版机器回执](../../../.agents/experiments/exp-20261228-tokenweave-release-020.yaml)。

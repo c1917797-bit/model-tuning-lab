@@ -16,7 +16,7 @@
 
 > 后续[独立插件](../plugin/q38_weave/README.md)曾更新为 0.2.1 候选版。[新包验证记录](../tools/tokenweave_20261218/PAPER242.md)和[两档普通安装实测](../tools/tokenweave_20261218/PAPER248.md)单列。下文三轮计时、精度与复现命令始终对应 0.2.0。
 
-**两档性能通过，精度无损未通过。** 2026 年 12 月 27 日复核，原生 MTP1 与统一版插件各启动 6 次服务。每档独立三轮 A/B 配对，吞吐增益中位数均达到 10%。两档 GSM8K 和 HumanEval 全量通过。全量 MMLU 仍有 7 次原对变未判。保留自由调度失败，当前制品可用于复验，不能按无损版本交付。
+**历史零回退口径（2026-12-27）**　当时两档性能通过，逐题零回退未通过。 2026 年 12 月 27 日复核，原生 MTP1 与统一版插件各启动 6 次服务。每档独立三轮 A/B 配对，吞吐增益中位数均达到 10%。两档 GSM8K 和 HumanEval 全量通过。全量 MMLU 仍有 7 次原对变未判。保留自由调度失败，[0.2.0 的最终验收](Q38_WEAVE_020_RELEASE.md)采用分档分任务相对精度损失 <1%，保留这些差异。
 
 [安装说明](../plugin/q38_weave/INSTALL_020.md) · [源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/) · [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [正式计时](../tools/tokenweave_20261218/PAPER206.md) · [复核入口](../tools/tokenweave_20261218/PAPER222.md) · [历史构建与中途结果](Q38_WEAVE_HISTORY_20261227.md)
 
@@ -101,10 +101,12 @@ unset Q38_WEAVE_MODE Q38_WEAVE_DIR
 case "$ARM" in
  A) ;;
  B) export VLLM_PLUGINS="$VLLM_PLUGINS,q38_weave"
-    export Q38_WEAVE_DIR="$(mktemp -d)/q38_weave" ;;
+    # 仅复验时集中存放日志。普通安装可省去这两行。
+    log_root="$(mktemp -d)"
+    export Q38_WEAVE_DIR="$log_root/q38_weave" ;;
  *) exit 2 ;;
 esac
-vllm serve "$MODEL" --host 127.0.0.1 --port "$PORT" --served-model-name qwen38-27b \
+python "$(command -v vllm)" serve "$MODEL" --host 127.0.0.1 --port "$PORT" --served-model-name qwen38-27b \
  --dtype bfloat16 --tensor-parallel-size 4 --seed 0 --max-model-len "$LIMIT" \
  --max-num-batched-tokens 8064 --max-num-seqs 32 --gpu-memory-utilization 0.94 \
  --no-async-scheduling --enable-chunked-prefill --enable-prefix-caching \
@@ -117,7 +119,7 @@ vllm serve "$MODEL" --host 127.0.0.1 --port "$PORT" --served-model-name qwen38-2
 
 ### 制品与环境核对
 
-使用 Git 仓库时在插件目录核对 `sha256sum -c SHA256SUMS`。使用交付压缩包时在解压根目录执行同一命令。统一版 wheel 的 SHA-256 为 `044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f`。原机使用独立安装目录，B 通过 PYTHONPATH 指向该目录。使用干净虚拟环境时按安装说明安装同一 wheel，保持服务进程的 Python 与安装解释器一致。A 的插件名单不含 q38_weave。检查 B 的四个 worker 均加载正确版本和服务上限，核实 VTC、真实命中与回退日志。64K 另核对权重常驻记录。独立正确性进程在启动前设置 `Q38_WEAVE_MODE=verify`，上方计时命令会清除该变量。
+使用 Git 仓库时在 `releases/q38_weave/0.2.0` 目录核对 `sha256sum -c SHA256SUMS`。使用交付压缩包时在解压根目录执行同一命令。统一版 wheel 的 SHA-256 为 `044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f`。原机使用独立安装目录，B 通过 PYTHONPATH 指向该目录。使用干净虚拟环境时按安装说明安装同一 wheel，保持服务进程的 Python 与安装解释器一致。A 的插件名单不含 q38_weave。检查 B 的四个 worker 均加载正确版本和服务上限，核实 VTC、真实命中与回退日志。64K 另核对权重常驻记录。仅在独立的正确性诊断进程中，在上方 `case` 结束后、启动 B 的 Python 命令前，加入 `export Q38_WEAVE_MODE=verify`。该设置会增加计算，不能用于计时。
 
 ### 负载与对照
 

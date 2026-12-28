@@ -111,6 +111,8 @@ unparsed answers. Before attributing drift to a kernel, follow the
 [排批与原生重算对照](references/plugin-release-and-quality.md#当排批改变时怎样区分调度影响与计算误差).
 Keep controlled replays separate from free scheduling and performance runs.
 
+交付时按[同一制品的数值证据与交付边界](references/plugin-release-and-quality.md#同一制品的数值证据与交付边界)核对源码、wheel、实际加载与运行记录。分别回答同序时有无新增数值偏差、自由调度时输出是否改变、任务分数与整模收益是否达标。各项结论按本次用户协议判定。
+
 Before implementation, device admission, result promotion or handoff, read
 [the validity/non-drift contract and matched-control DAG](../ascend-inference-tuning-loop/references/paper-validation-dag-and-matched-controls.md).
 Freeze immutable experiment identities and prove formula-to-worker-to-NPU

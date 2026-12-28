@@ -15,6 +15,7 @@ import subprocess as sp
 import sys
 import zipfile
 import verify348
+import verify370
 
 from threshold337 import audit, check, ROOT, PACKAGE, WHEEL
 
@@ -63,6 +64,11 @@ def build(dest):
     decision = audit()
     check(decision["delivery_pass"], "unqualified")
     files = extract((ROOT/PACKAGE).read_bytes())
+    frozen = ROOT / BASE / "releases/q38_weave/0.2.0"
+    check(verify370.sources(frozen/"plugin") == 7 and
+          all((frozen/name).read_bytes() == data for name, data in files.items()), "frozen sources")
+    pages_source = {BASE+"/releases/q38_weave/0.2.0/"+name:name for name in files}
+    pages_source[BASE+"/releases/q38_weave/0.2.0/plugin/src/q38_weave"] = "plugin/src/q38_weave"
     files["reports/threshold337.json"] = (json.dumps(decision, indent=2, sort_keys=True,
                                                      allow_nan=False)+"\n").encode()
     pages = {
@@ -71,6 +77,9 @@ def build(dest):
         BASE+"/reports/Q38_WEAVE_020_COUNTS.json": "reports/Q38_WEAVE_020_COUNTS.json",
         BASE+"/reports/Q38_WEAVE_020_REGRADE.json": "reports/Q38_WEAVE_020_REGRADE.json",
         TOOLS+"/verify348.py": "tools/verify348.py",
+        TOOLS+"/verify370.py": "tools/verify370.py",
+        BASE+"/reports/Q38_WEAVE_020_NUMERICS.json": "reports/Q38_WEAVE_020_NUMERICS.json",
+        TOOLS+"/PAPER364.md": "reports/native-capacity.md",
         TOOLS+"/PAPER343.md": "reports/installed-native.md",
         TOOLS+"/PAPER350.md": "reports/active-states.md",
         TOOLS+"/PAPER352.md": "reports/mmlu-recheck.md",
@@ -92,10 +101,13 @@ def build(dest):
                     return m[0]
                 path, mark, section = url.partition("#")
                 path = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
-                if path in pages:
+                if path in pages_source:
+                    url = posixpath.relpath(pages_source[path], posixpath.dirname(target))
+                elif path in pages:
                     url = posixpath.relpath(pages[path], posixpath.dirname(target))
                 else:
-                    url = "https://github.com/c1917797-bit/model-tuning-lab/blob/"+head+"/"+path
+                    kind = "tree" if (ROOT/path).is_dir() else "blob"
+                    url = "https://github.com/c1917797-bit/model-tuning-lab/"+kind+"/"+head+"/"+path
                 return "]("+url+mark+section+")"
             data = re.sub(r"\]\(([^)]+)\)", resolve, data.decode()).encode()
         files[target] = data
@@ -103,6 +115,7 @@ def build(dest):
                                 json.loads(files["reports/Q38_WEAVE_020_COUNTS.json"]), decision)
     check(verified["delivery_pass"], "standalone evidence")
     verify348.regrade_counts(json.loads(files["reports/Q38_WEAVE_020_REGRADE.json"]), decision)
+    verify370.observed(json.loads(files["reports/Q38_WEAVE_020_NUMERICS.json"]), decision)
     files["README.md"] = (
         "# q38_weave 0.2.0\n\n"
         "1. 运行原生 vLLM 和 vLLM-Ascend 0.30.0 的环境中，只需安装 plugin/wheels/ 内的一个 wheel。"
@@ -112,9 +125,11 @@ def build(dest):
         "两档各项相对精度损失均小于 1%，仍有逐题和逐 token 变化。\n"
         "3. [复现说明](reports/Q38_WEAVE_VALIDATION.md)给出原生服务、插件组与独立客户端的参数。"
         "在解压后的根目录执行客户端命令。使用自己的获准输入，勿期待不同分布下得到相同收益。\n\n"
-        "4. 执行 `python tools/verify348.py` 复核 wheel 与汇总数据，复算两档三轮和全量题库成绩。"
+        "4. 执行 `python tools/verify370.py` 校验 7 个源码模块、原 wheel、汇总指标与两档同序数值观察记录。"
+        "需要逐项成绩时执行 `python tools/verify348.py`。离线工具不运行模型，不读取原始张量。"
         "仅需 Python 3.9 或以上版本和标准库。首行判分覆盖率约 9.2%，另附未判题的敏感性检查。\n\n"
-        "在解压根目录用 sha256sum -c SHA256SUMS 检查全部文件。"
+        "5. 在解压根目录执行 `sha256sum -c SHA256SUMS` 检查全部文件。"
+        "源码见 [plugin/src/q38_weave](plugin/src/q38_weave/)。"
         "源代码提交 "+SRC+"。报告提交 "+head+"。\n"
     ).encode()
     files["SHA256SUMS"] = "".join(sha256(v).hexdigest()+"  "+k+"\n" for k,v in sorted(files.items())).encode()

@@ -1,6 +1,6 @@
 # q38_weave
 
-**2026-12-28 双档交付选用 [0.2.0 安装说明](INSTALL_020.md)中的 [0.2.0 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl)**。该文件已完成两档三轮和三项全量精度验证，见[交付报告](../../reports/Q38_WEAVE_020_RELEASE.md)。下方 0.2.1 是独立的后续研究版本，未完成 64K 全量 MMLU。
+**正式交付 [q38_weave 0.2.0](../../releases/q38_weave/0.2.0/)**　[安装及回退](INSTALL_020.md) · [冻结源码](../../releases/q38_weave/0.2.0/plugin/src/q38_weave/) · [实测 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl) · [交付报告](../../reports/Q38_WEAVE_020_RELEASE.md)。两档使用同一个 wheel。下方开发目录及示例属于 0.2.1，正式部署请使用上面的冻结版。
 
 ## 开发候选 0.2.1
 

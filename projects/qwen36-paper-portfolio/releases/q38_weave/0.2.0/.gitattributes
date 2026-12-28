@@ -1,0 +1,5 @@
+plugin/** text eol=lf
+plugin/wheels/*.whl binary
+*.zip binary
+SHA256SUMS text eol=lf
+README.md text eol=lf
