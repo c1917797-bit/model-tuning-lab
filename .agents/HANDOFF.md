@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S297–300 独立安装和实际形状核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER300.md)和[回执](experiments/exp-20261228-tokenweave-clean-intake-and-coverage.yaml)。0.2.2rc1 移除诊断扩展后单独运行，第 116 片 64K 384/384，32K 362/384，两档冻结均零退步。32K 尾批新变 22 条，仍未过无损。S298 验明原生自比 67/96、16/96。S299–300 的 GDN 写入覆盖缺口无法解释至少 50/82 条变化。原三轮 32K +11.57%、64K +15.06% 仍按原版本记录。S290 64K GSM8K 前 384 条全等，继续单并发原队列。S302 新候选已分开排队，先读原机结果再决定扩测。
+
 [S296 同序目标状态与跨配置复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER296.md)和[回执](experiments/exp-20261228-tokenweave-state-and-cross-profile.yaml)。S291 已过 64K 第二轮同序目标模型活跃缓存和采样核对，每臂 1,490 步、762,880 份状态摘要。S295 在 32K 第 116 片复核热前缀策略，384/384 全等，两档为同一组题。独立诊断不能与正式计时合并，仍未达成自由调度无损。S290 64K HumanEval 全量通过、GSM8K 首片 128/128 全等，其余查 S290 队列与 S296 自动复核终态，不重复执行。
 
 [S290–295 新包 HumanEval 与 MMLU 前缀复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER294.md)和[回执](experiments/exp-20261228-tokenweave-release-quality-and-state.yaml)。32K 沿用相同路径 +11.57%，64K 0.2.1 +15.06%，各 3/3。新包 64K HumanEval 164/164 条全等，双方 160 分。单独的短前缀试验使 64K 第 116 片从 356/384 到 384/384，14719 恢复。首批缺策略记录，原审计失败保留，S294 独立核对全部输出。自由调度无损未通过。查 S290、S291、S295 身份与最新回执，禁止重复申请。

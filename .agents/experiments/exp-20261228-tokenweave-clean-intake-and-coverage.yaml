@@ -1,0 +1,1886 @@
+{
+  "id": "exp-20261228-tokenweave-clean-intake-and-coverage",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER300.md",
+  "parent": "exp-20261228-tokenweave-state-and-cross-profile",
+  "source_parent": "b69731de4ca55219564575f1c32b1808bc729021",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "full_complete": false,
+  "condition": "S297 clean candidate on Q32 and Q64 MMLU shard 116. S298–300 retrospective only. No added formal timing arms.",
+  "S297": {
+    "name": "0.2.2rc1",
+    "sha256": "92f56e37dab035b2f4c2c1ed9ce67c094cfb893b9d534ed7a9dac7158b31f5d5",
+    "base": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "assets": "tw297-wheel.5Wbu5JcO",
+    "bundle": "e6d2d07a6e33da0c4e42261594c821fa05cdd28de751421df9d4bf94676e64f8",
+    "folder": "tw297-clean.YK3HlfvH",
+    "formal": false,
+    "launch": "f758b799e5a2b9fad46cea48e3ee997bc9ca156138ed34161900fdf556a32f61",
+    "pid": 3713448,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 747781672,
+    "sources": {
+      "q38_weave-0.2.2rc1.dist-info/METADATA": "2a6e734e4769a50085a911d918c882667225d5b10066b73dcd1c43936afb63e8",
+      "q38_weave-0.2.2rc1.dist-info/entry_points.txt": "d788cbc1345c09d2ec8cee474b634861c5ac57e072e0246ad04a37c0c752f9c1",
+      "q38_weave/__init__.py": "1938cf8c5a3d61027618762c59fe0b40d31ecf53f077c17348cdb10166af8e20",
+      "q38_weave/intake.py": "7019a7dcf862da6549da67f11ca4f9247b83857cb65948aea60dc985073d3fc8",
+      "q38_weave/pack38.py": "f09b086534b5e8106b3f402c9be6f323c75ce5b9b9c2bd3f427a6dd97fea488b",
+      "q38_weave/tw_capture.py": "ea86d3b93fb8a5bbde129e8adb4491367b7effbee9fc31a9ffee27c76634f000",
+      "q38_weave/tw_lean.py": "cd99339c48d1d013cb86509e3184652adaa79eb6be15809fff42ce6e4708f369",
+      "q38_weave/tw_live.py": "ab92eada8b28701ceec0c360d617ae418dc9132929f0d4c29213cae497e70a90",
+      "q38_weave/tw_stream.py": "883b933b7f85e8cef6cc87a3ca3eace4938a0da3954631e5571cb72e93aac60a",
+      "q38_weave/vtc22.py": "d2ce2a3909234910a2c70d37caed13e121877308b1c5d0a9df6c74ab0ded1185"
+    },
+    "approved": false,
+    "verified": [
+      {
+        "audit": "bde75f796b9cc18c892e95c17409b688164aef0be8b873545b5444a18203a794",
+        "correct": [
+          24,
+          23,
+          25
+        ],
+        "decision": {
+          "accepted": false,
+          "active": true,
+          "frozen_lost": [],
+          "geometry": false,
+          "ids": 362,
+          "lengths": [
+            2,
+            2
+          ],
+          "same": 362,
+          "target_exact": true,
+          "witness": false
+        },
+        "formal": false,
+        "index": 116,
+        "introduced": 22,
+        "launch": "f758b799e5a2b9fad46cea48e3ee997bc9ca156138ed34161900fdf556a32f61",
+        "lossless": false,
+        "manifest": "0f79f688203a2f299fdab40b83b85a43b982fd3862fc1607ea599be93435b5f7",
+        "owner": "tw297-q32-116-yk3hlfvh.HEbidNHP",
+        "prefill": [
+          [
+            1,
+            26,
+            6
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            25,
+            6
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            8,
+            17,
+            6
+          ]
+        ],
+        "profile": 32,
+        "proof": {
+          "activated": true,
+          "core": [
+            3714526
+          ],
+          "direct_calls": 4608,
+          "input_checks": 0,
+          "intake": [
+            3714526
+          ],
+          "mixed_events": 24,
+          "output_checks": 0,
+          "pids": [
+            3714704,
+            3714705,
+            3714706,
+            3714707
+          ],
+          "projection_rows": [
+            7910
+          ],
+          "resident": 0,
+          "scored_case_attribution": false
+        },
+        "recovered": 28,
+        "reference": "b2b48b64690060db4e76ecc4397f97a0a1f6f6284560f648f5cc9bb8a47d9f64",
+        "step_exact": [
+          false,
+          false
+        ],
+        "targets_exact": [
+          14719
+        ],
+        "tokens": 148423,
+        "unresolved": 0,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [
+              15020,
+              15021,
+              15022,
+              15023,
+              15025,
+              15026,
+              15027,
+              15029,
+              15030,
+              15031,
+              15032,
+              15033,
+              15034,
+              15035,
+              15037,
+              15040,
+              15041,
+              15043,
+              15044,
+              15045,
+              15046,
+              15047
+            ],
+            "exact": 362,
+            "frozen_gain": [
+              15045
+            ],
+            "frozen_lost": [],
+            "last_lost": [],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                25,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              14699,
+              14701,
+              14702,
+              14703,
+              14704,
+              14706,
+              14707,
+              14708,
+              14709,
+              14710,
+              14711,
+              14712,
+              14713,
+              14714,
+              14715,
+              14716,
+              14718,
+              14719,
+              14720,
+              14721,
+              14722,
+              14723,
+              14724,
+              14725,
+              14727,
+              14728,
+              14729,
+              14730,
+              15020,
+              15021,
+              15022,
+              15023,
+              15025,
+              15026,
+              15027,
+              15029,
+              15030,
+              15031,
+              15032,
+              15033,
+              15034,
+              15035,
+              15037,
+              15040,
+              15041,
+              15043,
+              15044,
+              15045,
+              15046,
+              15047
+            ],
+            "exact": 334,
+            "frozen_gain": [
+              14719,
+              15045
+            ],
+            "frozen_lost": [],
+            "last_lost": [
+              14712
+            ],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                24,
+                7
+              ],
+              [
+                1,
+                25,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          }
+        ],
+        "wheel": "92f56e37dab035b2f4c2c1ed9ce67c094cfb893b9d534ed7a9dac7158b31f5d5"
+      },
+      {
+        "audit": "37dd06ef800ce6302ddde32eb9437dce6c0071f06935e3290aef91637589d624",
+        "correct": [
+          24,
+          23,
+          24
+        ],
+        "decision": {
+          "accepted": false,
+          "active": true,
+          "frozen_lost": [],
+          "geometry": true,
+          "ids": 384,
+          "lengths": [
+            2,
+            2
+          ],
+          "same": 384,
+          "target_exact": true,
+          "witness": true
+        },
+        "formal": false,
+        "index": 116,
+        "introduced": 0,
+        "launch": "f758b799e5a2b9fad46cea48e3ee997bc9ca156138ed34161900fdf556a32f61",
+        "lossless": false,
+        "manifest": "4e4be622aa97c52b5dafa17b93adb4007c6ae3009e0ad6cc0d5265d87e2a5fe5",
+        "owner": "tw297-q64-116-yk3hlfvh.s54edHYZ",
+        "prefill": [
+          [
+            1,
+            26,
+            6
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            25,
+            6
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            26,
+            5
+          ],
+          [
+            1,
+            27,
+            4
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            17,
+            14
+          ],
+          [
+            1,
+            18,
+            13
+          ]
+        ],
+        "profile": 64,
+        "proof": {
+          "activated": true,
+          "cache_tokens": 735281,
+          "core": [
+            3719822
+          ],
+          "direct_calls": 0,
+          "guard": [
+            {
+              "before": 1091231744,
+              "during": 101543936,
+              "pid": 3719865,
+              "probe": 990904320,
+              "released": 1087205376,
+              "total": 31662800896
+            },
+            {
+              "before": 1096024064,
+              "during": 106168320,
+              "pid": 3719864,
+              "probe": 990904320,
+              "released": 1091829760,
+              "total": 31662800896
+            },
+            {
+              "before": 1096654848,
+              "during": 106799104,
+              "pid": 3719866,
+              "probe": 990904320,
+              "released": 1092460544,
+              "total": 31662800896
+            },
+            {
+              "before": 1022603264,
+              "during": 39911424,
+              "pid": 3719863,
+              "probe": 990904320,
+              "released": 1025572864,
+              "total": 31662800896
+            }
+          ],
+          "input_checks": 0,
+          "intake": [
+            3719822
+          ],
+          "mixed_events": 23,
+          "output_checks": 0,
+          "pids": [
+            3719863,
+            3719864,
+            3719865,
+            3719866
+          ],
+          "projection_rows": [
+            7910
+          ],
+          "resident": 692,
+          "scored_case_attribution": false
+        },
+        "recovered": 26,
+        "reference": "4885eb7baf863e67d9ee5d06e6198bdd47f1b6928126a57a1b6a6fdcf8be5b75",
+        "step_exact": [
+          true,
+          false
+        ],
+        "targets_exact": [
+          14735
+        ],
+        "tokens": 148870,
+        "unresolved": 0,
+        "versus_AB": [
+          {
+            "arm": "A",
+            "different": [],
+            "exact": 384,
+            "frozen_gain": [],
+            "frozen_lost": [],
+            "last_lost": [],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                25,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          },
+          {
+            "arm": "B",
+            "different": [
+              14732,
+              14733,
+              14734,
+              14735,
+              14736,
+              14737,
+              14738,
+              14740,
+              14742,
+              14743,
+              14744,
+              14745,
+              14746,
+              14747,
+              14748,
+              14749,
+              14750,
+              14753,
+              14754,
+              14755,
+              14756,
+              14757,
+              14758,
+              14759,
+              14760,
+              14762
+            ],
+            "exact": 358,
+            "frozen_gain": [
+              14735
+            ],
+            "frozen_lost": [],
+            "last_lost": [
+              14756
+            ],
+            "prefill": [
+              [
+                1,
+                26,
+                6
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                7,
+                24
+              ],
+              [
+                1,
+                29,
+                2
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                26,
+                5
+              ],
+              [
+                1,
+                27,
+                4
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                17,
+                14
+              ],
+              [
+                1,
+                18,
+                13
+              ]
+            ]
+          }
+        ],
+        "wheel": "92f56e37dab035b2f4c2c1ed9ce67c094cfb893b9d534ed7a9dac7158b31f5d5"
+      }
+    ],
+    "events": [
+      {
+        "event": "waiting",
+        "tag": "tw297-q32-116-yk3hlfvh",
+        "utc": "2026-12-28T01:13:55Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw297-q32-116-yk3hlfvh",
+        "utc": "2026-12-28T01:21:40Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw297-q32-116-yk3hlfvh.HEbidNHP",
+        "utc": "2026-12-28T01:33:43Z"
+      },
+      {
+        "changed": 22,
+        "correct": [
+          24,
+          23,
+          25
+        ],
+        "event": "observed",
+        "lost": [],
+        "profile": 32,
+        "utc": "2026-12-28T01:34:16Z",
+        "witness": false
+      },
+      {
+        "event": "waiting",
+        "tag": "tw297-q64-116-yk3hlfvh",
+        "utc": "2026-12-28T01:35:24Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw297-q64-116-yk3hlfvh",
+        "utc": "2026-12-28T01:55:09Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw297-q64-116-yk3hlfvh.s54edHYZ",
+        "utc": "2026-12-28T02:07:46Z"
+      },
+      {
+        "changed": 0,
+        "correct": [
+          24,
+          23,
+          24
+        ],
+        "event": "observed",
+        "lost": [],
+        "profile": 64,
+        "utc": "2026-12-28T02:08:19Z",
+        "witness": true
+      }
+    ],
+    "terminal": "2035d47d14e7d183dd3f2cd78b1f533b4626de11b29770b7efb11de63a1ce5d5",
+    "operations": {
+      "checks": "exec-0000000000001568",
+      "start": "exec-0000000000001569",
+      "verify": "exec-000000000000157f"
+    }
+  },
+  "S298": {
+    "job": "tw298-cross.7awVHlQH",
+    "reader": "7edc0c0efe10e39d7eaadf69af1e7d3b13e83da47c36da6fc193ba820188028e",
+    "result": "8ef39d49e3f27fee46ff553eff34dee7fcff46e4df88cbc5f1673961da9badf5",
+    "operation": "exec-0000000000001566",
+    "evidence": {
+      "blind_assumption": "Uniform hidden historical reference round independent of output given input.",
+      "formal_change": false,
+      "lossless_certified": false,
+      "matrices": "Rows and columns follow original round order. Only AB diagonal is paired.",
+      "output_length": 512,
+      "positions": "Count unequal token IDs at identical offsets. No alignment or edit distance.",
+      "profiles": {
+        "32": {
+          "AA": {
+            "distinct_pairs": {
+              "exact": 67,
+              "position_differences": 7902,
+              "positions": 49152,
+              "requests": 96
+            },
+            "exact": [
+              [
+                32,
+                20,
+                22
+              ],
+              [
+                20,
+                32,
+                25
+              ],
+              [
+                22,
+                25,
+                32
+              ]
+            ],
+            "position_differences": [
+              [
+                0,
+                3619,
+                2461
+              ],
+              [
+                3619,
+                0,
+                1822
+              ],
+              [
+                2461,
+                1822,
+                0
+              ]
+            ]
+          },
+          "AB": {
+            "all_cells": {
+              "exact": 195,
+              "position_differences": 25125,
+              "positions": 147456,
+              "requests": 288
+            },
+            "cross_round": {
+              "exact": 124,
+              "position_differences": 18568,
+              "positions": 98304,
+              "requests": 192
+            },
+            "exact": [
+              [
+                21,
+                20,
+                19
+              ],
+              [
+                19,
+                27,
+                22
+              ],
+              [
+                20,
+                24,
+                23
+              ]
+            ],
+            "paired": {
+              "exact": 71,
+              "position_differences": 6557,
+              "positions": 49152,
+              "requests": 96
+            },
+            "position_differences": [
+              [
+                3169,
+                3368,
+                3758
+              ],
+              [
+                3671,
+                1049,
+                2923
+              ],
+              [
+                3115,
+                1733,
+                2339
+              ]
+            ]
+          },
+          "BB": {
+            "distinct_pairs": {
+              "exact": 57,
+              "position_differences": 10129,
+              "positions": 49152,
+              "requests": 96
+            },
+            "exact": [
+              [
+                32,
+                19,
+                17
+              ],
+              [
+                19,
+                32,
+                21
+              ],
+              [
+                17,
+                21,
+                32
+              ]
+            ],
+            "position_differences": [
+              [
+                0,
+                3373,
+                3922
+              ],
+              [
+                3373,
+                0,
+                2834
+              ],
+              [
+                3922,
+                2834,
+                0
+              ]
+            ]
+          },
+          "blind_reference": {
+            "A": {
+              "position_denominator": 49152,
+              "position_misses_lower": 4246,
+              "position_upper": 44906,
+              "requests_by_distinct_sequences": [
+                19,
+                10,
+                3
+              ],
+              "sequence_denominator": 96,
+              "sequence_misses_lower": 16,
+              "sequence_upper": 80
+            },
+            "B": {
+              "position_denominator": 49152,
+              "position_misses_lower": 5254,
+              "position_upper": 43898,
+              "requests_by_distinct_sequences": [
+                15,
+                12,
+                5
+              ],
+              "sequence_denominator": 96,
+              "sequence_misses_lower": 22,
+              "sequence_upper": 74
+            }
+          },
+          "candidate": "0.2.0",
+          "outside_native": 18,
+          "source": "S206"
+        },
+        "64": {
+          "AA": {
+            "distinct_pairs": {
+              "exact": 16,
+              "position_differences": 28696,
+              "positions": 49152,
+              "requests": 96
+            },
+            "exact": [
+              [
+                32,
+                6,
+                5
+              ],
+              [
+                6,
+                32,
+                5
+              ],
+              [
+                5,
+                5,
+                32
+              ]
+            ],
+            "position_differences": [
+              [
+                0,
+                8435,
+                9733
+              ],
+              [
+                8435,
+                0,
+                10528
+              ],
+              [
+                9733,
+                10528,
+                0
+              ]
+            ]
+          },
+          "AB": {
+            "all_cells": {
+              "exact": 39,
+              "position_differences": 89693,
+              "positions": 147456,
+              "requests": 288
+            },
+            "cross_round": {
+              "exact": 25,
+              "position_differences": 59159,
+              "positions": 98304,
+              "requests": 192
+            },
+            "exact": [
+              [
+                6,
+                5,
+                3
+              ],
+              [
+                3,
+                3,
+                4
+              ],
+              [
+                5,
+                5,
+                5
+              ]
+            ],
+            "paired": {
+              "exact": 14,
+              "position_differences": 30534,
+              "positions": 49152,
+              "requests": 96
+            },
+            "position_differences": [
+              [
+                10155,
+                9761,
+                10236
+              ],
+              [
+                10468,
+                9910,
+                9518
+              ],
+              [
+                9752,
+                9424,
+                10469
+              ]
+            ]
+          },
+          "BB": {
+            "distinct_pairs": {
+              "exact": 14,
+              "position_differences": 29317,
+              "positions": 49152,
+              "requests": 96
+            },
+            "exact": [
+              [
+                32,
+                5,
+                5
+              ],
+              [
+                5,
+                32,
+                4
+              ],
+              [
+                5,
+                4,
+                32
+              ]
+            ],
+            "position_differences": [
+              [
+                0,
+                9850,
+                10088
+              ],
+              [
+                9850,
+                0,
+                9379
+              ],
+              [
+                10088,
+                9379,
+                0
+              ]
+            ]
+          },
+          "blind_reference": {
+            "A": {
+              "position_denominator": 49152,
+              "position_misses_lower": 17127,
+              "position_upper": 32025,
+              "requests_by_distinct_sequences": [
+                3,
+                7,
+                22
+              ],
+              "sequence_denominator": 96,
+              "sequence_misses_lower": 51,
+              "sequence_upper": 45
+            },
+            "B": {
+              "position_denominator": 49152,
+              "position_misses_lower": 17678,
+              "position_upper": 31474,
+              "requests_by_distinct_sequences": [
+                2,
+                8,
+                22
+              ],
+              "sequence_denominator": 96,
+              "sequence_misses_lower": 52,
+              "sequence_upper": 44
+            }
+          },
+          "candidate": "0.2.1",
+          "outside_native": 76,
+          "source": "S252"
+        }
+      },
+      "requests_per_cell": 32,
+      "rounds": [
+        1,
+        2,
+        3
+      ],
+      "schema": "q38.cross298.v1",
+      "services": 12,
+      "upper_scope": "Empirical expectation only. Position ceiling need not yield any valid sequence.",
+      "warmups_excluded_per_service": 2
+    }
+  },
+  "S299": {
+    "job": "tw299-shapes.t7UPzd5s",
+    "reader": "9dae95801b91ad02b4b5d8040e162e54a8666fc2aa3e765172a50338791c5d99",
+    "result": "24c741514a22b1b5b78f15891ff9f952e17839e2fc410613a46309aae5bf65af",
+    "operation": "exec-000000000000156b",
+    "evidence": {
+      "formal_change": false,
+      "geometry": [
+        "prefill_requests",
+        "prefill_rows",
+        "decode_requests",
+        "decode_rows",
+        "draft_count"
+      ],
+      "lossless_certified": false,
+      "measurements": [
+        {
+          "against_s245": {
+            "mixed": {
+              "distinct": 39,
+              "gaps": [
+                {
+                  "key": [
+                    1,
+                    1792,
+                    10,
+                    19,
+                    9
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    1,
+                    2688,
+                    10,
+                    19,
+                    9
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    1,
+                    3584,
+                    9,
+                    18,
+                    9
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    1,
+                    5376,
+                    10,
+                    20,
+                    10
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    2,
+                    7168,
+                    9,
+                    17,
+                    8
+                  ],
+                  "times": 1
+                }
+              ],
+              "missing": 5,
+              "occurrences": 294,
+              "uncovered_occurrences": 5
+            },
+            "projection_eligible_geometry": {
+              "distinct": 28,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 273,
+              "uncovered_occurrences": 0
+            },
+            "projection_eligible_n": {
+              "distinct": 19,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 273,
+              "uncovered_occurrences": 0
+            },
+            "projection_logged_n": {
+              "distinct": 1,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 1,
+              "uncovered_occurrences": 0
+            },
+            "vtc_geometry": {
+              "distinct": 1536,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 13632,
+              "uncovered_occurrences": 0
+            },
+            "vtc_shape": {
+              "distinct": 1104,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 13632,
+              "uncovered_occurrences": 0
+            }
+          },
+          "blocks": 924,
+          "engine_steps": 941,
+          "mixed_steps": 294,
+          "projection_checks_each_side_tp4": 0,
+          "projection_gate_steps": 273,
+          "projection_receipts": 1,
+          "round": 1,
+          "signature_counts": {
+            "mixed": 39,
+            "projection_eligible_geometry": 28,
+            "projection_eligible_n": 19,
+            "projection_logged_n": 1,
+            "vtc_geometry": 1536,
+            "vtc_shape": 1104
+          },
+          "vtc_fallback_per_rank": {
+            "layout": 384,
+            "unverified_shape": 96
+          },
+          "vtc_hits_tp4": 54528
+        },
+        {
+          "against_s245": {
+            "mixed": {
+              "distinct": 38,
+              "gaps": [
+                {
+                  "key": [
+                    1,
+                    2688,
+                    10,
+                    20,
+                    10
+                  ],
+                  "times": 2
+                },
+                {
+                  "key": [
+                    1,
+                    896,
+                    10,
+                    19,
+                    9
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    1,
+                    4480,
+                    10,
+                    19,
+                    9
+                  ],
+                  "times": 1
+                },
+                {
+                  "key": [
+                    1,
+                    7168,
+                    9,
+                    17,
+                    8
+                  ],
+                  "times": 1
+                }
+              ],
+              "missing": 4,
+              "occurrences": 294,
+              "uncovered_occurrences": 5
+            },
+            "projection_eligible_geometry": {
+              "distinct": 28,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 270,
+              "uncovered_occurrences": 0
+            },
+            "projection_eligible_n": {
+              "distinct": 19,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 270,
+              "uncovered_occurrences": 0
+            },
+            "projection_logged_n": {
+              "distinct": 1,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 1,
+              "uncovered_occurrences": 0
+            },
+            "vtc_geometry": {
+              "distinct": 1536,
+              "gaps": [
+                {
+                  "key": [
+                    1,
+                    2688,
+                    10,
+                    20,
+                    10,
+                    20,
+                    2688,
+                    0,
+                    20
+                  ],
+                  "layers": "all48",
+                  "times_per_layer": 2
+                }
+              ],
+              "missing": 48,
+              "occurrences": 13536,
+              "uncovered_occurrences": 96
+            },
+            "vtc_shape": {
+              "distinct": 1104,
+              "gaps": [
+                {
+                  "key": [
+                    20,
+                    2688,
+                    0,
+                    20
+                  ],
+                  "layers": "all48",
+                  "times_per_layer": 2
+                }
+              ],
+              "missing": 48,
+              "occurrences": 13536,
+              "uncovered_occurrences": 96
+            }
+          },
+          "blocks": 924,
+          "engine_steps": 930,
+          "mixed_steps": 294,
+          "projection_checks_each_side_tp4": 0,
+          "projection_gate_steps": 270,
+          "projection_receipts": 1,
+          "round": 2,
+          "signature_counts": {
+            "mixed": 38,
+            "projection_eligible_geometry": 28,
+            "projection_eligible_n": 19,
+            "projection_logged_n": 1,
+            "vtc_geometry": 1536,
+            "vtc_shape": 1104
+          },
+          "vtc_fallback_per_rank": {
+            "layout": 528,
+            "unverified_shape": 48
+          },
+          "vtc_hits_tp4": 54144
+        },
+        {
+          "against_s245": {
+            "mixed": {
+              "distinct": 39,
+              "gaps": [
+                {
+                  "key": [
+                    1,
+                    2688,
+                    10,
+                    20,
+                    10
+                  ],
+                  "times": 2
+                },
+                {
+                  "key": [
+                    2,
+                    7168,
+                    9,
+                    17,
+                    8
+                  ],
+                  "times": 1
+                }
+              ],
+              "missing": 2,
+              "occurrences": 294,
+              "uncovered_occurrences": 3
+            },
+            "projection_eligible_geometry": {
+              "distinct": 28,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 269,
+              "uncovered_occurrences": 0
+            },
+            "projection_eligible_n": {
+              "distinct": 19,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 269,
+              "uncovered_occurrences": 0
+            },
+            "projection_logged_n": {
+              "distinct": 1,
+              "gaps": [],
+              "missing": 0,
+              "occurrences": 1,
+              "uncovered_occurrences": 0
+            },
+            "vtc_geometry": {
+              "distinct": 1584,
+              "gaps": [
+                {
+                  "key": [
+                    1,
+                    2688,
+                    10,
+                    20,
+                    10,
+                    20,
+                    2688,
+                    0,
+                    20
+                  ],
+                  "layers": "all48",
+                  "times_per_layer": 2
+                }
+              ],
+              "missing": 48,
+              "occurrences": 13440,
+              "uncovered_occurrences": 96
+            },
+            "vtc_shape": {
+              "distinct": 1152,
+              "gaps": [
+                {
+                  "key": [
+                    20,
+                    2688,
+                    0,
+                    20
+                  ],
+                  "layers": "all48",
+                  "times_per_layer": 2
+                }
+              ],
+              "missing": 48,
+              "occurrences": 13440,
+              "uncovered_occurrences": 96
+            }
+          },
+          "blocks": 924,
+          "engine_steps": 940,
+          "mixed_steps": 294,
+          "projection_checks_each_side_tp4": 0,
+          "projection_gate_steps": 269,
+          "projection_receipts": 1,
+          "round": 3,
+          "signature_counts": {
+            "mixed": 39,
+            "projection_eligible_geometry": 28,
+            "projection_eligible_n": 19,
+            "projection_logged_n": 1,
+            "vtc_geometry": 1584,
+            "vtc_shape": 1152
+          },
+          "vtc_fallback_per_rank": {
+            "layout": 480,
+            "unverified_shape": 192
+          },
+          "vtc_hits_tp4": 53760
+        }
+      ],
+      "profile": 64,
+      "projection": "S245 records every verified n. S252 logs first n only. Other eligible n and geometry are inferred.",
+      "schema": "q38.shape299.v1",
+      "scope": "Observed shape overlap only. Different pools, no per-request arithmetic or state equivalence.",
+      "union_against_s245": {
+        "mixed": {
+          "distinct": 46,
+          "gaps": [
+            {
+              "key": [
+                1,
+                2688,
+                10,
+                20,
+                10
+              ],
+              "times": 4
+            },
+            {
+              "key": [
+                2,
+                7168,
+                9,
+                17,
+                8
+              ],
+              "times": 2
+            },
+            {
+              "key": [
+                1,
+                896,
+                10,
+                19,
+                9
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                1792,
+                10,
+                19,
+                9
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                2688,
+                10,
+                19,
+                9
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                3584,
+                9,
+                18,
+                9
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                4480,
+                10,
+                19,
+                9
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                5376,
+                10,
+                20,
+                10
+              ],
+              "times": 1
+            },
+            {
+              "key": [
+                1,
+                7168,
+                9,
+                17,
+                8
+              ],
+              "times": 1
+            }
+          ],
+          "missing": 9,
+          "occurrences": 882,
+          "uncovered_occurrences": 13
+        },
+        "projection_eligible_geometry": {
+          "distinct": 28,
+          "gaps": [],
+          "missing": 0,
+          "occurrences": 812,
+          "uncovered_occurrences": 0
+        },
+        "projection_eligible_n": {
+          "distinct": 19,
+          "gaps": [],
+          "missing": 0,
+          "occurrences": 812,
+          "uncovered_occurrences": 0
+        },
+        "projection_logged_n": {
+          "distinct": 1,
+          "gaps": [],
+          "missing": 0,
+          "occurrences": 3,
+          "uncovered_occurrences": 0
+        },
+        "vtc_geometry": {
+          "distinct": 1584,
+          "gaps": [
+            {
+              "key": [
+                1,
+                2688,
+                10,
+                20,
+                10,
+                20,
+                2688,
+                0,
+                20
+              ],
+              "layers": "all48",
+              "times_per_layer": 4
+            }
+          ],
+          "missing": 48,
+          "occurrences": 40608,
+          "uncovered_occurrences": 192
+        },
+        "vtc_shape": {
+          "distinct": 1152,
+          "gaps": [
+            {
+              "key": [
+                20,
+                2688,
+                0,
+                20
+              ],
+              "layers": "all48",
+              "times_per_layer": 4
+            }
+          ],
+          "missing": 48,
+          "occurrences": 40608,
+          "uncovered_occurrences": 192
+        }
+      },
+      "verification": {
+        "blocks": 892,
+        "engine_steps": 945,
+        "mixed_steps": 296,
+        "projection_checks_each_side_tp4": 204120,
+        "projection_gate_steps": 270,
+        "projection_receipts": 270,
+        "signature_counts": {
+          "mixed": 38,
+          "projection_eligible_geometry": 28,
+          "projection_eligible_n": 19,
+          "projection_logged_n": 19,
+          "vtc_geometry": 1536,
+          "vtc_shape": 1104
+        },
+        "vtc_fallback_per_rank": {
+          "layout": 480,
+          "unverified_shape": 144
+        },
+        "vtc_hits_tp4": 54336
+      },
+      "version": "0.2.1",
+      "vtc_geometry": "geometry followed by vtc_shape. Hits only. Occurrences are per rank.",
+      "vtc_shape": [
+        "spec_rows",
+        "other_rows",
+        "spec_offset",
+        "other_offset",
+        "layer"
+      ]
+    }
+  },
+  "S300": {
+    "job": "tw300-steps.vQfe8hNP",
+    "reader": "fda5cb29ae705d0d0a63c504b5674b53db5963002b5665e84d921ef021dd59ec",
+    "result": "a36b85c62fb288abe8b0ddb5b74a7896be802845686d85618a4e275f1c87a5d3",
+    "operation": "exec-000000000000156d",
+    "evidence": {
+      "arithmetic_shadow": false,
+      "formal": false,
+      "lossless": false,
+      "rounds": [
+        {
+          "differences": 26,
+          "first_steps": {
+            "no_gap_in_round": 26
+          },
+          "observer_pair": false,
+          "round": 1,
+          "steps": []
+        },
+        {
+          "differences": 29,
+          "first_steps": {
+            "before": 14,
+            "later": 15
+          },
+          "observer_pair": true,
+          "round": 2,
+          "steps": [
+            359,
+            389
+          ]
+        },
+        {
+          "differences": 27,
+          "first_steps": {
+            "before": 10,
+            "later": 17
+          },
+          "observer_pair": false,
+          "round": 3,
+          "steps": [
+            359,
+            390
+          ]
+        }
+      ],
+      "scope": "Measured step numbers are one-based. A first difference is the emitting step. An earlier step may still contribute. S291 compared active state, not the merge values.",
+      "shape": [
+        20,
+        2688,
+        0,
+        20
+      ]
+    }
+  },
+  "S290": {
+    "formal": false,
+    "frozen_grades": true,
+    "job": "tw290-release.gS7K3GKi",
+    "launch": "cbee3d11a9192d06b51e88634bc42cdcc2881ff5e99f34cd705900a0c972d93f",
+    "mixed_workload": false,
+    "mmlu": false,
+    "paired": {
+      "GSM8K": {
+        "correct": 366,
+        "exact": 384,
+        "full": false,
+        "tokens": 140316
+      },
+      "HumanEval": {
+        "correct": 160,
+        "exact": 164,
+        "full": true,
+        "tokens": 42138
+      }
+    },
+    "profile": 64,
+    "receipts": [
+      {
+        "audit": "8504f130c859bf6b53dddaa7a01c9f60ec82a2a730c55f595de9bad2c06a2fcd",
+        "correct": 126,
+        "exact": 128,
+        "index": 11,
+        "manifest": "83e130a427774331f5845fa50ca60687f6ddb704afbecd1278542bdad487f021",
+        "owner": "tw290-q64-011b-gs7k3gki.A5TgkLnL",
+        "tokens": 30596
+      },
+      {
+        "audit": "d73455deadb235e6c2af5d7e99f27a824fc30987778c5599bff4a6020cb93ae2",
+        "correct": 34,
+        "exact": 36,
+        "index": 12,
+        "manifest": "4a24fe34429b2edb7b116dee6247e4d8177fdf56257bbb1849e32a5f4c5a8d1f",
+        "owner": "tw290-q64-012b-gs7k3gki.m05uw1Rh",
+        "tokens": 11542
+      },
+      {
+        "audit": "ef9f52769cab91f7352e6c382b0f7bc1416b367ad5a2ae950b56a724a35c143e",
+        "correct": 122,
+        "exact": 128,
+        "index": 0,
+        "manifest": "f4cfd7f2dbfe260b2dc66788b8e5646b185dce2aae5dfbdfd8bb7884b7af5bbc",
+        "owner": "tw290-q64-000b-gs7k3gki.f5pDFYXc",
+        "tokens": 49517
+      },
+      {
+        "audit": "6e6ac686cdf44e7278fa0edf4338526775b3a28f5aa46de6a2f68afa0ca99572",
+        "correct": 122,
+        "exact": 128,
+        "index": 1,
+        "manifest": "6d6ba783f2ca6c7fc2dc209ed06a125a0ead323584440bf5b47f38eb879d3c04",
+        "owner": "tw290-q64-001b-gs7k3gki.mmL8FYyG",
+        "tokens": 43920
+      },
+      {
+        "audit": "e5debc24df27697727f75576cf34aac6fc5d0b82ef7cbf7854f6cc09b635bbe8",
+        "correct": 122,
+        "exact": 128,
+        "index": 2,
+        "manifest": "ba03e21bbf9e16e5556f5ade531c2ebade0caded1fd607edefa338a5ddb7f693",
+        "owner": "tw290-q64-002b-gs7k3gki.hIyQUae5",
+        "tokens": 46879
+      }
+    ],
+    "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "review": "tw300-review.DoAjzOXO/prefix5.json",
+    "pin": "8e04998ca46d7b5cf25a9ea76456eb7b589fa32248d11b55ae8085ec29cbe2fb",
+    "next": 3
+  },
+  "S302": {
+    "folder": "tw302-clean.TfAZ8qtP",
+    "formal": false,
+    "launch": "dfa5a54aa7e3e852e3b59bb5881ad165a7ad76d418a2f9a1e9f62c6d15a05367",
+    "pid": 3718828,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 747935006,
+    "wheel": "a6c125d79d6c70c00146b397b1937af72e9687a80bec8bd614dc503579e62c7b",
+    "phase": "waiting for MAIN as of 02:11:20 UTC",
+    "accepted": false
+  }
+}
