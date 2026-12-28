@@ -1,0 +1,55 @@
+{
+  "id": "exp-20261228-tokenweave-natural-kv-resume",
+  "parent": "exp-20261228-tokenweave-natural-kv-and-prefix",
+  "date": "2026-12-28",
+  "source_parent": "de2c9d8908e901bbccef5dbcec108bd8f46e0b9d",
+  "model": "Qwen3.8-27B BF16",
+  "framework": "installed vLLM and vLLM-Ascend 0.30.0, MTP1 APC FULL_DECODE_ONLY",
+  "hardware": "yyp, original TP4 runs on 910B4 physical 2..5, offline checks only",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER363.md",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "release_changed": false,
+  "formal": false,
+  "lossless": false,
+  "protocol": "64K, original 65536/512/BS32 input and released 0.2.0 observations, closed controls only",
+  "start": "exec-0000000000001787",
+  "source_checks": [
+    "exec-0000000000001788",
+    "exec-000000000000178a",
+    "exec-000000000000178b"
+  ],
+  "receipt": {
+    "op": "exec-00000000000017ab",
+    "host_start": "Mon Dec 28 11:30:19 UTC 2026",
+    "host_stop": "Mon Dec 28 11:30:44 UTC 2026",
+    "root": "tw363-check.7k13r4wV",
+    "files": {
+      "natural361.py": "c0b6c2c43cdefd419af4b1b7fed7cfbd66b078d6484d072567757b9b99d92d5d",
+      "resume363.py": "bc73a90e2095302ede4f847af32d1ccf2a5fd8f8d4b741cd49c45f6608b5843a",
+      "r1.json": "2451eabbd2ae8632ff71a755e21723952efe0a52f632af852814a721455e3752",
+      "r2.json": "6afcf54961fc11dc0bc75c279259ae6c0d81a543ad05dd2c065f9992c8a5ebbe",
+      "r3.json": "9fa0e5ce5df2dfe1b619b8bd81f5258151787fac45ff9199c3601080be32b3a9"
+    }
+  },
+  "old_outer_timeout_s": 1710,
+  "inner_limit_s": 2450,
+  "proposed_outer_timeout_s": 2540,
+  "scheduler_wait_s": 60,
+  "tail_reserve_s": 420,
+  "min_left_exclusive_before_main_s": 3270,
+  "min_left_exclusive_inside_main_s": 3170,
+  "prior_stage_rechecked": {
+    "round": 3,
+    "new_inference": false,
+    "matched_tokens": 16384,
+    "observed_changes_reproduced": 28
+  },
+  "remaining_natural_controls": [
+    2,
+    1
+  ],
+  "dispatch_tested_on_npu": false,
+  "authorization_renewed": false,
+  "decision": "No new service. Require new authorization. Audit a persisted owner before considering any additional dispatch."
+}
