@@ -1,0 +1,124 @@
+{
+  "id": "exp-20261228-tokenweave-layout-invariance",
+  "parent": "exp-20261228-tokenweave-executor-fifo",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER327.md",
+  "source_parent": "ee6b8de686774311b2df35e7dacae4c67ed710ca",
+  "target": "yyp, Qwen3.8-27B BF16, vLLM and vLLM-Ascend 0.30.0, TP4, MTP1, APC, FULL_DECODE_ONLY, 910B4 physical 2..5",
+  "root": "continuation-48h-20261226T090302Z.78m6y5ZG",
+  "mode": "offline on sealed native TP4 observations, local BF16 frames and full 0.2.0 MMLU HTTP receipts, no new service",
+  "formal": false,
+  "lossless": false,
+  "accepted": false,
+  "new_device_seconds": 0,
+  "stages": {
+    "327": {
+      "folder": "tw327-stripe.cDzbp8F5",
+      "launch": "1efc580822c8de11208df903605dbde06bba72868047f9f46501d63ad04e8d0a",
+      "operation": "exec-0000000000001610",
+      "report": "c655a024d4a8aaa8f823cbdd722a5f2bb5c7fe982d588c2c624d4f52ce74ef92",
+      "native_digests": 32,
+      "predicted_arithmetic": {
+        "changed_rows": 58648,
+        "changed_vs_identity": 99738897,
+        "matches_no_native_layout": 45920644,
+        "stable_words": 176267365,
+        "stable_words_changed": 29568301,
+        "words": 300277760
+      },
+      "short_controls": {
+        "local_changed": 6,
+        "native_changed": 49,
+        "native_same": 35,
+        "stable_reference_at_risk": 35
+      }
+    },
+    "328": {
+      "folder": "tw328-repeat.mRgLyFvb",
+      "launch": "e48bdbf04474d4e8dc33c7b23564ab544fe69240d3ee866657180e7ded22c66c",
+      "operation": "exec-0000000000001612",
+      "report": "2c702cfd0adf427f66ebaea9784b2aa70dca8917babd44dc912c8a8e57df6e6c",
+      "summary": "Per native arm 14042 rows, 14015 distinct per-request inputs, 27 pairs, 15 different complete outputs, 0 frozen grade disagreements"
+    },
+    "329": {
+      "folder": "tw329-context.s7WqMmwA",
+      "launch": "0203f94af862b65fc7b1245b4ef92db88da6f06d2840a30459d727f5ab41c7d0",
+      "operation": "exec-0000000000001616",
+      "report": "da33448aacc2afcfb4f0f17afb295b34d96e91523024b1375165e9c167c34579",
+      "note": "Submit response timed out. Found python PID 3794682 started 08:00:53 UTC under parent 3794668. This operation read back the completed file after both exited. No resubmit."
+    },
+    "330": {
+      "folder": "tw330-context.bYLQfVdQ",
+      "launch": "f999306800d331bf6e1c98f1d666c465ed53dc3bdb82b06f498c2857a4edeb44",
+      "operation": "exec-0000000000001617",
+      "report": "b012b7c304ddc6169486a90f2ae6ea067ed1fd9620ba92b57502b3574311cf54",
+      "counts": {
+        "32": {
+          "different_tree": {
+            "first_token_changed": 11,
+            "lost": 5,
+            "rows": 833,
+            "token_changed": 451
+          },
+          "same_span_height": {
+            "first_token_changed": 0,
+            "lost": 0,
+            "rows": 10650,
+            "token_changed": 11
+          },
+          "same_tree_new_layout": {
+            "first_token_changed": 2,
+            "lost": 0,
+            "rows": 31,
+            "token_changed": 16
+          },
+          "unknown": {
+            "first_token_changed": 0,
+            "lost": 0,
+            "rows": 2528,
+            "token_changed": 30
+          }
+        },
+        "64": {
+          "different_tree": {
+            "first_token_changed": 28,
+            "lost": 2,
+            "rows": 1158,
+            "token_changed": 780
+          },
+          "same_span_height": {
+            "first_token_changed": 0,
+            "lost": 0,
+            "rows": 10313,
+            "token_changed": 18
+          },
+          "same_tree_new_layout": {
+            "first_token_changed": 0,
+            "lost": 0,
+            "rows": 43,
+            "token_changed": 19
+          },
+          "unknown": {
+            "first_token_changed": 0,
+            "lost": 0,
+            "rows": 2528,
+            "token_changed": 28
+          }
+        }
+      }
+    },
+    "331": {
+      "folder": "tw331-decode.KDLSpFXG",
+      "launch": "370e6cc25178b2c5cd8ea06d48978535c0d10a59bb844c88f7a92341e7d5cb68",
+      "operation": "exec-0000000000001618",
+      "report": "29bdc3cf68e8a9766cdb4cf9b6e1d8ce6877cccc4faf4950eadeda6307c76c38",
+      "summary": "26 leading-step matched differences. Next mixed step differs, single decode request within predicted zone 0 in each arm. All diverge after position 3."
+    },
+    "332": {
+      "folder": "tw332-prefix.0EWccaHC",
+      "launch": "a7791eff95e7b8e4445586ee8630dbb8f6fdfbf176b7e7c9359c92ffcf52a73d",
+      "operation": "exec-0000000000001619",
+      "report": "80f7a37806793f8908b9c5d95bcfddcf4d8f92745831338d9987705804f03a65",
+      "summary": "Unique prefix split matches 2/6 eligible native cuts in each arm. No historical lost-score packet covered."
+    }
+  }
+}

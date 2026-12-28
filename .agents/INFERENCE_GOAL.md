@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S327–332 自由排批与原生重复题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER327.md)和[回执](experiments/exp-20261228-tokenweave-layout-invariance.yaml)。yyp 原机离线复核。固定列分区在真实投影回放中会改变 29,568,301 个原本稳定的 BF16 元素。两档原生各有 27 对相同输入，15 对输出不同，首行判分冲突为 0。旧版全部 7 次失分落在预测归约分区变化组。前缀唯一分界未覆盖失分。保留逐项和逐 token 门槛，不发布。后续只验证不依赖历史分组、能保留既有对齐样本的入批机制，按请求实例而非提示摘要去重复核。
+
 [S322–326 两道首行未判的排查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER323.md)和[回执](experiments/exp-20261228-tokenweave-executor-fifo.yaml)。32K 第 122 片 rc5 在第二包提交时队列 0，轮询时 31，分批策略未采用。rc6 关闭整步全短输入的 GDN 优化写出和混合投影，四秩零命中。两版各与同调度原生 D 完整匹配 90/90，与历史 A 匹配 70/90。首行 40 对 42，15468、15478 仍从原对变未判。保留异步关停故障记录。两版均未准入，勿重复同一实验。
 
 [S311–321 空闲控制消息和双档分片复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER314.md)和[回执](experiments/exp-20261228-tokenweave-coarrival-and-holdout.yaml)。0.2.2rc4 在第 017 片受控复验从 359/384 恢复至 384/384，25 条均恢复，无新增。自然运行 32K #017 的 119,473 个 token、64K #071 的 20,336 个 token 各 384 条全等，均未触发冷路径。64K 结束后有一次输出处理器异常，检查退出码 0。原有 32K #122 的 15468、15478 两题，rc2 首行未判、末行均对，首个 token 已不同。原判保持。优先解决第二步排批漂移。两档旧计时不重跑，不继承给候选。
