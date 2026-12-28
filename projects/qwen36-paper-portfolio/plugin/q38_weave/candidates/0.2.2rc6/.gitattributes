@@ -1,0 +1,4 @@
+src/**/*.py text eol=lf
+pyproject.toml text eol=lf
+wheels/*.whl binary
+SHA256SUMS text eol=lf

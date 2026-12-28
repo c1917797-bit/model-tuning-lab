@@ -1,0 +1,770 @@
+{
+  "id": "exp-20261228-tokenweave-executor-fifo",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER323.md",
+  "parent": "exp-20261228-tokenweave-coarrival-and-holdout",
+  "source_parent": "deac089955f47c6fdf220b9fea5bcd439a6d471e",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "full_complete": false,
+  "prior_three_pairs": {
+    "32": {
+      "version": "0.2.0",
+      "median_gain_pct": 11.57,
+      "free_equal": 71,
+      "requests": 96
+    },
+    "64": {
+      "version": "0.2.1",
+      "median_gain_pct": 15.06,
+      "free_equal": 14,
+      "requests": 96
+    }
+  },
+  "S322": {
+    "no_device_build": "tw322-wheel.v4yzZdte",
+    "not_run_wheel": "da7fcc797b1b2489b64b35655355e43bfa52750507beb767944c6c684f7a4668",
+    "retry": "Rebuilt after bounded queue read and additional scheduler fallback. Original setup not admitted.",
+    "intake": "38fc2ab5514a1f15baece03e108c0c6524e3edf5d80006ada9ed2eb710ea4101"
+  },
+  "S323": {
+    "folder": "tw323-free.B9xN55cl",
+    "formal": false,
+    "launch": "acce528ab853db5b01f0a1359e3ce738ce1ed56325f101191f4d53c2c3f6a93a",
+    "pid": 3787549,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 750061459,
+    "wheel": "4afa56564b52f967ae355c5b19224b6e158a2e0f63a96f28762224c31245632a",
+    "site": "tw322-wheel.ASGJmxvE",
+    "site_pin": "8038043f51b36703b0fe662d2ac0bd12537e4e78ac4c3df23576dc7b83eb2760",
+    "operations": {
+      "setup": "exec-00000000000015f8",
+      "plan": "exec-00000000000015f9",
+      "launch": "exec-00000000000015fa",
+      "collect": "exec-00000000000015fb"
+    },
+    "version": "0.2.2rc5",
+    "profile": 32,
+    "shard": 122,
+    "free": true,
+    "baseline": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+    "compared_to_rc2": {
+      "introduced": [],
+      "remaining": [
+        15467,
+        15468,
+        15470,
+        15477,
+        15478,
+        15482,
+        15483,
+        15485,
+        15489,
+        15493,
+        15497,
+        15501,
+        15502,
+        15507,
+        15508,
+        15511,
+        15513,
+        15514,
+        15517,
+        15523
+      ],
+      "restored": []
+    },
+    "correct": [
+      42,
+      41,
+      40
+    ],
+    "count": 90,
+    "decision": {
+      "accepted": false,
+      "geometry": false,
+      "same": 70,
+      "target_exact": false,
+      "witness": false
+    },
+    "index": 122,
+    "introduced": 3,
+    "lossless": false,
+    "manifest": "c2fa66f9978c9f0e2e1477b07ab03ae38c561ab8cb2d78ec14aeb0045e02b1a4",
+    "owner": "tw323-q32-122-b9xn55cl.370TxOpb",
+    "prefill": [
+      [
+        1,
+        29,
+        2
+      ],
+      [
+        1,
+        29,
+        2
+      ],
+      [
+        1,
+        25
+      ]
+    ],
+    "proof": {
+      "activated": false,
+      "cold": [],
+      "cold_active": false,
+      "core": [
+        3787874
+      ],
+      "direct_calls": 960,
+      "input_checks": 0,
+      "intake": [],
+      "mixed_events": 5,
+      "output_checks": 0,
+      "pids": [
+        3787901,
+        3787902,
+        3787903,
+        3787904
+      ],
+      "projection_rows": [
+        7914
+      ],
+      "resident": 0,
+      "scored_case_attribution": false,
+      "subblock": [
+        3787874
+      ],
+      "subblock_active": true
+    },
+    "recovered": 2,
+    "reference": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+    "targets_exact": [],
+    "tokens": 6388,
+    "unresolved": 17,
+    "versus_AB": [
+      {
+        "arm": "A",
+        "different": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15478,
+          15482,
+          15483,
+          15485,
+          15489,
+          15493,
+          15497,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "exact": 70,
+        "frozen_gain": [],
+        "frozen_lost": [
+          15468,
+          15478
+        ],
+        "geometry": false,
+        "last_lost": [
+          15523
+        ],
+        "packets": [
+          32,
+          21,
+          17
+        ],
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            11,
+            20
+          ],
+          [
+            1,
+            22,
+            3
+          ]
+        ],
+        "same": 70
+      },
+      {
+        "arm": "B",
+        "different": [
+          15467,
+          15470,
+          15478,
+          15480,
+          15482,
+          15489,
+          15494,
+          15497
+        ],
+        "exact": 82,
+        "frozen_gain": [],
+        "frozen_lost": [
+          15478
+        ],
+        "geometry": false,
+        "last_lost": [],
+        "packets": [
+          32,
+          24,
+          26
+        ],
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            28,
+            3
+          ],
+          [
+            1,
+            25
+          ]
+        ],
+        "same": 82
+      }
+    ],
+    "wave": [
+      {
+        "adopted": false,
+        "pid": 3787874,
+        "pressure": true,
+        "previous": false,
+        "ready": 31,
+        "snapshot": 1,
+        "valid": true
+      },
+      {
+        "adopted": false,
+        "pid": 3787874,
+        "pressure": true,
+        "previous": true,
+        "ready": 31,
+        "snapshot": 0,
+        "valid": true
+      },
+      {
+        "adopted": false,
+        "pid": 3787874,
+        "pressure": false,
+        "previous": false,
+        "ready": 0,
+        "snapshot": 0,
+        "valid": false
+      }
+    ],
+    "review": {
+      "changed": 20,
+      "count": 90,
+      "formal": false,
+      "frozen_lost": 2,
+      "index": 122,
+      "lossless": false,
+      "profile": 32,
+      "receipt": "3d79c2ecd4add555c8b3afe72715e06688d2170a8d6348b44d64ae0ce4d254ed",
+      "records": [
+        {
+          "A": {
+            "correct": true,
+            "finish": "stop",
+            "last": true,
+            "length": 2,
+            "missing": false
+          },
+          "B": {
+            "correct": false,
+            "finish": "stop",
+            "last": true,
+            "length": 100,
+            "missing": true
+          },
+          "first_difference_one_based": 1,
+          "ordinal": 15468
+        },
+        {
+          "A": {
+            "correct": true,
+            "finish": "stop",
+            "last": true,
+            "length": 2,
+            "missing": false
+          },
+          "B": {
+            "correct": false,
+            "finish": "stop",
+            "last": true,
+            "length": 106,
+            "missing": true
+          },
+          "first_difference_one_based": 1,
+          "ordinal": 15478
+        }
+      ],
+      "reference": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+      "wheel": "4afa56564b52f967ae355c5b19224b6e158a2e0f63a96f28762224c31245632a"
+    },
+    "review_folder": "tw323-review.Dk74VrmF",
+    "review_pin": "f20c1c636093a99fb4bf6ab3b7480624410960037ff353d75a8c82e8e8c2aec5",
+    "terminal": "ce12b0933b8beef98cc0eafcdd05245d88a800d8a2b8dc1fb423fb7e40bb7753",
+    "termination": {
+      "changed": 20,
+      "correct": [
+        42,
+        41,
+        40
+      ],
+      "event": "observed",
+      "index": 122,
+      "lost": [
+        15468,
+        15478
+      ],
+      "utc": "2026-12-28T07:38:16Z",
+      "witness": false
+    }
+  },
+  "S324": {
+    "intake": "972e4fddae97596b31680c0883bbe46bad4d4f36f617dcd7bd4c4f226059d823",
+    "vtc": "9e799fb3c7f30d9163d20982403e80e1bd5205aa0a998dc080a76e569d5fdf83",
+    "projection": "8847c8ac5df168e60e2d0d6b58aa824aee76a32ab9db8b758e38e43cef7fd31b",
+    "min_scheduled_span": 896
+  },
+  "S325": {
+    "folder": "tw325-free.VjsycXkj",
+    "formal": false,
+    "launch": "f1ecffa0f13eaf7d682d5e7a491be2b33c8ab336aa43e2a6e1206a36f4bd7ef3",
+    "pid": 3790383,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 750103039,
+    "wheel": "3629c6f8d6dcf0d7978e5c4c0ae294adcea58f786ba05a4fd5874d470eb80724",
+    "site": "tw324-wheel.rsfG9tll",
+    "site_pin": "ba3724927f8bc16563e3fb217732c3d216bbc917af9bbefb22122622f8276f9a",
+    "operations": {
+      "setup": "exec-00000000000015fe",
+      "plan": "exec-00000000000015ff",
+      "launch": "exec-0000000000001600",
+      "review": "exec-0000000000001605",
+      "collect": "exec-0000000000001601",
+      "collect_exit": 1,
+      "reason": "Collector failed at date after receipt; read-only review rerun on existing result."
+    },
+    "version": "0.2.2rc6",
+    "profile": 32,
+    "shard": 122,
+    "free": true,
+    "compared_to_rc2": {
+      "introduced": [],
+      "remaining": [
+        15467,
+        15468,
+        15470,
+        15477,
+        15478,
+        15482,
+        15483,
+        15485,
+        15489,
+        15493,
+        15497,
+        15501,
+        15502,
+        15507,
+        15508,
+        15511,
+        15513,
+        15514,
+        15517,
+        15523
+      ],
+      "restored": []
+    },
+    "correct": [
+      42,
+      41,
+      40
+    ],
+    "count": 90,
+    "decision": {
+      "accepted": false,
+      "geometry": false,
+      "same": 70,
+      "target_exact": false,
+      "witness": false
+    },
+    "index": 122,
+    "introduced": 3,
+    "lossless": false,
+    "manifest": "4f3b15a947a4a54b51e2b5e7086fc25b3230c4dd3f4e7c62c1d436e8ad29cfbf",
+    "owner": "tw325-q32-122-vjsycxkj.gWC2hTYX",
+    "prefill": [
+      [
+        1,
+        29,
+        2
+      ],
+      [
+        1,
+        29,
+        2
+      ],
+      [
+        1,
+        25
+      ]
+    ],
+    "proof": {
+      "activated": false,
+      "cold": [],
+      "cold_active": false,
+      "core": [
+        3790708
+      ],
+      "direct_calls": 0,
+      "input_checks": 0,
+      "intake": [],
+      "mixed_events": 0,
+      "output_checks": 0,
+      "pids": [
+        3790735,
+        3790736,
+        3790737,
+        3790738
+      ],
+      "projection_rows": [],
+      "resident": 0,
+      "scored_case_attribution": false,
+      "subblock": [
+        3790708
+      ],
+      "subblock_active": true
+    },
+    "recovered": 2,
+    "reference": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+    "targets_exact": [],
+    "tokens": 6388,
+    "unresolved": 17,
+    "versus_AB": [
+      {
+        "arm": "A",
+        "different": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15478,
+          15482,
+          15483,
+          15485,
+          15489,
+          15493,
+          15497,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "exact": 70,
+        "frozen_gain": [],
+        "frozen_lost": [
+          15468,
+          15478
+        ],
+        "geometry": false,
+        "last_lost": [
+          15523
+        ],
+        "packets": [
+          32,
+          21,
+          17
+        ],
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            11,
+            20
+          ],
+          [
+            1,
+            22,
+            3
+          ]
+        ],
+        "same": 70
+      },
+      {
+        "arm": "B",
+        "different": [
+          15467,
+          15470,
+          15478,
+          15480,
+          15482,
+          15489,
+          15494,
+          15497
+        ],
+        "exact": 82,
+        "frozen_gain": [],
+        "frozen_lost": [
+          15478
+        ],
+        "geometry": false,
+        "last_lost": [],
+        "packets": [
+          32,
+          24,
+          26
+        ],
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            28,
+            3
+          ],
+          [
+            1,
+            25
+          ]
+        ],
+        "same": 82
+      }
+    ],
+    "wave": [],
+    "termination": {
+      "changed": 20,
+      "correct": [
+        42,
+        41,
+        40
+      ],
+      "event": "observed",
+      "index": 122,
+      "lost": [
+        15468,
+        15478
+      ],
+      "utc": "2026-12-28T07:45:08Z",
+      "witness": false
+    },
+    "review": {
+      "changed": 20,
+      "count": 90,
+      "formal": false,
+      "frozen_lost": 2,
+      "index": 122,
+      "lossless": false,
+      "profile": 32,
+      "receipt": "49edb8db9f4a0fddc9e458ebf6218d12924fe81afe9a97cb7cda9534c9d87996",
+      "records": [
+        {
+          "A": {
+            "correct": true,
+            "finish": "stop",
+            "last": true,
+            "length": 2,
+            "missing": false
+          },
+          "B": {
+            "correct": false,
+            "finish": "stop",
+            "last": true,
+            "length": 100,
+            "missing": true
+          },
+          "first_difference_one_based": 1,
+          "ordinal": 15468
+        },
+        {
+          "A": {
+            "correct": true,
+            "finish": "stop",
+            "last": true,
+            "length": 2,
+            "missing": false
+          },
+          "B": {
+            "correct": false,
+            "finish": "stop",
+            "last": true,
+            "length": 106,
+            "missing": true
+          },
+          "first_difference_one_based": 1,
+          "ordinal": 15478
+        }
+      ],
+      "reference": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+      "wheel": "3629c6f8d6dcf0d7978e5c4c0ae294adcea58f786ba05a4fd5874d470eb80724"
+    },
+    "review_folder": "tw325-review.5pmf1Aut",
+    "review_pin": "38d2e108aa518dea026bb358afbbbf813178ee5b8dd10381bdc94cae0daebb17",
+    "terminal": "f38e458b1f4014682886eec0caf58c7f25c094da62bf03a38dccd34e9c85f4e5"
+  },
+  "S326": {
+    "formal": false,
+    "lossless": false,
+    "observed": {
+      "rc5": {
+        "audit": "3d79c2ecd4add555c8b3afe72715e06688d2170a8d6348b44d64ae0ce4d254ed",
+        "comparisons": {
+          "D": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          },
+          "original": {
+            "packets": [
+              32,
+              21,
+              17
+            ],
+            "same": 70,
+            "steps": false,
+            "targets": [
+              false,
+              false
+            ]
+          },
+          "rc2": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          },
+          "rc5": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          }
+        },
+        "engine_dead_after_shutdown": true
+      },
+      "rc6": {
+        "audit": "49edb8db9f4a0fddc9e458ebf6218d12924fe81afe9a97cb7cda9534c9d87996",
+        "comparisons": {
+          "D": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          },
+          "original": {
+            "packets": [
+              32,
+              21,
+              17
+            ],
+            "same": 70,
+            "steps": false,
+            "targets": [
+              false,
+              false
+            ]
+          },
+          "rc2": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          },
+          "rc5": {
+            "packets": [
+              32,
+              32,
+              26
+            ],
+            "same": 90,
+            "steps": true,
+            "targets": [
+              true,
+              true
+            ]
+          }
+        },
+        "engine_dead_after_shutdown": false
+      }
+    },
+    "folder": "tw326-proof.Y8fmnBft",
+    "sha256": "ac09728d076617e4d0153b8d894f345aae3b05e2ca94a811ea29eea39849d1c6",
+    "op": "exec-0000000000001602"
+  }
+}
