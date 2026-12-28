@@ -14,6 +14,7 @@ import re
 import subprocess as sp
 import sys
 import zipfile
+import verify348
 
 from threshold337 import audit, check, ROOT, PACKAGE, WHEEL
 
@@ -67,6 +68,8 @@ def build(dest):
     pages = {
         PLUGIN+"/INSTALL_020.md": "plugin/INSTALL_020.md",
         BASE+"/reports/Q38_WEAVE_020_RELEASE.md": "reports/Q38_WEAVE_020_RELEASE.md",
+        BASE+"/reports/Q38_WEAVE_020_COUNTS.json": "reports/Q38_WEAVE_020_COUNTS.json",
+        TOOLS+"/verify348.py": "tools/verify348.py",
         BASE+"/reports/Q38_WEAVE_VALIDATION.md": "reports/Q38_WEAVE_VALIDATION.md",
         BASE+"/tools/q38_weave_bench.py": "tools/q38_weave_bench.py",
         PACKAGE: "plugin/wheels/"+FILENAME,
@@ -92,6 +95,9 @@ def build(dest):
                 return "]("+url+mark+section+")"
             data = re.sub(r"\]\(([^)]+)\)", resolve, data.decode()).encode()
         files[target] = data
+    verified = verify348.verify(files["plugin/wheels/"+FILENAME],
+                                json.loads(files["reports/Q38_WEAVE_020_COUNTS.json"]), decision)
+    check(verified["delivery_pass"], "standalone evidence")
     files["README.md"] = (
         "# q38_weave 0.2.0\n\n"
         "1. 运行原生 vLLM 和 vLLM-Ascend 0.30.0 的环境中，只需安装 plugin/wheels/ 内的一个 wheel。"
@@ -101,6 +107,8 @@ def build(dest):
         "两档各项相对精度损失均小于 1%，仍有逐题和逐 token 变化。\n"
         "3. [复现说明](reports/Q38_WEAVE_VALIDATION.md)给出原生服务、插件组与独立客户端的参数。"
         "在解压后的根目录执行客户端命令。使用自己的获准输入，勿期待不同分布下得到相同收益。\n\n"
+        "4. 执行 `python tools/verify348.py` 复核 wheel 与汇总数据，复算两档三轮和全量题库成绩。"
+        "仅需 Python 3.9 或以上版本和标准库。首行判分覆盖率约 9.2%，另附未判题的敏感性检查。\n\n"
         "在解压根目录用 sha256sum -c SHA256SUMS 检查全部文件。"
         "源代码提交 "+SRC+"。报告提交 "+head+"。\n"
     ).encode()

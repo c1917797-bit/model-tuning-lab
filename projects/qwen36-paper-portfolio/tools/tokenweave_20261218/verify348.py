@@ -1,0 +1,105 @@
+"""Offline arithmetic verification of the released 0.2.0 bundle (Python 3.9+).
+
+Run from the extracted bundle: python tools/verify348.py
+The input is aggregate evidence. No model is loaded and no test is rerun.
+"""
+from fractions import Fraction
+from hashlib import sha256
+import json
+from math import isclose
+from pathlib import Path
+from statistics import median
+
+WHEEL = "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+MEASUREMENTS = "7de9ba271d9397b1ef1db23847a7c1090e86f0cec6e705b0aefd27767eba2d06"
+SUMMARY = "a017636085e95e41374dba26e85320b20bd96d54a07e20482e31db5542580238"
+LATENCIES = ("ttft_ms", "tpot_ms", "e2e_ms")
+
+
+def require(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def pin(data):
+    return sha256(json.dumps(data, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def sensitivity(table):
+    # T correct, F incorrect, U unknown. '=' ties the grades, '!' permits
+    # them to vary. Only changed responses can cause additional losses.
+    c = table["cells"]
+    require(sum(c.values()) == table["count"] == 14042, "MMLU coverage")
+    a,b = [sum(count for s,count in c.items() if s[i] == "T") for i in (1,2)]
+    require([a,b] == table["confirmed_correct"], "MMLU options")
+    possible_lost = sum(c["!"+i+j] for i in "TU" for j in "FU")
+    reference = a+c["!UU"]+c["!UF"]
+    high = reference+c["!UT"]
+    net_denominator = high + (c["=UU"] if b > high else 0)
+    ans = {}
+    for key,n,d in [("worst_gross",possible_lost,reference), ("worst_net",high-b,net_denominator)]:
+        row = table[key]
+        require(d > 0 and n == row["numerator"] and d == row["denominator"] and
+                row["below_one_percent"] == (100*n < d) and isclose(row["pct"],100*n/d), key)
+        ans[key+"_pct"] = 100*n/d
+    return ans
+
+
+def profile(row, pairs):
+    require(len(pairs) == 3 and row["measured_requests"] == 96, "three BS32 pairs")
+    gains = []
+    latencies = {k: [] for k in LATENCIES}
+    rounds = []
+    for (a,b), recorded in zip(pairs,row["round_gain_pct"]):
+        x,y = a["wall_ns"], b["wall_ns"]
+        gain = Fraction(x,y)-1
+        require(x > 0 and y > 0 and isclose(float(gain*100),recorded), "throughput")
+        gains.append(gain)
+        for k in LATENCIES:
+            latencies[k].append(100*(1-b[k]/a[k]))
+        rounds.append(dict(A_tok_s=16384e9/x,B_tok_s=16384e9/y,gain_pct=float(gain*100)))
+    require(len(gains) == len(row["round_gain_pct"]) == 3, "rounds")
+    changes = {k:median(v) for k,v in latencies.items()}
+    changes["output_tok_s"] = float(median(gains)*100)
+    require(all(isclose(row["median_improvement_pct"][k],v) for k,v in changes.items()), "median")
+    meets = median(gains) >= Fraction(1,10)
+    tasks = {}
+    for name,n in (("GSM8K",1319), ("HumanEval",164), ("MMLU",14042)):
+        task = row["tasks"][name]
+        a,b = task["baseline"],task["candidate"]
+        lost = len(task["lost"])
+        require(task["count"] == n and 0 < a <= n and 0 <= b <= n and
+                a-lost+task["gained"] == b and isclose(task["relative_loss_pct"],100*(a-b)/a)
+                and task["below_one_percent"] == (100*(a-b)<a), name)
+        tasks[name] = dict(A=a,B=b,N=n,loss_pct=100*(a-b)/a,lost=lost)
+        meets = meets and 100*(a-b) < a
+    require(row["delivery_pass"] == meets, "decision")
+    return dict(rounds=rounds,improvement_pct=changes,tasks=tasks,delivery_pass=meets,
+                free_exact=row["free_exact_requests"],free_total=row["measured_requests"])
+
+
+def verify(wheel, details, report):
+    require(sha256(wheel).hexdigest() == WHEEL == report["wheel_sha256"] == details["wheel_sha256"],
+            "wheel checksum")
+    require(pin(details) == MEASUREMENTS and pin(report) == SUMMARY, "aggregate evidence changed")
+    require(details["arm_order"] == ["A","B"] and details["output_tokens"] == 32*512, "protocol")
+    rows = {}
+    for k in ("32","64"):
+        rows[k] = profile(report["profiles"][k],details["rounds"][k])
+        rows[k]["diagnostic_only"] = sensitivity(details["mmlu_sensitivity"]["profiles"][k])
+    return dict(profiles=rows,delivery_pass=all(v["delivery_pass"] for v in rows.values()),
+                free_token_lossless=report["free_token_lossless"],frozen_MMLU_first_line_coverage="~9.2%",
+                scope="Archived aggregates only. Sensitivity checks do not replace the frozen score.")
+
+
+def run(root):
+    wheel = (root/"plugin/wheels/q38_weave-0.2.0-py3-none-any.whl").read_bytes()
+    def read(name):
+        return json.loads((root/"reports"/name).read_bytes())
+    return verify(wheel, read("Q38_WEAVE_020_COUNTS.json"),read("threshold337.json"))
+
+
+if __name__ == "__main__":
+    result = run(Path(__file__).resolve().parents[1])
+    print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
+    raise SystemExit(0 if result["delivery_pass"] else 1)
