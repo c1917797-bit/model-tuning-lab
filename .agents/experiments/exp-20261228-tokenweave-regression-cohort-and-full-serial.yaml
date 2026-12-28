@@ -1,0 +1,1215 @@
+{
+  "id": "exp-20261228-tokenweave-regression-cohort-and-full-serial",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER310.md",
+  "parent": "exp-20261228-tokenweave-shared-subblock-candidate",
+  "source_parent": "522f603a2c193e1396b99d355970dbaed28b23ee",
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "accepted": false,
+  "lossless": false,
+  "full_complete": false,
+  "prior_three_pairs": {
+    "32": {
+      "version": "0.2.0",
+      "median_gain_pct": 11.57,
+      "free_equal": 71,
+      "requests": 96
+    },
+    "64": {
+      "version": "0.2.1",
+      "median_gain_pct": 15.06,
+      "free_equal": 14,
+      "requests": 96
+    }
+  },
+  "S290": {
+    "formal": false,
+    "frozen_grades": true,
+    "job": "tw290-release.gS7K3GKi",
+    "launch": "cbee3d11a9192d06b51e88634bc42cdcc2881ff5e99f34cd705900a0c972d93f",
+    "mixed_workload": false,
+    "mmlu": false,
+    "paired": {
+      "GSM8K": {
+        "correct": 1249,
+        "exact": 1319,
+        "full": true,
+        "tokens": 486489
+      },
+      "HumanEval": {
+        "correct": 160,
+        "exact": 164,
+        "full": true,
+        "tokens": 42138
+      }
+    },
+    "profile": 64,
+    "receipts": [
+      {
+        "audit": "8504f130c859bf6b53dddaa7a01c9f60ec82a2a730c55f595de9bad2c06a2fcd",
+        "correct": 126,
+        "exact": 128,
+        "index": 11,
+        "manifest": "83e130a427774331f5845fa50ca60687f6ddb704afbecd1278542bdad487f021",
+        "owner": "tw290-q64-011b-gs7k3gki.A5TgkLnL",
+        "tokens": 30596
+      },
+      {
+        "audit": "d73455deadb235e6c2af5d7e99f27a824fc30987778c5599bff4a6020cb93ae2",
+        "correct": 34,
+        "exact": 36,
+        "index": 12,
+        "manifest": "4a24fe34429b2edb7b116dee6247e4d8177fdf56257bbb1849e32a5f4c5a8d1f",
+        "owner": "tw290-q64-012b-gs7k3gki.m05uw1Rh",
+        "tokens": 11542
+      },
+      {
+        "audit": "ef9f52769cab91f7352e6c382b0f7bc1416b367ad5a2ae950b56a724a35c143e",
+        "correct": 122,
+        "exact": 128,
+        "index": 0,
+        "manifest": "f4cfd7f2dbfe260b2dc66788b8e5646b185dce2aae5dfbdfd8bb7884b7af5bbc",
+        "owner": "tw290-q64-000b-gs7k3gki.f5pDFYXc",
+        "tokens": 49517
+      },
+      {
+        "audit": "6e6ac686cdf44e7278fa0edf4338526775b3a28f5aa46de6a2f68afa0ca99572",
+        "correct": 122,
+        "exact": 128,
+        "index": 1,
+        "manifest": "6d6ba783f2ca6c7fc2dc209ed06a125a0ead323584440bf5b47f38eb879d3c04",
+        "owner": "tw290-q64-001b-gs7k3gki.mmL8FYyG",
+        "tokens": 43920
+      },
+      {
+        "audit": "e5debc24df27697727f75576cf34aac6fc5d0b82ef7cbf7854f6cc09b635bbe8",
+        "correct": 122,
+        "exact": 128,
+        "index": 2,
+        "manifest": "ba03e21bbf9e16e5556f5ade531c2ebade0caded1fd607edefa338a5ddb7f693",
+        "owner": "tw290-q64-002b-gs7k3gki.hIyQUae5",
+        "tokens": 46879
+      },
+      {
+        "audit": "f0d21fbbcfb29def01385ba96d44a78e124c65f2ed6f2442771910e29cb918cc",
+        "correct": 122,
+        "exact": 128,
+        "index": 3,
+        "manifest": "e9ba540843bff5a9bd02c4bc711d51c59565d19be68572334070a6e5cb74537b",
+        "owner": "tw290-q64-003b-gs7k3gki.GeoeF8ex",
+        "tokens": 48211
+      },
+      {
+        "audit": "983d3adc11cc0a8de0d90ddd2307ed302e4ca23767a16a5a4efd305f5568f928",
+        "correct": 121,
+        "exact": 128,
+        "index": 4,
+        "manifest": "28d611f16ef7c6282319a211340259ce8fac4db9193b0ed2620759a48644e7bb",
+        "owner": "tw290-q64-004b-gs7k3gki.5xwpmQz7",
+        "tokens": 46397
+      },
+      {
+        "audit": "8509520a5e120595b4c2ec13d46118845280f54cae0b261d246b1ce3267bdd5c",
+        "correct": 118,
+        "exact": 128,
+        "index": 5,
+        "manifest": "efeee4946e01b1a8344e1c401544c136468d8594a6a75a548030cbe781499d59",
+        "owner": "tw290-q64-005b-gs7k3gki.RYxwexur",
+        "tokens": 43977
+      },
+      {
+        "audit": "6673ad63f4115548446318b10f3b1af03418e439467fd6065eddf60cf986c3d4",
+        "correct": 120,
+        "exact": 128,
+        "index": 6,
+        "manifest": "3f3911a7d71d2ee0de378ae1193435bf43875beb3cd678e8a74610a6a052517b",
+        "owner": "tw290-q64-006b-gs7k3gki.wsxhjeSS",
+        "tokens": 47831
+      },
+      {
+        "audit": "686e0f8928dd923061ca0777a78277df0df486b1d19b4332d376b9f441ca2aad",
+        "correct": 121,
+        "exact": 128,
+        "index": 7,
+        "manifest": "b7f7c391219f088bd97482c6dc2ed54c68364537517bf94c7618a361c2f91fe4",
+        "owner": "tw290-q64-007b-gs7k3gki.aLOkXzFb",
+        "tokens": 47630
+      },
+      {
+        "audit": "ae92b1fca70a7c4b3b771aaf69c650569213a21066da84a402ba3a7e004972c0",
+        "correct": 121,
+        "exact": 128,
+        "index": 8,
+        "manifest": "eef3e2675f2c0466d1ee7b023993011d0f2b5a70afb40d3f192bc560682853c5",
+        "owner": "tw290-q64-008b-gs7k3gki.PFUCzPI7",
+        "tokens": 50079
+      },
+      {
+        "audit": "b4127492fe99f372bb06df3dc0998bbc378ca353c8450376b2063519da810566",
+        "correct": 123,
+        "exact": 128,
+        "index": 9,
+        "manifest": "444e9c669388eabea533b6361d46e6d5a3bd46f48619faa135799f56b12efb86",
+        "owner": "tw290-q64-009b-gs7k3gki.M1eCCIhv",
+        "tokens": 47545
+      },
+      {
+        "audit": "539a5e1e91b38323d4b5660f49379210edb7d099297da00f8c5a9cdce98f2aba",
+        "correct": 37,
+        "exact": 39,
+        "index": 10,
+        "manifest": "3a5f90921d77868bf8b14a64891907b46fcfb15a08e1a76c40a27397bb4f4d87",
+        "owner": "tw290-q64-010b-gs7k3gki.uvaUV6pr",
+        "tokens": 14503
+      }
+    ],
+    "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "version": "0.2.1",
+    "controller": {
+      "pid": 3692029,
+      "ticks": 747093475
+    },
+    "terminal": "ba922fbf7b791df87ddaba0cba1bb18b1a2e373ddb625fad01e1bc9d10788e23",
+    "review": {
+      "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+      "cpu_only": true,
+      "folder": "tw296-review.wFD59pTY",
+      "formal": false,
+      "launch": "c2ef7309d4f2cceee6fcac3e881b09a595e55f6daa311e0f606d61b31f929615",
+      "pid": 3709424,
+      "source": "cbee3d11a9192d06b51e88634bc42cdcc2881ff5e99f34cd705900a0c972d93f",
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 747655479,
+      "terminal": "b948e0191940b005953044f34372b6c1b0b06febc38cd586af4a5dc5cfa1e778",
+      "all": "15e90c0a7cca632ea7735f8eec9a96a5a4bd47b87b7002f284337a58153d3fb2"
+    }
+  },
+  "S302": {
+    "folder": "tw302-clean.TfAZ8qtP",
+    "launch": "dfa5a54aa7e3e852e3b59bb5881ad165a7ad76d418a2f9a1e9f62c6d15a05367",
+    "wheel": "a6c125d79d6c70c00146b397b1937af72e9687a80bec8bd614dc503579e62c7b"
+  },
+  "S303": {
+    "folder": "tw303-cross.mLrjaa78",
+    "formal": false,
+    "launch": "bfaa3eb3849710518f462fddddc6b0427e93d9c827c1903c46f94095a6e2776f",
+    "pid": 3727654,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 748325494,
+    "wheel": "a6c125d79d6c70c00146b397b1937af72e9687a80bec8bd614dc503579e62c7b",
+    "phase": "32K service released, incorrect audit marker preserved, read again by S304",
+    "accepted": false,
+    "operations": {
+      "check": "exec-0000000000001583",
+      "start": "exec-0000000000001584"
+    },
+    "failure": "3756e33fefb4e4c98f687d90fcc441cdc2d6cdcf4b364236960ea957ef276dc5",
+    "from": "2026-12-28T03:35:26Z",
+    "released": "2026-12-28T03:46:01Z"
+  },
+  "S304": {
+    "folder": "tw304-resume.KF161h3v",
+    "formal": false,
+    "launch": "800e1d32d19b8fd36eac8e0e470d772ab85ad0cdeecdde8c816500d2415adf4c",
+    "pid": 3736714,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 748711323,
+    "served": [
+      64
+    ],
+    "reviewed": [
+      32,
+      64
+    ],
+    "events": [
+      {
+        "event": "main",
+        "tag": "tw304-q64-017-kf161h3v",
+        "utc": "2026-12-28T04:07:33Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw304-q64-017-kf161h3v.MyDxKyRr",
+        "utc": "2026-12-28T04:18:29Z"
+      }
+    ],
+    "terminal": "cd188cf7decbfb9d897f20b6b9c2f70e27a02d50b8eb5164ba76b12d6aae9735"
+  },
+  "S305": {
+    "impact": "tw305-impact.lyS7XJqO/impact.json",
+    "impact_sha": "2ecc9ba934b6d39c7ac975593f75e20e21ad271004b92b099bd96f1c79a4d0e7",
+    "offline": "tw305-queue.giT0hbRZ/result.json",
+    "offline_sha": "b33be0a480f9a256ac50635a790e45d0d837012771535d230e36d33f81d7bd63",
+    "actual_arrival_known": false,
+    "formal": false,
+    "inferred": true,
+    "observed_activation": false,
+    "profiles": {
+      "32": {
+        "cases": [],
+        "counts": {
+          "native_multi": 0,
+          "packets": 439,
+          "plugin_multi": 0,
+          "shared_cold": 32
+        }
+      },
+      "64": {
+        "cases": [],
+        "counts": {
+          "native_multi": 0,
+          "packets": 439,
+          "plugin_multi": 0,
+          "shared_cold": 32
+        }
+      }
+    },
+    "reference": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+    "version": "0.2.0"
+  },
+  "S306": {
+    "folder": "tw306-trial.iuwe86JO",
+    "formal": false,
+    "launch": "8dd4e545e469b0f134e97ecb24b637429626508aa3e6a11e0e23a44c864a352c",
+    "pid": 3738603,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 748740102,
+    "version": "0.2.2rc3",
+    "wheel": "9a7cf568a6c6fb4bb5efa0f0625ef1ef157a76863499c74f576a1e3f8e65ebb8",
+    "owner": "tw306-q32-017-iuwe86jo.7nAqTZgn",
+    "manifest": "6bff5ab4570980c46de0e256b6564330c1a8aa67da776f59dd976db6b212066d",
+    "events": [
+      {
+        "event": "main",
+        "tag": "tw306-q32-017-iuwe86jo",
+        "utc": "2026-12-28T04:39:48Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw306-q32-017-iuwe86jo.7nAqTZgn",
+        "utc": "2026-12-28T04:50:22Z"
+      }
+    ],
+    "terminal": "6065e40b41392d76ffb37725624346fbd6c93865bfc4e36be49bd34cc65da529",
+    "audit": "010f3d940b47ef7a863c3299381834ce638d475fe8acddba7ef8acdafc024cb8",
+    "profile": 32,
+    "shard": 17,
+    "tokens": 119473,
+    "decision": {
+      "accepted": false,
+      "causal_attribution": false,
+      "cold": false,
+      "geometry": true,
+      "output_witness": true,
+      "packets": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "same": 384,
+      "subblock": true,
+      "target_exact": true,
+      "witness": false
+    },
+    "excluded": true
+  },
+  "S307": {
+    "folder": "tw307-remaining.Kkn8k53Y",
+    "formal": false,
+    "launch": "b4df7daf14293ac93c9a9d5eddcf17cae10088e272cc6c532cc5256a3cf6a4f5",
+    "pid": 3742533,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 748911633,
+    "events": [
+      {
+        "event": "main",
+        "tag": "tw307-q32-122-kkn8k53y",
+        "utc": "2026-12-28T05:12:44Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw307-q32-122-kkn8k53y.zTouhDxJ",
+        "utc": "2026-12-28T05:16:47Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw307-q32-014-kkn8k53y",
+        "utc": "2026-12-28T05:38:08Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw307-q32-014-kkn8k53y.E99JOyYV",
+        "utc": "2026-12-28T05:49:31Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw307-q32-071-kkn8k53y",
+        "utc": "2026-12-28T05:58:23Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw307-q32-071-kkn8k53y.xtK6mwPn",
+        "utc": "2026-12-28T06:05:13Z"
+      }
+    ],
+    "terminal": "5358fe53d2dbdceeff085d6fc920d454e73b5213c990a918e999425c8d3f1807",
+    "verdicts": {
+      "file": "tw310-score.eH9k3fgr/verdicts.json",
+      "pin": "6976a64ec430a58c1a19a0c898ab594ff10fca82dcae8678d94f2dc625d692ec",
+      "formal": false,
+      "lossless": false,
+      "records": [
+        {
+          "correct": false,
+          "finish": "stop",
+          "length": 100,
+          "missing": true,
+          "ordinal": 15468
+        },
+        {
+          "correct": false,
+          "finish": "stop",
+          "length": 106,
+          "missing": true,
+          "ordinal": 15478
+        }
+      ]
+    }
+  },
+  "S308": {
+    "version": "0.2.2rc2",
+    "file": "tw308-complete.BaaIhrSG/all.json",
+    "pin": "bfc8ca86e38d1d023dba95c0fecd471d5357e96bcca0525a7ae1f12c4db50d65",
+    "accepted": false,
+    "complete_regression_cohort": true,
+    "formal": false,
+    "full_mmlu": false,
+    "lossless": false,
+    "profiles": {
+      "32": {
+        "candidate": 360,
+        "count": 1626,
+        "gained": [
+          1997,
+          9242
+        ],
+        "ids": 1563,
+        "lost": [
+          15468,
+          15478
+        ],
+        "native": 360,
+        "new": 28,
+        "old": 356,
+        "original": 1479,
+        "recovered": 112,
+        "remaining": 35,
+        "same": 1563,
+        "shards": 5,
+        "target_exact": 4,
+        "target_retained": 4,
+        "tokens": 405046
+      },
+      "64": {
+        "candidate": 28,
+        "count": 768,
+        "gained": [],
+        "ids": 768,
+        "lost": [],
+        "native": 28,
+        "new": 0,
+        "old": 27,
+        "original": 619,
+        "recovered": 149,
+        "remaining": 0,
+        "same": 768,
+        "shards": 2,
+        "target_exact": 2,
+        "target_retained": 2,
+        "tokens": 268343
+      }
+    },
+    "services": [
+      {
+        "audit": "1579badc9b94b129db89b9c5e673f9ed4cc7199e9c406b14810c9ec4b34813c6",
+        "candidate": 24,
+        "changed": [],
+        "count": 384,
+        "direct": 4416,
+        "gained": [],
+        "geometry": true,
+        "ids": 384,
+        "index": 116,
+        "intake": true,
+        "last_lost": [],
+        "lost": [],
+        "manifest": "a27ea62d58daf1f394e1d6e485aeeb6ba5f01dd5a48e2e87f35f337297e65f6a",
+        "native": 24,
+        "new": 0,
+        "old": 23,
+        "original": 356,
+        "owner": "tw302-q32-116-tfaz8qtp.m6LU8Uiu",
+        "profile": 32,
+        "recovered": 28,
+        "remaining": 0,
+        "same": 384,
+        "subblock": true,
+        "target": 14719,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 148870
+      },
+      {
+        "audit": "c6c101935ef56bbae8a2158c17cb303ada55936fddec11d7f06caa964efd6315",
+        "candidate": 24,
+        "changed": [],
+        "count": 384,
+        "direct": 0,
+        "gained": [],
+        "geometry": true,
+        "ids": 384,
+        "index": 116,
+        "intake": true,
+        "last_lost": [],
+        "lost": [],
+        "manifest": "3e7d939677020d7c773b0d3ecab782abbb9caf421ccc61425c7f547d0f87efb2",
+        "native": 24,
+        "new": 0,
+        "old": 23,
+        "original": 358,
+        "owner": "tw302-q64-116-tfaz8qtp.fHVQuBzc",
+        "profile": 64,
+        "recovered": 26,
+        "remaining": 0,
+        "same": 384,
+        "subblock": true,
+        "target": 14735,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 148870
+      },
+      {
+        "audit": "07c924ae0e9b1aec42b5b5be0f06b1010d159b88f6dfefb093eb6dd882820499",
+        "candidate": 5,
+        "changed": [
+          1995,
+          1997,
+          1998,
+          1999,
+          2000,
+          2001,
+          2002,
+          2003,
+          2006,
+          2007,
+          2008,
+          2009,
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2016,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2024,
+          2026
+        ],
+        "count": 384,
+        "direct": 4608,
+        "gained": [
+          1997
+        ],
+        "geometry": false,
+        "ids": 359,
+        "index": 17,
+        "intake": false,
+        "last_lost": [],
+        "lost": [],
+        "manifest": "564699c2a7cbe59cb2684995232ecc4a5b02d73b02059bfac189dc422790029c",
+        "native": 4,
+        "new": 25,
+        "old": 3,
+        "original": 320,
+        "owner": "tw303-q32-017-mlrjaa78.T15dXqT5",
+        "profile": 32,
+        "recovered": 64,
+        "remaining": 0,
+        "same": 359,
+        "subblock": true,
+        "target": 2122,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 119994
+      },
+      {
+        "audit": "484ef36dbefae658eda732d9da25a5db6d56f6cd1d891ea5d124d21995c05f56",
+        "candidate": 4,
+        "changed": [],
+        "count": 384,
+        "direct": 0,
+        "gained": [],
+        "geometry": true,
+        "ids": 384,
+        "index": 17,
+        "intake": false,
+        "last_lost": [],
+        "lost": [],
+        "manifest": "6ba0895409ba4ad9b89619461bb5ebf55e2318cfb517da7d39a4516d533a47ed",
+        "native": 4,
+        "new": 0,
+        "old": 4,
+        "original": 261,
+        "owner": "tw304-q64-017-kf161h3v.MyDxKyRr",
+        "profile": 64,
+        "recovered": 123,
+        "remaining": 0,
+        "same": 384,
+        "subblock": true,
+        "target": 2122,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 119473
+      },
+      {
+        "audit": "c621d37e1b2222e1cb01ed08331177bc3baa7266cdfbd0b888f54805e210fcd6",
+        "candidate": 40,
+        "changed": [
+          15467,
+          15468,
+          15470,
+          15477,
+          15478,
+          15482,
+          15483,
+          15485,
+          15489,
+          15493,
+          15497,
+          15501,
+          15502,
+          15507,
+          15508,
+          15511,
+          15513,
+          15514,
+          15517,
+          15523
+        ],
+        "count": 90,
+        "direct": 960,
+        "gained": [],
+        "geometry": false,
+        "ids": 70,
+        "index": 122,
+        "intake": false,
+        "last_lost": [
+          15523
+        ],
+        "lost": [
+          15468,
+          15478
+        ],
+        "manifest": "8a0b5df2da207f2a61e75e9dd765f89268bfdae5df5069b053904c42b247be98",
+        "native": 42,
+        "new": 3,
+        "old": 41,
+        "original": 71,
+        "owner": "tw307-q32-122-kkn8k53y.zTouhDxJ",
+        "profile": 32,
+        "recovered": 2,
+        "remaining": 17,
+        "same": 70,
+        "subblock": true,
+        "target": 15468,
+        "target_exact": false,
+        "target_retained": false,
+        "tokens": 6388
+      },
+      {
+        "audit": "dd62f8fe70128e888bf957a9fcff38447b66cfb4e11769b8ca31cc0e68209afc",
+        "candidate": 29,
+        "changed": [],
+        "count": 384,
+        "direct": 6144,
+        "gained": [],
+        "geometry": true,
+        "ids": 384,
+        "index": 14,
+        "intake": false,
+        "last_lost": [],
+        "lost": [],
+        "manifest": "55c20ee7836f72c9144e1883b8a3e3aec6d99aacde409407d75affab266a3091",
+        "native": 29,
+        "new": 0,
+        "old": 28,
+        "original": 369,
+        "owner": "tw307-q32-014-kkn8k53y.E99JOyYV",
+        "profile": 32,
+        "recovered": 15,
+        "remaining": 0,
+        "same": 384,
+        "subblock": true,
+        "target": 1731,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 109458
+      },
+      {
+        "audit": "9db91865634ea904ec73e79e8d88d61188f6908b29bdef4d27ee91c85a68f2cc",
+        "candidate": 262,
+        "changed": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "count": 384,
+        "direct": 4608,
+        "gained": [
+          9242
+        ],
+        "geometry": false,
+        "ids": 366,
+        "index": 71,
+        "intake": false,
+        "last_lost": [
+          8945,
+          9123
+        ],
+        "lost": [],
+        "manifest": "4d8b2bcc79a1c1f0febcc9bb53ff7272e5b7b537d148a6078303f4cf14a69410",
+        "native": 261,
+        "new": 0,
+        "old": 261,
+        "original": 363,
+        "owner": "tw307-q32-071-kkn8k53y.xtK6mwPn",
+        "profile": 32,
+        "recovered": 3,
+        "remaining": 18,
+        "same": 366,
+        "subblock": true,
+        "target": 9134,
+        "target_exact": true,
+        "target_retained": true,
+        "tokens": 20336
+      }
+    ],
+    "wheel": "a6c125d79d6c70c00146b397b1937af72e9687a80bec8bd614dc503579e62c7b"
+  },
+  "S309": {
+    "file": "tw309-pair.oaKISkkI/check.json",
+    "pin": "6e0ab4c0384ac52ba001519ca1c6e01919dda3d514d1500da245e62e2c1f84a6",
+    "compared_to": "rc2",
+    "diagnostic_only": true,
+    "formal": false,
+    "lossless": false,
+    "services": {
+      "A": {
+        "audit": "792b94c03a79c5aa8797b8ff2df275316a49ba0a371481b4c5e756072c34f3ce",
+        "geometry": [
+          true,
+          false,
+          false
+        ],
+        "owner": "tw262-q32-122a-sb9ztsyy.qPZV9z64",
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            11,
+            20
+          ],
+          [
+            1,
+            22,
+            3
+          ]
+        ],
+        "same": [
+          32,
+          21,
+          17
+        ],
+        "targets": [
+          false,
+          false
+        ]
+      },
+      "A1": {
+        "audit": "d2c160d52b87d52d73b9c3f840e3e6dedad543b312b3f9d1ad22d2983b36fbb6",
+        "geometry": [
+          false,
+          true,
+          false
+        ],
+        "owner": "tw263-a1-zzbfow5v.FqWcpd2q",
+        "prefill": [
+          [
+            14,
+            18
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            26
+          ]
+        ],
+        "same": [
+          22,
+          32,
+          18
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "A2": {
+        "audit": "1c01f838de17f5aa0aa9b0ad1e73e6ea2c9815230da385dd41f00ccdd6d24e1c",
+        "geometry": [
+          false,
+          true,
+          false
+        ],
+        "owner": "tw263-a2-zzbfow5v.vIl8iEXO",
+        "prefill": [
+          [
+            9,
+            23
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            16,
+            10
+          ]
+        ],
+        "same": [
+          22,
+          32,
+          18
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "D": {
+        "audit": "a35498b6d5fd662c74c780a7d2d94963c5d4b27da50dd8f41efac073c73ef450",
+        "geometry": [
+          true,
+          true,
+          true
+        ],
+        "owner": "tw262-q32-122d-sb9ztsyy.3Hk841Fi",
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            25
+          ]
+        ],
+        "same": [
+          32,
+          32,
+          26
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "rc2": {
+        "audit": "c621d37e1b2222e1cb01ed08331177bc3baa7266cdfbd0b888f54805e210fcd6",
+        "geometry": [
+          true,
+          true,
+          true
+        ],
+        "owner": "tw307-q32-122-kkn8k53y.zTouhDxJ",
+        "prefill": [
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            29,
+            2
+          ],
+          [
+            1,
+            25
+          ]
+        ],
+        "same": [
+          32,
+          32,
+          26
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "S310": {
+    "folder": "tw310-native.9htHSujx",
+    "formal": false,
+    "launch": "ad6b2fe8aa5bfad78bfb525b7dedc7af0dd391985ea1aee20512b796e3da1f64",
+    "pid": 3756586,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 749549105,
+    "terminal": "3f74b3d723ed28346e63615974bd2fb7d3c17d7aed9edde62390b146b46a4a68",
+    "events": [
+      {
+        "event": "waiting",
+        "tag": "tw310-32-17-9hthsujx",
+        "utc": "2026-12-28T06:08:29Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw310-32-17-9hthsujx",
+        "utc": "2026-12-28T06:08:30Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw310-32-17-9hthsujx.IPm3TDOC",
+        "utc": "2026-12-28T06:12:32Z"
+      },
+      {
+        "event": "diagnostic_only",
+        "exact": 32,
+        "role": "32-17",
+        "steps": true,
+        "utc": "2026-12-28T06:12:35Z"
+      },
+      {
+        "event": "waiting",
+        "tag": "tw310-32-71-9hthsujx",
+        "utc": "2026-12-28T06:12:55Z"
+      },
+      {
+        "event": "main",
+        "tag": "tw310-32-71-9hthsujx",
+        "utc": "2026-12-28T06:12:56Z"
+      },
+      {
+        "event": "released",
+        "owner": "tw310-32-71-9hthsujx.5nSPT2QL",
+        "utc": "2026-12-28T06:19:24Z"
+      },
+      {
+        "event": "diagnostic_only",
+        "exact": 352,
+        "role": "32-71",
+        "steps": true,
+        "utc": "2026-12-28T06:19:27Z"
+      }
+    ],
+    "audits": [
+      {
+        "pin": "8a13f07410724cda97c2be2a015da070bd9b5861e4e1cb346676fbb6da6baa9f",
+        "admissions": 4,
+        "cache": 632320,
+        "changed": [
+          1995,
+          1997,
+          1998,
+          1999,
+          2000,
+          2001,
+          2002,
+          2003,
+          2006,
+          2007,
+          2008,
+          2009,
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2016,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2024,
+          2026
+        ],
+        "differences": {},
+        "exact": 32,
+        "formal": false,
+        "full_steps": true,
+        "launch": "ad6b2fe8aa5bfad78bfb525b7dedc7af0dd391985ea1aee20512b796e3da1f64",
+        "lossless": false,
+        "manifest": "956291c0b186983b682984a34399ddb69c749ecef1b13ffd58acf5dd779744d6",
+        "original": "a368d1558d5cbe679c69204df9dd1046b141eee6bc2f944fd8b9141f7f8f164d",
+        "owner": "tw310-32-17-9hthsujx.IPm3TDOC",
+        "receipt": "07c924ae0e9b1aec42b5b5be0f06b1010d159b88f6dfefb093eb6dd882820499",
+        "reproduced": [
+          1995,
+          1997,
+          1998,
+          1999,
+          2000,
+          2001,
+          2002,
+          2003,
+          2006,
+          2007,
+          2008,
+          2009,
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2016,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2024,
+          2026
+        ],
+        "role": "32-17",
+        "rows": 32
+      },
+      {
+        "pin": "26f04f0b8c4ed217b9705c38d1ccce0679965894467ffb55aa6df0195f4abe07",
+        "admissions": 34,
+        "cache": 632320,
+        "changed": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "differences": {},
+        "exact": 352,
+        "formal": false,
+        "full_steps": true,
+        "launch": "ad6b2fe8aa5bfad78bfb525b7dedc7af0dd391985ea1aee20512b796e3da1f64",
+        "lossless": false,
+        "manifest": "3269d3f97fe961ffa3299963dfbd79a4a8a0c31fde2bb1f4615c057424dec9fa",
+        "original": "3bb1b488c1a58faf9a05f752aad76108486b4b0e7577be94d7dee1d60d6d7ed3",
+        "owner": "tw310-32-71-9hthsujx.5nSPT2QL",
+        "receipt": "9db91865634ea904ec73e79e8d88d61188f6908b29bdef4d27ee91c85a68f2cc",
+        "reproduced": [
+          8944,
+          8945,
+          8946,
+          8956,
+          8957,
+          8962,
+          8966,
+          9116,
+          9119,
+          9123,
+          9124,
+          9129,
+          9234,
+          9242,
+          9245,
+          9250,
+          9254,
+          9258
+        ],
+        "role": "32-71",
+        "rows": 352
+      }
+    ],
+    "triple": {
+      "accepted": false,
+      "diagnostic_only": true,
+      "first_tokens": 5,
+      "formal": false,
+      "lossless": false,
+      "records": [
+        {
+          "candidate": "tw303-q32-017-mlrjaa78.T15dXqT5",
+          "control_cache": 632320,
+          "diagnostic": "tw310-32-17-9hthsujx.IPm3TDOC",
+          "first_difference_one_based": {
+            "1995": 81,
+            "1997": 1,
+            "1998": 102,
+            "1999": 29,
+            "2000": 246,
+            "2001": 121,
+            "2002": 312,
+            "2003": 140,
+            "2006": 192,
+            "2007": 173,
+            "2008": 91,
+            "2009": 29,
+            "2010": 43,
+            "2011": 365,
+            "2012": 457,
+            "2013": 45,
+            "2014": 7,
+            "2016": 19,
+            "2018": 25,
+            "2019": 21,
+            "2020": 22,
+            "2021": 404,
+            "2022": 55,
+            "2024": 70,
+            "2026": 157
+          },
+          "full_visible_prefix": true,
+          "original": "tw170-q32-017a.kdwus9ac",
+          "packets": 1,
+          "profile": 32,
+          "rows": 32,
+          "shard": 17,
+          "tokens": 8519
+        },
+        {
+          "candidate": "tw307-q32-071-kkn8k53y.xtK6mwPn",
+          "control_cache": 632320,
+          "diagnostic": "tw310-32-71-9hthsujx.5nSPT2QL",
+          "first_difference_one_based": {
+            "8944": 45,
+            "8945": 91,
+            "8946": 27,
+            "8956": 16,
+            "8957": 66,
+            "8962": 103,
+            "8966": 72,
+            "9116": 114,
+            "9119": 103,
+            "9123": 60,
+            "9124": 93,
+            "9129": 33,
+            "9234": 13,
+            "9242": 1,
+            "9245": 4,
+            "9250": 83,
+            "9254": 19,
+            "9258": 84
+          },
+          "full_visible_prefix": true,
+          "original": "tw180-q32-071a.rt5Zx7RL",
+          "packets": 11,
+          "profile": 32,
+          "rows": 352,
+          "shard": 71,
+          "tokens": 19496
+        },
+        {
+          "candidate": "tw307-q32-122-kkn8k53y.zTouhDxJ",
+          "control_cache": 632320,
+          "diagnostic": "tw262-q32-122d-sb9ztsyy.3Hk841Fi",
+          "first_difference_one_based": {
+            "15467": 74,
+            "15468": 1,
+            "15470": 6,
+            "15477": 37,
+            "15478": 1,
+            "15482": 1,
+            "15483": 86,
+            "15485": 29,
+            "15489": 28,
+            "15493": 12,
+            "15497": 63,
+            "15501": 35,
+            "15502": 49,
+            "15507": 87,
+            "15508": 50,
+            "15511": 9,
+            "15513": 46,
+            "15514": 75,
+            "15517": 82,
+            "15523": 23
+          },
+          "full_visible_prefix": true,
+          "original": "tw180-q32-122a.iMFf5JGg",
+          "packets": 3,
+          "profile": 32,
+          "rows": 90,
+          "shard": 122,
+          "tokens": 6388
+        }
+      ],
+      "reproduced": 63,
+      "rows": 474,
+      "second_tokens": 0,
+      "tokens": 34403,
+      "file": "tw310-triple.i0dG4nU6/result.json",
+      "pin": "3169dc0170a5763facfb7cd367ca264da7abe21724d3914abfcd347913131e96"
+    }
+  }
+}
