@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S290–295 新包 HumanEval 与 MMLU 前缀复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER294.md)和[回执](experiments/exp-20261228-tokenweave-release-quality-and-state.yaml)。32K 沿用相同路径 +11.57%，64K 0.2.1 +15.06%，各 3/3。新包 64K HumanEval 164/164 条全等，双方 160 分。单独的短前缀试验使 64K 第 116 片从 356/384 到 384/384，14719 恢复。首批缺策略记录，原审计失败保留，S294 独立核对全部输出。自由调度无损未通过。查 S290、S291、S295 身份与最新回执，禁止重复申请。
+
 [S284–289 64K 三轮同序重算和短题接收试验](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER285.md)和[回执](experiments/exp-20261227-tokenweave-natural-order-and-receiver.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。自由全等 71/96、14/96，MMLU 原对变未判 5 / 2。S252 的三份 B 在自然 924 块下由独立原生完整复现 96/96，包括 82 条变化，原生三轮间两两全等仅 16/96。32K 071 分片只观测、直接接收、首步内尝试接收对历史 A 各 366、331、361/384。后两种都消除了迟到，仍未过无损，不进入产品。六个任务已结束，保留独立 wheel。停止重复这类收包干预和同序重算。下一步优先排查相同输入、容量和可见轨迹仍有差异的实证，保留原生重复性和原判。
 
 [S281–283 关闭开发接口的投影复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER281.md)和[回执](experiments/exp-20261227-tokenweave-asgi-projection.yaml)。两档最终验收各 ≥10% 且无损。32K 沿用 0.2.0 3/3 +11.57%，64K 0.2.1 3/3 +15.06%。原自由全等 71/96、14/96，MMLU 原对变未判 5 / 2。单一 0.2.1 在 32K 014、64K 017 各 384 题，实测首次投影 8058 / 8002 行，各两原生和一插件逐 token 全等。共同评测中间件相对历史原生改变 511/768 条输出，32K 仍有 4 题失分。未改用户包，不将中间件纳入产品。六个任务均已结束并复判。禁止重复发起或直接扩大同类试验，下一步应保留原始入批行为。
