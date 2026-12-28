@@ -69,9 +69,11 @@ def build(dest):
         PLUGIN+"/INSTALL_020.md": "plugin/INSTALL_020.md",
         BASE+"/reports/Q38_WEAVE_020_RELEASE.md": "reports/Q38_WEAVE_020_RELEASE.md",
         BASE+"/reports/Q38_WEAVE_020_COUNTS.json": "reports/Q38_WEAVE_020_COUNTS.json",
+        BASE+"/reports/Q38_WEAVE_020_REGRADE.json": "reports/Q38_WEAVE_020_REGRADE.json",
         TOOLS+"/verify348.py": "tools/verify348.py",
         TOOLS+"/PAPER343.md": "reports/installed-native.md",
         TOOLS+"/PAPER350.md": "reports/active-states.md",
+        TOOLS+"/PAPER352.md": "reports/mmlu-recheck.md",
         BASE+"/reports/Q38_WEAVE_VALIDATION.md": "reports/Q38_WEAVE_VALIDATION.md",
         BASE+"/tools/q38_weave_bench.py": "tools/q38_weave_bench.py",
         PACKAGE: "plugin/wheels/"+FILENAME,
@@ -100,6 +102,7 @@ def build(dest):
     verified = verify348.verify(files["plugin/wheels/"+FILENAME],
                                 json.loads(files["reports/Q38_WEAVE_020_COUNTS.json"]), decision)
     check(verified["delivery_pass"], "standalone evidence")
+    verify348.regrade_counts(json.loads(files["reports/Q38_WEAVE_020_REGRADE.json"]), decision)
     files["README.md"] = (
         "# q38_weave 0.2.0\n\n"
         "1. 运行原生 vLLM 和 vLLM-Ascend 0.30.0 的环境中，只需安装 plugin/wheels/ 内的一个 wheel。"

@@ -1,0 +1,342 @@
+{
+  "id": "exp-20261228-tokenweave-weave020-regrade",
+  "parent": "exp-20261228-tokenweave-weave020-active-states",
+  "source_parent": "ca3e4dad5f0a945eea263d424e380bf0edde8ccd",
+  "date": "2026-12-28",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, four 910B4, TP4, physical 2..5, logical 0..3, archival read only",
+  "version": "0.2.0",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER352.md",
+  "score_details": "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_REGRADE.json",
+  "frozen_review": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "formal": false,
+  "changes_to_wheel": false,
+  "change_to_quality_scores": false,
+  "lossless": false,
+  "reads": {
+    "read352c": {
+      "op": "exec-00000000000016b2",
+      "host_start": "Mon Dec 28 10:13:38 UTC 2026",
+      "host_stop": "Mon Dec 28 10:14:24 UTC 2026",
+      "root": "tw352-gold.5Tbn47hi",
+      "summary": "1c05c4cab5da290ecf117595fb6f0057ec4cae2ae009b5b417b5891202f57708",
+      "gold352.py": "5e0780d217963bc8246f8cc5c949e5c49dc504330efb2f8c1cbac328296fce6a"
+    },
+    "read353c": {
+      "op": "exec-00000000000016b3",
+      "host_start": "Mon Dec 28 10:15:04 UTC 2026",
+      "host_stop": "Mon Dec 28 10:15:49 UTC 2026",
+      "root": "tw353-timing.SmC4iWW6",
+      "summary": "ce455cc8bc91285abffd1f3443f687183ed6d938babe834ed3be1b60ee65f29f",
+      "causal353.py": "ff99fd6d24c21356e4647a333f92c719b72dd0b235ed06eaa92aeceb6bef70f0"
+    },
+    "detail353": {
+      "op": "exec-00000000000016b4",
+      "host_start": "Mon Dec 28 10:15:40 UTC 2026",
+      "host_stop": "Mon Dec 28 10:15:44 UTC 2026",
+      "root": "tw353-check.zhLrAM4j",
+      "summary": "0407300fe3932337aa35c3ec5c680c7db59f17071d288791104bbb456c43aead"
+    }
+  },
+  "timing": {
+    "32": {
+      "fallback_per_rank": {},
+      "focus": [
+        [
+          1717,
+          11,
+          "both",
+          1109,
+          "packet",
+          false,
+          true
+        ],
+        [
+          1731,
+          1,
+          "both",
+          3,
+          "fifo_prefill",
+          true,
+          false
+        ],
+        [
+          2111,
+          24,
+          "vtc_hit",
+          25,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          2122,
+          2,
+          "vtc_hit",
+          4,
+          "fifo_all_active",
+          true,
+          false
+        ],
+        [
+          3260,
+          12,
+          "vtc_hit",
+          14,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          8945,
+          91,
+          "vtc_hit",
+          384,
+          "packet",
+          false,
+          true
+        ],
+        [
+          9134,
+          1,
+          "vtc_hit",
+          2,
+          "fifo_prefill",
+          true,
+          false
+        ],
+        [
+          9916,
+          6,
+          "both",
+          501,
+          "packet",
+          false,
+          true
+        ],
+        [
+          13252,
+          171,
+          "both",
+          1095,
+          "packet",
+          false,
+          true
+        ],
+        [
+          14714,
+          274,
+          "vtc_hit",
+          939,
+          "packet",
+          false,
+          true
+        ],
+        [
+          14719,
+          1,
+          "vtc_hit",
+          2,
+          "fifo_prefill",
+          true,
+          false
+        ],
+        [
+          14723,
+          32,
+          "vtc_hit",
+          33,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          15129,
+          73,
+          "both",
+          454,
+          "packet",
+          false,
+          true
+        ],
+        [
+          15468,
+          1,
+          "vtc_hit",
+          2,
+          "fifo_prefill",
+          true,
+          false
+        ]
+      ],
+      "through_bound": {
+        "both": 242,
+        "vtc_hit": 266
+      },
+      "totals": {
+        "changed": 508,
+        "explicit": 8,
+        "explicit_clear": 0,
+        "first_token": 13,
+        "frozen": 5,
+        "frozen_clear": 0,
+        "no_path_in_packet": 0,
+        "no_path_since_start": 0,
+        "no_path_through_bound": 0,
+        "no_path_zero_packet_gap": 0,
+        "packets": 439,
+        "packets_neither": 0,
+        "packets_projection_possible": 285,
+        "packets_vtc_hit": 439,
+        "rows": 14042,
+        "services": 38,
+        "tp4_direct_calls": 222912,
+        "vtc_events_per_rank": 1161
+      },
+      "unmapped_stages": []
+    },
+    "64": {
+      "fallback_per_rank": {
+        "unverified_shape": 56112
+      },
+      "focus": [
+        [
+          2049,
+          8,
+          "projection_possible",
+          1107,
+          "packet",
+          false,
+          true
+        ],
+        [
+          2079,
+          18,
+          "projection_possible",
+          20,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          2111,
+          24,
+          "neither",
+          26,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          2116,
+          151,
+          "neither",
+          1103,
+          "packet",
+          false,
+          true
+        ],
+        [
+          2122,
+          2,
+          "neither",
+          5,
+          "fifo_all_active",
+          true,
+          false
+        ],
+        [
+          3206,
+          54,
+          "neither",
+          259,
+          "packet",
+          false,
+          true
+        ],
+        [
+          7857,
+          95,
+          "neither",
+          921,
+          "packet",
+          false,
+          true
+        ],
+        [
+          8213,
+          16,
+          "projection_possible",
+          1135,
+          "packet",
+          false,
+          true
+        ],
+        [
+          14264,
+          19,
+          "projection_possible",
+          20,
+          "fifo_all_active",
+          false,
+          true
+        ],
+        [
+          14735,
+          1,
+          "neither",
+          2,
+          "fifo_prefill",
+          true,
+          false
+        ],
+        [
+          14743,
+          78,
+          "projection_possible",
+          579,
+          "packet",
+          false,
+          true
+        ]
+      ],
+      "through_bound": {
+        "neither": 511,
+        "projection_possible": 334
+      },
+      "totals": {
+        "changed": 845,
+        "explicit": 8,
+        "explicit_clear": 3,
+        "first_token": 28,
+        "frozen": 2,
+        "frozen_clear": 2,
+        "no_path_in_packet": 503,
+        "no_path_since_start": 40,
+        "no_path_through_bound": 511,
+        "no_path_zero_packet_gap": 453,
+        "packets": 439,
+        "packets_neither": 159,
+        "packets_projection_possible": 280,
+        "packets_vtc_hit": 0,
+        "rows": 14042,
+        "services": 38,
+        "tp4_direct_calls": 0,
+        "vtc_events_per_rank": 1169
+      },
+      "unmapped_stages": []
+    }
+  },
+  "focus_fields": [
+    "ordinal",
+    "first_changed_position_1based",
+    "exposure_through_inclusive_bound",
+    "packet_step_upper_1based",
+    "assumption",
+    "frozen_lost",
+    "literal_correct_to_wrong"
+  ]
+}

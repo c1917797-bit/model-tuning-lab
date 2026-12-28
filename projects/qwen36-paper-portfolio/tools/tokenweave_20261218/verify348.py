@@ -3,6 +3,7 @@
 Run from the extracted bundle: python tools/verify348.py
 The input is aggregate evidence. No model is loaded and no test is rerun.
 """
+from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 from statistics import median
 
 WHEEL = "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+REGRADE = "10eabe78bf560463befa364d453ea120ce1d5b9a368d088edf33d9044f01193c"
 MEASUREMENTS = "7de9ba271d9397b1ef1db23847a7c1090e86f0cec6e705b0aefd27767eba2d06"
 SUMMARY = "a017636085e95e41374dba26e85320b20bd96d54a07e20482e31db5542580238"
 LATENCIES = ("ttft_ms", "tpot_ms", "e2e_ms")
@@ -28,7 +30,11 @@ def pin(data):
 def sensitivity(table):
     # T correct, F incorrect, U unknown. '=' ties the grades, '!' permits
     # them to vary. Only changed responses can cause additional losses.
-    c = table["cells"]
+    # Empty cells need not occur in a sparse matrix. A missing transition
+    # is zero, while a missing observation must still fail coverage.
+    c = Counter(table["cells"])
+    allowed = {"="+i+i for i in "TFU"} | {"!"+i+j for i in "TFU" for j in "TFU"}
+    require(set(c) <= allowed and all(type(n) is int and n >= 0 for n in c.values()), "cell")
     require(sum(c.values()) == table["count"] == 14042, "MMLU coverage")
     a,b = [sum(count for s,count in c.items() if s[i] == "T") for i in (1,2)]
     require([a,b] == table["confirmed_correct"], "MMLU options")
@@ -93,11 +99,60 @@ def verify(wheel, details, report):
                 scope="Archived aggregates only. Sensitivity checks do not replace the frozen score.")
 
 
+def regrade_counts(summary, report):
+    """Reconcile the transition matrices with the frozen scoring report."""
+    require(pin(summary) == REGRADE, "regrade digest")
+    require(summary["wheel"] == report["wheel_sha256"] == WHEEL and
+            summary["subjects"] == 57 and summary["responses"] == 4 * 14042 and
+            summary["diagnostic_only"] and not summary["original_scoring_changed"], "source")
+    out = {}
+    for k in ("32", "64"):
+        row = summary["profiles"][k]
+        original = report["profiles"][k]["tasks"]["MMLU"]
+        n = row["pairs"]
+        require(n == original["count"] == 14042 and
+                sorted(map(int, row["frozen_losses_by_terminal_formatted_literal"])) ==
+                sorted(original["lost"]), "coverage")
+        results = {}
+        status = {"correct", "wrong", "unknown"}
+        for rule in ("frozen", "terminal", "formatted", "literal"):
+            table = row["scores"][rule]
+            cells = table["transitions"]
+            require(set(cells) <= {x+"_"+y for x in status for y in status} and
+                    all(type(v) is int and v >= 0 for v in cells.values()) and
+                    sum(cells.values()) == n, "transitions")
+            def totals(name):
+                return [sum(v for key,v in cells.items() if key.split("_")[i] == name)
+                        for i in (0,1)]
+            a, b = totals("correct")
+            unknown = totals("unknown")
+            require(a > 0 and table["correct"] == [a,b] and table["unknown"] == unknown and
+                    isclose(table["relative_loss_pct"], 100*(a-b)/a), rule)
+            lost = cells.get("correct_unknown", 0) + cells.get("correct_wrong", 0)
+            if rule == "frozen":
+                require([a,b] == [original["baseline"],original["candidate"]] and
+                        lost == len(original["lost"]), "frozen")
+            if rule == "literal":
+                transitions = row["literal_transitions"]
+                loss_ids = [i for key, ids in transitions.items() if key.startswith("correct_to_")
+                            for i in ids]
+                require(len(set(loss_ids)) == len(loss_ids) == lost and
+                        len(transitions["correct_to_wrong"]) == cells["correct_wrong"] and
+                        all(sum(c.values()) == n for c in row["stops"]), "loss split")
+            results[rule] = dict(correct=[a,b], parsed=[n-v for v in unknown], lost=lost,
+                                 explicit_wrong=cells.get("correct_wrong", 0), loss_pct=100*(a-b)/a)
+        out[k] = dict(rules=results, conflict_withheld=sensitivity(row["conflict_withheld"]))
+    return out
+
+
 def run(root):
     wheel = (root/"plugin/wheels/q38_weave-0.2.0-py3-none-any.whl").read_bytes()
     def read(name):
         return json.loads((root/"reports"/name).read_bytes())
-    return verify(wheel, read("Q38_WEAVE_020_COUNTS.json"),read("threshold337.json"))
+    report = read("threshold337.json")
+    result = verify(wheel, read("Q38_WEAVE_020_COUNTS.json"), report)
+    result["mmlu_recheck"] = regrade_counts(read("Q38_WEAVE_020_REGRADE.json"), report)
+    return result
 
 
 if __name__ == "__main__":

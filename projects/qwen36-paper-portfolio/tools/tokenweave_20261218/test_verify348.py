@@ -38,6 +38,31 @@ class Verify(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.verify(w,d,r)
 
+    def test_frozen_and_expanded_stay_separate(self):
+        source = f.ROOT / "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_REGRADE.json"
+        data = json.loads(source.read_bytes())
+        out = v.regrade_counts(data, self.report)
+        for k, lost in [("32", 5), ("64", 2)]:
+            rules = out[k]["rules"]
+            self.assertEqual(rules["frozen"]["lost"], lost)
+            self.assertEqual(rules["terminal"]["explicit_wrong"], 8)
+            self.assertEqual(rules["literal"]["explicit_wrong"], 9)
+            self.assertEqual(rules["literal"]["lost"], 16)
+        data["profiles"]["32"]["scores"]["frozen"]["correct"][0] += 1
+        with self.assertRaises(ValueError):
+            v.regrade_counts(data, self.report)
+
+    def test_sparse_cells_not_incomplete_samples(self):
+        source = f.ROOT / "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_REGRADE.json"
+        row = json.loads(source.read_bytes())["profiles"]["32"]["conflict_withheld"]
+        self.assertNotIn("!UF", row["cells"])
+        self.assertAlmostEqual(v.sensitivity(row)["worst_gross_pct"], 100*41/11887)
+        row["cells"]["!UF"] = 0
+        self.assertAlmostEqual(v.sensitivity(row)["worst_net_pct"], 100*36/11895)
+        row["cells"]["!UU"] -= 1
+        with self.assertRaises(ValueError):
+            v.sensitivity(row)
+
     def test_no_rounding(self):
         row = deepcopy(self.report["profiles"]["32"])
         row["tasks"]["MMLU"].update(baseline=100,candidate=99,lost=[1],gained=0,relative_loss_pct=1,

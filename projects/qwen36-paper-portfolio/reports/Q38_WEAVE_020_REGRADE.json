@@ -1,0 +1,465 @@
+{
+  "diagnostic_only": true,
+  "duplicates": {
+    "conflicting_gold_groups": 0,
+    "repeated_rows": 54,
+    "unique_inputs": 14015
+  },
+  "original_scoring_changed": false,
+  "profiles": {
+    "32": {
+      "conflict_withheld": {
+        "cells": {
+          "!FF": 37,
+          "!FT": 5,
+          "!FU": 3,
+          "!TF": 8,
+          "!TT": 414,
+          "!TU": 7,
+          "!UT": 8,
+          "!UU": 26,
+          "=FF": 1353,
+          "=TT": 11432,
+          "=UU": 749
+        },
+        "confirmed_correct": [
+          11861,
+          11859
+        ],
+        "count": 14042,
+        "worst_gross": {
+          "below_one_percent": true,
+          "denominator": 11887,
+          "numerator": 41,
+          "pct": 0.3449146126020022
+        },
+        "worst_net": {
+          "below_one_percent": true,
+          "denominator": 11895,
+          "numerator": 36,
+          "pct": 0.3026481715006305
+        }
+      },
+      "frozen_losses_by_terminal_formatted_literal": {
+        "1731": [
+          [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ],
+        "2122": [
+          [
+            "unknown",
+            "unknown",
+            "correct"
+          ],
+          [
+            "unknown",
+            "unknown",
+            "unknown"
+          ]
+        ],
+        "9134": [
+          [
+            "correct",
+            "correct",
+            "correct"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ],
+        "14719": [
+          [
+            "correct",
+            "correct",
+            "correct"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ],
+        "15468": [
+          [
+            "correct",
+            "correct",
+            "correct"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ]
+      },
+      "frozen_losses_on_repeated_inputs": 0,
+      "literal_transitions": {
+        "correct_to_length": [
+          12060
+        ],
+        "correct_to_unknown": [
+          1714,
+          2122,
+          2220,
+          3245,
+          15124,
+          15523
+        ],
+        "correct_to_wrong": [
+          1717,
+          2111,
+          3260,
+          8945,
+          9916,
+          13252,
+          14714,
+          14723,
+          15129
+        ],
+        "length_to_correct": [
+          6738,
+          9904,
+          12057,
+          15377
+        ],
+        "unknown_to_correct": [
+          1731,
+          2121,
+          2252,
+          2278
+        ],
+        "wrong_to_correct": [
+          8891,
+          10126,
+          13243,
+          13251,
+          14712
+        ]
+      },
+      "pairs": 14042,
+      "scores": {
+        "formatted": {
+          "correct": [
+            11246,
+            11247
+          ],
+          "relative_loss_pct": -0.008892050506846879,
+          "transitions": {
+            "correct_correct": 11227,
+            "correct_unknown": 11,
+            "correct_wrong": 8,
+            "unknown_correct": 15,
+            "unknown_unknown": 1473,
+            "unknown_wrong": 1,
+            "wrong_correct": 5,
+            "wrong_unknown": 3,
+            "wrong_wrong": 1299
+          },
+          "unknown": [
+            1489,
+            1487
+          ]
+        },
+        "frozen": {
+          "correct": [
+            1139,
+            1136
+          ],
+          "relative_loss_pct": 0.2633889376646181,
+          "transitions": {
+            "correct_correct": 1134,
+            "correct_unknown": 5,
+            "unknown_correct": 2,
+            "unknown_unknown": 12742,
+            "wrong_wrong": 159
+          },
+          "unknown": [
+            12744,
+            12747
+          ]
+        },
+        "literal": {
+          "correct": [
+            11929,
+            11926
+          ],
+          "relative_loss_pct": 0.025148797049207812,
+          "transitions": {
+            "correct_correct": 11913,
+            "correct_unknown": 7,
+            "correct_wrong": 9,
+            "unknown_correct": 8,
+            "unknown_unknown": 706,
+            "wrong_correct": 5,
+            "wrong_unknown": 3,
+            "wrong_wrong": 1391
+          },
+          "unknown": [
+            714,
+            716
+          ]
+        },
+        "terminal": {
+          "correct": [
+            11181,
+            11182
+          ],
+          "relative_loss_pct": -0.008943743851176102,
+          "transitions": {
+            "correct_correct": 11162,
+            "correct_unknown": 11,
+            "correct_wrong": 8,
+            "unknown_correct": 15,
+            "unknown_unknown": 1548,
+            "unknown_wrong": 1,
+            "wrong_correct": 5,
+            "wrong_unknown": 3,
+            "wrong_wrong": 1289
+          },
+          "unknown": [
+            1564,
+            1562
+          ]
+        }
+      },
+      "stops": [
+        {
+          "length": 278,
+          "stop": 13764
+        },
+        {
+          "length": 277,
+          "stop": 13765
+        }
+      ]
+    },
+    "64": {
+      "conflict_withheld": {
+        "cells": {
+          "!FF": 48,
+          "!FT": 12,
+          "!FU": 4,
+          "!TF": 9,
+          "!TT": 715,
+          "!TU": 6,
+          "!UF": 1,
+          "!UT": 12,
+          "!UU": 38,
+          "=FF": 1336,
+          "=TT": 11129,
+          "=UU": 732
+        },
+        "confirmed_correct": [
+          11859,
+          11868
+        ],
+        "count": 14042,
+        "worst_gross": {
+          "below_one_percent": true,
+          "denominator": 11898,
+          "numerator": 54,
+          "pct": 0.45385779122541603
+        },
+        "worst_net": {
+          "below_one_percent": true,
+          "denominator": 11910,
+          "numerator": 42,
+          "pct": 0.3526448362720403
+        }
+      },
+      "frozen_losses_by_terminal_formatted_literal": {
+        "2122": [
+          [
+            "unknown",
+            "unknown",
+            "correct"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ],
+        "14735": [
+          [
+            "correct",
+            "correct",
+            "correct"
+          ],
+          [
+            "correct",
+            "correct",
+            "correct"
+          ]
+        ]
+      },
+      "frozen_losses_on_repeated_inputs": 0,
+      "literal_transitions": {
+        "correct_to_length": [
+          2504,
+          6184,
+          8211,
+          11274
+        ],
+        "correct_to_unknown": [
+          2220,
+          3245,
+          14276
+        ],
+        "correct_to_wrong": [
+          2049,
+          2079,
+          2111,
+          2116,
+          3206,
+          7857,
+          8213,
+          14264,
+          14743
+        ],
+        "length_to_correct": [
+          1569,
+          14263
+        ],
+        "unknown_to_correct": [
+          2120,
+          2133,
+          2150,
+          6021,
+          6041,
+          6073,
+          6181,
+          6186,
+          6830,
+          7441
+        ],
+        "wrong_to_correct": [
+          2052,
+          6018,
+          6460,
+          7638,
+          7859,
+          7863,
+          8224,
+          8671,
+          11251,
+          11364,
+          11365,
+          14756
+        ]
+      },
+      "pairs": 14042,
+      "scores": {
+        "formatted": {
+          "correct": [
+            11246,
+            11254
+          ],
+          "relative_loss_pct": -0.07113640405477503,
+          "transitions": {
+            "correct_correct": 11217,
+            "correct_unknown": 21,
+            "correct_wrong": 8,
+            "unknown_correct": 27,
+            "unknown_unknown": 1456,
+            "unknown_wrong": 3,
+            "wrong_correct": 10,
+            "wrong_unknown": 5,
+            "wrong_wrong": 1295
+          },
+          "unknown": [
+            1486,
+            1482
+          ]
+        },
+        "frozen": {
+          "correct": [
+            1138,
+            1139
+          ],
+          "relative_loss_pct": -0.08787346221441125,
+          "transitions": {
+            "correct_correct": 1136,
+            "correct_unknown": 2,
+            "unknown_correct": 3,
+            "unknown_unknown": 12742,
+            "wrong_unknown": 1,
+            "wrong_wrong": 158
+          },
+          "unknown": [
+            12745,
+            12745
+          ]
+        },
+        "literal": {
+          "correct": [
+            11928,
+            11936
+          ],
+          "relative_loss_pct": -0.0670690811535882,
+          "transitions": {
+            "correct_correct": 11912,
+            "correct_unknown": 7,
+            "correct_wrong": 9,
+            "unknown_correct": 12,
+            "unknown_unknown": 700,
+            "unknown_wrong": 1,
+            "wrong_correct": 12,
+            "wrong_unknown": 4,
+            "wrong_wrong": 1385
+          },
+          "unknown": [
+            713,
+            711
+          ]
+        },
+        "terminal": {
+          "correct": [
+            11178,
+            11187
+          ],
+          "relative_loss_pct": -0.08051529790660225,
+          "transitions": {
+            "correct_correct": 11146,
+            "correct_unknown": 24,
+            "correct_wrong": 8,
+            "unknown_correct": 31,
+            "unknown_unknown": 1530,
+            "unknown_wrong": 3,
+            "wrong_correct": 10,
+            "wrong_unknown": 5,
+            "wrong_wrong": 1285
+          },
+          "unknown": [
+            1564,
+            1559
+          ]
+        }
+      },
+      "stops": [
+        {
+          "length": 276,
+          "stop": 13766
+        },
+        {
+          "length": 281,
+          "stop": 13761
+        }
+      ]
+    }
+  },
+  "responses": 56168,
+  "review": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "subjects": 57,
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+}
