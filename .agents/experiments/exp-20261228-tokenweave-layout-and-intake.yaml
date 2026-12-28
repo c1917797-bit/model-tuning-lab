@@ -1,0 +1,252 @@
+{
+  "id": "exp-20261228-tokenweave-layout-and-intake",
+  "parent": "exp-20261228-tokenweave-weave020-regrade",
+  "source_parent": "29880fec7406604672fef6889bb19a24ce2efb6e",
+  "date": "2026-12-28",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, four 910B4, TP4, physical 2..5, logical 0..3, archival read only",
+  "version": "0.2.0",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER354.md",
+  "formal": false,
+  "changes_to_wheel": false,
+  "change_to_quality_scores": false,
+  "lossless": false,
+  "reads": {
+    "layout354c": {
+      "op": "exec-00000000000016c3",
+      "host_start": "Mon Dec 28 10:28:56 UTC 2026",
+      "host_stop": "Mon Dec 28 10:29:03 UTC 2026",
+      "root": "tw354-layout.vER5ba4o",
+      "summary": "9ae1b6a179e032a0057b9db5e8b2534937c167afd3c0e10c44feb7d35cdbad2b",
+      "layout354.py": "12f59da02104ced9d019188ca3a558adf9768d8163bacb4b63679ce136e8ff70"
+    },
+    "rc355b": {
+      "op": "exec-00000000000016c4",
+      "host_start": "Mon Dec 28 10:31:43 UTC 2026",
+      "host_stop": "Mon Dec 28 10:31:48 UTC 2026",
+      "root": "tw355-rc2.rOairm0k",
+      "summary": "d991bf70d61caacaff5139818ed5eee62cb0b448393356bfd566a978ecec0b91",
+      "cohort355.py": "0069a13326f7170c9a4b55211769a31ff5fca2fa9d3c80f7f7cb2c934f112572"
+    }
+  },
+  "historical_layouts": 25,
+  "same_wheel_credit_from_history": false,
+  "rc2_full_mmlu": false,
+  "rc2_promoted": false,
+  "rc2_control_rows": 474,
+  "rc2_control_tokens": 34403,
+  "profiles": {
+    "32": {
+      "formal_pairs_reused": 3,
+      "formal_matched": [
+        21,
+        27,
+        23
+      ],
+      "verify_direct_tp4": 13440,
+      "verify_each_projection_side_tp4": 51408,
+      "measured_direct_tp4": [
+        13440,
+        13440,
+        13440
+      ],
+      "outside_verify_direct_tp4": [
+        0,
+        0,
+        0
+      ],
+      "outside_verify_steps": [
+        [],
+        [],
+        []
+      ],
+      "first_difference_vs_gap": [
+        {
+          "absent": 11
+        },
+        {
+          "absent": 5
+        },
+        {
+          "absent": 9
+        }
+      ],
+      "historical_only": [],
+      "outside_verify_projection_rows": [],
+      "rc2_selected_shards": [
+        14,
+        17,
+        71,
+        116,
+        122
+      ],
+      "rc2_selected_count": 1626,
+      "exact_vs_A": [
+        1479,
+        1563
+      ],
+      "score_order": [
+        "native",
+        "0.2.0",
+        "0.2.2rc2"
+      ],
+      "frozen": {
+        "correct": [
+          360,
+          356,
+          360
+        ],
+        "parsed": [
+          397,
+          393,
+          397
+        ],
+        "old_lost": 5,
+        "rc2_lost": 2,
+        "recovered": 4,
+        "retained_loss": 1,
+        "introduced": 1,
+        "prior_wins_removed": 0,
+        "old_to_rc2_lost": 1,
+        "old_to_rc2_gained": 5,
+        "rc2_unknown": 2,
+        "rc2_wrong": 0
+      },
+      "literal": {
+        "correct": [
+          1452,
+          1448,
+          1453
+        ],
+        "parsed": [
+          1576,
+          1575,
+          1576
+        ],
+        "old_lost": 9,
+        "rc2_lost": 2,
+        "recovered": 7,
+        "retained_loss": 2,
+        "introduced": 0,
+        "prior_wins_removed": 5,
+        "old_to_rc2_lost": 5,
+        "old_to_rc2_gained": 10,
+        "rc2_unknown": 1,
+        "rc2_wrong": 1
+      }
+    },
+    "64": {
+      "formal_pairs_reused": 3,
+      "formal_matched": [
+        6,
+        4,
+        4
+      ],
+      "verify_direct_tp4": 53952,
+      "verify_each_projection_side_tp4": 204876,
+      "measured_direct_tp4": [
+        52800,
+        53760,
+        53760
+      ],
+      "outside_verify_direct_tp4": [
+        0,
+        0,
+        192
+      ],
+      "outside_verify_steps": [
+        [],
+        [],
+        [
+          598
+        ]
+      ],
+      "first_difference_vs_gap": [
+        {
+          "absent": 26
+        },
+        {
+          "absent": 28
+        },
+        {
+          "earlier": 21,
+          "later": 7
+        }
+      ],
+      "historical_only": [
+        {
+          "checked_calls_tp4": 192,
+          "complete_steps": 1,
+          "layout": [
+            20,
+            2688,
+            0,
+            20
+          ]
+        }
+      ],
+      "outside_verify_projection_rows": [],
+      "rc2_selected_shards": [
+        17,
+        116
+      ],
+      "rc2_selected_count": 768,
+      "exact_vs_A": [
+        619,
+        768
+      ],
+      "score_order": [
+        "native",
+        "0.2.0",
+        "0.2.2rc2"
+      ],
+      "frozen": {
+        "correct": [
+          28,
+          27,
+          28
+        ],
+        "parsed": [
+          37,
+          36,
+          37
+        ],
+        "old_lost": 2,
+        "rc2_lost": 0,
+        "recovered": 2,
+        "retained_loss": 0,
+        "introduced": 0,
+        "prior_wins_removed": 1,
+        "old_to_rc2_lost": 1,
+        "old_to_rc2_gained": 2,
+        "rc2_unknown": 0,
+        "rc2_wrong": 0
+      },
+      "literal": {
+        "correct": [
+          680,
+          679,
+          680
+        ],
+        "parsed": [
+          741,
+          741,
+          741
+        ],
+        "old_lost": 6,
+        "rc2_lost": 0,
+        "recovered": 6,
+        "retained_loss": 0,
+        "introduced": 0,
+        "prior_wins_removed": 5,
+        "old_to_rc2_lost": 5,
+        "old_to_rc2_gained": 6,
+        "rc2_unknown": 0,
+        "rc2_wrong": 0
+      }
+    }
+  }
+}
