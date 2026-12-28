@@ -1,0 +1,185 @@
+{
+  "id": "exp-20261228-tokenweave-second-step-frontier",
+  "parent": "exp-20261228-tokenweave-cold-receive",
+  "source_parent": "b1d8d8ab9208d16b68ea1e6e18fe804cc0257f1b",
+  "date": "2026-12-28",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "installed vLLM and vLLM-Ascend 0.30.0, MTP1 APC FULL_DECODE_ONLY",
+  "hardware": "yyp, original TP4 runs on 910B4 physical 2..5, offline reads only",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER358.md",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "control_rc2": "a6c125d79d6c70c00146b397b1937af72e9687a80bec8bd614dc503579e62c7b",
+  "release_changed": false,
+  "formal": false,
+  "lossless": false,
+  "reference": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+  "reads": {
+    "frontier358.py": {
+      "op": "exec-0000000000001727",
+      "host_start": "Mon Dec 28 10:58:41 UTC 2026",
+      "host_stop": "Mon Dec 28 10:58:59 UTC 2026",
+      "root": "tw358-frontier.v3xnSDI8",
+      "summary": "4b36b70c54ddb14c36993665cecf6292c741c44b968fe28394d7c83ffb23f282",
+      "source": "6c76acc092e0ab820ba84b8e2ee8b6a7e5094c881a2070b30ccaef7a93035173"
+    },
+    "drain359.py": {
+      "op": "exec-000000000000173e",
+      "host_start": "Mon Dec 28 11:02:32 UTC 2026",
+      "host_stop": "Mon Dec 28 11:02:33 UTC 2026",
+      "root": "tw359-drain.5lq71xbr",
+      "summary": "0cb9805ad11a7d057d08936ef9970c709381a0336227d5f0b54ab33f65dc7a78",
+      "source": "e0b3e04103dd6d403f3f9b160e7c277d64ec11f3c93a67be99ea2faf7acc4a74"
+    },
+    "overlay360.py": {
+      "op": "exec-0000000000001746",
+      "host_start": "Mon Dec 28 11:03:26 UTC 2026",
+      "host_stop": "Mon Dec 28 11:03:30 UTC 2026",
+      "root": "tw360-overlay.2A8kBC3H",
+      "summary": "3320e9d8239a3e8c0605ddea69784ea12b80ea338f4b3b1ee1d45d093800897e",
+      "source": "f2aa92b577950626bf675d352d6eb80e7f842b640e5f9fc705d92c84c402d899"
+    }
+  },
+  "frontier": {
+    "protocol": "MMLU, input-only one initial ADD then maximal FIFO, 896 token blocks and 8064 step budget, no eviction assumed",
+    "matching_pair": "A and release",
+    "counts": "packets / sequences / unequal IDs / frozen losses / auxiliary explicit wrong",
+    "profiles": {
+      "32": {
+        "full/full": [
+          410,
+          13120,
+          0,
+          0,
+          0
+        ],
+        "full/multi": [
+          2,
+          64,
+          50,
+          1,
+          2
+        ],
+        "full/short": [
+          17,
+          544,
+          340,
+          3,
+          4
+        ],
+        "multi/full": [
+          1,
+          32,
+          6,
+          0,
+          0
+        ],
+        "short/full": [
+          8,
+          250,
+          102,
+          0,
+          3
+        ],
+        "short/short": [
+          1,
+          32,
+          10,
+          1,
+          0
+        ]
+      },
+      "64": {
+        "full/full": [
+          399,
+          12762,
+          0,
+          0,
+          0
+        ],
+        "full/multi": [
+          3,
+          96,
+          60,
+          0,
+          0
+        ],
+        "full/short": [
+          28,
+          896,
+          594,
+          2,
+          6
+        ],
+        "multi/full": [
+          3,
+          96,
+          66,
+          0,
+          1
+        ],
+        "short/full": [
+          6,
+          192,
+          125,
+          0,
+          2
+        ]
+      }
+    }
+  },
+  "queue_entry": {
+    "consumed_after_entry": 0,
+    "consumed_after_first_pop": 0,
+    "eligible": 54,
+    "entry_changes": 0,
+    "entry_changes_vs_native": 0,
+    "first_pop_changes": 0,
+    "packets": 54,
+    "packets_crossing_entry": 0,
+    "packets_crossing_first_pop": 0,
+    "predicted_from_entry": 54,
+    "prompts": 1716,
+    "short_at_exit": 4,
+    "unknown": 0,
+    "diagnostic_traces": 6,
+    "independent_samples": false,
+    "known_formal_arrivals": false
+  },
+  "rc2": {
+    "sampling": "7 original regression shards, overlaps with original MMLU",
+    "profiles": {
+      "32": {
+        "introduced": 28,
+        "old_changed": 147,
+        "old_lost": 5,
+        "old_vs_rc2": 143,
+        "packets": 51,
+        "prefill_A_C_equal": 45,
+        "prefill_B_C_equal": 43,
+        "rc2_changed": 63,
+        "rc2_lost": 2,
+        "recovered": 112,
+        "retained": 35,
+        "rows": 1626
+      },
+      "64": {
+        "introduced": 0,
+        "old_changed": 149,
+        "old_lost": 2,
+        "old_vs_rc2": 149,
+        "packets": 24,
+        "prefill_A_C_equal": 24,
+        "prefill_B_C_equal": 17,
+        "rc2_changed": 0,
+        "rc2_lost": 0,
+        "recovered": 149,
+        "retained": 0,
+        "rows": 768
+      }
+    },
+    "directly_reproduced_changed_sequences": 63
+  },
+  "decision": "Keep 0.2.0. Snapshots at second drain did not change observed admissions. Filling to capacity was associated with new differences when native started with less work. Do not prescribe timings or splice cohorts.",
+  "next": "New independently verifiable admission mechanism or counterexample at matched schedule. Renew authorization before any new device use."
+}
