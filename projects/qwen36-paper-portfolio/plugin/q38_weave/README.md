@@ -1,5 +1,7 @@
 # q38_weave
 
+[独立设备映射版 0.3.0](../../releases/q38_weave/0.3.0/README.md)　不限定物理卡号，沿用 vLLM worker 的设备。已通过两档安装和混合命中检查。性能与精度送测继续使用下方冻结版。
+
 **正式交付 [q38_weave 0.2.0](../../releases/q38_weave/0.2.0/)**　[安装及回退](INSTALL_020.md) · [冻结源码](../../releases/q38_weave/0.2.0/plugin/src/q38_weave/) · [实测 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl) · [交付报告](../../reports/Q38_WEAVE_020_RELEASE.md)。两档使用同一个 wheel。下方开发目录及示例属于 0.2.1，正式部署请使用上面的冻结版。
 
 ## 开发候选 0.2.1
