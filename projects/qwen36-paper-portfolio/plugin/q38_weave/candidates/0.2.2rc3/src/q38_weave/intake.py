@@ -1,0 +1,332 @@
+"""First-step admission for short requests with a recently observed prefix.
+
+The hint is local to one engine. Only vLLM decides whether a block can be
+reused. The native scheduler owns all token budgets and subsequent drains.
+"""
+from array import array
+from collections import OrderedDict
+from functools import wraps
+from hashlib import sha256
+from importlib.metadata import version
+import os
+from pathlib import Path
+from types import FunctionType
+
+
+_CORE = "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5"
+
+
+def _block(engine):
+    scheduler = getattr(engine, "scheduler", None)
+    config = getattr(engine, "vllm_config", None) or getattr(scheduler, "vllm_config", None)
+    if config is None or scheduler is None:
+        return None
+    parallel = getattr(config, "parallel_config", None)
+    spec = getattr(config, "speculative_config", None)
+    cache = getattr(scheduler, "cache_config", None) or getattr(config, "cache_config", None)
+    if (getattr(parallel, "data_parallel_size", None) != 1
+            or getattr(parallel, "pipeline_parallel_size", None) != 1
+            or getattr(parallel, "tensor_parallel_size", None) != 4
+            or not getattr(cache, "enable_prefix_caching", False)
+            or getattr(spec, "num_speculative_tokens", None) != 1
+            or getattr(spec, "method", None) not in ("mtp", "qwen3_5_mtp")):
+        return 0
+    size = getattr(scheduler, "block_size", None) or getattr(cache, "block_size", None)
+    return size if type(size) is int and size > 0 else 0
+
+
+def _prefix(req, block):
+    n = getattr(req, "num_prompt_tokens", None)
+    if (type(n) is not int or not block < n <= 2 * block
+            or getattr(req, "lora_request", None) is not None
+            or getattr(req, "mm_features", None) or getattr(req, "resumable", False)
+            or getattr(req, "prompt_embeds", None) is not None):
+        return None
+    hashes = getattr(req, "block_hashes", None)
+    if hashes and len(hashes) == n // block and isinstance(hashes[0], bytes):
+        return "block", sha256(hashes[0]).digest()
+    ids = getattr(req, "prompt_token_ids", None)
+    if not isinstance(ids, (list, tuple)) or len(ids) != n or getattr(req, "cache_salt", None):
+        return None
+    return "tokens", sha256(array("I", ids[:block])).digest()
+
+
+def _short_key(req, block):
+    """Only unsalted text with a complete quarter block and a nonempty tail."""
+    n = getattr(req, "num_prompt_tokens", None)
+    if (type(block) is not int or block < 4 or block % 4 or type(n) is not int
+            or not block // 4 < n < block or getattr(req, "resumable", False)
+            or getattr(req, "cache_salt", None) is not None
+            or getattr(req, "lora_request", None) is not None
+            or getattr(req, "prompt_embeds", None) is not None
+            or getattr(req, "encoder_prompt_token_ids", None) is not None):
+        return None
+    for field in ("mm_features", "multi_modal_data", "multi_modal_inputs", "mm_hashes"):
+        value = getattr(req, field, None)
+        if value is not None and (not isinstance(value, (tuple, list, dict)) or len(value)):
+            return None
+    ids = getattr(req, "prompt_token_ids", None)
+    if not isinstance(ids, (list, tuple)) or len(ids) != n:
+        return None
+    edge = block // 4
+    return sha256(array("I", ids[:edge])).digest(), sha256(array("I", ids[edge:])).digest()
+
+
+def _cold_neighbor(inbox, add, item, pair, block):
+    """Look only at the ready FIFO head. Never consume a second message."""
+    if pair is None:
+        return False
+    try:
+        client = item[1][0].client_index
+        if type(client) is not int or client < 0:
+            return False
+        with inbox.mutex:
+            if not inbox.queue or inbox.queue[0][0] != add:
+                return False
+            head = inbox.queue[0]
+        # Only the consumer removes messages. Producers may append controls
+        # during this comparison, so recheck the complete queue before use.
+        other = head[1][0]
+        peer = other.client_index
+        if type(peer) is not int or peer != client:
+            return False
+        key = _short_key(other, block)
+        if key is None or pair[0] != key[0] or pair[1] == key[1]:
+            return False
+        with inbox.mutex:
+            return bool(inbox.queue and inbox.queue[0] is head
+                        and all(message[0] == add for message in inbox.queue))
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
+class _SharedPrefixes:
+    """Keep 256 distinct short prefixes, separate from the full-block LRU."""
+    def __init__(self):
+        self.recent = OrderedDict()
+
+    def observe(self, req, block):
+        self.last_pair = None
+        try:
+            pair = _short_key(req, block)
+        except (TypeError, ValueError, OverflowError, IndexError):
+            return False
+        if pair is None:
+            return False
+        self.last_pair = pair
+        prefix, tail = pair
+        # A first digest remembers a single distinct tail. None means at
+        # least two tails were already seen. Test before including this ADD.
+        first = self.recent.pop(prefix, tail)
+        self.recent[prefix] = first if first == tail else None
+        if len(self.recent) > 256:
+            self.recent.popitem(last=False)
+        return first is None
+
+
+class _Intake:
+    def __init__(self):
+        self.recent = OrderedDict()
+        self.short = _SharedPrefixes()
+        self.cold = self.cold_activated = self.cold_announced = False
+        self.short_seen = self.short_activated = self.short_announced = False
+        self.block = None
+        self.seen = self.solo = self.active = False
+        self.activated = self.announced = False
+
+    def enabled(self, engine):
+        if self.block is None:
+            self.block = _block(engine)
+        return bool(self.block)
+
+    def remember(self, req):
+        self.short_seen = self.short.observe(req, self.block)
+        if self.short_seen:
+            self.seen = True
+            return
+        self.seen = False
+        try:
+            key = _prefix(req, self.block)
+        except (TypeError, ValueError, OverflowError, IndexError):
+            return
+        if key is not None:
+            self.seen = key in self.recent
+            self.recent[key] = None
+            self.recent.move_to_end(key)
+            if len(self.recent) > 256:
+                self.recent.popitem(last=False)
+
+
+class _Pending:
+    """Deliver the already consumed multipart message exactly once."""
+    def __init__(self, frames):
+        self.frames = frames
+
+    def recv_multipart(self, *, copy):
+        frames, self.frames = self.frames, None
+        return frames
+
+
+class _Proxy:
+    def __init__(self, original):
+        self.original = original
+
+    def __getattr__(self, name):
+        return getattr(self.original, name)
+
+
+def _private_zmq(zmq, engine, state):
+    class Poller(_Proxy):
+        registered = False
+        sock = None
+
+        def register(self, sock, flags):
+            result = self.original.register(sock, flags)
+            try:
+                valid = (not self.registered and flags == zmq.POLLIN
+                         and sock.getsockopt(zmq.TYPE) == zmq.DEALER
+                         and sock.getsockopt(zmq.RCVTIMEO) == -1)
+            except (AttributeError, OSError, zmq.ZMQError):
+                valid = False
+            self.registered = True
+            self.sock = sock if valid else None
+            engine._weave_intake = state if valid else None
+            return result
+
+        def poll(self, *args, **kwargs):
+            if self.sock is not None and state.active and not args and not kwargs:
+                try:
+                    frames = self.sock.recv_multipart(copy=False, flags=zmq.DONTWAIT)
+                except zmq.Again:
+                    pass
+                else:
+                    return [(_Pending(frames), zmq.POLLIN)]
+            return self.original.poll(*args, **kwargs)
+
+    class Module(_Proxy):
+        def Poller(self, *args, **kwargs):
+            return Poller(zmq.Poller(*args, **kwargs))
+
+    return Module(zmq)
+
+
+def _install(cls, add):
+    receiver = cls.process_input_sockets
+    if getattr(receiver, "_weave_receiver", False):
+        return
+    drain = cls._process_input_queue
+    handle = cls._handle_client_request
+    step = cls._process_engine_step
+
+    @wraps(receiver)
+    def receive(self, input_addresses, coord_input_address, *args, **kwargs):
+        if type(self) is not cls or coord_input_address is not None or len(input_addresses) != 1:
+            return receiver(self, input_addresses, coord_input_address, *args, **kwargs)
+        # Scope the poller to this receiver only. No global zmq or socket changes.
+        state = _Intake()
+        namespace = receiver.__globals__.copy()
+        namespace["zmq"] = _private_zmq(namespace["zmq"], self, state)
+        run = FunctionType(receiver.__code__, namespace, receiver.__name__,
+                           receiver.__defaults__, receiver.__closure__)
+        run.__kwdefaults__ = receiver.__kwdefaults__
+        try:
+            return run(self, input_addresses, coord_input_address, *args, **kwargs)
+        finally:
+            self._weave_intake = None
+
+    @wraps(handle)
+    def dispatch(self, *args, **kwargs):
+        result = handle(self, *args, **kwargs)
+        state = getattr(self, "_weave_intake", None)
+        if state is not None and len(args) == 2 and args[0] == add and state.enabled(self):
+            state.remember(args[1][0])
+        return result
+
+    @wraps(drain)
+    def intake(self):
+        state = getattr(self, "_weave_intake", None)
+        if (state is None or not self.process_input_queue_block or not self.is_running()
+                or self.has_work() or not state.enabled(self)):
+            return drain(self)
+        # Mirror the pinned idle get. Only a shared, uncontended first ADD can
+        # end this drain early. No waits for further messages or batch sizes.
+        inbox = self.input_queue
+        if state.activated and not state.announced and inbox.empty():
+            state.announced = True
+            print(f"q38_weave intake active pid={os.getpid()}", flush=True)
+        if state.short_activated and not state.short_announced and inbox.empty():
+            state.short_announced = True
+            print(f"q38_weave subblock active pid={os.getpid()}", flush=True)
+        if state.cold_activated and not state.cold_announced and inbox.empty():
+            state.cold_announced = True
+            print(f"q38_weave cold active pid={os.getpid()}", flush=True)
+        self._notify_idle_state_callbacks()
+        if inbox.empty():
+            with self.aborts_queue.mutex:
+                self.aborts_queue.queue.clear()
+        item = inbox.get(block=True)
+        state.seen = state.solo = state.cold = False
+        state.short.last_pair = None
+        self._handle_client_request(*item)
+        pair, state.short.last_pair = state.short.last_pair, None
+        if (item[0] != add or (not state.seen and pair is None)
+                or not self.is_running() or not self.has_work()
+                or tuple(self.scheduler.get_request_counts()) != (0, 1)):
+            return drain(self)
+        if state.seen:
+            with inbox.mutex:
+                control = any(message[0] != add for message in inbox.queue)
+            if control:
+                return drain(self)
+        elif not _cold_neighbor(inbox, add, item, pair, state.block):
+            return drain(self)
+        if not self.aborts_queue.empty():
+            return drain(self)
+        state.cold = not state.seen
+        state.solo = True
+
+    @wraps(step)
+    def advance(self):
+        state = getattr(self, "_weave_intake", None)
+        if state is None or not state.solo:
+            return step(self)
+        state.solo = False
+        state.active = tuple(self.scheduler.get_request_counts()) == (0, 1)
+        try:
+            result = step(self)
+            if state.active:
+                if state.cold:
+                    state.cold_activated = True
+                elif state.short_seen:
+                    state.short_activated = True
+                else:
+                    state.activated = True
+            return result
+        finally:
+            state.active = False
+
+    receive._weave_receiver = True
+    cls._handle_client_request = dispatch
+    cls._process_input_queue = intake
+    cls._process_engine_step = advance
+    cls.process_input_sockets = receive
+
+
+def register():
+    """Called by q38_weave.register after its allowlist check."""
+    try:
+        if any(version(name).split("+")[0] != "0.30.0" for name in ("vllm", "vllm-ascend")):
+            return
+        from vllm.v1.engine import core
+        cls = core.EngineCoreProc
+        if (getattr(cls.process_input_sockets, "_weave_receiver", False)
+                or sha256(Path(core.__file__).read_bytes()).hexdigest() != _CORE):
+            return
+        methods = (cls.process_input_sockets, cls._process_input_queue,
+                   cls._handle_client_request, cls._process_engine_step)
+        if "zmq" not in vars(core) or any(fn.__globals__ is not vars(core) for fn in methods):
+            return
+        add = core.EngineCoreRequestType.ADD
+    except (ImportError, OSError, AttributeError, TypeError):
+        return
+    _install(cls, add)

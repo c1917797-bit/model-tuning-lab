@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S311–321 空闲控制消息和双档分片复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER314.md)和[回执](experiments/exp-20261228-tokenweave-coarrival-and-holdout.yaml)。0.2.2rc4 在第 017 片受控复验从 359/384 恢复至 384/384，25 条均恢复，无新增。自然运行 32K #017 的 119,473 个 token、64K #071 的 20,336 个 token 各 384 条全等，均未触发冷路径。64K 结束后有一次输出处理器异常，检查退出码 0。原有 32K #122 的 15468、15478 两题，rc2 首行未判、末行均对，首个 token 已不同。原判保持。优先解决第二步排批漂移。两档旧计时不重跑，不继承给候选。
+
 [S303–310 串行全量与七个历史失分分片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER310.md)和[回执](experiments/exp-20261228-tokenweave-regression-cohort-and-full-serial.yaml)。0.2.1 的 64K GSM8K 和 HumanEval 共 1,483 条、528,627 个输出 token 全等。0.2.2rc2 的 32K 对原生 1,563/1,626 条全等，仍有第 15468、15478 题从原对变未判。64K 768/768。无 Weave 受控原生对照按固定服务 474/474 条与 rc2 一致，63/63 条自由差异均复现。S290 至 S310 已收尾，2–5 卡已释放。保留自由失败和已有三轮，不重复提交。未通过整体无损。
 
 [S301–302 同一独立插件通过双档第 116 片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER302.md)和[回执](experiments/exp-20261228-tokenweave-shared-subblock-candidate.yaml)。[0.2.2rc2 的源码、wheel 和安装说明](../projects/qwen36-paper-portfolio/plugin/q38_weave/candidates/0.2.2rc2/README.md)已单独归档。两档第 116 片各 384/384 全等，148,870 个 token，原生和候选均判对 24，32K 新增的 22 条在本次消失。S303 原队列按档检查第 017 片。S290 64K 0.2.1 GSM8K 前 640 条全等。旧三轮与新候选分别记录，未完成整体无损。
