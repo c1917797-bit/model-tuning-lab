@@ -76,7 +76,7 @@ python3.11 -B -m unittest test297 test_intake297 test_cross298 test_shape299 tes
 python3.11 -B cross298.py "$E" | cmp - "$L/tw298-cross.7awVHlQH/result.json"
 python3.11 -B shape299.py "$E" | cmp - "$L/tw299-shapes.t7UPzd5s/result.json"
 cd "$J291"
-PYTHONPATH="$J291:$F" python3.11 -B "$F/steps300.py" "$F/../../plugin/q38_weave/wheels/q38_weave-0.2.1-py3-none-any.whl" | cmp - "$L/tw300-steps.vQfe8hNP/result.json"
+PYTHONPATH="$J291:$F" python3.11 -B -P "$F/steps300.py" "$F/../../plugin/q38_weave/wheels/q38_weave-0.2.1-py3-none-any.whl" | cmp - "$L/tw300-steps.vQfe8hNP/result.json"
 ```
 
 [候选构建](build297.py)需要同一份源码、0.2.1 wheel、Python、pip 和 setuptools。用全新路径执行以下命令重建。实测构建环境为 setuptools 84.1.0，其他打包器版本可能改变包内元数据。应比较完整摘要及回执中的文件摘要。普通用户不需要构建。0.2.2rc1 只作研究候选。针对短于一块的提示已另起 S302，在原机回执可见前不推断其效果。

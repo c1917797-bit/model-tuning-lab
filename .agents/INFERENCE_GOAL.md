@@ -12,6 +12,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。2026-12-23 用户修订，两档各三轮正式配对吞吐增益中位数 ≥10%，且精度无损。精度启动线同为 10%。下方各阶段旧目标和当时时间差只作历史记录。
 
+[S301–302 同一独立插件通过双档第 116 片](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER302.md)和[回执](experiments/exp-20261228-tokenweave-shared-subblock-candidate.yaml)。[0.2.2rc2 的源码、wheel 和安装说明](../projects/qwen36-paper-portfolio/plugin/q38_weave/candidates/0.2.2rc2/README.md)已单独归档。两档第 116 片各 384/384 全等，148,870 个 token，原生和候选均判对 24，32K 新增的 22 条在本次消失。S303 原队列按档检查第 017 片。S290 64K 0.2.1 GSM8K 前 640 条全等。旧三轮与新候选分别记录，未完成整体无损。
+
 [S297–300 独立安装和实际形状核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER300.md)和[回执](experiments/exp-20261228-tokenweave-clean-intake-and-coverage.yaml)。0.2.2rc1 移除诊断扩展后单独运行，第 116 片 64K 384/384，32K 362/384，两档冻结均零退步。32K 尾批新变 22 条，仍未过无损。S298 验明原生自比 67/96、16/96。S299–300 的 GDN 写入覆盖缺口无法解释至少 50/82 条变化。原三轮 32K +11.57%、64K +15.06% 仍按原版本记录。S290 64K GSM8K 前 384 条全等，继续单并发原队列。S302 新候选已分开排队，先读原机结果再决定扩测。
 
 [S296 同序目标状态与跨配置复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER296.md)和[回执](experiments/exp-20261228-tokenweave-state-and-cross-profile.yaml)。S291 已过 64K 第二轮同序目标模型活跃缓存和采样核对，每臂 1,490 步、762,880 份状态摘要。S295 在 32K 第 116 片复核热前缀策略，384/384 全等，两档为同一组题。独立诊断不能与正式计时合并，仍未达成自由调度无损。S290 64K HumanEval 全量通过、GSM8K 首片 128/128 全等，其余查 S290 队列与 S296 自动复核终态，不重复执行。
