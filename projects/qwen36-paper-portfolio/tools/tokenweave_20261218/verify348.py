@@ -79,9 +79,10 @@ def profile(row, pairs):
 
 
 def verify(wheel, details, report):
+    require(pin(details) == MEASUREMENTS and pin(report) == SUMMARY, "aggregate evidence changed")
     require(sha256(wheel).hexdigest() == WHEEL == report["wheel_sha256"] == details["wheel_sha256"],
             "wheel checksum")
-    require(pin(details) == MEASUREMENTS and pin(report) == SUMMARY, "aggregate evidence changed")
+
     require(details["arm_order"] == ["A","B"] and details["output_tokens"] == 32*512, "protocol")
     rows = {}
     for k in ("32","64"):
@@ -100,6 +101,9 @@ def run(root):
 
 
 if __name__ == "__main__":
-    result = run(Path(__file__).resolve().parents[1])
+    try:
+        result = run(Path(__file__).resolve().parents[1])
+    except (OSError,ValueError) as exc:
+        raise SystemExit(f"Verification failed: {exc}") from exc
     print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     raise SystemExit(0 if result["delivery_pass"] else 1)
