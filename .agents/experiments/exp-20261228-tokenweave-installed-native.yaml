@@ -1,0 +1,257 @@
+{
+  "id": "exp-20261228-tokenweave-installed-native",
+  "parent": "exp-20261228-tokenweave-release-020",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER343.md",
+  "source_parent": "69e2e61915820809c8c13b916c23fad0ec23c344",
+  "source_control": "349f232a85524291cbc6a769b64fda6c5f1c846e",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "date": "2026-12-28",
+  "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "version": "0.2.0",
+  "formal": false,
+  "additional_performance_rounds": 0,
+  "additional_quality_tasks": 0,
+  "free_token_lossless": false,
+  "changes_to_wheel": false,
+  "s343": {
+    "before_control": {
+      "file": "tw343-match.fXzi4Faz/reuse.json",
+      "sha256": "1b4dec4c4d3ec78c99bbfd7162b41582f069fed1a5d0e3355cba12410aeb70bc",
+      "checked": 31,
+      "deployments": {
+        "32": {
+          "order_overlap_max": 4,
+          "same_order": [],
+          "same_order_and_frames": [],
+          "services": 10
+        },
+        "64": {
+          "order_overlap_max": 5,
+          "same_order": [],
+          "same_order_and_frames": [],
+          "services": 21
+        }
+      },
+      "other_or_unresolved": [],
+      "purpose": "reuse screen only, input identity, observable order and frames",
+      "source": "760ab6d2c6c05f808c7727e4d04c8e0459516cdc345c49514359f0b56c2132bc"
+    },
+    "file": "tw343-hold.jyDOpUqV/summary.json",
+    "sha256": "2e1ae17d9a549fe7d1176f85d83716e2d54382560b66bea4676bf9a0f3eb6236",
+    "profiles": {
+      "32": {
+        "source_counts": {
+          "A1": 20,
+          "controlled_C_only": 2,
+          "other_free_A": 7,
+          "unseen": 3
+        },
+        "stability_free_native": 19,
+        "stability_all_six_native": 13,
+        "unseen": [
+          "request-00",
+          "request-13",
+          "request-27"
+        ]
+      },
+      "64": {
+        "source_counts": {
+          "A1": 4,
+          "controlled_C_only": 2,
+          "other_free_A": 3,
+          "unseen": 23
+        },
+        "stability_free_native": 3,
+        "stability_all_six_native": 2,
+        "unseen": [
+          "request-00",
+          "request-02",
+          "request-03",
+          "request-04",
+          "request-05",
+          "request-06",
+          "request-07",
+          "request-08",
+          "request-12",
+          "request-13",
+          "request-14",
+          "request-15",
+          "request-16",
+          "request-17",
+          "request-18",
+          "request-20",
+          "request-21",
+          "request-22",
+          "request-23",
+          "request-24",
+          "request-26",
+          "request-27",
+          "request-31"
+        ]
+      }
+    }
+  },
+  "s345": {
+    "no_device_failure": "tw202-pairs.control345.WIeK4yni/preflight.log",
+    "recovery": "Each profile is preflighted in an independent process before admission.",
+    "directory": "tw202-pairs.control345.CdwaXkUV",
+    "claim": "tw345-claim.json",
+    "pid": 3804717,
+    "boot_ticks": 750627979,
+    "boot_id": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "launcher_operation": "exec-000000000000166a",
+    "until": "2026-12-28T10:24:24Z"
+  },
+  "s346": {
+    "file": "tw346-check.2M519Rln/summary.json",
+    "sha256": "0e540ad9c07031e14481b5e5ef15ca3150e37c9b0c4f33c29a9cb991d87dbfbd",
+    "diagnostic_only": true,
+    "free_token_lossless": false,
+    "frozen_scoring_changed": false,
+    "original_review": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+    "profiles": {
+      "32": {
+        "both_wrong_conflicts": [
+          0,
+          1
+        ],
+        "changed_conflict_pairs": 3,
+        "confirmed_correct": [
+          11116,
+          11119
+        ],
+        "conflicts": [
+          66,
+          65
+        ],
+        "count": 14042,
+        "extra_from_both_wrong": 0,
+        "gross_upper_below_one_percent": true,
+        "gross_upper_pct": 0.6027347966894566,
+        "previous_upper": 66,
+        "upper": 67
+      },
+      "64": {
+        "both_wrong_conflicts": [
+          0,
+          0
+        ],
+        "changed_conflict_pairs": 8,
+        "confirmed_correct": [
+          11113,
+          11123
+        ],
+        "conflicts": [
+          66,
+          65
+        ],
+        "count": 14042,
+        "extra_from_both_wrong": 0,
+        "gross_upper_below_one_percent": true,
+        "gross_upper_pct": 0.9808332583460811,
+        "previous_upper": 102,
+        "upper": 109
+      }
+    }
+  },
+  "s347": {
+    "file": "tw347-net.atlY80jy/summary.json",
+    "sha256": "e15840f13f6bc78d036bda6b86859391acc0da6faf2e828b5acaeb22feed6c24",
+    "public_tables": "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_COUNTS.json"
+  },
+  "s348": {
+    "offline_command": "python tools/verify348.py",
+    "module": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/verify348.py",
+    "changed_grade": false,
+    "strict_threshold": "100*(A_correct-B_correct)<A_correct per complete task and deployment"
+  },
+  "s349": {
+    "file": "tw349-read.6y3XNOSZ/verified.json",
+    "sha256": "e3ff9a8d8b69777db60e45a5a091fbee799a76dcd0c8edf2256681643d47072a",
+    "operation": "exec-0000000000001686",
+    "released_check_utc": "2026-12-28T09:26:42Z",
+    "formal": false,
+    "free_lossless": false,
+    "holdout": "2e1ae17d9a549fe7d1176f85d83716e2d54382560b66bea4676bf9a0f3eb6236",
+    "job": "tw202-pairs.control345.CdwaXkUV",
+    "launch": "b3de0b06c5a29b4808b2c27dd579f59a8ab574b23e0762316f2495de9ab9665b",
+    "results": {
+      "ctrl345-q32": {
+        "blocks": null,
+        "end": "2026-12-28T09:26:12Z",
+        "enqueued": 34,
+        "first_different_frame": null,
+        "first_different_id_step_in_install": null,
+        "manifest": "7d586399766ca2a13b9fe34d6435e31f7b70b1b9bbd8f31555022bcda5fe980b",
+        "owner": "tw-ctrl345-q32.obJoIxqB",
+        "previously_unseen": 3,
+        "remaining": [],
+        "report": "8486c1d062858332fd54cd450a60f624da1390800289fb8738cb793e222bf549",
+        "start": "2026-12-28T09:20:21Z",
+        "three": {
+          "changed": 12,
+          "first_change_records_equal": true,
+          "formal": false,
+          "free_all_ids_equal": false,
+          "full_changed_streams_reproduced": 12,
+          "matched_tokens": 16384,
+          "native_vs_control": 20,
+          "native_vs_release": 20,
+          "release_vs_control": 32,
+          "response_control_exact": true,
+          "same_geometry": true,
+          "same_observed_order": true,
+          "same_packet_widths": 32,
+          "step_counts": [
+            337,
+            329,
+            329
+          ],
+          "worker_state_proven": false
+        },
+        "unseen_reproduced": 3
+      },
+      "ctrl345-q64": {
+        "blocks": 924,
+        "end": "2026-12-28T09:19:45Z",
+        "enqueued": 34,
+        "first_different_frame": null,
+        "first_different_id_step_in_install": null,
+        "manifest": "b239256d7b9b7fb4e8e576bf957a16b5c548544c902d7fcd06ea7988d8880f5f",
+        "owner": "tw-ctrl345-q64.LnYFf3dE",
+        "previously_unseen": 23,
+        "remaining": [],
+        "report": "4578d6be672e510665b7f9dec8c8d4da47bcdeae611fd415f56d188232849e2f",
+        "start": "2026-12-28T09:08:28Z",
+        "three": {
+          "changed": 28,
+          "first_change_records_equal": true,
+          "formal": false,
+          "free_all_ids_equal": false,
+          "full_changed_streams_reproduced": 28,
+          "matched_tokens": 16384,
+          "native_vs_control": 4,
+          "native_vs_release": 4,
+          "release_vs_control": 32,
+          "response_control_exact": true,
+          "same_geometry": true,
+          "same_observed_order": true,
+          "same_packet_widths": 32,
+          "step_counts": [
+            935,
+            942,
+            942
+          ],
+          "worker_state_proven": false
+        },
+        "unseen_reproduced": 23
+      }
+    },
+    "source": "760ab6d2c6c05f808c7727e4d04c8e0459516cdc345c49514359f0b56c2132bc",
+    "terminal": "f6e7048ed6a6a6fef6fae5137865da8e5e36f95701d9b25541a24d1f78a53fa5",
+    "worker_state_proven": false
+  }
+}
