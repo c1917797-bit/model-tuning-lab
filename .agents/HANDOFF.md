@@ -2,6 +2,8 @@
 
 [现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
+[S333–336 引擎收件与实际排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER333.md)和[回执](experiments/exp-20261228-tokenweave-add-timeline.yaml)。32K 第 122 片 rc4 加观测，91 个实例已绑定。第二包首条后的 31 条发送均完成，第二轮取队列前仅 29 条入队。与同序原生完整匹配 90/90，对冻结 A 仍 70/90，两题原对转未判。最长轮询只在目标包与历史第二步人数一致，独立 12 包为 0/12。拒绝以此切分。08:22 UTC 结束，四卡释放。原门槛保持。只推进能保留既有对齐样本且在独立数据上有依据的方案，勿重复同一实验。
+
 [S327–332 自由排批与原生重复题](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER327.md)和[回执](experiments/exp-20261228-tokenweave-layout-invariance.yaml)。yyp 原机离线复核。固定列分区在真实投影回放中会改变 29,568,301 个原本稳定的 BF16 元素。两档原生各有 27 对相同输入，15 对输出不同，首行判分冲突为 0。旧版全部 7 次失分落在预测归约分区变化组。前缀唯一分界未覆盖失分。保留逐项和逐 token 门槛，不发布。后续只验证不依赖历史分组、能保留既有对齐样本的入批机制，按请求实例而非提示摘要去重复核。
 
 [S322–326 两道首行未判的排查](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER323.md)和[回执](experiments/exp-20261228-tokenweave-executor-fifo.yaml)。32K 第 122 片 rc5 在第二包提交时队列 0，轮询时 31，分批策略未采用。rc6 关闭整步全短输入的 GDN 优化写出和混合投影，四秩零命中。两版各与同调度原生 D 完整匹配 90/90，与历史 A 匹配 70/90。首行 40 对 42，15468、15478 仍从原对变未判。保留异步关停故障记录。两版均未准入，勿重复同一实验。

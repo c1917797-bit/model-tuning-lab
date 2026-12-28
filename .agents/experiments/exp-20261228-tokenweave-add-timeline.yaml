@@ -1,0 +1,241 @@
+{
+  "id": "exp-20261228-tokenweave-add-timeline",
+  "parent": "exp-20261228-tokenweave-layout-invariance",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER333.md",
+  "source_parent": "82724e65506c5c11da38ee8a5ded5a4f663b6383",
+  "target": "yyp, Qwen3.8-27B BF16, vLLM and vLLM-Ascend 0.30.0, TP4, MTP1, APC, FULL_DECODE_ONLY, 910B4 physical 2..5",
+  "root": "continuation-48h-20261226T090302Z.78m6y5ZG",
+  "formal": false,
+  "lossless": false,
+  "accepted": false,
+  "profile": 32,
+  "stage": 122,
+  "count": 90,
+  "retirement_count": 1,
+  "native": "9618f4fcaf6b5905cdc15a7a49967af43363f5427c2c6ba0b40750d2e141e4e0",
+  "free_measurement": false,
+  "versions": "0.2.2rc4 with q333_probe; no changes to installed vLLM files or production wheel",
+  "policy_change": false,
+  "score_original_020_rc4diag": [
+    42,
+    41,
+    40
+  ],
+  "s333": {
+    "folder": "tw333-trace.6kh0lA1N",
+    "formal": false,
+    "launch": "b1b59a6b65a6cc65e15c7e607c94cf34ae5ef2007224a6339320da35de71186e",
+    "pid": 3796311,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 750325686,
+    "wheel": "85bcfa975168cb8b04dc86e623ba6b623ebff666eb4abefd179d68069c244df7",
+    "site": "tw316-wheel.CSYOQRYd",
+    "site_pin": "c4daa16a1bc47349aa4c7b671ba7e705ec114477fc8dd01f2dd825eef028030d",
+    "owner": "tw333-q32-122-6kh0la1n.uq1Fn3DT",
+    "start": "2026-12-28T08:17:56Z",
+    "end": "2026-12-28T08:22:00Z",
+    "terminal_audit": "e1fdf069ec7c8cac6a6a64d4059afffca039745d02f6891335b95693cffe9f20",
+    "exit": 0,
+    "resource_tracker_warning": 6,
+    "ops": {
+      "prep333": "exec-0000000000001625",
+      "check333": "exec-0000000000001626",
+      "launch333": "exec-0000000000001627",
+      "stage333e": "exec-000000000000162d"
+    },
+    "precheck_recovery": "Initial setup invoked deployment check with offline-only env flags; no service. Verified original native env in clean shell before admission."
+  },
+  "s334": {
+    "folder": "tw334-review.l6ekjhmD",
+    "launch": "13ee65c57e87fbf281ad32947d41517d4bda9c0feba9dcea12c1c82c2f685eb8",
+    "op": "exec-000000000000162e",
+    "trace": {
+      "q333_api.bin": "a3afb2505c913864edd2eab4ada3eb779e6c6f1f9a1ef3d52c97c9da093f676c",
+      "q333_pop.bin": "b3c45f4b1170ce48eac42b2d242ce02a0cc079bde6e67c09db92ea2f577b9906",
+      "q333_recv.bin": "c2846280c6371ed89af3e960762bd65ade795653a87d20a6c348f25283367235",
+      "q333_step.bin": "b1b0ac859ba3dd69a5c62b1aa8bb505aa53ff100ac83a6b23c7184cc263ac458"
+    },
+    "verdict": "596eadae9cf89397d64a5adc0ff01ffae61261ab80a8ad1c593dac91884adfb0",
+    "report": "6e54ab559d846a7d5f8f696aa3e7b1617cb017d32d2ed727632f299866b1256d",
+    "target_packet": {
+      "again": [],
+      "awake_at_step_exit": {
+        "await_returned": 31,
+        "decoded": 29,
+        "enqueued": 29,
+        "transmit_returned": 31
+      },
+      "before_second": 29,
+      "completed_on_return": {
+        "1": 31
+      },
+      "count": 32,
+      "drained": [
+        1,
+        29,
+        2
+      ],
+      "first_step_ms": 271.4171,
+      "hit": [],
+      "last_api_margin_ms": 262.5601,
+      "last_queue_margin_ms": -7.2529,
+      "max_await_ms": 0.0138,
+      "max_poll_ms": 54.1974,
+      "route_histogram": {
+        "0": 31
+      },
+      "scheduled": [
+        1,
+        29,
+        2
+      ]
+    }
+  },
+  "s335": {
+    "folder": "tw335-gaps.PXvY9q7i",
+    "launch": "c1910fe8539b5fd83d191423ac4e7aef82325beb51b728b7bcfb943087e7b5fe",
+    "op": "exec-0000000000001635",
+    "report": "4ea29ae65d79e624048d9c9da27f349e34e575eede0bb9d5e6a347ed3001c7e4",
+    "rejections": [
+      "tw335-gaps.wLgt0t9p failed comparison of integer keys with serialized string keys (exec-0000000000001632)",
+      "tw335-gaps.Wv62oSpW invalid control rows, used get timestamps instead of put (exec-0000000000001633)"
+    ],
+    "result": "Poll maximum matches historical second count in target only; 0/12 in previous independent trace. Reject as cue."
+  },
+  "s336": {
+    "folder": "tw336-recheck.TE3MEpCP",
+    "launch": "183ce914eed3c5e7c4045e3882a57834cb94702d84658455dfa2d5299ac1c848",
+    "op": "exec-0000000000001636",
+    "report": "5b117df51dc761cca4aaf5990bf5addbe0d11f66197a6226e299a2e4002c73a3",
+    "comparisons": {
+      "A": {
+        "exact": [
+          32,
+          21,
+          17
+        ],
+        "steps": [
+          true,
+          false,
+          false
+        ],
+        "targets": [
+          false,
+          false
+        ]
+      },
+      "A1": {
+        "exact": [
+          22,
+          32,
+          18
+        ],
+        "steps": [
+          false,
+          true,
+          false
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "A2": {
+        "exact": [
+          22,
+          32,
+          18
+        ],
+        "steps": [
+          false,
+          true,
+          false
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "D": {
+        "exact": [
+          32,
+          32,
+          26
+        ],
+        "steps": [
+          true,
+          true,
+          true
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "original": {
+        "exact": [
+          32,
+          21,
+          17
+        ],
+        "steps": [
+          true,
+          false,
+          false
+        ],
+        "targets": [
+          false,
+          false
+        ]
+      },
+      "rc2": {
+        "exact": [
+          32,
+          32,
+          26
+        ],
+        "steps": [
+          true,
+          true,
+          true
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "rc5": {
+        "exact": [
+          32,
+          32,
+          26
+        ],
+        "steps": [
+          true,
+          true,
+          true
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "rc6": {
+        "exact": [
+          32,
+          32,
+          26
+        ],
+        "steps": [
+          true,
+          true,
+          true
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      }
+    }
+  }
+}
