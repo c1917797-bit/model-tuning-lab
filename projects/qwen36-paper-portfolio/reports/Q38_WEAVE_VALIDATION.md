@@ -1,5 +1,7 @@
 # q38_weave 0.2.0 在 Qwen3.8-27B 上的端到端验证
 
+> **2026-12-28 更新**　按用户最新的分档、分任务相对精度损失严格小于 1% 标准，0.2.0 同一 wheel 达标。详见[交付结论与限制](Q38_WEAVE_020_RELEASE.md)和[锁定版本安装说明](../plugin/q38_weave/INSTALL_020.md)。下面保留原零回退验收结论和原始计时。
+
 > [0.2.1 串行全量与 0.2.2rc2 七个分片复核](../tools/tokenweave_20261218/PAPER310.md)已归档。两道逐题回退仍在。下文按原始版本保留，旧版速度不能直接赋给候选。
 
 > [0.2.1 的 64K 三轮重算与 MMLU 接收试验](../tools/tokenweave_20261218/PAPER285.md)复现 82/82 条变化。同序原生逐 token 全等，自由调度未过。两种缩短接收时间的方案都未解决逐题分歧。
@@ -12,11 +14,11 @@
 
 > [0.2.1 的 64K 三轮正式配对和精度排查](../tools/tokenweave_20261218/PAPER254.md)已单列。新版该档吞吐中位 +15.06%，仍未满足完整无损标准。
 
-> 当前[独立插件](../plugin/q38_weave/README.md)已更新为 0.2.1 候选版。[新包验证记录](../tools/tokenweave_20261218/PAPER242.md)和[两档普通安装实测](../tools/tokenweave_20261218/PAPER248.md)单列。下文三轮计时、精度与复现命令始终对应 0.2.0。
+> 后续[独立插件](../plugin/q38_weave/README.md)曾更新为 0.2.1 候选版。[新包验证记录](../tools/tokenweave_20261218/PAPER242.md)和[两档普通安装实测](../tools/tokenweave_20261218/PAPER248.md)单列。下文三轮计时、精度与复现命令始终对应 0.2.0。
 
 **两档性能通过，精度无损未通过。** 2026 年 12 月 27 日复核，原生 MTP1 与统一版插件各启动 6 次服务。每档独立三轮 A/B 配对，吞吐增益中位数均达到 10%。两档 GSM8K 和 HumanEval 全量通过。全量 MMLU 仍有 7 次原对变未判。保留自由调度失败，当前制品可用于复验，不能按无损版本交付。
 
-[安装说明](../plugin/q38_weave/README.md) · [源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/) · [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [正式计时](../tools/tokenweave_20261218/PAPER206.md) · [复核入口](../tools/tokenweave_20261218/PAPER222.md) · [历史构建与中途结果](Q38_WEAVE_HISTORY_20261227.md)
+[安装说明](../plugin/q38_weave/INSTALL_020.md) · [源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave/) · [wheel](../plugin/q38_weave/wheels/q38_weave-0.2.0-py3-none-any.whl) · [正式计时](../tools/tokenweave_20261218/PAPER206.md) · [复核入口](../tools/tokenweave_20261218/PAPER222.md) · [历史构建与中途结果](Q38_WEAVE_HISTORY_20261227.md)
 
 ## 1　验收范围
 
@@ -79,13 +81,15 @@ HumanEval、GSM8K 按单并发核对，未触发混合预填充。两档 GSM8K �
 
 [分阶段显存检查 S241](../tools/tokenweave_20261218/PAPER239.md)在额外诊断扩展下自然恢复 924 块。64K 与同传输的原生 A1 逐 token 全等 32/32，单轮吞吐 +14.50%，没有分配重试。诊断使用受限发送客户端，未计入上表和已发布 wheel。两档 MMLU 原判不变。
 
+<a id="reproduce-020"></a>
+
 ## 4　复现方法
 
 新环境可对两个独立冷启动的原生目录执行 `python3.11 -B tools/q38_weave_bench.py check-native A1目录 A2目录`。两轮分别指定 `--round 1`、`--round 2`。正式默认客户端保持不变。做附加传输诊断时，在 A1、A2、B1 使用相同的 `--transport bounded`，各用独立目录。
 
 以下命令默认沿用正式计时的多线程客户端。另做自由调度诊断时，在两臂的 `run` 命令都追加 `--transport burst`，保留相邻的 `tools/tokenweave_20261218/burst230.py`。每次写入新目录。使用 `python3.11 -B tools/q38_weave_bench.py check-pair A目录 B目录` 比较同一档同轮的响应、首差和延迟。该命令不代替三轮验收。
 
-在相同的获准环境中按 [安装说明](../plugin/q38_weave/README.md) 准备候选。基线进程使用未修改的安装版。原生插件名单按已验证的服务设置，启用候选时仅在其末尾增加 `q38_weave`。下列命令展示两档共用的服务参数。使用实际模型目录、已映射逻辑设备、空闲端口和原环境。先固定 `MODEL`、`PORT`、`LIMIT`、`ARM`。两次服务独立执行。
+在相同的获准环境中按 [安装说明](../plugin/q38_weave/INSTALL_020.md) 准备候选。基线进程使用未修改的安装版。原生插件名单按已验证的服务设置，启用候选时仅在其末尾增加 `q38_weave`。下列命令展示两档共用的服务参数。使用实际模型目录、已映射逻辑设备、空闲端口和原环境。先固定 `MODEL`、`PORT`、`LIMIT`、`ARM`。两次服务独立执行。
 
 ```bash
 set -euo pipefail
@@ -113,7 +117,7 @@ vllm serve "$MODEL" --host 127.0.0.1 --port "$PORT" --served-model-name qwen38-2
 
 ### 制品与环境核对
 
-在插件目录核对 `sha256sum -c SHA256SUMS`。统一版 wheel 的 SHA-256 为 `044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f`。原机使用独立安装目录，B 通过 PYTHONPATH 指向该目录。使用干净虚拟环境时按安装说明安装同一 wheel，保持服务进程的 Python 与安装解释器一致。A 的插件名单不含 q38_weave。检查 B 的四个 worker 均加载正确版本和服务上限，核实 VTC、真实命中与回退日志。64K 另核对权重常驻记录。独立正确性进程在启动前设置 `Q38_WEAVE_MODE=verify`，上方计时命令会清除该变量。
+使用 Git 仓库时在插件目录核对 `sha256sum -c SHA256SUMS`。使用交付压缩包时在解压根目录执行同一命令。统一版 wheel 的 SHA-256 为 `044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f`。原机使用独立安装目录，B 通过 PYTHONPATH 指向该目录。使用干净虚拟环境时按安装说明安装同一 wheel，保持服务进程的 Python 与安装解释器一致。A 的插件名单不含 q38_weave。检查 B 的四个 worker 均加载正确版本和服务上限，核实 VTC、真实命中与回退日志。64K 另核对权重常驻记录。独立正确性进程在启动前设置 `Q38_WEAVE_MODE=verify`，上方计时命令会清除该变量。
 
 ### 负载与对照
 
@@ -145,7 +149,7 @@ vllm serve "$MODEL" --host 127.0.0.1 --port "$PORT" --served-model-name qwen38-2
 
 [独立客户端](../tools/q38_weave_bench.py)只依赖 Python 3.11 及以上的标准库，连接本机回环地址。它与 wheel 分开，适用于本报告的 OpenAI 兼容补全接口。客户端本身不会启动或停止模型。两档分别准备 UTF-8 JSONL 文件，前两行是预热，后 32 行是主测。每行是一条完整的整数 token ID 数组，32K 文件每行正好 32,768 个 ID，64K 为 65,536。使用模型配套分词器，保留真实前缀共享关系和请求顺序。原机的主测请求分别每条命中 16,128 和 0 个 APC token，改变这一分布会影响收益。
 
-下面在 `projects/qwen36-paper-portfolio` 下执行。服务每次冷启动后，在同机第二个终端设置当前服务对应的 `PORT`、`ARM`、`LIMIT`，并指定 `ROUND`（1 至 3）、本档固定的 `INPUTS` 文件和专用的 `RESULTS` 目录。每个服务只运行一次，先 A 后 B，逐轮分别存档。所有输入和响应留在获准的本机私有目录，不纳入 Git。端口须为仅供本次测试的本机服务。
+下面在仓库 `projects/qwen36-paper-portfolio` 或交付压缩包解压根目录下执行。服务每次冷启动后，在同机第二个终端设置当前服务对应的 `PORT`、`ARM`、`LIMIT`，并指定 `ROUND`（1 至 3）、本档固定的 `INPUTS` 文件和专用的 `RESULTS` 目录。每个服务只运行一次，先 A 后 B，逐轮分别存档。所有输入和响应留在获准的本机私有目录，不纳入 Git。端口须为仅供本次测试的本机服务。
 
 ```bash
 set -euo pipefail

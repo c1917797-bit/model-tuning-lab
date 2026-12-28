@@ -1,6 +1,12 @@
 # 昇腾推理任务台账
 
-[现行双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
+2026-12-28 用户修订精度标准。两档最终目标为三轮正式配对整模输出吞吐增益中位数各 ≥10%，且各档各任务精度相对损失 <1%。按同一组完整样本，令 A、B 为原生与插件的答对数。要求 A 为正且 `100 × (A − B) < A`，不得先舍入。同步公布百分点差、原对转错或未判、首行判分覆盖率与自由调度逐 token 一致性。保留原数值、状态与同调度长程独立重算门槛，原零回退规则和自由调度逐 token 结果分列诊断。10% 同时是各档启动精度评测的条件。
+
+[S337–342 统一版交付](../projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_RELEASE.md)沿用同一 q38_weave 0.2.0 wheel 的 S206 双档三轮和 S227 全量精度。32K 吞吐 +11.57%，64K +15.50%。GSM8K、HumanEval 两档均持平，MMLU 相对损失 0.26339% 和 −0.08787%。保留 5 和 2 次原对变未判，首行覆盖约 9.2%，自由全等 71/96、14/96。S338 在原生服务环境以 pip 普通安装，通过追加插件名运行两档，每档完整返回 32 × 512。S342 校正 64K 读取器版本断言后，两档四个 worker 全部核实命中，08:54 UTC 复查已释放。无待重发作业。下方各期结论沿用当时门槛，0.2.1 和 0.2.2rc 的性能与精度不得拼接到本次交付。
+
+## 维护记录
+
+[历史双档 10% 无损验收](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER149.md)和[回执](experiments/exp-20261223-tokenweave-ten-percent.yaml)。以最新阶段为准，历史轮次、失败和命令仅供复核。
 
 [S333–336 引擎收件与实际排批](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER333.md)和[回执](experiments/exp-20261228-tokenweave-add-timeline.yaml)。32K 第 122 片 rc4 加观测，91 个实例已绑定。第二包首条后的 31 条发送均完成，第二轮取队列前仅 29 条入队。与同序原生完整匹配 90/90，对冻结 A 仍 70/90，两题原对转未判。最长轮询只在目标包与历史第二步人数一致，独立 12 包为 0/12。拒绝以此切分。08:22 UTC 结束，四卡释放。原门槛保持。只推进能保留既有对齐样本且在独立数据上有依据的方案，勿重复同一实验。
 
@@ -246,9 +252,9 @@
 
 | ID | 任务 | 状态 | 最新证据或暂停原因 | 下一步和恢复条件 |
 |---|---|---|---|---|
-| TARGET | 两档整模无损加速 | 两档性能通过，精度未过 | [现行目标](INFERENCE_GOAL.md) · [统一版验证报告](../projects/qwen36-paper-portfolio/reports/Q38_WEAVE_VALIDATION.md) · [历史单轮记录](INFERENCE_HISTORY_20261223.md) | 两档最终目标为三轮正式配对整模输出吞吐增益中位数各 ≥10% 且精度无损。复用 S206 和 S252 各自版本的正式计时。0.2.1 的普通安装、加载已验证，保留单一独立 wheel。全量精度已有原判，解决自由逐 token 分歧与逐题损失后再签署 E2E 交付。 |
-| Q32 | 32K 输入、512 输出、BS32 | 0.2.0 正式 3/3，中位 +11.57% | [三轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md) · [0.2.1 路径核对](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER248.md) · [三项全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md) · [首差复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER262.md) | 沿用旧版未改路径计时。自由 71/96。GSM8K、HumanEval 已通过。MMLU 原对变未判 5 条，保持原判。停止用线程优先级控制排批，只验证新机制。 |
-| Q64 | 64K 输入、512 输出、BS32 | 0.2.1 正式 3/3，中位 +15.06% | [新版三轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER254.md) · [0.2.0 三轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md) · [旧版三项全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md) | 自由 14/96。保留旧版 +15.50% 及其 GSM8K、HumanEval 全量通过和 MMLU 原对变未判 2 条的证据。[0.2.1 分片复核](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER264.md)恢复两题，新增 14719。先解决自由调度问题。 |
+| TARGET | 两档整模加速与任务精度 | 0.2.0 两档性能与任务精度达标 | [现行目标](INFERENCE_GOAL.md) · [交付与复核](../projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_RELEASE.md) · [历史单轮记录](INFERENCE_HISTORY_20261223.md) | 两档最终目标为三轮正式配对整模输出吞吐增益中位数各 ≥10%，且各档各任务精度相对损失 <1%。保留全部原判。只用同一 wheel 的证据。 |
+| Q32 | 32K 输入、512 输出、BS32 | 0.2.0 正式 3/3，中位 +11.57% | [三轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md) · [全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md) | 任务精度达标，MMLU 相对损失 0.26339%，原对变未判 5 条，自由全等 71/96。保留差异。 |
+| Q64 | 64K 输入、512 输出、BS32 | 0.2.0 正式 3/3，中位 +15.50% | [三轮](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER206.md) · [全量](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER227.md) · [0.2.1 单列](../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER254.md) | 任务精度达标，MMLU 相对损失 −0.08787%，原对变未判 2 条，自由全等 14/96。保留差异。 |
 | H-LONG | HYPIC 自动前缀长回答 | 八路固定成员通过 | [自然到达复核](../projects/hypic-paper-ascend-20261209/reports/HYPIC_FREE_030.md) 在线分离预填充及放行后重排行，两轮跨服务 15912/15912，A/A、B/B 各 8/8 | 双臂都改了执行条件。尚须验证不同成员、错峰及部署栈，保留无改动 A 对照 |
 | H-WHEEL | 独立安装和多前缀 | 试验版 | [安装与约束](../projects/hypic-paper-ascend-20261209/HYPIC_AUTO_QUICKSTART.md) dev4 保留显式原生切块设置 | 独立 wheel 不安装诊断调度器，尚须处理部署基线 MTP1 与 APC 共存 |
 | H-PAPER | 论文与参考报告复现 | 部分完成 | [共享前缀三轮](../projects/hypic-paper-ascend-20261209/reports/HYPIC_AUTOMATIC_PREFIX_030.md) 热前缀 +38.06%，完整序列 45/120 | 单独保留跨位置、非连续片段和边界修复问题，不能拿热前缀的吞吐代表完整论文或无损 |

@@ -1,5 +1,9 @@
 # q38_weave
 
+**2026-12-28 双档交付选用 [0.2.0 安装说明](INSTALL_020.md)中的 [0.2.0 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl)**。该文件已完成两档三轮和三项全量精度验证，见[交付报告](../../reports/Q38_WEAVE_020_RELEASE.md)。下方 0.2.1 是独立的后续研究版本，未完成 64K 全量 MMLU。
+
+## 开发候选 0.2.1
+
 Qwen3.8-27B BF16 混合预填充插件。**安装一次，32K 和 64K 服务共用 [q38_weave 0.2.1](wheels/q38_weave-0.2.1-py3-none-any.whl)**。[源码](src/q38_weave/)仅包含一个 `vllm.general_plugins` 入口 [q38_weave:register](src/q38_weave/__init__.py)。保留已安装的 vLLM 和 vLLM-Ascend 0.30.0。
 
 0.2.1 为候选版本，尚未通过完整交付验收。0.2.0 的三轮测量仅适用于[旧版 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl)。[旧版源码](https://github.com/c1917797-bit/model-tuning-lab/tree/c4a9f52102facc1d0fc91fe451677f281dfe23d6/projects/qwen36-paper-portfolio/plugin/q38_weave/src/q38_weave)与其一一对应。

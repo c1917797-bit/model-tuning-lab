@@ -42,7 +42,8 @@ def show_goal():
     for line in lines:
         ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
         if not (model and quality and min(map(int,(prompt,output,bs)))>0 and
-                gain=="10%" and quality=="精度无损" and model=="Qwen3.8-27B" and
+                gain=="10%" and re.sub(r"\s+", "", quality)=="各任务精度相对损失<1%" and
+                model=="Qwen3.8-27B" and
                 (prompt,output,bs)==({"Q32":"32768","Q64":"65536"}[ident],"512","32")):
             raise ValueError("incomplete goal "+ident)
         print(ident,model,prompt,"in",output,"out","BS"+bs,">="+gain,quality)
@@ -50,16 +51,29 @@ def show_goal():
 
 def check_objective(text):
     """Check current goal text only. Historical receipts have their own targets."""
-    text = re.sub(r"\s+", "", text).replace(">=", "≥").replace("％", "%")
+    text = re.sub(r"\s+", "", text).replace("％", "%").replace("＜", "<").replace("＞", ">")
+    text = text.replace(">=", "≥").replace("<=", "≤").replace("严格小于", "<")
+    quality = r"(?:各|每)档(?:各|逐|每项?)任务(?:的)?(?:精度|准确率)相对损失(?:<|小于)1%"
+
     def matches(sentence):
-        return (all(term in sentence for term in ("两档", "三轮正式", "吞吐", "精度无损"))
-                and re.search(r"中位数各?≥10%", sentence))
+        return (all(term in sentence for term in ("两档", "三轮正式", "配对", "整模", "吞吐"))
+                and re.search(r"中位数各?≥10%", sentence)
+                and re.search(quality, sentence))
 
     limits = re.findall(r"(?:中位数|增益|提升|目标|门槛|启动线)[各为是≥至少]*(\d+(?:\.\d+)?)%", text)
+    # A second, contradictory requirement must not override the checked sentence.
+    # Existing zero-regression and free-scheduling diagnostics can still be reported.
+    zero = r"(?:精度无损|(?:逐题|逐项)?零回退|无原对变错|逐任务不降)"
+    old_rule = re.search(
+        rf"(?<![不无])(?:且|并|要求|必须|仍需|验收|门槛|目标|以)(?:为|是|按)?{zero}"
+        rf"|{zero}(?:为|作为|是)(?:最终)?(?:验收|硬门槛|门槛)"
+        r"|(?:精度|准确率)?(?:相对)?(?:损失|下降)(?:门槛|上限)?(?:为|是)?"
+        r"(?:≤|不超过|小于等于|小于或等于|(?:<|小于)(?!1%)\d+(?:\.\d+)?%)", text)
     if (not any(map(matches, text.split("。"))) or re.search(r"10%(?:只|仅)", text)
-            or any(value != "10" for value in limits)):
+            or old_rule or any(value != "10" for value in limits)):
         raise ValueError("check current objective: Q32 and Q64 each require three formal "
-                         "pairs, median whole-model throughput gain >=10% and lossless quality")
+                         "pairs, median whole-model throughput gain >=10% and relative "
+                         "accuracy loss <1% on each task in each deployment")
 
 
 def main():
@@ -76,7 +90,7 @@ def main():
     check_objective(tasks["TARGET"][4])
     goal = (ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
     check_objective(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
-    for skill in ("paper-to-ascend", "ascend-inference-tuning-loop"):
+    for skill in ("paper-to-ascend", "ascend-inference-tuning-loop", "ascend-benchmark-evidence"):
         body = (ROOT/".agents/skills"/skill/"SKILL.md").read_text(encoding="utf-8")
         check_objective(next((line for line in body.splitlines() if "两档最终目标" in line), ""))
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)",current):

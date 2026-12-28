@@ -1,0 +1,498 @@
+{
+  "id": "exp-20261228-tokenweave-release-020",
+  "parent": "exp-20261228-tokenweave-add-timeline",
+  "source_parent": "706b72c3f38a54a91a7ec389cefa7448e6d9c871",
+  "report": "projects/qwen36-paper-portfolio/reports/Q38_WEAVE_020_RELEASE.md",
+  "model": "Qwen3.8-27B BF16",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "date": "2026-12-28",
+  "version": "0.2.0",
+  "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "src_commit": "c4a9f52102facc1d0fc91fe451677f281dfe23d6",
+  "thresholds": {
+    "source": "user 2026-12-28",
+    "three_pair_median_throughput_gain_min_percent": 10,
+    "accuracy_rule": "per deployment, per task, A correct > 0 and 100*(A correct - B correct) < A correct. No change to individual grading.",
+    "strict_original_criterion_passed": false
+  },
+  "s337": {
+    "formal_source": "exp-20261226-tokenweave-both-formal",
+    "qa_source": "exp-20261227-tokenweave-full-qa",
+    "review": "exec-000000000000163b",
+    "verdict": {
+      "delivery_pass": true,
+      "free_token_lossless": false,
+      "no_item_regression": false,
+      "profiles": {
+        "32": {
+          "delivery_pass": true,
+          "free_exact_requests": 71,
+          "free_token_lossless": false,
+          "measured_requests": 96,
+          "median_improvement_pct": {
+            "e2e_ms": 10.551297448937657,
+            "output_tok_s": 11.569538639282344,
+            "tpot_ms": 8.6248761406444,
+            "ttft_ms": 13.179397316776098
+          },
+          "no_item_regression": false,
+          "report_sha256": "fe15c4735955e292d0f95063eb22697c121ae466440c30e47d62ca04224bf0e8",
+          "review_receipt_sha256": "012610dc8e63a021281274b181b56b5cabf3ecb1cbb6bfe75b94d2750cf9669e",
+          "round_gain_pct": [
+            11.685079643831125,
+            9.838941637011946,
+            11.569538639282344
+          ],
+          "same_schedule_exact": 96,
+          "tasks": {
+            "GSM8K": {
+              "baseline": 1249,
+              "below_one_percent": true,
+              "candidate": 1249,
+              "count": 1319,
+              "exact": 1319,
+              "gained": 0,
+              "ids_exact": true,
+              "loss_pp": 0,
+              "lost": [],
+              "lost_of_baseline_correct_pct": 0,
+              "no_item_regression": true,
+              "relative_loss_pct": 0
+            },
+            "HumanEval": {
+              "baseline": 160,
+              "below_one_percent": true,
+              "candidate": 160,
+              "count": 164,
+              "exact": 164,
+              "gained": 0,
+              "ids_exact": true,
+              "loss_pp": 0,
+              "lost": [],
+              "lost_of_baseline_correct_pct": 0,
+              "no_item_regression": true,
+              "relative_loss_pct": 0
+            },
+            "MMLU": {
+              "baseline": 1139,
+              "below_one_percent": true,
+              "candidate": 1136,
+              "count": 14042,
+              "exact": 13534,
+              "gained": 2,
+              "ids_exact": false,
+              "loss_pp": 0.021364477994587665,
+              "lost": [
+                1731,
+                2122,
+                9134,
+                14719,
+                15468
+              ],
+              "lost_of_baseline_correct_pct": 0.43898156277436345,
+              "no_item_regression": false,
+              "relative_loss_pct": 0.2633889376646181
+            }
+          },
+          "throughput_pass": true
+        },
+        "64": {
+          "delivery_pass": true,
+          "free_exact_requests": 14,
+          "free_token_lossless": false,
+          "measured_requests": 96,
+          "median_improvement_pct": {
+            "e2e_ms": 13.54831066180402,
+            "output_tok_s": 15.496437853039572,
+            "tpot_ms": 12.814894767452678,
+            "ttft_ms": 13.903074427473793
+          },
+          "no_item_regression": false,
+          "report_sha256": "6010c1af44e6a98e7e42869cda0d5c3e43b3253bbbd03aa0a824f6883e3c5f6c",
+          "review_receipt_sha256": "b806ecc04a5233e37d1f74405fc0db1203fdaf3558aaa1347165817429b0663f",
+          "round_gain_pct": [
+            15.496437853039572,
+            15.61288038066748,
+            15.219398896187409
+          ],
+          "same_schedule_exact": 96,
+          "tasks": {
+            "GSM8K": {
+              "baseline": 1249,
+              "below_one_percent": true,
+              "candidate": 1249,
+              "count": 1319,
+              "exact": 1319,
+              "gained": 0,
+              "ids_exact": true,
+              "loss_pp": 0,
+              "lost": [],
+              "lost_of_baseline_correct_pct": 0,
+              "no_item_regression": true,
+              "relative_loss_pct": 0
+            },
+            "HumanEval": {
+              "baseline": 160,
+              "below_one_percent": true,
+              "candidate": 160,
+              "count": 164,
+              "exact": 164,
+              "gained": 0,
+              "ids_exact": true,
+              "loss_pp": 0,
+              "lost": [],
+              "lost_of_baseline_correct_pct": 0,
+              "no_item_regression": true,
+              "relative_loss_pct": 0
+            },
+            "MMLU": {
+              "baseline": 1138,
+              "below_one_percent": true,
+              "candidate": 1139,
+              "count": 14042,
+              "exact": 13197,
+              "gained": 3,
+              "ids_exact": false,
+              "loss_pp": -0.007121492664862555,
+              "lost": [
+                2122,
+                14735
+              ],
+              "lost_of_baseline_correct_pct": 0.1757469244288225,
+              "no_item_regression": false,
+              "relative_loss_pct": -0.08787346221441125
+            }
+          },
+          "throughput_pass": true
+        }
+      },
+      "scope": "Archived paired throughput >=10% and per-task relative loss <1%. MMLU frozen first-line scoring extracts about 9.2% of answers. No new runs, no rescore, no claim of lossless inference.",
+      "summary_sha256": "4e1687465c52ed974e07a7ae5c485f8210e69d818917fb3cb387c1d3eb645fa5",
+      "version": "0.2.0",
+      "wheel_sha256": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    }
+  },
+  "s338": {
+    "job": "tw202-pairs.install338.XlYZfIMk",
+    "root": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "launch": "b883fd14de6934a870cfa413d6519cfaf20c7e5024b1cebdcce6fe313da5353e",
+    "phases_sha256": "498d8894881506d2476f95a426c659686cda3b9dc6980a2d64c52f1a68de9c4d",
+    "build": "exec-000000000000163f",
+    "collect": "exec-0000000000001640",
+    "worker_args": "installed production CLI with stock plugin list plus q38_weave. No Q38_WEAVE_* selection or plugin PYTHONPATH. Standalone activation only. Not a new timing qualification.",
+    "identity32": {
+      "formal": false,
+      "job": "tw202-pairs.install338.XlYZfIMk",
+      "key": "install338-32-xlyzfimk",
+      "launch": "b883fd14de6934a870cfa413d6519cfaf20c7e5024b1cebdcce6fe313da5353e",
+      "pid": 3799386,
+      "ticks": 750436540,
+      "until": "2026-12-28T10:24:24+00:00"
+    },
+    "identity64": {
+      "formal": false,
+      "job": "tw202-pairs.install338.XlYZfIMk",
+      "key": "install338-64-xlyzfimk",
+      "launch": "b883fd14de6934a870cfa413d6519cfaf20c7e5024b1cebdcce6fe313da5353e",
+      "pid": 3800943,
+      "ticks": 750474543,
+      "until": "2026-12-28T10:24:24+00:00"
+    },
+    "release32_utc": "08:42:11",
+    "result32": {
+      "client": "ccb0f148039da21dc098a1f586b88a750ef5eb3b62f10a789ee48b120ac63120",
+      "entry": "fa3f7704a00d17a37d2a9e79bd039cd3c1d7d59c933bfc1512f90d459077e8ea",
+      "formal": false,
+      "lossless": false,
+      "match": 20,
+      "owner": "tw-install338-32-xlyzfimk.7Eztqb2P",
+      "pool": null,
+      "profile": 32,
+      "proof": {
+        "direct_calls": 13440,
+        "mixed_events": 70,
+        "pids": [
+          3799489,
+          3799490,
+          3799491,
+          3799492
+        ],
+        "release_modules_sha256": "fe1542ec2ba07fab212d0b5dde8f250d9cd112f52847e19f8205bb19b4932c42",
+        "resident": 0
+      },
+      "ranks": [
+        [
+          2,
+          3360
+        ],
+        [
+          3,
+          3360
+        ],
+        [
+          4,
+          3360
+        ],
+        [
+          5,
+          3360
+        ]
+      ],
+      "sha": "33a545f7de1303625fd65a3018abd92ca56dfb88e2a26a2bb4b579fa46fc4ba3",
+      "tree": "1dcc63a043cb5b21c146ce622f64faf91f11f78a16a20efadfde3f7490b84b1d",
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    },
+    "original_prepare_sha256": "eb216fa1ba80cec6bc7375552a8241744a92d03920ce0181097c8a4da165a221",
+    "original_audit64": "rejected, 0.2.1 required 12 buffers, but pinned deployed 0.2.0 recorded 6 on each rank. S342 offline audit fixes this check only.",
+    "release64_utc": "08:53:11",
+    "shutdown": "Both 0 exit. Python resource_tracker cleanup warnings. 2-5 idle on recheck."
+  },
+  "s339": {
+    "recipe_and_mmlu": "exec-0000000000001642",
+    "recipe_sha256": "72bdc37e896ecf6373f7dab39206abcf6a75d4b2e5b6af4a74ab4037fac185ae",
+    "audit": "exec-0000000000001646",
+    "folder": "continuation-48h-20261226T090302Z.78m6y5ZG/tw339-answers.M0cylBRd",
+    "bound_sha256": "357ff6815f45714877c57118be454e5ff477f9b98d8c69129df8c6c0bc4be6d6",
+    "diagnostic": {
+      "diagnostic_only": true,
+      "free_token_lossless": false,
+      "frozen_scoring_changed": false,
+      "original_review": "a41fd92f53ae61d8319255500497a0d25bc0eee3ff22b9ace07c1a17fb81d3be",
+      "profiles": {
+        "32": {
+          "changed_both_first_missing": 492,
+          "count": 14042,
+          "further_possible_losses": 47,
+          "gross_upper_below_one_percent": true,
+          "gross_upper_pct": 0.5902870941776227,
+          "groups": {
+            "both_length": 9,
+            "both_wrong": 2,
+            "correct_to_length": 1,
+            "correct_to_unparsed": 10,
+            "explicit_gain": 5,
+            "explicit_loss": 8,
+            "unparsed_to_correct": 15,
+            "unresolved": 38
+          },
+          "last_correct": [
+            11181,
+            11182
+          ],
+          "last_observed_losses": 19,
+          "last_parsed": [
+            12478,
+            12480
+          ]
+        },
+        "64": {
+          "changed_both_first_missing": 825,
+          "count": 14042,
+          "further_possible_losses": 70,
+          "gross_upper_below_one_percent": true,
+          "gross_upper_pct": 0.9125067096081588,
+          "groups": {
+            "both_length": 15,
+            "both_wrong": 1,
+            "correct_to_length": 4,
+            "correct_to_unparsed": 20,
+            "explicit_gain": 10,
+            "explicit_loss": 8,
+            "unparsed_to_correct": 31,
+            "unresolved": 55
+          },
+          "last_correct": [
+            11178,
+            11187
+          ],
+          "last_observed_losses": 32,
+          "last_parsed": [
+            12478,
+            12483
+          ]
+        }
+      }
+    }
+  },
+  "s340": {
+    "job": "tw340-stock.1WwrIaL0",
+    "audit": "exec-0000000000001648",
+    "receipt_sha256": "3454c70fe4618b0eee0e4eea9c7e052b334e4e38ffa29d5119a6f919e872da56",
+    "stock": {
+      "job": "tw202-pairs.install338.XlYZfIMk",
+      "pin": "b883fd14de6934a870cfa413d6519cfaf20c7e5024b1cebdcce6fe313da5353e",
+      "records": [
+        {
+          "active": false,
+          "mode": "stock",
+          "sha": "d48be79380e4764d432a475a8e24d3a5017e34ba43edc61e3ed6232f1d47e812",
+          "version": "0.2.0"
+        },
+        {
+          "active": false,
+          "mode": "unset",
+          "sha": "d48be79380e4764d432a475a8e24d3a5017e34ba43edc61e3ed6232f1d47e812",
+          "version": "0.2.0"
+        }
+      ],
+      "scope": "disabled entry point only",
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    }
+  },
+  "s341": {
+    "installer": "plugin/wheels/q38_weave-0.2.0-py3-none-any.whl",
+    "archive_tool": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/package341.py",
+    "source_modules": 7
+  },
+  "lossless": false,
+  "raw_retained": "yyp",
+  "s342": {
+    "folder": "tw342-read.xfoqjiZV",
+    "audit": "exec-0000000000001657",
+    "receipt_sha256": "760ab6d2c6c05f808c7727e4d04c8e0459516cdc345c49514359f0b56c2132bc",
+    "receipt": {
+      "buffers": 6,
+      "formal": false,
+      "install_check": true,
+      "job": "tw202-pairs.install338.XlYZfIMk",
+      "original_failure": "97232699c0ea3a4d4fc13b47c86cdac88bfd9727cd0708acb98ceb00de88cdcb",
+      "pin": "b883fd14de6934a870cfa413d6519cfaf20c7e5024b1cebdcce6fe313da5353e",
+      "profiles": {
+        "32": {
+          "apc_hits": 516096,
+          "client": "ccb0f148039da21dc098a1f586b88a750ef5eb3b62f10a789ee48b120ac63120",
+          "direct_calls": 13440,
+          "entry": "fa3f7704a00d17a37d2a9e79bd039cd3c1d7d59c933bfc1512f90d459077e8ea",
+          "match": 20,
+          "metrics": {
+            "e2e_ms": 105137.0222634375,
+            "output_tok_s": 147.92758209335744,
+            "p95": {
+              "e2e_ms": 110511.78608,
+              "tpot_ms": 185.354973444227,
+              "ttft_ms": 79711.65644
+            },
+            "release_spread_ms": 3.43303,
+            "tpot_ms": 121.48752164322407,
+            "ttft_ms": 43056.7020546875,
+            "wall_ns": 110756897180
+          },
+          "mixed_events": 70,
+          "owner": "tw-install338-32-xlyzfimk.7Eztqb2P",
+          "pids": [
+            3799489,
+            3799490,
+            3799491,
+            3799492
+          ],
+          "pool": null,
+          "pressure": {
+            "apc_hits": 516096,
+            "apc_queries": 1048576,
+            "kv_peak_sampled": 0.9484304932735426,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 32,
+            "sample_count": 112,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "profile": 32,
+          "projection_rows": [
+            7170
+          ],
+          "ranks": [
+            [
+              2,
+              3360
+            ],
+            [
+              3,
+              3360
+            ],
+            [
+              4,
+              3360
+            ],
+            [
+              5,
+              3360
+            ]
+          ],
+          "release_modules_sha256": "fe1542ec2ba07fab212d0b5dde8f250d9cd112f52847e19f8205bb19b4932c42",
+          "resident": 0,
+          "tree": "1dcc63a043cb5b21c146ce622f64faf91f11f78a16a20efadfde3f7490b84b1d"
+        },
+        "64": {
+          "apc_hits": 0,
+          "client": "9b5ea00359ad9c3fc2754463cf05b66762d4fd90d23fd66e93d128b216def0f9",
+          "direct_calls": 53568,
+          "entry": "416aa1291a00ec8a23f71541d0518e82b1329d602f53dbcd720f3249de94f9c2",
+          "match": 4,
+          "metrics": {
+            "e2e_ms": 276257.2863603125,
+            "output_tok_s": 43.659403924370835,
+            "p95": {
+              "e2e_ms": 374715.73475,
+              "tpot_ms": 225.77938005870843,
+              "ttft_ms": 345677.39742
+            },
+            "release_spread_ms": 3.59008,
+            "tpot_ms": 181.81785907595403,
+            "ttft_ms": 183348.21731625,
+            "wall_ns": 375268522410
+          },
+          "mixed_events": 288,
+          "owner": "tw-install338-64-xlyzfimk.k5TkpkPq",
+          "pids": [
+            3801094,
+            3801095,
+            3801096,
+            3801097
+          ],
+          "pool": 892,
+          "pressure": {
+            "apc_hits": 0,
+            "apc_queries": 2097152,
+            "kv_peak_sampled": 0.9910213243546577,
+            "preemptions": 0,
+            "recomputed_metric": null,
+            "running_peak_sampled": 11,
+            "sample_count": 373,
+            "sample_failures": 0,
+            "waiting_peak_sampled": 31
+          },
+          "profile": 64,
+          "projection_rows": [
+            7170
+          ],
+          "ranks": [
+            [
+              2,
+              13392
+            ],
+            [
+              3,
+              13392
+            ],
+            [
+              4,
+              13392
+            ],
+            [
+              5,
+              13392
+            ]
+          ],
+          "release_modules_sha256": "fe1542ec2ba07fab212d0b5dde8f250d9cd112f52847e19f8205bb19b4932c42",
+          "resident": 692,
+          "tree": "d70229f8185b8fbca7b336a07a885c94554e6ef2c8eb4deae9e803d1a484b055"
+        }
+      },
+      "wheel": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f"
+    }
+  },
+  "accepted_under_user_revision": true,
+  "free_token_lossless": false
+}
