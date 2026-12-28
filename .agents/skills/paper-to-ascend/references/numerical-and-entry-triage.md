@@ -209,6 +209,14 @@ handle can let a direct launch overtake a pending fill or timing event.
 Check actual launch status and writes against finite sentinels. Report
 device intervals and host time to completion for the same matched calls.
 
+### MTP1 换块时怎样检查缓存深度
+
+把两个问题分开判。先比较两次运行中相同请求、步、层和秩的实际输入、前文、接受事件、逻辑行布局、缓存深度及写入值。再在每次运行内部检查缓存深度与前一步接受数。即使两次运行的缓存没有差异，内部检查仍可能报错。逐层只看最终 token 无法发现未改变采样结果的隐藏态变化。
+
+对于按块对齐的 GDN 缓存，保留原检查。只有能逐条证实请求身份、连续推理步、游标按真实提交数前进、物理槽随跨块切换、各秩一致，才单列换块解释。按步、秩、请求、批内槽、位置及前后深度比较两臂的事件集合。仅计数相等不够。缺失事件和无法解释的事件都保留为未解决。不要根据换块次数去更改生产缓存或放宽验收。
+
+[0.2.0 的原机例子](../../../../projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER350.md)中，32K 的 34 次换块每次有四秩记录。两组各 136 条发生在相同位置，原检查仍为假。这个解释依赖该次 896-token 块配置。复用原生状态前，核对输入、模型与框架、观察器原字节和运行参数。由受控入队得到的对照只解释被观察路径，不能替代自由调度或正式计时。
+
 ### 固定容量、读回解释器与首个前向分歧
 
 - 同一轮共享私有工作区的多次接管，分别记录连续步、排空、真实再接管和

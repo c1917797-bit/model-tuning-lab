@@ -71,6 +71,7 @@ def build(dest):
         BASE+"/reports/Q38_WEAVE_020_COUNTS.json": "reports/Q38_WEAVE_020_COUNTS.json",
         TOOLS+"/verify348.py": "tools/verify348.py",
         TOOLS+"/PAPER343.md": "reports/installed-native.md",
+        TOOLS+"/PAPER350.md": "reports/active-states.md",
         BASE+"/reports/Q38_WEAVE_VALIDATION.md": "reports/Q38_WEAVE_VALIDATION.md",
         BASE+"/tools/q38_weave_bench.py": "tools/q38_weave_bench.py",
         PACKAGE: "plugin/wheels/"+FILENAME,
