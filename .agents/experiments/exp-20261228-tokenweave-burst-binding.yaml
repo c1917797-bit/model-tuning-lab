@@ -1,0 +1,49 @@
+{
+  "id": "exp-20261228-tokenweave-burst-binding",
+  "parent": "exp-20261228-tokenweave-natural-kv-and-burst",
+  "source": "1835307d211b4d34b8380e4557ce292a22629584",
+  "date": "2026-12-28",
+  "model": "Qwen3.8-27B BF16",
+  "framework": "installed vLLM and vLLM-Ascend 0.30.0, MTP1 APC FULL_DECODE_ONLY",
+  "hardware": "yyp (cch910/ma), TP4 910B4, physical 2..5, logical 0..3, shared MAIN per-stage",
+  "protocol": "Two missing independent Q64 native controls at natural KV capacity, then a different diagnostic wheel, unchanged 32 simultaneous HTTP requests with fixed 512 outputs. No remeasurement of the two released profiles or MMLU.",
+  "root": "weave-48h-20261228T132024Z.8wVouQnw",
+  "delivery": "044e89aa4dc2560a439ba56ce3a42407fe512e59d096008b9c1d5e8c37f1792f",
+  "release_changed": false,
+  "formal": false,
+  "free_lossless": false,
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER364.md",
+  "rejected": {
+    "attempt": "tw-stable366-q64-b1-024d9624b.3xVKVVQX",
+    "reason": "patch.multiple reserves the spec keyword, actual ENTRY_PLAN selected the 0.2.0 verify wheel",
+    "receipt": "exec-0000000000001a7b",
+    "runner_stop": "exec-0000000000001a7c",
+    "api_shutdown": "exec-0000000000001a80",
+    "interrupt": "exec-0000000000001a87",
+    "close": "exec-0000000000001a89",
+    "terminal": "exec-0000000000001a8b",
+    "owner_status": 124,
+    "api_exit": -9
+  },
+  "active": {
+    "folder": "stable367",
+    "wheel": "f59c491e343ec1e8ced7b5b32bb59b14de4252b562256b20eea54bcd402c3a70",
+    "program": "0f0e96e7b347b440e8ad4f924cbf06a88308f6bcf79ac7a6dd58b9b5ac4b9f40",
+    "pin": "aabfbedd488fbb3da6a2b7579cafad49a0278c3b8cfbf4cfb56d95a4714dee4d",
+    "controller_sha": "04c65dc90d54f70645ad8912336c0038969633c670438795481c289bf7b9ac3d",
+    "preflight": "exec-0000000000001a7f",
+    "dispatch": "exec-0000000000001a81",
+    "pid": 4009134,
+    "ticks": 752581122,
+    "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+    "first_plan": "exec-0000000000001a8b",
+    "loaded_workers": [
+      4009690,
+      4009691,
+      4009692,
+      4009693
+    ],
+    "readback": "exec-0000000000001a8d",
+    "status": "four candidate versions observed; read queue for final state"
+  }
+}

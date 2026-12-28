@@ -12,6 +12,7 @@ import subprocess as sp
 import sys
 import time
 from unittest.mock import patch
+from contextlib import contextmanager
 from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
@@ -30,7 +31,7 @@ from hashlib import sha256
 
 
 def bind(pin):
-    require(digest(HERE/"launch.sha256")==pin and HERE==ROOT/"stable365","location")
+    require(digest(HERE/"launch.sha256")==pin and HERE==ROOT/"stable367","location")
     sp.run(["sha256sum","--quiet","-c","launch.sha256"],cwd=HERE,check=True)
     require(digest(SEALED/"resume363.py")=="bc73a90e2095302ede4f847af32d1ccf2a5fd8f8d4b741cd49c45f6608b5843a",
             "lease reader")
@@ -72,7 +73,7 @@ def payload(t):
 
 def label(k,i,pin):
     require(k in (32,64) and i in (1,2),"diagnostic only")
-    return f"tw-stable366-q{k}-b{i}-"+pin[:9]
+    return f"tw-stable367-q{k}-b{i}-"+pin[:9]
 
 
 def prepare(r,k):
@@ -104,6 +105,25 @@ def spec(t,plan,files,path,port,pin,stamp):
     return record,env
 
 
+@contextmanager
+def candidate(module, name, files):
+    def make(t,p,out,port,token,clock):
+        return spec(t,p,files,out,port,token,clock)
+    # "spec" is an argument to patch.multiple, not an attribute in **kwargs.
+    with patch.multiple(module,HERE=HERE,label=lambda _:name), patch.object(module,"spec",make):
+        require(module.spec is make and module.HERE==HERE,"candidate binding")
+        yield
+
+
+def verify_deployment(sample,env):
+    require(sample.get("wheel")==SHA and sample.get("intent")=="bounded-burst"
+            and sample.get("arm")=="B" and "release" not in sample and
+            env.get("PYTHONPATH")==str(HERE/"site") and
+            env.get("Q38_WEAVE_MODE")=="measure" and
+            env.get("VLLM_PLUGINS","").split(",")[-1]=="q38_weave" and
+            sample["plugin_env"]["Q38_WEAVE_DIR"]==env["Q38_WEAVE_DIR"],"stale service")
+
+
 def frozen(r,k,i):
     report=r.q.E/"tw202-pairs.byqoKWRE"/f"report{k}.json"
     require(digest(report)==S206[k],"formal evidence")
@@ -117,8 +137,7 @@ def frozen(r,k,i):
 def audit(r,stamp,t,plan,files,k,i,pin):
     import ranks366, long174
     name=label(k,i,pin)
-    with patch.multiple(long174,HERE=HERE,label=lambda _:name,
-                        spec=lambda t,p,out,port,token,clock:spec(t,p,files,out,port,token,clock)):
+    with candidate(long174,name,files):
         root,rec=long174.open_run(t,plan,pin,stamp)
     stats,_=r.n.score.readback(t,root,"timing-common")
     proof=ranks366.workers(root,k,files,mode="measure")
@@ -152,7 +171,10 @@ def main(action,k,i,pin):
     name=label(k,i,pin)
     t,plan,files=prepare(r,k)
     if action=="plan":
-        sample,_=spec(t,plan,files,HERE/"candidate",12345,pin,stamp)
+        import long174
+        with candidate(long174,name,files):
+            sample,env=long174.spec(t,plan,HERE/"candidate",12345,pin,stamp)
+            verify_deployment(sample,env)
         import ranks366
         require((HERE/"ranks366.py").read_bytes()==(Path.cwd()/"ranks173.py").read_bytes().replace(
                 b"q38_weave 0.2.0 ", b"q38_weave 0.2.3rc1 "), "rank version")
@@ -180,9 +202,20 @@ def main(action,k,i,pin):
     target,=ROOT.glob(name+".*")
     require(target==owner and not (owner/"candidate").exists(),"unique MAIN")
     base.remaining(r,w,ROOT,"run")
-    with patch.multiple(long174,HERE=HERE,label=lambda _:name,
-                        spec=lambda t,p,out,port,token,clock:spec(t,p,files,out,port,token,clock)):
-        long174.serve(t,plan,pin,stamp)
+    with candidate(long174,name,files):
+        original=long174.runner.serve
+        def guarded(ctx,out,argv,env,port,measure):
+            entry=r.read(out/"ENTRY_PLAN.json")
+            verify_deployment(entry,env)
+            require(out==owner/"candidate" and ctx is t and argv==entry["argv"] and
+                    (entry,env)==spec(t,plan,files,out,port,pin,stamp),"actual server differs")
+            def ready():
+                log="\n".join((out/("server."+x)).read_text(errors="replace") for x in ("stdout","stderr"))
+                require(log.count("q38_weave 0.2.3rc1 max_model_len=")==4,"loaded worker wheel")
+                measure()
+            return original(ctx,out,argv,env,port,ready)
+        with patch.object(long174.runner,"serve",guarded):
+            long174.serve(t,plan,pin,stamp)
     return dict(owner=owner.name,formal=False)
 
 

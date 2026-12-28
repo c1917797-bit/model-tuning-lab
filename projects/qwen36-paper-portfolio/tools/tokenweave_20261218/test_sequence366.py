@@ -63,6 +63,29 @@ class Scheduler(TestCase):
             with self.assertRaisesRegex(ValueError,"formal evidence"):
                 job.frozen(NS(q=NS(E=self.root)),k,1)
 
+    def test_candidate_replaces_actual_spec_and_restores_it(self):
+        old = object()
+        module = NS(spec=old, HERE="old", label=None)
+        with patch.object(job,"spec",return_value="candidate") as target:
+            with job.candidate(module, "stage", "files"):
+                self.assertEqual(module.spec("t","plan","dst",1937,"pin","clock"),"candidate")
+                target.assert_called_once_with("t","plan","files","dst",1937,"pin","clock")
+                self.assertEqual(module.label(64),"stage")
+        self.assertIs(module.spec, old)
+        self.assertEqual(module.HERE, "old")
+
+    def test_reject_legacy_deployment_before_start(self):
+        delta = dict(Q38_WEAVE_MODE="measure", PYTHONPATH=str(job.HERE/"site"),
+                     VLLM_PLUGINS="ascend,q38_weave", Q38_WEAVE_DIR="private")
+        record = dict(wheel=job.SHA,arm="B",intent="bounded-burst",plugin_env=delta)
+        job.verify_deployment(record,delta)
+        for legacy, env in [(dict(release=job.PARENT), delta),
+                             (record,dict(delta,Q38_WEAVE_MODE="verify")),
+                             (record,dict(delta,PYTHONPATH="old/site")),
+                             (dict(record,wheel=job.PARENT),delta)]:
+            with self.assertRaisesRegex(ValueError,"stale service"):
+                job.verify_deployment(legacy,env)
+
     def test_refuse_a_different_wheel(self):
         (self.work/job.WHL).write_bytes(b"other")
         with patch.object(job,"HERE",self.work), self.assertRaisesRegex(ValueError,"candidate"):
