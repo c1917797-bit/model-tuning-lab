@@ -1,0 +1,593 @@
+{
+  "model": "Qwen3.8-27B BF16",
+  "hardware": "yyp, 910B4, TP4, physical 2..5, logical 0..3, MAIN shared",
+  "baseline": "vLLM + vLLM-Ascend 0.30.0, installed MTP1 + APC + FULL_DECODE_ONLY",
+  "roots": {
+    "E": "e2e-48h-20261226T102424Z.2xVT5rEr",
+    "L": "continuation-48h-20261226T090302Z.78m6y5ZG"
+  },
+  "formal": false,
+  "lossless": false,
+  "accepted": false,
+  "full_complete": false,
+  "id": "exp-20261228-tokenweave-state-and-cross-profile",
+  "report": "projects/qwen36-paper-portfolio/tools/tokenweave_20261218/PAPER296.md",
+  "source_parent": "ca87337f9f76d691311207b77cf2cfcea88f4144",
+  "parent": "exp-20261228-tokenweave-release-quality-and-state",
+  "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+  "condition": "Same-order 64K observed state (S291). Hot-prefix diagnostic across Q32 and Q64 (S292,294,295). S290 C1 through first GSM8K shard. No added timing arms.",
+  "S290": {
+    "formal": false,
+    "frozen_grades": true,
+    "job": "tw290-release.gS7K3GKi",
+    "launch": "cbee3d11a9192d06b51e88634bc42cdcc2881ff5e99f34cd705900a0c972d93f",
+    "mixed_workload": false,
+    "mmlu": false,
+    "paired": {
+      "GSM8K": {
+        "correct": 122,
+        "exact": 128,
+        "full": false,
+        "tokens": 49517
+      },
+      "HumanEval": {
+        "correct": 160,
+        "exact": 164,
+        "full": true,
+        "tokens": 42138
+      }
+    },
+    "profile": 64,
+    "receipts": [
+      {
+        "audit": "8504f130c859bf6b53dddaa7a01c9f60ec82a2a730c55f595de9bad2c06a2fcd",
+        "correct": 126,
+        "exact": 128,
+        "index": 11,
+        "manifest": "83e130a427774331f5845fa50ca60687f6ddb704afbecd1278542bdad487f021",
+        "owner": "tw290-q64-011b-gs7k3gki.A5TgkLnL",
+        "tokens": 30596
+      },
+      {
+        "audit": "d73455deadb235e6c2af5d7e99f27a824fc30987778c5599bff4a6020cb93ae2",
+        "correct": 34,
+        "exact": 36,
+        "index": 12,
+        "manifest": "4a24fe34429b2edb7b116dee6247e4d8177fdf56257bbb1849e32a5f4c5a8d1f",
+        "owner": "tw290-q64-012b-gs7k3gki.m05uw1Rh",
+        "tokens": 11542
+      },
+      {
+        "audit": "ef9f52769cab91f7352e6c382b0f7bc1416b367ad5a2ae950b56a724a35c143e",
+        "correct": 122,
+        "exact": 128,
+        "index": 0,
+        "manifest": "f4cfd7f2dbfe260b2dc66788b8e5646b185dce2aae5dfbdfd8bb7884b7af5bbc",
+        "owner": "tw290-q64-000b-gs7k3gki.f5pDFYXc",
+        "tokens": 49517
+      }
+    ],
+    "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93",
+    "pin": "519a19caf3f96807f1344f98f80635af8c38d17eb0090ae518f22baf73a3951c",
+    "review": "tw290-review.BUfY5rug/prefix3.json",
+    "next": 1
+  },
+  "S291": {
+    "formal": false,
+    "job": "tw202-pairs.state291.6q39HQtL",
+    "pid": 3697633,
+    "plan": {
+      "formal": false,
+      "launch": "984824757d03314139089e556571c0d1c01d47051eab44931ff2953884a0af39",
+      "matched": 3,
+      "observer": "62405f3f3ccedd9b9b1b5401c2c3289ed9a9c5e6945a3f57d93bb2010e5a036d",
+      "order": "60355c6b1515b520f5a9f6f0a39a83cb6a5ec3f11b0f92fdb28ec10cec5aeb99",
+      "pool": 924,
+      "source": "7f51ca0e7f496f7c1790b5028a90a3e178f0d1a01e74608ee1ba7304c29f8ca9",
+      "wheel": "fa3580638bbbad3f7f1d4d071dede8bba107485fcb0fabcd60d7852bed1eda93"
+    },
+    "ticks": 747243870,
+    "until": "2026-12-28T10:24:24+00:00",
+    "phase": "closed",
+    "terminal": "f724cc2ec4d66f78398bdd94daa0f959a2f6848c3c61cd1988a6da4c08095eed",
+    "runs": [
+      [
+        "2026-12-27T23:56:01Z",
+        "2026-12-28T00:12:13Z"
+      ],
+      [
+        "2026-12-28T00:34:29Z",
+        "2026-12-28T00:49:12Z"
+      ]
+    ]
+  },
+  "S295": {
+    "folder": "tw295-path.TiRdxhRn",
+    "formal": false,
+    "launch": "d4960c8664750d765e30412834a78dfcf1b0ef530a5ca710d71479e43f80d4a0",
+    "pid": 3701964,
+    "stop": "2026-12-28T09:03:02+00:00",
+    "ticks": 747344780,
+    "phase": "closed",
+    "failed_setup": "tw295-path.h5dwjSLP",
+    "setup_error": "intermediate test stub expected return from callback, no device admission",
+    "terminal": "7f75ab387e78815d02226f993f22920c3030a3ffe110e840efecdbc197b35757",
+    "audit": "0bba878b134f4b7b7024d168177a6ee96dfa58b392d211ec263d5eb2b01508f3",
+    "run": [
+      "2026-12-28T00:49:14Z",
+      "2026-12-28T01:01:36Z"
+    ],
+    "decision": {
+      "accepted": false,
+      "active": true,
+      "frozen_lost": [],
+      "geometry": true,
+      "ids": 384,
+      "same": 384,
+      "target_exact": true,
+      "witness": true
+    }
+  },
+  "S296": {
+    "accepted": false,
+    "formal": false,
+    "lossless": false,
+    "shard": {
+      "distinct_items": 384,
+      "phase32": [
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 1,
+          "tagged": false
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 1059,
+          "tagged": true
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 1913,
+          "tagged": true
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 2471,
+          "tagged": true
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 3112,
+          "tagged": true
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 3504,
+          "tagged": true
+        },
+        {
+          "active": true,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 4634,
+          "tagged": true
+        },
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 5750,
+          "tagged": true
+        },
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 6363,
+          "tagged": true
+        },
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 6756,
+          "tagged": true
+        },
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 7842,
+          "tagged": true
+        },
+        {
+          "active": false,
+          "adds": 1,
+          "pid": 3707749,
+          "single_end": true,
+          "single_start": true,
+          "status": "ok",
+          "step": 8935,
+          "tagged": true
+        }
+      ],
+      "profiles": {
+        "32": {
+          "correct": [
+            24,
+            23,
+            24
+          ],
+          "first_max": 7910,
+          "lengths": [
+            2,
+            432,
+            2
+          ],
+          "new_differences": 0,
+          "output_tokens": 148870,
+          "owners": [
+            "tw180-q32-116a.bdKggqIJ",
+            "tw180-q32-116b.FzjNN88w",
+            "tw295-q32-116-tirdxhrn.fCYNt7lz"
+          ],
+          "prefill": [
+            [
+              1,
+              29,
+              2
+            ],
+            [
+              1,
+              24,
+              7
+            ],
+            [
+              1,
+              29,
+              2
+            ]
+          ],
+          "projection": {
+            "direct_calls": 4416,
+            "input_checks": 0,
+            "mixed_events": 23,
+            "output_checks": 0,
+            "pids": [
+              3707772,
+              3707773,
+              3707774,
+              3707775
+            ],
+            "projection_rows": [
+              7910
+            ],
+            "resident": 0,
+            "scored_case_attribution": false
+          },
+          "recovered": 28,
+          "requests": 384
+        },
+        "64": {
+          "correct": [
+            24,
+            23,
+            24
+          ],
+          "first_max": 7910,
+          "lengths": [
+            2,
+            430,
+            2
+          ],
+          "new_differences": 0,
+          "output_tokens": 148870,
+          "owners": [
+            "tw180-q64-116a.dUnbZccU",
+            "tw264-q64-116-i8cvvndz.zsfUiExF",
+            "tw292-q64-116-thdbrffs.pDFeVcMZ"
+          ],
+          "prefill": [
+            [
+              1,
+              29,
+              2
+            ],
+            [
+              1,
+              16,
+              15
+            ],
+            [
+              1,
+              29,
+              2
+            ]
+          ],
+          "projection": {
+            "cache_tokens": 735281,
+            "direct_calls": 0,
+            "guard": [
+              {
+                "before": 1096364032,
+                "during": 106508288,
+                "pid": 3697535,
+                "probe": 990904320,
+                "released": 1092169728,
+                "total": 31662800896
+              },
+              {
+                "before": 1096388608,
+                "during": 106532864,
+                "pid": 3697537,
+                "probe": 990904320,
+                "released": 1092194304,
+                "total": 31662800896
+              },
+              {
+                "before": 1027645440,
+                "during": 37847040,
+                "pid": 3697534,
+                "probe": 990904320,
+                "released": 1023508480,
+                "total": 31662800896
+              },
+              {
+                "before": 1092448256,
+                "during": 102592512,
+                "pid": 3697536,
+                "probe": 990904320,
+                "released": 1088253952,
+                "total": 31662800896
+              }
+            ],
+            "input_checks": 0,
+            "mixed_events": 23,
+            "output_checks": 0,
+            "pids": [
+              3697534,
+              3697535,
+              3697536,
+              3697537
+            ],
+            "projection_rows": [
+              7910
+            ],
+            "resident": 692,
+            "scored_case_attribution": false
+          },
+          "recovered": 28,
+          "requests": 384
+        }
+      },
+      "receipt32": "b33e712637564626e6d33e827b53f963999104f2ab8d03896a76799bc2ac81be",
+      "same_coverage_except_cold": true,
+      "same_inputs_and_outputs": true,
+      "trace32": {
+        "direct.json": "1fbb28b48f13d72b0fa5d45b91296a6fca3b6862c044e66af6b15fcdfa7b71fa",
+        "hot.jsonl": "357ad2096ba714d8bd32c71d1192ef1c8364eba938e61e1bf45ee3c8c4c761c2",
+        "phase295.jsonl": "a65caa8a1e37b43a8407fb26ad37a1970ea899b7a57efc5c1ecf80e06eb27e59",
+        "socket.bin": "07659d24906f2cfad638a826d6d23aff605954a8de3837af7e44f4e59066357b",
+        "tail.bin": "a991f39e36501eec12d4f8e153219725b1de4a72accf92a490ccb28b8fcf12a2"
+      },
+      "trace_complete_64": false
+    },
+    "state": {
+      "layout": "a2aa454a91d63ff9af089bcba1a5a6dac0477698c651770c995b148304a2dbb6",
+      "owners": [
+        "tw-state291-a.aulswYib",
+        "tw-state291-b.3OOELoQh"
+      ],
+      "projection": {
+        "direct_calls": 54144,
+        "input_checks": 0,
+        "mixed_events": 294,
+        "output_checks": 0,
+        "pids": [
+          3706180,
+          3706181,
+          3706182,
+          3706183
+        ],
+        "projection_rows": [
+          7170
+        ],
+        "resident": 692,
+        "scored_case_attribution": false
+      },
+      "result": {
+        "accepted": false,
+        "bound_response": true,
+        "formal": false,
+        "lossless": false,
+        "observed_exact": true,
+        "stream": {
+          "all_ids_equal": true,
+          "comparison": {
+            "different": [],
+            "first_geometry_delta": null,
+            "first_http_rank_delta": null,
+            "matched": 32,
+            "same_http_rank": 32,
+            "steps": [
+              930,
+              930
+            ]
+          },
+          "same_frames": true,
+          "same_packet_widths": true
+        },
+        "target": {
+          "arms": {
+            "Aobs": {
+              "accepted": 7649,
+              "hashes": 762880,
+              "measured_drafts": 8685,
+              "measured_mixed": 294,
+              "measured_steps": 930,
+              "steps": 1490,
+              "totals_over_ranks": {
+                "conv_rows": 152264,
+                "full": 4632,
+                "full_decode": 4632,
+                "kv_rows": 8986764,
+                "prefill": 1296,
+                "spec_rows": 36896,
+                "ssm_rows": 75352,
+                "state_bytes": 3029102297088,
+                "steps_with_shared_bases": 5960
+              },
+              "unused_bonus": 1093
+            },
+            "Bobs": {
+              "accepted": 7649,
+              "hashes": 762880,
+              "measured_drafts": 8685,
+              "measured_mixed": 294,
+              "measured_steps": 930,
+              "steps": 1490,
+              "totals_over_ranks": {
+                "conv_rows": 152264,
+                "full": 4632,
+                "full_decode": 4632,
+                "kv_rows": 8986764,
+                "prefill": 1296,
+                "spec_rows": 36896,
+                "ssm_rows": 75352,
+                "state_bytes": 3029102297088,
+                "steps_with_shared_bases": 5960
+              },
+              "unused_bonus": 1093
+            }
+          },
+          "attention_layers": 16,
+          "committed": 17408,
+          "draft_model_state": false,
+          "exact": true,
+          "first_counts": {
+            "same_chunks": 32,
+            "same_first_token": 32,
+            "same_hidden": 32,
+            "same_last_chunk": 32,
+            "same_last_offset": 32,
+            "same_last_placement": 32,
+            "same_last_shape": 32,
+            "same_last_slot": 32,
+            "same_logits": 32,
+            "same_margin": 32,
+            "same_prefill_placement": 32,
+            "same_top1": 32,
+            "same_top2_set": 32
+          },
+          "first_difference": null,
+          "first_emissions": 34,
+          "formal": false,
+          "free_schedule": false,
+          "full_model_state": false,
+          "gdn_layers": 48,
+          "graph_internals": false,
+          "measured": 16384,
+          "ranks": 4,
+          "sample": {
+            "bonus_exact": true,
+            "causal_attribution": false,
+            "committed": 17408,
+            "committed_exact": true,
+            "comparable_committed": 17408,
+            "differing_positions": {},
+            "drafts_first": null,
+            "first_difference": null,
+            "formal": false,
+            "full_model_state": false,
+            "layout_first": null,
+            "matched_through_step": 1490,
+            "ordered_exact": true,
+            "output_or_event_first": null,
+            "same_layout": true
+          },
+          "target": {
+            "differences": {},
+            "draft_model_state": false,
+            "exact": true,
+            "first_difference": null,
+            "graph_internals": false,
+            "prior_depth_exact": true,
+            "target_active_writes_only": true
+          },
+          "untouched_cache": false
+        }
+      },
+      "seal": {
+        "arms": {
+          "state291-a": "1fbd0f906770edb38eb234a41ed095575bb0eba8f702310661a3acda6613ee83",
+          "state291-b": "824ed58202ac71a3ef6280aed1b7782eb07748289394b323b3ef5fb9fb460baf"
+        },
+        "formal": false,
+        "result": "317f32d7915d0795573bd62e97ff268285752e3b83e0707cf9dac2ddbaca8c9f"
+      },
+      "trees": [
+        "12c0addd0fdf0f7a76cb382fb88d058a53b76eaea1f75769bd2ce5560246a9e0",
+        "5f019ac045ed8bc361bad2d78e77d726a01bf0412bcba20008c6258dc70e60ca"
+      ]
+    },
+    "folder": "tw296-pair.jauwMG3Z",
+    "reader": "8c46838e6b52c9873ac93e529d40eacce425be03284c8a2ed0eecd5f975f407f",
+    "output": "65ca27c92936eae66d09cba08bba50e34058ff8f5851896264b5ceb67fcb79e8",
+    "after_queue": {
+      "boot": "c8932133-701b-41a3-85ff-80c7036e788c",
+      "cpu_only": true,
+      "folder": "tw296-review.wFD59pTY",
+      "formal": false,
+      "launch": "c2ef7309d4f2cceee6fcac3e881b09a595e55f6daa311e0f606d61b31f929615",
+      "pid": 3709424,
+      "source": "cbee3d11a9192d06b51e88634bc42cdcc2881ff5e99f34cd705900a0c972d93f",
+      "stop": "2026-12-28T09:03:02+00:00",
+      "ticks": 747655479
+    }
+  }
+}
