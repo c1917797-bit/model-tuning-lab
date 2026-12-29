@@ -16,8 +16,10 @@ skills:
   - id: chicaihong01-host-maintenance
     path: .agents/skills/chicaihong01-host-maintenance
     status: stable
-    purpose: Enter and verify the canonical chicaihong01 maintenance environment through AWMCP from a fresh clone.
+    purpose: Resolve and verify the selected Ascend maintenance host and checkout through AWMCP.
     triggers:
+      - verify cch910
+      - 核验 cch910
       - maintain code or run experiments on chicaihong01
       - 核验 chicaihong01 物理卡占用
       - connect a fresh clone to the target host
@@ -127,6 +129,8 @@ skills:
     status: experimental
     purpose: Run the Git-recorded tuning flywheel with opportunity admission and closed-route learning.
     triggers:
+      - model switch loop
+      - 模型切换闭环
       - start or resume an inference optimization
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
@@ -173,8 +177,10 @@ skills:
   - id: ascend-architecture-fit
     path: .agents/skills/ascend-architecture-fit
     status: experimental
-    purpose: Verify whether a paper method fits the selected Ascend checkpoint, runtime, and serving stack.
+    purpose: Check paper methods and model-switch candidates against the selected Ascend checkpoint, runtime, and serving stack.
     triggers:
+      - model switch cover
+      - 模型接入最小代价覆盖
       - architecture fit
       - checkpoint fit for paper
       - model mechanism verification
@@ -227,6 +233,8 @@ skills:
     status: experimental
     purpose: Convert measured Ascend inference bottlenecks into bounded one-variable optimization candidates across compute, memory, scheduling, communication, compilation, and lifecycle paths.
     triggers:
+      - model switch lookahead
+      - 模型切换两步前瞻
       - optimize Ascend inference performance
       - turn profiler evidence into an optimization
       - choose or implement a performance treatment
@@ -345,10 +353,13 @@ skills:
     status: stable
     purpose: Classify verified successes and failures and route reusable lessons to their owner.
     triggers:
+      - model switch feedback
+      - 模型切换经验反馈
       - ingest maintenance lessons
       - 沉淀成功失败经验
       - 关联实测插件源码和经验
     scope:
+      - scripts/switch_loop.py
       - deliveries/**
       - .agents/experiments/**
       - .agents/evals/**

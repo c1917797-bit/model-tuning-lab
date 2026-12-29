@@ -4,12 +4,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import Bounds, LinearConstraint, milp
-from scipy.spatial.distance import cdist
 
 
 def cover(nodes, options, interactions):
     """Binary exact cover. null pair cost forbids incompatible implementations."""
+    from scipy.optimize import Bounds, LinearConstraint, milp
     names = list(options)
     n = len(names)
     if not nodes or len(set(nodes)) != len(nodes) or any(
@@ -45,7 +44,9 @@ def search(x, y, candidates, seed=7, draws=128):
     m = y.shape[1]
     rng = np.random.default_rng(seed)
     tasks = np.atleast_2d(np.cov(y.T)) + .05*np.eye(m)
-    kernel = lambda a, b: np.kron(np.exp(-cdist(a, b, "sqeuclidean")/2), tasks)
+    def kernel(a, b):
+        d2 = ((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2)
+        return np.kron(np.exp(-d2 / 2), tasks)
     cross = kernel(q, x)
     weights = np.linalg.solve(kernel(x, x)+.01*np.eye(y.size), cross.T).T
     mean = weights @ y.ravel()
@@ -54,7 +55,7 @@ def search(x, y, candidates, seed=7, draws=128):
     for i in range(len(q)):
         idx = np.arange(i*m, (i+1)*m)
         block = cov[np.ix_(idx, idx)]
-        delta = rng.multivariate_normal(np.zeros(m), block, draws)
+        delta = rng.standard_normal((draws, m)) @ np.linalg.cholesky(block).T
         success = (mean[idx]+delta >= 0).all(axis=1)
         value = success.astype(float)
         for j in range(len(q)):
@@ -64,7 +65,7 @@ def search(x, y, candidates, seed=7, draws=128):
             link = cov[np.ix_(idx, other)]
             beta = np.linalg.solve(block, link)
             residual = cov[np.ix_(other, other)] - link.T @ beta
-            noise = rng.multivariate_normal(np.zeros(m), residual, 128)
+            noise = rng.standard_normal((128, m)) @ np.linalg.cholesky(residual).T
             conditional = mean[other] + delta @ beta
             p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
             value = np.maximum(value, p)

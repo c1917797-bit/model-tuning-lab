@@ -111,6 +111,22 @@ Report:
 - validation result,
 - and commit/push status if applicable.
 
+## Model switch feedback
+
+For the [model switch loop](../ascend-inference-tuning-loop/SKILL.md#model-switch-loop),
+link the selected configuration and matched control to the measured run,
+its frozen protocol and the experiment decision. Check source, model,
+topology, workload, metric units and evidence identity before reuse. Preserve
+the prior and the new observation separately so a reviewer can reproduce
+the update. Count each receipt once.
+
+Use a measured rejection as a negative example under its original conditions.
+Keep failures and inconclusive runs for diagnosis without inventing numerical
+targets. Transfer an estimate only as a prior and validate it on the new
+target. A positive estimate cannot override a failed quality check or reopen
+a closed route. Send recurring lessons to [skill governance](../mst-skill-governor/SKILL.md)
+with a neighboring counterexample before changing policy.
+
 ## Candidate extraction
 
 Run `python -B scripts/skill_evolution.py --json` at close. Inspect scope, source and limitations before promoting a candidate. Follow [experience checks](../../../docs/SKILL_EVOLUTION.md).

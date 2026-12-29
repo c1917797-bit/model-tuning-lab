@@ -1,0 +1,44 @@
+schema: model-tuning-experiment/v1
+id: exp-20261229-switch-cch910
+status: completed
+decision: rejected
+owner: model-tuning-lab
+hypothesis: An architecture-bound plan can select a single controlled change and consume measured feedback without promoting an unverified model.
+objective: Test the switch loop at canary scope on cch910. No service promotion.
+git:
+  branch: work/switch-loop-cch910
+  base_commit: 22ae331b1
+  stage_commits: []
+environment:
+  source_commit: null
+  model: Qwen3.6-27B layer 3 K/V only
+  model_revision: a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b
+  tokenizer_revision: null
+  dtype_or_quantization: BF16
+  framework_versions: {torch: 2.9.1+cpu, torch_npu: 2.9.1}
+  cann_driver_firmware: {cann: 9.0.0, driver: 25.5.0}
+  hardware_topology: {soc: Ascend910B4, visible: [2,3,4,5]}
+  runtime_topology: {}
+protocol:
+  primary_metric: matched throughput under correctness and latency limits
+  correctness_guardrails: [same output tokens, same workload, confirmed device execution]
+  acceptance_thresholds: [valid paired evidence, one feedback update]
+  regression_thresholds: [any correctness mismatch blocks progression]
+  abort_conditions: [foreign workers, unresolved lease, identity drift, OOM, missing control]
+  warmup: 3 per configuration
+  repetitions: 8
+  command: python scripts/switch_loop.py plan CASE.json --out PLAN.json
+results:
+  baseline: {}
+  candidate: {}
+  cold: {}
+  steady: {control_median_ms: 0.07593, candidate_median_ms: [0.129575,0.16476,0.24085,0.403935,0.72591,1.335405]}
+  boundary: {rows: [32,16,8,4,2,1], max_abs_each: 0.015625, byte_equal_count: 0, target_runs: 0}
+  lifecycle: {}
+  resources: {card: 2, owner_seconds: 20, release_checked: true}
+artifacts: [sha256:a0b12560cff033340adc738f373f062752ced7671cdc80630253ea129e7fb330]
+decision_reason: All six row cuts changed BF16 outputs against the uncut 64-row projection on Qwen3.6. Reject transfer.
+next_loop: Keep 64 rows per matmul. Vary completion barriers only.
+rollback:
+  command: Release only this task's resources. No existing service changes.
+  verified: true

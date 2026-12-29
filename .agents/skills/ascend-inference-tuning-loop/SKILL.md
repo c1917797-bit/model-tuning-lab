@@ -31,6 +31,42 @@ Use one ID such as `exp-YYYYMMDD-short-name`, one `work/*` branch, and one
 - benchmark commands, repetitions, and artifact destinations;
 - rollback and cleanup commands.
 
+## Model switch loop
+
+Run the controller in the repository root. Keep each round's files in a
+private experiment directory outside Git. Substitute their paths below.
+
+```sh
+python scripts/switch_loop.py plan CASE.json --out PLAN.json
+```
+
+1. Establish [environment identity](../ascend-npu-environment-orientation/SKILL.md)
+   and [baseline compatibility](../ascend-benchmark-evidence/SKILL.md#baseline-reuse).
+   Verify cch910 through [host maintenance](../chicaihong01-host-maintenance/SKILL.md)
+   before remote access. The controller does not grant a device lease.
+2. Verify the [minimum-cost cover](../ascend-architecture-fit/SKILL.md#model-switch-cover).
+   Apply [performance admission](../ascend-performance-optimization/SKILL.md#entry-gate)
+   to candidates. Multi-task Gaussian process predictions and two-step
+   lookahead rank the next experiment. Spend only the admitted first step,
+   then replan from its measured outcome.
+3. Use the approved runner for the selected treatment and matching control.
+   Verify activation, correctness, repeated measurements and cleanup. Keep
+   [model quality](../ascend-model-quality-evaluation/SKILL.md) separate from
+   timing. The loopback client in `scripts/switch_probe.py` screens a fixed
+   prompt. Verify the serving worker's physical binding and the actual
+   treatment independently. The prompt alone cannot establish general
+   quality. With no valid receipt, record the blocker and stop.
+
+```sh
+python scripts/switch_loop.py observe CASE.json PLAN.json RECEIPT.json --out NEXT.json
+```
+
+Review the [Bayesian update](../mst-experience-ingestion/SKILL.md#model-switch-feedback)
+and record the decision in the experiment. Keep the original inputs and
+receipt. Use the next case only within its verified scope and remaining
+budget. Recheck live resources before a successor. Deployment authorization
+is a separate decision.
+
 ## Opportunity and mechanism admission
 
 Before implementation, quantify why the proposed seam can close a meaningful

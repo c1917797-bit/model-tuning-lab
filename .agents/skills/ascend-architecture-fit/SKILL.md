@@ -1,6 +1,6 @@
 ---
 name: ascend-architecture-fit
-description: Use to verify whether a paper-derived method fits the currently selected Ascend model, checkpoint, tokenizer, runtime, and serving stack before implementation or benchmark comparison.
+description: Use to verify a paper method or model-switch candidate against the selected Ascend checkpoint, tokenizer, runtime, and serving stack before implementation or benchmark comparison.
 ---
 
 # Ascend Architecture Fit
@@ -32,6 +32,21 @@ methods from being applied to an incompatible target.
    - `requires-retraining`: stop unless the user explicitly authorizes training;
    - `does-not-fit`: reject or choose another target/paper.
 6. Record the decision and evidence in Git before implementation.
+
+## Model switch cover
+
+For the [model switch loop](../ascend-inference-tuning-loop/SKILL.md#model-switch-loop),
+derive the required nodes from the actual checkpoint and runtime. For each
+candidate identify the covered nodes, source implementation, integration cost
+and incompatible pairs. Exclude unsupported options before solving. For
+example, a recurrent state layout mismatch rules out a cached implementation
+even if its kernel is available.
+
+Check that each required node is covered exactly once and all selected
+components compose. If no feasible cover exists, report the gap to
+[source mapping](../ascend-source-map/SKILL.md). A low-cost plan still needs
+[canary activation evidence](../ascend-canary-implementation/SKILL.md)
+on the selected model before its performance can be evaluated.
 
 ## Boundaries
 
