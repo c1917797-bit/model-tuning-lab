@@ -4,6 +4,8 @@
 
 当前交付覆盖本地规划、CPU 验证、已有记录回放和外部证据校验。CLI 不连设备、不启动服务。输出的 `screen` 仅代表建议下一次测什么。新模型优化版与原生版的差异、换代相对老模型最优版的收益，都需要各自的配对实测。
 
+本轮[能力核查、反例与复现](SWITCH_JOINT_CHECKS.md)覆盖混合流量、绝对目标、剩余卡时、迁移先验和复采后的重新选点。
+
 ## 先看三条不同的决策
 
 | 输入 | 离线结果 | 如何解释 |
@@ -63,16 +65,16 @@ python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.jso
 | 2 定位热点 | [依赖归因](../scripts/switch_attribution.py)检查事件依赖、源码摘要、形状、次数和拖尾，分别报告关键路径与未归因比例。 |
 | 3 选优化方向 | [联合入口](../scripts/switch_joint.py)先检查换模覆盖，再按热点和收益上限选择配置、内存、通信或[算子融合生成](SWITCH_CODEGEN.md)。 |
 | 4 联合搜索 | [候选空间](SWITCH_SPACE.md)联合 TP、DP、PP、批量、并发、三项长度和调度上限、KV、分块、MTP、Graph、GDN 和前缀缓存。用 [CPU 切分对照](SWITCH_SHARDS.md)验证布局数学。 |
-| 5 负载覆盖 | [流量模型](../scripts/switch_traffic.py)按 `workloads` 中输入输出、批量和权重固定请求比例。可选 `traffic` 每行包含 `workload_sha256`、`concurrency`、`cache_hit_rate` 和等长有序 `arrivals_ms`。结合 `batch_timeout_ms` 估计等待，正式测量仍须复现真实到达流。 |
-| 6 容量与成本 | 校验卡数、分片、上下文、HBM 余量和兼容性。用关键路径及替代路径约束收益。可选 `price` 用 `prefill_tps`、`decode_tps`、`setup_s` 和 `card_seconds` 估算两臂预热、重复与预算，复采开销另计。 |
-| 7 预算内选点 | [排序器](../scripts/switch_joint_rank.py)构造瓶颈和配置的交互特征。冷启动按诊断假设选点。至少两条有效观测和两个候选时，对最多 12 个候选做多任务高斯过程预测，剩余两次及以上用两步前瞻，最后一次用单步。 |
+| 5 负载覆盖 | [流量模型](../scripts/switch_traffic.py)按 `workloads` 中输入输出、批量和权重固定请求比例。可选 `traffic` 每行包含 `workload_sha256`、`concurrency`、`cache_hit_rate` 和等长有序 `arrivals_ms`。按同一时钟调度所有工况，`batch_timeout_ms` 用于预测组批等待，实际等待和命中率独立核验。 |
+| 6 容量与成本 | 校验卡数、分片、上下文、HBM 余量和兼容性。用关键路径及替代路径约束收益。可选 `price` 用 `prefill_tps`、`decode_tps`、`setup_s` 和 `card_seconds` 估算两臂预热、重复与预算。设置 `reprofile_s` 后另计候选复采卡时。 |
+| 7 预算内选点 | [排序器](../scripts/switch_joint_rank.py)构造瓶颈和配置的交互特征。冷启动按诊断假设选点。至少两条有效观测后，对最多 12 个候选做多任务高斯过程预测。逐对检查次数和卡秒，只有可支付的后继才参与两步前瞻。 |
 | 8 优化后复采 | [复采测试](../tests/switch_extras/switch_reprofile_cases.py)验证采集、漂移、重复和失败。[联合测试](../tests/switch_extras/switch_joint_cases.py)覆盖通信转计算、短输出停止、预热记录改动和换对照后预算继承。 |
 | 9 校准与反馈 | [精确历史](SWITCH_MEMORY.md)与[可选跨模型迁移](SWITCH_JOINT_TRANSFER.md)分开。已审失败会影响下一步。跨模型留出本次 8 条全部弃权，不能估计迁移误差或宣称收益。 |
 | 10 Monkeypatch | [交付契约](SWITCH_PATCH.md)和[回归](../tests/switch_extras/switch_patch_cases.py)覆盖默认关闭、单开关、执行、卸载重启和恢复。示例 `partial-component` 缺真实镜像摘要，两份静态验证器均拒绝设备放行。 |
 
-## 本次离线核验记录
+## 初版核验记录（提交 2074eb215）
 
-仓库主检查通过 203 项，另用 Python 3.9.13、PyTorch 2.8.0+cpu、SciPy 1.13.1 通过 138 项专项测试。Skill 路由 14/14。保留仓库中两项待审阅经验，未将示例写入实验台账。三次命令行回放一致。CPU 插件在独立进程中关闭和卸载后均未触发，启用时命中一次，最大绝对误差约 2.98e-8，回退通过。以下 SHA-256 供同环境复核。原始输出目录和插件包按仓库规则保存在 Git 外。
+仓库主检查通过 203 项，另用 Python 3.9.13、PyTorch 2.8.0+cpu、SciPy 1.13.1 通过 138 项专项测试。Skill 路由 14/14。保留仓库中两项待审阅经验，未将示例写入实验台账。三次命令行回放一致。CPU 插件在独立进程中关闭和卸载后均未触发，启用时命中一次，最大绝对误差约 2.98e-8，回退通过。以下 SHA-256 仅用于初版代码和相同环境复核。当前脚本摘要与初版不同。原始输出目录和插件包按仓库规则保存在 Git 外。
 
 | 文件 | SHA-256 |
 |---|---|

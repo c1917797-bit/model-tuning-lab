@@ -1,10 +1,12 @@
 """Synthetic dependency and rank-correlation controls. No host or device tracing."""
 
+import hashlib
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -42,6 +44,43 @@ class EventCases(unittest.TestCase):
         self.assertEqual(out["memory"]["peak_fraction"], 0.75)
         self.assertEqual(out["features"]["capacity"], 0)
         self.assertFalse(out["deployment_permitted"])
+
+    def test_hotspot_cannot_point_to_docstring_or_other_call(self):
+        for line in (1, 14, 15):
+            self.sample["sources"][0]["line"] = line
+            with self.subTest(line=line), self.assertRaisesRegex(ValueError, "silu_mul"):
+                self.evaluate()
+
+    def test_only_one_unshadowed_silu_product_is_accepted(self):
+        prefix = "import torch.nn.functional as fn\ndef gate(x, y):\n    return "
+        gate = "fn.silu(x) * y"
+        with tempfile.TemporaryDirectory() as folder, patch.object(a, "ROOT", Path(folder)):
+            path = Path(folder) / "gate.py"
+            for text, accepted in (
+                (prefix + gate, True),
+                (prefix + "fn.silu(x) + y", False),
+                (prefix + "y * fn.silu(x)", False),
+                (prefix + gate + " + " + gate, False),
+                (prefix + gate + "\ndef second(x, y):\n    return " + gate, False),
+                (prefix.replace("x, y", "x, y, fn") + gate, False),
+                (prefix.replace("torch.nn.functional", "vendor.nn.functional") + gate, False),
+                (prefix + "fn.silu(x, inplace=True) * y", False),
+                (prefix + "lambda: " + gate, False),
+                (prefix + gate + " if use_gate else y", False),
+                ("import torch.nn.functional as fn\n\ndef gate(x=" + gate + "):\n    return x", False),
+                (prefix + "fn.silu(x) *", False),
+            ):
+                with self.subTest(text=text):
+                    raw = text.encode("utf-8")
+                    path.write_bytes(raw)
+                    self.sample["sources"][0].update(
+                        path=path.name, line=3, sha256=hashlib.sha256(raw).hexdigest()
+                    )
+                    if accepted:
+                        self.assertEqual(self.evaluate()["source_map"][0]["line"], 3)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "silu_mul"):
+                            self.evaluate()
 
     def test_no_invented_host_or_capacity_cost(self):
         self.sample["events"] = [

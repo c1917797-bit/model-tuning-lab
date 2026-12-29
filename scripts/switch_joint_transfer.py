@@ -9,6 +9,7 @@ from pathlib import Path
 
 import switch_joint_evidence as evidence
 import switch_memory as memory
+from switch_joint_contract import protocol_for, target_for, traffic_contract
 from switch_planner import transfer
 from switch_trial import digest, require
 
@@ -34,7 +35,8 @@ def _features(case, policy, profile, cfg, record):
         or p["weight_index_sha256"] == model["weight_index_sha256"]
         or digest(p["hardware"]) != digest(case["hardware"])
         or p["hardware"]["soc"] != env["soc"]
-        or digest(p.get("traffic")) != digest(case.get("traffic"))
+        or digest(p.get("traffic")) != digest(traffic_contract(case, policy))
+        or digest(p.get("baseline_goals")) != digest(case.get("baseline_goals"))
         or digest(p["control"]) != digest(case["baseline"])
         or digest(p["treatment"]) != digest(cfg)
         or p["output_mode"] != policy["output_mode"]
@@ -72,15 +74,7 @@ def _features(case, policy, profile, cfg, record):
         config_sha256=p["config_sha256"],
         weight_index_sha256=p["weight_index_sha256"],
     )
-    old_case = dict(
-        model=old_model,
-        hardware=p["hardware"],
-        workloads=loads,
-        baseline=p["control"],
-        traffic=p.get("traffic"),
-    )
-    old_policy = dict(policy, runtime_sha256=p["runtime_sha256"], references=refs)
-    if digest(env) != digest(evidence.memory_target(old_case, old_policy, profile, cfg)):
+    if digest(env) != digest(target_for(old_model, p)):
         return None
     target = evidence.memory_target(case, policy, profile, cfg)
     if env["workload"] == target["workload"]:
@@ -98,7 +92,7 @@ def _features(case, policy, profile, cfg, record):
 
 
 def priors(root, case, policy, profile, candidates, *, before=None):
-    """Return only positive ranking hints. Never change eligibility or the exact prior."""
+    """Provide a conservative prior for ranking and calibration when exact evidence is absent."""
     if policy.get("allow_transfer") is not True or policy.get("scope") != "service":
         return {}
     evidence.validate_policy(case, profile, policy)
@@ -128,7 +122,7 @@ def priors(root, case, policy, profile, candidates, *, before=None):
         )
         record = memory.lessons.mapping(text, path.name)
         p = record.get("protocol", {})
-        if not isinstance(p, dict) or p.get("name") != evidence.PROTOCOL:
+        if not isinstance(p, dict) or p.get("name") != protocol_for(case):
             continue
         key = digest(p["treatment"])
         if key not in pool:
@@ -170,6 +164,7 @@ def priors(root, case, policy, profile, candidates, *, before=None):
             ids=[name for name, _, _ in rows],
             evidence=[s["evidence"] for _, s, _ in rows],
             posterior=fit["posterior"],
+            sd=fit["sd"],
             net_lower=fit["net_lower"],
             features=features,
         )

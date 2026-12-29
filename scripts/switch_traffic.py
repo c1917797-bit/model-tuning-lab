@@ -2,13 +2,36 @@
 
 from __future__ import annotations
 
+from heapq import merge
+from itertools import repeat
 import math
+import sys
+
 from switch_trial import digest, require
 from switch_tuning import positive, queue_bound
 
 
+def _count(x):
+    return type(x) is int and 1 <= x < 2**31
+
+
+def _nonnegative(x):
+    return type(x) in (float, int) and 0 <= x <= sys.float_info.max
+
+
+def _workloads(case):
+    loads = case.get("workloads")
+    require(
+        isinstance(loads, list)
+        and 1 <= len(loads) <= 256
+        and all(isinstance(w, dict) and _count(w.get("batch")) for w in loads),
+        "invalid traffic workloads",
+    )
+    return loads
+
+
 def distribution(case):
-    loads = case["workloads"]
+    loads = _workloads(case)
     mix = case.get("traffic")
     if mix is None:
         return [
@@ -21,39 +44,102 @@ def distribution(case):
             for w in loads
         ]
     require(isinstance(mix, list) and len(mix) == len(loads), "missing traffic class")
+    require(_nonnegative(case.get("batch_timeout_ms", 0)), "invalid batching timeout")
     for w, row in zip(loads, mix):
         require(
-            row["workload_sha256"] == digest(w)
-            and type(row["concurrency"]) is int
+            isinstance(row, dict)
+            and row.get("workload_sha256") == digest(w)
+            and type(row.get("concurrency")) is int
             and w["batch"] <= row["concurrency"] <= 65536,
             "traffic identity or concurrency",
         )
-        hit = row["cache_hit_rate"]
+        hit, arrivals = row.get("cache_hit_rate"), row.get("arrivals_ms")
         require(
             type(hit) in (float, int)
             and 0 <= hit <= 1
-            and isinstance(row["arrivals_ms"], list)
-            and len(row["arrivals_ms"]) == row["concurrency"],
+            and isinstance(arrivals, list)
+            and len(arrivals) == row["concurrency"]
+            and all(
+                _nonnegative(t) and (not i or t >= arrivals[i - 1]) for i, t in enumerate(arrivals)
+            ),
             "incomplete arrival trace or cache profile",
         )
-        queue_bound(row["arrivals_ms"], 1, 0.0)
     return mix
+
+
+def _schedule(case):
+    """Request counts, activation count and latest release per arm in one round."""
+    if case.get("traffic") is None:
+        loads = _workloads(case)
+        return [w["batch"] for w in loads], len(loads), 0.0
+    mix = distribution(case)
+    return [r["concurrency"] for r in mix], 1, max(r["arrivals_ms"][-1] for r in mix) / 1000
+
+
+def request_count(case):
+    """Requests in one arm of one round, excluding any repetition multiplier."""
+    return sum(_schedule(case)[0])
+
+
+def _mixed_waits(mix, width, timeout):
+    """One FIFO, with equal timestamps ordered by workload and then request index."""
+    waits = [[] for _ in mix]
+    pending = []
+
+    def dispatch(elapsed):
+        first = pending[0][0]
+        for arrival, index in pending:
+            # Subtraction at fractional deadlines can round just outside the interval.
+            waits[index].append(max(0, min(timeout, elapsed - (arrival - first))))
+        pending.clear()
+
+    streams = [zip(row["arrivals_ms"], repeat(i)) for i, row in enumerate(mix)]
+    for t, i in merge(*streams):
+        # A request exactly on the deadline can still fill this batch.
+        if pending and t > pending[0][0] + timeout:
+            dispatch(timeout)
+        pending.append((t, i))
+        if len(pending) == width:
+            dispatch(t - pending[0][0])
+    if pending:
+        dispatch(timeout)
+    return [sorted(times)[math.ceil(0.95 * len(times)) - 1] for times in waits]
 
 
 def demand(case, cfg):
     """Fixed workload weights. Estimate batching wait under a FIFO timeout, ignoring service."""
     mix = distribution(case)
+    require(
+        isinstance(cfg, dict)
+        and all(_count(cfg.get(k)) for k in ("batch", "dp", "concurrency"))
+        and _count(cfg.get("max_num_seqs", cfg["batch"])),
+        "invalid batching capacity",
+    )
+    require(
+        all(
+            _nonnegative(w.get("weight"))
+            and 0 < w["weight"] <= 2**31
+            and _count(w.get("input_tokens"))
+            and _count(w.get("output_tokens"))
+            for w in case["workloads"]
+        ),
+        "invalid workload demand",
+    )
     total = sum(w["weight"] for w in case["workloads"])
+    timeout = case.get("batch_timeout_ms", 0.0)
+    width = cfg["batch"] * cfg["dp"]
+    if case.get("traffic") is None:
+        delays = [queue_bound(r["arrivals_ms"], width, timeout)["p95_wait_ms"] for r in mix]
+    else:
+        width = min(width, cfg["concurrency"], cfg.get("max_num_seqs", cfg["batch"]) * cfg["dp"])
+        delays = _mixed_waits(mix, width, timeout)
     output = []
-    for w, row in zip(case["workloads"], mix):
-        wait = queue_bound(
-            row["arrivals_ms"], cfg["batch"] * cfg["dp"], case.get("batch_timeout_ms", 0.0)
-        )
+    for w, row, delay in zip(case["workloads"], mix, delays):
         output.append(
             dict(
                 weight=w["weight"] / total,
                 hit=row["cache_hit_rate"],
-                queue_p95_ms=wait["p95_wait_ms"],
+                queue_p95_ms=delay,
                 concurrency=row["concurrency"],
                 load=row["concurrency"] / cfg["concurrency"],
                 length=w["input_tokens"],
@@ -69,20 +155,42 @@ def cost(case, cfg, repeats):
     if pricing is None:
         return None
     require(
-        all(positive(pricing[k]) for k in ("prefill_tps", "decode_tps", "card_seconds"))
-        and type(pricing["setup_s"]) in (int, float)
-        and math.isfinite(pricing["setup_s"])
-        and pricing["setup_s"] >= 0,
+        isinstance(pricing, dict)
+        and all(
+            _nonnegative(pricing.get(k)) and pricing[k] > 0
+            for k in ("prefill_tps", "decode_tps", "card_seconds")
+        )
+        and _nonnegative(pricing.get("setup_s"))
+        and _nonnegative(pricing.get("reprofile_s", 0))
+        and type(repeats) is int
+        and 0 <= repeats < 2**31,
         "invalid cost model",
     )
-    tokens = sum(
-        w["batch"]
-        * (w["input_tokens"] / pricing["prefill_tps"] + w["output_tokens"] / pricing["decode_tps"])
-        for w in case["workloads"]
+    arms = (case.get("baseline"), cfg)
+    require(
+        all(
+            isinstance(c, dict) and all(_count(c.get(k)) for k in ("tp", "dp", "pp")) for c in arms
+        ),
+        "invalid device count",
     )
-    # Both arms have a fresh activation per cohort in switch_joint_evidence.collect.
-    per_arm = (repeats + 1) * (tokens + len(case["workloads"]) * pricing["setup_s"])
-    return per_arm * sum(c["tp"] * c["dp"] * c["pp"] for c in (case["baseline"], cfg))
+    counts, activations, offset_s = _schedule(case)
+    require(
+        all(_count(w.get(k)) for w in case["workloads"] for k in ("input_tokens", "output_tokens")),
+        "invalid workload token count",
+    )
+    # Charge all work plus the full arrival span even when processing overlaps releases.
+    # A cache hit estimate is a ranking feature and never reduces the budget.
+    tokens = sum(
+        count
+        * (w["input_tokens"] / pricing["prefill_tps"] + w["output_tokens"] / pricing["decode_tps"])
+        for w, count in zip(case["workloads"], counts)
+    )
+    per_arm = (repeats + 1) * (tokens + activations * pricing["setup_s"] + offset_s)
+    charge = per_arm * sum(c["tp"] * c["dp"] * c["pp"] for c in arms)
+    # One post-treatment capture, including its own activation and release.
+    charge += pricing.get("reprofile_s", 0) * cfg["tp"] * cfg["dp"] * cfg["pp"]
+    require(positive(charge), "non-finite card-second estimate")
+    return charge
 
 
 def opportunity(profile, policy):

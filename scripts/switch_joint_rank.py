@@ -199,15 +199,21 @@ def select(case, items, profile, policy, rows):
     seen = {r["candidate"] for r in rows}
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
     options = [v for k, v in items.items() if k not in seen and k not in held]
+    price = case.get("price")
+    spent = [] if price is None else [items[r["candidate"]]["card_seconds"] for r in rows]
     seconds = None
-    if case.get("price") is not None:
-        seconds = case["price"]["card_seconds"] - sum(
-            items[r["candidate"]]["card_seconds"] for r in rows
-        )
-        affordable = [v for v in options if v["card_seconds"] <= seconds]
-        if options and not affordable:
+
+    def affordable(*trials):
+        # Use the same sum for a proposed pair and its later prefix replay.
+        charges = [*spent, *(v["card_seconds"] for v in trials)]
+        return math.fsum(charges) <= price["card_seconds"]
+
+    if price is not None:
+        seconds = price["card_seconds"] - math.fsum(spent)
+        feasible = [v for v in options if affordable(v)]
+        if options and not feasible:
             remaining = 0
-        options = affordable
+        options = feasible
     common = dict(
         remaining=remaining,
         estimated_card_seconds_left=seconds,
@@ -243,15 +249,25 @@ def select(case, items, profile, policy, rows):
     shortlist = (shortlist + [x for x in options if x not in shortlist])[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
-    if len(rows) >= 2 and len(shortlist) >= 2:
+    if len(rows) >= 2:
         x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
         q = [encode(case, i["settings"], profile) for i in shortlist]
-        ranked = search(x, [r["margins"] for r in rows], q)
+        # A first trial can consume the entire card budget even when two slots
+        # remain. Exclude only the continuations it cannot actually fund.
+        successors = None
+        method = "two" if remaining >= 2 and len(q) >= 2 else "one"
+        if price is not None:
+            successors = [
+                [remaining >= 2 and i != j and affordable(a, b) for j, b in enumerate(shortlist)]
+                for i, a in enumerate(shortlist)
+            ]
+            if not any(map(any, successors)):
+                method = "one"
+        ranked = search(x, [r["margins"] for r in rows], q, successors=successors)
         shortlist = [
             dict(shortlist[r["index"]], one=r["one"], two=r["two"], predicted_margins=r["margins"])
             for r in ranked
         ]
-        method = "two" if remaining >= 2 else "one"
         shortlist.sort(key=lambda i: (round(i[method], 2), cold(i), i[method]), reverse=True)
     chosen = shortlist[0]
     request = dict(
@@ -267,6 +283,10 @@ def select(case, items, profile, policy, rows):
         deployment_permitted=False,
         device_requested=False,
     )
+    # Pin the prior before collecting the target measurement. A later adoption
+    # cannot retroactively enter calibration just because the top layout stayed put.
+    if chosen["transfer"] or chosen["memory"]["evidence"]:
+        request["prior_sha256"] = digest(chosen["transfer"] or chosen["memory"])
     return dict(**common, action="screen", method=method, request=request, ranking=shortlist)
 
 
@@ -285,9 +305,23 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
         require(row["evidence"] not in past, "already included in prior")
-        row["calibration"] = calibrate(
-            row, items[row["candidate"]]["memory"], policy["noise"], policy["cost"]
-        )
+        item = items[row["candidate"]]
+        prior = item["memory"]
+        link = item["transfer"]
+        if link:
+            require(not prior["evidence"], "ambiguous exact and transfer prior")
+            prior = dict(
+                posterior=link["posterior"],
+                sd=link["sd"],
+                route="probe",
+                evidence=[dict(id=k) for k in link["ids"]],
+            )
+        fit = calibrate(row, prior, policy["noise"], policy["cost"])
+        if link:
+            fit.update(
+                prior_kind="cross_model", prior_sd=link["sd"], prior_evidence=link["evidence"]
+            )
+        row["calibration"] = fit
         rows.append(row)
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]

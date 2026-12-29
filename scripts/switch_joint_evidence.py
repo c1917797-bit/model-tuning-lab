@@ -14,8 +14,12 @@ from switch_capture import _batch
 from switch_trial import digest, require
 from switch_tuning import metrics, positive, sha
 
-PROTOCOL = "joint-stream/v1"
-KEYS = ("ttft_ms", "tpot_ms", "throughput_tps")
+import switch_arrival_capture as arrival
+import switch_joint_contract as jc
+import switch_traffic as traffic
+
+PROTOCOL = jc.PROTOCOL
+memory_target = jc.memory_target
 
 
 def identity(value):
@@ -24,6 +28,13 @@ def identity(value):
 
 def validate_policy(case, profile, policy):
     loads = case["workloads"]
+    jc.validate_goals(case)
+    if case.get("traffic") is not None:
+        traffic.distribution(case)
+        tolerance = policy.get("cache_rate_tolerance", 0)
+        require(
+            type(tolerance) in (float, int) and 0 <= tolerance <= 1, "invalid cache rate tolerance"
+        )
     require(type(policy["same_device_count"]) is bool, "device-count policy required")
     require(policy["output_mode"] in ("exact", "natural"), "unknown output length contract")
     require(
@@ -75,47 +86,6 @@ def validate_policy(case, profile, policy):
     require(all(w["output_tokens"] >= 2 and w["batch"] <= 128 for w in loads), "unsupported cohort")
 
 
-def memory_target(case, policy, profile, cfg):
-    """The full mix, deployment class, layout and control define a single intervention."""
-    model = case["model"]
-    signature = digest(
-        [
-            PROTOCOL,
-            case["hardware"],
-            case["baseline"],
-            case["workloads"],
-            model["weight_index_sha256"],
-            model["config_sha256"],
-            policy["output_mode"],
-            policy["references"],
-            policy["runtime_sha256"],
-            policy["scope"],
-            policy["ttft_ratio"],
-            policy["tpot_ratio"],
-            policy["throughput_ratio"],
-            profile["dominant"],
-            case.get("traffic"),
-        ]
-    )
-    # These three fields are index coordinates. The signature binds ALL rows and weights.
-    keys = {
-        k: max(w[k] for w in case["workloads"]) for k in ("input_tokens", "output_tokens", "batch")
-    }
-    return dict(
-        model=model["name"],
-        architecture=model["architecture"],
-        soc=case["hardware"]["soc"],
-        dtype=model["dtype"],
-        framework=model["framework"],
-        structure=model["structure"],
-        workload="joint-" + policy["scope"] + "-" + signature,
-        strategy="layout-" + digest(cfg),
-        knob=1,
-        tp=cfg["tp"],
-        **keys,
-    )
-
-
 def check_reference(rows, w, expected):
     require(
         isinstance(rows, list)
@@ -155,77 +125,131 @@ def check_activation(batch, sid, cfg, runtime, seen):
     seen.update(hashes.values())
 
 
+def _groups(case):
+    # A traffic trace shares one activation and clock across all classes.
+    if case.get("traffic") is not None:
+        return [(None, case["workloads"])]
+    return list(enumerate(case["workloads"]))
+
+
+def _references(case, policy, index, refs):
+    if index is None:
+        mix = traffic.distribution(case)
+        require(isinstance(refs, list) and len(refs) == len(mix), "reference set incomplete")
+        for i, row in enumerate(mix):
+            check_reference(refs[i], dict(batch=row["concurrency"]), policy["references"][i])
+    else:
+        check_reference(refs, case["workloads"][index], policy["references"][index])
+
+
+def _measure(case, policy, cfg, index, requests, refs, warmup):
+    if index is None:
+        return arrival.measure(
+            case,
+            cfg,
+            requests,
+            refs,
+            warmup=warmup,
+            tolerance=policy.get("cache_rate_tolerance", 0),
+        )
+    return {index: metrics(dict(requests=requests), case["workloads"][index], refs)}, None
+
+
 def verify(case, policy, request, receipt, seen):
     """Recompute all scores. Never accept a caller's aggregate in lieu of paired samples."""
     name = request["candidate"]
     require(
-        receipt["protocol"] == PROTOCOL
+        receipt["protocol"] == jc.protocol_for(case)
         and receipt["request_sha256"] == digest(request)
         and receipt["scope"] == policy["scope"]
         and receipt["candidate"] == name,
         "unscheduled treatment or contract drift",
     )
-    require(len(receipt["cells"]) == len(case["workloads"]), "missing or extra workload")
-    summaries = []
-    identity_rows = []
-    reasons = set()
-    for i, (w, cell) in enumerate(zip(case["workloads"], receipt["cells"])):
-        check_reference(cell["reference"], w, policy["references"][i])
+    groups = _groups(case)
+    require(len(receipt["cells"]) == len(groups), "missing or extra workload")
+    summaries, identity_rows, reasons = [], [], set()
+    loads = case["workloads"]
+    first = {}
+    values = [{"control": [], "treatment": []} for _ in loads]
+    wall = {"control": [], "treatment": []} if case.get("traffic") is not None else None
+    for (index, work), cell in zip(groups, receipt["cells"]):
+        refs = cell["reference"]
+        _references(case, policy, index, refs)
         require(
-            cell["workload_sha256"] == digest(w) and len(cell["pairs"]) == policy["repeats"] + 1,
+            cell["workload_sha256"] == digest(work) and len(cell["pairs"]) == policy["repeats"] + 1,
             "changed workload or insufficient rounds",
         )
-        arms = {"control": [], name: []}
-        first = None
         for j, pair in enumerate(cell["pairs"]):
-            order = ["control", name]
-            if j % 2:
-                order.reverse()
+            order = [name, "control"] if j % 2 else ["control", name]
             require([b["arm"] for b in pair] == order, "wrong paired order")
             for b in pair:
-                arm = b["arm"]
-                cfg = request["control"] if arm == "control" else request["treatment"]
+                arm = "control" if b["arm"] == "control" else "treatment"
+                cfg = request[arm]
                 check_activation(b, b["sample_id"], cfg, policy["runtime_sha256"], seen)
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
-                values, signature = metrics(b, w, cell["reference"])
-                if first is None:
-                    first = signature
-                if values["quality"] != 1 or signature != first:
-                    reasons.add("reference_or_length")
-                if any(stop != "stop" for _, stop, _ in signature):
-                    reasons.add("termination")
-                if policy["output_mode"] == "exact" and any(
-                    n != w["output_tokens"] for n, _, _ in signature
-                ):
-                    reasons.add("short_output")
-                if j:
-                    arms[arm].append(values)
-        base, test = ({k: median(r[k] for r in arms[a]) for k in KEYS} for a in ("control", name))
-        gain = test["throughput_tps"] / base["throughput_tps"] - 1
-        margins = [
-            policy["ttft_ratio"] - test["ttft_ms"] / base["ttft_ms"],
-            policy["tpot_ratio"] - test["tpot_ms"] / base["tpot_ms"],
-            1 + gain - policy["throughput_ratio"],
-        ]
-        require(all(math.isfinite(x) for x in margins) and gain > -1, "invalid ratios")
-        summaries.append(dict(workload=w, control=base, treatment=test, gain=gain, margins=margins))
-    margins = list(map(min, zip(*(r["margins"] for r in summaries))))
-    gain = sum(r["gain"] * r["workload"]["weight"] for r in summaries) / sum(
-        w["weight"] for w in case["workloads"]
-    )
+                scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
+                if j and wall is not None:
+                    wall[arm].append(aggregate)
+                for i, (obs, signature) in scores.items():
+                    if obs["quality"] != 1 or signature != first.setdefault(i, signature):
+                        reasons.add("reference_or_length")
+                    if any(stop != "stop" for _, stop, _ in signature):
+                        reasons.add("termination")
+                    if policy["output_mode"] == "exact" and any(
+                        n != loads[i]["output_tokens"] for n, _, _ in signature
+                    ):
+                        reasons.add("short_output")
+                    if j:
+                        values[i][arm].append(obs)
+    goals = case.get("baseline_goals")
+    for i, w in enumerate(loads):
+        arms = {
+            arm: {k: median(r[k] for r in results) for k in jc.KEYS}
+            for arm, results in values[i].items()
+        }
+        summary = dict(
+            workload=w,
+            **arms,
+            **jc.score_cell(
+                arms["control"], arms["treatment"], policy, goals[i] if goals else None
+            ),
+        )
+        if wall is not None:
+            summary["trace"] = {
+                arm: [
+                    {
+                        k: r[k]
+                        for k in (
+                            *jc.KEYS,
+                            "tokens",
+                            "start_ms",
+                            "end_ms",
+                            "cached_tokens",
+                            "cache_hit_rate",
+                            "queue_p95_ms",
+                        )
+                    }
+                    for r in results
+                ]
+                for arm, results in values[i].items()
+            }
+        summaries.append(summary)
+    score = jc.summarize(summaries, policy, goals, wall)
+    passed = not reasons and min(score["margins"]) >= 0
+    if reasons:
+        score["margins"] = None
     return dict(
         candidate=name,
-        # Identity prevents double-counting. Content also binds warmups and
-        # non-median timings without pulling optional follow-up notes into the ID.
+        # Keep the identity independent of timing edits and follow-up annotations.
         evidence=digest(identity_rows),
-        content_sha256=digest([PROTOCOL, receipt["request_sha256"], receipt["cells"]]),
+        content_sha256=digest([receipt["protocol"], receipt["request_sha256"], receipt["cells"]]),
         cells=summaries,
-        gain=gain,
-        margins=margins if not reasons else None,
         hard_failures=sorted(reasons),
-        screening_pass=not reasons and min(margins) >= 0,
+        screening_pass=passed,
         deployment_permitted=False,
+        **score,
+        **({"wall": wall} if wall is not None else {}),
     )
 
 
@@ -273,13 +297,19 @@ def collect(
         positive(timeout_s)
         and timeout_s <= 3600
         and type(max_requests) is int
-        and 2 * (policy["repeats"] + 1) * sum(w["batch"] for w in case["workloads"])
-        <= max_requests,
+        and 2 * (policy["repeats"] + 1) * traffic.request_count(case) <= max_requests,
         "joint capture request budget",
     )
     require(len(references) == len(case["workloads"]), "reference set incomplete")
-    for i, w in enumerate(case["workloads"]):
-        check_reference(references[i], w, policy["references"][i])
+    for i, _ in _groups(case):
+        _references(case, policy, i, references if i is None else references[i])
+    if case.get("traffic") is not None:
+        total = traffic.request_count(case)
+        require(
+            max(r["arrivals_ms"][-1] for r in case["traffic"]) < 1000 * timeout_s
+            and all(min(request[k]["concurrency"], total) <= 128 for k in ("control", "treatment")),
+            "arrival window or worker budget exceeded",
+        )
     if policy["scope"] == "service":
         require(attempt_dir is not None, "service needs a persistent attempt directory")
         # Reserve before activation. A failed trial stays consumed, even without a receipt.
@@ -289,7 +319,8 @@ def collect(
     name = request["candidate"]
     cells = []
     seen = set()
-    for i, w in enumerate(case["workloads"]):
+    for i, w in _groups(case):
+        refs = references if i is None else references[i]
         pairs = []
         for j in range(policy["repeats"] + 1):
             order = ["control", name]
@@ -306,28 +337,32 @@ def collect(
                         k: deepcopy(proof[k])
                         for k in ("sample_id", "rank_proofs", "activation", "runtime_sha256")
                     }
-                    rows = _batch(lambda *args: stream(i, *args), sid, references[i], w, timeout_s)
+                    if i is None:
+                        rows = arrival.capture(case, cfg, sid, refs, stream, timeout_s)
+                    else:
+                        rows = _batch(lambda *args: stream(i, *args), sid, refs, w, timeout_s)
                     require(
                         all(proof[k] == v for k, v in frozen.items()),
                         "activation changed during capture",
                     )
                 require(rows and proof.get("released") is True, "missing activation rollback")
-                values, signature = metrics(dict(requests=rows), w, references[i])
-                require(
-                    values["quality"] == 1 and all(s[1] == "stop" for s in signature),
-                    "unsafe result, stop collection and retain failed attempt",
-                )
-                require(
-                    policy["output_mode"] == "natural"
-                    or all(s[0] == w["output_tokens"] for s in signature),
-                    "output shorter than requested",
-                )
+                scores, _ = _measure(case, policy, cfg, i, rows, refs, j == 0)
+                for idx, (values, signature) in scores.items():
+                    require(
+                        values["quality"] == 1 and all(s[1] == "stop" for s in signature),
+                        "unsafe result, stop collection and retain failed attempt",
+                    )
+                    require(
+                        policy["output_mode"] == "natural"
+                        or all(s[0] == case["workloads"][idx]["output_tokens"] for s in signature),
+                        "output shorter than requested",
+                    )
                 pair.append(dict(arm=arm, requests=rows, released=True, **frozen))
             pairs.append(pair)
-        cells.append(dict(workload_sha256=digest(w), pairs=pairs, reference=references[i]))
+        cells.append(dict(workload_sha256=digest(w), pairs=pairs, reference=refs))
     receipt = dict(
         scope=policy["scope"],
-        protocol=PROTOCOL,
+        protocol=jc.protocol_for(case),
         request_sha256=digest(request),
         candidate=name,
         cells=cells,
@@ -353,28 +388,15 @@ def proposal(case, policy, profile, request, row):
         scope="One layout versus its frozen control under separate quality review",
         environment=target,
         protocol=dict(
-            name=PROTOCOL,
+            **jc.contract(case, policy, profile, request["treatment"]),
             case_sha256=digest(case),
-            scope=policy["scope"],
-            hardware=case["hardware"],
-            config_sha256=case["model"]["config_sha256"],
-            weight_index_sha256=case["model"]["weight_index_sha256"],
-            runtime_sha256=policy["runtime_sha256"],
-            references=policy["references"],
-            output_mode=policy["output_mode"],
-            dominant=profile["dominant"],
-            traffic=case.get("traffic"),
             request_sha256=digest(request),
-            control=case["baseline"],
-            treatment=request["treatment"],
             profile_sha256=profile["evidence_sha256"],
             attestation_sha256=policy["attestation_sha256"],
-            workloads=case["workloads"],
             repetitions=policy["repeats"],
-            limits={k: policy[k] for k in ("ttft_ratio", "tpot_ratio", "throughput_ratio")},
         ),
         results=row,
-        artifacts=["sha256:" + row["evidence"]],
+        artifacts=["sha256:" + row[k] for k in ("evidence", "content_sha256") if k in row],
         decision_reason="Await independent review of streams, process evidence and deployment scope.",
         next_loop="Reconstruct all arms from private receipts and check the full quality matrix.",
     )

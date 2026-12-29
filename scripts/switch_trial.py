@@ -71,7 +71,7 @@ def metrics(record, row):
     return [gain, tail, 0.1 if test["correctness"] else -1.0]
 
 
-def rank(source, pool, seen):
+def rank(source, pool, seen, *, remaining=2):
     # The second coordinate separates the two checkpoints. Refit on actual
     # target observations. Failed byte comparisons never qualify for migration.
     x, y = [], []
@@ -82,7 +82,7 @@ def rank(source, pool, seen):
         x.append([math.log2(row)/2, 1])
         y.append(point)
     left = [r for r in pool if r not in seen and source["results"][str(r)]["correctness"]]
-    if len(left) < 2:
+    if not left:
         return []
     scores = search(x, y, [[math.log2(row)/2, 1] for row in left])
     for s in scores:
@@ -91,11 +91,14 @@ def rank(source, pool, seen):
     # Prefer higher calibrated benefit only among indistinguishable probabilities.
     for s in scores:
         s["expected_gain"] = calibrate(source, seen, s["rows"])["posterior"]
-    return sorted(scores, key=lambda s: (round(s["two"], 2), s["expected_gain"]), reverse=True)
+    metric = "two" if remaining >= 2 and len(left) > 1 else "one"
+    return sorted(scores, key=lambda s: (round(s[metric], 2), s["expected_gain"]), reverse=True)
 
 
 def calibrate(source, seen, row):
-    features = lambda r: [1, math.log2(r)/6, metrics(source, r)[0]]
+    def features(r):
+        return [1, math.log2(r)/6, metrics(source, r)[0]]
+
     history = [(features(r), metrics(source, r)[0]) for r in (32, 16, 8, 4, 2, 1)
                if source["results"][str(r)]["correctness"]]
     history += [(features(r), point[0]) for r, point in seen.items()
@@ -116,7 +119,7 @@ def replay(plan, receipt, runner=None):
     seen, feedback, ids = {}, [], {source["run_id"]}
     end = source["end_ns"]
     for i in range(plan["budget"]):
-        scores = rank(source, pool, seen)
+        scores = rank(source, pool, seen, remaining=plan["budget"]-i)
         if not scores:
             break
         row = scores[0]["rows"]

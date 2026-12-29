@@ -76,6 +76,65 @@ def _resolve(expr, bindings):
     return bindings.get(root, "?") + ("." + rest if rest else "")
 
 
+def check_silu_mul_site(source, line):
+    """Bind the label to a unique, statically resolved Python product without imports."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, RecursionError) as exc:
+        raise ValueError("invalid silu_mul source") from exc
+    bindings = _bindings(tree)
+    matches = []
+    for expr in ast.walk(tree):
+        if not isinstance(expr, ast.BinOp) or not isinstance(expr.op, ast.Mult):
+            continue
+        call = expr.left
+        if not isinstance(call, ast.Call) or len(call.args) != 1 or call.keywords:
+            continue
+        try:
+            resolved = _resolve(call.func, bindings)
+        except ValueError:
+            continue  # Dynamic attribute access cannot establish this signature.
+        if resolved == "torch.nn.functional.silu":
+            matches.append(expr)
+    require(len(matches) == 1 and matches[0].lineno == line, "missing or ambiguous silu_mul site")
+    site = matches[0]
+    root = _path(site.left.func).split(".")[0]
+    # Keep the same branch-free boundary as inspect_forward. A nested function,
+    # local binding or wildcard import could change the meaning of the alias.
+    scopes = [tree] + [n for n in tree.body if isinstance(n, ast.ClassDef)]
+    owners = [
+        fn
+        for scope in scopes
+        for fn in scope.body
+        if isinstance(fn, ast.FunctionDef)
+        and any(
+            isinstance(stmt, (ast.Assign, ast.Return))
+            and stmt.value is not None
+            and site in ast.walk(stmt.value)
+            for stmt in fn.body
+        )
+    ]
+    require(len(owners) == 1, "unsupported silu_mul scope")
+    owner = owners[0]
+    require(
+        not owner.decorator_list
+        and all(isinstance(s, (ast.Assign, ast.Return, ast.Expr)) for s in owner.body)
+        and not any(isinstance(n, ast.alias) and n.name == "*" for n in ast.walk(tree)),
+        "unverified silu_mul scope",
+    )
+    for node in ast.walk(owner):
+        require(
+            not isinstance(node, (ast.Lambda, ast.IfExp, ast.BoolOp, ast.comprehension)),
+            "dynamic silu_mul scope",
+        )
+        if isinstance(node, ast.arg):
+            require(node.arg != root, "shadowed silu_mul import")
+        if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            while isinstance(node, ast.Attribute):
+                node = node.value
+            require(not isinstance(node, ast.Name) or node.id != root, "shadowed silu_mul import")
+
+
 def _modules(cls, bindings, config):
     """Resolve a small, explicit constructor vocabulary, including HF Qwen3MLP."""
     sizes, modules = {}, {}

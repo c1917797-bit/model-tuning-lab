@@ -92,6 +92,10 @@ def select(source, seen):
     training = [a for a in source["arms"] if a["accepted"]] + seen
     x = [[math.log2(a["width"]), int(i >= len(keys))] for i, a in enumerate(training)]
     ranking = search(x, [points(a) for a in training], [[math.log2(w), 1] for w in left])
+    # This canary permits exactly two target trials. There is no continuation
+    # after choosing the second width. Apply the same rule during validation.
+    if seen:
+        return left[max(ranking, key=lambda score: score["one"])["index"]]
     return left[ranking[0]["index"]]
 
 

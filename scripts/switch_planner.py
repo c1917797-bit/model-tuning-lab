@@ -36,11 +36,20 @@ def cover(nodes, options, interactions):
                 cost=float(result.fun))
 
 
-def search(x, y, candidates, seed=7, draws=128):
-    """ICM Gaussian process on signed SLA margins. Replan after the first observation."""
+def search(x, y, candidates, seed=7, draws=128, *, successors=None):
+    """ICM on signed SLA margins. successors[i][j] permits j after trying i.
+
+    With no feasible second trial the two-step value reduces to the one-step
+    probability. The default retains every distinct pair and the original draws.
+    """
     x, y, q = map(lambda a: np.asarray(a, float), (x, y, candidates))
-    if len(x) != len(y) or len(x) < 2 or len(q) < 2 or y.ndim != 2:
-        raise ValueError("need paired observations and two candidates")
+    if len(x) != len(y) or len(x) < 2 or not len(q) or y.ndim != 2:
+        raise ValueError("need paired observations and at least one candidate")
+    if successors is not None:
+        successors = np.asarray(successors)
+        if (successors.shape != (len(q), len(q)) or successors.dtype != np.bool_
+                or np.diag(successors).any()):
+            raise ValueError("expected a boolean successor matrix without self-trials")
     m = y.shape[1]
     rng = np.random.default_rng(seed)
     tasks = np.atleast_2d(np.cov(y.T)) + .05*np.eye(m)
@@ -61,11 +70,15 @@ def search(x, y, candidates, seed=7, draws=128):
         for j in range(len(q)):
             if j == i:
                 continue
+            # Keep all one-step samples identical when only the budget changes.
+            draws_j = rng.standard_normal((128, m))
+            if successors is not None and not successors[i, j]:
+                continue
             other = np.arange(j*m, (j+1)*m)
             link = cov[np.ix_(idx, other)]
             beta = np.linalg.solve(block, link)
             residual = cov[np.ix_(other, other)] - link.T @ beta
-            noise = rng.standard_normal((128, m)) @ np.linalg.cholesky(residual).T
+            noise = draws_j @ np.linalg.cholesky(residual).T
             conditional = mean[other] + delta @ beta
             p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
             value = np.maximum(value, p)

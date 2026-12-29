@@ -24,6 +24,10 @@ print(report["features"], report["rank_tail"], report["source_map"])
 4. 可选 memory 中，capacity_bytes 是每秩容量，peak_bytes 按报告秩序排列。峰值和可用余量只作资源观察。只有另有明确的 capacity 阻塞事件及超过余量的 requested_bytes 时，才把该阻塞的时长计入路径。不能把内存占用百分比当作耗时百分比。
 5. sources 绑定已观测热点、形状、精度、仓库相对路径、从 1 起算的源码行号和统一 LF 后的源码 SHA-256。只读指定的仓内源文件。输出的 calls 统计侧车中各秩的事件次数。操作者仍需核查调用关联和进程实际加载版本。摘要不能证明某条源码确已在生产热路径执行。
 
+对可生成的 `silu_mul`，还要用 Python AST 核对乘法表达式的起始行。只接纳能静态解析到 `torch.nn.functional.silu(gate) * up` 的唯一直接调用，允许明确的导入别名，要求调用位于无分支函数或方法内。示例 [modeling.py](../examples/switch_graph/modeling.py) 的第 16 行满足此条件。把行号改成第 1 行的文件说明或第 14 行的投影调用，即使文件摘要正确也会被拒绝。
+
+同一文件出现多处匹配、导入名被遮蔽、乘法次序相反、动态激活函数或非 Python 实现时，须先独立复核。缺少明确调用点时可省略该条 sources，保留时间线分析，不据此生成算子。其他标签仍只检查文件、行、形状与精度，不能从中推断已验证算子语义。
+
 ## 如何读路径和潜力
 
 按结束时间排序，在有证据的依赖边上计算最长工作时长链。只对该链求和，缺失区间进入 unattributed_fraction。多个等长路径时，按事件 ID 作固定选择。源映射中的 critical_fraction 和 features 都以总观察窗为分母。未归因部分不小于最大单项或主项并列时返回 unknown。空白时段不自动分配给 CPU。

@@ -33,6 +33,12 @@ def _number(cfg, name, default=None, minimum=1):
     return value
 
 
+def _component_config(cfg):
+    # A moved checkpoint may serialize a new location. Keep every other field.
+    return {k: v for k, v in cfg.items()
+            if not (k == "_name_or_path" and isinstance(v, str))}
+
+
 def inspect_config(path):
     """Return a path-free inventory. The digest identifies config bytes only."""
     file = Path(path)
@@ -94,15 +100,18 @@ def inspect_config(path):
     features = dict(dims, num_experts=experts, mtp_layers=mtp,
                     linear_layers=layout.count("linear_attention"),
                     full_layers=layout.count("full_attention"))
-    # Keep nested or vendor-defined metadata off the exported report. A field
-    # outside this inventory still invalidates the pair's catalog via the digest.
+    # The catalog is still tied to the raw bytes of both files. Only component
+    # signatures may ignore relocation.
+    semantic = _component_config(root)
+    if "text_config" in root:
+        semantic["text_config"] = _component_config(text)
     common = [family, dims["hidden_size"], root.get("dtype"), root.get("torch_dtype"),
               text.get("dtype"), text.get("torch_dtype"),
               root.get("quantization_config"), text.get("quantization_config")]
     attention = [dims, layout, {k: v for k, v in text.items()
                                if k.startswith(("head_", "rope_", "attention_", "linear_"))}]
     parts = {
-        "model": root, "graph": root, "attention": attention, "linear_attention": attention,
+        "model": semantic, "graph": semantic, "attention": attention, "linear_attention": attention,
         "cache": [attention, text.get("max_position_embeddings"), text.get("use_cache")],
         "ffn": {k: v for k, v in text.items()
                 if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},

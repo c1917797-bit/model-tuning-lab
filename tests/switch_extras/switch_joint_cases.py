@@ -138,6 +138,70 @@ class Decisions(unittest.TestCase):
         self.assertFalse(row["screening_pass"])
         self.assertIsNone(result["best_screened"])
 
+    def test_absolute_targets_survive_screening_even_when_control_is_slow(self):
+        goals = [
+            dict(workload_sha256=digest(w), max_ttft_ms=1.0, max_tpot_ms=5, min_throughput_tps=100)
+            for w in self.case["workloads"]
+        ]
+        req = self.plan()["decision"]["request"]
+        target = evidence.memory_target(self.case, self.policy, self.profile, req["treatment"])
+        self.case["baseline_goals"] = goals
+        self.policy["case_sha256"] = digest(self.case)
+        req = self.plan()["decision"]["request"]
+        result = self.plan([self.simulate(req, scales=(0.9, 0.9))])
+        row = result["observations"][0]
+        self.assertFalse(row["screening_pass"])
+        self.assertTrue(row["relative_pass"])
+        self.assertFalse(row["absolute_pass"])
+        self.assertAlmostEqual(row["margins"][0], -0.8)
+        self.assertAlmostEqual(row["cells"][0]["missed_goals"][0]["gap"], 0.8)
+        self.assertIsNone(result["best_screened"])
+        self.assertNotEqual(
+            target, evidence.memory_target(self.case, self.policy, self.profile, req["treatment"])
+        )
+        good = self.plan([self.simulate(req, scales=(0.5, 0.5))])
+        self.assertEqual(good["best_screened"], req["candidate"])
+        goals[1]["workload_sha256"] = goals[0]["workload_sha256"]
+        self.policy["case_sha256"] = digest(self.case)
+        with self.assertRaisesRegex(ValueError, "goal"):
+            self.plan()
+
+    def test_joint_feedback_updates_the_transfer_distribution_once(self):
+        import switch_joint_transfer_cases as cases
+
+        t = cases.TransferTests()
+        t.setUp()
+        self.addCleanup(t.doCleanups)
+        self.profile["synthetic"] = False
+        self.policy.update(scope="service", attestation_sha256=digest("unit"), allow_transfer=True)
+        t.policy, t.profile, t.case = self.policy, self.profile, self.case
+        self.root = t.root
+        t.cfg = self.plan()["decision"]["request"]["treatment"]
+        key = t.insert()
+        d = self.plan()["decision"]
+        hint = d["ranking"][0]["transfer"]
+        rec = self.simulate(d["request"])
+        row = self.plan([rec])["observations"][0]
+        fit = row["calibration"]
+        self.assertEqual(fit["prior"], hint["posterior"])
+        self.assertEqual(fit["sources"], [key])
+        v, n = hint["sd"] ** 2, self.policy["noise"] ** 2
+        self.assertAlmostEqual(
+            fit["posterior"], (n * hint["posterior"] + v * row["gain"]) / (v + n)
+        )
+        self.assertAlmostEqual(fit["sd"] ** 2, v * n / (v + n))
+        self.assertEqual(fit, self.plan([rec])["observations"][0]["calibration"])
+        rec["cells"][1]["pairs"][1][0]["requests"][0]["answer_sha256"] = digest("wrong")
+        fail = self.plan([rec])["observations"][0]["calibration"]
+        self.assertEqual(fail["route"], "avoid")
+        self.assertNotIn("posterior", fail)
+        # A newly reviewed prior may leave the configuration unchanged. It
+        # still cannot be used to reinterpret the already issued request.
+        t.insert(2)
+        self.assertEqual(self.plan()["decision"]["request"]["candidate"], d["request"]["candidate"])
+        with self.assertRaisesRegex(ValueError, "contract drift"):
+            self.plan([rec])
+
     def test_change_in_warmup_breaks_next_receipt_chain_even_if_medians_match(self):
         first = self.simulate(self.plan()["decision"]["request"])
         initial = self.plan([first])
@@ -299,7 +363,14 @@ class Decisions(unittest.TestCase):
             prefill=1,
             decode=2,
         )["profile"]
-        self.policy.update(profile_sha256=self.profile["evidence_sha256"])
+        # Loose fixture-only relative limits ensure the test exercises the rebase
+        # independent of local thread scheduling. No performance claim.
+        self.policy.update(
+            profile_sha256=self.profile["evidence_sha256"],
+            ttft_ratio=1e9,
+            tpot_ratio=1e9,
+            throughput_ratio=1e-9,
+        )
 
         def run_trial(folder):
             return joint.trial(
@@ -326,6 +397,15 @@ class Decisions(unittest.TestCase):
         self.assertEqual(seen[-1], "profile")
         saved = joint.load(self.root / "try" / "paired.json")
         self.assertEqual(self.plan([saved])["observations"], trial["observations"])
+        nxt = trial["next_preview"]
+        self.assertEqual(nxt["scope"], "offline")
+        self.assertEqual(nxt["observations"], [])
+        self.assertEqual(nxt["decision"]["remaining"], 3)
+        self.assertEqual(nxt["decision"]["request"]["control"], trial["requests"][-1]["treatment"])
+        follow = joint.load(self.root / "try" / "next-policy.json")
+        self.assertEqual(follow["profile_sha256"], saved["after_profile_sha256"])
+        self.assertNotEqual(follow["profile_sha256"], self.policy["profile_sha256"])
+        self.assertEqual(nxt["dominant"], "compute")
         self.policy["output_mode"] = "exact"
         with self.assertRaisesRegex(ValueError, "shorter than requested"):
             run_trial("short")
@@ -440,12 +520,8 @@ class Decisions(unittest.TestCase):
         decision = self.plan()["decision"]
         row = decision["ranking"][0]
         self.assertGreater(row["card_seconds"], 0)
-        self.assertLess(
-            self.plan([self.simulate(decision["request"])])["decision"][
-                "estimated_card_seconds_left"
-            ],
-            100000,
-        )
+        with self.assertRaisesRegex(ValueError, "contract drift"):
+            self.plan([self.simulate(decision["request"])])
         case["traffic"][0]["cache_hit_rate"] = 2
         with self.assertRaises(ValueError):
             rank.encode(case, cfg, self.profile)

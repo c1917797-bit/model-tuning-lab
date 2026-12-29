@@ -124,6 +124,13 @@ def operator(
     if len(matches) != 1 or len(graph["gaps"]) != 1 or graph["plan"] is None:
         return dict(task, action="review_graph_or_layout")
     chosen = matches[0]
+    source = switch_traffic.opportunity(profile, {}).get("source")
+    if source:
+        node = next(n for n in graph["nodes"] if n["id"] == chosen["node"])
+        require(
+            graph["source_sha256"] == source["sha256"] and node["line"] == source["line"],
+            "hotspot does not match chosen source line",
+        )
     package = out / "operator-0"
     switch_codegen.generate(chosen, package)
     result = switch_codegen.verify(package)
@@ -180,6 +187,50 @@ def trace(folder, count, cfg):
         )
         return record["profile"]
     return switch_profile.analyze(folder, expected_ranks=count)
+
+
+def preview(case, policy, result, after, out, *, root=ROOT, before=None):
+    """Rebase only a screened change. Do not mix gains against different controls."""
+    decision = result["decision"]
+    cfg = result["requests"][-1]["treatment"]
+    if (
+        not result["observations"][-1]["screening_pass"]
+        or "operator_sha256" in cfg
+        or not decision["remaining"]
+        or decision["action"] != "screen"
+        or after["dominant"] == "unknown"
+        or (policy.get("attribution_sha256") and "attribution" not in after)
+    ):
+        return None
+    follow = dict(case, baseline=cfg)
+    if case.get("price") is not None:
+        follow["price"] = dict(case["price"], card_seconds=decision["estimated_card_seconds_left"])
+    # Do not carry service attestation, operator authorization or the old profile forward.
+    advisory = dict(defaults(follow, after), budget=decision["remaining"])
+    for key in (
+        "references",
+        "output_mode",
+        "repeats",
+        "same_device_count",
+        "ttft_ratio",
+        "tpot_ratio",
+        "throughput_ratio",
+        "cost",
+        "noise",
+        "wall_speedup_goal",
+        "local_speedup_scenario",
+        "cache_rate_tolerance",
+    ):
+        if key in policy:
+            advisory[key] = policy[key]
+    future = rank.plan(
+        follow, switch_space.enumerate_space(follow), after, advisory, root=root, before=before
+    )
+    future.update(dominant=after["dominant"], profile_sha256=after["evidence_sha256"])
+    save(out / "next-case.json", follow)
+    save(out / "next-policy.json", advisory)
+    save(out / "next-preview.json", future)
+    return future
 
 
 def trial(
@@ -244,7 +295,7 @@ def trial(
     updated = rank.plan(case, space, profile, policy, [*history, receipt], root=root, before=before)
     if updated["observations"][-1]["hard_failures"]:
         save(out / "decision.json", updated)
-        return dict(updated, comparison=None)
+        return dict(updated, comparison=None, next_preview=None)
     comparison = None
     with profile_activation(request["treatment"]) as proof:
         require(
@@ -270,7 +321,8 @@ def trial(
     receipt["after_profile_sha256"] = after["evidence_sha256"]
     save(out / "paired.json", receipt)
     save(out / "decision.json", updated)
-    return dict(updated, comparison=comparison)
+    future = preview(case, policy, updated, after, out, root=root, before=before)
+    return dict(updated, comparison=comparison, next_preview=future)
 
 
 def transition(args, case):
@@ -412,47 +464,9 @@ def run(args, out):
             require(
                 comparison["phase_compare"]["status"] == "compared", "incomplete paired profile"
             )
-        if result["observations"][-1]["screening_pass"] and "operator_sha256" not in cfg:
-            # Keep a changed control in a new contract. Never train the next GP on ratios
-            # against the previous denominator. Carry forward only the unspent budget.
-            remaining = result["decision"]["remaining"]
-            if remaining and result["decision"]["action"] == "screen":
-                follow = dict(case, baseline=cfg)
-                if "price" in case:
-                    follow["price"] = dict(
-                        case["price"],
-                        card_seconds=result["decision"]["estimated_card_seconds_left"],
-                    )
-                advisory = dict(
-                    defaults(follow, after),
-                    budget=remaining,
-                    references=policy["references"],
-                    output_mode=policy["output_mode"],
-                    repeats=policy["repeats"],
-                    same_device_count=policy["same_device_count"],
-                )
-                for key in (
-                    "ttft_ratio",
-                    "tpot_ratio",
-                    "throughput_ratio",
-                    "cost",
-                    "noise",
-                    "wall_speedup_goal",
-                    "local_speedup_scenario",
-                ):
-                    if key in policy:
-                        advisory[key] = policy[key]
-                future = rank.plan(
-                    follow,
-                    switch_space.enumerate_space(follow),
-                    after,
-                    advisory,
-                    before=args.before,
-                )
-                save(out / "next-case.json", follow)
-                save(out / "next-policy.json", advisory)
-                save(out / "next-preview.json", future)
-                comparison["new_control"] = digest(cfg)
+        future = preview(case, policy, result, after, out, before=args.before)
+        if future:
+            comparison["new_control"] = digest(cfg)
         save(out / "after.json", after)
     if args.proposal:
         require(receipts, "need verified receipt")
@@ -479,6 +493,8 @@ def run(args, out):
             "switch_joint",
             "switch_joint_rank",
             "switch_joint_evidence",
+            "switch_arrival_capture",
+            "switch_joint_contract",
             "switch_shards",
             "switch_profile",
             "switch_space",

@@ -150,7 +150,8 @@ class TransferTests(unittest.TestCase):
                 self.assertEqual(self.hints(), {})
             obj[key] = old
         self.case["traffic"] = {"rate": 12}
-        self.assertEqual(self.hints(), {})
+        with self.assertRaisesRegex(ValueError, "traffic"):
+            self.hints()
 
 
 if __name__ == "__main__":

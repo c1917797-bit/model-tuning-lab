@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import statistics
 
+import switch_joint_contract as jc
 import lesson_review
 import skill_evolution as lessons
 from switch_planner import transfer
@@ -124,52 +125,55 @@ def attach(record, target, *, gain, matched, evidence):
     )
     require(matched or record["decision"] != "accepted", "acceptance contradicts correctness")
     protocol = record.get("protocol", {})
-    if isinstance(protocol, dict) and protocol.get("name") == "joint-stream/v1":
+    protocol_name = protocol.get("name") if isinstance(protocol, dict) else None
+    if target["workload"].startswith("joint-") or str(protocol_name).startswith("joint-"):
+        require(
+            protocol_name in (jc.PROTOCOL, jc.ARRIVALS) and protocol.get("scope") == "service",
+            "unrecognized joint protocol",
+        )
         data = record["results"]
         rows = data["cells"]
+        jc.validate_goals(protocol)
         require(
             record["environment"] == target
             and target["workload"].startswith("joint-service-")
+            and target == jc.target_for(dict(target, name=target["model"]), protocol)
             and data["evidence"] == evidence
             and data["candidate"] == digest(protocol["treatment"])
-            and target["strategy"] == "layout-" + data["candidate"]
-            and target["tp"] == protocol["treatment"]["tp"]
             and rows
             and [r["workload"] for r in rows] == protocol["workloads"]
+            and all(_finite(r["workload"]["weight"]) and r["workload"]["weight"] > 0 for r in rows)
             and matched == (not data["hard_failures"]),
             "inconsistent joint experiment",
         )
-        limits = protocol["limits"]
-        for r in rows:
-            a, b = r["control"], r["treatment"]
+        mixed = protocol_name == jc.ARRIVALS
+        if mixed:
+            jc.validate_trace(protocol, data)
             require(
-                all(_finite(v) and v > 0 for arm in (a, b) for v in arm.values())
-                and _finite(r["workload"]["weight"])
-                and r["workload"]["weight"] > 0,
-                "invalid joint measurements",
+                data["content_sha256"] in set(_hashes(record))
+                and data["content_sha256"] != evidence,
+                "unbound arrival content",
             )
-            delta = b["throughput_tps"] / a["throughput_tps"] - 1
+        else:
             require(
-                delta == r["gain"]
-                and r["margins"]
-                == [
-                    limits["ttft_ratio"] - b["ttft_ms"] / a["ttft_ms"],
-                    limits["tpot_ratio"] - b["tpot_ms"] / a["tpot_ms"],
-                    1 + delta - limits["throughput_ratio"],
-                ],
-                "changed joint margins",
+                "wall" not in data and all("trace" not in r for r in rows),
+                "arrival evidence in fixed batch",
             )
-        measured = sum(r["gain"] * r["workload"]["weight"] for r in rows) / sum(
-            r["workload"]["weight"] for r in rows
+        scores = jc.summarize(
+            rows, protocol["limits"], protocol.get("baseline_goals"), data.get("wall")
         )
+        passed = matched and min(scores["margins"]) >= 0
+        if not matched:
+            scores["margins"] = None
         require(
-            data["gain"] == gain == measured
-            and (
-                record["decision"] != "accepted"
-                or matched
-                and data["screening_pass"] is True
-                and all(min(r["margins"]) >= 0 for r in rows)
-            ),
+            data["gain"] == gain == scores["gain"]
+            and all(
+                data[k] == v
+                for k, v in scores.items()
+                if mixed or "baseline_goals" in protocol or k in data
+            )
+            and data["screening_pass"] is passed
+            and (record["decision"] != "accepted" or passed),
             "changed gain or failed joint screen",
         )
     if isinstance(protocol, dict) and protocol.get("name") == "paired-stream-v1":

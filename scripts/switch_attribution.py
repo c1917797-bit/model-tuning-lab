@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from collections import Counter, defaultdict
 
+from switch_graph import check_silu_mul_site
 from switch_trial import digest, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +77,8 @@ def _sources(sources, tasks, calls, critical, span):
             "invalid source file",
         )
         raw = path.read_bytes().replace(b"\r\n", b"\n")
-        lines = raw.decode("utf-8-sig").splitlines()
+        text = raw.decode("utf-8-sig")
+        lines = text.splitlines()
         require(
             hashlib.sha256(raw).hexdigest() == source["sha256"]
             and type(line) is int
@@ -84,6 +86,9 @@ def _sources(sources, tasks, calls, critical, span):
             and lines[line - 1].strip(),
             "source drift or invalid line",
         )
+        if label == "silu_mul":
+            require(path.suffix == ".py", "silu_mul requires a Python call site")
+            check_silu_mul_site(text, line)
         result.append(
             dict(
                 label=label,

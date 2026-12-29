@@ -134,6 +134,43 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(self.route()["action"], "profile_and_tune")
         self.assertTrue(self.route()["diagnostic_only"])
 
+    def test_metadata_only_change_still_needs_reviewed_bytes(self):
+        config = json.loads(self.target.read_text())
+        config.update(_name_or_path="relocated")
+        self.target.write_text(json.dumps(config), encoding="utf-8")
+        raw_id = inspect_config(self.target)["sha256"]
+        self.assertNotEqual(raw_id, self.catalog["source_sha256"])
+        self.assertEqual(self.route()["action"], "reject")
+        self.catalog["target_sha256"] = raw_id
+        self.assertEqual(self.route()["action"], "reject")
+        self.case["model"]["config_sha256"] = raw_id
+        self.assertEqual(self.route(self.record)["action"], "reject")
+        self.record["case_sha256"] = digest(self.case)
+        route = self.route(self.record)
+        self.assertEqual(route["action"], "keep_baseline")
+        self.assertEqual(route["changed"], [])
+        self.assertEqual(route["cost_hours"], 0)
+        self.assertNotEqual(route["source_sha256"], route["target_sha256"])
+
+    def test_nested_config_metadata_does_not_hide_unreviewed_fields(self):
+        config = json.loads(self.target.read_text())
+        self.source.write_text(json.dumps(dict(model_type="qwen3", text_config=config)))
+        self.catalog["source_sha256"] = inspect_config(self.source)["sha256"]
+        for extra, expected in [
+            ({"_name_or_path": "new/path"}, "profile_and_tune"),
+            ({"transformers_version": "4.52.0"}, "review_integration"),
+            ({"vendor_flag": "new"}, "review_integration"),
+            ({"_name_or_path": {"new": True}}, "review_integration"),
+            ({"vendor": {"_name_or_path": "secret"}}, "review_integration"),
+            ({"rope_theta": 10000}, "review_integration"),
+        ]:
+            with self.subTest(extra=extra):
+                text = dict(config, **extra)
+                self.target.write_text(json.dumps(dict(model_type="qwen3", text_config=text)))
+                sha = inspect_config(self.target)["sha256"]
+                self.catalog["target_sha256"] = self.case["model"]["config_sha256"] = sha
+                self.assertEqual(self.route()["action"], expected)
+
     def test_each_workload_matters_quality_first(self):
         for field, value in [("tpot_ms", 5.01), ("ttft_ms", 11), ("throughput_tps", 99)]:
             data = deepcopy(self.record)
