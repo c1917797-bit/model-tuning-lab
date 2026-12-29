@@ -240,7 +240,7 @@ def verify(plan_data, receipt, *, path=DATA, prior=None, section="batches"):
     return metrics.verify(plan_data, receipt, prior=prior, section=section)
 
 
-def _require_front(plan_data, main, coverage):
+def _require_front(plan_data, main, coverage, *, replay=False):
     require(
         type(main) is dict and type(coverage) is dict,
         "both new-model receipts required before old_best",
@@ -248,7 +248,7 @@ def _require_front(plan_data, main, coverage):
     report = metrics.verify(plan_data, main)
     tail = metrics.verify_coverage(plan_data, main, coverage)
     require(
-        plan_data["scope"] == "offline_engine"
+        (plan_data["scope"] == "offline_engine" or (replay and plan_data["scope"] == "fixture"))
         and report["front_gate"]
         and tail["combined_output_consistent"]
         and tail["combined_all_nonempty_stops"],
@@ -264,7 +264,7 @@ def report(
     check(plan_data, path)
     comparisons = []
     if prior is not None or prior_coverage is not None:
-        comparisons.append(_require_front(plan_data, prior, prior_coverage))
+        comparisons.append(_require_front(plan_data, prior, prior_coverage, replay=True))
     primary = metrics.verify(plan_data, main, prior=prior)
     tail = metrics.verify_coverage(
         plan_data, main, coverage, prior=prior, prior_coverage=prior_coverage
@@ -342,6 +342,9 @@ def main(argv=None):
     full.add_argument("coverage", type=Path)
     full.add_argument("--prior", type=Path)
     full.add_argument("--prior-coverage", type=Path)
+    full.add_argument(
+        "--history-out", type=Path, help="write a private, unreviewed observation from originals"
+    )
     full.add_argument("--price", type=Path)
     full.add_argument("--limit-ns", type=int)
     full.add_argument("--ledger", type=Path)
@@ -401,6 +404,7 @@ def main(argv=None):
                 args.diagnostic_sha256,
                 args.diagnostic_model,
                 args.task_manifest,
+                args.history_reserves,
                 args.task_sha256,
                 args.screen_ledger,
                 args.task_journal,
@@ -423,15 +427,23 @@ def main(argv=None):
                 diagnostic_model=args.diagnostic_model,
                 **task.inputs(args, _load),
             )
-        result = report(
-            _load(args.plan),
-            _load(args.main),
-            _load(args.coverage),
+        plan_data = _load(args.plan)
+        originals = [_load(args.main), _load(args.coverage)]
+        options = dict(
             path=args.dataset,
             prior=_load(args.prior) if args.prior else None,
             prior_coverage=_load(args.prior_coverage) if args.prior_coverage else None,
             accounting=accounting,
         )
+        if args.history_out is None:
+            result = report(plan_data, *originals, **options)
+        else:
+            import switch_rewrite_history
+
+            result, record = switch_rewrite_history.observe(plan_data, *originals, **options)
+            with args.history_out.open("x", encoding="utf-8") as dst:
+                json.dump(record, dst, indent=2, allow_nan=False)
+            result["observation_sha256"] = digest(record)
     else:
         result = verify(
             _load(args.plan),

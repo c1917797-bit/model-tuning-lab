@@ -18,6 +18,7 @@ _SLOT = "lease_sha256 release_sha256 start_ns end_ns devices"
 
 
 def arguments(parser):
+    parser.add_argument("--history-reserves", type=Path)
     parser.add_argument("--task-manifest", type=Path)
     parser.add_argument("--task-sha256")
     parser.add_argument("--screen-ledger", type=Path)
@@ -40,6 +41,7 @@ def inputs(args, read):
         with args.task_journal.open(encoding="utf-8") as src:
             events = [json.loads(line, object_pairs_hook=_unique) for line in src]
     return dict(
+        history_reserves=read(args.history_reserves) if args.history_reserves else None,
         task_manifest=read(args.task_manifest) if args.task_manifest else None,
         task_sha256=args.task_sha256,
         screen_ledger=read(args.screen_ledger) if args.screen_ledger else None,

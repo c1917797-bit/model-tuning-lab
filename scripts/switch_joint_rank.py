@@ -276,7 +276,16 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
 
 
 def select(
-    case, items, profile, policy, rows, *, continuation_floor=None, gp_history=None, settlement=None
+    case,
+    items,
+    profile,
+    policy,
+    rows,
+    *,
+    continuation_floor=None,
+    gp_history=None,
+    settlement=None,
+    rewrite_recall=None,
 ):
     enabled = policy.get("gp_calibration", False)
     require(type(enabled) is bool, "gp_calibration must be a boolean")
@@ -301,6 +310,11 @@ def select(
     require(remaining >= 0, "joint budget exceeded")
     seen = {r["candidate"] for r in rows}
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
+    if rewrite_recall is not None:
+        # Filter before affordability, cold start and both GP lookahead steps.
+        # Fixed batches never contribute service training labels or new charges.
+        for key, reasons in rewrite_recall["held"].items():
+            held[key] = [*held.get(key, []), *reasons]
     options = [v for k, v in items.items() if k not in seen and k not in held]
     price = case.get("price")
     quantile = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
@@ -317,6 +331,8 @@ def select(
     require(not reserved or price is not None, "rewrite validation requires a screen budget")
     budget = None
     accounting = {}
+    if rewrite_recall is not None:
+        accounting["rewrite_recall"] = rewrite_recall
     seconds = None
     if price is not None:
         budget = switch_screen_budget.Budget(
@@ -604,6 +620,8 @@ def select(
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
+        if rewrite_recall is not None:
+            request["rewrite_history_sha256"] = case["rewrite_reserves_sha256"]
         if quantile is not None:
             request[risk.PIN] = digest(chosen["screen_cost_forecast"])
         if settlement is not None:
@@ -649,10 +667,17 @@ def plan(
             "auxiliary search space drift",
         )
     items = prepare(case, space, profile, policy, root=root, before=before)
+    recall = None
+    previous_runs = None
     if "rewrite_reserves_sha256" in case or rewrite_reserves is not None:
         from switch_rewrite_budget import attach, control_pin
 
-        attach(case, policy, items, rewrite_reserves)
+        recall = attach(case, policy, items, rewrite_reserves)
+        if recall is not None:
+            from switch_rewrite_history import PriorExecutions
+
+            require(before is None, "undated fixed-batch reviews cannot enter historical holdout")
+            previous_runs = PriorExecutions(rewrite_reserves)
         if profile.get("source") == "rewrite_msprof":
             require(
                 control_pin(rewrite_reserves["entries"][0]["plan"]) == profile["control_sha256"],
@@ -704,6 +729,11 @@ def plan(
 
     def choose(*, final=False):
         def draw(settlement):
+            if previous_runs is not None:
+                previous_runs.check(
+                    seen | (funding.claimed if funding is not None else set()),
+                    fingerprints=profile.get("execution_fingerprints", ()),
+                )
             return select(
                 case,
                 items,
@@ -713,6 +743,7 @@ def plan(
                 continuation_floor=floor,
                 gp_history=history if enabled or not final else None,
                 settlement=settlement,
+                rewrite_recall=recall,
             )
 
         return draw(None) if funding is None else funding.select(draw, seen)

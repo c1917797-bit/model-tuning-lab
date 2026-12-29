@@ -104,9 +104,9 @@ def _review(entries):
     return quotes
 
 
-def book(entries):
+def book(entries, *, reviews=None):
     quotes = _review(entries)
-    return dict(
+    result = dict(
         schema=SCHEMA,
         entries=entries,
         quotes=quotes,
@@ -136,6 +136,13 @@ def book(entries):
         }
         | {"task_cost": script_id("task_cost.py")},
     )
+    if reviews is not None:
+        import switch_rewrite_history as history
+
+        result["scripts"]["rewrite_history"] = script_id("switch_rewrite_history.py")
+        result["reviews"] = reviews
+        result["recall"] = history.recall(reviews, quotes, entries)
+    return result
 
 
 def attach(case, policy, items, data):
@@ -147,8 +154,12 @@ def attach(case, policy, items, data):
         and isinstance(case.get("price"), dict),
         "missing or different rewrite reservation",
     )
-    checked = book(data["entries"])
+    checked = book(data["entries"], reviews=data.get("reviews"))
     require(digest(checked) == case[PIN], "rewrite prices or code changed")
+    require(
+        "reviews" not in checked or policy["scope"] == "offline",
+        "fixed-batch recall is limited to offline planning",
+    )
     for entry in data["entries"]:
         plan = entry["plan"]
         p = plan["preflight"]
@@ -193,6 +204,7 @@ def attach(case, policy, items, data):
                 "service screening requires matched complete checkpoints",
             )
         items[key]["rewrite_reserve"] = checked["quotes"][key]
+    return checked.get("recall")
 
 
 def _handoff(result, plan, price, report, limit_ns):
@@ -243,6 +255,35 @@ def _continue_account(old, current):
     return current["paid_ns"] - old["paid_ns"]
 
 
+def _prior_executions(decision, reserves):
+    if decision is None:
+        require(reserves is None, "history without a screening decision")
+        return None
+    recall = decision["decision"].get("rewrite_recall")
+    pins = [r.get("rewrite_history_sha256") for r in decision["requests"]]
+    if recall is None:
+        require(reserves is None and all(p is None for p in pins), "unbound screening history")
+        return None
+    from switch_rewrite_history import PriorExecutions
+
+    require(type(reserves) is dict and "reviews" in reserves, "need the private history reserves")
+    checked = book(reserves["entries"], reviews=reserves["reviews"])
+    pin = digest(checked)
+    key = decision["best_screened"]
+    require(
+        digest(reserves) == pin
+        and pins
+        and all(p == pin for p in pins)
+        and digest(recall) == digest(checked["recall"])
+        and key in checked["quotes"]
+        and key not in recall["held"]
+        and checked["quotes"][key]["plan_sha256"]
+        == decision["decision"]["rewrite_validation"]["plan_sha256"],
+        "different prior executions or ineligible winner",
+    )
+    return PriorExecutions(checked)
+
+
 def account(
     plan,
     price,
@@ -264,6 +305,7 @@ def account(
     task_journal=None,
     task_clock=None,
     task_clock_sha256=None,
+    history_reserves=None,
     _blocked=None,
 ):
     """Value the paid prefix and reserve all remaining legs before the next start."""
@@ -281,6 +323,7 @@ def account(
     quote = cost.estimate(plan, price)
     if decision is not None:
         _handoff(decision, plan, price, quote, limit_ns)
+    prior = _prior_executions(decision, history_reserves)
     prefix = list(receipts)
     used = usage.verify(plan, prefix, ledger, previous=previous) if prefix else None
     require(failures is not None or previous_failures is None, "missing cumulative failure ledger")
@@ -301,7 +344,10 @@ def account(
         diagnostic_model,
         blocked=_blocked,
         inventory=inventory,
+        check_groups=prior is not None,
     )
+    if prior is not None:
+        prior.audit(inventory)
     closed = used["total_ns"] if used else 0
     lost = failed["total_ns"] if failed else 0
     paid = closed + lost
@@ -434,6 +480,7 @@ def collect_next(
     task_manifest=None,
     task_sha256=None,
     screen_ledger=None,
+    history_reserves=None,
     timeout_s=120,
 ):
     """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
@@ -455,6 +502,7 @@ def collect_next(
         task_manifest=task_manifest,
         task_sha256=task_sha256,
         screen_ledger=screen_ledger,
+        history_reserves=history_reserves,
         _blocked=blocked,
     )
     require(result["eligible_for_review"], "no affordable validated rewrite continuation")
@@ -476,6 +524,13 @@ def main(argv):
     pack.add_argument(
         "--entry", action="append", nargs=2, type=Path, required=True, metavar=("CHECKED", "PRICE")
     )
+    pack.add_argument(
+        "--history",
+        action="append",
+        nargs=3,
+        metavar=("OBSERVATION", "REVIEW", "REVIEW_SHA256"),
+        help="recall an independently reviewed fixed-batch result before screening",
+    )
     pack.add_argument("--out", type=Path, required=True)
     bill = sub.add_parser("budget")
     bill.add_argument("plan", type=Path)
@@ -496,8 +551,16 @@ def main(argv):
     args = cli.parse_args(argv)
     read = workload._load
     if args.action == "reserves":
-        data = book([dict(plan=read(p), price=read(r)) for p, r in args.entry])
+        reviews = None
+        if args.history:
+            reviews = [
+                dict(observation=read(src), review=read(review), review_sha256=pin)
+                for src, review, pin in args.history
+            ]
+        data = book([dict(plan=read(p), price=read(r)) for p, r in args.entry], reviews=reviews)
         brief = {PIN: digest(data), "quotes": data["quotes"]}
+        if reviews is not None:
+            brief["recall"] = data["recall"]
     else:
         data = account(
             read(args.plan),

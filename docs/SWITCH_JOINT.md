@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+若已有固定批量验收失败，先按[独立审核和同条件复用流程](SWITCH_REWRITE_HISTORY.md)创建本轮报价册。在冷启动、卡时可行性检查和两步前瞻之前检查 `decision.rewrite_recall`，只暂缓经独立确认的同一计划。审核记录不进入服务预测、跨模型收益校准或按日期留出回放。
+
 复采未完成时，[核对失败支出和审核结论](SWITCH_REPROFILE_RECOVERY.md)，使用恢复后的原始回执重放。若费用受到单次异常影响，先在相同付费历史上[比较三种预留方式](SWITCH_COST_REGIME.md)。重试前仍要保留两组完整的[原始数据集测试](../benchmarks/query_rewrite/README.md)额度。
 
 同类筛选持续超出报价时，用 `--screen-cost-audit-bp 8000` [离线比较费用预留](SWITCH_SCREEN_RISK.md)。只在新策略中启用 `screen_cost_quantile_bp`。复采前检查[独立租约和剩余额度](SWITCH_SCREEN_REPROFILE.md)，复采后重新结账选点。比较历史先验时按[共同付费目标](SWITCH_TRANSFER_COST_RISK.md)核算误差与负迁移费用。

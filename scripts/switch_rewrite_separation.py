@@ -237,6 +237,7 @@ def audit(
     *,
     blocked=None,
     inventory=None,
+    check_groups=False,
 ):
     """Compare only after formal receipts, ledger, failures and handoff have been replayed."""
     selected = decision.get(PIN) if decision else None
@@ -253,7 +254,7 @@ def audit(
     if selected is not None:
         require(kind == "complete", "failed diagnostic cannot guide screening")
     formal = Executions()
-    formal.formal(receipts, ledger, failures, groups=bool(profile.groups))
+    formal.formal(receipts, ledger, failures, groups=check_groups or bool(profile.groups))
     require(
         screens.isdisjoint(formal.ids) and screens.isdisjoint(profile.ids),
         "screen reuses a benchmark or profiling proof",

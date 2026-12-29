@@ -1,0 +1,273 @@
+"""Independently reviewed, exact-plan recall for the fixed-width validation workload.
+
+A receipt-backed observation can defer the same experiment. It cannot grant an
+accuracy pass, certify a hardware measurement or seed a service predictor.
+"""
+
+import switch_query_rewrite as workload
+import switch_rewrite_metrics as metrics
+import switch_rewrite_separation as separation
+from switch_trial import digest, require, script_id
+from switch_tuning import bound_sha, _finite
+
+SCHEMA = "switch-rewrite-observation/v1"
+LIMIT = 128
+_FIELDS = (
+    "schema scope dataset_sha256 plan_sha256 report_sha256 account_sha256 task_sha256 "
+    "charged_ns control receipts proofs groups valid_outputs same_tokenizer batches "
+    "review_code_sha256"
+)
+_REVIEW = "observation_sha256 reviewer_sha256 disposition quality_rejection_sha256"
+
+
+def _fields(obj, names):
+    require(type(obj) is dict and obj.keys() == set(names.split()), "invalid history fields")
+
+
+def _version():
+    return script_id("switch_rewrite_history.py")
+
+
+def observe(
+    plan, main, coverage, *, accounting, prior=None, prior_coverage=None, path=workload.DATA
+):
+    """Emit a private review input. Never accept a saved report in place of originals."""
+    require(
+        plan["scope"] in ("offline_engine", "fixture")
+        and type(accounting) is dict
+        and accounting.get("task_manifest") is not None
+        and bound_sha(accounting.get("task_sha256"))
+        and accounting.get("ledger") is not None,
+        "need the pinned original task and closed benchmark leases",
+    )
+    report = workload.report(
+        plan,
+        main,
+        coverage,
+        path=path,
+        prior=prior,
+        prior_coverage=prior_coverage,
+        accounting=accounting,
+    )
+    primary, tail, cross = report["primary"], report["coverage"], report["separation"]
+    task = cross["task"]
+    control = primary["control"]
+    second = control == metrics.INCUMBENT
+    fixture = plan["scope"] == "fixture"
+    allowed = {"front_failed", "invalid_outputs"}
+    if fixture:
+        allowed.add("diagnostic_only")
+    require(
+        report["rows_per_width"] == workload.ROWS
+        and report["rank_steps_checked"]
+        and plan["preflight"]["engine_inputs_checked"] is (not fixture)
+        and not cross["unbound_benchmark_releases"]
+        and tail["full_chain"] is second
+        and task is not None
+        and task["manifest_sha256"] == accounting["task_sha256"]
+        and not task["reasons"]
+        and not cross["shortfall_ns"]
+        and set(cross["budget_reasons"]) <= allowed,
+        "need all fixed batches, rank steps and a reconciled task without budget gaps",
+    )
+    receipts = ([prior, prior_coverage] if second else []) + [main, coverage]
+    executions = separation.Executions()
+    executions.formal(receipts, accounting["ledger"], accounting.get("failures"), groups=True)
+    rows = []
+    for row in primary["batches"]:
+        reasons = row["reasons"]
+        rows.append(
+            dict(
+                batch=row["batch"],
+                ratios=row["candidate_over_control"],
+                stable=all(code.startswith("regression.") for code in reasons),
+            )
+        )
+    record = dict(
+        schema=SCHEMA,
+        scope=plan["scope"],
+        dataset_sha256=workload.SHA256,
+        plan_sha256=report["plan_sha256"],
+        report_sha256=digest(report),
+        account_sha256=cross["account_sha256"],
+        task_sha256=task["manifest_sha256"],
+        charged_ns=task["charged_ns"],
+        control=control,
+        receipts=[digest(r) for r in receipts],
+        proofs=sorted(map(separation.fingerprint, executions.ids | executions.aliases)),
+        groups=sorted(executions.groups),
+        valid_outputs=report["valid_outputs"],
+        same_tokenizer=primary["batches"][0]["same_tokenizer"],
+        batches=rows,
+        review_code_sha256=_version(),
+    )
+    return report, record
+
+
+def _regressions(record):
+    rows = record["batches"]
+    require(type(rows) is list and len(rows) == len(metrics.WIDTHS), "missing fixed batch")
+    flags = []
+    for width, row in zip(metrics.WIDTHS, rows):
+        _fields(row, "batch ratios stable")
+        require(
+            type(row["stable"]) is bool and type(row["batch"]) is int and row["batch"] == width,
+            "wrong batch width or stability",
+        )
+        ratios = row["ratios"]
+        _fields(ratios, " ".join(metrics._METRICS))
+        for name in metrics._METRICS:
+            ratio = ratios[name]
+            comparable = record["same_tokenizer"] or name in (
+                "requests_per_s",
+                "ttft_p95_ms",
+                "e2e_p95_ms",
+            )
+            if not comparable:
+                require(ratio is None, "incomparable token metric in history")
+                continue
+            if ratio is None:
+                require(not row["stable"], "missing stable metric")
+                continue
+            require(_finite(ratio) and ratio >= 0, "invalid ratio in history")
+            if (
+                record["valid_outputs"]
+                and row["stable"]
+                and (ratio < 1 if name in metrics._RATES else ratio > 1)
+            ):
+                flags.append(f"{record['control']}.batch{width}.regression.{name}")
+    return flags
+
+
+def _checked(entry, claimed):
+    _fields(entry, "observation review review_sha256")
+    record, review, pin = entry["observation"], entry["review"], entry["review_sha256"]
+    _fields(record, _FIELDS)
+    _fields(review, _REVIEW)
+    require(
+        bound_sha(pin)
+        and digest(review) == pin
+        and digest(record) == review["observation_sha256"]
+        and bound_sha(review["reviewer_sha256"])
+        and review["disposition"] in ("retain", "defer"),
+        "missing or changed independent review",
+    )
+    control = record["control"]
+    require(
+        record["schema"] == SCHEMA
+        and record["dataset_sha256"] == workload.SHA256
+        and record["scope"] in ("offline_engine", "fixture")
+        and record["review_code_sha256"] == _version()
+        and control in (metrics.CONTROL, metrics.INCUMBENT)
+        and type(record["valid_outputs"]) is bool
+        and type(record["same_tokenizer"]) is bool
+        and (control != metrics.CONTROL or record["same_tokenizer"])
+        and type(record["charged_ns"]) is int
+        and record["charged_ns"] > 0
+        and type(record["receipts"]) is list
+        and len(record["receipts"]) == (2 if control == metrics.CONTROL else 4)
+        and all(type(record[k]) is list and record[k] for k in ("proofs", "groups")),
+        "unbound or incomplete fixed-batch observation",
+    )
+    flags = _regressions(record)
+    rejection = review["quality_rejection_sha256"]
+    identities = [
+        pin,
+        review["observation_sha256"],
+        record["task_sha256"],
+        record["account_sha256"],
+        record["report_sha256"],
+        *record["receipts"],
+        *record["proofs"],
+        *record["groups"],
+    ]
+    if rejection is not None:
+        require(bound_sha(rejection), "invalid independent quality rejection")
+        flags.append("independent_quality_rejection")
+        identities.append(rejection)
+    for value in identities:
+        require(
+            bound_sha(value) and value not in claimed, "invalid or repeated historical evidence"
+        )
+        claimed.add(value)
+    require(bound_sha(record["plan_sha256"]), "missing historical plan")
+    require(review["disposition"] != "defer" or flags, "no stable decline or quality rejection")
+    return flags
+
+
+def recall(reviews, quotes, entries):
+    """Only explicit, independently pinned deferrals can remove a candidate.
+
+    Exact plan includes the actual data, settings, workloads, rank topology,
+    runtime, two controls, weights and tokenizer. Pricing and budgets may change.
+    """
+    require(type(reviews) is list and 1 <= len(reviews) <= LIMIT, "invalid review count")
+    lookup = {quote["plan_sha256"]: key for key, quote in quotes.items()}
+    plans = {digest(entry["plan"]): entry["plan"] for entry in entries}
+    scopes = {entry["plan"]["scope"] for entry in entries}
+    require(len(scopes) == 1, "mixed historical scope")
+    claimed, held, rows = set(), {}, []
+    for entry in reviews:
+        flags = _checked(entry, claimed)
+        record, review = entry["observation"], entry["review"]
+        require(record["scope"] in scopes, "fixture and engine histories cannot mix")
+        key = lookup.get(record["plan_sha256"])
+        if key is not None:
+            plan = plans[record["plan_sha256"]]
+            arms = plan["arms"]
+            same = (
+                arms[record["control"]]["tokenizer_sha256"]
+                == arms[metrics.CANDIDATE]["tokenizer_sha256"]
+            )
+            require(
+                record["same_tokenizer"] is same
+                and (record["scope"] == "fixture" or quotes[key]["engine_inputs_checked"]),
+                "history has different tokenizer or incomplete engine preflight",
+            )
+        status = "different_plan" if key is None else review["disposition"]
+        if status == "defer":
+            held.setdefault(key, set()).update(flags)
+        rows.append(
+            dict(
+                candidate=key,
+                status=status,
+                control=record["control"],
+                observation_sha256=review["observation_sha256"],
+                review_sha256=entry["review_sha256"],
+                reasons=flags,
+                charged_ns=record["charged_ns"],
+            )
+        )
+    return dict(
+        scope=next(iter(scopes)),
+        records=rows,
+        held={key: sorted(reasons) for key, reasons in held.items()},
+        service_evidence=False,
+        quality_evidence=False,
+        deployment_permitted=False,
+    )
+
+
+class PriorExecutions:
+    """Keep resource and execution fingerprints out of the public screen report."""
+
+    def __init__(self, book):
+        self.proofs = set()
+        self.groups = set()
+        for item in book["reviews"]:
+            self.proofs.update(item["observation"]["proofs"])
+            self.groups.update(item["observation"]["groups"])
+
+    def check(self, ids, *, fingerprints=(), groups=()):
+        require(
+            self.proofs.isdisjoint(map(separation.fingerprint, ids))
+            and self.proofs.isdisjoint(fingerprints)
+            and self.groups.isdisjoint(groups),
+            "reused a previous fixed-batch execution",
+        )
+
+    def audit(self, inventory):
+        self.check(inventory["screens"])
+        for key in ("profile", "formal"):
+            index = inventory[key]
+            self.check(index.ids | index.aliases, groups=index.groups)
