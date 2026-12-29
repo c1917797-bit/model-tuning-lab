@@ -1,6 +1,8 @@
-# q38_weave
+# q38_weave 历史开发目录
 
-[独立设备映射版 0.3.0](../../releases/q38_weave/0.3.0/README.md)　不限定物理卡号，沿用 vLLM worker 的设备。已通过两档安装和混合命中检查。性能与精度送测继续使用下方冻结版。
+当前候选与交付包均从 [Weave 主线](../../README.md)进入。本目录源码对应 0.2.1，下方保留当时的安装和复核记录。
+
+[独立设备映射版 0.3.0](../../releases/q38_weave/0.3.0/README.md)　不限定物理卡号，沿用 vLLM worker 的设备。已通过两档安装和混合命中检查。
 
 **正式交付 [q38_weave 0.2.0](../../releases/q38_weave/0.2.0/)**　[安装及回退](INSTALL_020.md) · [冻结源码](../../releases/q38_weave/0.2.0/plugin/src/q38_weave/) · [实测 wheel](wheels/q38_weave-0.2.0-py3-none-any.whl) · [交付报告](../../reports/Q38_WEAVE_020_RELEASE.md)。两档使用同一个 wheel。下方开发目录及示例属于 0.2.1，正式部署请使用上面的冻结版。
 

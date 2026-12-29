@@ -1,0 +1,2 @@
+plugin/** text eol=lf
+plugin/wheels/*.whl binary

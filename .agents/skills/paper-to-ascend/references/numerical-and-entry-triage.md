@@ -159,7 +159,7 @@ candidate uses the original numerical gates for its declared execution scope.
 - 重入准备用同一排空、世代和实际提议签名，在四 rank 通过原所有权和余量后再临时分配。确认原生输出前沿及旧状态未改动，并将准备撤销、实际前向、提交和清退分别验收。
 - 图捕获与 Work 重入需在同一实际帧关联。记录实际通过了几轮同批原生 K2、图帧与 Work 交集和独立 FP64 覆盖。单轮 K2 复用回执只适用其已观察范围，多轮 K2、单行接受形状及跨模式逐 token 继续按原判据验收。
 
-真机回执与完整摘要见 [2026-12-04 维护交接](../../../HANDOFF.md#续跑接续点)、[后续真机回执](../../../HANDOFF.md#12-月-4-日续跑真机回执) 及 [L20、窄批与图模式回执](../../../HANDOFF.md#l20-投影窄批接管与图模式-work-的后续回执)。
+真机回执与完整摘要见 [2026-12-04 维护交接](../../../history/20261229/HANDOFF.md#续跑接续点)、[后续真机回执](../../../history/20261229/HANDOFF.md#12-月-4-日续跑真机回执) 及 [L20、窄批与图模式回执](../../../history/20261229/HANDOFF.md#l20-投影窄批接管与图模式-work-的后续回执)。
 
 ## Mixed batches and timing witnesses
 
@@ -927,7 +927,7 @@ device intervals and host time to completion for the same matched calls.
   真启动才读取的本地地址。物理准入和 owner 时间
   判断仍由实际调度执行。
 
-真机回执与正负断点见 [Twig 交接](../../../HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
+真机回执与正负断点见 [Twig 交接](../../../history/20261229/HANDOFF.md#2026-12-04-twig-exact-resume-evidence)。
 
 ### 用真实请求的剩余长度评估深草稿调度
 

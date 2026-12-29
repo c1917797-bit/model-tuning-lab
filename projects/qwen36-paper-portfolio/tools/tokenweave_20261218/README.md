@@ -8,7 +8,7 @@
 
 [TokenWeave v5 的 §4.1.1–4.1.2 和图 7b](https://arxiv.org/pdf/2505.11329v5#page=6) 在大批上采用两段计算流水，交错运行一段的通信和另一段的计算。[附录算法 1，第 11–21 行](https://arxiv.org/pdf/2505.11329v5#page=16) 以半长为中心，第一段加偏移，第二段减同一偏移，按模型实测时间选择切点。本实验只复用六个候选偏移 0、64、128、192、256、512 及其顺序，先测数值前置条件，不把较小的位差当成速度选择。若 M 为 7200，偏移 64 的实际调用顺序为 3664、3536。
 
-[论文图 20](https://arxiv.org/pdf/2505.11329v5#page=17) 的 Qwen2.5-72B、4×H100、2K 分块，在 arXiv、ShareGPT、固定 512/128 和 1024/128 的吞吐分别为基线的 1.06、1.09、1.11、1.06 倍。论文还用了 Hopper Multimem 及融合的规约和归一化。本文使用 yyp 物理 2–5 的 910B4、Qwen3.8-27B BF16、vLLM 和 vLLM-Ascend 0.30、TP4、MTP1、APC、32 路同时放行、32768 输入和 512 固定输出。使用原生编译模式 3、FULL_DECODE_ONLY 和 HCCL_DETERMINISTIC=true。不改成 strict，不切分 FIA、GDN、状态写回或真实请求，不调整归约精度。此前的单 down 投影切分及 strict 反例见[原交接](../../../../.agents/HANDOFF.md#L3754-L3778)。
+[论文图 20](https://arxiv.org/pdf/2505.11329v5#page=17) 的 Qwen2.5-72B、4×H100、2K 分块，在 arXiv、ShareGPT、固定 512/128 和 1024/128 的吞吐分别为基线的 1.06、1.09、1.11、1.06 倍。论文还用了 Hopper Multimem 及融合的规约和归一化。本文使用 yyp 物理 2–5 的 910B4、Qwen3.8-27B BF16、vLLM 和 vLLM-Ascend 0.30、TP4、MTP1、APC、32 路同时放行、32768 输入和 512 固定输出。使用原生编译模式 3、FULL_DECODE_ONLY 和 HCCL_DETERMINISTIC=true。不改成 strict，不切分 FIA、GDN、状态写回或真实请求，不调整归约精度。此前的单 down 投影切分及 strict 反例见[原交接](../../../../.agents/history/20261229/HANDOFF.md#L3754-L3778)。
 
 ## 隔离和证据
 

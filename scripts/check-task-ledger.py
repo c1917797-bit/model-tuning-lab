@@ -36,13 +36,14 @@ def show_goal():
     lines=[line for line in goal.splitlines() if line.startswith("| Q")]
     if len(lines)!=2 or {l.split("|")[1].strip() for l in lines}!={"Q32","Q64"}:
         raise ValueError("expected separate Q32 and Q64 goals")
-    print(state,start,"to",end,"UTC")
+    print(state,start,"to",end,"UTC (original window only)")
     if state=="REVIEW" and "## 跨周接续" in goal:
         print("CONTINUE follow-up, separate receipts, check device authorization independently")
+    print("Current protocol: BF16, vLLM/vLLM-Ascend 0.30.0 TP4, native PC+MTP3, B-only plugin, median of three formal pairs")
     for line in lines:
         ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
         if not (model and quality and min(map(int,(prompt,output,bs)))>0 and
-                gain=="10%" and re.sub(r"\s+", "", quality)=="各任务精度相对损失<1%" and
+                gain=="15%" and re.sub(r"\s+", "", quality)=="LongBenchv2全量503题与达长子集答对数均不下降" and
                 model=="Qwen3.8-27B" and
                 (prompt,output,bs)==({"Q32":"32768","Q64":"65536"}[ident],"512","32")):
             raise ValueError("incomplete goal "+ident)
@@ -53,27 +54,31 @@ def check_objective(text):
     """Check current goal text only. Historical receipts have their own targets."""
     text = re.sub(r"\s+", "", text).replace("％", "%").replace("＜", "<").replace("＞", ">")
     text = text.replace(">=", "≥").replace("<=", "≤").replace("严格小于", "<")
-    quality = r"(?:各|每)档(?:各|逐|每项?)任务(?:的)?(?:精度|准确率)相对损失(?:<|小于)1%"
-
-    def matches(sentence):
-        return (all(term in sentence for term in ("两档", "三轮正式", "配对", "整模", "吞吐"))
-                and re.search(r"中位数各?≥10%", sentence)
-                and re.search(quality, sentence))
-
-    limits = re.findall(r"(?:中位数|增益|提升|目标|门槛|启动线)[各为是≥至少]*(\d+(?:\.\d+)?)%", text)
-    # A second, contradictory requirement must not override the checked sentence.
-    # Existing zero-regression and free-scheduling diagnostics can still be reported.
-    zero = r"(?:精度无损|(?:逐题|逐项)?零回退|无原对变错|逐任务不降)"
-    old_rule = re.search(
-        rf"(?<![不无])(?:且|并|要求|必须|仍需|验收|门槛|目标|以)(?:为|是|按)?{zero}"
-        rf"|{zero}(?:为|作为|是)(?:最终)?(?:验收|硬门槛|门槛)"
-        r"|(?:精度|准确率)?(?:相对)?(?:损失|下降)(?:门槛|上限)?(?:为|是)?"
-        r"(?:≤|不超过|小于等于|小于或等于|(?:<|小于)(?!1%)\d+(?:\.\d+)?%)", text)
-    if (not any(map(matches, text.split("。"))) or re.search(r"10%(?:只|仅)", text)
-            or old_rule or any(value != "10" for value in limits)):
-        raise ValueError("check current objective: Q32 and Q64 each require three formal "
-                         "pairs, median whole-model throughput gain >=10% and relative "
-                         "accuracy loss <1% on each task in each deployment")
+    # Match the active protocol only. Previous runs may be mentioned as history.
+    active = "".join(s + "。" for s in re.split(r"[。\n]", text)
+                     if not re.match(r"(?:历史|旧版|MTP1旧成绩|MTP1历史)", s))
+    terms = ("Qwen3.8-27B", "BF16", "vLLM-Ascend", "0.30.0", "原生", "独立", "同时放行",
+             "两档", "三轮正式", "配对", "整模", "输出吞吐", "LongBenchv2", "全量", "答对数")
+    required = (
+        r"vLLM(?!-Ascend)", r"(?<!M)TP4(?!\d)", r"MTP3(?!\d)", r"(?:A?PC|前缀缓存)",
+        r"(?:仅|只有|只在)B(?:组|臂)?(?:额外|独立|单独)?(?:加载|启用|加|开启)", r"(?:插件|monkeypatch)",
+        r"(?<!\d)32K", r"(?<!\d)64K", r"(?:固定输出|输出固定)512(?![\dK])", r"BS32(?!\d)",
+        r"中位数各?(?:≥|至少|不低于)15%", r"精度(?:不降|不下降|无损)",
+        r"(?<!\d)503(?!\d)", r"(?:达到.{0,8}长度|达长|满长|达到档位|达到目标|达标).{0,6}子集",
+        r"(?:各|每)档", r"(?<!平)(?:均|分别|各)(?:要求|须|需)?(?:B≥A|(?:答对数)?(?:不降|不下降|不低于原生))",
+    )
+    conflict = (
+        r"(?<!\d)(?:10|30)%|(?:精度|准确率)(?:相对)?损失(?:门槛|上限)?(?:为|是)?(?:[<≤]|不超过|小于)\d"
+        r"|(?:中位数|增益|提升|目标|门槛|启动线)[各为是≥至少]*(?!15%)\d+(?:\.\d+)?%"
+        r"|(?:采用|使用|改为|原生|开启|启用|基线|[+＋])MTP1(?!\d)"
+        r"|(?:要求|必须|仍需|验收|门槛|目标)逐题零回退|逐题零回退(?:作为|为|是)(?:最终)?(?:验收|门槛)"
+    )
+    if (not all(term.lower() in active.lower() for term in terms)
+            or not all(re.search(pattern, active, re.I) for pattern in required)
+            or re.search(conflict, active, re.I)):
+        raise ValueError("check current objective: Qwen3.8-27B BF16 TP4 PC+MTP3, B-only plugin, "
+                         "32K and 64K / 512 BS32, median output throughput gain >=15% in "
+                         "three formal pairs each, LongBench v2 B>=A on all 503 and long subset")
 
 
 def main():
@@ -90,6 +95,9 @@ def main():
     check_objective(tasks["TARGET"][4])
     goal = (ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
     check_objective(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
+    handoff = (ROOT/".agents/HANDOFF.md").read_text(encoding="utf-8")
+    for doc in (current, handoff):
+        check_objective(doc.split("\n## ", 1)[0])
     for skill in ("paper-to-ascend", "ascend-inference-tuning-loop", "ascend-benchmark-evidence"):
         body = (ROOT/".agents/skills"/skill/"SKILL.md").read_text(encoding="utf-8")
         check_objective(next((line for line in body.splitlines() if "两档最终目标" in line), ""))

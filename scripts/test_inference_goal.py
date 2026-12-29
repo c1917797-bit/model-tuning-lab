@@ -4,38 +4,49 @@ import runpy
 import unittest
 
 check = runpy.run_path(str(Path(__file__).with_name("check-task-ledger.py")))["check_objective"]
-CURRENT = "两档最终目标为三轮正式配对整模输出吞吐增益中位数各 ≥10%，且各档各任务精度相对损失 <1%。"
+CURRENT = (
+    "两档最终目标为 Qwen3.8-27B BF16、vLLM 与 vLLM-Ascend 0.30.0、TP4 原生 PC+MTP3，仅 B 加载独立插件。"
+    "Q32、Q64 分别为 32K、64K 输入，固定输出 512，BS32 同时放行。"
+    "两档各三轮正式配对整模输出吞吐增益中位数 ≥15%，精度不下降。"
+    "每档 LongBench v2 全量 503 题与达到目标长度的子集分别比较答对数，均要求 B ≥ A。"
+)
 
 
 class InferenceGoalTest(unittest.TestCase):
     def test_current(self):
-        check(CURRENT + "单档达到 10% 可启动精度评测。")
-        check("两档分别达成整模型输出吞吐三轮正式 A/B 配对提升中位数 >=10%，"
-              "并且每档每项任务精度相对损失严格小于 1％。")
-        check(CURRENT + "原零回退规则和自由调度逐 token 结果分列诊断，原数值门槛保持。")
-        check(CURRENT + "不要求逐题零回退。")
+        check(CURRENT)
+        check(CURRENT.replace("PC+", "APC+").replace("≥", ">=").replace("%", "％"))
+        check(CURRENT.replace("达到目标长度的子集分别比较答对数，均要求 B ≥ A", "达长子集答对数均不下降"))
+        check(CURRENT + "原数值门槛保持，逐题回退、逐 token 和状态分列。MTP1 旧成绩按历史协议保留。")
+
+    def test_deployment(self):
+        for old, new in (("3.8-27B", "3.6-27B"), ("BF16", "FP16"), ("vLLM 与 ", ""),
+                         ("0.30.0", "0.23.0"), ("TP4", "TP2"), ("PC+", ""),
+                         ("MTP3", "MTP1"), ("仅 B", "两臂"), ("独立", "")):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(CURRENT.replace(old, new))
+
+    def test_performance(self):
+        for old, new in (("32K", "16K"), ("64K", "32K"), ("512", "512K"), ("BS32", "BS1"),
+                         ("同时放行", "自由到达"), ("两档", "单档"), ("三轮", "单轮"),
+                         ("正式配对", "诊断"), ("整模", "单算子"), ("输出吞吐", "总吞吐"),
+                         ("中位数", "平均数"), ("≥15%", ">15%"), ("15%", "10%"), ("15%", "30%")):
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                check(CURRENT.replace(old, new))
+
+    def test_quality(self):
+        for old, new in (("精度不下降", "精度损失 <1%"), ("每档", "两档平均"),
+                         ("LongBench v2", "MMLU"), ("全量", "抽样"), ("503", "502"),
+                         ("达到目标长度的子集", "短题子集"), ("答对数", "可判率"),
+                         ("均要求", "平均要求"), ("B ≥ A", "B ≥ 0.99 A")):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(CURRENT.replace(old, new))
 
     def test_conflicts(self):
-        for text in (CURRENT.replace("10%", "30%"),
-                     CURRENT + "10% 只触发精度评测。",
-                     CURRENT + "最终目标为30%。",
-                     CURRENT.replace("两档", "单档"),
-                     CURRENT.replace("三轮", "单轮"),
-                     CURRENT.replace("整模", "单算子"),
-                     CURRENT.replace("各档各任务", "各档平均"),
-                     CURRENT.replace("精度相对损失", "精度损失"),
-                     CURRENT.replace("各档各任务精度相对损失 <1%", "精度无损"),
-                     CURRENT + "同时要求逐题零回退。",
-                     CURRENT + "零回退作为最终验收条件。",
-                     CURRENT + "采用各任务相对损失 <2%。",
-                     CURRENT + "精度相对损失上限为≤1%。"):
-            with self.subTest(text=text), self.assertRaises(ValueError):
-                check(text)
-
-    def test_strict_relative_limit(self):
-        for value in ("≤1%", "<=1%", "＜=1%", "不超过1%", "<1个百分点", "<2%", "<0.1%"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                check(CURRENT.replace("<1%", value))
+        for appendix in ("最终目标为30%。", "单档达到 10% 可启动精度评测。",
+                         "基线采用原生 MTP1。", "要求逐题零回退。", "精度相对损失 <1%。"):
+            with self.subTest(appendix=appendix), self.assertRaises(ValueError):
+                check(CURRENT + appendix)
 
 
 if __name__ == "__main__":
