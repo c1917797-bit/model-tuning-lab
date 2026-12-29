@@ -48,7 +48,7 @@ python -B scripts/lesson_review.py --json
 ~~~
 
 2. 入口核对原始文件摘要，复算配对收益和质量。通过筛查的记录先写为 `inconclusive`，失败保留 `rejected`。记录位于 `.agents/experiments`，没有注册的记录不会作为先验。维护者须独立复核采集、实现激活、环境、可比性、输出质量和阈值。仅在证据充分时按实验流程更新结论，保留原判和提交历史。原始请求、权限信息及环境日志留在 Git 外。
-3. 按[复审台账流程](SKILL_EVOLUTION.md)登记实验摘要和复核状态。填写 `reviewed_on` 为本次实际复核日期（YYYY-MM-DD），`review_by` 为下次复核期限。旧条目无 `reviewed_on` 时按当前读取日才可用，不能把今天的判断倒填进历史。来源变更、摘要不符、过期、未审、撤回或已过时的经验不得进入训练。
+3. 按[复审台账流程](SKILL_EVOLUTION.md)登记实验摘要和复核状态。填写 `reviewed_on` 为本次实际复核日期（YYYY-MM-DD），`review_by` 为下次复核期限。旧条目无 `reviewed_on` 时按当前读取日才可用，不能倒填进历史或给指定日期的预测加分。实时推荐排除过期记录。[历史回放](SWITCH_TRANSFER_GUARD.md)按目标实验日判断来源当时是否有效。来源变更、摘要不符、未审和撤回仍会排除。
 4. 下次 `python -B scripts/switch_p0.py rank CASE.json` 自动调用 `recommend_many`。只有 `adopted` 且 `accepted`、质量匹配、具备可解码的真实配对收益才能形成正向先验。已审拒绝且有完整目标描述时只阻断相同条件。CPU 教学数据禁止登记。手工复审仍需确认原始证据真实性，文本摘要只能检查内容一致性。
 
 ## 匹配规则与决策含义

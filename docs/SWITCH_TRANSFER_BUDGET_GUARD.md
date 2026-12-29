@@ -24,6 +24,9 @@ Python 接口为 `holdout(root, accounting=bundle, budget_card_ns=40_000_000_000
 
 ## 预算和证据的边界
 
+- [历史来源的有效期](SWITCH_TRANSFER_GUARD.md)可能早于报告日期结束。若一笔预测实际使用的训练来源、精确命中或否决记录没有进入已计费前缀，在该目标之前停止，标记 `unpaid_history`，并列出 `unpaid_history_ids`。此时全量报告仍展示当时的预测。不能把未核账的来源视作零成本，也不能把部分历史当作全部卡时。
+- 当前核账只接收报告目标的租约。可用[日期反例](../tests/switch_extras/switch_transfer_dates_cases.py)复核此限制。假设来源 1 日完成、4 日到期，目标 4 日实验，报告截止到 12 日。单独提供目标的租约会停在 `unpaid_history`。在相同测试中将 `self.data.account(target)` 改为 `self.data.account(source, target)`，独立列出来源费用也会被拒绝，提示 `unknown or unreviewed joint experiment`。保留两份原件待核对，不能修改有效期让来源重新进入计分集。
+
 - 先按实验日期、实验 ID 排序。每条已审核实验均按分配到释放的完整区间收取 `(release_ns − allocate_ns) × cards`。逐臂分配时累加全部区间，含预热。直接从同一份经核验的日志计算整数卡纳秒，避免浮点卡秒转回整数时跨越预算边界。测量窗口不能代替完整租约，也不另加一次。
 - 共同样本包含冷启动、迁移策略弃权及失败记录，确保已使用的早期训练历史也被计费。下一笔超过余额或缺少可核验租约时停止。不会跳过中间实验去挑后面更便宜的样本。相同日期的实验不相互训练，编号顺序只用来确定截断位置。
 - `stop` 区分无联合历史、历史结束、预算用尽、下一笔超额和缺失已审租约。结合 `first_excluded`、`charged_card_ns`、`spent_card_ns` 和 `remaining_card_ns` 可逐项复核截止点。没有共同标签时 `common.mae` 各项为空。遇到缺失租约时已计费的前缀依然可查，未观察部分的成本和表现未知。

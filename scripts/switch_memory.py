@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from copy import deepcopy
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import hashlib
 import json
 import math
@@ -420,8 +420,23 @@ def _screening(record):
     return []
 
 
-def inventory(root=ROOT):
-    """Re-read experiments, verify text hashes and use the maintainer's current review state."""
+def report_day(before):
+    """Last observable day in an exclusive report window, never a future day."""
+    today = date.today()
+    if not before:
+        return today
+    boundary = date.fromisoformat(before)
+    require(boundary > date.min, "empty review window")
+    return min(today, boundary - timedelta(days=1))
+
+
+def known_before(row, day):
+    """Both the experiment and its approval precede a prediction; expiry is inclusive."""
+    return row["dated"] and max(row["available"], row["date"]) < day <= row["review_by"]
+
+
+def inventory(root=ROOT, *, _archive_at=None):
+    """Verify one snapshot. Only internal replay may request expired training intervals."""
     root = Path(root)
     ledger = lessons.mapping((root / lesson_review.LEDGER).read_text(encoding="utf-8"), "ledger")
     registry = lessons.mapping(
@@ -439,14 +454,35 @@ def inventory(root=ROOT):
         require(rec["id"] == path.stem, "experiment identity mismatch")
         records[path.stem] = rec
         items[path.stem] = dict(sha256=hashlib.sha256(text.encode()).hexdigest())
-    states = lesson_review.classify(items, ledger, date.today(), skills)
+    today = date.today()
+    end = today if _archive_at is None else min(today, _archive_at)
+    # Validate adoption, backlinks, hashes and current governance together.
+    # For replay only, apply expiry below at the observation and prediction
+    # dates, so yesterday's training set does not depend on today's clock.
+    states = lesson_review.classify(
+        items, ledger, today if _archive_at is None else date.min, skills
+    )
+    events = {k: datetime.strptime(k.split("-")[1], "%Y%m%d").date() for k in records}
     out = []
     for key, rec in records.items():
-        event = datetime.strptime(key.split("-")[1], "%Y%m%d").date()
+        event = events[key]
         state = states[key]
-        approved = ledger.get(key, {}).get("reviewed_on")
-        # A current review cannot be presumed to have been available in an older replay.
-        available = max(event, date.fromisoformat(approved)) if approved else date.today()
+        entry = ledger.get(key, {})
+        children = entry.get("related", [])
+        members = [entry, *(ledger[child] for child in children)]
+        # A grouped approval cannot precede a child or outlive its review.
+        dated = all(item.get("reviewed_on") for item in members)
+        available = max(
+            event,
+            *(events[child] for child in children if child in events),
+            *(
+                date.fromisoformat(item["reviewed_on"]) if item.get("reviewed_on") else today
+                for item in members
+            ),
+        )
+        expiry = (
+            min(date.fromisoformat(item["review_by"]) for item in members) if entry else date.min
+        )
         decision = rec.get("decision")
         decision = decision if decision in lessons.TERMINAL else "review"
         row = dict(
@@ -456,14 +492,18 @@ def inventory(root=ROOT):
             decision=decision,
             date=event.isoformat(),
             available=available.isoformat(),
+            dated=dated,
+            review_by=expiry.isoformat(),
             samples=[],
             category="review",
             reason="unsupported protocol or incomplete evidence",
         )
-        if max(event, available) > date.today():
+        if available > end:
             row["reason"] = "future experiment or review"
         elif state != "adopted":
             row["reason"] = "review: " + state
+        elif expiry < available:
+            row["reason"] = "no valid review interval"
         elif rec.get("status") == "completed" and decision in ("accepted", "rejected"):
             row["samples"] = _samples(rec)
             if decision == "rejected":
@@ -557,7 +597,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
     observed = [r for r in rows if r["id"] in probe_ids]
     require(len(observed) == len(probe_ids), "unknown probe")
     require(
-        not cutoff or all(max(r["date"], r["available"]) < cutoff for r in observed),
+        not cutoff or all(known_before(r, cutoff) for r in observed),
         "probe outside requested cutoff",
     )
     for r in observed:
@@ -566,7 +606,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
     for r in rows:
         is_probe = r["id"] in probe_ids
         available = max(r["available"], r["date"])
-        if r["id"] in excluded or (as_of and available >= as_of):
+        if r["id"] in excluded or (as_of and not known_before(r, as_of)):
             continue
         # A probe freezes the fit, not safety decisions. Even an accepted
         # observation can lose money under the current cost threshold.
@@ -648,9 +688,11 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
             estimate = transfer(design, vector, gains, noise, cost)
         except ArithmeticError:
             estimate = None
-        if not estimate or not all(
-            _finite(estimate[k]) for k in ("prior", "posterior", "sd", "net_lower")
-        ) or estimate["sd"] <= 0:
+        if (
+            not estimate
+            or not all(_finite(estimate[k]) for k in ("prior", "posterior", "sd", "net_lower"))
+            or estimate["sd"] <= 0
+        ):
             # Keep the original evidence and apply rejection rules below even
             # if no meaningful posterior could be computed.
             result["reasons"].append("unstable transfer fit")
@@ -694,10 +736,11 @@ def recommend_many(targets, *, root=ROOT, before=None, costs=None, noise=0.10):
 
 def holdout(root=ROOT, *, cross_model_only=False):
     """Forward-only replay. Score forecasts frozen before each experiment day."""
-    rows = inventory(root)
+    end = report_day(None)
+    rows = inventory(root, _archive_at=end)
     trials = []
     for r in rows:
-        if r["category"] != "paired":
+        if r["category"] != "paired" or r["review_by"] < end.isoformat():
             continue
         for obs in r["samples"]:
             exclude = [r["id"]]
@@ -707,7 +750,7 @@ def holdout(root=ROOT, *, cross_model_only=False):
                 exclude.extend(
                     v["id"]
                     for v in rows
-                    if max(v["available"], v["date"]) < r["date"]
+                    if known_before(v, r["date"])
                     and any(s["target"]["model"] == obs["target"]["model"] for s in v["samples"])
                 )
             prediction = _estimate(rows, obs["target"], r["date"], exclude, (), 0.0, 0.1)

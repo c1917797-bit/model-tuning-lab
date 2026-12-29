@@ -39,6 +39,8 @@ on identical paid history. Do not treat failed exports as normal observations.
 Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
 on common targets before preferring a prior.
 Check [checkpoint identity, pipeline layout and risk by model](../../../../docs/SWITCH_TRANSFER_STATE.md).
+Check [review dates](../../../../docs/SWITCH_TRANSFER_GUARD.md) separately for
+the report and each prediction. Stop budget scoring at an unpaid dependency.
 Keep applicable target failures across review renewals. Historical priors never
 replace either formal comparison on the original query_rewrite data at fixed
 batch sizes 1, 5, 8 and 16.

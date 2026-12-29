@@ -147,16 +147,16 @@ def _features(case, policy, profile, cfg, record):
     return vector
 
 
-def _history(root, before):
+def _history(root, before, *, archive_at=None):
     """Keep accepted and rejected labels. Do not count a relabelled receipt twice."""
     root = Path(root).resolve()
     history, seen = [], set()
-    for row in memory.inventory(root):
+    for row in memory.inventory(root, _archive_at=archive_at):
         if (
             row["review"] != "adopted"
             or row["category"] not in ("paired", "negative")
             or len(row["samples"]) != 1
-            or (before and max(row["available"], row["date"]) >= before)
+            or (archive_at is None and before and not memory.known_before(row, before))
         ):
             continue
         sample = row["samples"][0]

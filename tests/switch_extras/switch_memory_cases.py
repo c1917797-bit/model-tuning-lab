@@ -209,6 +209,29 @@ class MemoryTests(unittest.TestCase):
             if trial["date"] == "2026-11-03":
                 self.assertEqual(trial["train_ids"], [old])
 
+    def test_training_expires_after_the_prediction_day_without_reviving_for_live_use(self):
+        source = self.insert(1, 0.6)
+        first = self.insert(3, 0.4)
+        second = self.insert(4, 0.4)
+        ledger = json.loads(self.ledger.read_text())
+        ledger[source]["review_by"] = "2026-11-03"
+        self.ledger.write_text(json.dumps(ledger))
+        observed = {t["id"]: t["train_ids"] for t in mem.holdout(self.root)["trials"]}
+        self.assertEqual(observed, {first: [source], second: [first]})
+        self.assertIsNone(self.advice(before="2026-11-03")["prior"])
+        self.assertEqual(mem.inventory(self.root)[0]["review"], "expired")
+
+    def test_future_plan_uses_only_reviews_valid_through_that_day(self):
+        source = self.insert(1, 0.6)
+        self.assertEqual(self.advice(before="2027-01-01")["nearest_id"], source)
+        self.assertIsNone(self.advice(before="2027-01-02")["prior"])
+        with self.assertRaisesRegex(ValueError, "probe outside requested cutoff"):
+            self.advice(before="2027-01-02", probes=[source])
+        ledger = json.loads(self.ledger.read_text())
+        del ledger[source]["reviewed_on"]
+        self.ledger.write_text(json.dumps(ledger))
+        self.assertIsNone(self.advice(before="2027-01-01")["prior"])
+
     def test_structure_screen_and_cold_model_holdout(self):
         structure = dict(
             hidden_size=5120,

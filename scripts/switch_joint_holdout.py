@@ -270,10 +270,18 @@ def _budget(trials, bundle, limit, threshold):
     entries = {e["experiment_id"]: e for e in bundle["entries"]} if bundle else {}
     spent = 0
     charged = {}
+    unpaid = []
     stop = "end_of_history" if trials else "no_joint_history"
     for row in trials:
         if spent == limit:
             stop = "budget_exhausted"
+            break
+        # A source may have expired between prediction and report. Never
+        # include a prediction whose fit or veto used an unpaid observation.
+        used = {k for field in ("train_ids", "blocked_by", "exact_ids") for k in row.get(field, [])}
+        unpaid = sorted(used.difference(charged))
+        if unpaid:
+            stop = "unpaid_history"
             break
         ns = _card_ns(row, entries)
         if ns is None:
@@ -300,6 +308,7 @@ def _budget(trials, bundle, limit, threshold):
         stop=stop,
         first_excluded=trials[len(prefix)]["id"] if len(prefix) < len(trials) else None,
         charged_card_ns=charged,
+        unpaid_history_ids=unpaid,
         targets=len(prefix),
         onboarding_hours=_hours(prefix),
         strategies=strategies,
@@ -341,12 +350,14 @@ def holdout(
     )
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
     root = Path(root).resolve()
-    history = transfer._history(root, cutoff)
+    end = memory.report_day(cutoff)
+    archive = transfer._history(root, cutoff, archive_at=end)
+    history = [row for row in archive if row["review_by"] >= end.isoformat()]
     private = {digest(case): case for case in cases or []}
     trials = []
     for row in history:
         record = row["record"]
-        earlier = [r for r in history if max(r["available"], r["date"]) < row["date"]]
+        earlier = [r for r in archive if memory.known_before(r, row["date"])]
         forecast = _forecast(
             earlier,
             row["date"],
@@ -391,6 +402,7 @@ def holdout(
         negative_transfer_definition="Recommended transfer later rejected, unmatched or gain <= cost",
         error_scope="MAE on matched outcomes only. Common MAE requires all three forecasts.",
         before=cutoff,
+        review_as_of=end.isoformat(),
         noise=noise,
         gain_cost_threshold=cost,
         targets=len(trials),
