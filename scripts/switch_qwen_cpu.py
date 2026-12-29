@@ -12,6 +12,7 @@ import tempfile
 
 from switch_adaptation import _load, _validate
 from switch_arch import inspect_config
+from switch_checkpoint import inventory, pin
 from switch_trial import digest, require, script_id
 from switch_transition import assess
 
@@ -31,8 +32,34 @@ def _embedded(model, ids, cache):
     )
 
 
+def _checkpoint(folder, cfg, model):
+    """Write a real two-shard fixture, then independently read its entire state."""
+    from safetensors.torch import save_file
+    from tokenizers import Tokenizer, models, pre_tokenizers
+
+    folder.mkdir()
+    _write(folder / "config.json", cfg)
+    vocab = {f"tok{i}": i for i in range(cfg["vocab_size"])}
+    tok = Tokenizer(models.WordLevel(vocab, unk_token="tok0"))
+    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    # Canonical key order also makes the tokenizer file reproducible.
+    _write(folder / "tokenizer.json", json.loads(tok.to_str()))
+    _write(folder / "tokenizer_config.json", {"unk_token": "tok0"})
+    stored = model.state_dict()
+    index = {}
+    for i in range(2):
+        name = f"model-0000{i + 1}-of-00002.safetensors"
+        shard = {k: stored[k] for k in sorted(stored)[i::2]}
+        save_file(shard, str(folder / name))
+        index.update({k: name for k in shard})
+    _write(folder / "model.safetensors.index.json", {"weight_map": index})
+    return inventory(folder)
+
+
 def build(root):
     import torch
+    from safetensors.torch import load_file
+    from tokenizers import Tokenizer
     from transformers import __version__ as version
     from transformers.models.qwen3.modeling_qwen3 import Qwen3Config, Qwen3ForCausalLM
     from switch_state_capture import capture, probe_spec
@@ -53,27 +80,40 @@ def build(root):
     )
     with torch.device("cpu"):
         model = Qwen3ForCausalLM(config).eval()
-    tokens = [7, 99, 51, 6, 12]
     dst = config.to_dict()
     dst["transformers_version"] = version
-    _write(root / "source.json", dict(dst, transformers_version="cpu-fixture-prior"))
-    _write(root / "target.json", dst)
-    src, info = (inspect_config(root / name) for name in ("source.json", "target.json"))
+    dst["dtype"] = "float32"
+    old, new = root / "source", root / "target"
+    prior = _checkpoint(old, dict(dst, transformers_version="cpu-fixture-prior"), model)
+    current = _checkpoint(new, dst, model)
+    pair = dict(
+        source=pin(prior, "tiny-random-qwen3-prior", "fixture-0"),
+        target=pin(current, "tiny-random-qwen3-cpu", "fixture-1"),
+    )
+    restored = {}
+    for file in sorted(new.glob("*.safetensors")):
+        restored.update(load_file(str(file), device="cpu"))
+    with torch.device("cpu"):
+        model = Qwen3ForCausalLM(config).eval()
+    model.load_state_dict(restored, strict=True)
+    tokens = (
+        Tokenizer.from_file(str(new / "tokenizer.json")).encode("tok7 tok99 tok51 tok6 tok12").ids
+    )
+    require(tokens == [7, 99, 51, 6, 12], "changed prompt encoding")
+    src, info = (inspect_config(path) for path in (old, new))
     catalog = dict(
         cost_unit="hours",
         evidence="Only the seeded CPU example",
         reviewed=True,
         source_sha256=src["sha256"],
         target_sha256=info["sha256"],
+        checkpoints_sha256=digest(pair),
         interactions=[],
         options=dict(
             reuse=dict(covers=["attention", "cache", "ffn"], mode="reuse", cost=0),
             embed=dict(covers=["model", "graph"], mode="adapt", kind="interface", cost=1),
         ),
     )
-    index = {
-        k: dict(shape=list(t.shape), dtype=str(t.dtype)) for k, t in model.state_dict().items()
-    }
     cfg = dict(
         tp=1,
         dp=1,
@@ -92,13 +132,14 @@ def build(root):
     )
     case = dict(
         schema="switch-space/v1",
+        checkpoints=pair,
         model=dict(
             name="tiny-random-qwen3-cpu",
             architecture="qwen3",
             dtype="FP32",
             framework=f"transformers={version}|torch={torch.__version__}",
             config_sha256=info["sha256"],
-            weight_index_sha256=digest(index),
+            weight_index_sha256=current["weight_index_sha256"],
             structure=info["features"],
             max_position_embeddings=128,
             parameter_count=sum(p.numel() for p in model.parameters()),
@@ -129,7 +170,7 @@ def build(root):
     )
     _write(root / "case.json", case)
     _write(root / "implementations.json", catalog)
-    result = assess(case, root / "source.json", root / "target.json", catalog)
+    result = assess(case, old, new, catalog)
     require(result["action"] == "review_integration", result["reason"])
     work = result["integration_request"]
     _write(root / "integration-request.json", work)
@@ -179,7 +220,10 @@ def build(root):
 def audit(root):
     case = _load(root, "case.json")
     catalog = _load(root, "implementations.json")
-    work = assess(case, root / "source.json", root / "target.json", catalog)["integration_request"]
+    transition = assess(case, root / "source", root / "target", catalog)
+    require(transition["action"] == "review_integration", transition["reason"])
+    work = transition["integration_request"]
+    target = transition["checkpoints"]["target"]
     require(digest(work) == digest(_load(root, "integration-request.json")), "changed work order")
     result = _validate(root, work, case, _load(root, "result.json"))
     require(result["scope"] == "offline", "example cannot certify a service")
@@ -190,6 +234,10 @@ def audit(root):
         scope="offline",
         action="independent_review_required",
         model=case["model"]["name"],
+        checkpoint=case["checkpoints"]["target"],
+        text_tensors_checked=target["text_tensors_checked"],
+        shards=target["shards"],
+        parameters=target["parameter_count"],
         inputs=digest(work),
         states_sha256=result["states_sha256"],
         result_sha256=result["result_sha256"],

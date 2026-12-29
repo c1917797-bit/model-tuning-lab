@@ -221,6 +221,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
         "local_speedup_scenario",
         "cache_rate_tolerance",
         "objective",
+        "gp_calibration",
     ):
         if key in policy:
             advisory[key] = policy[key]
@@ -330,7 +331,8 @@ def transition(args, case):
     inputs = (args.source_config, args.target_config, args.implementations)
     if not any(inputs):
         require(
-            not (args.baseline_evidence or args.integration or args.implementation_effort),
+            "checkpoints" not in case
+            and not (args.baseline_evidence or args.integration or args.implementation_effort),
             "provide the model pair and catalog",
         )
         return None
@@ -369,6 +371,8 @@ def run(args, out):
             for n in (
                 "switch_joint",
                 "switch_arch",
+                "switch_checkpoint",
+                "switch_weight_files",
                 "switch_transition",
                 "switch_adaptation",
                 "switch_state_trace",
@@ -427,6 +431,26 @@ def run(args, out):
         # the same candidate would win the ranking.
         subject = digest([entry["admission_sha256"], entry.get("baseline_sha256")])
         require(policy.setdefault("transition_sha256", subject) == subject, "different transition")
+        if "checkpoints" in entry:
+            pair = entry["checkpoints"]
+            state = pair["target"]["weights_sha256"]
+            require(policy.setdefault("weights_sha256", state) == state, "different weights")
+            bundle = pair["target"]["tokenizer_bundle_sha256"]
+            require(
+                policy.setdefault("tokenizer_bundle_sha256", bundle) == bundle,
+                "different tokenizer",
+            )
+            if pair["target_references"]:
+                if not args.policy:
+                    policy["references"] = pair["target_references"]
+                require(
+                    policy["references"] == pair["target_references"], "different target references"
+                )
+        else:
+            require(
+                "tokenizer_bundle_sha256" not in policy and "weights_sha256" not in policy,
+                "missing checkpoint directories",
+            )
         implementation = digest(
             [entry["selected"], entry.get("integration", {}).get("binding_sha256")]
         )
@@ -448,7 +472,10 @@ def run(args, out):
                 require(policy["scope"] == "offline", "need a bound integration capture")
     else:
         require(
-            "transition_sha256" not in policy and "implementation_sha256" not in policy,
+            "transition_sha256" not in policy
+            and "implementation_sha256" not in policy
+            and "tokenizer_bundle_sha256" not in policy
+            and "weights_sha256" not in policy,
             "bound policy requires the reviewed transition",
         )
     require("operator_sha256" not in policy, "only a verified build can add a patch")
@@ -463,6 +490,14 @@ def run(args, out):
                 "service identity does not match the capture",
             )
         if entry:
+            require("checkpoints" in entry, "service transition requires pinned checkpoint files")
+            require(
+                not any(
+                    entry["checkpoints"][side]["unverified_layout_tensors"]
+                    for side in ("source", "target")
+                ),
+                "review remaining checkpoint layouts before service tuning",
+            )
             require(
                 not entry["diagnostic_only"]
                 and entry["runtime_sha256"] == policy["runtime_sha256"],
@@ -503,7 +538,15 @@ def run(args, out):
         )
         policy["operator_sha256"] = patch["archive_sha256"]
     receipts = [load(p) for p in args.receipt]
-    result = rank.plan(case, space, profile, policy, receipts, before=args.before)
+    result = rank.plan(
+        case,
+        space,
+        profile,
+        policy,
+        receipts,
+        before=args.before,
+        calibration_audit=args.calibration_audit,
+    )
     if args.cost_inputs:
         from switch_joint_accounting import export_inputs
 
@@ -562,6 +605,9 @@ def run(args, out):
         for n in (
             "switch_joint",
             "switch_joint_rank",
+            "switch_calibration",
+            "switch_checkpoint",
+            "switch_weight_files",
             "switch_joint_evidence",
             "switch_arrival_capture",
             "switch_joint_contract",
@@ -634,6 +680,7 @@ def run(args, out):
         action=decision["action"],
         next_request=decision.get("request"),
         remaining=decision["remaining"],
+        **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
         device_requested=False,
         deployment_permitted=False,
     )
@@ -698,6 +745,11 @@ def main(argv=None):
                 integration=None,
             )
         s.add_argument("--policy", type=Path)
+        s.add_argument(
+            "--calibration-audit",
+            action="store_true",
+            help="score prior GP forecasts on verified receipts without changing the frozen ranking policy",
+        )
         s.add_argument("--before")
         s.add_argument("--receipt", type=Path, action="append", default=[])
         s.add_argument("--after", type=Path)
@@ -752,7 +804,15 @@ def main(argv=None):
                     "deployment_permitted",
                 )
             }
-            | dict(operator=report["operator"]["action"], replayed=bool(args.replay)),
+            | dict(operator=report["operator"]["action"], replayed=bool(args.replay))
+            | (
+                {
+                    "calibration_status": report["gp_calibration"]["status"],
+                    "calibration_evaluated": report["gp_calibration"]["evaluated"],
+                }
+                if "gp_calibration" in report
+                else {}
+            ),
             indent=2,
         )
     )

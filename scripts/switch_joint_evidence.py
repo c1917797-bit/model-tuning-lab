@@ -30,6 +30,14 @@ def validate_policy(case, profile, policy):
     loads = case["workloads"]
     jc.validate_goals(case)
     jc.transition_keys(policy)
+    if "checkpoints" in case and ("transition_sha256" in policy or policy["scope"] == "service"):
+        require(
+            all(
+                policy.get(k) == case["checkpoints"]["target"][k]
+                for k in ("tokenizer_bundle_sha256", "weights_sha256")
+            ),
+            "missing or different target checkpoint",
+        )
     if case.get("traffic") is not None:
         traffic.distribution(case)
         tolerance = policy.get("cache_rate_tolerance", 0)

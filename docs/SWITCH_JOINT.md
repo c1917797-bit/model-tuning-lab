@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+先看[三项算法与十项能力的证据和缺口](SWITCH_READINESS.md)。本地输入可走[权重与分词器核验](SWITCH_CHECKPOINT.md)，已有回执可做[预测校准审计](SWITCH_CALIBRATION.md)。
+
 [完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
 
 当前交付覆盖本地规划、CPU 验证、已有记录回放和外部证据校验。CLI 不连设备、不启动服务。输出的 `screen` 仅代表建议下一次测什么。新模型优化版与原生版的差异、换代相对老模型最优版的收益，都需要各自的配对实测。

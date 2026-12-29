@@ -187,8 +187,17 @@ class Loop(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"identical checkpoint"):
             loop.plan(case)
 
+    def test_pair_payload_pins_are_all_or_nothing(self):
+        case = dict(self.case, source_shards_sha256=digest("old"))
+        with self.assertRaisesRegex(ValueError,"pin both"):
+            loop.plan(case)
+        case["target_shards_sha256"] = digest("new")
+        planned = loop.plan(case)
+        for side in ("source","target"):
+            self.assertEqual(planned[side]["shards_sha256"], case[side+"_shards_sha256"])
+
     def test_cpu_preflight_rejects_truncation_and_metadata_drift(self):
-        tensor = json.dumps({"w":{"data_offsets":[0,8]}}).encode()
+        tensor = json.dumps({"w":{"data_offsets":[0,8],"dtype":"F32","shape":[2]}}).encode()
         shard = self.root/"w.safetensors"
         shard.write_bytes(len(tensor).to_bytes(8,"little")+tensor+b"12345678")
         expected = {}

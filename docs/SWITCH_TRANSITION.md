@@ -1,11 +1,11 @@
 # 换模前先判断是否需要改动
 
 在 [联合规划](../scripts/switch_joint.py) 前调用 `switch_transition.assess(case, source, target, catalog, baseline=None, *, integration=None, implementation_effort=None, before=None)`。
-两个路径指向本地 HF 配置文件或其目录。实现目录沿用 [switch_arch](../scripts/switch_arch.py) 的契约，按原始配置字节的 SHA-256 绑定新旧版本。只读取配置，不导入模型代码。
+两个路径同时指向本地 HF 配置文件时，仅作配置分析。提供目录时两端都要提供完整文件和[已审版本摘要](SWITCH_CHECKPOINT.md)。实现目录沿用 [switch_arch](../scripts/switch_arch.py) 的契约，按原始配置字节的 SHA-256 绑定新旧版本。不导入模型代码。
 
 配置身份和组件签名分开检查。原始字节有任何变化，都要在实现目录中重新绑定两端摘要，目标 case 和基线审阅记录也要与新版本一致。比较组件签名时，仅忽略根配置及其直接 `text_config` 中字符串类型的 `_name_or_path`，避免模型迁移路径触发额外开发。`transformers_version`、未知字段、嵌套厂商对象和非字符串值继续参与 model 和 graph 签名。即使只有路径变化，也不能据此复用旧基线证据。
 
-1. 核对目标配置摘要、model_type 和全部结构特征，检查权重索引摘要格式。实际权重与索引仍须另行核验。
+1. 核对目标配置摘要、model_type 和全部结构特征。纯配置路径只检查权重索引摘要格式。目录路径还会校验权重、分词器和关键文本矩阵。参阅[组件签名的依赖关系](SWITCH_SIGNATURE.md)。
 2. 过滤签名已变的复用项。对目标节点做最小工时精确覆盖，每个节点恰好覆盖一次，同时计入成对交互成本和互斥条件。仅用被选中的实现决定后续步骤。
 3. 复用路径先检查目标硬件和基线布局是否可行。选中配置或上游接口适配时，输出 `integration-request.json`。通过[接入核验](SWITCH_ADAPTATION.md)后，保留原方案并重新判断基线。每个冻结工况都要通过质量与性能要求。
 

@@ -26,6 +26,11 @@ def request(case, result, catalog, *, layout=None):
         source_sha256=result["source_sha256"],
         target_sha256=result["target_sha256"],
         weight_index_sha256=case["model"]["weight_index_sha256"],
+        **(
+            {"checkpoints_sha256": result["checkpoints"]["pair_sha256"]}
+            if "checkpoints" in result
+            else {}
+        ),
         baseline_sha256=digest(case["baseline"]),
         catalog_sha256=result["catalog_sha256"],
         selected=result["selected"],

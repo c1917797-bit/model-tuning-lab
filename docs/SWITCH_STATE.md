@@ -4,7 +4,7 @@
 
 ## 先执行一个真实 CPU 前向
 
-下列用例调用本机 Transformers 的 Qwen3 类，初始化三层随机权重，直接传入五个整数 token。原生路径传 `input_ids`，上游接口路径先查嵌入再传 `inputs_embeds`。两条路径使用同一份参数、单线程 FP32 和贪心解码。程序关闭网络加载，不使用预训练权重或生产分词器，未启动服务。该结果只能检验接口和证据采集逻辑。
+下列用例调用本机 Transformers 的 Qwen3 类，初始化三层随机权重，用 Safetensors 保存为两个分片，再在 CPU 上严格加载。用本地 tokenizers 的 WordLevel 示例词表编码五个 token。原生路径传 `input_ids`，上游接口路径先查嵌入再传 `inputs_embeds`。两条路径使用同一份参数、单线程 FP32 和贪心解码。程序关闭网络加载，不使用预训练权重或生产分词器，未启动服务。该结果只能检验数据、接口和证据采集逻辑。
 
 使用已有 [CPU 测试环境](../tests/switch_extras/README.md)和可选的本地 Transformers 安装。本轮验证环境为 PyTorch 2.8.0+cpu、Transformers 4.57.6。运行时会将实际 Embedding 接口源码快照和测试材料放进新建的本地目录。不要把它们加入 Git。
 
@@ -13,7 +13,7 @@ python -B -X utf8 scripts/switch_qwen_cpu.py --out ../tiny-qwen-probe
 python -B -X utf8 scripts/switch_qwen_cpu.py --replay ../tiny-qwen-probe
 ~~~
 
-[示例入口](../scripts/switch_qwen_cpu.py)先构造小型模型专用的配置和实现目录，求解组件覆盖，再从签名和实际源码核对上游调用点。权重索引是内存张量名、维度和类型的清单，权重内容单独计算摘要。每条路径独立执行三次，每次一次 Prefill 及三次 Decode，共 72 条逐层记录。回放先核对保存的每一步和原始结果摘要，再用固定种子创建新模型执行一次。新运行的调用 ID 和结果包摘要必须变化，输入、运行时、接口及模型状态摘要必须保持一致。终态为 `independent_review_required`，没有自动签发审阅记录。
+[示例入口](../scripts/switch_qwen_cpu.py)先构造小型模型专用的配置和实现目录，求解组件覆盖，再从签名和实际源码核对上游调用点。用[本地文件核验](SWITCH_CHECKPOINT.md)绑定磁盘索引、张量、分词器和内存中的状态。每条路径独立执行三次，每次一次 Prefill 及三次 Decode，共 72 条逐层记录。回放先核对保存的每一步和原始结果摘要，再用固定种子创建新模型执行一次。新运行的调用 ID 和结果包摘要必须变化，输入、运行时、接口及模型状态摘要必须保持一致。终态为 `independent_review_required`，没有自动签发审阅记录。
 
 ## 接入已加载的可信 CPU 模型
 

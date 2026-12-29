@@ -15,6 +15,8 @@ BOUNDS = ("max_ttft_ms", "max_tpot_ms", "min_throughput_tps")
 def transition_keys(data):
     """Keep legacy unbound trials separate from a specific reviewed cover."""
     keys = ("transition_sha256", "implementation_sha256")
+    if "tokenizer_bundle_sha256" in data or "weights_sha256" in data:
+        keys += ("tokenizer_bundle_sha256", "weights_sha256")
     if not any(k in data for k in keys):
         return {}
     require(

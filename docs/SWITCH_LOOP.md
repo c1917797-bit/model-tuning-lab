@@ -38,7 +38,7 @@ python -B scripts/lesson_review.py --json
 
 ## 设备端入口
 
-通过已核对的 AWMCP 路由，在本轮专用目录中放入计划及同一提交的 switch_admit、switch_release、switch_engine、switch_trial、switch_projection、switch_planner 六个 Python 文件。主机包装器仅支持本次固定的镜像清单和入口；主机仍须独立检查实时调度、所有权、空闲进程与插件路径。每个 stage 唯一，先确认前一轮 owner 退出。以下是对实测所用 MAIN 命令的可复用封装，实测通过临时启动器发起。
+只有获得本轮真机授权后才可通过已核对的 AWMCP 路由，在专用目录中放入计划及同一提交的 switch_admit、[switch_weight_files](SWITCH_WEIGHTS.md)、switch_release、switch_engine、switch_trial、switch_projection、switch_planner 七个 Python 文件。核对完整内容需要预先冻结两端分片摘要。主机包装器仅支持本次固定的镜像清单和入口。主机仍须独立检查实时调度、所有权、空闲进程与插件路径。每个 stage 唯一，先确认前一轮 owner 退出。以下是对实测所用 MAIN 命令的可复用封装，实测通过临时启动器发起。
 
 ~~~sh
 python3 -B switch_admit.py --owner "$MAIN" --config "$LEASE" --stage mst-source-UNIQUE --image "$IMAGE" --plan plan.json --plan-sha256 "$PIN" --model "$SOURCE" --out source.json

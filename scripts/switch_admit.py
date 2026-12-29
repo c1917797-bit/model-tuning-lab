@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from switch_release import collect, check
+from switch_weight_files import inspect_weights
 
 HERE = Path(__file__).resolve().parent
 
@@ -19,32 +20,19 @@ def sha(path):
 
 
 def checkpoint(root, expected):
-    """CPU only. Check actual files and tensor bounds without loading the weights."""
-    meta = {"config.json": "config_sha256", "model.safetensors.index.json": "index_sha256"}
+    """CPU only. Legacy plans without a payload pin provide structural checks only."""
+    meta = {"config.json": "config_sha256"}
     if "tokenizer_sha256" in expected:
         meta["tokenizer.json"] = "tokenizer_sha256"
     for file, key in meta.items():
         raw = (root/file).read_bytes()
         check(hashlib.sha256(raw).hexdigest() == expected[key], "checkpoint drift: "+file)
-        if key == "index_sha256":
-            index = json.loads(raw)["weight_map"]
-    check(isinstance(index, dict) and index, "empty weight index")
-    shards = {}
-    for name, file in index.items():
-        check(re.fullmatch(r"[a-zA-Z0-9._-]+\.safetensors", file), "invalid shard name")
-        shards.setdefault(file, []).append(name)
-    for file, names in shards.items():
-        with (root/file).open("rb") as stream:
-            length = int.from_bytes(stream.read(8), "little")
-            check(0 < length <= 64 << 20, "invalid header")
-            header = json.loads(stream.read(length))
-            size = os.fstat(stream.fileno()).st_size - length - 8
-            for name in names:
-                check(name in header, "missing tensor")
-                a, b = header[name]["data_offsets"]
-                check(type(a) is int and type(b) is int and 0 <= a < b <= size,
-                      "invalid tensor offsets")
-    return {"tensors":len(index), "shards":len(shards)}
+    info = inspect_weights(root)
+    check(info["index_sha256"] and info["index_sha256"] == expected["index_sha256"],
+          "checkpoint drift: index")
+    if "shards_sha256" in expected:
+        check(info["shards_sha256"] == expected["shards_sha256"], "checkpoint drift: shards")
+    return {k: info[k] for k in ("tensors", "shards")}
 
 
 def command(args, plan, parent):

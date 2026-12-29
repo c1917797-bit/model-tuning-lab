@@ -1,0 +1,31 @@
+# 换模前核对权重和分词器
+
+[审计结论](SWITCH_READINESS.md) · [准入代码](../scripts/switch_checkpoint.py) · [分片读取](SWITCH_WEIGHTS.md) · [逐层状态](SWITCH_STATE.md)
+
+## 复现一次完整的 CPU 检查
+
+在仓库根使用已有 CPU 测试环境。小模型演示另需本机的 Transformers、tokenizers 和 safetensors。使用新的私有输出目录，不下载模型。
+
+~~~sh
+python -B -X utf8 scripts/switch_qwen_cpu.py --out ../tiny-check
+python -B -X utf8 scripts/switch_qwen_cpu.py --replay ../tiny-check
+python -B -X utf8 scripts/switch_checkpoint.py ../tiny-check/target --name tiny-random-qwen3-cpu --revision fixture-1
+python -B -X utf8 scripts/switch_loop.py joint plan ../tiny-check/case.json --source-config ../tiny-check/source --target-config ../tiny-check/target --implementations ../tiny-check/implementations.json --out ../tiny-route
+python -B -X utf8 scripts/switch_loop.py joint plan ../tiny-check/case.json --source-config ../tiny-check/source --target-config ../tiny-check/target --implementations ../tiny-check/implementations.json --replay ../tiny-route
+~~~
+
+同一组随机权重，两份配置仅模拟框架版本差异。预期分流为 `review_integration`，上游接口仍需独立审核。不要在工作树内保存权重、源码快照和运行回执。无需可选模型依赖也可运行[二进制文件与 CLI 反例](../tests/switch_extras/switch_checkpoint_cases.py)。
+
+## 真实制品如何接入
+
+1. 在可信、稳定、无链接的本地目录中保留配置、分词器和分片。对每端用 `switch_checkpoint.py DIRECTORY --name NAME --revision REVISION` 生成 `manifest` 与 `pin`。名字和版本需从可核验的发布记录取得。哈希只能检测冻结后的内容变化。将待查文件自行生成的摘要当作可信来源有冒认风险。
+2. 审核两份清单及来源后，将两端的 `pin` 分别放入 `case.checkpoints.source` 和 `case.checkpoints.target`。用 `switch_trial.digest(case["checkpoints"])` 冻结到实现目录的 `checkpoints_sha256`。两份原始配置摘要仍要分别绑定到实现目录。未审来源不得据此宣称某代模型已核实。
+3. 目标 `model` 按清单填写 `name`、`revision`、`config_sha256`、`weight_index_sha256`、`parameter_count`、`max_position_embeddings`、`dtype`。架构和结构按 `switch_arch.inspect_config` 的 `model_type` 和 `features` 填写。分片索引按原始字节计算。单文件无索引时用 `digest(["standalone", shards_sha256])` 作内部标识。计数基于存储元素，对声明绑定且相同的词嵌入与输出头去重。额外缓冲区可能影响参数估算。
+4. 将目录直接交给上面的 `joint plan`。执行和回放都会重新读取两端文件。提供冻结摘要后，改为单独的配置文件、删除目录参数、更换同名分片、篡改模板或使用不同的逐层权重摘要均不可通过。只用配置文件和无制品摘要的旧清单可重放旧决策，标记为 `config_only`。该路径无法进入带换模绑定的联合服务调优。
+5. 分词器包有变化时停在 `review_tokenizer`。按目标版本重做每个工况的样本和答案核验，将按工况顺序的参考摘要列表写入已审实现目录的 `target_references`，再重建工单与基线。外部策略的 `references` 必须一致。审核者需核实答案来源，工具不能从摘要判定答案正确。策略和经验记录同时区分实际权重与分词器，避免在词表变化后沿用旧模型的经验。
+
+## 校验范围
+
+- 全量读取 [Safetensors](../scripts/switch_weight_files.py) 内容，不导入模型目录代码。索引检查和分片内容检查分开。校验 Qwen 稠密文本词嵌入、输出、归一化、前馈、全注意力投影形状及类型，考虑门控 Q 投影。可识别部分混合模型的线性注意力 QKV、Z 及输出布局。缺少显式输出头的绑定模型按逻辑别名构造状态摘要。
+- 要求 `tokenizer.json` 有 token 到 ID 的词表，还需 `tokenizer_config.json`。核对扩展词表、BOS、EOS、PAD、UNK 及嵌入上界，允许词表填充。可选生成配置、模板、特殊词和词表文件均按字节绑定。未知的相关旁文件需要单独审核。摘要一致无法证明模板渲染、分词行为或生成质量一致。
+- 不支持的 MoE、量化、远端自定义加载和特殊存储布局需另建规则。额外张量仍会被全量校验内容，未核验形状的数量单列为 `unverified_layout_tensors`，联合换模入口会阻止带剩余布局的服务调优。视觉、MTP、混合递归路径和真实权重的数值质量依然需要专门验收。对旧投影及引擎计划参阅[双侧分片摘要](SWITCH_WEIGHTS.md)。

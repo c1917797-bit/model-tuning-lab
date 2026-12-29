@@ -7,6 +7,14 @@ Preserve evidence for unchanged models and configuration-only outcomes.
 Use critical-path attribution before requesting a generated operator.
 Reprofile a screened change separately from timing and keep the original control.
 
+Use the [readiness audit](../../../../docs/SWITCH_READINESS.md) to separate offline
+coverage from service acceptance. Two config files support diagnosis only. For
+checkpoint directories, verify [both reviewed content pins](../../../../docs/SWITCH_CHECKPOINT.md).
+Rebuild target references on tokenizer drift. Check
+[forecast calibration](../../../../docs/SWITCH_CALIBRATION.md) with
+`--calibration-audit` on chronological receipts before considering a policy change.
+Keep calibration disabled by default and report abstentions when evidence is sparse.
+
 Use [the CPU procedure](../../../../docs/SWITCH_P0.md) for a model switch before device access.
 Review the registry and the active lesson gates first. No remote action is implicit in this procedure.
 

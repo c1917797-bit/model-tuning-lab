@@ -8,6 +8,7 @@ import re
 
 from switch_arch import _digest, build_architecture
 import switch_adaptation
+import switch_checkpoint
 import switch_onboarding
 from switch_space import estimate
 from switch_planner import cover
@@ -136,6 +137,16 @@ def assess(
             removed=arch["removed"],
             excluded=arch["excluded"],
         )
+        checkpoint = switch_checkpoint.verify(case, source, target, catalog, arch)
+        result["identity_scope"] = "config_only" if checkpoint is None else "pinned_files"
+        if checkpoint:
+            result["checkpoints"] = checkpoint
+            if checkpoint["tokenizer_changed"] and not checkpoint["target_references"]:
+                return dict(
+                    result,
+                    action="review_tokenizer",
+                    reason="tokenizer changed, freeze new target references per workload",
+                )
         plan = cover(**arch["graph"])
         chosen = []
         for name in plan["selected"]:
@@ -196,5 +207,6 @@ def assess(
         OverflowError,
         SyntaxError,
         AttributeError,
+        RecursionError,
     ) as error:
         return dict(result, reason=str(error))

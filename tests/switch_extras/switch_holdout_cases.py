@@ -48,6 +48,8 @@ class JointHoldout(unittest.TestCase):
         soc=None,
         content=None,
         implementation=None,
+        payload=None,
+        tokenizer="same",
         transition=None,
         prepared=None,
     ):
@@ -75,6 +77,8 @@ class JointHoldout(unittest.TestCase):
                 transition_sha256=transition or digest(["review", key]),
                 implementation_sha256=digest(implementation),
             )
+        if payload:
+            policy.update(weights_sha256=digest(payload), tokenizer_bundle_sha256=digest(tokenizer))
         arms, trace, wall = {}, {}, {}
         for arm, duration in (("control", 160), ("treatment", ms)):
             rate = 16000 / duration
@@ -374,6 +378,16 @@ class JointHoldout(unittest.TestCase):
             altered["reviews"][key]["sha256"] = digest(entry)
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.report(accounting=altered)
+
+    def test_tensor_identity_separates_aliases_and_shared_indexes(self):
+        opts = dict(implementation="v1", weight="same-index")
+        src = self.add(1, "A", payload="a", **opts)
+        self.add(2, "B", payload="b", tokenizer="different", **opts)
+        self.add(3, "Legacy", implementation="v1")
+        self.add(4, "Alias", weight="different", implementation="v1", payload="c")
+        self.add(5, "C", payload="c", **opts)
+        last = self.report()["trials"][-1]
+        self.assertEqual(last["train_ids"], [src])
 
     def test_isolate_activation_without_excluding_a_compatible_new_checkpoint(self):
         source = self.add(1, "A", implementation="runtime1")

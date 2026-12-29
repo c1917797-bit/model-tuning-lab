@@ -108,14 +108,38 @@ def inspect_config(path):
     common = [family, dims["hidden_size"], root.get("dtype"), root.get("torch_dtype"),
               text.get("dtype"), text.get("torch_dtype"),
               root.get("quantization_config"), text.get("quantization_config")]
-    attention = [dims, layout, {k: v for k, v in text.items()
-                               if k.startswith(("head_", "rope_", "attention_", "linear_"))}]
+
+    def fields(prefixes, keys=()):
+        # A wrapper and its text_config may both specify the same setting.
+        # Never choose a framework-dependent precedence during offline review.
+        def select(cfg):
+            return {k: v for k, v in cfg.items() if k.startswith(prefixes) or k in keys}
+        return [select(text), select(root) if root is not text else {}]
+
+    shared = [dims, layout, fields(
+        ("head_", "rope_", "attention_", "linear_"),
+        ("full_attention_interval", "rms_norm_eps"),
+    )]
+    attention = [shared, fields(
+        ("attn_", "output_gate_", "rotary_"),
+        ("partial_rotary_factor", "sliding_window", "use_sliding_window", "max_window_layers"),
+    )]
+    linear = [shared, fields(("mamba_", "ssm_", "gdn_", "recurrent_"), ("hidden_act",))]
+    # KV and recurrent state are handed between steps. A new interpretation
+    # of either one also invalidates a reused cache or speculative path.
+    cache = [attention, linear if hybrid else None, fields(
+        ("cache_", "kv_cache_"), ("max_position_embeddings", "use_cache"),
+    )]
+    mtp_settings = fields(
+        ("mtp_",), ("num_nextn_predict_layers", "tie_word_embeddings", "vocab_size"),
+    )
     parts = {
-        "model": semantic, "graph": semantic, "attention": attention, "linear_attention": attention,
-        "cache": [attention, text.get("max_position_embeddings"), text.get("use_cache")],
+        "model": semantic, "graph": semantic, "attention": attention, "linear_attention": linear,
+        "cache": cache,
         "ffn": {k: v for k, v in text.items()
                 if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
-        "mtp": [mtp, attention], "vision": root.get("vision_config", text.get("vision_config")),
+        "mtp": [mtp, cache, mtp_settings],
+        "vision": root.get("vision_config", text.get("vision_config")),
         "quantization": common,
     }
     return dict(sha256=hashlib.sha256(raw).hexdigest(), model_type=family, features=features,

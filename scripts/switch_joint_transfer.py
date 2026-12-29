@@ -32,8 +32,15 @@ def _features(case, policy, profile, cfg, record):
         return None
     if (
         env["model"].casefold() == model["name"].casefold()
-        or p["weight_index_sha256"] == model["weight_index_sha256"]
+        # Two revisions can share a byte-identical weight_map. Compare actual
+        # states when both sides were verified, isolate legacy index-only rows.
+        or ("weights_sha256" in p) != ("weights_sha256" in policy)
+        or (
+            p.get("weights_sha256", p["weight_index_sha256"])
+            == policy.get("weights_sha256", model["weight_index_sha256"])
+        )
         or p.get("implementation_sha256") != policy.get("implementation_sha256")
+        or p.get("tokenizer_bundle_sha256") != policy.get("tokenizer_bundle_sha256")
         or digest(p["hardware"]) != digest(case["hardware"])
         or p["hardware"]["soc"] != env["soc"]
         or digest(p.get("traffic")) != digest(traffic_contract(case, policy))

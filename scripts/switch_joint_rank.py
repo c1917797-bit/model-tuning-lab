@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import switch_calibration as gp
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_traffic as traffic
@@ -193,7 +194,23 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     return items
 
 
-def select(case, items, profile, policy, rows, *, continuation_floor=None):
+def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_history=None):
+    enabled = policy.get("gp_calibration", False)
+    require(type(enabled) is bool, "gp_calibration must be a boolean")
+    if enabled and gp_history is None:
+        gp_history = []
+    state = None
+    if gp_history is not None:
+        require(
+            len(gp_history) == len(rows)
+            and all(
+                t["step"] == i
+                and all(t[k] == r[k] for k in ("candidate", "evidence", "content_sha256"))
+                for i, (t, r) in enumerate(zip(gp_history, rows))
+            ),
+            "need forecasts for the verified prefix",
+        )
+        state = gp.fit(gp_history)
     objective = policy.get("objective", "pass_probability")
     require(objective in ("pass_probability", EFFICIENCY), "unknown acquisition objective")
     efficient = objective == EFFICIENCY
@@ -234,6 +251,8 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None):
     )
     if efficient:
         common["objective"] = objective
+    if state is not None:
+        common["gp_calibration"] = state
     if any(r["hard_failures"] for r in rows):
         return dict(**common, action="quality_review")
     # The verifier combines relative and (when supplied) absolute goals across
@@ -290,12 +309,24 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None):
             ]
             if not any(map(any, successors)):
                 method = "one"
+        elif method == "one":
+            # A final slot has no successor even with no card-second limit.
+            successors = [[False] * len(q) for _ in q]
         costs = [v["card_seconds"] for v in shortlist] if efficient else None
         ranked = search(
-            x, [r["margins"] for r in rows], q, successors=successors, card_seconds=costs
+            x,
+            [r["margins"] for r in rows],
+            q,
+            successors=successors,
+            card_seconds=costs,
+            **({"calibration": state} if state is not None else {}),
         )
         enriched = []
         for prediction in ranked:
+            if not enabled and state is not None:
+                # Shadow replay must choose and price the original, uncorrected policy.
+                raw = prediction["raw_gp"]
+                prediction = dict(raw, raw_gp=raw, shadow_gp=prediction)
             row = dict(shortlist[prediction["index"]], predicted_margins=prediction["margins"])
             row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
             if efficient:
@@ -347,12 +378,21 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None):
     # cannot retroactively enter calibration just because the top layout stayed put.
     if chosen["transfer"] or chosen["memory"]["evidence"]:
         request["prior_sha256"] = digest(chosen["transfer"] or chosen["memory"])
+    if enabled and "raw_gp" in chosen:
+        request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     return dict(**common, action="screen", method=method, request=request, ranking=shortlist)
 
 
-def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
+def plan(
+    case, space, profile, policy, receipts=(), *, root=ROOT, before=None, calibration_audit=False
+):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
+    enabled = policy.get("gp_calibration", False)
+    require(
+        type(enabled) is bool and type(calibration_audit) is bool, "invalid GP calibration flag"
+    )
+    history = [] if enabled or calibration_audit else None
     items = prepare(case, space, profile, policy, root=root, before=before)
     seen = set()
     past = {r["evidence"] for v in items.values() for r in v["memory"]["evidence"]}
@@ -361,7 +401,9 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
     requests = []
     floor = None
     for receipt in receipts:
-        step = select(case, items, profile, policy, rows, continuation_floor=floor)
+        step = select(
+            case, items, profile, policy, rows, continuation_floor=floor, gp_history=history
+        )
         require(step["action"] == "screen", "no further trial permitted")
         # Reconstruct the rate threshold from the verified prefix. No field in
         # a submitted receipt can override the continuation or stopping rule.
@@ -369,6 +411,8 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
         require(row["evidence"] not in past, "already included in prior")
+        if history is not None:
+            history.append(gp.observe(step, row))
         item = items[row["candidate"]]
         prior = item["memory"]
         link = item["transfer"]
@@ -390,7 +434,16 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
     return dict(
-        decision=select(case, items, profile, policy, rows, continuation_floor=floor),
+        decision=select(
+            case,
+            items,
+            profile,
+            policy,
+            rows,
+            continuation_floor=floor,
+            gp_history=history if enabled else None,
+        ),
+        **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),
         observations=rows,
         requests=requests,
         best_screened=max(eligible, key=lambda r: r["gain"])["candidate"] if eligible else None,

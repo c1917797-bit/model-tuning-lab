@@ -103,6 +103,12 @@ def plan(case):
     for name in ("source", "target"):
         require(re.fullmatch("[a-f0-9]{64}", case[name+"_index"]), "missing weight index")
         result[name] = dict(config_sha256=arc[name]["sha256"], index_sha256=case[name+"_index"])
+        if name+"_shards_sha256" in case:
+            pin = case[name+"_shards_sha256"]
+            require(re.fullmatch("[a-f0-9]{64}", pin) and pin != "0"*64, "invalid shard pin")
+            result[name]["shards_sha256"] = pin
+    require(("shards_sha256" in result["source"]) == ("shards_sha256" in result["target"]),
+            "pin both model payloads")
     if case["mode"] == "projection":
         require("reuse-kv" in chosen["selected"]
                 and "attention" in arc["graph"]["options"]["reuse-kv"][0]

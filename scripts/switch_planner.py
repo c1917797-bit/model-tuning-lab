@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+from statistics import NormalDist
 
 import numpy as np
 
@@ -73,7 +74,8 @@ def _efficiency(success, first_cost, alternatives):
     raise ValueError("efficiency policy did not converge")
 
 
-def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds=None):
+def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds=None,
+           calibration=None):
     """ICM on signed SLA margins. successors[i][j] permits j after trying i.
 
     With no feasible second trial the two-step value reduces to the one-step
@@ -95,7 +97,6 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
                            for c in card_seconds)):
             raise ValueError("need a feasibility mask and positive card-seconds per candidate")
     m = y.shape[1]
-    rng = np.random.default_rng(seed)
     tasks = np.atleast_2d(np.cov(y.T)) + .05*np.eye(m)
     def kernel(a, b):
         d2 = ((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2)
@@ -104,15 +105,39 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
     weights = np.linalg.solve(kernel(x, x)+.01*np.eye(y.size), cross.T).T
     mean = weights @ y.ravel()
     cov = kernel(q, q) + .01*np.eye(len(mean)) - weights @ cross.T
+    args = (m, seed, draws, successors, card_seconds)
+    if calibration is None:
+        return _acquire(mean, cov, *args)
+    # Couple the raw and corrected forecasts with identical random draws.
+    raw = _acquire(mean, cov, *args, details=True)
+    scores = raw
+    if calibration["active"]:
+        bias, scale = (np.asarray(calibration[k], float) for k in ("bias_z", "scale"))
+        if (m != 3 or bias.shape != (m,) or scale.shape != (m,)
+                or not np.isfinite([bias, scale]).all() or (scale < 1).any()):
+            raise ValueError("invalid calibration moments")
+        # A diagonal congruence transforms the whole joint covariance, including
+        # the off-diagonal blocks used to condition simulated second trials.
+        factors = np.tile(scale, len(q))
+        mean = mean + np.sqrt(np.diag(cov)) * np.tile(bias, len(q))
+        cov = cov * np.outer(factors, factors)
+        scores = _acquire(mean, cov, *args, details=True)
+    lookup = {s["index"]: s for s in raw}
+    return [dict(s, raw_gp=lookup[s["index"]]) for s in scores]
+
+
+def _acquire(mean, cov, m, seed, draws, successors, card_seconds, *, details=False):
+    rng = np.random.default_rng(seed)
+    count = len(mean) // m
     scores = []
-    for i in range(len(q)):
+    for i in range(count):
         idx = np.arange(i*m, (i+1)*m)
         block = cov[np.ix_(idx, idx)]
         delta = rng.standard_normal((draws, m)) @ np.linalg.cholesky(block).T
         success = (mean[idx]+delta >= 0).all(axis=1)
         value = success.astype(float)
         alternatives = []
-        for j in range(len(q)):
+        for j in range(count):
             if j == i:
                 continue
             # Keep all one-step samples identical when only the budget changes.
@@ -131,6 +156,11 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
                 alternatives.append((card_seconds[j], p))
         score = dict(index=i, margins=mean[idx].tolist(), one=float(success.mean()),
                      two=float(value.mean()))
+        if details:
+            sd = np.sqrt(np.diag(block))
+            score.update(sd=sd.tolist(), task_pass_probability=[
+                NormalDist().cdf(float(z)) for z in mean[idx] / sd
+            ])
         if card_seconds is not None:
             score.update(_efficiency(success, card_seconds[i], alternatives))
         scores.append(score)
@@ -164,6 +194,8 @@ def transfer(history, target, probes, noise, cost):
 
 
 def plan(case):
+    if "calibration" in case["gp"]:
+        raise ValueError("calibration requires a verified joint prefix")
     root = Path(__file__).resolve().parents[1]
     skills = ["ascend-architecture-fit", "ascend-source-map", "ascend-operator-optimization",
               "ascend-canary-implementation", "ascend-performance-optimization",
