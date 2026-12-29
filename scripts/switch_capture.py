@@ -10,8 +10,18 @@ import threading
 import time
 import uuid
 
+from switch_memory import require_service_data
 from switch_trial import digest, require
-from switch_tuning import ROOT, check_case, evaluate, metrics, plan, positive, sha
+from switch_tuning import (
+    ROOT,
+    bound_sha,
+    check_case,
+    evaluate,
+    external_stream,
+    metrics,
+    plan,
+    positive,
+)
 
 BATCH = 16
 
@@ -31,8 +41,8 @@ def _reference(case, rows):
             set(row) == {"id", "prompt_sha256", "answer_sha256"}
             and type(row["id"]) in (str, int)
             and str(row["id"]).strip()
-            and sha(row["prompt_sha256"])
-            and sha(row["answer_sha256"]),
+            and bound_sha(row["prompt_sha256"])
+            and bound_sha(row["answer_sha256"]),
             "invalid reference",
         )
     require(len({x["id"] for x in rows}) == BATCH, "repeated request id")
@@ -41,15 +51,17 @@ def _reference(case, rows):
 def _activation(data, sample_id, cfg, runtime, seen):
     require(
         isinstance(data, dict)
+        and bound_sha(sample_id)
+        and sample_id not in seen
         and data.get("sample_id") == sample_id
         and data.get("runtime_sha256") == runtime
         and digest(data.get("activation")) == digest(cfg)
-        and sha(data.get("proof_sha256"))
-        and data["proof_sha256"] != "0" * 64
+        and bound_sha(data.get("proof_sha256"))
+        and data["proof_sha256"] != sample_id
         and data["proof_sha256"] not in seen,
         "missing, stale or repeated activation proof",
     )
-    seen.add(data["proof_sha256"])
+    seen.update((sample_id, data["proof_sha256"]))
 
 
 def _batch(stream, sample_id, reference, target, timeout):
@@ -184,7 +196,14 @@ def collect(
         decision["next_action"] == "screen" and decision["selected"] == name,
         "candidate not selected for screening",
     )
-    seen = {batch["proof_sha256"] for rec in history for pair in rec["rounds"] for batch in pair}
+    seen = {
+        batch[key]
+        for rec in history
+        for pair in rec["rounds"]
+        for batch in pair
+        for key in ("sample_id", "proof_sha256")
+    }
+    service = external_stream(case)
     rounds = []
     for i in range(case["repeats"] + 1):
         pair = []
@@ -193,9 +212,13 @@ def collect(
             sid = digest(uuid.uuid4().hex)
             batch = None
             with activate(arm, deepcopy(cfg), sid) as active:
+                if service:
+                    require_service_data(active)
                 _activation(active, sid, cfg, case["runtime_sha256"], seen)
                 proof = active["proof_sha256"]
                 requests = _batch(stream, sid, reference, case["target"], timeout_s)
+                if service:
+                    require_service_data(active)
                 require(
                     active.get("proof_sha256") == proof
                     and active.get("sample_id") == sid
@@ -214,6 +237,8 @@ def collect(
                 )
                 metrics(batch, case["target"], reference)
             require(batch is not None, "activation or stream failed")
+            if service:
+                require_service_data(active)
             pair.append(batch)
         rounds.append(pair)
     receipt = dict(

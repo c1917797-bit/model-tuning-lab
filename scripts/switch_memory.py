@@ -32,6 +32,64 @@ HEADS = (
 )
 SHA = re.compile("[0-9a-f]{64}")
 SCHEMA = "switch-observation/v1"
+_NON_SERVICE = re.compile(
+    r"(?<![a-z0-9])(?:offline|synthetic|fixture|demo|simulated|teaching|cpu)(?![a-z0-9])",
+    re.I,
+)
+
+
+def require_service_data(*records):
+    """Reject explicit non-service provenance before narrowing any raw or reviewed record."""
+    flags = {"synthetic", "synthetic_trace", "fixture", "demo", "offline", "simulated", "teaching"}
+    labels = {
+        "scope",
+        "training_scope",
+        "mode",
+        "source",
+        "protocol",
+        "model",
+        "workload",
+        "soc",
+        "framework",
+    }
+
+    def check(obj, named=False):
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                # Candidate names and transfer-cost indexes are user-defined identifiers.
+                name = "" if named else str(key).strip().casefold()
+                if name in flags:
+                    require(value is False, "non-fixture service evidence required")
+                if name in ("scope", "training_scope"):
+                    require(isinstance(value, str) and value.strip(), "invalid service scope")
+                if name in labels and isinstance(value, str):
+                    require(not _NON_SERVICE.search(value), "non-fixture service scope required")
+                if isinstance(value, (dict, list, tuple)):
+                    check(value, name in ("candidates", "transfer_cost"))
+        elif isinstance(obj, (list, tuple)):
+            for value in obj:
+                check(value)
+
+    check(records)
+
+
+def require_joint_bindings(hardware, workloads, binding):
+    """An offline planning placeholder is a digest too, but cannot bind a service."""
+    empty = {"0" * 64, digest(["unbound", hardware])}
+    empty.update(digest(["unbound", w]) for w in workloads)
+    require(
+        len(binding["references"]) == len(workloads)
+        and all(
+            isinstance(v, str) and SHA.fullmatch(v) and v not in empty
+            for v in (
+                binding["runtime_sha256"],
+                binding.get("attestation_sha256"),
+                binding.get("profile_sha256"),
+                *binding["references"],
+            )
+        ),
+        "unbound service runtime, profile, attestation or workload references",
+    )
 
 
 def _finite(value):
@@ -126,12 +184,22 @@ def attach(record, target, *, gain, matched, evidence):
     require(matched or record["decision"] != "accepted", "acceptance contradicts correctness")
     protocol = record.get("protocol", {})
     protocol_name = protocol.get("name") if isinstance(protocol, dict) else None
+    if protocol_name in ("paired-stream-v1", jc.PROTOCOL, jc.ARRIVALS):
+        require_service_data(record, target)
+        require(evidence != "0" * 64, "unbound service evidence")
     if target["workload"].startswith("joint-") or str(protocol_name).startswith("joint-"):
         require(
             protocol_name in (jc.PROTOCOL, jc.ARRIVALS) and protocol.get("scope") == "service",
             "unrecognized joint protocol",
         )
+        require_joint_bindings(protocol["hardware"], protocol["workloads"], protocol)
         data = record["results"]
+        if "scope" in data or "request_sha256" in data:
+            require(
+                data.get("scope") == protocol["scope"]
+                and data.get("request_sha256") == protocol["request_sha256"],
+                "mismatched service observation scope or request",
+            )
         rows = data["cells"]
         jc.validate_goals(protocol)
         require(
@@ -184,6 +252,13 @@ def attach(record, target, *, gain, matched, evidence):
         )
     if isinstance(protocol, dict) and protocol.get("name") == "paired-stream-v1":
         data, env = record["results"], record["environment"]
+        pins = [protocol["case_sha256"]]
+        if "evidence" in data:
+            pins.append(data["evidence"])
+        require(
+            all(isinstance(v, str) and SHA.fullmatch(v) and v != "0" * 64 for v in pins),
+            "unbound service protocol or receipt",
+        )
         for field in (
             "model",
             "architecture",

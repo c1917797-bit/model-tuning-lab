@@ -197,7 +197,7 @@ def replay(folder):
 def intake(case, receipt, raw_sha):
     """Create an experiment proposal from an externally acquired stream pair. No promotion."""
     require(
-        case["protocol"] == "paired-stream-v1" and case["target"]["soc"] != "CPU",
+        tuning.external_stream(case) and tuning.bound_sha(raw_sha),
         "only external paired service records",
     )
     name = receipt["candidate"]

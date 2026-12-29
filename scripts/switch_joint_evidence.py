@@ -13,7 +13,7 @@ import switch_rebase
 import switch_space
 from switch_capture import _batch
 from switch_trial import digest, require
-from switch_tuning import metrics, positive, sha
+from switch_tuning import metrics, positive, require_fixed_clock, sha
 
 import switch_arrival_capture as arrival
 import switch_joint_contract as jc
@@ -25,6 +25,24 @@ memory_target = jc.memory_target
 
 def identity(value):
     return bool(sha(value) and value != "0" * 64)
+
+
+def _service(case, policy, *records):
+    switch_memory.require_service_data(case, policy, *records)
+    switch_memory.require_joint_bindings(case["hardware"], case["workloads"], policy)
+
+
+def _bind_request(case, policy, request):
+    # Legacy hand-reviewed summaries may not have a planner request. An
+    # issued step always carries the complete case and policy commitment.
+    if "transition_sha256" in policy or {"step", "case_sha256", "policy_sha256"}.intersection(
+        request
+    ):
+        require(
+            request.get("policy_sha256") == digest(policy)
+            and request.get("case_sha256") == digest(case),
+            "service proposal for a different implementation",
+        )
 
 
 def validate_policy(case, profile, policy):
@@ -89,12 +107,8 @@ def validate_policy(case, profile, policy):
         "different critical path attribution",
     )
     if policy["scope"] == "service":
-        require(
-            not case.get("synthetic")
-            and not profile["synthetic"]
-            and identity(policy["attestation_sha256"]),
-            "service needs non-fixture profile and independent binding",
-        )
+        require(profile.get("synthetic") is False, "service needs non-fixture profile")
+        _service(case, policy, profile)
     require(all(w["output_tokens"] >= 2 and w["batch"] <= 128 for w in loads), "unsupported cohort")
 
 
@@ -177,6 +191,11 @@ def verify(case, policy, request, receipt, seen):
         and receipt["candidate"] == name,
         "unscheduled treatment or contract drift",
     )
+    if policy["scope"] == "service":
+        _service(case, policy, request, receipt)
+        _bind_request(case, policy, request)
+    if case.get("traffic") is None:
+        require_fixed_clock(receipt)
     groups = _groups(case)
     require(len(receipt["cells"]) == len(groups), "missing or extra workload")
     summaries, identity_rows, reasons = [], [], set()
@@ -185,6 +204,8 @@ def verify(case, policy, request, receipt, seen):
     values = [{"control": [], "treatment": []} for _ in loads]
     wall = {"control": [], "treatment": []} if case.get("traffic") is not None else None
     for (index, work), cell in zip(groups, receipt["cells"]):
+        if index is not None:
+            require_fixed_clock(cell)
         refs = cell["reference"]
         _references(case, policy, index, refs)
         require(
@@ -195,6 +216,8 @@ def verify(case, policy, request, receipt, seen):
             order = [name, "control"] if j % 2 else ["control", name]
             require([b["arm"] for b in pair] == order, "wrong paired order")
             for b in pair:
+                if index is not None:
+                    require_fixed_clock(b)
                 arm = "control" if b["arm"] == "control" else "treatment"
                 cfg = request[arm]
                 check_activation(b, b["sample_id"], cfg, policy["runtime_sha256"], seen)
@@ -253,6 +276,8 @@ def verify(case, policy, request, receipt, seen):
         score["margins"] = None
     return dict(
         candidate=name,
+        scope=receipt["scope"],
+        request_sha256=receipt["request_sha256"],
         # Keep the identity independent of timing edits and follow-up annotations.
         evidence=digest(identity_rows),
         content_sha256=digest([receipt["protocol"], receipt["request_sha256"], receipt["cells"]]),
@@ -346,6 +371,8 @@ def collect(
                 sid = digest(uuid.uuid4().hex)
                 rows = None
                 with activate(arm, deepcopy(cfg), sid) as proof:
+                    if policy["scope"] == "service":
+                        switch_memory.require_service_data(proof)
                     check_activation(proof, sid, cfg, policy["runtime_sha256"], seen)
                     frozen = {
                         k: deepcopy(proof[k])
@@ -355,11 +382,19 @@ def collect(
                         rows = arrival.capture(case, cfg, sid, refs, stream, timeout_s)
                     else:
                         rows = _batch(lambda *args: stream(i, *args), sid, refs, w, timeout_s)
+                    if policy["scope"] == "service":
+                        switch_memory.require_service_data(proof)
                     require(
                         all(proof[k] == v for k, v in frozen.items()),
                         "activation changed during capture",
                     )
                 require(rows and proof.get("released") is True, "missing activation rollback")
+                if policy["scope"] == "service":
+                    switch_memory.require_service_data(proof)
+                    require(
+                        all(proof[k] == v for k, v in frozen.items()),
+                        "activation changed during release",
+                    )
                 scores, _ = _measure(case, policy, cfg, i, rows, refs, j == 0)
                 for idx, (values, signature) in scores.items():
                     require(
@@ -388,16 +423,19 @@ def collect(
 def proposal(case, policy, profile, request, row):
     """A proposal still needs an independent evidence check and ledger adoption."""
     validate_policy(case, profile, policy)
-    if "transition_sha256" in policy:
-        require(
-            request.get("policy_sha256") == digest(policy)
-            and request.get("case_sha256") == digest(case),
-            "service proposal for a different implementation",
-        )
+    _bind_request(case, policy, request)
     require(
-        policy["scope"] == "service" and row["candidate"] == request["candidate"],
+        policy["scope"] == "service"
+        and row["candidate"] == request["candidate"]
+        and (
+            # Replaying old receipts regenerates both fields. Only historical
+            # summaries outside the step protocol may lack both.
+            ("step" not in request and "scope" not in row and "request_sha256" not in row)
+            or (row.get("scope") == "service" and row.get("request_sha256") == digest(request))
+        ),
         "offline or mismatched results cannot enter the registry",
     )
+    switch_memory.require_service_data(request, row)
     target = memory_target(case, policy, profile, request["treatment"])
     entry = dict(
         schema="model-tuning-experiment/v1",

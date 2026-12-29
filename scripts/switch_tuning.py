@@ -26,6 +26,29 @@ def sha(s):
     return isinstance(s, str) and re.fullmatch("[a-f0-9]{64}", s)
 
 
+def bound_sha(s):
+    return bool(sha(s) and s != "0" * 64)
+
+
+def external_stream(case):
+    soc = case["target"]["soc"]
+    return (
+        case["protocol"] == "paired-stream-v1"
+        and isinstance(soc, str)
+        and not soc.strip().casefold().startswith("cpu")
+    )
+
+
+def require_fixed_clock(*objects):
+    for obj in objects:
+        require(
+            isinstance(obj, dict)
+            and obj.get("traffic") is None
+            and not {"arrival_ms", "arrivals_ms", "dispatch_ms", "cached_tokens"}.intersection(obj),
+            "arrival evidence in fixed batch",
+        )
+
+
 def expand_grid(spec):
     """Enumerate a reviewed finite search space without silently truncating it."""
     case = dict(spec)
@@ -69,6 +92,9 @@ def check_case(case):
         ),
         "missing target",
     )
+    require_fixed_clock(case, target)
+    if external_stream(case):
+        switch_memory.require_service_data(case)
     require(
         all(
             positive(limits[k])
@@ -179,9 +205,8 @@ def strategy(case, name):
     return dict(target, strategy="bundle_" + digest(cfg)[:16], knob=1)
 
 
-def metrics(batch, target, reference):
-    """Fixed batch. Shared dispatch time; aggregate tokens divided by makespan, never summed latency."""
-    rows = batch["requests"]
+def stream_metrics(rows, target, reference):
+    """Request-level gates and latencies. Only the clock owner can compute throughput."""
     require(
         isinstance(rows, list) and len(rows) == len(reference) == target["batch"],
         "incomplete batch",
@@ -193,8 +218,8 @@ def metrics(batch, target, reference):
             and type(row["id"]) is type(expected["id"])
             and row["id"] == expected["id"]
             and row["prompt_sha256"] == expected["prompt_sha256"]
-            and sha(expected["prompt_sha256"])
-            and sha(expected["answer_sha256"])
+            and bound_sha(expected["prompt_sha256"])
+            and bound_sha(expected["answer_sha256"])
             and sha(row["answer_sha256"]),
             "request or reference mismatch",
         )
@@ -222,15 +247,26 @@ def metrics(batch, target, reference):
         identity.append((n, row["finish"], row["answer_sha256"]))
     require(len({x["id"] for x in rows}) == target["batch"], "duplicate request")
     data = summarize(samples)
-    data["throughput_tps"] = (
-        1000 * sum(x["completion_tokens"] for x in samples) / max(x["e2e_ms"] for x in samples)
-    )
+    del data["throughput_tps"]  # summarize also serves the serial canary.
+    return data, identity
+
+
+def metrics(batch, target, reference):
+    """Fixed batch. Shared dispatch time; aggregate tokens divided by makespan."""
+    rows = batch["requests"]
+    require(isinstance(rows, list), "incomplete batch")
+    require_fixed_clock(batch, target, *rows)
+    data, identity = stream_metrics(rows, target, reference)
+    data["throughput_tps"] = 1000 * sum(x["tokens"] for x in rows) / max(x["end_ms"] for x in rows)
     return data, identity
 
 
 def evaluate(case, name, receipt):
     """One intervention, immutable scope, two arms, alternating order and reference-backed checks."""
     check_case(case)
+    require_fixed_clock(receipt)
+    if external_stream(case):
+        switch_memory.require_service_data(receipt)
     require(
         name in case["candidates"]
         and receipt["candidate"] == name
@@ -270,7 +306,9 @@ def evaluate(case, name, receipt):
                 reasons.add("termination")
             if signature != first_id:
                 reasons.add("output_or_length")
-            if values["quality"] < limits["min_quality"]:
+            if values["quality"] < limits["min_quality"] or any(
+                answer == "0" * 64 for _, _, answer in signature
+            ):
                 reasons.add("quality")
             if idx:
                 arms[arm].append(values)

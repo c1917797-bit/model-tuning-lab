@@ -109,6 +109,7 @@ class Decisions(unittest.TestCase):
             accounting.export_inputs(private, None, self.policy, self.plan(), [])
         self.assertFalse(private.exists())
         self.profile["synthetic"] = False
+        self.policy["runtime_sha256"] = digest("local service contract runtime")
         entry = dict(
             action="profile_and_tune",
             diagnostic_only=False,
@@ -219,7 +220,12 @@ class Decisions(unittest.TestCase):
         t.setUp()
         self.addCleanup(t.doCleanups)
         self.profile["synthetic"] = False
-        self.policy.update(scope="service", attestation_sha256=digest("unit"), allow_transfer=True)
+        self.policy.update(
+            scope="service",
+            runtime_sha256=digest("local service contract runtime"),
+            attestation_sha256=digest("unit"),
+            allow_transfer=True,
+        )
         t.policy, t.profile, t.case = self.policy, self.profile, self.case
         self.root = t.root
         t.cfg = self.plan()["decision"]["request"]["treatment"]
@@ -715,7 +721,11 @@ class Decisions(unittest.TestCase):
 
     def test_reviewed_layout_feedback_and_workload_isolation(self):
         # Exercise the external protocol inside the private temporary ledger only.
-        self.policy.update(scope="service", attestation_sha256=digest("test-independent-binding"))
+        self.policy.update(
+            scope="service",
+            runtime_sha256=digest("local service contract runtime"),
+            attestation_sha256=digest("test-independent-binding"),
+        )
         with self.assertRaisesRegex(ValueError, "non-fixture"):
             self.plan()
         self.profile["synthetic"] = False

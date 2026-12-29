@@ -7,7 +7,7 @@ import time
 
 from switch_traffic import distribution
 from switch_trial import digest, require
-from switch_tuning import metrics, positive
+from switch_tuning import positive, stream_metrics
 
 
 def _request(stream, i, ref, sid, deadline, stop, load, cache, start, arrival, dispatch):
@@ -183,7 +183,7 @@ def measure(case, cfg, requests, references, *, warmup, tolerance):
     )
     for i, (w, group, refs, plan) in enumerate(zip(case["workloads"], requests, references, mix)):
         n = plan["concurrency"]
-        values, signature = metrics(dict(requests=group), dict(w, batch=n), refs)
+        values, signature = stream_metrics(group, dict(w, batch=n), refs)
         cached = 0
         ends, delays = [], []
         for j, (row, at) in enumerate(zip(group, plan["arrivals_ms"])):

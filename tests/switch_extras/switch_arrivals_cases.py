@@ -165,7 +165,11 @@ class MixedTraffic(unittest.TestCase):
         # Exercise only the service data contract inside a temporary unit-test ledger.
         f = self.configure()
         f.profile["synthetic"] = False
-        f.policy.update(scope="service", attestation_sha256=digest("unit binding"))
+        f.policy.update(
+            scope="service",
+            runtime_sha256=digest("local service contract runtime"),
+            attestation_sha256=digest("unit binding"),
+        )
         receipt = self.collect(self.stream)
         scored = f.plan([receipt])
         cfg = scored["requests"][0]["treatment"]
