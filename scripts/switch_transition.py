@@ -125,6 +125,7 @@ def assess(
             model["config_sha256"] == dst["sha256"]
             and model["architecture"] == dst["model_type"]
             and digest(model["structure"]) == digest(dst["features"])
+            and ("layer_types" not in model or model["layer_types"] == dst["layer_types"])
             and _identity(model["weight_index_sha256"]),
             "target model/config mismatch",
         )
@@ -183,6 +184,12 @@ def assess(
             require(integration is None, "unexpected integration proof for a reuse-only cover")
             require(estimate(case, case["baseline"])["feasible"], "infeasible reuse baseline")
         result["admission_sha256"] = digest([work, result.get("integration")])
+        if case.get("synthetic"):
+            require(
+                baseline is None
+                and result.get("integration", {}).get("scope", "offline") == "offline",
+                "synthetic model cannot use service evidence",
+            )
         if baseline is None:
             return dict(
                 result, action="profile_and_tune", reason="no reviewed baseline, diagnosis only"

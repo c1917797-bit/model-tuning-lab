@@ -21,6 +21,7 @@ import switch_attribution
 import switch_transition
 import switch_reprofile
 import switch_traffic
+import switch_phase_pair
 from switch_p0 import save, DEMO
 from switch_trial import digest, require, script_id
 
@@ -93,6 +94,7 @@ def operator(
     if profile["dominant"] != "compute" or not profile["hotspots"]:
         return dict(action="configuration_or_diagnosis")
     hot = profile["hotspots"][0]
+    shape, dtype = switch_phase_pair.signature(profile, hot)
     task = dict(
         hotspot=hot,
         owner="ascend-operator-optimization",
@@ -100,14 +102,59 @@ def operator(
         deployment_permitted=False,
     )
     if (
-        hot["label"] != "silu_mul"
+        hot["label"] not in ("silu_mul", "rms_norm_gated")
         or hot["family"] != "compute"
-        or not hot["shape"]
+        or not shape
         or (hot["ranks"] != profile["expected_ranks"] or hot["exclusive_fraction"] <= 0)
     ):
         return dict(task, action="review_unsupported_hotspot")
     if model is None or catalog is None:
         return dict(task, action="map_source_and_catalog")
+    if isinstance(shape, dict):
+        bound = switch_traffic.opportunity(profile, {})
+        if not bound.get("exposed"):
+            return dict(task, action="require_critical_path_and_source_map")
+        require(not effort, "phase-specific catalogs require separately reviewed costs")
+        catalogs = catalog if isinstance(catalog, dict) else load(catalog)
+        require(set(catalogs) == set(shape), "need both prefill and decode norm catalogs")
+        chosen, graphs = {}, {}
+        for phase in ("prefill", "decode"):
+            report = switch_graph.analyze(model, catalogs[phase], config_path=config)
+            chosen[phase] = switch_phase_pair.choose(report, bound["source"], shape[phase], dtype)
+            graphs[phase] = report
+        if binding:
+            require(
+                binding["task"] == chosen["prefill"] and binding["decode_task"] == chosen["decode"],
+                "binding does not name both phases",
+            )
+        oracles = {}
+        for phase, selection in chosen.items():
+            save(out / ("graph-" + phase + ".json"), graphs[phase])
+            path = out / ("operator-" + phase)
+            switch_codegen.generate(selection, path)
+            check = switch_codegen.verify(path)
+            require(
+                check["rollback"] and check["intentional_corruption_rejected"],
+                "CPU phase oracle failed",
+            )
+            oracles[phase] = check
+        task.update(oracle=oracles, generation_tasks=chosen, source_map_required=False)
+        if not binding:
+            return dict(task, action="review_patch_binding")
+        built = switch_patch.build(
+            out / "operator-prefill",
+            out / "delivery",
+            binding=binding,
+            decode_dir=out / "operator-decode",
+        )
+        require(
+            built["activated"] and built["rollback"] and not built["npu_candidate"],
+            "CPU phase check failed",
+        )
+        save(out / "processes.json", built.pop("probes"))
+        for key in ("package", "archive"):
+            built[key] = Path(built[key]).name
+        return dict(task, action="cpu_patch_checked", patch=built)
     if effort:
         from switch_cost import calibrate
 
@@ -373,6 +420,9 @@ def run(args, out):
                 "switch_arch",
                 "switch_checkpoint",
                 "switch_weight_files",
+                "switch_hybrid_layout",
+                "switch_upstream",
+                "switch_gated_norm",
                 "switch_transition",
                 "switch_adaptation",
                 "switch_state_trace",
@@ -420,7 +470,7 @@ def run(args, out):
     profile = trace(source, count, case["baseline"])
     events = switch_attribution.DEMO if fixture and args.trace == "compute" else args.events
     if events:
-        data = switch_attribution.attribute(profile, events)
+        data = switch_attribution.attribute(profile, events, model_path=args.model)
         profile.update(
             attribution=data, device_dominant=profile["dominant"], dominant=data["dominant"]
         )
@@ -483,12 +533,12 @@ def run(args, out):
     evidence.validate_policy(case, profile, policy)
     if policy["scope"] == "service":
         require(profile["dominant"] != "unknown", "unverified profile")
-        if (source / "receipt.json").exists():
-            require(
-                load(source / "receipt.json")["plan"]["identity_sha256"]
-                == policy["runtime_sha256"],
-                "service identity does not match the capture",
-            )
+        require(
+            (source / "receipt.json").is_file()
+            and load(source / "receipt.json")["plan"]["identity_sha256"]
+            == policy["runtime_sha256"],
+            "service identity does not match the capture",
+        )
         if entry:
             require("checkpoints" in entry, "service transition requires pinned checkpoint files")
             require(
@@ -515,6 +565,13 @@ def run(args, out):
                 == hashlib.sha256(args.model.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
                 "different hot path source",
             )
+            if profile["hotspots"][0]["label"] == "rms_norm_gated":
+                require(
+                    args.config
+                    and hashlib.sha256(args.config.read_bytes()).hexdigest()
+                    == case["model"]["config_sha256"],
+                    "need the target GDN configuration",
+                )
         op = operator(
             out,
             profile,
@@ -565,7 +622,7 @@ def run(args, out):
         )
         if "attribution" in profile:
             require(args.after_events, "need comparable post-treatment events")
-            data = switch_attribution.attribute(after, args.after_events)
+            data = switch_attribution.attribute(after, args.after_events, model_path=args.model)
             after.update(
                 attribution=data, device_dominant=after["dominant"], dominant=data["dominant"]
             )
@@ -608,6 +665,11 @@ def run(args, out):
             "switch_calibration",
             "switch_checkpoint",
             "switch_weight_files",
+            "switch_hybrid_layout",
+            "switch_upstream",
+            "switch_gated_norm",
+            "switch_norm_runtime",
+            "switch_phase_pair",
             "switch_joint_evidence",
             "switch_arrival_capture",
             "switch_joint_contract",

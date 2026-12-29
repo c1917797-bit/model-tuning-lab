@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from switch_arch import inspect_config
+from switch_hybrid_layout import check_layers, check_storage
 from switch_trial import digest, require
 from switch_weight_files import FORMATS, _identity, _inventory, _reader, inspect_weights
 
@@ -128,16 +129,14 @@ def _tokenizer(files, text, n):
     return dict(token_count=len(ids), vocabulary_sha256=digest(vocab))
 
 
-def _matrices(info, text, arch, vocab):
-    """Check stored dense text parameters, independent of TP runtime packing."""
-    require(
-        not set(arch["nodes"]) & {"quantization"} and not arch["features"]["num_experts"],
-        "need a reviewed quantized or expert layout",
-    )
+def _matrices(info, text, arch, vocab, config=None):
+    """Check stored text parameters, independent of TP runtime packing."""
+    if config is None:
+        config = text
+        check_storage(config, text, arch)
     tensors = info.pop("tensor_info")
     info.pop("shard_hashes")
-    hidden, width = text["hidden_size"], text["intermediate_size"]
-    require(type(width) is int and width > 0, "missing ffn width")
+    hidden = text["hidden_size"]
     prefixes = [
         p for p in ("model.", "model.language_model.") if p + "embed_tokens.weight" in tensors
     ]
@@ -148,24 +147,30 @@ def _matrices(info, text, arch, vocab):
     require(code in DTYPES and info["weights_sha256"], "unsupported text weights")
     dtype = FORMATS[code][1]
     require(
-        all(text.get(k) in (None, dtype) for k in ("dtype", "torch_dtype")), "config dtype mismatch"
+        all(
+            src.get(k) in (None, dtype) for src in (config, text) for k in ("dtype", "torch_dtype")
+        ),
+        "config dtype mismatch",
     )
     checked = set()
 
-    def check(key, shape):
-        name = key + ".weight"
+    def check(name, shape, *, allow_fp32=False):
         require(
-            name in tensors and tensors[name]["shape"] == shape and tensors[name]["dtype"] == code,
+            name in tensors
+            and tensors[name]["shape"] == shape
+            and (
+                tensors[name]["dtype"] == code or (allow_fp32 and tensors[name]["dtype"] == "F32")
+            ),
             "missing or incompatible shape/dtype for " + name,
         )
         checked.add(name)
 
-    check(prefix + "embed_tokens", [vocab, hidden])
-    check(prefix + "norm", [hidden])
+    check(embed, [vocab, hidden])
+    check(prefix + "norm.weight", [hidden])
     tied = text.get("tie_word_embeddings", False)
     require(type(tied) is bool, "invalid tied embedding flag")
     if not tied or "lm_head.weight" in tensors:
-        check("lm_head", [vocab, hidden])
+        check("lm_head.weight", [vocab, hidden])
         if tied:
             require(
                 tensors[embed]["sha256"] == tensors["lm_head.weight"]["sha256"],
@@ -173,48 +178,20 @@ def _matrices(info, text, arch, vocab):
             )
             info["parameter_count"] -= vocab * hidden
     else:
-        tensors["lm_head.weight"] = tensors[embed]
+        # A logical alias participates in the state digest, not the physical inventory.
+        logical = {**tensors, "lm_head.weight": tensors[embed]}
         info["weights_sha256"] = digest(
             [
                 [k, t["shape"], "torch." + FORMATS[t["dtype"]][1], t["sha256"]]
-                for k, t in sorted(tensors.items())
+                for k, t in sorted(logical.items())
             ]
         )
-    heads = text["num_attention_heads"]
-    head = text.get("head_dim", hidden // heads)
-    gate = text.get("attn_output_gate", False)
-    require(
-        type(gate) is bool and head > 0 and ("head_dim" in text or not hidden % heads),
-        "unsupported head layout",
-    )
-    for i, kind in enumerate(arch["layer_types"]):
-        layer = prefix + f"layers.{i}."
-        for norm in ("input_layernorm", "post_attention_layernorm"):
-            check(layer + norm, [hidden])
-        for part in ("gate_proj", "up_proj", "down_proj"):
-            check(
-                layer + "mlp." + part, [hidden, width] if part == "down_proj" else [width, hidden]
-            )
-        if kind == "full_attention":
-            attn = layer + "self_attn."
-            check(attn + "q_proj", [heads * head * (1 + int(gate)), hidden])
-            for role in ("k", "v"):
-                check(attn + role + "_proj", [text["num_key_value_heads"] * head, hidden])
-            check(attn + "o_proj", [hidden, heads * head])
-            for role in ("q", "k"):
-                check(attn + role + "_norm", [head])
-        else:
-            attn = layer + "linear_attn."
-            key = text["linear_num_key_heads"] * text["linear_key_head_dim"]
-            val = text["linear_num_value_heads"] * text["linear_value_head_dim"]
-            check(attn + "in_proj_qkv", [2 * key + val, hidden])
-            check(attn + "in_proj_z", [val, hidden])
-            check(attn + "out_proj", [hidden, val])
-    layers = {str(i) for i in range(len(arch["layer_types"]))}
-    for k in tensors:
-        if k.startswith(prefix + "layers."):
-            index = k[len(prefix + "layers.") :].partition(".")[0]
-            require(index in layers, "unexpected text layer")
+    check_layers(check, prefix, text, arch)
+    for k in tensors.keys() - checked:
+        require(
+            not k.startswith(("model.layers.", "model.language_model.layers.")),
+            "unexpected text layer parameter " + k,
+        )
     return dict(
         dtype=DTYPES[code],
         text_tensors_checked=len(checked),
@@ -231,6 +208,7 @@ def inventory(root):
     config = files["config.json"]
     text = config.get("text_config", config)
     require(not text.get("auto_map"), "unsupported text auto_map")
+    check_storage(config, text, arch)
     vocab, context = text["vocab_size"], text["max_position_embeddings"]
     require(
         all(type(i) is int and i > 0 for i in (vocab, context))
@@ -244,7 +222,7 @@ def inventory(root):
     ]
     del files
     info = inspect_weights(root)
-    layout = _matrices(info, text, arch, vocab)
+    layout = _matrices(info, text, arch, vocab, config)
     require(
         _read(root)[1] == dict(hashes, **{"config.json": arch["sha256"]}),
         "metadata changed during scan",

@@ -85,8 +85,23 @@ def _validate(case):
     _check(
         dims["full_layers"] + dims["linear_layers"] == dims["num_hidden_layers"], "attention layout"
     )
+    if "layer_types" in model:
+        layout = model["layer_types"]
+        _check(
+            isinstance(layout, list)
+            and len(layout) == dims["num_hidden_layers"]
+            and layout.count("full_attention") == dims["full_layers"]
+            and layout.count("linear_attention") == dims["linear_layers"],
+            "layer_types",
+        )
     _check(dims["num_attention_heads"] % dims["num_key_value_heads"] == 0, "GQA")
-    _check(not dims["num_experts"], "MoE needs an expert placement model")
+    if dims["num_experts"]:
+        # Qwen3-Next can keep the entire model resident on one rank per replica.
+        # An expert count is not an expert placement or a sharding contract.
+        _check(
+            model["architecture"] == "qwen3_next" and dims["linear_layers"],
+            "MoE needs an expert placement model",
+        )
     if dims["linear_layers"]:
         for key in (
             "linear_num_key_heads",
@@ -130,25 +145,67 @@ def _validate(case):
     )
 
 
+def _cache_stage(model, pp, kv, state):
+    """Heaviest equal-depth stage, or a tight bound across all layer orders."""
+    d = model["structure"]
+    depth = d["num_hidden_layers"] // pp
+    if pp == 1:
+        basis, index, full = "single_stage", 0, d["full_layers"]
+    elif "layer_types" in model:
+        basis = "contiguous_equal_depth"
+        layout = model["layer_types"]
+        counts = [
+            layout[start : start + depth].count("full_attention")
+            for start in range(0, len(layout), depth)
+        ]
+        index = max(range(pp), key=lambda i: counts[i] * (kv - state))
+        full = counts[index]
+    else:
+        # For f full layers the cost is depth*state + f*(kv-state). Both
+        # endpoints can occur, but full and linear counts must sum to depth.
+        basis, index = "unknown_order_bound", None
+        lower = max(0, depth - d["linear_layers"])
+        upper = min(depth, d["full_layers"])
+        full = upper if kv >= state else lower
+    return dict(basis=basis, index=index, full_layers=full, linear_layers=depth - full)
+
+
+def _cache(model, cfg):
+    """Integer byte counts for one rank at full occupancy, before safety margins."""
+    d = model["structure"]
+    size = _BYTES[model["dtype"]]
+    tp, slots, seqs = cfg["tp"], cfg["mtp"], cfg["max_num_seqs"]
+    tokens = seqs * ((cfg["max_model_len"] + 15) // 16 * 16)
+    kv = 2 * tokens * d["head_dim"] * (d["num_key_value_heads"] // tp) * size
+    conv = recurrent = 0
+    if d["linear_layers"]:
+        v = d["linear_num_value_heads"] // tp
+        k = d["linear_num_key_heads"] // tp
+        dk, dv = d["linear_key_head_dim"], d["linear_value_head_dim"]
+        copies = seqs * (1 + slots)
+        conv = copies * d["linear_conv_kernel_dim"] * (2 * k * dk + v * dv) * size
+        recurrent = copies * v * dk * dv * 4
+    stage = _cache_stage(model, cfg["pp"], kv, conv + recurrent)
+    # Draft slots govern snapshots. They do not specify the number or type
+    # of resident MTP layers. Budget all declared layers using the larger cost.
+    mtp = d["mtp_layers"] * max(kv, conv + recurrent) if slots else 0
+    sizes = dict(
+        kv=stage["full_layers"] * kv,
+        conv=stage["linear_layers"] * conv,
+        recurrent=stage["linear_layers"] * recurrent,
+        mtp=mtp,
+    )
+    sizes["total"] = sum(sizes.values())
+    return stage, sizes
+
+
 def _memory(model, hw, cfg):
     """Estimate a heavily loaded rank, in GiB. Never divide rank memory by DP."""
     d = model["structure"]
     size = _BYTES[model["dtype"]]
-    tp, pp, mtp = cfg["tp"], cfg["pp"], cfg["mtp"]
-    seqs = cfg["max_num_seqs"]
-    stage = d["num_hidden_layers"] // pp
-    # Bound full and linear layers independently when the PP cut points are unknown.
-    full, linear = min(stage, d["full_layers"]), min(stage, d["linear_layers"])
-    tokens = seqs * ((cfg["max_model_len"] + 15) // 16 * 16)
-    kv = 2 * tokens * (full + mtp) * d["head_dim"] * (d["num_key_value_heads"] // tp) * size
-    state = 0
-    if linear:
-        v = d["linear_num_value_heads"] // tp
-        k = d["linear_num_key_heads"] // tp
-        dk, dv = d["linear_key_head_dim"], d["linear_value_head_dim"]
-        conv = d["linear_conv_kernel_dim"] * (2 * k * dk + v * dv) * size
-        state = linear * seqs * (1 + mtp) * (4 * v * dk * dv + conv)
-    cache = (kv + state) * (1.20 if cfg["prefix_cache"] else 1.10) / _GIB
+    tp, pp = cfg["tp"], cfg["pp"]
+    stage, sizes = _cache(model, cfg)
+    cache = sizes["total"] * (120 if cfg["prefix_cache"] else 110) / (100 * _GIB)
     # Planning factors, not measurements. Leave a replicated and a per-stage margin.
     weights = model["parameter_count"] * size * 1.05 * (0.02 + 0.98 / (tp * pp)) / _GIB
     workspace = 12 * size * d["hidden_size"] * cfg["max_num_batched_tokens"] / _GIB
@@ -158,7 +215,9 @@ def _memory(model, hw, cfg):
         weights_gib=weights,
         workspace_gib=workspace,
         kv_required_gib=cache,
-        state_gib=state / _GIB,
+        state_gib=(sizes["conv"] + sizes["recurrent"]) / _GIB,
+        cache_bytes=sizes,
+        cache_stage=stage,
         peak_gib=peak,
         headroom_gib=hw["hbm_gib"] - hw["reserve_gib"] - peak,
     )
@@ -177,6 +236,8 @@ def _estimate(case, cfg, demand):
         return dict(feasible=False, reason="devices")
     if hw["tp_group_size"] % tp or (pp > 1 and not hw["allow_pp"]):
         return dict(feasible=False, reason="links")
+    if d["num_experts"] and (tp > 1 or pp > 1):
+        return dict(feasible=False, reason="expert_placement")
     if any(d[key] % tp for key in ("hidden_size", "num_attention_heads", "num_key_value_heads")):
         return dict(feasible=False, reason="tp_sharding")
     if d["linear_layers"] and (d["linear_num_key_heads"] % tp or d["linear_num_value_heads"] % tp):

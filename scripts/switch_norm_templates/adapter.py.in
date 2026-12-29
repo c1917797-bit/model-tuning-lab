@@ -1,0 +1,78 @@
+"""CPU-only generated operator. No registration on import."""
+from contextlib import contextmanager
+import torch
+
+SHAPE = @SHAPE@
+DTYPE = torch.@DTYPE@
+NS = "@NAMESPACE@"
+EPS = @EPS@
+
+
+def native(hidden, gate, weight):
+    x = hidden.float()
+    inv = torch.rsqrt(x.square().mean(-1, keepdim=True) + EPS)
+    scaled = weight * (x * inv).to(hidden.dtype)
+    return (scaled * torch.nn.functional.silu(gate.float())).to(hidden.dtype)
+
+
+def cpu(hidden: torch.Tensor, gate: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    # Keep both rounding points of the reviewed reference in reduced precision.
+    normalized = torch.rms_norm(hidden.float(), [128], None, @EPS@)
+    scaled = weight * normalized.to(hidden.dtype)
+    return (scaled * torch.nn.functional.silu(gate.float())).to(hidden.dtype)
+
+
+def compatible(hidden, gate, weight):
+    args = (hidden, gate, weight)
+    return (
+        all(type(t) is torch.Tensor and t.device.type == "cpu" and t.dtype == DTYPE
+            and t.layout == torch.strided and not t.is_neg() and not t.requires_grad for t in args)
+        and tuple(hidden.shape) == tuple(gate.shape) == SHAPE and tuple(weight.shape) == (128,)
+        and hidden.is_contiguous() and weight.is_contiguous()
+        and gate.stride(-1) > 0 and gate.stride(0) >= 128 * gate.stride(-1)
+        and all(bool(torch.all(t.abs() <= 65536.0)) for t in args)
+    )
+
+
+class Handle:
+    def __init__(self):
+        self.stats = {"cpu": 0, "npu": 0, "fallback": 0}
+        self.op = None
+
+    def accepts(self, *args):
+        return self.op is not None and compatible(*args)
+
+    def __call__(self, hidden, gate, weight):
+        if not self.accepts(hidden, gate, weight):
+            self.stats["fallback"] += 1
+            return native(hidden, gate, weight)
+        return self.op(hidden, gate, weight)
+
+
+@contextmanager
+def registered(*, enabled=False):
+    handle = Handle()
+    if enabled is not True:
+        yield handle
+        return
+    compiled = torch.jit.script(cpu)
+
+    def dispatch(hidden, gate, weight):
+        if not compatible(hidden, gate, weight):
+            raise ValueError("outside the approved CPU norm domain")
+        out = compiled(hidden, gate, weight)
+        handle.stats["cpu"] += 1
+        return out
+
+    lib = torch.library.Library(NS, "DEF")
+    try:
+        if not hasattr(lib, "_destroy"):
+            raise RuntimeError("no removable torch.library support")
+        lib.define("rms_norm_gated(Tensor hidden, Tensor gate, Tensor weight) -> Tensor")
+        lib.impl("rms_norm_gated", dispatch, "CPU")
+        handle.op = getattr(torch.ops, NS).rms_norm_gated
+        yield handle
+    finally:
+        handle.op = None
+        if hasattr(lib, "_destroy"):
+            lib._destroy()

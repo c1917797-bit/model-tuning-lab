@@ -210,6 +210,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["upstream"]:
+        from switch_upstream import main as upstream_main
+        return upstream_main(sys.argv[2:])
     if sys.argv[1:2] == ["joint"]:
         from switch_joint import main as joint_main
         return joint_main(sys.argv[2:])

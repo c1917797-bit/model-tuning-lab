@@ -14,6 +14,7 @@ import re
 from switch_cost import _day, _unique
 from switch_space import estimate
 import switch_state_trace as state_trace
+import switch_upstream
 from switch_trial import digest, require
 from validate_monkeypatch_package import digest as check_digest
 
@@ -22,6 +23,7 @@ def request(case, result, catalog, *, layout=None):
     """No reviewed=true shortcut. Recompute the work order on every invocation."""
     return dict(
         schema="switch-integration-request/v1",
+        **({"synthetic": True} if case.get("synthetic") else {}),
         case_sha256=digest(case),
         source_sha256=result["source_sha256"],
         target_sha256=result["target_sha256"],
@@ -34,6 +36,7 @@ def request(case, result, catalog, *, layout=None):
         baseline_sha256=digest(case["baseline"]),
         catalog_sha256=result["catalog_sha256"],
         selected=result["selected"],
+        **switch_upstream.freeze(result["selected"], catalog),
         removed=result["removed"],
         layers=case["model"]["structure"]["num_hidden_layers"],
         **({"state_probe": state_trace.freeze(case, layout)} if "state_probe" in case else {}),
@@ -93,7 +96,9 @@ def _call(root, spec):
         defs = [n for n in tree.body if getattr(n, "name", None) == key]
         cls = ast.FunctionDef if i == len(path) - 1 else ast.ClassDef
         require(
-            len(defs) == 1 and isinstance(defs[0], cls) and not defs[0].decorator_list,
+            len(defs) == 1
+            and isinstance(defs[0], cls)
+            and (not defs[0].decorator_list or switch_upstream.recognized(spec)),
             "ambiguous or unsupported interface",
         )
         require(
@@ -236,6 +241,9 @@ def preflight(root, work, case, record):
         and work["case_sha256"] == digest(case)
         and work["weight_index_sha256"] == case["model"]["weight_index_sha256"]
         and work["target_sha256"] == case["model"]["config_sha256"]
+        and work.get("checkpoints_sha256")
+        == (digest(case["checkpoints"]) if "checkpoints" in case else None)
+        and work.get("synthetic", False) is case.get("synthetic", False)
         and work["baseline_sha256"] == digest(case["baseline"])
         and work["layers"] == case["model"]["structure"]["num_hidden_layers"],
         "different case",
@@ -287,6 +295,12 @@ def _validate(root, work, case, record):
 
 
 def _check_bindings(root, work, record):
+    if "upstream_interfaces" in work:
+        expected = switch_upstream.bindings(work)
+        require(
+            digest(record["checks"]) == digest(expected["checks"]),
+            "changed source or upstream role",
+        )
     if (root / "bindings.json").exists():
         require(
             digest(_load(root, "bindings.json"))

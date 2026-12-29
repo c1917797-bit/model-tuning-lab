@@ -2,6 +2,8 @@
 
 先看[三项算法与十项能力的证据和缺口](SWITCH_READINESS.md)。本地输入可走[权重与分词器核验](SWITCH_CHECKPOINT.md)，已有回执可做[预测校准审计](SWITCH_CALIBRATION.md)。
 
+[混合架构回放](SWITCH_HYBRID.md)演示了上游适配、双阶段源码归因、CPU 算子生成和复采。补丁命中且状态一致时，仍应检查总吞吐与热点变化。
+
 [完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
 
 当前交付覆盖本地规划、CPU 验证、已有记录回放和外部证据校验。CLI 不连设备、不启动服务。输出的 `screen` 仅代表建议下一次测什么。新模型优化版与原生版的差异、换代相对老模型最优版的收益，都需要各自的配对实测。
@@ -18,7 +20,7 @@
 | [合成通信轨迹](../examples/switch_profile/communication) | 保持四卡，先筛选 TP2 × DP2，回退到 TP4 × DP1 | 只生成配置差异，实际延迟和吞吐未知。 |
 | [合成计算轨迹](../examples/switch_profile/compute)和[依赖事件](../examples/switch_attribution/compute.json) | 命中[小模型第 16 行](../examples/switch_graph/modeling.py#L16)的 FP32 16×64 SiLU 门控，生成 CPU 可验证插件 | 8 次调用，关键路径占比 62.5%。另一条路径限制了收益，即使移除整类计算最多释放示例总时长的 43%，加速上限约 1.75 倍。没有测得这项加速。 |
 
-后两行共用[示例搜索空间](../configs/switch_joint.json)。读取已采纳的 [Qwen3.8 复建记录](../.agents/experiments/exp-20261221-qwen38-rebuild.yaml)并匹配四组负载，输入 4096 或 8192，输出 16，批量 1 或 32。历史处理包含多个改动，导入新配置的收益标签数为 0。两个示例各检查 768 个组合，约束过滤后保留 27 个候选，再应用等卡策略。5 种布局的小张量 FP64 对照最大绝对误差约 2.22e-16。此检查不包含真实通信、服务速度或整模精度。
+后两行共用[示例搜索空间](../configs/switch_joint.json)。读取已采纳的 [Qwen3.8 复建记录](../.agents/experiments/exp-20261221-qwen38-rebuild.yaml)并匹配四组负载，输入 4096 或 8192，输出 16，批量 1 或 32。历史处理包含多个改动，导入新配置的收益标签数为 0。两个示例各检查 768 个组合，按[混合缓存预算](SWITCH_HYBRID_BUDGET.md)过滤后保留 28 个候选，再应用等卡策略。5 种布局的小张量 FP64 对照最大绝对误差约 2.22e-16。此检查不包含真实通信、服务速度或整模精度。
 
 ## 从仓库根复现
 
@@ -56,7 +58,7 @@ python -B scripts/switch_loop.py joint plan CASE.json BEFORE --events EVENTS.jso
 python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.json --receipt PAIR1.json --receipt PAIR2.json --after AFTER --phase decode --out FOLLOW
 ~~~
 
-- 第一行用于源码定位和生成前审查。图目录与换模实现目录分开。可传 `--effort` 校准工时、`--binding` 绑定经审核的[插件身份](SWITCH_PATCH.md)。没有可靠的关键路径、源码或形状映射时只要求补证。当前自动打包支持唯一匹配的 SiLU 乘法子图，其他缺口转人工复核。
+- 第一行用于源码定位和生成前审查。图目录与换模实现目录分开。可传 `--effort` 校准单一图目录的工时、`--binding` 绑定经审核的[插件身份](SWITCH_PATCH.md)。没有可靠的关键路径、源码或形状映射时只要求补证。可打包唯一匹配的 SiLU 乘法或[限定门控归一化](SWITCH_GATED_NORM.md)。双阶段分开审查成本，其他缺口转人工复核。
 - 第二行展示不带事件文件的配对回放。若首轮带事件，后续沿用同一 `--events`、模型、目录和策略，提供 `--after-events`。按轮次追加 `--receipt`。用 `--before YYYY-MM-DD` 冻结历史可见时间。只有筛选通过的配置改动且预算未用完时才生成新对照预览。查看 `next-case.json`、`next-policy.json` 和 `next-preview.json`，沿用门槛和剩余预算，清空旧分母下的观测，预览限离线。
 - `policy.json` 的示例参考答案和运行时为占位摘要。外部服务记录要求独立核实 `runtime_sha256`、`attestation_sha256`、逐负载参考答案、模型和原始证据来源，含事件时另绑定 `attribution_sha256`。哈希只能检测变化。按 `--proposal` 可对外部回执生成提案。经核实和脱敏后才用 `--proposal --register EXPERIMENT_ID` 登记新记录，再由维护者审阅。登记本身不会产生正向经验。
 - 受信执行器的 [trial](../scripts/switch_joint.py) 每次只消费一个计划。它从采集目录复核基线，重算候选，在激活回调中交错运行对照和候选，校验每个 Rank 的证明、答案和释放记录，再单独激活、复采、比较两阶段瓶颈并返回下一轮决策。调用方负责授权、租约、硬超时、实际服务流与各进程采集。服务尝试先持久化占位，失败时保留占位。使用 [reprofile](SWITCH_REPROFILE.md) 的接口约定。合成回调不会导入设备库。

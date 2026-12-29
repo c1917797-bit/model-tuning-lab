@@ -1,6 +1,7 @@
-"""Build a versioned SiLU gate patch. Only the trusted CPU fixture runs in verify."""
+"""Versioned, removable gate patches with isolated CPU verification."""
 
 import argparse
+from contextlib import contextmanager, ExitStack
 import importlib.metadata
 import importlib.util
 import io
@@ -11,9 +12,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import MethodType, SimpleNamespace
 import zipfile
 
 import switch_codegen as codegen
+import switch_gated_norm as norm
+import switch_norm_runtime as norm_runtime
 import validate_monkeypatch_package as delivery
 from switch_codegen import _check, _json, _read, _sha
 
@@ -21,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / ".agents/skills/runtime-monkeypatch-delivery"
 VERSION = "1.0.0"
 NAME = "mst-switch-gate-" + VERSION
+NORM_NAME = "mst-switch-rms-norm-gated-" + VERSION
 TEMPLATES = ROOT / "scripts/switch_patch_templates" / VERSION
 SWITCH = "MST_GATE_PATCH_ENABLE"
 FIXTURE = ROOT / "examples/switch_graph/modeling.py"
@@ -32,6 +37,47 @@ TASK = dict(
     dtype="float32",
     graph_sha256="1916574716a6b401df5c0469161ca916ab723e3103fd373e44f2b8f4d46f1023",
 )
+
+
+@contextmanager
+def applied_norm(model, packages, *, enabled=False):
+    """Temporarily bind generated norm operators to one already loaded, trusted CPU model."""
+    report = SimpleNamespace(stats=dict(cpu=0, npu=0, fallback=0), hits={}, restored=True)
+    if enabled is not True:
+        yield report
+        return
+    _check(importlib.metadata.version("transformers") == norm.VERSION, "unreviewed transformers")
+    owner, original = norm_runtime.original_class(norm.MODULE, norm.OWNER, norm.SOURCE)
+    modules = [m for m in model.modules() if type(m) is owner]
+    _check(modules and all("forward" not in vars(m) for m in modules), "missing or patched norm")
+    with ExitStack() as stack:
+        handles = {}
+        for path in packages:
+            task = json.loads(codegen._checked(path)["manifest.json"])["task"]
+            _check(task["kind"] == norm.KIND, "unexpected norm task")
+            shape = tuple(task["shape"])
+            key = (shape, "torch." + task["dtype"])
+            _check(key not in handles, "duplicate norm signature")
+            handles[key] = stack.enter_context(codegen.registered(path, enabled=True))
+            report.hits["x".join(map(str, shape))] = 0
+        _check(handles, "empty norm dispatch")
+        run = norm_runtime.replacement(original, handles, report.stats, report.hits, lambda _: None)
+        changed = []
+        report.restored = False
+        try:
+            for m in modules:
+                method = MethodType(run, m)
+                m.forward = method
+                changed.append((m, method))
+            yield report
+        finally:
+            for m, method in changed:
+                if vars(m).get("forward") is method:
+                    del m.forward
+            report.restored = all(
+                "forward" not in vars(m) and type(m).forward is original for m, _ in changed
+            )
+            _check(report.restored, "norm hook ownership changed")
 
 
 def _identifier(name):
@@ -59,7 +105,7 @@ def _binding(binding):
     fields = {"module", "owner", "entry", "source_sha256", "review_sha256", "task", "reviewed"}
     _check(
         type(binding) is dict
-        and fields <= set(binding) <= fields | {"provenance", "backend"}
+        and fields <= set(binding) <= fields | {"provenance", "backend", "decode_task"}
         and binding["reviewed"] is True,
         "explicit reviewed gate binding required",
     )
@@ -74,6 +120,30 @@ def _binding(binding):
     _identifier(binding["entry"])
     for key in ("source_sha256", "review_sha256"):
         delivery.digest(binding[key], key)
+    _check(isinstance(binding["task"], dict), "invalid operator task")
+    if "decode_task" in binding:
+        primary, decode = binding["task"], binding["decode_task"]
+        _check(
+            primary.get("kind") == norm.KIND
+            and type(decode) is dict
+            and all(
+                primary.get(k) == decode.get(k) for k in ("kind", "source_sha256", "dtype", "eps")
+            )
+            and primary.get("shape") != decode.get("shape")
+            and primary.get("graph_sha256") != decode.get("graph_sha256"),
+            "need two compatible RMSNormGated tasks with distinct shapes and graph identities",
+        )
+    if binding["task"].get("kind") == norm.KIND:
+        _check(
+            backend == "cpu"
+            and binding["module"] == norm.MODULE
+            and binding["owner"] == norm.OWNER
+            and binding["entry"] == "forward"
+            and binding["source_sha256"] == norm.SOURCE
+            and binding["review_sha256"] != norm.SOURCE
+            and importlib.metadata.version("transformers") == norm.VERSION,
+            "need pinned CPU RMSNormGated binding",
+        )
     if "provenance" in binding:
         p = binding["provenance"]
         _check(
@@ -93,13 +163,21 @@ def _binding(binding):
             p["branch"].startswith("work/") and p["branch"][5:].strip(),
             "expected work/* evidence branch",
         )
+    if binding["task"].get("kind") == norm.KIND:
+        return dict(
+            binding,
+            seam=norm.KIND,
+            backend=backend,
+            torch_version=importlib.metadata.version("torch"),
+            transformers_version=norm.VERSION,
+        )
     return dict(
         binding, seam="gate", backend=backend, torch_version=importlib.metadata.version("torch")
     )
 
 
-def _template(name, **values):
-    text = (TEMPLATES / (name + ".in")).read_text(encoding="utf-8-sig")
+def _template(name, *, templates=TEMPLATES, **values):
+    text = (templates / (name + ".in")).read_text(encoding="utf-8-sig")
     for key, value in values.items():
         text = text.replace("@" + key + "@", value)
     if name.endswith(".py"):
@@ -111,25 +189,51 @@ def _render(binding):
     target = _binding(binding)
     operator = codegen._render(target["task"])
     files = {"operator/" + key: data for key, data in operator.items()}
+    is_norm = target["seam"] == norm.KIND
     if binding is None:
         source = FIXTURE.read_text(encoding="utf-8").encode()
         _check(_sha(source) == SOURCE, "unreviewed model change")
         files["example/mst_gate_fixture.py"] = source
         files["example/probe.py"] = _template("probe.py")
-    files["patch.py"] = _template(
-        "patch.py",
+    pins = dict(
         BINDING_HASH=_sha(json.dumps(target, sort_keys=True, separators=(",", ":")).encode()),
         ADAPTER_HASH=_sha(operator["adapter.py"]),
-        KERNEL_HASH=_sha(operator["kernel.py"]),
-        UP_LIMIT=repr(json.loads(operator["cases.json"])["up_abs_max"]),
     )
+    if is_norm:
+        adapters = {"operator": pins["ADAPTER_HASH"]}
+        rows = [target["task"]["shape"][0]]
+        if "decode_task" in target:
+            decode = codegen._render(target["decode_task"])
+            files.update({"decode_operator/" + key: data for key, data in decode.items()})
+            adapters["decode_operator"] = _sha(decode["adapter.py"])
+            rows.append(target["decode_task"]["shape"][0])
+        files["patch.py"] = _template(
+            "patch.py",
+            templates=norm.TEMPLATES,
+            RUNTIME=Path(norm_runtime.__file__).read_text(encoding="utf-8-sig"),
+            ADAPTER_HASHES=repr(adapters),
+            **pins,
+        )
+        files["example/probe.py"] = _template(
+            "probe.py",
+            templates=norm.TEMPLATES,
+            ROWS=repr(rows),
+            DTYPE=target["task"]["dtype"],
+        )
+    else:
+        files["patch.py"] = _template(
+            "patch.py",
+            **pins,
+            KERNEL_HASH=_sha(operator["kernel.py"]),
+            UP_LIMIT=repr(json.loads(operator["cases.json"])["up_abs_max"]),
+        )
     files["sitecustomize.py"] = _template("sitecustomize.py", PATCH_HASH=_sha(files["patch.py"]))
     files["run_with_patch.sh"] = _template("run_with_patch.sh")
     template = (SKILL / "assets/template/MANIFEST.json").read_text(encoding="utf-8")
     manifest = json.loads(template)
     provenance = target.get("provenance", {})
     manifest.update(
-        name=NAME,
+        name=NORM_NAME if is_norm else NAME,
         version=VERSION,
         status="partial-component",
         binding=target,
@@ -165,9 +269,10 @@ def _render(binding):
 
 def _zip(files):
     buffer = io.BytesIO()
+    package_name = json.loads(files["MANIFEST.json"])["name"]
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, data in sorted(files.items()):
-            info = zipfile.ZipInfo(NAME + "/" + name)
+            info = zipfile.ZipInfo(package_name + "/" + name)
             info.create_system = 3
             info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
             archive.writestr(info, data)
@@ -216,13 +321,15 @@ def _validate_npu(files, checks):
     return True
 
 
-def _probe(root, mode):
+def _probe(root, mode, *, is_norm=False):
     env = {
         k: v
         for k, v in os.environ.items()
         if not k.upper().startswith("PYTHON") and k.upper() != SWITCH
     }
     example = root / "example"
+    if is_norm:
+        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
     if mode != "uninstalled":
         env["PYTHONPATH"] = os.pathsep.join((str(root), str(example)))
     if mode == "enabled":
@@ -247,16 +354,27 @@ def _probe(root, mode):
         "activation, hot call or rollback mismatch",
     )
     if active:
+        count = 1
+        if is_norm:
+            target = json.loads(_read(root / "MANIFEST.json"))["binding"]
+            hits = {
+                "x".join(map(str, target[key]["shape"])): 1
+                for key in ("task", "decode_task")
+                if key in target
+            }
+            _check(events[-1]["hits"] == hits, "not all reviewed norm shapes were dispatched")
+            record["hits"] = hits
+            count = len(hits)
         _check(
             all(
                 e["pid"] == record["pid"]
                 and e["role"] == "cpu-worker"
                 and e["manifest_sha256"] == _sha(_read(root / "MANIFEST.json"))
                 and e["patch_sha256"] == _sha(_read(root / "patch.py"))
-                and e["source_sha256"] == SOURCE
+                and e["source_sha256"] == (norm.SOURCE if is_norm else SOURCE)
                 for e in events
             )
-            and events[-1]["stats"] == {"cpu": 1, "npu": 0, "fallback": 0},
+            and events[-1]["stats"] == {"cpu": count, "npu": 0, "fallback": count if is_norm else 0},
             "unexpected process identity or dispatcher stats",
         )
     return dict(record, events=events)
@@ -286,26 +404,27 @@ def _compare(root, files):
 def verify(out, *, binding=None):
     """Compare every byte, including archive metadata. Never import from the input."""
     out = Path(os.path.abspath(out))
-    package = out / NAME
-    archive = out / (NAME + ".zip")
     files = _render(binding)
+    name = json.loads(files["MANIFEST.json"])["name"]
+    package = out / name
+    archive = out / (name + ".zip")
     _compare(package, files)
     data = _zip(files)
     _check(_read(archive) == data, "archive differs from trusted templates")
     probes = {}
     with tempfile.TemporaryDirectory() as work:
-        root = Path(work) / NAME
+        root = Path(work) / name
         _write(root, files)
         checks = _static(root)
         candidate = _validate_npu(files, checks)
-        if binding is None:
+        if binding is None or name == NORM_NAME:
             for mode in ("disabled", "enabled", "uninstalled"):
-                probes[mode] = _probe(root, mode)
+                probes[mode] = _probe(root, mode, is_norm=name == NORM_NAME)
             _check(
                 len({p["reference_sha256"] for p in probes.values()}) == 1,
                 "baseline changed across restarts",
             )
-    return dict(
+    result = dict(
         schema="switch-patch-check/v1",
         status="partial-component",
         version=VERSION,
@@ -323,16 +442,29 @@ def verify(out, *, binding=None):
         deployment_permitted=False,
         device_compiled=False,
     )
+    if "decode_operator/manifest.json" in files:
+        result["decode_operator_sha256"] = _sha(files["decode_operator/manifest.json"])
+    return result
 
 
-def build(operator_dir, out, *, binding=None):
-    """Package one exact generated gate. Fail before writes on unrelated graph tasks."""
+def build(operator_dir, out, *, binding=None, decode_dir=None):
+    """Package an exact gate or a matched prefill/decode norm pair under one switch."""
     operator = codegen._checked(operator_dir)
     files = _render(binding)
     _check(
-        all(files["operator/" + k] == v for k, v in operator.items()),
+        all(files.get("operator/" + k) == v for k, v in operator.items()),
         "operator does not match the reviewed binding",
     )
+    _check(
+        (decode_dir is not None) == ("decode_operator/manifest.json" in files),
+        "decode_dir and decode_task must be provided together",
+    )
+    if decode_dir is not None:
+        decode = codegen._checked(decode_dir)
+        _check(
+            all(files.get("decode_operator/" + k) == v for k, v in decode.items()),
+            "decode operator does not match the reviewed binding",
+        )
     out = Path(os.path.abspath(out))
     _check(not out.is_symlink() and out.resolve() == out, "invalid output directory")
     if binding is not None and binding.get("backend") == "npu":
@@ -342,8 +474,9 @@ def build(operator_dir, out, *, binding=None):
             _write(root, files)
             _validate_npu(files, _static(root))
     out.mkdir(parents=True, exist_ok=False)
-    _write(out / NAME, files)
-    with (out / (NAME + ".zip")).open("xb") as stream:
+    name = json.loads(files["MANIFEST.json"])["name"]
+    _write(out / name, files)
+    with (out / (name + ".zip")).open("xb") as stream:
         stream.write(_zip(files))
     return verify(out, binding=binding)
 
@@ -353,6 +486,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     build_cmd = commands.add_parser("build")
     build_cmd.add_argument("operator", type=Path)
+    build_cmd.add_argument("--decode-dir", type=Path)
     build_cmd.add_argument("--out", type=Path, required=True)
     check_cmd = commands.add_parser("verify")
     check_cmd.add_argument("out", type=Path)
@@ -361,7 +495,7 @@ def main():
     args = parser.parse_args()
     binding = json.loads(_read(args.binding).decode("utf-8-sig")) if args.binding else None
     if args.action == "build":
-        result = build(args.operator, args.out, binding=binding)
+        result = build(args.operator, args.out, binding=binding, decode_dir=args.decode_dir)
     else:
         result = verify(args.out, binding=binding)
     print(json.dumps(result, indent=2, allow_nan=False))

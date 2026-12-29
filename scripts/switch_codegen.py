@@ -1,4 +1,4 @@
-"""Generate one pre-reviewed SiLU/product implementation. No model code is loaded."""
+"""Generate reviewed gate implementations without importing model code."""
 
 import argparse
 from contextlib import contextmanager
@@ -41,6 +41,10 @@ def _read(path):
 
 
 def _render(task):
+    if type(task) is dict and task.get("kind") == "rms_norm_gated":
+        from switch_gated_norm import render
+
+        return render(task)
     _check(
         type(task) is dict
         and set(task) == {"kind", "node", "shape", "dtype", "graph_sha256"}
@@ -203,6 +207,7 @@ def score_inputs(package, campaign, revision, report=None):
     """Read the real CannBot scoring domain. Never invent anchors or device samples."""
     files = _checked(package)
     contract = json.loads(files["cases.json"])
+    _check(contract["operator"] == "mst_silu_mul", "CPU-only norm has no device scoring campaign")
     _check(revision in ("3ed2864", "ba2de6e"), "unknown scoring revision")
     cmd = [sys.executable, "-B", str(CHECKER), "--scoring-revision", revision]
     with tempfile.TemporaryDirectory() as work:

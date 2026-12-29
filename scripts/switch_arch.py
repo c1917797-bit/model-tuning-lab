@@ -136,8 +136,9 @@ def inspect_config(path):
     parts = {
         "model": semantic, "graph": semantic, "attention": attention, "linear_attention": linear,
         "cache": cache,
-        "ffn": {k: v for k, v in text.items()
-                if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
+        "ffn": [{k: v for k, v in text.items()
+                 if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
+                fields(("moe_", "router_"), ("decoder_sparse_step", "norm_topk_prob"))],
         "mtp": [mtp, cache, mtp_settings],
         "vision": root.get("vision_config", text.get("vision_config")),
         "quantization": common,

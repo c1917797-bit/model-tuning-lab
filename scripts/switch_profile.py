@@ -35,6 +35,20 @@ def _headers(reader):
 
 # This private parser instance is not installed into sys.modules.
 ms.headers = _headers
+_base_classify = ms.classify
+
+
+def _classify(name, kind, op):
+    family, label = _base_classify(name, kind, op)
+    # Upstream groups names containing "rmsnorm" together. Split only an
+    # explicit gated operation, before any rank-local counters are merged.
+    gate = "rmsnormgated"
+    if family == "compute" and ms.key(op or name) == gate:
+        return family, "rms_norm_gated"
+    return family, label
+
+
+ms.classify = _classify
 
 
 def _sha(path):
@@ -56,11 +70,12 @@ def _manifest(root, files):
     return rows
 
 
-def _signature(shapes, types):
-    """Only two explicit, equally shaped and typed operands can suggest silu_mul."""
+def _signature(shapes, types, *, norm=False):
+    """Gated normalization also needs the actual one-dimensional scale operand."""
     parts = shapes.strip(' "\t').split(";")
     dtypes = types.strip(' "\t').split(";")
-    if len(parts) != 2 or len(dtypes) != 2:
+    arity = 3 if norm else 2
+    if len(parts) != arity or len(dtypes) != arity:
         return None, None
     names = {
         "float": "float32",
@@ -78,19 +93,71 @@ def _signature(shapes, types):
         or not re.fullmatch(r"[1-9]\d{0,7}(,[1-9]\d{0,7}){0,4}", dims[0])
         or not dtype[0]
         or dtype[0] != dtype[1]
+        or (
+            norm
+            and (
+                len(dims[0].split(",")) != 2
+                or dims[2] != dims[0].split(",")[1]
+                or dtype[0] != dtype[2]
+            )
+        )
     ):
         return None, None
     return tuple(map(int, dims[0].split(","))), dtype[0]
 
 
-def _metadata(files):
-    """Read the supplemental shape columns left out of the historical parser."""
+def _merge(aliases, key, sig):
+    # Conflicting or malformed observations stay unknown across ranks and steps.
+    aliases[key] = sig if aliases.get(key, sig) == sig else (None, None)
+
+
+def _aliases(observed, phases):
+    merged = dict(observed.get(None, {}))  # Untimed rows cannot be assigned to any one phase.
+    for phase in phases:
+        for key, sig in observed.get(phase, {}).items():
+            _merge(merged, key, sig)
+    return merged
+
+
+def _interval(row, start, duration, stop):
+    """Use msprof20.read_tasks' exact unit conversion and duration-before-end rule."""
+    if row[start[0]].strip().lower() in ms.MISSING:
+        return None
+    a = ms.ns(row, start)
+    if duration and row[duration[0]].strip().lower() not in ms.MISSING:
+        return a, a + ms.ns(row, duration)
+    if stop and row[stop[0]].strip().lower() not in ms.MISSING:
+        return a, ms.ns(row, stop)
+    return None
+
+
+def _metadata(files, bounds):
+    """Bind supplemental operands to the same rank-local windows used for timing."""
     synthetic = False
-    aliases = {}
+    observed = defaultdict(dict)
+    windows = {}
+    for rank, steps in bounds.items():
+        ordered = sorted(steps.values())
+        windows[rank] = ([w[1] for w in ordered], ordered)
     for path in files:
+        # A rank-local export often numbers its sole device as zero.
+        mapped = next(
+            (
+                int(p.name.removeprefix("msprof-rank"))
+                for p in path.parents
+                if re.fullmatch(r"msprof-rank[0-9]+", p.name)
+            ),
+            None,
+        )
         with path.open(encoding="utf-8-sig", newline="") as stream:
             reader = csv.reader(stream, strict=True)
             h = ms.headers(reader)
+            device = ms.field(h, "deviceid", "device", "rankid", "rank", required=True)
+            start = ms.time_field(
+                h, "taskstart", "taskstarttime", "starttime", "start", required=True
+            )
+            duration = ms.time_field(h, "tasktime", "taskduration", "duration")
+            stop = ms.time_field(h, "taskstop", "taskendtime", "endtime", "end")
             kind = ms.field(h, "kerneltype", "tasktype", "type", required=True)
             name = ms.field(h, "kernelname", "opname", "taskname", "name", required=True)
             op = ms.field(h, "optype")
@@ -102,17 +169,43 @@ def _metadata(files):
                 if "synthetic" in h and row[h["synthetic"]].strip().lower() in {"1", "true"}:
                     synthetic = True
                 op_name = row[op] if op is not None else ""
-                if not {ms.key(row[name]), ms.key(op_name)} & {"silumul", "siluandmul"}:
+                norm = ms.key(op_name or row[name]) == "rmsnormgated"
+                if not norm and not {ms.key(row[name]), ms.key(op_name)} & {
+                    "silumul",
+                    "siluandmul",
+                }:
                     continue
                 key = ms.classify(row[name], row[kind], op_name)
-                if key[0] != "compute" or not key[1].startswith("op_"):
+                if key[0] != "compute" or not (norm or key[1].startswith("op_")):
                     continue
                 sig = _signature(
-                    row[shapes] if shapes is not None else "", row[data] if data is not None else ""
+                    row[shapes] if shapes is not None else "",
+                    row[data] if data is not None else "",
+                    norm=norm,
                 )
-                # Never borrow a convenient shape from another occurrence or rank.
-                aliases[key] = sig if aliases.get(key, sig) == sig else (None, None)
-    return synthetic, aliases
+                interval = _interval(row, start, duration, stop)
+                if interval is None:
+                    _merge(observed[None], key, (None, None))
+                    continue
+                a, b = interval
+                if a == b:  # ignored by read_tasks
+                    continue
+                if not windows:
+                    _merge(observed["unlabeled"], key, sig)
+                    continue
+                rank = mapped if mapped is not None else ms.integer(row[device])
+                if rank not in windows:
+                    raise ValueError("inconsistent steps, phases or token counts")
+                ends, ordered = windows[rank]
+                i = bisect_right(ends, a)
+                while i < len(ordered) and ordered[i][0] < b:
+                    lo, hi, phase, _ = ordered[i]
+                    # Preserve clipped timing, but don't assign a complete operator
+                    # invocation to a step containing only part of that invocation.
+                    value = sig if lo <= a and b <= hi else (None, None)
+                    _merge(observed[phase or "unlabeled"], key, value)
+                    i += 1
+    return synthetic, observed
 
 
 def _partition(bucket, markers):
@@ -171,6 +264,36 @@ def _rank(events, steps):
     return by_phase
 
 
+def _phase_timing(timelines, bounds):
+    """Commit to exact gated-norm intervals without exporting worker clock readings."""
+    origin = stop = None
+    tasks = []
+    for rank, worker in enumerate(sorted(timelines)):
+        windows = sorted(
+            w for w in bounds[worker].values() if w[2] in ("prefill", "decode")
+        )
+        if origin is None:
+            origin = windows[0][0]
+            stop = windows[-1][1]
+        if windows[0][0] != origin:
+            # Never shift independent clocks until the traces appear to agree.
+            return None
+        stop = max(stop, windows[-1][1])
+        ends = [w[1] for w in windows]
+        for start, end, family, name in timelines[worker]:
+            if (family, name) != ("compute", "rms_norm_gated"):
+                continue
+            i = bisect_right(ends, start)
+            if i == len(windows) or windows[i][0] >= end:
+                continue
+            lo, hi, phase, _ = windows[i]
+            if not lo <= start < end <= hi or len(tasks) >= 100000:
+                return None
+            tasks.append((rank, phase, start - origin, end - origin))
+    data = json.dumps(sorted(tasks), separators=(",", ":")).encode()
+    return dict(span_ns=stop - origin, events_sha256=hashlib.sha256(data).hexdigest())
+
+
 def _fraction(ranks, key):
     return statistics.fmean(r[key] / r["span"] for r in ranks)
 
@@ -199,7 +322,7 @@ def _summary(ranks, aliases):
         shape, dtype = aliases[("compute", name)] if admission else (None, None)
         hotspots.append(
             dict(
-                label="silu_mul" if admission else name,
+                label="silu_mul" if admission and name != "rms_norm_gated" else name,
                 family=family,
                 shape=list(shape) if shape else None,
                 dtype=dtype,
@@ -284,7 +407,7 @@ def analyze(folder: Path, *, expected_ranks: int):
             if bounds:
                 raise ValueError("ambiguous rank and CSV boundaries")
             bounds = ms.windows(step_files, sorted(timelines))
-        synthetic, aliases = _metadata(selected)
+        synthetic, observed = _metadata(selected, bounds)
     except (IndexError, ArithmeticError, csv.Error) as exc:
         raise ValueError("invalid msprof export") from exc
     if before != _manifest(root, inputs):
@@ -308,9 +431,18 @@ def analyze(folder: Path, *, expected_ranks: int):
     if not selected_phases:
         raise ValueError("only warmup or verification windows")
     report = _summary(
-        [sum((rank[p] for p in selected_phases), Counter()) for rank in ranks], aliases
+        [sum((rank[p] for p in selected_phases), Counter()) for rank in ranks],
+        _aliases(observed, selected_phases),
     )
-    report["phases"] = {p: _summary([r[p] for r in ranks], aliases) for p in phases}
+    report["phases"] = {
+        p: _summary([r[p] for r in ranks], _aliases(observed, [p])) for p in phases
+    }
+    if set(selected_phases) == {"prefill", "decode"} and any(
+        h["label"] == "rms_norm_gated" and not h["shape"] for h in report["hotspots"]
+    ):
+        timing = _phase_timing(timelines, bounds)
+        if timing is not None:
+            report["phase_timing"] = {"rms_norm_gated": timing}
     if report["dominant"] == "unknown":
         warnings.append("rank_disagreement_or_ambiguous_time")
     if any(w in warnings for w in ("rank_count_mismatch", "incomplete_task_timing")):

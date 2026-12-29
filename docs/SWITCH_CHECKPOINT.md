@@ -2,6 +2,8 @@
 
 [审计结论](SWITCH_READINESS.md) · [准入代码](../scripts/switch_checkpoint.py) · [分片读取](SWITCH_WEIGHTS.md) · [逐层状态](SWITCH_STATE.md)
 
+混合模型另见 [Qwen3 到 Qwen3Next 的 CPU 接入与回放](SWITCH_HYBRID.md)和[张量布局范围](SWITCH_HYBRID_LAYOUT.md)。
+
 ## 复现一次完整的 CPU 检查
 
 在仓库根使用已有 CPU 测试环境。小模型演示另需本机的 Transformers、tokenizers 和 safetensors。使用新的私有输出目录，不下载模型。
@@ -28,4 +30,4 @@ python -B -X utf8 scripts/switch_loop.py joint plan ../tiny-check/case.json --so
 
 - 全量读取 [Safetensors](../scripts/switch_weight_files.py) 内容，不导入模型目录代码。索引检查和分片内容检查分开。校验 Qwen 稠密文本词嵌入、输出、归一化、前馈、全注意力投影形状及类型，考虑门控 Q 投影。可识别部分混合模型的线性注意力 QKV、Z 及输出布局。缺少显式输出头的绑定模型按逻辑别名构造状态摘要。
 - 要求 `tokenizer.json` 有 token 到 ID 的词表，还需 `tokenizer_config.json`。核对扩展词表、BOS、EOS、PAD、UNK 及嵌入上界，允许词表填充。可选生成配置、模板、特殊词和词表文件均按字节绑定。未知的相关旁文件需要单独审核。摘要一致无法证明模板渲染、分词行为或生成质量一致。
-- 不支持的 MoE、量化、远端自定义加载和特殊存储布局需另建规则。额外张量仍会被全量校验内容，未核验形状的数量单列为 `unverified_layout_tensors`，联合换模入口会阻止带剩余布局的服务调优。视觉、MTP、混合递归路径和真实权重的数值质量依然需要专门验收。对旧投影及引擎计划参阅[双侧分片摘要](SWITCH_WEIGHTS.md)。
+- 支持限定的 Qwen3Next 路由与共享专家、普通 MLP、混合递归层和 Qwen3.5 稠密文本分离投影。其他 MoE、量化、远端自定义加载和特殊存储布局需另建规则。额外张量仍会被全量校验内容，未核验形状的数量单列为 `unverified_layout_tensors`，联合换模入口会阻止带剩余布局的服务调优。视觉、MTP 和真实权重的数值质量依然需要专门验收。对旧投影及引擎计划参阅[双侧分片摘要](SWITCH_WEIGHTS.md)。

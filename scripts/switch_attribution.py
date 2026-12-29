@@ -7,6 +7,7 @@ import sys
 from collections import Counter, defaultdict
 
 from switch_graph import check_silu_mul_site
+from switch_phase_pair import signature
 from switch_trial import digest, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,26 +52,70 @@ def _critical(rows, remove=None):
     return max(best.values()), chain
 
 
-def _sources(sources, tasks, calls, critical, span):
+def _phase_evidence(profile, tasks, rows, chain, span):
+    """Reconcile the complete two-shape operator before attributing any critical time."""
+    label = "rms_norm_gated"
+    if label not in tasks or not isinstance(signature(profile, tasks[label])[0], dict):
+        return {}
+    events = [e for e in rows if e["kind"] == "compute" and e["label"] == label]
+    if not events:
+        return {}
+    n = profile["expected_ranks"]
+    timing = profile.get("phase_timing", {}).get(label)
+    require(timing and timing["span_ns"] == span, "unbound phase window or rank clocks")
+    summary = {
+        p: dict(task_segments=[0] * n, task_ns=[0] * n, critical_ns=0)
+        for p in ("prefill", "decode")
+    }
+    intervals = []
+    for event in events:
+        phase = event.get("phase")
+        require(phase in ("prefill", "decode"), "missing or unknown phase")
+        rank, start, end = event["rank"], event["start_ns"], event["end_ns"]
+        intervals.append((rank, phase, start, end))
+        item = summary[phase]
+        item["task_segments"][rank] += 1
+        item["task_ns"][rank] += end - start
+        if event["id"] in chain:
+            item["critical_ns"] += end - start
+    require(digest(sorted(intervals)) == timing["events_sha256"], "changed phase task intervals")
+    for phase, item in summary.items():
+        hot = next(h for h in profile["phases"][phase]["hotspots"] if h["label"] == label)
+        require(
+            item["task_segments"] == hot["task_segments"]
+            and [ns / 1000 for ns in item["task_ns"]] == hot["task_sum_us"],
+            "inconsistent phase task totals",
+        )
+    return {label: summary}
+
+
+def _sources(sources, tasks, calls, critical, span, model_path=None, profile=None):
     result, known = [], set()
     for source in sources:
         label = source["label"]
         require(label in tasks and calls[label] and label not in known, "unobserved source")
         known.add(label)
         hot = tasks[label]
+        shape, dtype = signature(profile or {}, hot)
         require(
-            hot["shape"]
-            and source["shape"] == hot["shape"]
-            and hot["dtype"]
-            and source["dtype"] == hot["dtype"],
+            shape
+            and digest(source["shape"]) == digest(shape)
+            and dtype
+            and source["dtype"] == dtype,
             "signature mismatch",
         )
+        if isinstance(shape, dict):
+            require(calls[label] == sum(hot["task_segments"]), "missing phase task events")
         name, line = source["path"], source["line"]
-        path = (ROOT / name).resolve()
+        if name == "@model":
+            require(model_path is not None, "need explicit model source")
+            path = Path(model_path).resolve()
+        else:
+            path = (ROOT / name).resolve()
         require(
             not Path(name).is_absolute()
             and ".." not in Path(name).parts
-            and path.is_relative_to(ROOT)
+            and (name == "@model" or path.is_relative_to(ROOT))
             and path.suffix in (".py", ".cpp", ".cc", ".cu")
             and path.is_file()
             and path.stat().st_size <= 4 * 1024**2,
@@ -89,14 +134,19 @@ def _sources(sources, tasks, calls, critical, span):
         if label == "silu_mul":
             require(path.suffix == ".py", "silu_mul requires a Python call site")
             check_silu_mul_site(text, line)
+        elif label == "rms_norm_gated":
+            from switch_graph import check_rms_norm_gated_site
+
+            require(path.suffix == ".py", "rms_norm_gated requires a Python call site")
+            check_rms_norm_gated_site(text, line)
         result.append(
             dict(
                 label=label,
-                path=path.relative_to(ROOT).as_posix(),
+                path="@model" if name == "@model" else path.relative_to(ROOT).as_posix(),
                 line=line,
                 sha256=source["sha256"],
-                shape=hot["shape"],
-                dtype=hot["dtype"],
+                shape=shape,
+                dtype=dtype,
                 calls=calls[label],
                 critical_fraction=critical[label] / span,
             )
@@ -104,7 +154,7 @@ def _sources(sources, tasks, calls, critical, span):
     return result
 
 
-def attribute(profile: dict, path: Path) -> dict:
+def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
     """Read an explicit event sidecar. Host time is never inferred from an NPU gap."""
     doc = (
         fixture(profile)
@@ -212,6 +262,7 @@ def attribute(profile: dict, path: Path) -> dict:
             slowest[values.index(max(values))] += 1
     rows = sorted(events, key=lambda e: (e["end_ns"], e["id"]))
     length, chain = _critical(rows)
+    paired = _phase_evidence(profile, tasks, rows, chain, span)
     weights, critical = Counter(), Counter()
     for key in chain:
         e = ids[key]
@@ -225,6 +276,10 @@ def attribute(profile: dict, path: Path) -> dict:
         top = "unknown"
     # The next-longest branch may immediately become the bottleneck.
     saved = length - _critical(rows, remove=top)[0] if top != "unknown" else 0
+    sources = _sources(doc.get("sources", []), tasks, calls, critical, span, model_path, profile)
+    for source in sources:
+        if source["label"] in paired:
+            source["phase_evidence"] = paired[source["label"]]
     return dict(
         schema="switch-attribution/v1",
         dominant=top,
@@ -238,7 +293,7 @@ def attribute(profile: dict, path: Path) -> dict:
         serial_speedup_ceiling=span / (span - saved) if saved < span else None,
         removable_chain_ns=saved,
         counts=dict(Counter(r["kind"] for r in rows)),
-        source_map=_sources(doc.get("sources", []), tasks, calls, critical, span),
+        source_map=sources,
         rank_tail=dict(
             matched_collectives=len(spreads),
             duration_spread_us=flow.stats(spreads) if spreads else None,

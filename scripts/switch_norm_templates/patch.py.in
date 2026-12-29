@@ -1,0 +1,92 @@
+@RUNTIME@
+
+import atexit
+from contextlib import ExitStack
+import importlib
+import importlib.metadata
+import importlib.util
+import json
+
+ROOT = Path(__file__).resolve().parent
+_active = None
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def activate():
+    global _active
+    if os.environ.get("MST_GATE_PATCH_ENABLE") != "1":
+        return False
+    if _active:
+        return True
+    raw = (ROOT / "MANIFEST.json").read_bytes()
+    manifest = json.loads(raw)
+    target = manifest["binding"]
+    if (sha(json.dumps(target, sort_keys=True, separators=(",", ":")).encode()) != "@BINDING_HASH@"
+            or manifest["backend"] != target["backend"] or target["backend"] != "cpu"
+            or target["module"] in sys.modules
+            or target["torch_version"] != importlib.metadata.version("torch")
+            or target["transformers_version"] != importlib.metadata.version("transformers")):
+        raise ValueError("unapproved runtime or binding")
+    for name, expected in manifest["payload"].items():
+        path = ROOT / name
+        if path.resolve() != path or ROOT not in path.parents or sha(path.read_bytes()) != expected:
+            raise ValueError("changed payload")
+    module = target["module"]
+    spec = importlib.util.find_spec(module)
+    if not spec or sha(Path(spec.origin).read_bytes()) != target["source_sha256"]:
+        raise ValueError("unapproved model source")
+    importlib.import_module(module)
+    owner, original = original_class(module, target["owner"], target["source_sha256"])
+    context = ExitStack()
+    stats = dict(cpu=0, npu=0, fallback=0)
+    handles, hits = {}, {}
+    seen = set()
+
+    def mark(event):
+        if event not in seen:
+            seen.add(event)
+            print(json.dumps(dict(event=event, pid=os.getpid(), role="cpu-worker",
+                                  source_sha256=target["source_sha256"],
+                                  patch_sha256=manifest["treatment"]["patch_sha256"],
+                                  manifest_sha256=sha(raw), stats=stats, hits=hits)), file=sys.stderr, flush=True)
+
+    try:
+        for directory, expected in @ADAPTER_HASHES@.items():
+            path = ROOT / directory / "adapter.py"
+            code = path.read_bytes()
+            if sha(code) != expected:
+                raise ValueError("changed norm adapter")
+            spec = importlib.util.spec_from_file_location("mst_bound_norm_" + directory, path)
+            adapter = importlib.util.module_from_spec(spec)
+            exec(compile(code, str(path), "exec"), vars(adapter))
+            key = (adapter.SHAPE, str(adapter.DTYPE))
+            if key in handles:
+                raise ValueError("duplicate norm signature")
+            handles[key] = context.enter_context(adapter.registered(enabled=True))
+            hits["x".join(map(str, adapter.SHAPE))] = 0
+        run = replacement(original, handles, stats, hits, mark)
+        owner.forward = run
+    except BaseException:
+        context.close()
+        raise
+    _active = (owner, original, run, context, mark)
+    atexit.register(rollback)
+    mark("MST_GATE_ACTIVE")
+    return True
+
+
+def rollback():
+    global _active
+    if _active is None:
+        return False
+    owner, original, run, context, mark = _active
+    if owner.forward is not run:
+        raise RuntimeError("another patch owns forward")
+    owner.forward = original
+    context.close()
+    _active = None
+    mark("MST_GATE_ROLLBACK")
+    return True

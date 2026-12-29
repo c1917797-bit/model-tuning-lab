@@ -89,7 +89,9 @@ def validate_policy(case, profile, policy):
     )
     if policy["scope"] == "service":
         require(
-            not profile["synthetic"] and identity(policy["attestation_sha256"]),
+            not case.get("synthetic")
+            and not profile["synthetic"]
+            and identity(policy["attestation_sha256"]),
             "service needs non-fixture profile and independent binding",
         )
     require(all(w["output_tokens"] >= 2 and w["batch"] <= 128 for w in loads), "unsupported cohort")

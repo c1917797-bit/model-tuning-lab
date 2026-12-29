@@ -1,0 +1,64 @@
+"""Numerical checks against explicit reductions, including noncontiguous gates."""
+import json
+from pathlib import Path
+import sys
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adapter
+
+
+def compare(out, hidden, gate, weight):
+    x = hidden.float()
+    normalized = x * torch.rsqrt(torch.mean(x * x, dim=-1, keepdim=True) + @EPS@)
+    expected = ((weight * normalized.to(hidden.dtype))
+                * torch.nn.functional.silu(gate.float())).to(hidden.dtype)
+    torch.testing.assert_close(out, expected, rtol=0, atol=0)
+    return (out - expected).abs().max().item()
+
+
+def verify():
+    torch.set_num_threads(1)
+    random = torch.Generator(device="cpu").manual_seed(7)
+    compiled = torch.jit.script(adapter.cpu)
+    errors = {}
+    for case in @CASES@:
+        rows, width = case["shape"]
+        x = torch.randn(rows, width, generator=random).to(adapter.DTYPE)
+        z = torch.randn(rows, width * 2, generator=random).to(adapter.DTYPE)[:, ::2]
+        w = torch.randn(width, generator=random).to(adapter.DTYPE)
+        args = (x, z, w)
+        if tuple(x.shape) == adapter.SHAPE:
+            selected = args
+        errors[case["case_id"]] = compare(compiled(*args), *args)
+        for value in (0., 1e-6, -1000.):
+            edge = (torch.full_like(x, value), z, w)
+            compare(compiled(*edge), *edge)
+    with adapter.registered() as off:
+        compare(off(*selected), *selected)
+        if off.op is not None or off.stats["fallback"] != 1:
+            raise RuntimeError("unexpected activation")
+    with adapter.registered(enabled=True) as on:
+        out = on(*selected)
+        compare(out, *selected)
+        out[0, 0] += 1.
+        try:
+            compare(out, *selected)
+        except AssertionError:
+            pass
+        else:
+            raise RuntimeError("accepted corrupt output")
+        if on.stats["cpu"] != 1:
+            raise RuntimeError("missing CPU execution")
+    compare(on(*selected), *selected)
+    if on.op is not None or on.stats["fallback"] != 1:
+        raise RuntimeError("missing rollback")
+    with adapter.registered(enabled=True) as again:
+        compare(again(*selected), *selected)
+    return dict(backend="cpu", torch=str(torch.__version__), cpu_compiler="torch.jit.script",
+                errors=errors, rollback=True, intentional_corruption_rejected=True,
+                dispatch=on.stats)
+
+
+if __name__ == "__main__":
+    print(json.dumps(verify(), allow_nan=False))

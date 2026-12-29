@@ -31,6 +31,7 @@ def freeze(case, layout):
     sha(p["weights_sha256"], "state dictionary")
     require(
         isinstance(layout, list)
+        and layout == case["model"].get("layer_types", layout)
         and len(layout) == dims["num_hidden_layers"]
         and layout.count("linear_attention") == dims["linear_layers"]
         and layout.count("full_attention") == dims["full_layers"]

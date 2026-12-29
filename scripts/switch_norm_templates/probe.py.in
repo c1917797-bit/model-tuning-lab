@@ -1,0 +1,39 @@
+"""Verify the installed, pinned HF class in an independent CPU process."""
+import hashlib
+import json
+import os
+import sys
+import torch
+from transformers.models.qwen3_next.modeling_qwen3_next import Qwen3NextRMSNormGated
+
+torch.set_num_threads(1)
+gen = torch.Generator(device="cpu").manual_seed(7)
+patch = sys.modules.get("mst_switch_patch")
+entry = Qwen3NextRMSNormGated.forward
+original = entry.__wrapped__ if patch else entry
+dtype = torch.@DTYPE@
+model = Qwen3NextRMSNormGated(128).eval().to(dtype)
+checks = []
+reference = hashlib.sha256()
+max_error = 0.0
+with torch.no_grad():
+    model.weight.copy_(torch.randn(128, generator=gen))
+    for rows in @ROWS@:
+        x = torch.randn(rows, 128, generator=gen).to(dtype)
+        z = torch.randn(rows, 256, generator=gen).to(dtype)[:, ::2]
+        truth = original(model, x, z)
+        out = model(x, gate=z)
+        torch.testing.assert_close(out, truth, atol=0, rtol=0)
+        # Wrong rank must take the original method, including its broadcasting rules.
+        fallback = model(x.unsqueeze(0), z.unsqueeze(0))
+        torch.testing.assert_close(fallback, truth.unsqueeze(0), atol=0, rtol=0)
+        checks.append((x, z, truth))
+        reference.update(truth.float().numpy().tobytes())
+        max_error = max(max_error, (out-truth).abs().max().item())
+    if patch:
+        if not patch.rollback() or Qwen3NextRMSNormGated.forward is not original or patch.rollback():
+            raise RuntimeError("native method was not restored")
+    for x, z, truth in checks:
+        torch.testing.assert_close(model(x, z), truth, atol=0, rtol=0)
+print(json.dumps(dict(pid=os.getpid(), activated=bool(patch), rollback=bool(patch),
+                      max_error=max_error, reference_sha256=reference.hexdigest())))

@@ -56,7 +56,7 @@ def _checkpoint(folder, cfg, model):
     return inventory(folder)
 
 
-def build(root):
+def build(root, *, hybrid=False, operator_probe=False):
     import torch
     from safetensors.torch import load_file
     from tokenizers import Tokenizer
@@ -65,6 +65,7 @@ def build(root):
     from switch_state_capture import capture, probe_spec
 
     torch.set_num_threads(1)
+    require(not operator_probe or hybrid, "the gated norm probe requires the hybrid model")
     torch.random.default_generator.manual_seed(719)
     config = Qwen3Config(
         vocab_size=128,
@@ -84,17 +85,28 @@ def build(root):
     dst["transformers_version"] = version
     dst["dtype"] = "float32"
     old, new = root / "source", root / "target"
-    prior = _checkpoint(old, dict(dst, transformers_version="cpu-fixture-prior"), model)
+    prior = _checkpoint(
+        old, dst if hybrid else dict(dst, transformers_version="cpu-fixture-prior"), model
+    )
+    if hybrid:
+        import switch_hybrid_cpu as mixed
+
+        config, model = mixed.target(root, config)
+        dst = dict(config.to_dict(), transformers_version=version, dtype="float32")
     current = _checkpoint(new, dst, model)
     pair = dict(
         source=pin(prior, "tiny-random-qwen3-prior", "fixture-0"),
-        target=pin(current, "tiny-random-qwen3-cpu", "fixture-1"),
+        target=pin(
+            current,
+            "tiny-random-qwen3-next-cpu" if hybrid else "tiny-random-qwen3-cpu",
+            "fixture-1",
+        ),
     )
     restored = {}
     for file in sorted(new.glob("*.safetensors")):
         restored.update(load_file(str(file), device="cpu"))
     with torch.device("cpu"):
-        model = Qwen3ForCausalLM(config).eval()
+        model = type(model)(config).eval()
     model.load_state_dict(restored, strict=True)
     tokens = (
         Tokenizer.from_file(str(new / "tokenizer.json")).encode("tok7 tok99 tok51 tok6 tok12").ids
@@ -134,13 +146,14 @@ def build(root):
         schema="switch-space/v1",
         checkpoints=pair,
         model=dict(
-            name="tiny-random-qwen3-cpu",
-            architecture="qwen3",
+            name=pair["target"]["name"],
+            architecture=info["model_type"],
             dtype="FP32",
             framework=f"transformers={version}|torch={torch.__version__}",
             config_sha256=info["sha256"],
             weight_index_sha256=current["weight_index_sha256"],
             structure=info["features"],
+            layer_types=info["layer_types"],
             max_position_embeddings=128,
             parameter_count=sum(p.numel() for p in model.parameters()),
         ),
@@ -168,12 +181,19 @@ def build(root):
         max_candidates=2,
         state_probe=probe_spec(model, tokens, vocab_size=128),
     )
+    case["synthetic"] = True
+    if hybrid:
+        catalog = mixed.catalog(root, pair)
+    catalog["synthetic"] = True
     _write(root / "case.json", case)
     _write(root / "implementations.json", catalog)
     result = assess(case, old, new, catalog)
     require(result["action"] == "review_integration", result["reason"])
     work = result["integration_request"]
     _write(root / "integration-request.json", work)
+    if hybrid:
+        mixed.verify_model(root, case, model, tokens, work, operator_probe=operator_probe)
+        return audit(root)
     source = Path(inspect.getsourcefile(type(model.get_input_embeddings()))).read_bytes()
     with (root / "embedding.py").open("xb") as f:
         f.write(source)
@@ -226,6 +246,11 @@ def audit(root):
     target = transition["checkpoints"]["target"]
     require(digest(work) == digest(_load(root, "integration-request.json")), "changed work order")
     result = _validate(root, work, case, _load(root, "result.json"))
+    hybrid_report = {}
+    if case["model"]["architecture"] == "qwen3_next":
+        from switch_hybrid_cpu import audit_hybrid
+
+        hybrid_report["hybrid"] = audit_hybrid(root, case, work)
     require(result["scope"] == "offline", "example cannot certify a service")
     # Random per-invocation IDs deliberately differ in a new run.
     spec = work["state_probe"]
@@ -248,6 +273,7 @@ def audit(root):
         decode_steps=spec["decode_steps"],
         repeats=spec["repeats"],
         layer_observations=2 * spec["repeats"] * (1 + spec["decode_steps"]) * work["layers"],
+        **hybrid_report,
         device_requested=False,
         deployment_permitted=False,
     )
@@ -258,6 +284,12 @@ def main():
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--out", type=Path)
     mode.add_argument("--replay", type=Path)
+    cli.add_argument("--hybrid", action="store_true", help="switch tiny Qwen3 to Qwen3Next")
+    cli.add_argument(
+        "--operator-probe",
+        action="store_true",
+        help="also test an explicit CPU-only GDN operator gap",
+    )
     args = cli.parse_args()
     os.environ.update(
         HF_HUB_OFFLINE="1",
@@ -270,9 +302,16 @@ def main():
     if args.replay:
         root = args.replay.resolve()
         report = audit(root)
+        require(
+            args.hybrid == ("hybrid" in report)
+            and args.operator_probe == bool(report.get("hybrid", {}).get("operator")),
+            "replay requires the original hybrid and operator probe flags",
+        )
         require(report == _load(root, "cpu-report.json"), "saved state report drift")
         with tempfile.TemporaryDirectory() as tmp:
-            fresh = build(Path(tmp).resolve())
+            fresh = build(
+                Path(tmp).resolve(), hybrid=args.hybrid, operator_probe=args.operator_probe
+            )
             # Only the run-specific receipt may change. The archived receipt
             # was independently checked against all saved steps above.
             require(
@@ -283,7 +322,7 @@ def main():
     else:
         args.out.mkdir(exist_ok=False)
         root = args.out.resolve()
-        report = build(root)
+        report = build(root, hybrid=args.hybrid, operator_probe=args.operator_probe)
         _write(root / "cpu-report.json", report)
     print(json.dumps(dict(report, replayed=bool(args.replay)), indent=2))
 

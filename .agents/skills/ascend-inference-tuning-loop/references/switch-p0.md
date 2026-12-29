@@ -7,6 +7,12 @@ Preserve evidence for unchanged models and configuration-only outcomes.
 Use critical-path attribution before requesting a generated operator.
 Reprofile a screened change separately from timing and keep the original control.
 
+For [hybrid decoders](../../../../docs/SWITCH_HYBRID.md), inspect the layer order,
+expert routing, KV and recurrent state before changing any operator. A generated
+upstream catalog requires independent review. Pair Prefill and Decode signatures
+with their own evidence. Keep the CPU-only gated norm example disabled. Do not
+transfer its timing to a service, a device or another model.
+
 Use the [readiness audit](../../../../docs/SWITCH_READINESS.md) to separate offline
 coverage from service acceptance. Two config files support diagnosis only. For
 checkpoint directories, verify [both reviewed content pins](../../../../docs/SWITCH_CHECKPOINT.md).

@@ -7,6 +7,7 @@ from itertools import repeat
 import math
 import sys
 
+from switch_phase_pair import signature
 from switch_trial import digest, require
 from switch_tuning import positive, queue_bound
 
@@ -199,10 +200,11 @@ def opportunity(profile, policy):
     if not info or not profile["hotspots"]:
         return dict(known=False)
     h = profile["hotspots"][0]
+    shape, dtype = signature(profile, h)
     matches = [
         r
         for r in info["source_map"]
-        if r["label"] == h["label"] and r["shape"] == h["shape"] and r["dtype"] == h["dtype"]
+        if r["label"] == h["label"] and r["shape"] == shape and r["dtype"] == dtype
     ]
     if len(matches) != 1:
         return dict(known=False)

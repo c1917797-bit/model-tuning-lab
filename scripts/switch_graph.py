@@ -15,6 +15,10 @@ import re
 from switch_arch import _cost
 from switch_planner import cover
 from switch_trial import digest, require
+import switch_gated_norm as gated_norm
+
+gated_norm_pattern = gated_norm.pattern
+check_rms_norm_gated_site = gated_norm.check_site
 
 
 def _read(path):
@@ -129,7 +133,9 @@ def check_silu_mul_site(source, line):
         )
         if isinstance(node, ast.arg):
             require(node.arg != root, "shadowed silu_mul import")
-        if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, (ast.Store, ast.Del)):
+        if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(
+            node.ctx, (ast.Store, ast.Del)
+        ):
             while isinstance(node, ast.Attribute):
                 node = node.value
             require(not isinstance(node, ast.Name) or node.id != root, "shadowed silu_mul import")
@@ -216,6 +222,8 @@ def inspect_forward(model_path, class_name, inputs, dtype, config_path=None):
         data, config_id = _read(config_path)
         cfg = json.loads(data)
         config = cfg.get("text_config", cfg)
+    if class_name == gated_norm.OWNER:
+        return gated_norm.graph(source, config, config_id, inputs, dtype)
     modules = _modules(cls, bindings, config)
     args = forward.args
     names = [a.arg for a in args.posonlyargs + args.args]
@@ -415,7 +423,26 @@ def analyze(model_path, catalog, *, config_path=None):
         if task["mode"] == "new":
             root = task["output"]
             gaps.append(dict(node=root, op=task["implementation"], reason="requires_generation"))
-            # Only typed, ordered SiLU(gate) * up can cross this generator boundary.
+            if task["implementation"] == gated_norm.KIND:
+                exact = _match(gated_norm.pattern(), root, nodes, users)
+                require(
+                    graph["class_name"] == gated_norm.OWNER
+                    and exact
+                    and exact["nodes"] == task["nodes"]
+                    and exact["inputs"] == task["inputs"],
+                    "RMSNormGated generator boundary mismatch",
+                )
+                generation.append(
+                    dict(
+                        kind=gated_norm.KIND,
+                        node=root,
+                        shape=nodes[root]["shape"],
+                        dtype=graph["dtype"],
+                        graph_sha256=graph["graph_sha256"],
+                        source_sha256=graph["source_sha256"],
+                        eps=nodes["n0"]["eps"],
+                    )
+                )
             if task["implementation"] == "silu_mul":
                 exact = _match(["mul", ["silu", "$gate"], "$up"], root, nodes, users)
                 require(exact and exact["nodes"] == task["nodes"], "generator boundary mismatch")
