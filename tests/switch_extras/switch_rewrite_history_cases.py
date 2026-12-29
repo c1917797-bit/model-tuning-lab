@@ -136,7 +136,7 @@ class RewriteHistory(unittest.TestCase):
         entries = [
             self.original if n == 2048 else priced(variant(self.plan, chunk=n)) for n in chunks[:-1]
         ]
-        for disposition, selected in (("retain", 2048), ("defer", 512)):
+        for disposition, selected in (("retain", 2048), ("defer", 3072)):
             with self.subTest(disposition=disposition):
                 book = budget.book(entries, reviews=[signed(self.record, decision=disposition)])
                 rows = []
@@ -154,6 +154,14 @@ class RewriteHistory(unittest.TestCase):
                     else:
                         self.assertEqual(decision["method"], "two")
                         self.assertEqual(decision["screen_budget"]["spent_ns"], 174080000000)
+                        if disposition == "defer":
+                            leader, *others = decision["ranking"]
+                            self.assertEqual(
+                                {r["settings"]["prefill_chunk"] for r in others}, {512, 1024}
+                            )
+                            for other in others:
+                                self.assertEqual(leader["two"], other["two"])
+                                self.assertGreater(leader["one"], other["one"])
 
     def test_retain_or_defer_all_and_no_future_reviews_in_a_holdout(self):
         single = [self.original]

@@ -345,23 +345,27 @@ class ControllerCases(unittest.TestCase):
                 samples=[{"1": control, str(width): test}, {str(width): test, "1": control}] * 2,
             )
 
-        for times in ((0.4, 0.4, 0.7), (1.2, 0.7, 1.4)):
-            source = dict(arms=[arm(w, t) for w, t in zip((2, 4, 8), times)])
+        for times in ((0.4, 0.4, 0.7), (1.2, 0.7, 1.4), (0.4, 0.4, 0.4, 0.7)):
+            source = dict(arms=[arm(w, t) for w, t in zip((2, 4, 8, 16), times)])
             first = switch_engine.select(source, [])
             seen = [arm(first, 0.7)]
             trained = source["arms"] + seen
             left = [a["width"] for a in source["arms"] if a["width"] != first]
             forecasts = search(
-                [[math.log2(a["width"]), int(i >= 3)] for i, a in enumerate(trained)],
+                [[math.log2(a["width"]), int(i >= len(times))] for i, a in enumerate(trained)],
                 [switch_engine.points(a) for a in trained],
                 [[math.log2(w), 1] for w in left],
             )
             chosen = switch_engine.select(source, seen)
             by_width = {left[s["index"]]: s["one"] for s in forecasts}
             self.assertEqual(by_width[chosen], max(by_width.values()))
-        # In the second fixture the best estimated single trial differs from
-        # the two-step ranking, which can no longer be executed.
+            if len(left) == 2:
+                # With a single follow-up the two orders describe the same union.
+                self.assertEqual(forecasts[0]["two"], forecasts[1]["two"])
+        # With three widths left the adaptive optimum can legitimately differ
+        # from the single trial the engine is still authorized to run.
         self.assertGreater(by_width[chosen], forecasts[0]["one"])
+        self.assertGreater(forecasts[0]["two"], max(forecasts, key=lambda s: s["one"])["two"])
 
     def test_projection_last_attempt_preserves_two_trial_scores(self):
         pool = [32, 16, 8, 4, 2, 1]

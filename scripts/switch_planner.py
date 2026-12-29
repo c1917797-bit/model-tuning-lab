@@ -248,39 +248,95 @@ def _innovations(rng, draws, m):
     return np.vstack((mirrored, rng.standard_normal((tail, m))))
 
 
-def _acquire(mean, cov, m, first, second, successors, card_seconds, pass_costs=None, *, details=False):
+def _match_union(probabilities, one, forward, union):
+    """Align the mean on failed draws, preserving their conditional ordering."""
+    # The forward union equals one + E[1{miss} p]. Shrink towards zero
+    # or one only as far as necessary to reach the shared pair estimate.
+    if union < forward:
+        return probabilities * ((union - one) / (forward - one))
+    if union > forward:
+        return probabilities + (1 - probabilities) * ((union - forward) / (1 - forward))
+    return probabilities
+
+
+def _acquire(
+    mean, cov, m, first, second, successors, card_seconds, pass_costs=None, *, details=False
+):
     count = len(mean) // m
-    scores = []
+    indices = [np.arange(i * m, (i + 1) * m) for i in range(count)]
+    blocks = [cov[np.ix_(idx, idx)] for idx in indices]
+    deltas = [first @ np.linalg.cholesky(block).T for block in blocks]
+    successes = [(mean[idx] + delta >= 0).all(axis=1) for idx, delta in zip(indices, deltas)]
+    one = [float(success.mean()) for success in successes]
+
+    def conditional(i, j):
+        link = cov[np.ix_(indices[i], indices[j])]
+        beta = np.linalg.solve(blocks[i], link)
+        residual = blocks[j] - link.T @ beta
+        noise = second @ np.linalg.cholesky(residual).T
+        location = mean[indices[j]] + deltas[i] @ beta
+        return (location[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
+
+    values = [ok.astype(float) for ok in successes]
+    unions = [[] for _ in indices]
+    alternatives = [[] for _ in indices]
     for i in range(count):
-        idx = np.arange(i*m, (i+1)*m)
-        block = cov[np.ix_(idx, idx)]
-        delta = first @ np.linalg.cholesky(block).T
-        success = (mean[idx]+delta >= 0).all(axis=1)
-        value = success.astype(float)
-        alternatives = []
-        for j in range(count):
-            if j == i or (successors is not None and not successors[i, j]):
+        for j in range(i + 1, count):
+            ij = successors is None or successors[i, j]
+            ji = successors is None or successors[j, i]
+            if not (ij or ji):
                 continue
-            other = np.arange(j*m, (j+1)*m)
-            link = cov[np.ix_(idx, other)]
-            beta = np.linalg.solve(block, link)
-            residual = cov[np.ix_(other, other)] - link.T @ beta
-            noise = second @ np.linalg.cholesky(residual).T
-            conditional = mean[other] + delta @ beta
-            p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
-            value = np.maximum(value, p)
             if card_seconds is not None:
-                alternatives.append((card_seconds[j], p, pass_costs[j] if pass_costs is not None else 0))
-        score = dict(index=i, margins=mean[idx].tolist(), one=float(success.mean()),
-                     two=float(value.mean()))
+                # Stopping after a miss and the costs depend on direction.
+                for a, b, allowed in ((i, j, ij), (j, i, ji)):
+                    if allowed:
+                        p = conditional(a, b)
+                        values[a] = np.maximum(values[a], p)
+                        terminal = pass_costs[b] if pass_costs is not None else 0
+                        alternatives[a].append((card_seconds[b], p, terminal))
+                continue
+
+            # For a fixed pair P(A or B) is invariant to order. The reverse
+            # conditional is a second estimate, never permission to run B -> A.
+            p, q = conditional(i, j), conditional(j, i)
+            left = float(np.maximum(successes[i], p).mean())
+            right = float(np.maximum(successes[j], q).mean())
+            union = min(1.0, one[i] + one[j], max(one[i], one[j], (left + right) / 2))
+            for a, b, allowed, prob, forward in (
+                (i, j, ij, p, left),
+                (j, i, ji, q, right),
+            ):
+                if allowed:
+                    adjusted = _match_union(prob, one[a], forward, union)
+                    values[a] = np.maximum(values[a], adjusted)
+                    unions[a].append(union)
+
+    scores = []
+    for i, idx in enumerate(indices):
+        two = float(values[i].mean())
+        if card_seconds is None:
+            # Remove rounding drift, including exact ties for a single pair.
+            if len(unions[i]) == 1:
+                two = unions[i][0]
+            elif unions[i]:
+                ceiling = one[i] + math.fsum(u - one[i] for u in unions[i])
+                two = max(max(unions[i]), min(1.0, ceiling, two))
+        score = dict(index=i, margins=mean[idx].tolist(), one=one[i], two=two)
         if details:
-            sd = np.sqrt(np.diag(block))
-            score.update(sd=sd.tolist(), task_pass_probability=[
-                NormalDist().cdf(float(z)) for z in mean[idx] / sd
-            ])
+            sd = np.sqrt(np.diag(blocks[i]))
+            score.update(
+                sd=sd.tolist(),
+                task_pass_probability=[NormalDist().cdf(float(z)) for z in mean[idx] / sd],
+            )
         if card_seconds is not None:
-            score.update(_efficiency(success, card_seconds[i], alternatives,
-                                     first_pass_cost=pass_costs[i] if pass_costs is not None else 0))
+            score.update(
+                _efficiency(
+                    successes[i],
+                    card_seconds[i],
+                    alternatives[i],
+                    first_pass_cost=pass_costs[i] if pass_costs is not None else 0,
+                )
+            )
         scores.append(score)
     if card_seconds is not None:
         return sorted(scores, key=lambda s: s[EFFICIENCY], reverse=True)

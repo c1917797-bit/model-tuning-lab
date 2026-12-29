@@ -99,15 +99,23 @@ class Repricing(unittest.TestCase):
         cls.source = allocation(cls.unit.book)
         cls.f.case[prefix.PIN] = digest(cls.source["header"])
         cls.f.policy.update(case_sha256=digest(cls.f.case))
-        cls.history = []
+        # Unequal misses distinguish the best adaptive pair from the
+        # cheapest terminal plan even with symmetric pair probabilities.
+        cls.source, cls.history = cls.build_prefix(((1.15, 1.4), (1.15, 1.15)))
+
+    @classmethod
+    def build_prefix(cls, scales):
+        source = allocation(cls.unit.book)
+        history = []
         start = 1
-        for _ in range(2):
-            step = cls.replay(cls.source, cls.history)["decision"]
-            raw = cls.f.simulate(step["request"], (1.15, 1.3))
+        for pair in scales:
+            step = cls.replay(source, history)["decision"]
+            raw = cls.f.simulate(step["request"], pair)
             lease = close(cls.unit.plan, cls.f, step, raw, start=start)
-            cls.source["leases"].append(lease)
-            cls.history.append(raw)
+            source["leases"].append(lease)
+            history.append(raw)
             start = lease["end_ns"] + 10
+        return source, history
 
     @classmethod
     def replay(cls, source, history=None, **kwargs):
@@ -132,6 +140,15 @@ class Repricing(unittest.TestCase):
         self.assertEqual((floor + fee) % lease["devices"], 0)
         lease["end_ns"] = lease["start_ns"] + (floor + fee) // lease["devices"]
         return source
+
+    def test_equal_misses_break_the_probability_tie_by_validation_price(self):
+        source, history = self.build_prefix([(1.15, 1.3)] * 2)
+        decision = self.replay(source, history)["decision"]
+        first, second = decision["ranking"][:2]
+        self.assertEqual(first["one"], second["one"])
+        self.assertEqual(first["two"], second["two"])
+        self.assertLess(first["rewrite_reserve"]["total_ns"], second["rewrite_reserve"]["total_ns"])
+        self.assertEqual(decision["request"]["treatment"]["prefill_chunk"], 4096)
 
     def test_gp_reprices_only_the_closed_prefix(self):
         old = self.replay(self.source)

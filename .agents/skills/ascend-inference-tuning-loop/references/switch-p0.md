@@ -103,6 +103,11 @@ before ranking. Pin each checked plan and price with `joint rewrite reserves`,
 replay with `--rewrite-reserves`, and pass the winning decision to `joint rewrite budget`.
 Stop on a deficit. Keep all four widths, both tails and both comparisons in scope.
 An unpriced screen is exploratory and cannot establish a switch result.
+Review [one- and two-step probabilities](../../../../docs/SWITCH_ACQUISITION.md).
+With two usable observations, scan every eligible first draw before the last
+slot. For a fixed pair distinguish the common probability of either passing
+from the order-dependent cost of a continuation. A reverse calculation
+never authorizes a reverse trial. Keep the validation reserve and vetoes.
 For each fixed batch, [verify actual worker steps](../../../../docs/SWITCH_REWRITE_EXECUTION.md)
 against the frozen inputs and every token clock. Inspect paired phase changes before
 choosing a follow-up profile. Keep collection gaps separate from CPU attribution.

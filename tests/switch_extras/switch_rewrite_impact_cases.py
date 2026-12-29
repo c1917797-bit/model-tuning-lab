@@ -122,7 +122,10 @@ class DatedReplay(unittest.TestCase):
         self.assertEqual(draws[-1]["reviewed"]["method"], "two")
         self.assertEqual(draws[-1]["baseline"]["method"], "two")
         self.assertEqual(draws[-1]["baseline"]["candidate"], next(iter(book["recall"]["held"])))
-        self.assertEqual(actual["decision"]["request"]["treatment"]["prefill_chunk"], 512)
+        self.assertEqual(actual["decision"]["request"]["treatment"]["prefill_chunk"], 3072)
+        self.assertEqual(
+            draws[-1]["reviewed"]["candidate"], actual["decision"]["request"]["candidate"]
+        )
         self.assertEqual(self.measure([data])["days"][0]["draws"], draws)
 
     def test_date_binding_and_independent_execution_required(self):

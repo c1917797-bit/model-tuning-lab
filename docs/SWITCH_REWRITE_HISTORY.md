@@ -83,7 +83,7 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report winner-checked.jso
 
 对已有的筛选序列，启用[按日同预算回放](SWITCH_REWRITE_IMPACT.md)。系统用同一组实际已核验的观测分别计算带审核过滤和不带过滤的选择，保留各自的预测校准和续步门槛。两种选择一旦分叉，就停止对照。独立复测原件只能用于事后评分。
 
-[六个候选的离线对照](../tests/switch_extras/switch_rewrite_history_cases.py)为两种审核结论分别冻结策略并生成合成筛选回执。两边先后试用 Prefill 分块 128、256，进入两步前瞻时都只有两条筛选观测，按各自的合成时钟均累计 174.08 卡秒。历史记录保留时，下一项为 2048。经复核暂缓 2048 后，它从两步候选中移除，下一项为 512。两者没有相互借用原始回执。该结果只验证下一项的选择，不说明 512 的真实性能。
+[六个候选的离线对照](../tests/switch_extras/switch_rewrite_history_cases.py)为两种审核结论分别冻结策略并生成合成筛选回执。两边先后试用 Prefill 分块 128、256，进入两步前瞻时都只有两条筛选观测，按各自的合成时钟均累计 174.08 卡秒。保留 2048 时下一项仍选它。若经复核暂缓 2048，剩余的 512、1024、3072 均可选。旧估计优先选 512。[共享并集估计](SWITCH_ACQUISITION.md)下三个两步值均为 1/128，首轮估计分别为 0、0、1/128，故优先选 3072。抽样零命中不证明其余配置不可行。两个策略均没有借用另一方的原始回执。该结果只验证选点，不说明任一配置的真实性能。
 
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite_history_cases.py' -v

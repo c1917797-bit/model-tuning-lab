@@ -538,34 +538,59 @@ def select(
         successors = edges(shortlist)
         method = "two" if any(map(any, successors)) else "one"
         shortlist = predict(shortlist, successors)
+
+        def rate(item):
+            return (item[EFFICIENCY], item["pass_probability"], cold(item))
+
+        def chance(item):
+            # Prefer the better first draw, then lower spend, only on exact ties.
+            return (
+                item[method],
+                item["one"],
+                -budget.completion(item) if budget else 0,
+                cold(item),
+            )
+
+        if len(options) > len(shortlist):
+            # The quadratic budget limits conditional pairs, not first-draw
+            # marginals. Share the same draws and calibration across batches.
+            inside = {item["candidate"] for item in shortlist}
+            other = [v for v in options if v["candidate"] not in inside]
+            singles = []
+            for start in range(0, len(other), 12):
+                batch = other[start : start + 12]
+                singles.extend(predict(batch, [[False] * len(batch) for _ in batch]))
+            common["marginal_candidates"] = len(options)
+            if method == "one":
+                shortlist.extend(singles)
+            elif efficient:
+                # A feasible single trial is always a lower bound on the best
+                # policy. Promote the omitted winner and recheck all edges.
+                best = max(singles, key=rate)
+                if best[EFFICIENCY] > max(v[EFFICIENCY] for v in shortlist):
+                    anchor = items[best["candidate"]]
+                    promoted = [anchor] + [v for v in ordered if v is not anchor]
+                    batch = budget.shortlist(promoted, remaining, True)
+                    batch.sort(key=cold, reverse=True)
+                    shortlist = predict(batch, edges(batch))
+                    common["promoted_single"] = best["candidate"]
+            else:
+                # The strongest omitted marginal can improve a pair even if it
+                # cannot beat that pair alone. Compare one bounded alternative
+                # to the diverse pool, keeping the better executable policy.
+                leaders = sorted([*shortlist, *singles], key=lambda v: chance(v)[1:], reverse=True)
+                ordered_gp = [items[v["candidate"]] for v in leaders]
+                batch = (
+                    budget.shortlist(ordered_gp, remaining, False) if budget else ordered_gp[:12]
+                )
+                promoted_ids = [v["candidate"] for v in batch if v["candidate"] not in inside]
+                if promoted_ids:
+                    batch.sort(key=cold, reverse=True)
+                    challenger = predict(batch, edges(batch))
+                    if max(map(chance, challenger)) > max(map(chance, shortlist)):
+                        shortlist = challenger
+                        common["promoted_marginals"] = promoted_ids
         if efficient:
-
-            def rate(item):
-                return (item[EFFICIENCY], item["pass_probability"], cold(item))
-
-            if len(options) > len(shortlist):
-                # The quadratic budget limits conditional pairs, not first-draw
-                # marginals. Share the same draws and calibration across batches.
-                inside = {item["candidate"] for item in shortlist}
-                other = [v for v in options if v["candidate"] not in inside]
-                singles = []
-                for start in range(0, len(other), 12):
-                    batch = other[start : start + 12]
-                    singles.extend(predict(batch, [[False] * len(batch) for _ in batch]))
-                common["marginal_candidates"] = len(options)
-                if method == "one":
-                    shortlist.extend(singles)
-                else:
-                    # Stop after a miss is always legal. Do not lose to a
-                    # cheaper one-step policy excluded by the initial hints.
-                    best = max(singles, key=rate)
-                    if best[EFFICIENCY] > max(v[EFFICIENCY] for v in shortlist):
-                        anchor = items[best["candidate"]]
-                        promoted = [anchor] + [v for v in ordered if v is not anchor]
-                        batch = budget.shortlist(promoted, remaining, True)
-                        batch.sort(key=cold, reverse=True)
-                        shortlist = predict(batch, edges(batch))
-                        common["promoted_single"] = best["candidate"]
             # At the last real continuation use updated observations in the
             # same conditional decision as the simulated second draw. With
             # further budget, reoptimize the rolling two-step rate.
@@ -588,17 +613,7 @@ def select(
             else:
                 shortlist = sorted(shortlist, key=rate, reverse=True)[:12]
         else:
-            # Compare unrounded acquisition scores. Only an exact tie can be
-            # broken by earlier success, then lower first-trial spend and hints.
-            shortlist.sort(
-                key=lambda i: (
-                    i[method],
-                    i["one"],
-                    -budget.completion(i) if budget else 0,
-                    cold(i),
-                ),
-                reverse=True,
-            )
+            shortlist = sorted(shortlist, key=chance, reverse=True)[:12]
     if quantile is not None:
         shortlist = [
             dict(v, screen_cost_forecast=budget.forecasts[v["candidate"]]) for v in shortlist

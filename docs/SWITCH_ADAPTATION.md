@@ -42,7 +42,7 @@ python -B scripts/switch_loop.py joint plan CASE.json PROFILE --source-config OL
 
 ## 预算约束与可选的卡时目标
 
-在 case 中提供[估价参数](SWITCH_JOINT_CHECKS.md)。在 policy 中显式设置 `objective="pass_probability_per_card_second"` 启用[卡时策略](../scripts/switch_joint_rank.py)。省略该字段仍按原过线概率排序。两个目标均遵守实验次数、可支付的组合以及质量拦截。较大的可选池截断至 12 项时，若存在可支付的一对，保留成本最低的一对，再保留其他高分方案。异卡数案例只用于离线规划，配对复采仍要求等卡。
+在 case 中提供[估价参数](SWITCH_JOINT_CHECKS.md)。在 policy 中显式设置 `objective="pass_probability_per_card_second"` 启用[卡时策略](../scripts/switch_joint_rank.py)。省略该字段时按[过线概率](SWITCH_ACQUISITION.md)排序。两个目标均遵守实验次数、可支付的组合以及质量拦截。拟合后按批计算所有可选项的首轮概率，每组条件前瞻最多 12 项。按预算保留能完成验证的低成本组合。异卡数案例只用于离线规划，配对复采仍要求等卡。
 
 有两次有效观测后，用多输出高斯过程估计 TTFT、TPOT、吞吐余量。单步比较过线概率除以卡秒。两步使用 [Dinkelbach 迭代](../scripts/switch_planner.py) 求预计过线概率与预计消耗之比。给定比率 λ，第一步通过时停止，未通过时只对可支付的后继比较条件过线概率减 λ 乘后继卡秒，允许放弃续测。用模拟抽样中的总过线概率和预计卡秒更新 λ。尚有多轮时滚动重算，最后一次机会依据新观测重算续测价值。先前估计开销单列在累计值中。输出字段包括 `pass_probability`、`continuation_probability`、`expected_card_seconds` 和 `expected_total_card_seconds`。
 

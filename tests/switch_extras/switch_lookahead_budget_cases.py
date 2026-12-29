@@ -20,16 +20,18 @@ class LookaheadBudget(unittest.TestCase):
     def test_rounding_does_not_override_joint_gp_maximum(self):
         # With the old draw order the original cases below rounded
         # 0.1171875 and 0.125 together, and 0.2755126953125 and
-        # 0.28253173828125 together. Also require an actual rank reversal
-        # from rounding under the shared draw design.
-        for budget, original, conflict, method in (
-            (3, (1.15, 1.04), (1.22, 1.02), "one"),
-            (4, (1.01, 1.08), (1.23, 1.12), "two"),
+        # 0.28253173828125 together. Retain the former shortlist cases and
+        # demonstrate actual reversals after the full marginal scan: 0.1171875
+        # vs 0.125 (one), and 0.28688265 vs 0.29407646 (adaptive two).
+        for budget, original, previous, conflict, method in (
+            (3, (1.15, 1.04), (1.22, 1.02), (1.22, 1.04), "one"),
+            (4, (1.01, 1.08), (1.23, 1.12), (1.22, 1.01), "two"),
         ):
             with self.subTest(method=method):
-                for scales in (original, conflict):
+                for scales in (original, previous, conflict):
                     result = self.prediction(budget, scales)
                     self.assertEqual(result["method"], method)
+                    self.assertGreater(result["marginal_candidates"], 12)
                     scores = [row[method] for row in result["ranking"]]
                     self.assertEqual(scores, sorted(scores, reverse=True))
                 rows = result["ranking"]
