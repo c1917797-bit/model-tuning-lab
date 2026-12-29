@@ -87,6 +87,7 @@ def _reservation(data, row, reviewed, seen):
             "invalid billing events",
         )
     measured = task_cost.measure(events)
+    experiment_day = _day(row["date"])
     require(
         measured["workload_sha256"] == p["request_sha256"]
         and measured["skill_sha256"] == p["implementation_sha256"]
@@ -95,20 +96,26 @@ def _reservation(data, row, reviewed, seen):
         and results["content_sha256"] in set(_hashes(row["record"]))
         and data["lease_sha256"] not in set(_hashes(row["record"]))
         and results["content_sha256"] != results["evidence"]
-        and _utc(events[0]["ns"]) <= _day(row["date"]) <= _utc(events[-1]["ns"]) <= reviewed,
+        and _utc(events[0]["ns"]) <= experiment_day <= _utc(events[-1]["ns"])
+        and _utc(events[-1]["ns"]) <= _day(row["available"]) <= reviewed,
         "journal does not match the reviewed plan, implementation, measurement or date",
     )
     _claim(seen, data["lease_sha256"])
     allocations = []
+    covers_experiment = False
     for event in events:
         if event["event"] == "allocate":
             start, cards = event["ns"], event["cards"]
         elif event["event"] == "release":
             end = event["ns"]
             require(start < end and cards <= p["hardware"]["devices"], "invalid lease")
+            # A task may start early or close late. Only actual allocation
+            # intervals [start, end) can attest to an experiment on this day.
+            covers_experiment |= _utc(start) <= experiment_day <= _utc(end - 1)
             _claim(seen, (start, end, cards))
             allocations.append((cards, (end - start) / 10**9))
     require(allocations, "no measured reservation")
+    require(covers_experiment, "no active allocation on the experiment date")
     # One lease covering the experiment, or individual arm leases in collection order.
     arms = ("control", "treatment")
     cards = {}

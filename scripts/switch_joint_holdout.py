@@ -265,21 +265,49 @@ def _attempt_costs(attempts, key, charged, threshold):
     return result
 
 
-def _budget(trials, bundle, limit, threshold):
+def _dependencies(trial):
+    """Direct inputs to the frozen decision, including vetoes without a fit."""
+    return set(trial["train_ids"]).union(trial["exact_ids"], trial["blocked_by"])
+
+
+def _history_only(archive, trials):
+    """Expose just enough for the auditor to bind costs, never another scored trial."""
+    ids = {key for row in trials for key in _dependencies(row)} - {row["id"] for row in trials}
+    sources = [row for row in archive if row["id"] in ids]
+    require(len(sources) == len(ids), "unbound historical dependency")
+    costs = {
+        row["id"]: dict(
+            id=row["id"],
+            date=row["date"],
+            available=row["available"],
+            review_by=row["review_by"],
+            sha256=row["sha256"],
+            cost=_measured_cost(row["record"]),
+        )
+        for row in sources
+    }
+    return sources, costs
+
+
+def _budget(trials, bundle, limit, threshold, history_only):
     """Audit the common opportunity prefix, never give predictors a target price or label."""
     entries = {e["experiment_id"]: e for e in bundle["entries"]} if bundle else {}
     spent = 0
-    charged = {}
+    charged, history_charges, target_charges = {}, {}, {}
+    first_use = {}
     unpaid = []
+    shortfall = None
     stop = "end_of_history" if trials else "no_joint_history"
     for row in trials:
         if spent == limit:
             stop = "budget_exhausted"
             break
-        # A source may have expired between prediction and report. Never
-        # include a prediction whose fit or veto used an unpaid observation.
-        used = {k for field in ("train_ids", "blocked_by", "exact_ids") for k in row.get(field, [])}
-        unpaid = sorted(used.difference(charged))
+        # Stage a target and any first-use leases together. A previously scored
+        # target is already paid. Never charge for a partially affordable group.
+        new_ids = sorted(_dependencies(row).difference(charged))
+        require(all(k in history_only for k in new_ids), "out-of-order transfer history")
+        additional = {k: _card_ns(history_only[k], entries) for k in new_ids}
+        unpaid = [k for k, ticks in additional.items() if ticks is None]
         if unpaid:
             stop = "unpaid_history"
             break
@@ -287,33 +315,47 @@ def _budget(trials, bundle, limit, threshold):
         if ns is None:
             stop = "missing_reviewed_reservation"
             break
-        if ns > limit - spent:
+        needed = ns + sum(additional.values())
+        if needed > limit - spent:
+            shortfall = needed - (limit - spent)
             stop = "insufficient_budget"
             break
+        charged.update(additional)
+        history_charges.update(additional)
+        first_use.update(dict.fromkeys(new_ids, row["id"]))
         charged[row["id"]] = ns
-        spent += ns
-    prefix = trials[: len(charged)]
+        target_charges[row["id"]] = ns
+        spent += needed
+    prefix = trials[: len(target_charges)]
+    paid_history = [history_only[key] for key in history_charges]
     strategies = {}
     for key in STRATEGIES:
         attempts = [t for t in prefix if t["attempts"][key]]
         strategies[key] = dict(
             **_strategy(prefix, key),
-            **_attempt_costs(attempts, key, charged, threshold),
+            **_attempt_costs(attempts, key, target_charges, threshold),
         )
     return dict(
-        scope="Common chronological evaluation cost. Attempt costs are subsets, not savings.",
+        scope="Shared prefix including first-use history. Slices and attempts cover targets only.",
         limit_card_ns=limit,
         spent_card_ns=spent,
         remaining_card_ns=limit - spent,
         stop=stop,
         first_excluded=trials[len(prefix)]["id"] if len(prefix) < len(trials) else None,
         charged_card_ns=charged,
+        history_card_ns=history_charges,
+        history_first_used_by=first_use,
+        target_spent_card_ns=sum(target_charges.values()),
+        history_spent_card_ns=sum(history_charges.values()),
+        shortfall_card_ns=shortfall,
         unpaid_history_ids=unpaid,
         targets=len(prefix),
-        onboarding_hours=_hours(prefix),
+        onboarding_hours=_hours([*prefix, *paid_history]),
+        history_onboarding_hours=_hours(paid_history),
+        target_onboarding_hours=_hours(prefix),
         strategies=strategies,
         common=_common(prefix),
-        slices=slices.summarize(prefix, charged=charged, threshold=threshold),
+        slices=slices.summarize(prefix, charged=target_charges, threshold=threshold),
         split_day=(
             prefix[-1]["date"]
             if prefix
@@ -390,6 +432,7 @@ def holdout(
                 **forecast,
             )
         )
+    sources, history_only = _history_only(archive, trials)
     common = _common(trials)
     result = dict(
         schema="switch-joint-holdout/v1",
@@ -410,14 +453,19 @@ def holdout(
         slices=slices.summarize(trials, threshold=cost),
         common=common,
         trials=trials,
+        history_only=history_only,
         deployment_permitted=False,
     )
     if accounting is not None:
         if budget_card_ns is not None:
             accounting = _load(accounting)  # One file snapshot for verification and exact ticks.
-        result["accounting"] = accounting_log.attach(history, trials, accounting, before=cutoff)
+        # One audit across both sets catches duplicate leases and overlapping
+        # author time. Only dependencies actually used may join from the archive.
+        result["accounting"] = accounting_log.attach(
+            [*history, *sources], [*trials, *history_only.values()], accounting, before=cutoff
+        )
     if budget_card_ns is not None:
-        result["budget"] = _budget(trials, accounting, budget_card_ns, cost)
+        result["budget"] = _budget(trials, accounting, budget_card_ns, cost, history_only)
     return result
 
 

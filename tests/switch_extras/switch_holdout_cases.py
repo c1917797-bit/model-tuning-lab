@@ -306,6 +306,42 @@ class JointHoldout(unittest.TestCase):
         pending = self.report(accounting=bundle, before="2026-11-16")
         self.assertEqual(pending["accounting"]["reservations"], 0)
 
+    def test_task_envelope_cannot_backdate_allocations_or_late_evidence(self):
+        source = self.add(1, "A", implementation="active")
+        target = self.add(4, "T", implementation="active")
+        for days in ((0, 4, 4, 4), (0, 0, 3, 3), (-1, -1, -1, 0), (0, 0, 0, 1)):
+            bundle = self.account(source, target)
+            entry = bundle["entries"][0]
+            for event, shift in zip(entry["reservation"]["events"], days):
+                event["ns"] += shift * 86400 * 10**9
+            bundle["reviews"][source]["sha256"] = digest(entry)
+            with self.subTest(days=days), self.assertRaisesRegex(ValueError, "date"):
+                self.report(accounting=bundle, budget_card_ns=40 * 10**9)
+
+    def test_late_independent_billing_is_allowed_after_a_complete_reviewed_run(self):
+        source = self.add(1, "A", review=2, implementation="active")
+        target = self.add(4, "T", implementation="active")
+        bundle = self.account(source, target)
+        entry = bundle["entries"][0]
+        entry["reservation"]["events"][-1]["ns"] += 86400 * 10**9
+        bundle["reviews"][source]["sha256"] = digest(entry)
+        report = self.report(accounting=bundle, budget_card_ns=40 * 10**9)
+        self.assertEqual(report["trials"][-1]["train_ids"], [source])
+        self.assertEqual(report["budget"]["targets"], 2)
+
+    def test_release_at_midnight_is_not_an_allocation_on_the_new_day(self):
+        source = self.add(1, "A", implementation="active")
+        bundle = self.account(source)
+        entry = bundle["entries"][0]
+        start, allocate, release, _ = entry["reservation"]["events"]
+        midnight = int(datetime(2026, 11, 1, tzinfo=timezone.utc).timestamp()) * 10**9
+        start["ns"] = midnight - 6 * 10**9
+        allocate["ns"] = midnight - 5 * 10**9
+        release["ns"] = midnight
+        bundle["reviews"][source]["sha256"] = digest(entry)
+        with self.assertRaisesRegex(ValueError, "experiment date"):
+            self.report(accounting=bundle)
+
     def test_long_warmups_cannot_cover_missing_fixed_arm_time(self):
         key = self.add(1, "A", implementation="active")
         bundle = self.account(key)
@@ -378,6 +414,28 @@ class JointHoldout(unittest.TestCase):
             altered["reviews"][key]["sha256"] = digest(entry)
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.report(accounting=altered)
+
+        # If the source later expires, its journal still belongs to the
+        # dependency. The next target has no independent hours to count.
+        target = self.add(
+            4,
+            "A",
+            prepared=fixture.case,
+            implementation=[work["selected"], integration["binding_sha256"]],
+            transition=digest([digest([work, integration]), baseline]),
+        )
+        reviews = json.loads(self.f.ledger.read_text())
+        reviews[key]["review_by"] = "2026-11-04"
+        self.f.ledger.write_text(json.dumps(reviews))
+        combined = self.account(target)
+        combined["entries"].extend(bundle["entries"])
+        combined["reviews"].update(bundle["reviews"])
+        result = self.report(accounting=combined, budget_card_ns=40 * 10**9)
+        self.assertEqual(result["trials"][0]["exact_ids"], [key])
+        self.assertEqual(result["budget"]["history_onboarding_hours"], 11)
+        self.assertIsNone(result["budget"]["target_onboarding_hours"])
+        self.assertIsNone(result["budget"]["onboarding_hours"])
+        self.assertEqual(result["accounting"]["onboarding_tasks"], 1)
 
     def test_tensor_identity_separates_aliases_and_shared_indexes(self):
         opts = dict(implementation="v1", weight="same-index")

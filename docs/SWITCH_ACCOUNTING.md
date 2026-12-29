@@ -22,7 +22,7 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_holdout
 | 字段 | 取值 |
 |---|---|
 | `experiment_id` | 已采用的联合服务实验 ID，支持已接受及已拒绝的配对记录 |
-| `record_sha256` | 当前审核通过的实验 YAML 文件文本摘要，见回放的 `trials[].sha256` |
+| `record_sha256` | 已复核的实验 YAML 文本摘要，见 `trials[].sha256` 或 `history_only[实验号].sha256` |
 | `transition_sha256` | 对应 `protocol.transition_sha256`，同时要求存在 `implementation_sha256` |
 | `author` | 提交人标识 |
 | `reservation` | 可选，包含 `lease_sha256` 与 `events` |
@@ -33,6 +33,12 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_holdout
 `--before` 不含当日，审核有效期按该日前一天与今天中较早的一日检查。待审、未审、退回、失效及尚未可见的成本不进入回放。已采用记录若发生摘要漂移、重复计费、工单不全或版本错配，回放报错。哈希只能检查内容一致性，复核人身份和租约真实性仍需由独立审批流程确认。
 
 ## 租用事件
+
+按 UTC 日期核对实验、测量与费用审核。至少一段实际分配区间必须覆盖实验日的某段时间，释放瞬间不属于占用区间。仅有任务开始和结束跨过该日不能证明当天用卡。日志中的终止事件绑定测量原件，它的日期不得晚于实验审核可用日。独立费用审核可以发生在之后，但必须在本次报告截止日前可见且仍有效。
+
+例如实验记为 11 月 1 日，当天已审，4 日被用于预测。若仅日志开始于 1 日，实际分配、释放与原件完成都在 5 日，即使费用在 12 日获批也拒绝该账单。若 1 日实际测量，2 日完成原件并完成实验审核，12 日独立核账，则允许 4 日的预测使用该来源。上述为[临时台账反例](../tests/switch_extras/switch_holdout_cases.py)。
+
+[只用于历史预测的来源](SWITCH_TRANSFER_BUDGET_GUARD.md)与当前目标共用同一份审核包。重复的租约、实付区间、工单、清单或重叠人时在两类记录之间也要检查。顶层 `accounting` 统计全部核账记录，受预算约束的明细只看 `budget`。
 
 在已具备服务基线和完整接入证据的 `joint plan` 命令上加 `--cost-inputs`。第一次选点时，从输出的 `task-cost/request-0.json` 和 `task-cost/implementation.json` 分别取 start 的 workload 与 skill 输入。用同一政策和 `--receipt` 重建后，`task-cost/evidence-0.json` 是结束日志时的 evidence 输入。如有下一次筛选，同时给出 `request-1.json`，编号依此递增。导出会核对方案、运行时、已验证的实测回执及内容摘要。该标志不会自动开始计时、运行实验或分配资源。它会在本地复制私有请求明细，只能输出到受控目录。
 

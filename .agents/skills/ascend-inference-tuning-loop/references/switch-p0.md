@@ -40,7 +40,9 @@ Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
 on common targets before preferring a prior.
 Check [checkpoint identity, pipeline layout and risk by model](../../../../docs/SWITCH_TRANSFER_STATE.md).
 Check [review dates](../../../../docs/SWITCH_TRANSFER_GUARD.md) separately for
-the report and each prediction. Stop budget scoring at an unpaid dependency.
+the report and each prediction. Include [history-only leases](../../../../docs/SWITCH_TRANSFER_BUDGET_GUARD.md)
+at first use, once per experiment. Stop before an unaffordable or unverified group.
+Never turn an expired training source back into a scored target to bill it.
 Keep applicable target failures across review renewals. Historical priors never
 replace either formal comparison on the original query_rewrite data at fixed
 batch sizes 1, 5, 8 and 16.
