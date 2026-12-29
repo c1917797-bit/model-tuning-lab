@@ -286,6 +286,9 @@ class Decisions(unittest.TestCase):
         self.assertEqual(self.plan()["decision"]["action"], "profile_review")
 
     def test_capture_callback_activation_and_budget(self):
+        # Local workloads differ from the historical archive. Also replay via the public CLI.
+        self.case["evidence"] = {}
+        self.policy["case_sha256"] = digest(self.case)
         request = self.plan()["decision"]["request"]
         seen = []
 
@@ -382,7 +385,9 @@ class Decisions(unittest.TestCase):
                 lines = ["Device,Name,Type,Start(ns),End(ns),synthetic"]
                 for i in range(1, 4):
                     start = r * 100000 + i * 10000
-                    lines.append(f"0,{task},{start},{start + 8000},true")
+                    # Here only Prefill changes family. Decode must not mask this shift.
+                    name = "AllReduce,HCCL" if run == "short_prompt" and i > 1 else task
+                    lines.append(f"0,{name},{start},{start + 8000},true")
                 (folder / "kernel_details.csv").write_text("\n".join(lines))
 
         @contextmanager
@@ -418,7 +423,7 @@ class Decisions(unittest.TestCase):
             throughput_ratio=1e-9,
         )
 
-        def run_trial(folder):
+        def run_trial(folder, run_id="after", activation=profile_activation, **options):
             return joint.trial(
                 self.case,
                 self.policy,
@@ -431,10 +436,11 @@ class Decisions(unittest.TestCase):
                 stream=stream,
                 profile_step=step,
                 profile_capture=capture,
-                profile_activation=profile_activation,
-                run_id="after",
+                profile_activation=activation,
+                run_id=run_id,
                 root=self.root,
                 max_requests=32,
+                **options,
             )
 
         trial = run_trial("try")
@@ -457,6 +463,125 @@ class Decisions(unittest.TestCase):
             run_trial("short")
         self.assertFalse((self.root / "short" / "after").exists())
         self.assertEqual(seen.count("profile"), 1)
+
+        self.policy["output_mode"] = "natural"
+        with self.assertRaisesRegex(ValueError, "phase"):
+            run_trial("wrong", phase="mixed")
+        self.assertFalse((self.root / "wrong").exists())
+
+        @contextmanager
+        def drift(cfg):
+            with profile_activation(cfg) as proof:
+                yield proof
+            proof["treatment_sha256"] = digest("wrong at release")
+
+        with self.assertRaisesRegex(ValueError, "release"):
+            run_trial("release", activation=drift)
+        self.assertFalse((self.root / "release" / "paired.json").exists())
+
+        def events(folder, kind):
+            profile = joint.switch_reprofile._read(folder)["profile"]
+            path = folder / "events.json"
+            joint.save(
+                path,
+                {
+                    "schema": "switch-events/v1",
+                    "clock": "correlated_ns",
+                    "synthetic": True,
+                    "profile_sha256": profile["evidence_sha256"],
+                    "span_ns": 30000,
+                    "events": [dict(id="host", deps=[], kind=kind, start_ns=0, end_ns=26000)],
+                },
+            )
+            return path
+
+        original = events(base, "launch")
+        data = joint.switch_attribution.attribute(self.profile, original)
+        self.profile.update(
+            attribution=data, device_dominant=self.profile["dominant"], dominant=data["dominant"]
+        )
+        self.policy["attribution_sha256"] = data["evidence_sha256"]
+
+        def post(folder):
+            self.assertEqual(seen[-1], "profile")
+            return events(folder, "queue")
+
+        with self.assertRaisesRegex(ValueError, "event reader"):
+            run_trial("missing")
+        self.assertFalse((self.root / "missing").exists())
+        result = run_trial("phase", "short_prompt", phase="prefill", after_events=post)
+        delta = result["comparison"]
+        self.assertEqual(delta["target"], "prefill")
+        self.assertTrue(delta["shifted"])
+        self.assertFalse(delta["phases"]["decode"]["shifted"])
+        self.assertEqual(result["next_preview"]["dominant"], "queue")
+        dest = self.root / "phase"
+        saved = joint.load(dest / "paired.json")
+        revised = joint.load(dest / "next-policy.json")
+        self.assertNotEqual(revised["attribution_sha256"], self.policy["attribution_sha256"])
+        self.assertEqual(revised["attribution_sha256"], saved["after_attribution_sha256"])
+        self.assertEqual(saved["reprofile_phase"], "prefill")
+        self.assertEqual(revised["budget"], 3)
+        self.assertEqual(revised["scope"], "offline")
+        raw = joint.switch_reprofile._read(dest / "after")["profile"]
+        replay = dict(attributed=True, events=dest / "after" / "events.json")
+        self.assertEqual(
+            joint._paired_profile(raw, saved, "prefill", **replay), joint.load(dest / "after.json")
+        )
+        with self.assertRaisesRegex(ValueError, "phase"):
+            joint._paired_profile(raw, saved, "decode", **replay)
+        for key in ("reprofile_phase", "after_attribution_sha256"):
+            incomplete = dict(saved)
+            del incomplete[key]
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "phase|attribution"):
+                joint._paired_profile(raw, incomplete, "prefill", **replay)
+        with self.assertRaisesRegex(ValueError, "different post-treatment attribution"):
+            joint._paired_profile(
+                raw, dict(saved, after_attribution_sha256=digest("stale")), "prefill", **replay
+            )
+        with self.assertRaisesRegex(ValueError, "need comparable"):
+            joint._paired_profile(raw, saved, "prefill", attributed=True)
+        joint.save(dest / "case.json", self.case)
+        joint.save(dest / "policy.json", self.policy)
+        for mode in ("--out", "--replay"):
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-X",
+                    "utf8",
+                    "scripts/switch_loop.py",
+                    "joint",
+                    "plan",
+                    dest / "case.json",
+                    base,
+                    "--policy",
+                    dest / "policy.json",
+                    "--events",
+                    original,
+                    "--receipt",
+                    dest / "paired.json",
+                    "--after",
+                    dest / "after",
+                    "--after-events",
+                    replay["events"],
+                    "--phase",
+                    "prefill",
+                    mode,
+                    self.root / "public",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(joint.load(self.root / "public" / "next-policy.json"), revised)
+            report = joint.load(self.root / "public" / "report.json")
+            self.assertEqual(report["after"]["phase_compare"], delta)
+        with self.assertRaisesRegex(ValueError, "wrong capture"):
+            run_trial("stale", after_events=lambda folder: original)
+        self.assertFalse((self.root / "stale" / "next-preview.json").exists())
 
     def test_exact_lengths_and_canonical_identity(self):
         self.policy["output_mode"] = "exact"

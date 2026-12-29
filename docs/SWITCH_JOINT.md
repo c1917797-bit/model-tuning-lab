@@ -4,6 +4,8 @@
 
 [混合架构回放](SWITCH_HYBRID.md)演示了上游适配、双阶段源码归因、CPU 算子生成和复采。补丁命中且状态一致时，仍应检查总吞吐与热点变化。
 
+[GDN 配对筛查](SWITCH_GDN_SCREEN.md)从上次失败后的热点出发，独立验证两个候选。短输入 Prefill 进入后续 CPU 复核，Decode 卷积候选暂缓。两个补丁均默认关闭。
+
 使用[负收益反馈与下一轮选点](SWITCH_FEEDBACK.md)复用已有 CPU 记录。联合搜索更换对照时，用同一目录下的 `next-case.json`、`next-policy.json` 和对应的复采轨迹继续预览。旧对照和已试配置保留在排除清单，历史增益不进入新对照的预测。
 
 [完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
@@ -64,6 +66,14 @@ python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.jso
 - 第二行展示不带事件文件的配对回放。若首轮带事件，后续沿用同一 `--events`、模型、目录和策略，提供 `--after-events`。按轮次追加 `--receipt`。用 `--before YYYY-MM-DD` 冻结历史可见时间。只有筛选通过的配置改动且预算未用完时才生成新对照预览。查看 `next-case.json`、`next-policy.json` 和 `next-preview.json`，沿用门槛和剩余预算，清空旧分母下的观测，预览限离线。
 - `policy.json` 的示例参考答案和运行时为占位摘要。外部服务记录要求独立核实 `runtime_sha256`、`attestation_sha256`、逐负载参考答案、模型和原始证据来源，含事件时另绑定 `attribution_sha256`。哈希只能检测变化。按 `--proposal` 可对外部回执生成提案。经核实和脱敏后才用 `--proposal --register EXPERIMENT_ID` 登记新记录，再由维护者审阅。登记本身不会产生正向经验。
 - 受信执行器的 [trial](../scripts/switch_joint.py) 每次只消费一个计划。它从采集目录复核基线，重算候选，在激活回调中交错运行对照和候选，校验每个 Rank 的证明、答案和释放记录，再单独激活、复采、比较两阶段瓶颈并返回下一轮决策。调用方负责授权、租约、硬超时、实际服务流与各进程采集。服务尝试先持久化占位，失败时保留占位。使用 [reprofile](SWITCH_REPROFILE.md) 的接口约定。合成回调不会导入设备库。
+
+### 单轮实验如何避免跟错瓶颈
+
+在调用 `trial` 前，根据要检验的假设选定 `phase="prefill"` 或默认的 `phase="decode"`。两阶段的比较都保留，所选阶段决定设备侧是否发生瓶颈转移。首轮有关键路径归因时，必须传入 `after_events(folder)`。没有归因时不接受这个回调。它在复采释放并核对身份后执行，返回此次采集对应的本地事件文件路径。事件来源含 `@model` 时还要传 `model_path`。
+
+回放复采回执时，`--phase` 应匹配 `paired.json` 中的 `reprofile_phase`。含事件时 `--after-events` 的证据摘要必须匹配 `after_attribution_sha256`。旧的纯任务表对照没有阶段回执或主机归因，可继续作为静态对照。对缺少绑定的历史复采记录，先回到原始证据复核，不能猜测缺失字段。
+
+[合成反例](../tests/switch_extras/switch_joint_cases.py)保持各窗口时长不变，仅把 Prefill 从通信改为计算。Decode 不变。全窗口主机关键路径由下发变成排队，下一轮按新的排队归因规划，剩余 3 次预算。全窗口主机归因不能代表 Prefill 单独的瓶颈。这一轮只证明能跟踪变化。通过筛查也不会触发独立的质量或服务达标判定。
 
 ## 十项能力与可检查的结果
 

@@ -284,6 +284,40 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
     return future
 
 
+def _attributed_after(after, events, model_path):
+    require(events is not None, "need comparable post-treatment events")
+    data = switch_attribution.attribute(after, events, model_path=model_path)
+    return dict(
+        after, attribution=data, device_dominant=after["dominant"], dominant=data["dominant"]
+    )
+
+
+def _paired_profile(
+    after, receipt, phase, *, attributed, events=None, model_path=None, plain_trace=False
+):
+    """Rebuild the post-treatment critical path without borrowing baseline events."""
+    # Older standalone task exports have no phase comparison or host attribution.
+    legacy = plain_trace and not attributed and "reprofile_phase" not in receipt
+    require(
+        phase in ("prefill", "decode")
+        and (legacy or receipt.get("reprofile_phase") == phase)
+        and receipt.get("after_profile_sha256") == after["evidence_sha256"],
+        "unbound after profile or reprofile phase",
+    )
+    if not attributed:
+        require(
+            events is None and "after_attribution_sha256" not in receipt,
+            "unexpected post-treatment events",
+        )
+        return after
+    result = _attributed_after(after, events, model_path)
+    require(
+        receipt.get("after_attribution_sha256") == result["attribution"]["evidence_sha256"],
+        "different post-treatment attribution",
+    )
+    return result
+
+
 def trial(
     case,
     policy,
@@ -299,6 +333,9 @@ def trial(
     profile_capture,
     profile_activation,
     run_id,
+    phase="decode",
+    after_events=None,
+    model_path=None,
     attempt_dir=None,
     max_requests=4096,
     timeout_s=30,
@@ -309,7 +346,15 @@ def trial(
 
     The caller owns authorization, deadlines and endpoint leases. All configuration
     and code paths used for acquisition must be independently checked by the owner.
+    An attributed baseline requires after_events(folder) to return the event file after release.
+    A screen by itself never establishes the independent quality/performance goal.
     """
+    require(phase in ("prefill", "decode"), "invalid reprofile phase")
+    attributed = "attribution" in profile
+    require(
+        (after_events is None and not attributed) or (attributed and callable(after_events)),
+        "post-treatment event reader must match baseline attribution",
+    )
     require(policy["same_device_count"], "paired reprofile needs the same device count")
     base = switch_reprofile._read(baseline_dir)
     require(
@@ -348,12 +393,16 @@ def trial(
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
-    with profile_activation(request["treatment"]) as proof:
-        require(
-            proof["treatment_sha256"] == request["candidate"]
-            and proof["identity_sha256"] == policy["runtime_sha256"],
-            "wrong profile activation",
+    expected = request["candidate"], policy["runtime_sha256"]
+
+    def active(proof):
+        return (
+            proof.get("treatment_sha256") == digest(request["treatment"]) == expected[0]
+            and proof.get("identity_sha256") == policy["runtime_sha256"] == expected[1]
         )
+
+    with profile_activation(request["treatment"]) as proof:
+        require(active(proof), "wrong profile activation")
         comparison = switch_reprofile.reprofile(
             baseline_dir,
             out / "after",
@@ -362,14 +411,29 @@ def trial(
             treatment_sha256=request["candidate"],
             step=profile_step,
             capture=profile_capture,
+            target=phase,
             timeout_s=timeout_s,
         )
     require(
-        proof.get("released") is True and comparison and comparison["status"] == "compared",
+        proof.get("released") is True
+        and active(proof)
+        and comparison
+        and comparison["status"] == "compared",
         "incomplete reprofile or release, keep the stream and inspect before continuing",
     )
-    after = switch_reprofile._read(out / "after")["profile"]
-    receipt["after_profile_sha256"] = after["evidence_sha256"]
+    events = after_events(out / "after") if after_events is not None else None
+    raw = switch_reprofile._read(out / "after")
+    require(
+        raw["receipt_sha256"] == comparison["after_sha256"]
+        and base["receipt_sha256"] == comparison["before_sha256"],
+        "capture changed during paired trial",
+    )
+    after = raw["profile"]
+    receipt.update(after_profile_sha256=after["evidence_sha256"], reprofile_phase=phase)
+    if after_events is not None:
+        after = _attributed_after(after, events, model_path)
+        receipt["after_attribution_sha256"] = after["attribution"]["evidence_sha256"]
+        save(out / "after.json", after)
     save(out / "paired.json", receipt)
     save(out / "decision.json", updated)
     future = preview(case, policy, updated, after, out, root=root, before=before)
@@ -618,16 +682,16 @@ def run(args, out):
         )
         cfg = result["requests"][-1]["treatment"]
         after = trace(args.after, cfg["tp"] * cfg["dp"] * cfg["pp"], cfg)
-        require(
-            receipts[-1].get("after_profile_sha256") == after["evidence_sha256"],
-            "unbound after profile",
+        after = _paired_profile(
+            after,
+            receipts[-1],
+            args.phase,
+            attributed="attribution" in profile,
+            events=args.after_events,
+            model_path=args.model,
+            plain_trace=not (source / "receipt.json").exists()
+            and not (args.after / "receipt.json").exists(),
         )
-        if "attribution" in profile:
-            require(args.after_events, "need comparable post-treatment events")
-            data = switch_attribution.attribute(after, args.after_events, model_path=args.model)
-            after.update(
-                attribution=data, device_dominant=after["dominant"], dominant=data["dominant"]
-            )
         comparison = contrast(profile, after)
         if (source / "receipt.json").exists():
             comparison["phase_compare"] = switch_reprofile.pair(
