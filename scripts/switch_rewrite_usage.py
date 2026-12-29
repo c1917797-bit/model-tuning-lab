@@ -145,9 +145,13 @@ def _account(plan, receipts, pins, ledger, identities):
     previous_end = 0
     for lease in leases:
         _fields(
-            lease, "lease_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations"
+            lease,
+            "lease_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations"
+            + (" release_sha256" if isinstance(lease, dict) and "release_sha256" in lease else ""),
         )
         _claim(seen, lease["lease_sha256"])
+        if "release_sha256" in lease:
+            _claim(seen, lease["release_sha256"])
         start, end, devices = lease["start_ns"], lease["end_ns"], lease["devices"]
         require(
             lease["clock_sha256"] == ledger["clock_sha256"]

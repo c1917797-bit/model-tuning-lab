@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+每次换模按[指定的原始数据集](../benchmarks/query_rewrite/README.md)交付固定 Batch 1、5、8、16 两组对照表。联合计划中的 `fixed_batch_benchmark.fixed_batch_matrix` 从未测开始。[核对执行记录](SWITCH_REWRITE_SEPARATION.md)后仍须逐项检查正式回执。选点前复核[关闭分块后的调度下限](SWITCH_CAPACITY_GUARD.md)，迁移建议需考虑[目标观测的配对波动](SWITCH_TARGET_NOISE.md)。
+
 四档采集按[事件边界](SWITCH_REWRITE_WORKER_GUARD.md)检查配置和缓存。独立诊断先用 [profile-balance](SWITCH_REWRITE_PROFILE_SERIES.md) 核对每个历史尝试，复核成功并不授权重试。跨模型选择时[汇总同来源复测并估计成对波动](SWITCH_TRANSFER_CALIBRATION_GUARD.md)，保留每条适用的负面记录。
 
 接入方案按[包含成对费用的总工时](SWITCH_PLANNER_ORACLE.md)比较，同价时优先复用。启用单位卡秒过线概率目标时，先用完整可付候选集核对[单步机会与两步选择](SWITCH_LOOKAHEAD_COST.md)。独立采样发生中断或超支时，用 [profile-usage](SWITCH_REWRITE_PROBE_USAGE.md) 核对原始日志和外部账单。未核账的真实采样不能用于选点。

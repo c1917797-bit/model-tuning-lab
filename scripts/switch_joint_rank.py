@@ -11,12 +11,14 @@ import switch_memory
 import switch_rebase
 import switch_screen_budget
 import switch_screen_usage
+import switch_rewrite_separation as separation
 import switch_speculation as spec
 import switch_traffic as traffic
 import switch_visual_tokens
 from switch_planner import EFFICIENCY, search
+from switch_target_update import calibrate
 from switch_trial import digest, require
-from switch_tuning import calibrate, positive
+from switch_tuning import positive
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -570,6 +572,8 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
+        if separation.PIN in case:
+            request[separation.PIN] = case[separation.PIN]
     return dict(**common, action="screen", method=method, request=request, ranking=shortlist)
 
 
@@ -611,8 +615,16 @@ def plan(
                 control_pin(rewrite_reserves["entries"][0]["plan"]) == profile["control_sha256"],
                 "different reserved rewrite control",
             )
+    if profile.get("source") == "rewrite_msprof" or separation.PIN in case:
+        require(
+            profile.get("source") == "rewrite_msprof"
+            and separation.PIN in case
+            and case[separation.PIN] == profile["evidence_sha256"],
+            "different rewrite profile for screening",
+        )
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
+    separation.check_screen(profile, seen)
     past = spec.evidence_ids(case) | consumed
     require(past.isdisjoint(previous_ids), "draft evidence included in earlier trials")
     for item in items.values():
@@ -634,6 +646,7 @@ def plan(
         floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
+        separation.check_screen(profile, seen)
         if case.get("price") is not None:
             row["screen_usage"] = switch_screen_usage.assess(
                 case, req, receipt, items[row["candidate"]]["card_seconds"]
@@ -655,7 +668,7 @@ def plan(
                 route="probe",
                 evidence=[dict(id=k) for k in link["ids"]],
             )
-        fit = calibrate(row, prior, policy["noise"], policy["cost"])
+        fit = calibrate(row, prior, policy["noise"], policy["cost"], receipt=receipt)
         if link:
             fit.update(
                 prior_kind="cross_model", prior_sd=link["sd"], prior_evidence=link["evidence"]
@@ -678,6 +691,12 @@ def plan(
         **({"auxiliary_audit": audit} if audit else {}),
         observations=rows,
         **({"verified_ids": sorted(seen - previous_ids)} if rows else {}),
+        **(
+            {"screen_proofs": [separation.identities(r) for r in receipts]}
+            if rows and rewrite_reserves is not None
+            else {}
+        ),
+        **({separation.PIN: case[separation.PIN]} if separation.PIN in case else {}),
         requests=requests,
         best_screened=max(eligible, key=lambda r: r["gain"])["candidate"] if eligible else None,
         scope=policy["scope"],

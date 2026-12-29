@@ -40,6 +40,11 @@ class QueryRewrite(unittest.TestCase):
         )
         self.assertEqual((info["rows"], info["distinct"], info["answer_labels"]), (357, 335, 0))
         self.assertFalse(info["timing_measured"])
+        self.assertEqual([x["batch"] for x in info["fixed_batch_matrix"]], [1, 5, 8, 16])
+        for row in info["fixed_batch_matrix"]:
+            self.assertEqual((row["required_main"], row["required_tail"]), (320, 37))
+            for name in ("new_native", "old_best"):
+                self.assertEqual(row[name], dict(status="unmeasured"))
         keys = [digest([flow.SHA256, i + 1]) for i in range(357)]
         corpus = flow.corpus()
         self.assertEqual(list(corpus), keys)
@@ -110,6 +115,9 @@ class QueryRewrite(unittest.TestCase):
         out = flow.report(self.plan, main, tail)
         self.assertEqual((out["rows_per_width"], out["fixed_batches"]), (357, [1, 5, 8, 16]))
         self.assertTrue(out["valid_outputs"] and out["coverage"]["paired_coverage"])
+        for row in out["fixed_batch_matrix"]:
+            self.assertEqual(row["new_native"], dict(status="unmeasured", reason="diagnostic_only"))
+            self.assertEqual(row["old_best"], dict(status="unmeasured"))
         for k in (
             "ready_for_old_best",
             "service_evidence",
@@ -126,6 +134,26 @@ class QueryRewrite(unittest.TestCase):
         tail["batches"].pop()
         with self.assertRaises(ValueError):
             flow.report(self.plan, main, tail)
+
+    def test_maintainer_finds_pinned_benchmark_without_a_filename(self):
+        catalog = routing.catalog()
+        skill = "ascend-benchmark-evidence"
+        for task in (
+            "用我给定的数据集进行性能测试",
+            "换模后按指定数据集测性能",
+            "请用指定数据集进行性能测试",
+            "固定 Batch 1、5、8、16 的性能测试",
+        ):
+            for path in (
+                "scripts/switch_loop.py",
+                "benchmarks/query_rewrite/README.md",
+                ".agents/skills/ascend-benchmark-evidence/references/qwen-delivery-and-switch.md",
+                "docs/SWITCH_REWRITE_SEPARATION.md",
+            ):
+                with self.subTest(task=task, path=path):
+                    self.assertIn(skill, routing.select(catalog, task, path))
+        for task in ("用我给定的数据集进行精度测试", "读入指定数据集", "解释 Batch 1、5、8、16"):
+            self.assertNotIn(skill, routing.select(catalog, task, "scripts/switch_loop.py"))
 
     def test_copyable_goal_includes_the_required_workload(self):
         # A maintainer can resume from the /goal block alone, without the preamble.

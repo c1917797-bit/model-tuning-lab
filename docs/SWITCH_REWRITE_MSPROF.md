@@ -4,6 +4,8 @@
 
 ## 分开预留和采集
 
+把采样结果送入联合筛选时，保留用于回放的原始目录和摘要。四档验收按[三类记录核对](SWITCH_REWRITE_SEPARATION.md)追溯前序失败、完整诊断及正式回执。即使为同次执行换了用途标记，也须检查原始随机标识和逐组执行记录。
+
 以下不含 `--budget-sha256` 的示例只供估价和离线复核。真实采集前必须按[同一额度跨次核账](SWITCH_REWRITE_PROFILE_SERIES.md)重新生成绑定预算的请求，执行 `profile-balance` 并独立确认历史。此前版本的计划和回执需在原版本下回放。更新采集脚本后须重新预检。
 
 1. 用 [inspect 和预检](SWITCH_REWRITE_PREFLIGHT.md)核对原文件、权重、分词器、配置和硬件，再创建[完整验收预留](SWITCH_REWRITE_BUDGET.md)。冻结的三个运行臂都不能启用 Profiling。带 `instrumented=true`、`profiling=true` 或 `mode=msprof` 的普通计划会被拒绝。

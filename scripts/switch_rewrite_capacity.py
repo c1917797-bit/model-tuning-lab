@@ -182,7 +182,7 @@ def _width(plan, tokens, case, cfg, index, lengths):
             "scheduler_capacity",
         ),
         (
-            max(cfg["prefill_chunk"], cfg["max_num_seqs"] * (1 + cfg["mtp"]))
+            switch_space.token_floor(case, cfg, work["input_tokens"])
             > cfg["max_num_batched_tokens"],
             "token_budget",
         ),

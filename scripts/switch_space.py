@@ -60,6 +60,7 @@ def _config(cfg):
 
 def _validate(case):
     _check(isinstance(case, dict) and case.get("schema") == "switch-space/v1", "schema")
+    _check(type(case.get("chunked_prefill", True)) is bool, "chunked_prefill")
     for key in ("model", "hardware", "limits"):
         _check(isinstance(case.get(key), dict), key)
     model, hw, limits = case["model"], case["hardware"], case["limits"]
@@ -155,6 +156,7 @@ def _validate(case):
         _check(tower < model["parameter_count"], "parameter_count must include the vision tower")
     return dict(
         batch=max(w["batch"] for w in loads),
+        longest_input=max(w["input_tokens"] for w in loads),
         length=max(w["input_tokens"] + w["output_tokens"] for w in loads),
         tower=tower,
         visual=visual,
@@ -261,6 +263,12 @@ def _memory(case, cfg, demand):
     )
 
 
+def token_floor(case, cfg, longest_input):
+    """Minimum for one prefill or a full decode tick. Fixed batches can need more."""
+    prefill = cfg["prefill_chunk"] if case.get("chunked_prefill", True) else longest_input
+    return max(prefill, cfg["max_num_seqs"] * (1 + cfg["mtp"]))
+
+
 def _estimate(case, cfg, demand):
     hw, limits, model = case["hardware"], case["limits"], case["model"]
     d = model["structure"]
@@ -296,9 +304,7 @@ def _estimate(case, cfg, demand):
         return dict(feasible=False, reason="workload_batch")
     if cfg["batch"] > cfg["max_num_seqs"] or cfg["concurrency"] > dp * cfg["max_num_seqs"]:
         return dict(feasible=False, reason="scheduler_capacity")
-    if cfg["max_num_batched_tokens"] < max(
-        cfg["prefill_chunk"], cfg["max_num_seqs"] * (1 + cfg["mtp"])
-    ):
+    if cfg["max_num_batched_tokens"] < token_floor(case, cfg, demand["longest_input"]):
         return dict(feasible=False, reason="token_budget")
     info = _memory(case, cfg, demand)
     if info["kv_required_gib"] > cfg["kv_cache_gib"]:
@@ -385,6 +391,13 @@ def enumerate_space(case):
             _axis(key, x)
         _check(len(set(values)) == len(values), "duplicate " + key)
     base = tuple(case["baseline"][key] for key in AXES)
+    if not case.get("chunked_prefill", True):
+        # Collapse an inactive axis before trial counting and diversity scoring.
+        # Keep a legal domain value even when the baseline lies outside it.
+        i = AXES.index("prefill_chunk")
+        value = base[i] if base[i] in domains[i] else domains[i][0]
+        domains[i] = [value]
+        base = base[:i] + (value,) + base[i + 1 :]
     size = math.prod(map(len, domains))
     alternatives = size - int(all(x in d for x, d in zip(base, domains)))
     seen, valid, rejected = set(), {}, Counter()

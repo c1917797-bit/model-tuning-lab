@@ -854,6 +854,7 @@ def run(args, out):
         for n in (
             "switch_joint",
             "switch_joint_rank",
+            "switch_target_update",
             "switch_screen_budget",
             "switch_screen_usage",
             "switch_rewrite_budget",
@@ -863,6 +864,7 @@ def run(args, out):
             "switch_rewrite_probe",
             "switch_rewrite_probe_usage",
             "switch_rewrite_profile_series",
+            "switch_rewrite_separation",
             "switch_rewrite_msprof",
             "switch_rewrite_clock",
             "switch_rewrite_export",

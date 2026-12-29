@@ -259,6 +259,7 @@ def planning(case, plan, data):
         synthetic=data["synthetic"],
         included_phases=["prefill", "mixed", "decode"],
         evidence_sha256=data["bundle_sha256"],
+        execution_fingerprints=data["execution_fingerprints"],
         plan_sha256=data["plan_sha256"],
         control_sha256=control_pin(plan),
         scope="offline",

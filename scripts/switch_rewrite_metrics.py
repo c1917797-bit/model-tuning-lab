@@ -282,7 +282,7 @@ def _run_arm(plan, schedule, arm, name, state, *, purpose="benchmark"):
         and arm["released"] is True,
         "arm order, pin or release",
     )
-    for field in ("sample_sha256", "activation_sha256"):
+    for field in ("sample_sha256", "activation_sha256") + (("sample_nonce",) if traced else ()):
         pin = arm[field]
         require(
             bound_sha(pin) and pin not in state["seen"], "missing or reused sample or activation"

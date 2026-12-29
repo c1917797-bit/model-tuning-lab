@@ -9,6 +9,7 @@ import uuid
 
 import switch_memory
 import switch_rebase
+import switch_rewrite_separation as separation
 import switch_space
 from switch_capture import _batch
 from switch_trial import digest, require
@@ -392,6 +393,7 @@ def collect(
                     if policy["scope"] == "service":
                         switch_memory.require_service_data(proof)
                     check_activation(proof, sid, cfg, policy["runtime_sha256"], seen)
+                    separation.check_screen(profile, (sid, *proof["rank_proofs"].values()))
                     frozen = {
                         k: deepcopy(proof[k])
                         for k in ("sample_id", "rank_proofs", "activation", "runtime_sha256")

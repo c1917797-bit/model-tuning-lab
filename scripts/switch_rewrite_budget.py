@@ -10,6 +10,7 @@ import switch_rewrite_abort as abort
 import switch_rewrite_metrics as metrics
 import switch_rewrite_preflight as prep
 import switch_rewrite_usage as usage
+import switch_rewrite_separation as separation
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -114,6 +115,7 @@ def book(entries):
                 "rewrite_budget",
                 "rewrite_usage",
                 "rewrite_abort",
+                "rewrite_separation",
                 "screen_budget",
                 "screen_usage",
                 "planner",
@@ -210,6 +212,10 @@ def _continue_account(old, current):
     """Cross-check a separately retained private account, including unchanged ledgers."""
     for k in ("schema", "plan_sha256", "price_sha256", "decision_sha256", "limit_ns", "scope"):
         require(digest(old[k]) == digest(current[k]), "different budget, decision or plan")
+    require(
+        old["separation"]["diagnostic_sha256"] == current["separation"]["diagnostic_sha256"],
+        "different previous diagnostic",
+    )
     for name, pin in (("usage", "ledger_sha256"), ("failures", "failures_sha256")):
         before, now = old.get(name), current[name]
         if before is not None:
@@ -235,6 +241,10 @@ def account(
     failures=None,
     previous_failures=None,
     previous_account=None,
+    diagnostic=None,
+    diagnostic_sha256=None,
+    diagnostic_model=None,
+    _blocked=None,
 ):
     """Value the paid prefix and reserve all remaining legs before the next start."""
     require(
@@ -258,6 +268,17 @@ def account(
         abort._verified(plan, prefix, ledger, failures, used, previous=previous_failures)
         if failures is not None
         else None
+    )
+    cross = separation.audit(
+        plan,
+        prefix,
+        ledger,
+        failures,
+        decision,
+        diagnostic,
+        diagnostic_sha256,
+        diagnostic_model,
+        blocked=_blocked,
     )
     closed = used["total_ns"] if used else 0
     lost = failed["total_ns"] if failed else 0
@@ -287,6 +308,7 @@ def account(
         decision_sha256=digest(decision) if decision is not None else None,
         price_sha256=digest(price),
         scope=plan["scope"],
+        separation=cross,
         unit="card_ns",
         limit_ns=limit_ns,
         completed_ns=closed,
@@ -334,9 +356,13 @@ def collect_next(
     failures=None,
     previous_failures=None,
     previous_account=None,
+    diagnostic=None,
+    diagnostic_sha256=None,
+    diagnostic_model=None,
     timeout_s=120,
 ):
     """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
+    blocked = set()
     result = account(
         plan,
         price,
@@ -348,11 +374,20 @@ def collect_next(
         failures=failures,
         previous_failures=previous_failures,
         previous_account=previous_account,
+        diagnostic=diagnostic,
+        diagnostic_sha256=diagnostic_sha256,
+        diagnostic_model=diagnostic_model,
+        _blocked=blocked,
     )
     require(result["eligible_for_review"], "no affordable validated rewrite continuation")
     prior = dict(prior=receipts[0], prior_coverage=receipts[1]) if len(receipts) >= 2 else {}
     return workload.collect(
-        plan, activate, section=result["next_section"][1], timeout_s=timeout_s, **prior
+        plan,
+        activate,
+        section=result["next_section"][1],
+        timeout_s=timeout_s,
+        blocked=blocked,
+        **prior,
     )
 
 
@@ -375,6 +410,9 @@ def main(argv):
     bill.add_argument("--failures", type=Path)
     bill.add_argument("--previous-failures", type=Path)
     bill.add_argument("--previous-account", type=Path)
+    bill.add_argument("--diagnostic", type=Path)
+    bill.add_argument("--diagnostic-sha256")
+    bill.add_argument("--diagnostic-model", type=Path)
     bill.add_argument("--out", type=Path, required=True)
     args = cli.parse_args(argv)
     read = workload._load
@@ -393,6 +431,9 @@ def main(argv):
             failures=read(args.failures) if args.failures else None,
             previous_failures=read(args.previous_failures) if args.previous_failures else None,
             previous_account=read(args.previous_account) if args.previous_account else None,
+            diagnostic=args.diagnostic,
+            diagnostic_sha256=args.diagnostic_sha256,
+            diagnostic_model=args.diagnostic_model,
         )
         brief = {k: v for k, v in data.items() if k not in ("quote", "usage", "failures")}
         brief["account_sha256"] = digest(data)

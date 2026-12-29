@@ -1,5 +1,7 @@
 # 换模前用原始请求检查分词和整批容量
 
+关闭分块预填充时按[完整输入和最重副本](SWITCH_CAPACITY_GUARD.md)检查单步预算。保留全部 357 行及尾部补位，禁用的块长不消耗实验名额。
+
 [原始语料与四档协议](../benchmarks/query_rewrite/README.md) · [预检代码](../scripts/switch_rewrite_preflight.py) · [容量修复搜索](../scripts/switch_rewrite_search.py) · [逐请求回放](SWITCH_REWRITE_METRICS.md)
 
 ## 何时停止

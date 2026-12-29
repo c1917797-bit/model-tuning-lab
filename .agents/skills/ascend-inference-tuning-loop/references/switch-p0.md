@@ -7,6 +7,13 @@ before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+Start the delivery table from `fixed_batch_matrix`. Keep both comparisons
+unmeasured until their original main and tail receipts replay. Preserve the
+separate optimized measurement inside each comparison. When screening or
+profiling contributed, [replay their identities](../../../../docs/SWITCH_REWRITE_SEPARATION.md)
+with the budget and report. Include earlier failures. Check main and tail
+reasons, [paired target uncertainty](../../../../docs/SWITCH_TARGET_NOISE.md) and
+[unchunked input capacity](../../../../docs/SWITCH_CAPACITY_GUARD.md) before recommending a trial.
 The 37 supplemental rows are mandatory. Exclude padding from the common 320.
 Report one row per fixed width with both comparison statuses, actual coverage,
 TTFT, TPOT, throughput, memory peaks and failure reasons. Mark absent measurements

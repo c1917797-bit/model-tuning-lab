@@ -84,6 +84,54 @@ def _workload(prompts):
     )
 
 
+def _matrix(*comparisons):
+    """Keep the two paired measurements separate, including their two optimized arms."""
+    rows = [
+        dict(
+            batch=width,
+            required_main=COMMON,
+            required_tail=ROWS - COMMON,
+            padding=-(ROWS - COMMON) % width,
+            new_native=dict(status="unmeasured"),
+            old_best=dict(status="unmeasured"),
+        )
+        for width in metrics.WIDTHS
+    ]
+    for primary, tail in comparisons:
+        control = primary["control"]
+        require(
+            control == tail["control"] and tail["main_sha256"] == primary["receipt_sha256"],
+            "mismatched matrix receipts",
+        )
+        for row, main, extra in zip(rows, primary["batches"], tail["batches"]):
+            require(
+                row["batch"] == main["batch"] == extra["batch"]
+                and extra["padding"] == row["padding"],
+                "wrong matrix width or padding",
+            )
+            if primary["diagnostic_only"] or not primary["rank_steps_checked"]:
+                row[control]["reason"] = "diagnostic_only"
+                continue
+            row[control] = dict(
+                status="measured",
+                main_rows=COMMON,
+                tail_rows=ROWS - COMMON,
+                main_reasons=main["reasons"],
+                tail_reasons=extra["reasons"],
+                same_tokenizer=main["same_tokenizer"],
+                candidate_over_control=main["candidate_over_control"],
+                arms={
+                    name: dict(
+                        median=arm["median"],
+                        max_over_min=arm["max_over_min"],
+                        peak_bytes=arm["peak_bytes"],
+                    )
+                    for name, arm in main["arms"].items()
+                },
+            )
+    return rows
+
+
 def inspect(path=DATA):
     prompts = corpus(path)
     design = _workload(prompts)
@@ -98,6 +146,7 @@ def inspect(path=DATA):
         prompt_format=design["prompt_format"],
         prefix_cache=False,
         timing_measured=False,
+        fixed_batch_matrix=_matrix(),
         device_requested=False,
         deployment_permitted=False,
         batches=[
@@ -166,6 +215,7 @@ def collect(
     prior=None,
     prior_coverage=None,
     timeout_s=120,
+    blocked=(),
 ):
     """Only for an independently authorized, caller-owned engine. Never starts an endpoint."""
     import switch_rewrite_capture
@@ -174,7 +224,13 @@ def collect(
     if prior is not None or prior_coverage is not None:
         _require_front(plan_data, prior, prior_coverage)
     return switch_rewrite_capture.capture(
-        plan_data, corpus(path), activate, section=section, prior=prior, timeout_s=timeout_s
+        plan_data,
+        corpus(path),
+        activate,
+        section=section,
+        prior=prior,
+        timeout_s=timeout_s,
+        blocked=blocked,
     )
 
 
@@ -197,33 +253,52 @@ def _require_front(plan_data, main, coverage):
         and tail["combined_all_nonempty_stops"],
         "new-model fixed-batch checks failed",
     )
+    return report, tail
 
 
-def report(plan_data, main, coverage, *, path=DATA, prior=None, prior_coverage=None):
+def report(
+    plan_data, main, coverage, *, path=DATA, prior=None, prior_coverage=None, accounting=None
+):
     """Only paired records from the complete corpus count as a switch benchmark."""
     check(plan_data, path)
+    comparisons = []
     if prior is not None or prior_coverage is not None:
-        _require_front(plan_data, prior, prior_coverage)
+        comparisons.append(_require_front(plan_data, prior, prior_coverage))
     primary = metrics.verify(plan_data, main, prior=prior)
     tail = metrics.verify_coverage(
         plan_data, main, coverage, prior=prior, prior_coverage=prior_coverage
     )
     valid = tail["combined_output_consistent"] and tail["combined_all_nonempty_stops"]
+    cross = None
+    if accounting is not None:
+        import switch_rewrite_budget as budget
+
+        chain = ([prior, prior_coverage] if prior is not None else []) + [main, coverage]
+        bill = budget.account(plan_data, receipts=chain, **accounting)
+        cross = dict(
+            bill["separation"],
+            account_sha256=digest(bill),
+            budget_reasons=bill["reasons"],
+            shortfall_ns=bill["shortfall_ns"],
+        )
     return dict(
         schema="switch-rewrite-report/v1",
         dataset_sha256=SHA256,
         plan_sha256=digest(plan_data),
         scope=plan_data["scope"],
         fixed_batches=list(metrics.WIDTHS),
+        fixed_batch_matrix=_matrix(*comparisons, (primary, tail)),
         rows_per_width=tail["covered_requests"],
         preflight_sha256=digest(plan_data["preflight"]) if "preflight" in plan_data else None,
         primary=primary,
         coverage=tail,
         valid_outputs=valid,
+        separation=cross,
         rank_steps_checked=primary["rank_steps_checked"] and tail["rank_steps_checked"],
         ready_for_old_best=primary["front_gate"]
         and valid
-        and plan_data["scope"] == "offline_engine",
+        and plan_data["scope"] == "offline_engine"
+        and (cross is None or not cross["budget_reasons"]),
         service_evidence=False,
         quality_evidence=False,
         deployment_permitted=False,
@@ -263,6 +338,14 @@ def main(argv=None):
     full.add_argument("coverage", type=Path)
     full.add_argument("--prior", type=Path)
     full.add_argument("--prior-coverage", type=Path)
+    full.add_argument("--price", type=Path)
+    full.add_argument("--limit-ns", type=int)
+    full.add_argument("--ledger", type=Path)
+    full.add_argument("--failures", type=Path)
+    full.add_argument("--decision", type=Path)
+    full.add_argument("--diagnostic", type=Path)
+    full.add_argument("--diagnostic-sha256")
+    full.add_argument("--diagnostic-model", type=Path)
     args = cli.parse_args(argv)
     if args.action == "inspect":
         result = inspect(args.dataset)
@@ -300,6 +383,34 @@ def main(argv=None):
             json.dump(frozen, out, allow_nan=False, indent=2)
         result = dict(inspect(args.dataset), plan_sha256=digest(frozen))
     elif args.action == "report":
+        accounting = None
+        if any(
+            v is not None
+            for v in (
+                args.price,
+                args.limit_ns,
+                args.ledger,
+                args.failures,
+                args.decision,
+                args.diagnostic,
+                args.diagnostic_sha256,
+                args.diagnostic_model,
+            )
+        ):
+            require(
+                args.price and args.ledger and args.limit_ns is not None,
+                "paired accounting requires price, limit and ledger",
+            )
+            accounting = dict(
+                price=_load(args.price),
+                limit_ns=args.limit_ns,
+                ledger=_load(args.ledger),
+                failures=_load(args.failures) if args.failures else None,
+                decision=_load(args.decision) if args.decision else None,
+                diagnostic=args.diagnostic,
+                diagnostic_sha256=args.diagnostic_sha256,
+                diagnostic_model=args.diagnostic_model,
+            )
         result = report(
             _load(args.plan),
             _load(args.main),
@@ -307,6 +418,7 @@ def main(argv=None):
             path=args.dataset,
             prior=_load(args.prior) if args.prior else None,
             prior_coverage=_load(args.prior_coverage) if args.prior_coverage else None,
+            accounting=accounting,
         )
     else:
         result = verify(

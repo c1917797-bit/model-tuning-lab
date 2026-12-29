@@ -74,7 +74,7 @@ class History:
         self.seen.add(self.pin)
         self.attempts = self.paid = self.actual = self.after = 0
 
-    def append(self, req, folder):
+    def append(self, req, folder, *, executions=None):
         local._identity((folder / usage.FILE).lstat())
         events = usage.read(folder)
         ledger = read_bill(folder)
@@ -98,12 +98,15 @@ class History:
             "review must bind full failed profile after both failure and release",
         )
         leases._claim(self.seen, review["review_sha256"])
+        if executions is not None:
+            executions.incident(events, ledger, review)
         self.pin = digest([self.pin, review])
         leases._claim(self.seen, self.pin)
         self.attempts += 1
         self.after = at
         self.paid += report["charged_floor_ns"]
         self.actual += report["lease_card_ns"]
+        return report
 
     def balance(self, req):
         deficit = max(0, self.paid + req["quoted_ns"] - req["limit_ns"])
@@ -131,7 +134,7 @@ class History:
         require(self.balance(req)["fits"], "insufficient cumulative profiling budget")
 
 
-def before(req, root, clock):
+def before(req, root, clock, *, executions=None):
     """Use only the original journals, resource bills and independent reviews."""
     import switch_rewrite_probe as probe
 
@@ -142,7 +145,7 @@ def before(req, root, clock):
     history = History(req, pin, clock)
     for n in range(1, int(match[1])):
         folder = _directory(root.parent / f"pass{n}")
-        history.append(req, folder)
+        history.append(req, folder, executions=executions)
     return history
 
 
@@ -152,7 +155,7 @@ def balance(req, root, clock):
     return history.balance(req)
 
 
-def inspect(req, root, *, records=None, ledger=None, previous_sha256=None):
+def inspect(req, root, *, records=None, ledger=None, previous_sha256=None, executions=None):
     """Tie a final pass to every preceding failure even when only reviewing a bill."""
     bound = req.get("budget_sha256") is not None
     if bound:
@@ -161,13 +164,19 @@ def inspect(req, root, *, records=None, ledger=None, previous_sha256=None):
     events = usage.read(root)
     if not bound:
         require(previous_sha256 is None, "missing profile budget")
-        return usage.verify(req, events, records=records, ledger=ledger)
+        result = usage.verify(req, events, records=records, ledger=ledger)
+        if executions is not None:
+            executions.incident(events, ledger)
+        return result
     require(events and type(events[0]) is dict, "missing profile header")
-    history = before(req, root, events[0].get("clock_sha256"))
+    history = before(req, root, events[0].get("clock_sha256"), executions=executions)
     if previous_sha256 is not None:
         require(history.pin == previous_sha256, "different externally recorded profile history")
     if ledger is not None:
         require(digest(ledger) == digest(read_bill(root)), "different current profile lease file")
-    return usage._verified(
+    result = usage._verified(
         req, history.request, events, history=history, records=records, ledger=ledger
     )
+    if executions is not None:
+        executions.incident(events, ledger)
+    return result

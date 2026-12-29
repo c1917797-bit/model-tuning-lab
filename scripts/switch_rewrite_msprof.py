@@ -16,6 +16,7 @@ import switch_rewrite_exposure as exposure
 import switch_rewrite_metrics as metrics
 import switch_rewrite_probe as probe
 import switch_rewrite_profile_series as series
+import switch_rewrite_separation as separation
 from switch_trial import digest, require
 
 PIN = "rewrite_profile_sha256"
@@ -261,7 +262,9 @@ class Replay:
         )
 
 
-def replay(bundle, root, *, sources=None, model_path=None):
+def replay(bundle, root, *, sources=None, model_path=None, executions=None):
+    if executions is None:
+        executions = separation.Executions()
     keys = "schema request records"
     if "journal" in bundle:
         keys += " journal"
@@ -279,7 +282,11 @@ def replay(bundle, root, *, sources=None, model_path=None):
     closed = None
     if "journal" in bundle:
         closed = series.inspect(
-            req, Path(root), records=bundle["records"], ledger=bundle.get("leases")
+            req,
+            Path(root),
+            records=bundle["records"],
+            ledger=bundle.get("leases"),
+            executions=executions,
         )
         require(
             closed["journal_sha256"] == digest(bundle["journal"]), "profile journal changed on disk"
@@ -289,7 +296,9 @@ def replay(bundle, root, *, sources=None, model_path=None):
     metrics._array(bundle["records"], len(seq))
     for (cell, repeat, name), row in zip(seq, bundle["records"]):
         audit.add(cell, repeat, name, row)
+        executions.arm(row["arm"])
     report = audit.result(bundle, sources=sources, model_path=model_path)
+    report["execution_fingerprints"] = executions.fingerprints()
     if closed is not None:
         for key in (
             "journal_sha256",

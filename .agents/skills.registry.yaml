@@ -50,8 +50,14 @@ skills:
       - 换模性能测试
       - 模型切换后的性能测试
       - 模型切换后的性能验证
+      - 给定的数据集进行性能测试
+      - 指定数据集进行性能测试
+      - 指定数据集测性能
+      - 固定 Batch 1、5、8、16 的性能测试
     scope:
       - benchmarks/query_rewrite/**
+      - .agents/skills/ascend-benchmark-evidence/**
+      - docs/SWITCH_REWRITE_*.md
       - configs/**
       - scripts/**
       - src/**

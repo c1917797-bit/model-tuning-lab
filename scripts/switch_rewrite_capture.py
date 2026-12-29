@@ -229,6 +229,10 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
     require(traced or purpose == "benchmark", "profiling requires worker steps")
     binding = dict(measurement_purpose=purpose, sample_nonce=nonce) if traced else {}
     sid = metrics.sample_id(identity, purpose, nonce) if traced else nonce
+    require(seen.isdisjoint((nonce, sid)), "activation reuse")
+    if traced:
+        opposite = "msprof" if purpose == "benchmark" else "benchmark"
+        require(metrics.sample_id(identity, opposite, nonce) not in seen, "activation reuse")
     expected = purpose if traced else None
     layout = None
     if "preflight" in plan:
@@ -237,8 +241,9 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
         encoding = details["tokens"]["old" if name == metrics.INCUMBENT else "new"]
     with activate(name, deepcopy(spec), sid) as (active, generate):
         proof = _proof(active, sid, identity, False, settings, expected)
-        require(proof != sid and proof not in seen and sid not in seen, "activation reuse")
-        seen.update((sid, proof))
+        keys = (sid, proof, nonce) if traced else (sid, proof)
+        require(len(set(keys)) == len(keys) and seen.isdisjoint(keys), "activation reuse")
+        seen.update(keys)
         if traced:
             read = active.get("read_execution")
             require(callable(read), "missing rank trace reader")
@@ -330,7 +335,7 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
     )
 
 
-def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s=120):
+def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s=120, blocked=()):
     """Collect and verify one paired stage. Returns only a redacted receipt.
 
     activate(name, arm_spec, sample_sha256) yields (mutable_proof, generate).
@@ -354,7 +359,7 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
     seconds, fraction = divmod(timeout_s, 1)
     timeout_ns = int(seconds) * 1_000_000_000 + int(fraction * 1_000_000_000)
     require(timeout_ns > 0, "sub-nanosecond deadline")
-    seen = {digest(plan)}
+    seen = {digest(plan), *blocked}
     for spec in plan["arms"].values():
         seen.add(digest(spec))
         seen.update(v for k, v in spec.items() if k.endswith("_sha256") and type(v) is str)
@@ -369,7 +374,8 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
             for batch in prior["batches"]
             for pair in batch["rounds"]
             for arm in pair
-            for key in ("sample_sha256", "activation_sha256")
+            for key in ("sample_sha256", "activation_sha256", "sample_nonce")
+            if key in arm
         )
     receipt = dict(
         schema=metrics.SCHEMA,

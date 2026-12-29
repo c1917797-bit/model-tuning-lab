@@ -73,6 +73,10 @@ def _history(plan, receipts, ledger, clock, history):
         seen.update(activation[k] for k in ("sample_sha256", "activation_sha256", "lease_sha256"))
     if ledger is not None:
         seen.update((digest(ledger), ledger["receipts_sha256"]))
+        seen.update(r["release_sha256"] for r in leases if "release_sha256" in r)
+        seen.update(
+            arm["sample_nonce"] for *_, arm in usage._arms(receipts) if "sample_nonce" in arm
+        )
 
     # A failure can occur only in a gap between closed whole sections. A lease
     # spanning two successful sections already bills the entire intervening gap.
@@ -134,9 +138,12 @@ def _failed(plan, attempt, window, clock, seen, after):
     for j, lease in enumerate(leases):
         usage._fields(
             lease,
-            "lease_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns released samples",
+            "lease_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns released samples"
+            + (" release_sha256" if isinstance(lease, dict) and "release_sha256" in lease else ""),
         )
         _claim(seen, lease["lease_sha256"])
+        if "release_sha256" in lease:
+            _claim(seen, lease["release_sha256"])
         start, end, cards = lease["start_ns"], lease["end_ns"], lease["devices"]
         require(
             lease["clock_sha256"] == clock
