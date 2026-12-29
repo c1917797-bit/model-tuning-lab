@@ -310,6 +310,56 @@ class Series(unittest.TestCase):
         save(self.a / series.BILL, bill)
         self.assertGreater(series.inspect(self.req, self.a, ledger=bill)["prefix_deficit_ns"], 0)
 
+    def record_pass(self, folder, prior, *, finish=True):
+        records = self.bundle["records"]
+        with usage.journal(folder, prior.request, CLOCK, history=prior) as log:
+            for i, rec in enumerate(records):
+                log.write(
+                    "begin",
+                    index=i,
+                    started_ns=rec["started_ns"],
+                    sample_sha256=rec["arm"]["sample_sha256"],
+                )
+                log.write("active", activation_sha256=rec["arm"]["activation_sha256"])
+                log.write("release", released_ns=rec["released_ns"])
+                log.write("accept", record_sha256=digest(rec))
+            if finish:
+                log.write("done")
+        return usage.read(folder)
+
+    def test_interrupted_after_final_accept_cannot_reopen_profile_budget(self):
+        prior = series.before(self.req, self.a, CLOCK)
+        events = self.record_pass(self.a, prior, finish=False)
+        self.assertEqual(events[-1]["kind"], "accept")
+        count = len(self.bundle["records"])
+        # Keep a closed, affordable bill and an independent review for both cases.
+        # Only the last accepted export separates a retry from duplicate collection.
+        for accepted in (count - 1, count):
+            with self.subTest(accepted=accepted):
+                prefix = events[:-1] if accepted < count else events
+                rewrite(self.a, prefix)
+                bill = closed(self.req, prefix, start_ns=100, end_ns=10**14)
+                seal(self.a, self.req, prefix, bill, 10**14 + 1)
+                result = series.inspect(self.req, self.a, ledger=bill)
+                self.assertEqual(result["status"], "interrupted")
+                self.assertEqual((result["attempts"], result["accepted"]), (count, accepted))
+                self.assertFalse(result["performance_evidence"] or result["retry_authorized"])
+                self.assertGreater(result["remaining_ns"], self.quote)
+                self.assertEqual(result["lease_card_ns"], 6 * (10**14 - 100))
+                with self.assertRaisesRegex(ValueError, "stopped journal"):
+                    series.inspect(self.req, self.a, ledger=bill, records=self.bundle["records"])
+                if accepted < count:
+                    balance = series.balance(self.req, self.b, CLOCK)
+                    self.assertTrue(balance["fits"])
+                    self.assertFalse(balance["retry_authorized"])
+                    self.assertEqual(balance["previous_charged_ns"], result["charged_floor_ns"])
+                else:
+                    with self.assertRaisesRegex(ValueError, "completed"):
+                        series.balance(self.req, self.b, CLOCK)
+                    with self.assertRaisesRegex(ValueError, "completed"):
+                        self.begin(self.b, prior.pin)
+                    self.assertFalse((self.b / usage.FILE).exists())
+
     def test_cli_and_complete_replay_are_bound_to_previous_failure_and_current_bill(self):
         path = self.parent / "request.json"
         files = []
@@ -353,19 +403,7 @@ class Series(unittest.TestCase):
         self.assertEqual(prior.pin, joint.load(out)["history_sha256"])
         bundle = deepcopy(self.bundle)
         bundle["request"] = self.req
-        with usage.journal(self.b, prior.request, CLOCK, history=prior) as log:
-            for i, rec in enumerate(bundle["records"]):
-                log.write(
-                    "begin",
-                    index=i,
-                    started_ns=rec["started_ns"],
-                    sample_sha256=rec["arm"]["sample_sha256"],
-                )
-                log.write("active", activation_sha256=rec["arm"]["activation_sha256"])
-                log.write("release", released_ns=rec["released_ns"])
-                log.write("accept", record_sha256=digest(rec))
-            log.write("done")
-        events = usage.read(self.b)
+        events = self.record_pass(self.b, prior)
         bundle["journal"] = events
         bill = closed(self.req, events, start_ns=100, end_ns=10**14)
         bundle["leases"] = bill

@@ -75,6 +75,8 @@ class History:
         self.attempts = self.paid = self.actual = self.after = 0
 
     def append(self, req, folder, *, executions=None):
+        from switch_rewrite_probe import sequence
+
         local._identity((folder / usage.FILE).lstat())
         events = usage.read(folder)
         ledger = read_bill(folder)
@@ -82,9 +84,12 @@ class History:
         report = usage._verified(
             req, self.request, events, ledger=ledger, history=self, register=True
         )
+        # A crash can separate the final accepted export from "done". The
+        # journal is still incomplete evidence, but no scheduled export is left.
         require(
             report["status"] != "complete"
             and report["attempts"]
+            and report["accepted"] < sum(1 for _ in sequence(req))
             and not report["prefix_deficit_ns"],
             "completed or invalid profile cannot be retried",
         )
