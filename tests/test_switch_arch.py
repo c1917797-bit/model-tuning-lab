@@ -6,10 +6,13 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from switch_arch import build_architecture, inspect_config
+try:
+    from switch_arch import build_architecture, inspect_config
+finally:
+    sys.path.pop(0)
 
 
-class ArchitectureTest(unittest.TestCase):
+class ArchitectureFixture:
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -44,6 +47,8 @@ class ArchitectureTest(unittest.TestCase):
     def result(self):
         return build_architecture(self.source, self.target, self.catalog)
 
+
+class ArchitectureTest(ArchitectureFixture, unittest.TestCase):
     def test_config_only(self):
         result = self.result()
         self.assertIn("cache", result["changed"])
@@ -53,18 +58,6 @@ class ArchitectureTest(unittest.TestCase):
         self.assertEqual(result["target"]["features"]["linear_layers"], 1)
         self.assertTrue({"mtp", "vision", "linear_attention"} <= set(result["changed"]))
         self.assertNotIn("do-not-emit-in-reports", json.dumps(result))
-
-    def test_exact_cover_with_interactions(self):
-        try:
-            import scipy.optimize
-        except ImportError:
-            self.skipTest("requires switch extra")
-        if not hasattr(scipy.optimize, "milp"):
-            self.skipTest("requires scipy with MILP")
-        from switch_planner import cover
-        self.assertEqual(cover(**self.result()["graph"])["cost"], 6)
-        self.catalog["interactions"][-1][-1] = None
-        self.assertEqual(cover(**self.result()["graph"])["selected"], ["combined"])
 
     def test_reject_stale_review_or_uncovered_nodes(self):
         for key, value in (("reviewed", False), ("reviewed", 1), ("evidence", " "),

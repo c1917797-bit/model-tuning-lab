@@ -3,16 +3,22 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/"scripts"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 try:
-    import scipy
-    import yaml
-except ImportError:
-    raise unittest.SkipTest("requires switch extra")
-from switch_planner import plan, cover, transfer
-from switch_replay import replay
-from switch_feedback import feedback
+    from test_switch_arch import ArchitectureFixture
+    from switch_planner import plan, cover, transfer
+    from switch_replay import replay
+    from switch_feedback import feedback
+finally:
+    del sys.path[:2]
+
+
+class ArchitectureSolverTest(ArchitectureFixture, unittest.TestCase):
+    def test_exact_cover_with_interactions(self):
+        self.assertEqual(cover(**self.result()["graph"])["cost"], 6)
+        self.catalog["interactions"][-1][-1] = None
+        self.assertEqual(cover(**self.result()["graph"])["selected"], ["combined"])
 
 
 class TestSwitch(unittest.TestCase):

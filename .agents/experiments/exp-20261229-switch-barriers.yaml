@@ -1,0 +1,56 @@
+schema: model-tuning-experiment/v1
+id: exp-20261229-switch-barriers
+status: completed
+decision: accepted
+scope: Only the local layer 3 BF16 K/V projection fence schedule on one 910B4 with synthetic activations. No model or deployment approval.
+owner: model-tuning-lab
+hypothesis: Retain the 64-row GEMM shape rejected cuts had changed. Reduce host synchronizations over a block of 64 independent projections.
+objective: Test transfer and re-ranking under the same correctness threshold.
+git:
+  branch: work/switch-loop-cch910
+  base_commit: 0804bc5bacc1b2d48284bd17b6496142dbb60634
+  stage_commits: []
+environment:
+  source_commit: null
+  model: Qwen3.6-27B to Qwen3.8-27B
+  source_index: a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b
+  target_index: 77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df
+  tokenizer_revision: not applicable
+  dtype_or_quantization: BF16
+  framework_versions: {torch: 2.9.1+cpu, torch_npu: 2.9.1, python: 3.11.6}
+  cann_driver_firmware: {cann: 9.0.0, driver: 25.5.0, firmware: unknown}
+  hardware_topology: {soc: Ascend910B4, physical: 2, logical: 0}
+  runtime_topology: {tp: 1, scheduler: MAIN, worker_observed: true}
+protocol:
+  command: python scripts/switch_trial.py PLAN SOURCE TARGET RECEIPT
+  primary_metric: ratio of paired arm median wall times minus one
+  correctness_guardrails: [all BF16 bits equal including warmups, matching weight and execution identities]
+  acceptance_thresholds: [nonnegative median gain, nonnegative worst-time margin, exact same shape]
+  regression_thresholds: [any bit difference, any regression in either time comparison]
+  abort_conditions: [foreign workers, invalid lease, drift, wrong physical binding, target bit difference]
+  warmup: 3 per arm
+  repetitions: 8
+  seed: 1739
+  order: alternating forward and reverse, paired identical inputs
+  shape: 64 independent matrices of shape [64,5120] multiplied by the transpose of [2048,5120], stack before final sync
+results:
+  baseline: 64 fences per group, includes the final timer synchronization
+  candidate: measured Qwen3.6 at 32,16,8,4,2,1. Transferred two sequential selections to Qwen3.8.
+  cold: {}
+  steady:
+    source_median_ms: [4.3337, 2.763525, 2.125165, 1.781005, 1.618745, 1.52614, 1.53624]
+    target:
+      - {barriers: 8, reference_ms: 4.31821, measured_ms: 1.83892, gain_pct: 134.823157, byte_equal: true}
+      - {barriers: 4, reference_ms: 4.318795, measured_ms: 1.668015, gain_pct: 158.918235, byte_equal: true}
+    next_unmeasured: [2, 1, 16, 32]
+  boundary: No throughput attribution outside this group. No end-to-end inference or service speedup.
+  lifecycle: {owner_start_utc: "2026-12-29T07:39:58Z", owner_end_utc: "2026-12-29T07:40:38Z"}
+  resources: {cards: 1, owner_seconds: 40, idle_before_after: true}
+artifacts:
+  - plan-sha256:fba5fe1c37f31db83836f4c07eea2d68bf7699de91a44332b516295dc733fb61
+  - receipt-sha256:6f24a5c81aec74ee706c73e936df0a7e5ef8e31f9bb0b34355326b43f4fd9587
+decision_reason: Both measured barrier schedules passed the local screen. Idle evidence and the native exit were checked separately.
+next_loop: Verify the full engine independently. Do not copy timing gains into a service claim.
+rollback:
+  command: Native one-shot process exited and released its single-device lock.
+  verified: true

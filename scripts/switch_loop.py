@@ -2,6 +2,9 @@
 import argparse
 import datetime
 import json
+import math
+import re
+import hashlib
 from pathlib import Path
 
 import check_skill_acceptance as routing
@@ -9,6 +12,7 @@ import skill_evolution
 from switch_arch import build_architecture
 from switch_planner import cover
 from switch_trial import digest, require, script_id, replay
+from switch_release import verify
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTES = [
@@ -54,6 +58,7 @@ def plan(case):
                   changed=arc["changed"], excluded=arc["excluded"], cover=chosen,
                   deployment_permitted=False)
     for name in ("source", "target"):
+        require(re.fullmatch("[a-f0-9]{64}", case[name+"_index"]), "missing weight index")
         result[name] = dict(config_sha256=arc[name]["sha256"], index_sha256=case[name+"_index"])
     if case["mode"] == "projection":
         require("reuse-kv" in chosen["selected"]
@@ -61,9 +66,19 @@ def plan(case):
                 and case["catalog"]["options"]["reuse-kv"]["mode"] == "reuse",
                 "selected implementation has no audited KV adapter")
         require(case["budget"] in (1, 2), "invalid budget")
-        result.update(rows=[32, 16, 8, 4, 2, 1], budget=case["budget"],
+        result.update(knob="barriers", rows=[32, 16, 8, 4, 2, 1], budget=case["budget"],
                       scripts={p: script_id(p) for p in
                                ("switch_projection.py", "switch_trial.py", "switch_planner.py")})
+    elif case["mode"] == "engine":
+        from switch_engine import FILES
+        require("reuse-kv" in chosen["selected"] and case["budget"] == 2
+                and "attention" in arc["graph"]["options"]["reuse-kv"][0]
+                and case["catalog"]["options"]["reuse-kv"]["mode"] == "reuse",
+                "unknown engine binding")
+        for side in ("source", "target"):
+            require(re.fullmatch("[a-f0-9]{64}", case[side+"_tokenizer"]), "missing tokenizer")
+            result[side]["tokenizer_sha256"] = case[side+"_tokenizer"]
+        result.update(scripts={p: script_id(p) for p in FILES})
     elif case["mode"] == "service":
         from switch_online import schedule
         result.update(schedule(case, chosen))
@@ -76,10 +91,67 @@ def observe(case, frozen, receipt):
     require(digest(plan(case)) == digest(frozen), "stale plan or scope")
     if case["mode"] == "projection":
         result = replay(frozen, receipt)
-        require(digest(result) == digest(receipt["decision"]), "inconsistent device replay")
-        require(bool(result["feedback"]), "no target decision")
+        # BLAS on ARM and Windows can differ in the last bits of a solve.
+        # Only relax regression coefficients; hashes, raw timings and choices stay exact.
+        original = receipt["decision"]
+        for expected, actual in zip(result["feedback"], original["feedback"]):
+            if expected["migration"] is not None:
+                for key in ("prior", "posterior", "sd", "net_lower"):
+                    raw = actual["migration"][key]
+                    require(type(raw) is float and math.isclose(expected["migration"][key], raw,
+                            rel_tol=1e-12, abs_tol=1e-14), "regression drift")
+                    expected["migration"][key] = raw
+        require(digest(result) == digest(original), "inconsistent device replay")
         return dict(**result, evidence=digest(receipt), plan_sha256=digest(frozen),
                     scope="projection only", next_action="review", skill="mst-experience-ingestion")
+    if case["mode"] == "engine":
+        from switch_engine import validate, points
+        from switch_planner import transfer
+        src, dst = receipt["source"], receipt["target"]
+        require(frozen["scripts"] == {p: script_id(p) for p in frozen["scripts"]},
+                "engine implementation changed")
+        arms = validate(frozen, dst, src)
+        for report in (src, dst):
+            expected = 3 if report is src else 2
+            require(len(report["arms"]) <= expected and
+                    (len(report["arms"]) == expected or report["arms"][-1]["accepted"] is False)
+                    and type(report["complete"]) is bool, "truncated canary")
+            require(set(report["versions"]) == {"torch", "torch_npu", "vllm", "vllm_ascend"},
+                    "missing software identity")
+            require(report["start_ns"] < report["end_ns"] and report["load_seconds"] > 0
+                    and all(pids and all(type(pid) is int and pid > 0 for pid in pids)
+                            for pids in report["workers"].values()), "invalid worker or load record")
+            base_sample = report["arms"][0]["warmup"][0]
+            for entry in report["arms"]:
+                require(type(entry["accepted"]) is bool and len(entry["warmup"]) == 2,
+                        "missing paired warmup")
+                if entry["accepted"]:
+                    require(all(base_sample[k] == entry["warmup"][0][k]
+                                for k in ("ids","prompt_ids","tokens")), "baseline drift")
+                for sample in entry["warmup"] + [v for pair in entry["samples"] for v in pair.values()]:
+                    require(all(re.fullmatch("[a-f0-9]{64}", sample[k])
+                                for k in ("ids", "prompt_ids")) and
+                            type(sample["tokens"]) is int and 8 <= sample["tokens"] <= 128 and
+                            math.isfinite(sample["seconds"]) and sample["seconds"] > 0 and
+                            0 <= sample["correct"] <= 8, "invalid engine sample")
+        feedback = []
+        for arm in arms:
+            row = dict(width=arm["width"], matched=arm["accepted"], gain=None, route="review")
+            if arm["accepted"]:
+                base = next(a for a in src["arms"] if a["width"] == arm["width"])
+                gain, tail = points(arm)
+                update = transfer([([1], points(base)[0])], [1], [gain], .1, 0)
+                for key in ("prior", "posterior", "sd", "net_lower"):
+                    require(math.isclose(update[key], arm["migration"][key],
+                                         rel_tol=1e-12, abs_tol=1e-14), "calibration mismatch")
+                if min(gain, tail) < 0 or not dst["complete"]:
+                    update["route"] = "review"
+                row.update(gain=gain, worst_time_margin=tail, calibration=update,
+                           route=update["route"])
+            feedback.append(row)
+        return dict(scope="fixed eight requests, engine only", evidence=digest(receipt),
+                    plan_sha256=digest(frozen), deployment_permitted=False,
+                    complete=dst["complete"], feedback=feedback)
     from switch_online import update
     return update(case, frozen, receipt)
 
@@ -94,6 +166,7 @@ def main():
             sub.add_argument("frozen")
         if command == "observe":
             sub.add_argument("receipt")
+            sub.add_argument("--source")
         sub.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     case = load(args.case)
@@ -102,7 +175,21 @@ def main():
     if args.action == "plan":
         report = plan(case)
     elif args.action == "observe":
-        report = observe(case, load(args.frozen), load(args.receipt))
+        value = load(args.receipt)
+        if case["mode"] in ("projection", "engine"):
+            paths = [args.receipt]
+            if case["mode"] == "engine":
+                require(args.source is not None, "provide --source SOURCE.json")
+                paths.insert(0, args.source)
+                value = dict(source=load(args.source), target=value)
+            for path in paths:
+                proof = Path(path).with_suffix("").with_name(Path(path).stem+"-proof.json")
+                verify(load(proof), path, [2,3,4,5] if case["mode"] == "engine"
+                       else [value["source"]["environment"]["physical"]])
+        report = observe(case, load(args.frozen), value)
+        if case["mode"] in ("projection", "engine"):
+            report["native_receipts"] = [hashlib.sha256(Path(p).read_bytes()).hexdigest()
+                                         for p in paths]
     else:
         from switch_service import service_run
         frozen = load(args.frozen)

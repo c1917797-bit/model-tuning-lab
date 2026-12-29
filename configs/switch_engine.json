@@ -1,0 +1,62 @@
+{
+  "task": "cch910 Qwen3.6-27B to Qwen3.8-27B native vLLM batch canary",
+  "mode": "engine",
+  "budget": 2,
+  "source_path": "../switch-device-910/qwen36.json",
+  "target_path": "../switch-device-910/qwen38.json",
+  "source_index": "a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b",
+  "target_index": "77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df",
+  "catalog": {
+    "source_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+    "target_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    "cost_unit": "hours",
+    "reviewed": true,
+    "evidence": "exp-20261229-switch-cch910: text configs identical; layer 3 K/V keys present. Estimated review hours only",
+    "options": {
+      "reuse-kv": {
+        "mode": "reuse",
+        "covers": [
+          "attention"
+        ],
+        "cost": 0.1
+      },
+      "rewrite-attention": {
+        "mode": "new",
+        "covers": [
+          "attention"
+        ],
+        "cost": 2
+      },
+      "verify-runtime": {
+        "mode": "adapt",
+        "covers": [
+          "model",
+          "graph"
+        ],
+        "cost": 1
+      },
+      "reuse-unchanged": {
+        "mode": "reuse",
+        "covers": [
+          "cache",
+          "ffn",
+          "linear_attention",
+          "mtp",
+          "vision"
+        ],
+        "cost": 0.5
+      },
+      "full-reuse": {
+        "mode": "reuse",
+        "covers": [
+          "model",
+          "graph"
+        ],
+        "cost": 0
+      }
+    },
+    "interactions": []
+  },
+  "source_tokenizer": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "target_tokenizer": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+}

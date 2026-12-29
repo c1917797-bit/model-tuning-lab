@@ -105,19 +105,33 @@ def _compare(torch, expected, actual):
             float((actual.float()-expected.float()).abs().max().item()))
 
 
-def _measure(torch, weight, rows, synchronize):
+def _queue(torch, x, weight, barriers, synchronize):
+    """Same 64 independent 64-row calls. The outer timing fence is the last barrier."""
+    outputs = []
+    interval = 64 // barriers
+    for i, block in enumerate(x):
+        outputs.append(torch.nn.functional.linear(block, weight))
+        if (i+1) % interval == 0 and i+1 < 64:
+            synchronize()
+    return torch.stack(outputs)
+
+
+def _measure(torch, weight, rows, synchronize, sync_only=False):
     rng = torch.Generator(device="cpu").manual_seed(SEED)
     results = {str(r): dict(timing_ms=[], correctness=True, max_abs=0.0) for r in rows}
     orders = []
     for i in range(-WARMUP, REPEATS):
-        x = torch.randn((64, weight.shape[1]), generator=rng, dtype=torch.float32)
+        shape = (64, 64, weight.shape[1]) if sync_only else (64, weight.shape[1])
+        x = torch.randn(shape, generator=rng, dtype=torch.float32)
         x = x.to(dtype=torch.bfloat16).to(weight.device)
+        if sync_only:
+            x = x.unbind(0)
         order = rows if i % 2 == 0 else rows[::-1]
         outputs = {}
         for r in order:
             synchronize()
             start = time.perf_counter_ns()
-            out = _project(torch, x, weight, r)
+            out = _queue(torch, x, weight, r, synchronize) if sync_only else _project(torch, x, weight, r)
             synchronize()
             ms = (time.perf_counter_ns()-start)/1e6
             outputs[r] = out
@@ -135,12 +149,12 @@ def _measure(torch, weight, rows, synchronize):
     for item in results.values():
         median = statistics.median(item["timing_ms"])
         _require(math.isfinite(median) and median > 0, "invalid timing")
-        item.update(tokens_per_second=64000/median, median_ms=median,
+        item.update(projected_rows_per_second=(4096000 if sync_only else 64000)/median, median_ms=median,
                     decision="screen_only" if item["correctness"] else "rejected")
     return results, orders
 
 
-def run(model, rows, plan_sha256, run_id=None):
+def run(model, rows, plan_sha256, run_id=None, sync_only=True):
     start = time.time_ns()
     run_id = run_id or uuid.uuid4().hex
     _require(re.fullmatch(r"[a-zA-Z0-9_-]{1,96}", run_id), "invalid run id")
@@ -168,8 +182,8 @@ def run(model, rows, plan_sha256, run_id=None):
         table = subprocess.run(["npu-smi", "info"], capture_output=True, check=True,
                                timeout=15, text=True).stdout
         env["npu_smi"] = _pid_proof(table, env["physical"], pids)
-        results, orders = _measure(torch, weight, rows, torch.npu.synchronize)
-    return dict(schema="switch-projection/v1", source_sha256=_sha(
+        results, orders = _measure(torch, weight, rows, torch.npu.synchronize, sync_only)
+    return dict(schema="switch-projection/v2", knob="barriers" if sync_only else "rows", source_sha256=_sha(
         Path(__file__).read_bytes().replace(b"\r\n", b"\n")), run_id=run_id,
         plan_sha256=plan_sha256, start_ns=start, end_ns=time.time_ns(),
         environment=env, results=results, orders=orders, seed=SEED, warmup=WARMUP,

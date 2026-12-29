@@ -1,7 +1,7 @@
 """Two-checkpoint transfer under one native MAIN single-device allocation.
 
 No weight download, checkout changes or external serving. The control is the
-unsplit projection. Time and quality are operator-only, never service metrics.
+same sequence with one fence per projection. Never service metrics.
 """
 import argparse
 import hashlib
@@ -34,7 +34,8 @@ def verify_run(record, model, rows, binding):
     env = record["environment"]
     proof = env["npu_smi"]
     card = env["physical"]
-    require(record["schema"] == "switch-projection/v1" and record["plan_sha256"] == binding
+    require(record["schema"] == "switch-projection/v2" and record["knob"] == "barriers"
+            and record["plan_sha256"] == binding
             and record["source_sha256"] == script_id("switch_projection.py")
             and record["config_sha256"] == model["config_sha256"]
             and record["index_sha256"] == model["index_sha256"]
@@ -55,7 +56,7 @@ def verify_run(record, model, rows, binding):
         times = item["timing_ms"]
         require(len(times) == REPEATS and all(math.isfinite(x) and x > 0 for x in times)
                 and statistics.median(times) == item["median_ms"]
-                and item["tokens_per_second"] == 64000/item["median_ms"]
+                and item["projected_rows_per_second"] == 4096000/item["median_ms"]
                 and type(item["correctness"]) is bool and math.isfinite(item["max_abs"])
                 and item["max_abs"] >= 0 and (not item["correctness"] or item["max_abs"] == 0),
                 "bad measurement")
@@ -86,7 +87,20 @@ def rank(source, pool, seen):
     scores = search(x, y, [[math.log2(row)/2, 1] for row in left])
     for s in scores:
         s["rows"] = left[s["index"]]
-    return scores
+    # Calibrate the old strategy curve against the measured target residuals.
+    # Prefer higher calibrated benefit only among indistinguishable probabilities.
+    for s in scores:
+        s["expected_gain"] = calibrate(source, seen, s["rows"])["posterior"]
+    return sorted(scores, key=lambda s: (round(s["two"], 2), s["expected_gain"]), reverse=True)
+
+
+def calibrate(source, seen, row):
+    features = lambda r: [1, math.log2(r)/6, metrics(source, r)[0]]
+    history = [(features(r), metrics(source, r)[0]) for r in (32, 16, 8, 4, 2, 1)
+               if source["results"][str(r)]["correctness"]]
+    history += [(features(r), point[0]) for r, point in seen.items()
+                if r != row and point[2] > 0]
+    return transfer(history, features(row), [seen[row][0]] if row in seen else [], .1, 0)
 
 
 def replay(plan, receipt, runner=None):
@@ -121,13 +135,13 @@ def replay(plan, receipt, runner=None):
         end = target["end_ns"]
         values = metrics(target, row)
         seen[row] = values
-        # One matched historical strategy and one independent target observation.
+        # A failed numerical check never contributes a positive migration signal.
         update = None
         if values[2] > 0:
-            update = transfer([([1], metrics(source, row)[0])], [1], [values[0]], .1, 0)
+            update = calibrate(source, seen, row)
             if min(values) < 0:
                 update["route"] = "review"
-        feedback.append(dict(rows=row, one=scores[0]["one"], two=scores[0]["two"],
+        feedback.append(dict(barriers=row, one=scores[0]["one"], two=scores[0]["two"],
                              source_gain=metrics(source, row)[0], target_gain=values[0],
                              tail_margin=values[1], byte_match=values[2] > 0,
                              migration=update, run_digest=digest(target),
@@ -136,13 +150,15 @@ def replay(plan, receipt, runner=None):
             break
     require(len(receipt["targets"]) == len(feedback), "unscheduled trials")
     return dict(feedback=feedback, deployment_permitted=False,
+                excluded=[r for r in pool if not source["results"][str(r)]["correctness"]],
                 remaining=[s["rows"] for s in rank(source, pool, seen)] if feedback
                 and feedback[-1]["byte_match"] else [])
 
 
 def execute(plan, source, target, out):
     binding = digest(plan)
-    require(plan["mode"] == "projection" and plan["rows"] == [32, 16, 8, 4, 2, 1]
+    require(plan["mode"] == "projection" and plan["knob"] == "barriers"
+            and "reuse-kv" in plan["cover"]["selected"] and plan["rows"] == [32, 16, 8, 4, 2, 1]
             and plan["budget"] in (1, 2) and plan["scripts"] == {p: script_id(p) for p in
             ("switch_projection.py", "switch_trial.py", "switch_planner.py")}, "unsupported plan")
     for name, folder in (("source", source), ("target", target)):
