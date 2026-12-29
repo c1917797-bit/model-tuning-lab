@@ -2,7 +2,9 @@
 
 [自进化模型适配 Agent 的完整目标与十项验收条件](docs/SWITCH_GOAL.md) · [模型切换、Profiling、联合寻优和反馈回放](docs/SWITCH_JOINT.md)
 
-**模型切换 P0**　从[离线开发、验收和长期目标](docs/SWITCH_P0.md)开始。在仓库根执行 `python -B scripts/switch_loop.py p0 cpu --out ../switch-run-01`，一次跑完源码分析、算子生成、可撤销集成、Batch 16 选点与反馈。使用新目录，示例仅在 CPU 执行。
+**换模性能测试**　每次换模都用指定的[原始 query_rewrite.jsonl](benchmarks/query_rewrite/README.md)，固定 Batch 1、5、8、16。每档每臂按原顺序跑 357 行，主测 320 行、补测 37 行。先比较新模型优化版与原生版，再与老模型最优版比较。在线并发单独测。先在仓库根运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` 核对原件和待测项。上卡须另获授权。
+
+**模型切换 P0**　从[离线开发、验收和长期目标](docs/SWITCH_P0.md)开始。在仓库根执行 `python -B scripts/switch_loop.py p0 cpu --out ../switch-run-01`，一次跑完源码分析、算子生成、可撤销集成、Batch 16 选点与反馈。使用新目录，示例仅在 CPU 执行。选点结果不计入上述四档性能成绩。
 
 模型切换验证请从[维护者工作流](docs/SWITCH_LOOP.md)开始。另见[算法和真机决策](docs/SWITCH_ALGORITHMS.md)、[演讲稿](docs/SWITCH_AGENT_TALK.md)和[洞察库周报](docs/INSIGHT_BRIDGE.md)。
 

@@ -2,6 +2,12 @@
 
 只做上卡前开发时使用 [P0 离线闭环](SWITCH_P0.md)。它独立于下方的设备流程。原有 `plan` 仍使用已审核目录，`p0 prepare` 可对支持的源码模式生成候选并运行 CPU 检查。
 
+## 每次换模的指定性能测试
+
+在仓库根目录运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`。按[原始 query_rewrite.jsonl 协议](../benchmarks/query_rewrite/README.md)核对文件摘要和两组对照的待测项。此步在本地执行。以下设备操作均须另获授权。
+
+固定 Batch 1、5、8、16，每档每臂每轮保留 357 行原始顺序和重复请求。主测前 320 行，另测最后 37 行。末批补位不算新增样本。先比较新模型优化版与原生版，合格后重新计时，与老模型最优版比较。用 `joint rewrite report` 复核两组各自的主测和补测回执。缺失项标记未测。下文的接入检查、筛选、在线并发及独立精度测试分别记录。
+
 先读 [AGENTS.md](../AGENTS.md) 和 [主机准入规则](../.agents/skills/chicaihong01-host-maintenance/SKILL.md)。本流程用 AWMCP 的宿主机动作传送经过核对的脚本和计划，凭据只进入连接器验证字段。代码没有远程凭据、固定 peer 或申请生产权限的能力。
 
 ## 从模型到实验

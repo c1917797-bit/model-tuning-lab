@@ -48,9 +48,14 @@ skills:
       - query_rewrite.jsonl
       - 换模后固定批量性能验证
       - 换模性能测试
+      - 换模后做性能测试
+      - 模型切换后跑固定 Batch 1/5/8/16
       - 模型切换后的性能测试
       - 模型切换后的性能验证
       - 给定的数据集进行性能测试
+      - 用我给的数据集测性能
+      - 指定的数据集做性能测试
+      - 指定数据集做性能测试
       - 指定数据集进行性能测试
       - 指定数据集测性能
       - 跑换模性能
@@ -59,6 +64,14 @@ skills:
       - 用指定数据集跑性能
       - 固定 Batch 1、5、8、16 的性能测试
     scope:
+      - README.md
+      - AGENTS.md
+      - .agents/HANDOFF.md
+      - .agents/skills/ascend-inference-tuning-loop/**
+      - docs/SWITCH_LOOP.md
+      - docs/SWITCH_P0.md
+      - docs/SWITCH_GOAL.md
+      - docs/SWITCH_JOINT.md
       - benchmarks/query_rewrite/**
       - .agents/skills/ascend-benchmark-evidence/**
       - docs/SWITCH_REWRITE_*.md

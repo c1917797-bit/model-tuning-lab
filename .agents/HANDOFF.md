@@ -7,6 +7,12 @@ Start with [AGENTS.md](../AGENTS.md), the [Skill registry](skills.registry.yaml)
 and the [runbook](../docs/RUNBOOK.md). For the previous record and historical
 host notes, see the [pre-review handoff](https://github.com/c1917797-bit/model-tuning-lab/blob/5c8bb986d550842dafaffd34204d67b293b5c2d3/.agents/HANDOFF.md).
 
+For every model switch, start with the [original query_rewrite.jsonl protocol](../benchmarks/query_rewrite/README.md).
+Run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` locally.
+Keep all 357 requests at fixed batch 1, 5, 8, 16 in both comparisons.
+Review the 320 primary and 37 tail rows separately with `joint rewrite report`.
+Leave missing cells unmeasured. Device access requires separate authorization.
+
 ## 1. North Star
 
 Make Ascend optimization reproducible from the first hypothesis through

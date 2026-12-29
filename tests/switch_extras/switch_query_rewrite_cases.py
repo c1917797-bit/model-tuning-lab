@@ -136,6 +136,18 @@ class QueryRewrite(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "protocol drift"):
                         flow.check(incomplete)
 
+    def test_tail_cannot_replace_the_last_original_with_a_duplicate(self):
+        # All group counts, widths and padding still match. Only row 357 changes.
+        for index, width in enumerate((1, 5, 8, 16)):
+            with self.subTest(batch=width):
+                p = deepcopy(self.plan)
+                groups = p["coverage"][index]["groups"]
+                batch, offset = divmod(flow.ROWS - flow.COMMON - 1, width)
+                self.assertEqual(groups[batch][offset], digest([flow.SHA256, flow.ROWS]))
+                groups[batch][offset] = groups[0][0]
+                with self.assertRaisesRegex(ValueError, "protocol drift"):
+                    flow.check(p)
+
     def test_plan_cannot_silently_change_workload(self):
         for k, v in (
             ("coverage", []),
@@ -210,6 +222,54 @@ class QueryRewrite(unittest.TestCase):
                     self.assertIn(skill, routing.select(catalog, task, path))
         for task in ("用我给定的数据集进行精度测试", "读入指定数据集", "解释 Batch 1、5、8、16"):
             self.assertNotIn(skill, routing.select(catalog, task, "scripts/switch_loop.py"))
+
+    def test_switch_entrypoints_select_the_benchmark_and_replay_the_warning(self):
+        catalog = routing.catalog()
+        skill = "ascend-benchmark-evidence"
+        paths = (
+            "README.md",
+            "AGENTS.md",
+            ".agents/HANDOFF.md",
+            ".agents/skills/ascend-inference-tuning-loop/references/switch-p0.md",
+            "docs/SWITCH_LOOP.md",
+            "docs/SWITCH_P0.md",
+            "docs/SWITCH_JOINT.md",
+            "docs/SWITCH_GOAL.md",
+            "benchmarks/query_rewrite/README.md",
+            "scripts/switch_loop.py",
+            "configs/switch_engine.json",
+        )
+        for task in (
+            "用我给定的数据集进行性能测试这个要求也沉淀到我的维护者skill的代码仓中",
+            "用我指定的数据集做性能测试",
+            "请用指定数据集做性能测试",
+            "用我给的数据集测性能",
+            "换模后做性能测试",
+            "模型切换后跑固定 Batch 1/5/8/16",
+        ):
+            _, warnings = switch_joint.switch_loop.route(dict(mode="joint", task=task))
+            self.assertIn("switch-first", warnings)
+            for path in paths:
+                with self.subTest(task=task, path=path):
+                    self.assertIn(skill, routing.select(catalog, task, path))
+        for task in ("按我的数据集做精度测试", "解释固定 Batch 1/5/8/16", "用我给的数据集做分词"):
+            for path in paths:
+                with self.subTest(task=task, path=path):
+                    self.assertNotIn(skill, routing.select(catalog, task, path))
+
+    def test_quickstart_uses_the_pinned_widths_and_counts(self):
+        info = flow.inspect()
+        widths = [str(row["batch"]) for row in info["fixed_batch_matrix"]]
+        for path, separator in (
+            ("README.md", "、"),
+            ("docs/SWITCH_LOOP.md", "、"),
+            (".agents/HANDOFF.md", ", "),
+        ):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            for item in (flow.DATA.name, separator.join(widths), "joint rewrite inspect"):
+                self.assertIn(item, text, path)
+            for count in ("main_requests", "coverage_requests", "all_requests"):
+                self.assertIn(str(info["batches"][0][count]), text, path)
 
     def test_tuning_skill_and_switch_warning_follow_the_actual_matrix(self):
         skill = "ascend-inference-tuning-loop"
