@@ -293,6 +293,29 @@ def continuation_value(probability, floor, expected_seconds):
     return 0.0 if math.isclose(probability, charge, rel_tol=1e-12) else probability - charge
 
 
+def _graph(options, mask, budget):
+    """Commit to all first trials, directed alternatives and exact reserves."""
+    order = sorted(range(len(options)), key=lambda i: options[i]["candidate"])
+    nodes = []
+    for i in order:
+        item = options[i]
+        nodes.append(
+            dict(
+                candidate=item["candidate"],
+                screen_ns=budget.screen(item) if budget else None,
+                terminal_ns=budget.terminal(item) if budget else None,
+                after_miss=[options[j]["candidate"] for j in order if mask[i][j]],
+            )
+        )
+    return dict(
+        scope="eligible_candidates",
+        candidates=len(options),
+        directed_edges=sum(map(sum, mask)),
+        with_successor=sum(map(any, mask)),
+        graph_sha256=digest(nodes),
+    )
+
+
 def select(
     case,
     items,
@@ -308,6 +331,7 @@ def select(
     _context=None,
 ):
     adaptive = evidence.adaptive_enabled(policy)
+    full = evidence.full_lookahead_enabled(policy)
     enabled = policy.get("gp_calibration", False)
     require(type(enabled) is bool, "gp_calibration must be a boolean")
     if enabled and gp_history is None:
@@ -400,6 +424,8 @@ def select(
         common["objective"] = objective
     if adaptive:
         common["adaptive_gp"] = True
+    if full:
+        common["full_lookahead"] = True
     if state is not None:
         common["gp_calibration"] = state
     if any(r["hard_failures"] for r in rows):
@@ -557,7 +583,23 @@ def select(
                 enriched.append(row)
             return enriched
 
-        successors = edges(shortlist)
+        if full:
+            # At most 128 enumerated layouts and one admitted operator. Filter
+            # prior vetoes, dated holds and hard budgets before building edges.
+            require(len(options) <= 129, "too many joint candidates for full lookahead")
+            full_mask = edges(options)
+            common["lookahead_graph"] = _graph(options, full_mask, budget)
+            if common["lookahead_graph"]["directed_edges"]:
+                # The conditional maximum is taken inside the expectation.
+                # Splitting successors by batch would lose adaptive policies.
+                shortlist = options
+                common["marginal_candidates"] = len(options)
+                successors = full_mask
+            else:
+                # Independent marginals can still be scored in bounded blocks.
+                successors = edges(shortlist)
+        else:
+            successors = edges(shortlist)
         method = "two" if any(map(any, successors)) else "one"
         conditional = adaptive and efficient and continuation_floor is not None and method == "one"
         if conditional:
@@ -674,6 +716,8 @@ def select(
         request["prior_sha256"] = digest(chosen["transfer"] or chosen["memory"])
     if enabled and "raw_gp" in chosen:
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
+    if "lookahead_graph" in common:
+        request["lookahead_graph_sha256"] = common["lookahead_graph"]["graph_sha256"]
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
         if rewrite_recall is not None:
@@ -896,14 +940,14 @@ def plan(
     if _decision_audit is not None:
         import switch_decision_audit
 
-        def replay_design(params):
+        def replay_design(params, *, bounded=False):
             # Use only the final verified prefix. No shadow trial can advance
             # a lease, residual history or the frozen continuation threshold.
             return select(
                 case,
                 items,
                 profile,
-                policy,
+                dict(policy, full_lookahead=False) if bounded else policy,
                 rows,
                 continuation_floor=floor,
                 gp_history=history if enabled else None,

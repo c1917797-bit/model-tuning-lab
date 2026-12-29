@@ -110,8 +110,17 @@ For a priced switch, [reserve the full fixed-batch protocol](../../../../docs/SW
 before ranking. Pin each checked plan and price with `joint rewrite reserves`,
 replay with `--rewrite-reserves`, and pass the winning decision to `joint rewrite budget`.
 Stop on a deficit. Keep all four widths, both tails and both comparisons in scope.
+Before a retry, [check the collector clock](../../../../docs/SWITCH_REWRITE_ABORT.md)
+against all releases and completed reviews. Keep independent proof of when the
+actual new lease starts.
 An unpriced screen is exploratory and cannot establish a switch result.
 Review [one- and two-step probabilities](../../../../docs/SWITCH_ACQUISITION.md).
+For new policies with more than 12 legal trials, consider
+[`joint plan --full-lookahead`](../../../../docs/SWITCH_FULL_LOOKAHEAD.md)
+before committing the first request. Check the directed pair count and the
+cost of a full CPU replay. With `--decision-audit`, compare the bounded
+choice on the same prefix. A higher estimated rate can change when to stop.
+Keep all observations bound to their original policy.
 With two usable observations, scan every eligible first draw before the last
 slot. For a fixed pair distinguish the common probability of either passing
 from the order-dependent cost of a continuation. A reverse calculation

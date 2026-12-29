@@ -3,8 +3,10 @@
 import argparse
 import json
 from pathlib import Path
+import time
 
 import switch_query_rewrite as workload
+import switch_reprofile_recovery as recovery
 import switch_rewrite_cost as cost
 import switch_rewrite_cutoff as cutoff
 import switch_rewrite_abort as abort
@@ -289,6 +291,19 @@ def _prior_executions(decision, reserves):
     return PriorExecutions(checked)
 
 
+def _not_before_ns(manifest, failures, screen_ledger, diagnostic):
+    """Earliest next start on the monotonic clock already checked by task.reconcile."""
+    # A closed lease may touch its successor. A review must strictly precede it.
+    earliest = max((lease["end_ns"] for lease in manifest["leases"]), default=0)
+    if failures and failures["reviews"]:
+        earliest = max(earliest, failures["reviews"][-1]["reviewed_ns"] + 1)
+    if screen_ledger is not None:
+        earliest = max(earliest, recovery.cursor(screen_ledger["leases"][-1]))
+    if diagnostic and diagnostic.get("reviewed_ns") is not None:
+        earliest = max(earliest, diagnostic["reviewed_ns"] + 1)
+    return earliest
+
+
 def account(
     plan,
     price,
@@ -312,6 +327,7 @@ def account(
     task_clock_sha256=None,
     history_reserves=None,
     _blocked=None,
+    _admission=None,
 ):
     """Value the paid prefix and reserve all remaining legs before the next start."""
     require(
@@ -463,6 +479,10 @@ def account(
     if previous_account is not None:
         result["incremental_paid_ns"] = _continue_account(previous_account, result)
         result["previous_account_sha256"] = digest(previous_account)
+    if _admission is not None and allocation is not None:
+        _admission["not_before_ns"] = _not_before_ns(
+            task_manifest, failures, screen_ledger, inventory["diagnostic"]
+        )
     return result
 
 
@@ -488,8 +508,9 @@ def collect_next(
     history_reserves=None,
     timeout_s=120,
 ):
-    """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
+    """Caller owns authorization, same-clock lease enforcement and deadlines."""
     blocked = set()
+    admission = {}
     result = account(
         plan,
         price,
@@ -509,8 +530,16 @@ def collect_next(
         screen_ledger=screen_ledger,
         history_reserves=history_reserves,
         _blocked=blocked,
+        _admission=admission,
     )
     require(result["eligible_for_review"], "no affordable validated rewrite continuation")
+    # Live dispatch only. A receipt can predate its release or a later failed
+    # attempt. Never infer the next admissible start from its final token.
+    now = time.perf_counter_ns()
+    require(
+        "not_before_ns" in admission and usage._number(now) and now >= admission["not_before_ns"],
+        "collector clock precedes a task release or completed review",
+    )
     prior = dict(prior=receipts[0], prior_coverage=receipts[1]) if len(receipts) >= 2 else {}
     return workload.collect(
         plan,

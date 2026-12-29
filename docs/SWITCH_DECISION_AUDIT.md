@@ -1,5 +1,7 @@
 # 复核下一次选点和四档验收费用
 
+已开启[全量两步前瞻](SWITCH_FULL_LOOKAHEAD.md)时，如果仍有两步路径且合法候选超过 12 项，另读 `shortlist_comparison`。它固定原始积分设计，只改变搜索范围。`status` 描述数值扰动，两者分别报告。
+
 换模始终使用[原始 query_rewrite 数据](../benchmarks/query_rewrite/README.md)。按固定 Batch 1、5、8、16 分别覆盖 357 行，主测 320 行、补测 37 行。先比较新模型优化版和原生版，首阶段主测与补测都通过后，再和老模型最优版对照。正式采集前要按[四段顺序](SWITCH_REWRITE_CAPTURE.md#激活前的四段检查)核对原件。以下命令只运行 CPU 规划与复核，不启动引擎。
 
 ## 在什么情况下要复核

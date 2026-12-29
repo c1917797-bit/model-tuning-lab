@@ -144,6 +144,38 @@ def audit(step, rerun, budget, *, adaptive):
         trials[-1]["refinement"] = True
     second, third = (rerun(params) for params in trials[1:])
     report.update(summary(step, second, third))
+    graph = step.get("lookahead_graph")
+    if graph is not None:
+        require(
+            all(trial.get("lookahead_graph") == graph for trial in (second, third)),
+            "lookahead eligibility or costs changed during audit",
+        )
+        report["lookahead_graph"] = graph
+        if graph["candidates"] > 12 and graph["directed_edges"]:
+            # Compare search width at a fixed prefix, independently of
+            # numerical stability. Do not mix the two policies' histories.
+            limited = rerun({}, bounded=True)
+            metric = report["metric"]
+            require(
+                limited.get("action") == "screen"
+                and limited["method"] == "two"
+                and _metric(limited) == metric
+                and limited.get("screen_budget") == step.get("screen_budget")
+                and limited.get("held") == step.get("held"),
+                "incomparable shortlist replay",
+            )
+            previous = _leader(limited, _scores(limited, metric))
+            selected = report["runs"][0]
+            report["shortlist_comparison"] = dict(
+                metric=metric,
+                bounded_choice=previous["choice"],
+                full_choice=selected["choice"],
+                changed=selected["choice"] != previous["choice"],
+                bounded_score=previous["value"],
+                full_score=selected["value"],
+                score_delta=selected["value"] - previous["value"],
+                previously_listed=selected["choice"] in previous["finalists"],
+            )
     for row, design in zip(report["runs"], trials):
         row["design"] = design
     if "continuation_floor" in step:

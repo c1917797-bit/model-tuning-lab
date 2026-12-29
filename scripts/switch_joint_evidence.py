@@ -54,8 +54,17 @@ def adaptive_enabled(policy):
     return enabled
 
 
+def full_lookahead_enabled(policy):
+    """Keep the original policy and its receipts separate from wider searches."""
+    require(isinstance(policy, dict), "expected a joint policy")
+    enabled = policy.get("full_lookahead", False)
+    require(type(enabled) is bool, "full_lookahead must be a boolean")
+    return enabled
+
+
 def validate_policy(case, profile, policy):
     adaptive_enabled(policy)
+    full_lookahead_enabled(policy)
     if "rewrite_profile_sha256" in case or profile.get("source") == "rewrite_msprof":
         require(
             policy["scope"] == "offline"

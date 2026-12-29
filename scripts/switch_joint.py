@@ -296,6 +296,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_tra
         "objective",
         "gp_calibration",
         "adaptive_gp",
+        "full_lookahead",
     ):
         if key in policy:
             advisory[key] = policy[key]
@@ -649,6 +650,15 @@ def run(args, out):
     case = load(CONFIG if fixture else args.case)
     policy = load(args.policy) if args.policy else None
     adaptive = evidence.adaptive_enabled(policy) if args.policy else False
+    full = evidence.full_lookahead_enabled(policy) if args.policy else False
+    if getattr(args, "full_lookahead", False):
+        require(
+            policy is None or policy.get("full_lookahead", True) is True,
+            "--full-lookahead conflicts with policy.full_lookahead",
+        )
+        full = True
+        if policy is not None:
+            policy["full_lookahead"] = True
     if getattr(args, "adaptive_gp", False):
         require(
             policy is None or policy.get("adaptive_gp", True) is True,
@@ -784,6 +794,7 @@ def run(args, out):
                 transition=entry,
                 policy_sha256=digest(policy) if args.policy else None,
                 **({"adaptive_gp": True} if adaptive else {}),
+                **({"full_lookahead": True} if full else {}),
                 deployment_permitted=False,
                 device_requested=False,
             )
@@ -828,6 +839,8 @@ def run(args, out):
         policy = defaults(case, profile, aux_trace=private)
         if adaptive:
             policy["adaptive_gp"] = True
+        if full:
+            policy["full_lookahead"] = True
     if linked:
         require(
             policy.get("scope") == "offline"
@@ -1185,6 +1198,8 @@ def run(args, out):
             for k in (
                 "screen_budget",
                 "adaptive_gp",
+                "full_lookahead",
+                "lookahead_graph",
                 "conditional_on_step",
                 "screen_cost_risk",
                 "rewrite_validation",
@@ -1312,6 +1327,11 @@ def main(argv=None):
             )
         s.add_argument("--policy", type=Path)
         s.add_argument(
+            "--full-lookahead",
+            action="store_true",
+            help="score every legal ordered pair in the feasible candidate pool before ranking",
+        )
+        s.add_argument(
             "--decision-audit",
             action="store_true",
             help="audit the final ranking and fixed-batch fee limits without issuing a new trial",
@@ -1382,6 +1402,12 @@ def main(argv=None):
             }
             | dict(operator=report["operator"]["action"], replayed=bool(args.replay))
             | ({"adaptive_gp": True} if report.get("adaptive_gp") else {})
+            | ({"full_lookahead": True} if report.get("full_lookahead") else {})
+            | (
+                {"lookahead_graph": report["lookahead_graph"]}
+                if "lookahead_graph" in report
+                else {}
+            )
             | (
                 {"decision_stability": report["decision_stability"]}
                 if "decision_stability" in report
