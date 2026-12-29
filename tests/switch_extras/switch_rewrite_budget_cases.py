@@ -30,7 +30,7 @@ with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
     from switch_trial import digest
 
 
-def checked_entries(root):
+def checked_entries(root, chunks=(512, 256)):
     arms, profiles = prepare_test(root)
     for name in arms:
         arms[name]["devices"] = 4
@@ -43,7 +43,7 @@ def checked_entries(root):
         "preflight"
     ]
     entries = []
-    for chunk in (512, 256):
+    for chunk in chunks:
         plan = deepcopy(base)
         plan["arms"]["new_optimized"]["runtime_sha256"] = digest(["frozen", chunk])
         prof = deepcopy(p["profiles"])
@@ -217,6 +217,41 @@ class RewriteBudget(unittest.TestCase):
         del tail["batches"][-1]["rounds"][-1][-1]["groups"][-1]["execution"]["ranks"][-1]
         with self.assertRaisesRegex(ValueError, "incomplete rank set"):
             q.verify(plan, tail, section="coverage")
+
+    def test_adaptive_scoring_hands_off_the_exact_four_width_pairs(self):
+        f = self.f
+        chunks = (128, 256, 384, 512)
+        entries = checked_entries(f.root, chunks)
+        f.case["space"]["prefill_chunk"] = [*chunks, f.case["baseline"]["prefill_chunk"]]
+        f.space = switch_space.enumerate_space(f.case)
+        self.book = budget.book(entries)
+        f.case[budget.PIN] = digest(self.book)
+        f.policy.update(case_sha256=digest(f.case), adaptive_gp=True, budget=4)
+        history = []
+        with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+            for _ in range(2):
+                request = self.replay(history)["decision"]["request"]
+                history.append(f.simulate(request, (1.05, 1.07)))
+            step = self.replay(history)["decision"]
+            self.assertTrue(step["adaptive_gp"])
+            self.assertEqual(step["method"], "two")
+            reserved = step["rewrite_validation"]
+            self.assertEqual(digest(reserved), step["request"]["rewrite_reserve_sha256"])
+            result = self.replay(history + [f.simulate(step["request"])])
+        self.assertEqual(result["decision"]["action"], "screening_pass")
+        entry = next(e for e in entries if digest(e["plan"]) == reserved["plan_sha256"])
+        bill = budget.account(
+            **entry, limit_ns=result["decision"]["screen_budget"]["remaining_ns"], decision=result
+        )
+        self.assertEqual(bill["quote"]["counts"]["scheduled_requests"], 23120)
+        self.assertEqual(bill["quote"]["counts"]["padding"], 272)
+        self.assertFalse(bill["eligible_for_review"])
+        for main, tail, width in zip(
+            entry["plan"]["batches"], entry["plan"]["coverage"], (1, 5, 8, 16)
+        ):
+            self.assertEqual((main["batch"], tail["batch"]), (width, width))
+            self.assertEqual(len(main["groups"]) * width, 320)
+            self.assertEqual(len(tail["groups"]) * width - tail["padding"], 37)
 
     def test_paid_screen_hands_off_one_matching_plan(self):
         start = self.replay()["decision"]

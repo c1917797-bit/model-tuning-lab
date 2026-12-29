@@ -46,7 +46,16 @@ def _bind_request(case, policy, request):
         )
 
 
+def adaptive_enabled(policy):
+    """Keep the original policy digest when no numerical opt-in was supplied."""
+    require(isinstance(policy, dict), "expected a joint policy")
+    enabled = policy.get("adaptive_gp", False)
+    require(type(enabled) is bool, "adaptive_gp must be a boolean")
+    return enabled
+
+
 def validate_policy(case, profile, policy):
+    adaptive_enabled(policy)
     if "rewrite_profile_sha256" in case or profile.get("source") == "rewrite_msprof":
         require(
             policy["scope"] == "offline"

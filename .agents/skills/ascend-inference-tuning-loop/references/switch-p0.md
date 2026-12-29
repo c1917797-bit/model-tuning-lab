@@ -108,6 +108,13 @@ With two usable observations, scan every eligible first draw before the last
 slot. For a fixed pair distinguish the common probability of either passing
 from the order-dependent cost of a continuation. A reverse calculation
 never authorizes a reverse trial. Keep the validation reserve and vetoes.
+If all trials miss in a simulation or first choices are close, check the
+[adaptive GP comparison](../../../../docs/SWITCH_ADAPTIVE_GP.md). For a new
+policy only, `joint plan --adaptive-gp` refines the probabilities on CPU.
+Freeze the choice before collecting receipts. A positive forecast cannot
+replace either paired stage on the original 357 rows at fixed batch 1, 5,
+8 and 16. Keep padding separate and check the winning reservation again
+with `joint rewrite budget`. Replay older bundles at their original commit.
 For each fixed batch, [verify actual worker steps](../../../../docs/SWITCH_REWRITE_EXECUTION.md)
 against the frozen inputs and every token clock. Inspect paired phase changes before
 choosing a follow-up profile. Keep collection gaps separate from CPU attribution.

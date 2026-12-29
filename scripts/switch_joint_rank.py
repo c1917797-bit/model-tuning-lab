@@ -299,6 +299,7 @@ def select(
     settlement=None,
     rewrite_recall=None,
 ):
+    adaptive = evidence.adaptive_enabled(policy)
     enabled = policy.get("gp_calibration", False)
     require(type(enabled) is bool, "gp_calibration must be a boolean")
     if enabled and gp_history is None:
@@ -387,6 +388,8 @@ def select(
     )
     if efficient:
         common["objective"] = objective
+    if adaptive:
+        common["adaptive_gp"] = True
     if state is not None:
         common["gp_calibration"] = state
     if any(r["hard_failures"] for r in rows):
@@ -489,6 +492,13 @@ def select(
                 common["seed_constraint"] = "preserve_affordable_successor"
                 shortlist = [seed] + [item for item in shortlist if item is not seed]
     if len(rows) >= 2:
+        # Use the same solver for the diverse pool, marginal batches and
+        # promoted pool. The audit can change diagnostics but not this choice.
+        if adaptive:
+            from switch_adaptive_gp import search as forecast
+        else:
+            forecast = search
+
         x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
         y = [r["margins"] for r in rows]
 
@@ -511,7 +521,7 @@ def select(
                 if efficient and reserved
                 else None
             )
-            ranked = search(
+            ranked = forecast(
                 x,
                 y,
                 q,

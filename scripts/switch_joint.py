@@ -295,6 +295,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_tra
         "cache_rate_tolerance",
         "objective",
         "gp_calibration",
+        "adaptive_gp",
     ):
         if key in policy:
             advisory[key] = policy[key]
@@ -645,6 +646,16 @@ def run(args, out):
     fixture = args.mode == "demo"
     audit_reviews = getattr(args, "review_audit", False)
     case = load(CONFIG if fixture else args.case)
+    policy = load(args.policy) if args.policy else None
+    adaptive = evidence.adaptive_enabled(policy) if args.policy else False
+    if getattr(args, "adaptive_gp", False):
+        require(
+            policy is None or policy.get("adaptive_gp", True) is True,
+            "--adaptive-gp conflicts with policy.adaptive_gp",
+        )
+        adaptive = True
+        if policy is not None:
+            policy["adaptive_gp"] = True
     screen = _screen_options(args, case)
     path = getattr(args, "rewrite_reserves", None)
     reserves = None
@@ -741,15 +752,15 @@ def run(args, out):
                 "validate_monkeypatch_package",
             )
         }
+        if adaptive:
+            entry["scripts"]["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
         save(out / "transition.json", entry)
         if "integration_request" in entry:
             save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
             require(not audit_reviews, "review audit requires a tuning decision")
             require(not screen, "cannot verify screen allocation before tuning")
-            audit, _ = aux.verify(
-                case, private, policy=load(args.policy) if args.policy else None, before=args.before
-            )
+            audit, _ = aux.verify(case, private, policy=policy, before=args.before)
             require(
                 not (args.receipt or args.after or args.proposal), "transition is not ready to tune"
             )
@@ -769,7 +780,8 @@ def run(args, out):
                 remaining=None,
                 next_request=None,
                 transition=entry,
-                policy_sha256=digest(load(args.policy)) if args.policy else None,
+                policy_sha256=digest(policy) if args.policy else None,
+                **({"adaptive_gp": True} if adaptive else {}),
                 deployment_permitted=False,
                 device_requested=False,
             )
@@ -810,7 +822,10 @@ def run(args, out):
             attribution=data, device_dominant=profile["dominant"], dominant=data["dominant"]
         )
     require(not fixture or profile["synthetic"], "demo must be a labelled fixture")
-    policy = load(args.policy) if args.policy else defaults(case, profile, aux_trace=private)
+    if policy is None:
+        policy = defaults(case, profile, aux_trace=private)
+        if adaptive:
+            policy["adaptive_gp"] = True
     if linked:
         require(
             policy.get("scope") == "offline"
@@ -1112,6 +1127,8 @@ def run(args, out):
             "switch_arch",
         )
     }
+    if adaptive:
+        code["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
     if review_audit is not None:
         code["switch_rewrite_shadow"] = script_id("switch_rewrite_shadow.py")
         save(out / "review-audit.json", review_audit)
@@ -1160,6 +1177,7 @@ def run(args, out):
             k: decision[k]
             for k in (
                 "screen_budget",
+                "adaptive_gp",
                 "screen_cost_risk",
                 "rewrite_validation",
                 "review_axes",
@@ -1278,6 +1296,11 @@ def main(argv=None):
             )
         s.add_argument("--policy", type=Path)
         s.add_argument(
+            "--adaptive-gp",
+            action="store_true",
+            help="opt in to adaptive integration for joint GP probabilities and lookahead",
+        )
+        s.add_argument(
             "--calibration-audit",
             action="store_true",
             help="score prior GP forecasts on verified receipts without changing the frozen ranking policy",
@@ -1337,6 +1360,7 @@ def main(argv=None):
                 )
             }
             | dict(operator=report["operator"]["action"], replayed=bool(args.replay))
+            | ({"adaptive_gp": True} if report.get("adaptive_gp") else {})
             | (
                 {"auxiliary_audit": report["auxiliary_audit"]}
                 if "auxiliary_audit" in report
