@@ -6,6 +6,8 @@
 
 参阅[接入复核、卡时目标和跨模型回放](SWITCH_ADAPTATION.md)及[混合流量、绝对目标和复采回归](SWITCH_JOINT_CHECKS.md)。
 
+准备接入时可先运行[逐层状态采集和 Qwen3 CPU 回放](SWITCH_STATE.md)，用 `--implementation-effort` 接入[已审接入工时](SWITCH_ONBOARDING.md)。获得独立授权并具备可比服务证据后，`--cost-inputs` 可导出 [task_cost 所需的规范输入](SWITCH_ACCOUNTING.md)。这些入口不分配设备。
+
 ## 先看三条不同的决策
 
 | 输入 | 离线结果 | 如何解释 |

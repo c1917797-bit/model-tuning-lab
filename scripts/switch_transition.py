@@ -6,8 +6,9 @@ import math
 from pathlib import Path
 import re
 
-from switch_arch import build_architecture
+from switch_arch import _digest, build_architecture
 import switch_adaptation
+import switch_onboarding
 from switch_space import estimate
 from switch_planner import cover
 from switch_trial import digest, require
@@ -92,6 +93,8 @@ def assess(
     baseline: dict | None = None,
     *,
     integration: Path | None = None,
+    implementation_effort: Path | dict | None = None,
+    before: str | None = None,
 ) -> dict:
     """Only profile_and_tune continues. A config hash cannot authenticate weights or a service."""
     result = dict(
@@ -106,6 +109,15 @@ def assess(
             case_sha256=digest(case),
             submitted_baseline_sha256=digest(baseline) if baseline is not None else None,
         )
+        original = catalog
+        if implementation_effort is not None:
+            checkpoint = case["model"]["weight_index_sha256"]
+            require(_identity(checkpoint), "missing checkpoint")
+            report = switch_onboarding.calibrate(
+                catalog, implementation_effort, before=before, weight_index_sha256=checkpoint
+            )
+            catalog = report.pop("catalog")
+            result["implementation_effort"] = report
         arch = build_architecture(source, target, catalog)
         dst, model = arch["target"], case["model"]
         require(
@@ -140,7 +152,13 @@ def assess(
             chosen.append(dict(name=name, mode=mode, route=route, covers=option["covers"]))
         gaps = [item["name"] for item in chosen if item["mode"] != "reuse"]
         result.update(selected=chosen, cost_hours=plan["cost"], integration_gaps=gaps)
-        work = switch_adaptation.request(case, result, catalog)
+        work = switch_adaptation.request(case, result, catalog, layout=dst["layer_types"])
+        if implementation_effort is not None and report["changes"]:
+            # Keep future/pending entries out of already frozen admission identities.
+            work["original_catalog_sha256"] = _digest(original)
+            work["implementation_effort_sha256"] = report["applied_sha256"]
+            work["implementation_effort_ids"] = report["applied_ids"]
+            work["implementation_effort_before"] = report["before"]
         result["request_sha256"] = digest(work)
         if gaps or arch["removed"]:
             result["integration_request"] = work

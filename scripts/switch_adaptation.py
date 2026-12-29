@@ -13,11 +13,12 @@ import re
 
 from switch_cost import _day, _unique
 from switch_space import estimate
+import switch_state_trace as state_trace
 from switch_trial import digest, require
 from validate_monkeypatch_package import digest as check_digest
 
 
-def request(case, result, catalog):
+def request(case, result, catalog, *, layout=None):
     """No reviewed=true shortcut. Recompute the work order on every invocation."""
     return dict(
         schema="switch-integration-request/v1",
@@ -30,6 +31,7 @@ def request(case, result, catalog):
         selected=result["selected"],
         removed=result["removed"],
         layers=case["model"]["structure"]["num_hidden_layers"],
+        **({"state_probe": state_trace.freeze(case, layout)} if "state_probe" in case else {}),
         resumable=not result["removed"]
         and any(x["mode"] == "adapt" for x in result["selected"])
         and all(
@@ -141,12 +143,30 @@ def _call(root, spec):
     inspect.Signature(params).bind(*([None] * n), **dict.fromkeys(keys))
 
 
-def _pair(root, work, record):
+def _pair(root, work, record, case):
     """Compare short deterministic target probes. This does not certify task quality."""
     ids = set()
     states = []
+    seen = set()
+    traces = []
+    if "state_probe" not in work:
+        require(
+            record["scope"] == "offline"
+            and "state_probe" not in case
+            and not any(
+                (root / name).exists() for name in ("native.trace.json", "adapted.trace.json")
+            ),
+            "need a frozen per-layer trace for service integration",
+        )
     for arm in ("native", "adapted"):
         row = _load(root, arm + ".json")
+        if "state_probe" in work:
+            trace = _load(root, arm + ".trace.json")
+            reconstructed = state_trace.summarize(
+                trace, work, case, arm, digest([record["active"], record["checks"]]), seen
+            )
+            require(digest(row) == digest(reconstructed), "changed per-step trace or summary")
+            traces.append(trace)
         fields = {
             "arm",
             "request_sha256",
@@ -192,20 +212,43 @@ def _pair(root, work, record):
                 observations.add(check_digest(value, "layer state"))
         require(len(observations) == 2 * (work["layers"] + 1), "repeated probe evidence")
         states.append(digest(phases))
+    if traces:
+        require(
+            traces[0]["producer_sha256"] == traces[1]["producer_sha256"],
+            "different probe producers",
+        )
+        change = state_trace.difference(*(t["runs"][0]["steps"] for t in traces))
+        require(not change, f"first adapted state mismatch {change}")
     require(len(ids) == 2 and states[0] == states[1], "reused run or different target states")
     return states[0]
 
 
-def _validate(root, work, case, record):
+def preflight(root, work, case, record):
+    """Verify the requested target and bindings before either inference arm runs."""
     require(work["resumable"], "new components and removals require separate review")
     require(
         work["schema"] == "switch-integration-request/v1"
         and work["case_sha256"] == digest(case)
+        and work["weight_index_sha256"] == case["model"]["weight_index_sha256"]
+        and work["target_sha256"] == case["model"]["config_sha256"]
         and work["baseline_sha256"] == digest(case["baseline"])
         and work["layers"] == case["model"]["structure"]["num_hidden_layers"],
         "different case",
     )
     require(estimate(case, case["baseline"])["feasible"], "infeasible adapted configuration")
+    if "state_probe" in work or "state_probe" in case:
+        require(
+            "state_probe" in work
+            and "state_probe" in case
+            and digest(work["state_probe"])
+            == digest(state_trace.freeze(case, work["state_probe"]["layer_types"])),
+            "different state contract",
+        )
+    _check_bindings(root, work, record)
+
+
+def _validate(root, work, case, record):
+    preflight(root, work, case, record)
     require(
         set(record)
         == {
@@ -228,6 +271,17 @@ def _validate(root, work, case, record):
         "integration request drift",
     )
     check_digest(record["runtime_sha256"], "adapted runtime")
+    return dict(
+        scope=record["scope"],
+        runtime_sha256=record["runtime_sha256"],
+        result_sha256=digest(record),
+        binding_sha256=digest([record["active"], record["checks"]]),
+        states_sha256=_pair(root, work, record, case),
+        resolved=sorted(record["checks"]),
+    )
+
+
+def _check_bindings(root, work, record):
     if (root / "bindings.json").exists():
         require(
             digest(_load(root, "bindings.json"))
@@ -265,14 +319,6 @@ def _validate(root, work, case, record):
             )
             for spec in check["interfaces"].values():
                 _call(root, spec)
-    return dict(
-        scope=record["scope"],
-        runtime_sha256=record["runtime_sha256"],
-        result_sha256=digest(record),
-        binding_sha256=digest([record["active"], record["checks"]]),
-        states_sha256=_pair(root, work, record),
-        resolved=sorted(expected),
-    )
 
 
 def verify(folder, work, case):

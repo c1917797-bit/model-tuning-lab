@@ -19,7 +19,7 @@ python -B scripts/switch_loop.py joint plan CASE.json --source-config OLD.json -
 python -B scripts/switch_adaptation.py CASE.json PENDING/integration-request.json PREP --author maintainer
 ~~~
 
-[打包工具](../scripts/switch_adaptation.py)需要以下三份文件及接口所引用的源码。它不导入模型代码，不会自动审阅或覆盖原结果。
+[打包工具](../scripts/switch_adaptation.py)需要以下三份文件及接口所引用的源码。对启用 `state_probe` 的接入及所有服务适配，还必须提供[两份逐层明细](SWITCH_STATE.md)。下表中的摘要将从明细重算。打包工具不导入模型代码，不会自动审阅或覆盖原结果。
 
 | 文件 | 需由受信采集方提供的内容 |
 |---|---|
@@ -80,4 +80,4 @@ python -B -X utf8 scripts/verify_main.py
 
 示例插件 zip 的 SHA-256 为 `16d23f5693e9c04381c681847a5cf1e3b159e6016be81431af8cf68da091d9a4`。与上一轮相同，`npu_candidate=false`。本轮只修改离线决策、回放、测试和说明，未引入新的运行时改动。
 
-后续优先补充受信采集端的短样本导出及完整工时证据，核对实际 checkpoint、官方镜像和插件生命周期。服务端性能、精度、逐进程激活、卸载恢复与资源释放仍待单独授权。
+后续版本增加[短样本采集](SWITCH_STATE.md)、[实际人时核算](SWITCH_ONBOARDING.md)和[实验卡秒复核](SWITCH_ACCOUNTING.md)。实际 checkpoint、官方镜像和插件生命周期仍须核对。服务端性能、精度、逐进程激活、卸载恢复与资源释放仍待单独授权。

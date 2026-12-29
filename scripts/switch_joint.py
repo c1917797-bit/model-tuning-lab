@@ -330,7 +330,8 @@ def transition(args, case):
     inputs = (args.source_config, args.target_config, args.implementations)
     if not any(inputs):
         require(
-            not (args.baseline_evidence or args.integration), "provide the model pair and catalog"
+            not (args.baseline_evidence or args.integration or args.implementation_effort),
+            "provide the model pair and catalog",
         )
         return None
     require(all(inputs), "incomplete source, target or catalog")
@@ -341,6 +342,8 @@ def transition(args, case):
         load(args.implementations),
         load(args.baseline_evidence) if args.baseline_evidence else None,
         integration=args.integration,
+        implementation_effort=args.implementation_effort,
+        before=args.before,
     )
 
 
@@ -352,6 +355,14 @@ def run(args, out):
         {"mode": "joint", "task": "model switch joint " + case["model"]["name"]}
     )
     entry = transition(args, case)
+    if args.cost_inputs:
+        require(
+            entry
+            and entry["action"] == "profile_and_tune"
+            and not entry["diagnostic_only"]
+            and source,
+            "cost export requires verified service inputs",
+        )
     if entry:
         entry["scripts"] = {
             n: script_id(n + ".py")
@@ -360,6 +371,10 @@ def run(args, out):
                 "switch_arch",
                 "switch_transition",
                 "switch_adaptation",
+                "switch_state_trace",
+                "switch_state_capture",
+                "switch_onboarding",
+                "task_cost",
                 "switch_planner",
                 "switch_cost",
                 "switch_space",
@@ -489,6 +504,10 @@ def run(args, out):
         policy["operator_sha256"] = patch["archive_sha256"]
     receipts = [load(p) for p in args.receipt]
     result = rank.plan(case, space, profile, policy, receipts, before=args.before)
+    if args.cost_inputs:
+        from switch_joint_accounting import export_inputs
+
+        export_inputs(out / "task-cost", entry, policy, result, receipts)
     comparison = None
     if args.after:
         require(
@@ -565,7 +584,12 @@ def run(args, out):
             "switch_reprofile",
             "switch_transition",
             "switch_adaptation",
+            "switch_state_trace",
+            "switch_state_capture",
+            "switch_onboarding",
+            "task_cost",
             "switch_joint_transfer",
+            "switch_joint_accounting",
             "switch_arch",
         )
     }
@@ -636,6 +660,11 @@ def main(argv=None):
         if mode == "plan":
             s.add_argument("case", type=Path)
             s.add_argument("profile", type=Path, nargs="?")
+            s.add_argument(
+                "--cost-inputs",
+                action="store_true",
+                help="export private verified inputs for task_cost",
+            )
             for k in (
                 "model",
                 "catalog",
@@ -645,6 +674,7 @@ def main(argv=None):
                 "source-config",
                 "target-config",
                 "implementations",
+                "implementation-effort",
                 "baseline-evidence",
                 "integration",
                 "events",
@@ -662,6 +692,8 @@ def main(argv=None):
                 source_config=None,
                 target_config=None,
                 implementations=None,
+                implementation_effort=None,
+                cost_inputs=False,
                 baseline_evidence=None,
                 integration=None,
             )

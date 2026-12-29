@@ -10,7 +10,9 @@ import unittest
 
 import switch_transition_cases as cases
 from switch_transition_cases import ROOT, assess, digest
-from switch_adaptation import prepare
+from switch_adaptation import prepare, verify
+from switch_state_trace import cache_digest, summarize
+from switch_trial import script_id
 
 
 class IntegrationTests(unittest.TestCase):
@@ -144,11 +146,119 @@ class IntegrationTests(unittest.TestCase):
         (destination / "bindings.json").write_text('{"active":[],"checks":{}}')
         self.assertEqual(self.resume()["action"], "reject")
 
-    def test_service_schema_needs_a_fresh_runtime_bound_baseline_and_quality(self):
+    def test_blind_layer_hashes_cannot_approve_service_without_cache_trace(self):
         self.result["scope"] = "service"
         for probe in self.probes.values():
             probe["scope"] = "service"
         self.write()
+        self.assertEqual(self.resume()["action"], "reject")
+
+    def service_inputs(self):
+        """Private JSON only. Model an independent collector without invoking any runtime."""
+        layout = ["full_attention", "linear_attention"] * 2
+        config = dict(
+            json.loads(self.target.read_text()),
+            model_type="qwen3_5_text",
+            layer_types=layout,
+            linear_num_key_heads=4,
+            linear_num_value_heads=4,
+            linear_key_head_dim=32,
+            linear_value_head_dim=32,
+            linear_conv_kernel_dim=4,
+            vocab_size=32,
+        )
+        self.source.write_text(json.dumps(dict(config, transformers_version="earlier")))
+        self.target.write_text(json.dumps(config))
+        dst = cases.inspect_config(self.target)
+        self.catalog["source_sha256"] = cases.inspect_config(self.source)["sha256"]
+        self.catalog["target_sha256"] = dst["sha256"]
+        self.catalog["options"]["stable"]["covers"].append("linear_attention")
+        self.case["model"].update(
+            config_sha256=dst["sha256"], architecture=dst["model_type"], structure=dst["features"]
+        )
+        self.case["state_probe"] = dict(
+            input_sha256=digest([1, 2, 3]),
+            weights_sha256=digest("fixture weights"),
+            prompt_tokens=3,
+            decode_steps=2,
+            repeats=2,
+            vocab_size=32,
+        )
+        self.record["case_sha256"] = digest(self.case)
+        self.work = self.route()["integration_request"]
+        spec = self.work["state_probe"]
+        self.assertEqual(spec["layer_types"], layout)
+        self.bundle = self.root / "private-service-fixture"
+        self.bundle.mkdir()
+        (self.bundle / self.source_code.name).write_bytes(self.source_code.read_bytes())
+        bindings = {k: self.result[k] for k in ("active", "checks")}
+        (self.bundle / "bindings.json").write_text(json.dumps(bindings))
+        self.binding = digest([bindings["active"], bindings["checks"]])
+
+        def tensor(*shape, role):
+            return dict(dtype="BF16", shape=list(shape), sha256=digest(["test", role, shape]))
+
+        steps = []
+        for i in range(spec["decode_steps"] + 1):
+            seq = spec["prompt_tokens"] + i
+            layers = []
+            for idx, kind in enumerate(layout):
+                layer = dict(hidden=tensor(1, seq if i == 0 else 1, 128, role=[i, idx, "hidden"]))
+                if kind == "full_attention":
+                    layer["key"] = tensor(1, 4, seq, 32, role=[i, idx, "key"])
+                    layer["value"] = tensor(1, 4, seq, 32, role=[i, idx, "value"])
+                else:
+                    layer["conv"] = tensor(1, 384, 4, role=[i, idx, "conv"])
+                    layer["recurrent"] = tensor(1, 4, 32, 32, role=[i, idx, "recurrent"])
+                layers.append(layer)
+            steps.append(
+                dict(
+                    input_sha256=steps[-1]["token_sha256"] if i else spec["input_sha256"],
+                    token_sha256=digest([i + 4]),
+                    logits=tensor(1, 32, role=[i, "logits"]),
+                    cache_before_sha256=cache_digest(steps[-1]["layers"]) if i else None,
+                    layers=layers,
+                )
+            )
+        self.traces = {}
+        for arm in ("native", "adapted"):
+            self.traces[arm] = dict(
+                schema="switch-state-trace/v1",
+                scope="service",
+                arm=arm,
+                request_sha256=digest(self.work),
+                runtime_sha256=self.record["runtime_sha256"],
+                producer_sha256=digest("external test collector"),
+                weights_sha256=spec["weights_sha256"],
+                input_sha256=spec["input_sha256"],
+                runs=[
+                    dict(run_id=digest([arm, j]), steps=deepcopy(steps))
+                    for j in range(spec["repeats"])
+                ],
+            )
+        self.traces["adapted"]["binding_sha256"] = self.binding
+
+    def write_service_traces(self):
+        for arm, trace in self.traces.items():
+            # Summaries are produced separately. The verifier must also compare across arms.
+            summary = summarize(trace, self.work, self.case, arm, self.binding, set())
+            (self.bundle / (arm + ".trace.json")).write_text(json.dumps(trace))
+            (self.bundle / (arm + ".json")).write_text(json.dumps(summary))
+
+    def service_review(self):
+        self.service_inputs()
+        self.write_service_traces()
+        summary = prepare(self.bundle, self.work, self.case, "author")
+        self.assertEqual(summary["action"], "independent_review_required")
+        self.assertEqual(self.resume()["action"], "reject")
+        self.review["result_sha256"] = summary["result_sha256"]
+        (self.bundle / "review.json").write_text(json.dumps(self.review))
+        checked = verify(self.bundle, self.work, self.case)
+        self.assertEqual(checked["states_sha256"], summary["states_sha256"])
+        self.assertEqual(checked["scope"], "service")
+
+    def test_service_schema_needs_a_fresh_runtime_bound_baseline_and_quality(self):
+        self.service_review()
         row = self.resume()
         self.assertEqual(row["action"], "profile_and_tune")
         self.assertTrue(row["diagnostic_only"])
@@ -165,6 +275,84 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(self.resume(self.record)["diagnostic_only"])
         self.record["cells"][0]["quality_pass"] = False
         self.assertEqual(self.resume(self.record)["action"], "review_quality")
+
+    def test_service_rejects_changed_trace_under_a_valid_review(self):
+        self.service_review()
+        self.record["admission_sha256"] = self.resume()["admission_sha256"]
+        self.assertEqual(self.resume(self.record)["action"], "keep_baseline")
+        trace = self.traces["adapted"]
+        step = trace["runs"][1]["steps"][1]
+        for obj, key, value in (
+            (trace, "weights_sha256", digest("other weights")),
+            (step, "cache_before_sha256", digest("other state")),
+            (step, "input_sha256", digest("other token")),
+            (step["layers"][0]["key"], "shape", [1, 4, 3, 32]),
+            (step["layers"][1]["conv"], "dtype", "FP32"),
+            (step["layers"][0]["hidden"], "sha256", digest("altered activation")),
+            (trace, "producer_sha256", digest("another producer")),
+        ):
+            with self.subTest(field=key, value=value):
+                original = obj[key]
+                obj[key] = value
+                (self.bundle / "adapted.trace.json").write_text(json.dumps(trace))
+                self.assertEqual(self.resume(self.record)["action"], "reject")
+                obj[key] = original
+        self.write_service_traces()
+        self.assertEqual(self.resume(self.record)["action"], "keep_baseline")
+
+    def test_service_rejects_cross_arm_run_reuse_even_with_fresh_summaries(self):
+        self.service_inputs()
+        self.traces["adapted"]["runs"][1]["run_id"] = self.traces["native"]["runs"][0]["run_id"]
+        self.write_service_traces()
+        with self.assertRaisesRegex(ValueError, "reused probe invocation"):
+            prepare(self.bundle, self.work, self.case, "author")
+        self.assertFalse((self.bundle / "result.json").exists())
+
+    def test_service_rejects_local_cpu_collector_and_mixed_producers(self):
+        self.service_inputs()
+        self.traces["adapted"]["producer_sha256"] = digest("unrelated test collector")
+        self.write_service_traces()
+        with self.assertRaisesRegex(ValueError, "different probe producers"):
+            prepare(self.bundle, self.work, self.case, "author")
+        for arm, trace in self.traces.items():
+            trace["producer_sha256"] = script_id("switch_state_capture.py")
+            (self.bundle / (arm + ".trace.json")).write_text(json.dumps(trace))
+        with self.assertRaisesRegex(ValueError, "offline producer"):
+            prepare(self.bundle, self.work, self.case, "author")
+        self.assertFalse((self.bundle / "result.json").exists())
+
+    def test_service_requires_every_cache_role_in_frozen_layer_order(self):
+        self.service_inputs()
+        self.write_service_traces()
+        for removed in ("key", "value", "conv", "recurrent", "hidden", None):
+            with self.subTest(removed=removed):
+                trace = deepcopy(self.traces["native"])
+                for run in trace["runs"]:
+                    layers = run["steps"][-1]["layers"]
+                    if removed is None:
+                        layers[0], layers[1] = layers[1], layers[0]
+                    else:
+                        layers[int(removed in ("conv", "recurrent"))].pop(removed)
+                (self.bundle / "native.trace.json").write_text(json.dumps(trace))
+                with self.assertRaisesRegex(ValueError, "step 2 layer"):
+                    prepare(self.bundle, self.work, self.case, "author")
+                self.assertFalse((self.bundle / "result.json").exists())
+
+    def test_service_rejects_deterministic_cache_drift_even_when_tokens_match(self):
+        self.service_inputs()
+        for idx, role in ((0, "key"), (0, "value"), (1, "conv"), (1, "recurrent")):
+            with self.subTest(role=role):
+                runs = self.traces["adapted"]["runs"]
+                for run in runs:
+                    value = run["steps"][-1]["layers"][idx][role]
+                    original = value["sha256"]
+                    value["sha256"] = digest("wrong cache contents")
+                self.write_service_traces()
+                with self.assertRaisesRegex(ValueError, "first adapted state mismatch.*" + role):
+                    prepare(self.bundle, self.work, self.case, "author")
+                self.assertFalse((self.bundle / "result.json").exists())
+                for run in runs:
+                    run["steps"][-1]["layers"][idx][role]["sha256"] = original
 
     def test_stale_selection_and_mislabeled_completion(self):
         for obj, key, value in (

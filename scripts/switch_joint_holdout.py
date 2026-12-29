@@ -16,6 +16,7 @@ from statistics import mean
 
 import switch_joint_contract as jc
 import switch_joint_evidence as evidence
+import switch_joint_accounting as accounting_log
 import switch_joint_transfer as transfer
 import switch_memory as memory
 from switch_trial import digest, require
@@ -203,7 +204,7 @@ def _strategy(trials, key):
     )
 
 
-def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None):
+def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None, accounting=None):
     """Use only evidence available strictly before each target experiment day."""
     require(
         evidence.positive(noise)
@@ -254,7 +255,7 @@ def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None):
             )
         )
     common = [t for t in trials if len(t["errors"]) == len(STRATEGIES)]
-    return dict(
+    result = dict(
         schema="switch-joint-holdout/v1",
         status="comparable" if common else "no_common_labels" if trials else "no_joint_history",
         scope="Reviewed cross-model forecasts only. Window costs exclude setup, warmup and teardown.",
@@ -272,11 +273,15 @@ def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None):
         trials=trials,
         deployment_permitted=False,
     )
+    if accounting is not None:
+        result["accounting"] = accounting_log.attach(history, trials, accounting, before=cutoff)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=memory.ROOT)
+    parser.add_argument("--accounting", type=Path, help="Private reviewed cost bundle")
     parser.add_argument("--before", help="Exclusive experiment and review cutoff (YYYY-MM-DD)")
     parser.add_argument("--noise", type=float, default=0.1)
     parser.add_argument("--cost", type=float, default=0.0, help="Minimum gain ratio, not card time")
@@ -285,7 +290,14 @@ def main():
     )
     args = parser.parse_args()
     cases = [json.loads(p.read_text(encoding="utf-8")) for p in args.case]
-    result = holdout(args.root, before=args.before, noise=args.noise, cost=args.cost, cases=cases)
+    result = holdout(
+        args.root,
+        before=args.before,
+        noise=args.noise,
+        cost=args.cost,
+        cases=cases,
+        accounting=args.accounting,
+    )
     print(json.dumps(result, sort_keys=True, allow_nan=False))
 
 

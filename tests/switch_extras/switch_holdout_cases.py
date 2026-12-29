@@ -1,15 +1,18 @@
 """Chronological counterexamples in temporary review ledgers, never service results."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 try:
     import switch_joint_contract as jc
+    import switch_joint_accounting as accounting_log
     import switch_joint_evidence as evidence
     import switch_joint_transfer as transfer
     import switch_memory as memory
@@ -23,6 +26,9 @@ finally:
 
 class JointHoldout(unittest.TestCase):
     def setUp(self):
+        clock = patch.object(accounting_log, "date", base.Clock)
+        clock.start()
+        self.addCleanup(clock.stop)
         self.f = base.TransferTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
@@ -42,6 +48,8 @@ class JointHoldout(unittest.TestCase):
         soc=None,
         content=None,
         implementation=None,
+        transition=None,
+        prepared=None,
     ):
         f = self.f
         key = f"exp-202611{day:02d}-{model.lower()}"
@@ -51,6 +59,9 @@ class JointHoldout(unittest.TestCase):
         case["model"].update(
             name=model, weight_index_sha256=digest(weight or model), config_sha256=digest([model])
         )
+        if prepared:
+            case = deepcopy(prepared)
+            w = case["workloads"][0]
         if soc:
             case["hardware"]["soc"] = soc
         if mixed:
@@ -61,7 +72,7 @@ class JointHoldout(unittest.TestCase):
         policy = dict(f.policy, references=[digest([model, w])], case_sha256=digest(case))
         if implementation:
             policy.update(
-                transition_sha256=digest(["review", key]),
+                transition_sha256=transition or digest(["review", key]),
                 implementation_sha256=digest(implementation),
             )
         arms, trace, wall = {}, {}, {}
@@ -122,6 +133,247 @@ class JointHoldout(unittest.TestCase):
 
     def report(self, **kw):
         return holdout(self.f.root, **kw)
+
+    def account(self, *keys):
+        data = dict(schema="switch-joint-accounting/v1", entries=[], reviews={})
+        for key in keys:
+            path = self.f.dest / (key + ".yaml")
+            record = memory.lessons.mapping(path.read_text(encoding="utf-8"), path.name)
+            p = record["protocol"]
+            day = int(key.split("-")[1][-2:])
+            ns = int(datetime(2026, 11, day, 9, tzinfo=timezone.utc).timestamp()) * 10**9
+            row = dict(
+                experiment_id=key,
+                author="collector",
+                record_sha256=memory.lessons.digest(path),
+                transition_sha256=p["transition_sha256"],
+                reservation=dict(
+                    lease_sha256=digest(["lease", key]),
+                    events=[
+                        dict(
+                            event="start",
+                            ns=ns,
+                            workload=p["request_sha256"],
+                            skill=p["implementation_sha256"],
+                        ),
+                        dict(event="allocate", ns=ns + 1, cards=4),
+                        dict(event="release", ns=ns + 5_000_000_001),
+                        dict(
+                            event="first-pass",
+                            ns=ns + 6_000_000_000,
+                            evidence=record["results"]["content_sha256"],
+                        ),
+                    ],
+                ),
+            )
+            data["entries"].append(row)
+            data["reviews"][key] = dict(
+                sha256=digest(row),
+                state="adopted",
+                reviewer="auditor",
+                reviewed_on="2026-11-12",
+                review_by="2027-01-01",
+            )
+        return data
+
+    def test_accounting_keeps_window_cost_and_billed_time_separate(self):
+        key = self.add(1, "A", mixed=True, implementation="active")
+        base = self.report()
+        self.assertIsNone(base["trials"][0]["cost"]["total_card_seconds"])
+        data = self.account(key)
+        report = self.report(accounting=data)
+        observed = report["trials"][0]["cost"]
+        self.assertAlmostEqual(observed["window_card_seconds"], 3.12)
+        self.assertEqual(observed["total_card_seconds"], 20.0)
+        self.assertIsNone(observed["onboarding_hours"])
+        self.assertEqual(base["strategies"], report["strategies"])
+        self.assertNotIn("events", json.dumps(report))
+        self.assertNotIn("accounting", base)
+
+    def test_flagged_estimates_and_fixtures_are_never_measured_costs(self):
+        key = self.add(1, "A", mixed=True, implementation="active")
+        for loc in ("bundle", "entry", "approval"):
+            data = self.account(key)
+            row, review = data["entries"][0], data["reviews"][key]
+            where = dict(bundle=data, entry=row, approval=review)
+            where[loc]["synthetic"] = True
+            review["sha256"] = digest(row)
+            with self.subTest(loc=loc), self.assertRaises(ValueError):
+                self.report(accounting=data)
+
+    def test_review_clock_no_self_approval_and_resealing_cannot_hide_drift(self):
+        key = self.add(1, "A", implementation="active")
+        bundle = self.account(key)
+        early = self.report(accounting=bundle, before="2026-11-12")
+        self.assertIsNone(early["trials"][0]["cost"]["total_card_seconds"])
+        for bad in (
+            "self",
+            "changed",
+            "late",
+            "record",
+            "transition",
+            "workload",
+            "skill",
+            "evidence",
+            "unreleased",
+            "small",
+            "clock",
+            "bool",
+        ):
+            altered = deepcopy(bundle)
+            row = altered["entries"][0]
+            events = row["reservation"]["events"]
+            review = altered["reviews"][key]
+            if bad == "self":
+                review["reviewer"] = row["author"]
+            elif bad == "changed":
+                review["sha256"] = digest(bad)
+            elif bad == "late":
+                for event in events:
+                    event["ns"] += 15 * 86400 * 10**9
+            elif bad in ("record", "transition"):
+                row[bad + "_sha256"] = digest(bad)
+            elif bad in ("workload", "skill", "evidence"):
+                events[-1 if bad == "evidence" else 0][bad] = digest(bad)
+            elif bad == "unreleased":
+                events.pop(2)
+            elif bad == "small":
+                events[1]["cards"] = 1
+            elif bad == "clock":
+                events[2]["ns"] = events[0]["ns"]
+            else:
+                events[1]["ns"] = True
+            if bad != "changed":
+                review["sha256"] = digest(row)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.report(accounting=altered)
+
+    def test_duplicate_lease_and_reservation_shorter_than_execution_rejected(self):
+        a = self.add(1, "A", mixed=True, implementation="active")
+        b = self.add(2, "B", mixed=True, implementation="active")
+        for bad in ("duplicate", "short"):
+            bundle = self.account(a, b)
+            first, second = bundle["entries"]
+            if bad == "duplicate":
+                second["reservation"]["lease_sha256"] = first["reservation"]["lease_sha256"]
+            else:
+                events = second["reservation"]["events"]
+                events[2]["ns"] = events[1]["ns"] + 1
+            bundle["reviews"][b]["sha256"] = digest(second)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.report(accounting=bundle)
+
+    def test_per_arm_reservations_need_both_warmups_and_all_rounds(self):
+        key = self.add(1, "A", mixed=True, implementation="active")
+        bundle = self.account(key)
+        row = bundle["entries"][0]
+        start, _, _, end = row["reservation"]["events"]
+        events = [start]
+        # 4 rounds x 2 arms. Include the two warmup allocations.
+        for i in range(8):
+            at = start["ns"] + i * 500_000_000
+            events.extend(
+                [
+                    dict(event="allocate", ns=at, cards=4),
+                    dict(event="release", ns=at + 250_000_000),
+                ]
+            )
+        events.append(end)
+        row["reservation"]["events"] = events
+        bundle["reviews"][key]["sha256"] = digest(row)
+        path = self.f.root / "private.json"
+        path.write_text(json.dumps(bundle), encoding="utf-8")
+        result = self.report(accounting=path)
+        self.assertEqual(result["trials"][0]["cost"]["total_card_seconds"], 8)
+        del events[1:5]
+        bundle["reviews"][key]["sha256"] = digest(row)
+        with self.assertRaisesRegex(ValueError, "incomplete reservation"):
+            self.report(accounting=bundle)
+
+    def test_expired_reviews_remain_visible_only_in_their_historical_window(self):
+        key = self.add(1, "A", implementation="active")
+        bundle = self.account(key)
+        review = bundle["reviews"][key]
+        review["review_by"] = "2026-11-15"
+        self.assertIsNone(self.report(accounting=bundle)["trials"][0]["cost"]["total_card_seconds"])
+        early = self.report(accounting=bundle, before="2026-11-16")
+        self.assertEqual(early["trials"][0]["cost"]["total_card_seconds"], 20.0)
+        review["state"] = "pending"
+        pending = self.report(accounting=bundle, before="2026-11-16")
+        self.assertEqual(pending["accounting"]["reservations"], 0)
+
+    def test_long_warmups_cannot_cover_missing_fixed_arm_time(self):
+        key = self.add(1, "A", implementation="active")
+        bundle = self.account(key)
+        row = bundle["entries"][0]
+        start, _, _, end = row["reservation"]["events"]
+        events = [start]
+        for i in range(8):
+            at = start["ns"] + i * 500_000_000
+            duration = 400_000_000 if i < 2 else 1
+            events.extend(
+                [
+                    dict(event="allocate", ns=at, cards=4),
+                    dict(event="release", ns=at + duration),
+                ]
+            )
+        events.append(end)
+        row["reservation"]["events"] = events
+        bundle["reviews"][key]["sha256"] = digest(row)
+        with self.assertRaisesRegex(ValueError, "shorter than fixed windows"):
+            self.report(accounting=bundle)
+
+    def test_onboarding_uses_active_time_and_rechecks_transition(self):
+        import switch_onboarding_cases as fixtures
+
+        fixture = fixtures.Onboarding()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.case["workloads"] = fixture.case["workloads"][:1]
+        fixture.case.pop("baseline_goals", None)
+        fixture.work = work = fixture.route()["integration_request"]
+        effort = fixture.adopt(fixture.proposal(fixture.packet()))
+        effort["reviews"]["row"]["review_by"] = "2027-01-01"
+        integration = dict(
+            scope="service",
+            binding_sha256=digest("binding"),
+            review_sha256=digest("review"),
+            result_sha256=digest("result"),
+            runtime_sha256=self.f.policy["runtime_sha256"],
+        )
+        baseline = digest("baseline")
+        key = self.add(
+            1,
+            "A",
+            prepared=fixture.case,
+            implementation=[work["selected"], integration["binding_sha256"]],
+            transition=digest([digest([work, integration]), baseline]),
+        )
+        bundle = self.account(key)
+        row = bundle["entries"][0]
+        row["onboarding"] = dict(
+            task="task-row",
+            catalog=fixture.catalog,
+            effort=effort,
+            manifest_sha256=digest(work),
+            integration=integration,
+            baseline_sha256=baseline,
+        )
+        bundle["reviews"][key]["sha256"] = digest(row)
+        result = self.report(accounting=bundle)
+        # 13h elapsed, 11h active work and a separate 20 card-second allocation.
+        self.assertEqual(result["trials"][0]["cost"]["onboarding_hours"], 11)
+        self.assertEqual(result["trials"][0]["cost"]["total_card_seconds"], 20)
+        for field in ("task", "baseline_sha256", "manifest_sha256", "binding_sha256"):
+            altered = deepcopy(bundle)
+            entry = altered["entries"][0]
+            component = entry["onboarding"]
+            if field == "binding_sha256":
+                component = component["integration"]
+            component[field] = digest("changed")
+            altered["reviews"][key]["sha256"] = digest(entry)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.report(accounting=altered)
 
     def test_isolate_activation_without_excluding_a_compatible_new_checkpoint(self):
         source = self.add(1, "A", implementation="runtime1")

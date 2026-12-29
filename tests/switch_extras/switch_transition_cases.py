@@ -141,6 +141,16 @@ class TransitionTests(unittest.TestCase):
         opts["other-runtime"] = opts.pop("existing")
         self.assertEqual(self.route(self.record)["action"], "reject")
 
+    def test_serializing_the_implementation_map_cannot_change_the_selected_order(self):
+        opts = self.catalog["options"]
+        opts["a"] = dict(mode="adapt", covers=[opts["existing"]["covers"].pop()], cost=0)
+        first = self.route()
+        self.assertEqual(first["action"], "review_integration")
+        self.catalog = json.loads(json.dumps(self.catalog, sort_keys=True))
+        after = self.route()
+        self.assertEqual(first["catalog_sha256"], after["catalog_sha256"])
+        self.assertEqual(first["request_sha256"], after["request_sha256"])
+
     def test_reuse_rejects_infeasible_target_topology(self):
         self.case["hardware"].update(devices=1, tp_group_size=1)
         result = self.route()

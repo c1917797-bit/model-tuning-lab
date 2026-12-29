@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 try:
     import switch_joint as joint
+    import switch_joint_accounting as accounting
     import switch_joint_evidence as evidence
     import switch_joint_rank as rank
     import switch_memory
@@ -101,6 +102,51 @@ class Decisions(unittest.TestCase):
             candidate=req["candidate"],
             cells=cells,
         )
+
+    def test_task_cost_files_match_authenticated_protocol_only(self):
+        private = self.root / "cost"
+        with self.assertRaises(ValueError):
+            accounting.export_inputs(private, None, self.policy, self.plan(), [])
+        self.assertFalse(private.exists())
+        self.profile["synthetic"] = False
+        entry = dict(
+            action="profile_and_tune",
+            diagnostic_only=False,
+            selected=[dict(name="shared", mode="reuse")],
+            runtime_sha256=self.policy["runtime_sha256"],
+            admission_sha256=digest("admission"),
+            baseline_sha256=digest("review"),
+        )
+        self.policy.update(
+            scope="service",
+            attestation_sha256=digest("external fixture"),
+            transition_sha256=digest([entry["admission_sha256"], entry["baseline_sha256"]]),
+            implementation_sha256=digest([entry["selected"], None]),
+        )
+        initial = self.plan()
+        accounting.export_inputs(private, entry, self.policy, initial, [])
+        req = initial["decision"]["request"]
+        receipt = self.simulate(req)
+        final = self.plan([receipt])
+        post = self.root / "closed"
+        accounting.export_inputs(post, entry, self.policy, final, [receipt])
+        proposal = evidence.proposal(
+            self.case, self.policy, self.profile, req, final["observations"][0]
+        )
+        self.assertEqual(
+            file_digest(private / "implementation.json"),
+            proposal["protocol"]["implementation_sha256"],
+        )
+        self.assertEqual(
+            file_digest(private / "request-0.json"), proposal["protocol"]["request_sha256"]
+        )
+        self.assertEqual(
+            file_digest(post / "evidence-0.json"), proposal["results"]["content_sha256"]
+        )
+        altered = self.root / "bad"
+        with self.assertRaisesRegex(ValueError, "changed cost receipt"):
+            accounting.export_inputs(altered, entry, self.policy, final, [dict(receipt, cells=[])])
+        self.assertFalse(altered.exists())
 
     def test_budget_replan_hard_gate_and_no_training_on_synthetic(self):
         history = []

@@ -3,7 +3,7 @@
 import argparse
 from collections import defaultdict
 from copy import deepcopy
-from datetime import date
+from datetime import date, timedelta
 import json
 import math
 from pathlib import Path
@@ -79,7 +79,8 @@ def _observation(row, costs, catalog_sha):
     require(
         row["catalog_sha256"] == catalog_sha
         and isinstance(row["evidence_sha256"], str)
-        and re.fullmatch("[a-f0-9]{64}", row["evidence_sha256"]),
+        and re.fullmatch("[a-f0-9]{64}", row["evidence_sha256"])
+        and row["evidence_sha256"] != "0" * 64,
         "unbound effort",
     )
     terms = row["terms"]
@@ -125,6 +126,7 @@ def calibrate(catalog, effort=None, *, before=None):
     data = _load(effort)
     require(
         isinstance(data, dict)
+        and set(data) == {"schema", "catalog_sha256", "before", "observations", "reviews"}
         and data.get("schema") == "switch-effort/v1"
         and data.get("catalog_sha256") == pin
         and isinstance(data.get("observations"), list)
@@ -135,6 +137,9 @@ def calibrate(catalog, effort=None, *, before=None):
     if before is not None:
         cutoff = min(cutoff, _day(before))
     today = date.today()
+    # "before" is exclusive. Never expire a frozen observation at replay time.
+    require(cutoff > date.min, "empty effort window")
+    as_of = min(today, cutoff - timedelta(days=1))
     output.update(effort_sha256=digest(data), before=cutoff.isoformat())
     grouped = defaultdict(list)
     ids, evidence, assignments = set(), set(), set()
@@ -154,7 +159,10 @@ def calibrate(catalog, effort=None, *, before=None):
         if review is None:
             reason = "unreviewed"
         else:
-            require(review.get("sha256") == digest(row), "reviewed evidence changed")
+            require(
+                isinstance(review, dict) and review.get("sha256") == digest(row),
+                "reviewed evidence changed",
+            )
             state = review.get("state")
             require(state in ("adopted", "pending", "declined", "retired"), "unknown review state")
             if state != "adopted":
@@ -171,7 +179,7 @@ def calibrate(catalog, effort=None, *, before=None):
                 require(day <= decision <= expiry, "invalid review timeline")
                 if decision >= cutoff or decision > today:
                     reason = "not_yet_available"
-                elif expiry < today:
+                elif expiry < as_of:
                     reason = "expired"
         if reason:
             output["excluded"].append(dict(id=name, reason=reason))

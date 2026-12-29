@@ -119,6 +119,7 @@ def inspect_config(path):
         "quantization": common,
     }
     return dict(sha256=hashlib.sha256(raw).hexdigest(), model_type=family, features=features,
+                layer_types=layout,
                 nodes=nodes, signatures={k: _digest([common, parts[k]]) for k in nodes},
                 scope="config_only")
 
@@ -176,6 +177,9 @@ def build_architecture(source, target, catalog):
             _cost(cost)
         if pair <= accepted.keys():
             interactions.append([left, right, cost])
+    # JSON object order has no meaning in the approved catalog digest. Keep
+    # MILP columns and the selected cover stable across serialization too.
+    accepted = dict(sorted(accepted.items()))
     return dict(source=src, target=dst, changed=changed, excluded=excluded,
                 removed=sorted(set(src["nodes"]) - set(dst["nodes"])),
                 graph=dict(nodes=dst["nodes"], options=accepted, interactions=interactions),
