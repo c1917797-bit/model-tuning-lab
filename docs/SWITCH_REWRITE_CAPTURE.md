@@ -38,8 +38,11 @@ if report(plan, front, tail)["ready_for_old_best"]:
 | `prefix_cache`、`apply_chat_template`、`add_special_tokens` | 均为假，避免二次添加边界标记 |
 | `released` | 进入时为假，完整释放后在同一个字典中改为真 |
 | `peak_bytes` | 退出前写入各卡峰值字节数列表。仅 `cpu_diagnostic` 填 `None` |
+| `read_execution` | 正式引擎在激活时提供的函数。按组号从 0 开始读取已冻结的[逐步证据](SWITCH_REWRITE_EXECUTION.md)，不得用计划重建 |
 
 `generate(texts, options, deadline_ns)` 在一次调用中接收整批原始字符串元组，按槽位 0 起编号。必须作为一批同时提交，有足够并发容量，不以逐条同步请求或错峰工作队列代替固定批。参数为计划的 `max_tokens`、`temperature=0`、`seed=0`、`ignore_eos=False`。不能修改选项。截止时间为 `time.perf_counter_ns()` 的绝对纳秒数，超时按批计算。阻塞调用必须由引擎自己遵守截止时间和取消协议，采集器不能强制中断不返回的调用。
+
+开启轨迹核对时，`options["request_sha256"]` 额外给出本批按槽位排列的请求标识元组，用于关联引擎内部调度，不传入采样参数。采集器从自己的时钟为每枚输出记下 `visible_ns`。读取轨迹在收到最后一个结束事件后进行，仍须遵守同一批次的截止时间。轨迹核验不计入整批生成时延，其占用的时间由外层租约覆盖。
 
 生成器实时迭代两类事件，批内可以交错，单个槽位只能结束一次。
 

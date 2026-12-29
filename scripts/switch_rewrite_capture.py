@@ -6,6 +6,7 @@ import time
 import uuid
 
 import switch_rewrite_metrics as metrics
+import switch_rewrite_execution as execution
 from switch_trial import digest, require
 from switch_tuning import bound_sha, positive
 
@@ -37,6 +38,10 @@ def _group(generate, texts, keys, hashes, options, timeout_ns, *, encoding=None)
     rows = [
         dict(request_sha256=k, prompt_sha256=hashes[k], first_ns=None, last_ns=None) for k in keys
     ]
+    traced = "request_sha256" in options
+    if traced:
+        for row in rows:
+            row["visible_ns"] = []
     settings = options.copy()
     start = time.perf_counter_ns()
     deadline = start + timeout_ns
@@ -62,6 +67,8 @@ def _group(generate, texts, keys, hashes, options, timeout_ns, *, encoding=None)
                 if not tokens:
                     row["first_ns"] = now
                 row["last_ns"] = now
+                if traced:
+                    row["visible_ns"].append(now)
                 tokens.append(token)
                 continue
             require(
@@ -151,6 +158,8 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
     complete = False
     results = []
     settings, encoding = None, None
+    traced = execution.required(plan)
+    layout = None
     if "preflight" in plan:
         details = plan["preflight"]
         settings = details["settings_sha256"][name]
@@ -159,13 +168,27 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
         proof = _proof(active, sid, identity, False, settings)
         require(proof != sid and proof not in seen and sid not in seen, "activation reuse")
         seen.update((sid, proof))
-        for keys in groups:
+        if traced:
+            read = active.get("read_execution")
+            require(callable(read), "missing rank trace reader")
+        for index, keys in enumerate(groups):
             texts = tuple(raw[k] for k in keys)
+            if traced:
+                options = dict(options, request_sha256=tuple(keys))
             results.append(
                 _group(
                     generate, texts, keys, plan["prompts"], options, timeout_ns, encoding=encoding
                 )
             )
+            if traced:
+                group = results[-1]
+                group["execution"] = deepcopy(read(index))
+                require(
+                    time.perf_counter_ns() < group["start_ns"] + timeout_ns, "expired rank trace"
+                )
+                current = execution.check_group(plan, name, group, sid, proof, index)
+                require(layout is None or layout == current, "rank mapping drift")
+                layout = current
             require(_proof(active, sid, identity, False, settings) == proof, "activation drift")
         complete = True
     # A context manager can suppress an exception. Never accept its partial work.

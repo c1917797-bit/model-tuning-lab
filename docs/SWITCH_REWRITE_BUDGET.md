@@ -50,6 +50,12 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite budget ../private/a-check
 - 单纯主测性能回退仍需保留新模型补测。输出无效、跨回执漂移、触顶或预算不足时停止。主测不通过时不能进入老模型对照。四份收齐后按[指标与验收](SWITCH_REWRITE_METRICS.md)分别执行两次 `joint rewrite report`。不能用筛选回执、预算文件或估价代替。
 - `eligible_for_review` 只表示存在下一步可供审核。经独立授权的调用方可用 `switch_rewrite_budget.collect_next` 向既有引擎传递一次采集请求。它不负责分配卡、审查授权、强制终止超时租约或验证账本签发方。运行中止、缺失回执、额外占卡等成本必须独立核对，在缺口解决前暂停。计时和租约均不能单独作为服务质量、生产收益或工时证据。
 
+## 未收齐回执就发生中止
+
+一旦产生已关闭的失败租约，先保存[失败账本](SWITCH_REWRITE_ABORT.md)。只给前面已完成的部分提交 `--receipt` 和 `--ledger`，可从零份回执开始。每次传入累计 `--failures failures.json`。复核和续账时同时传入独立保留的 `--previous-failures old-failures.json` 和 `--previous-account old-budget.json`，禁止覆盖原文件。成功部分扩展时照常使用 `--previous` 绑定旧成功账。成功部分未变时，使用原成功账，不再传同一份给 `--previous`。
+
+`paid_ns` 等于 `completed_ns + failure_ns`。失败不推进成功回执数，下一段仍按整段预留。引用旧预算后，`incremental_paid_ns` 表示本次增加的卡时。尚未复核时 `failure_review` 会阻止继续。仅补录复核不会重复收费，`retry_authorized` 始终为假。若原始租约未关闭、时钟不能互认或独立保管的旧记录缺失，先停排并核实。离线文件无法发现上游从未提交的租约。
+
 ## 离线复现
 
 ~~~sh

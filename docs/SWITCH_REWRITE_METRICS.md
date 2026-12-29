@@ -1,5 +1,7 @@
 # Query Rewrite 固定批回放与筛选
 
+正式引擎回放还要核对[调度轨迹](SWITCH_REWRITE_EXECUTION.md)。查看 `rank_steps_checked`、逐轮 `execution_timing` 与逐档 `phase_comparison`。输入、输出与计时三者缺一，均无法确认固定批实际执行。旧版本的预检和无轨迹回执不能用于这版引擎验收。
+
 [计划入口](../scripts/switch_query_rewrite.py)固定原始语料和 ChatML 输入，[采集器](SWITCH_REWRITE_CAPTURE.md)记录各臂逐请求事件。[回放器](../scripts/switch_rewrite_metrics.py)只处理内存里的计划和回执，不加载模型、不分配设备、不读取原文。实际使用时由计划入口重新核对仓内语料，使用 `report` 复核主测和补测。
 
 | 阶段 | 对照 | 候选 | 用途 |

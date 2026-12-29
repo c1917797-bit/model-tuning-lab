@@ -3,6 +3,10 @@
 import statistics
 from collections import Counter
 
+import switch_rewrite_execution as execution
+import switch_rewrite_feedback as feedback
+import switch_rewrite_timing
+
 from switch_trial import digest, require
 from switch_tuning import bound_sha, require_fixed_clock
 
@@ -120,6 +124,7 @@ def check_plan(plan, section="batches"):
         require(type(arm) is dict and _nat(arm.get("devices")), "device count required")
         pins = [arm.get(k + "_sha256") for k in ("model", "tokenizer", "runtime", "hardware")]
         require(all(map(bound_sha, pins)) and len(set(pins)) == 4, "missing arm identities")
+    execution.required(plan)
     for arm in arms.values():
         require(
             all(arm[k] == arms[CONTROL][k] for k in ("hardware_sha256", "devices")),
@@ -167,7 +172,8 @@ def _request(plan, row, key, name, start, state):
         row,
         "request_sha256 prompt_sha256 input_tokens answer_sha256 tokens "
         "first_ns last_ns end_ns finish empty"
-        + (" input_ids_sha256" if "preflight" in plan else ""),
+        + (" input_ids_sha256" if "preflight" in plan else "")
+        + (" visible_ns" if execution.required(plan) else ""),
     )
     require(
         row["request_sha256"] == key
@@ -265,8 +271,10 @@ def _run_arm(plan, schedule, arm, name, state):
     ttft, tpot, e2e, inputs, outputs, durations = [], [], [], [], [], []
     finishes = Counter()
     empty = mismatches = 0
-    for group, keys in zip(arm["groups"], schedule["groups"]):
-        _fields(group, "start_ns requests")
+    traced = execution.required(plan)
+    timing = []
+    for index, (group, keys) in enumerate(zip(arm["groups"], schedule["groups"])):
+        _fields(group, "start_ns requests execution" if traced else "start_ns requests")
         start = group["start_ns"]
         require(_nat(start, 0) and start >= state["end"], "overlap or clock reset")
         _array(group["requests"], len(keys))
@@ -284,6 +292,15 @@ def _run_arm(plan, schedule, arm, name, state):
             finishes[row["finish"]] += 1
             empty += int(row["empty"])
             state["end"] = max(state["end"], row["end_ns"])
+        if traced:
+            mapping = execution.check_group(
+                plan, name, group, arm["sample_sha256"], arm["activation_sha256"], index
+            )
+            require(
+                state.setdefault("topology", {}).setdefault(name, mapping) == mapping,
+                "rank mapping drift",
+            )
+            timing.append(switch_rewrite_timing.analyze(group))
         durations.append(state["end"] - start)
     # Each group's slowest completion includes teardown indicated by end_ns.
     # Only the measured group intervals count, no model loading or digest work.
@@ -292,6 +309,7 @@ def _run_arm(plan, schedule, arm, name, state):
         requests=len(outputs),
         groups=len(durations),
         measured_ns=elapsed,
+        **({"execution_timing": switch_rewrite_timing.aggregate(timing)} if traced else {}),
         group_ms=_distribution([d / 1e6 for d in durations]),
         input_tokens=_distribution(inputs),
         output_tokens=_distribution(outputs),
@@ -374,7 +392,17 @@ def _batch(plan, batch, schedule, control, state):
         ratios[key] = y / x if comparable and x and y is not None else None
         if control == CONTROL and ratios[key] is not None and (y < x if key in _RATES else y > x):
             reasons.append("regression." + key)
+    evidence = {}
+    if execution.required(plan):
+        evidence["phase_comparison"] = feedback.compare(
+            arms[control],
+            arms[CANDIDATE],
+            primary="padding" not in schedule,
+            matched_outputs=control == CONTROL
+            and all(v["output_consistent"] and v["all_nonempty_stops"] for v in arms.values()),
+        )
     return dict(
+        **evidence,
         batch=batch["batch"],
         padding=schedule.get("padding", 0),
         arms=arms,
@@ -420,6 +448,7 @@ def _stage(plan, receipt, control, section, state, prior_pin):
         prior_sha256=prior_pin,
         batches=batches,
         front_gate=gate,
+        rank_steps_checked=execution.required(plan),
         diagnostic_only=not primary or plan["scope"] != "offline_engine",
         output_consistent=all(b["output_consistent"] for b in batches),
         all_nonempty_stops=all(

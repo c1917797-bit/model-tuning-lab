@@ -94,6 +94,7 @@ def inspect(path=DATA):
         rows=len(prompts),
         distinct=len(set(prompts.values())),
         answer_labels=0,
+        engine_rank_steps_required=True,
         prompt_format=design["prompt_format"],
         prefix_cache=False,
         timing_measured=False,
@@ -219,6 +220,7 @@ def report(plan_data, main, coverage, *, path=DATA, prior=None, prior_coverage=N
         primary=primary,
         coverage=tail,
         valid_outputs=valid,
+        rank_steps_checked=primary["rank_steps_checked"] and tail["rank_steps_checked"],
         ready_for_old_best=primary["front_gate"]
         and valid
         and plan_data["scope"] == "offline_engine",

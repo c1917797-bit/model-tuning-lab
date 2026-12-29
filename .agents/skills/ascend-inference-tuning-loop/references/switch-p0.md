@@ -17,6 +17,11 @@ before ranking. Pin each checked plan and price with `joint rewrite reserves`,
 replay with `--rewrite-reserves`, and pass the winning decision to `joint rewrite budget`.
 Stop on a deficit. Keep all four widths, both tails and both comparisons in scope.
 An unpriced screen is exploratory and cannot establish a switch result.
+For each fixed batch, [verify actual worker steps](../../../../docs/SWITCH_REWRITE_EXECUTION.md)
+against the frozen inputs and every token clock. Inspect paired phase changes before
+choosing a follow-up profile. Keep collection gaps separate from CPU attribution.
+Preserve [failed leases](../../../../docs/SWITCH_REWRITE_ABORT.md) across attempts,
+including failures before the first receipt. A review does not authorize retries.
 For expanded image/video prompts or shared-layer speculation, follow
 [the planning counterexamples](../../../../docs/SWITCH_AUX_PLANNING.md).
 When raw traces are available, [replay both workloads and draft rounds](../../../../docs/SWITCH_AUX_TRACE.md).

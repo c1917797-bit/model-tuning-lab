@@ -13,6 +13,8 @@ from unittest.mock import Mock, patch
 import switch_joint_cases as fixtures
 import switch_rewrite_metrics_cases as samples
 from switch_rewrite_cost_cases import example_price
+from switch_rewrite_abort_cases import example_failures
+from switch_rewrite_execution_cases import trace
 from switch_rewrite_preflight_cases import prepare_test
 from switch_rewrite_usage_cases import example_ledger
 
@@ -23,6 +25,7 @@ with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
     import switch_query_rewrite as q
     import switch_rewrite_budget as budget
     import switch_rewrite_preflight as prep
+    import switch_rewrite_execution as engine
     import switch_space
     from switch_trial import digest
 
@@ -67,6 +70,57 @@ def receipts(plan):
     return result
 
 
+def traced_fixture(source):
+    """Replay the actual grouped lengths with artificial synchronized rank clocks."""
+    plan = deepcopy(source)
+    p = plan.pop("preflight")
+    for spec in plan["arms"].values():
+        spec["execution_schema"] = engine.SCHEMA
+    prof = p["profiles"]
+    for name, cfg in prof["configs"].items():
+        cfg["prefill_chunk"] = 2048 if name == "new_optimized" else 4096
+    p = plan["preflight"] = prep._build(plan, prof, p["tokens"], p["manifests"])
+    result = receipts(plan)[:2]
+    for rec in result:
+        for arm in samples._arms(rec):
+            cfg = prof["configs"][arm["name"]]
+            for index, group in enumerate(arm["groups"]):
+                rows = group["requests"]
+                work = []
+                for d in range(cfg["dp"]):
+                    pending = {
+                        i: r["input_tokens"] for i, r in enumerate(rows) if i % cfg["dp"] == d
+                    }
+                    steps = []
+                    while pending:
+                        step = []
+                        for i, count in list(pending.items()):
+                            take = min(max(0, count), cfg["prefill_chunk"])
+                            emit = int(take >= count)
+                            step.append([i, take, 0, emit])
+                            pending[i] -= take + emit
+                            if pending[i] == -rows[i]["tokens"]:
+                                del pending[i]
+                        steps.append(step)
+                    work.append(steps)
+                for row in rows:
+                    row["visible_ns"] = [
+                        row["first_ns"],
+                        (row["first_ns"] + row["last_ns"]) // 2,
+                        row["last_ns"],
+                    ]
+                group["execution"] = trace(
+                    rows,
+                    work,
+                    cfg=cfg,
+                    sample=arm["sample_sha256"],
+                    activation=arm["activation_sha256"],
+                    index=index,
+                    start=group["start_ns"] + 1,
+                )
+    return plan, result
+
+
 class RewriteBudget(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -99,6 +153,66 @@ class RewriteBudget(unittest.TestCase):
         return rank.plan(
             f.case, f.space, f.profile, f.policy, history, root=f.root, rewrite_reserves=self.book
         )
+
+    def test_failure_cost_survives_review_and_later_receipts(self):
+        failed = example_failures(self.plan, [], None)
+        first = budget.account(self.plan, self.price, self.total, failures=failed)
+        self.assertEqual(first["failure_ns"], 400)
+        self.assertEqual(first["shortfall_ns"], 400)
+        self.assertIn("failure_review", first["reasons"])
+        self.assertEqual(first["completed_sections"], 0)
+        self.assertEqual(first["next_section"], ["front", "batches"])
+        self.assertFalse(first["retry_authorized"])
+        checked = example_failures(self.plan, [], None, reviewed=True)
+        reviewed = budget.account(
+            self.plan,
+            self.price,
+            self.total,
+            failures=checked,
+            previous_failures=failed,
+            previous_account=first,
+        )
+        self.assertEqual(reviewed["incremental_paid_ns"], 0)
+        self.assertIn("budget", reviewed["reasons"])
+        self.assertNotIn("failure_review", reviewed["reasons"])
+        part = self.chain[:1]
+        ledger = example_ledger(self.plan, part)
+        kwargs = dict(receipts=part, ledger=ledger, previous_account=reviewed)
+        with self.assertRaisesRegex(ValueError, "lost previous"):
+            budget.account(self.plan, self.price, self.total, **kwargs)
+        # A separately audited successful retry still owes the failed allocation.
+        bill = budget.account(self.plan, self.price, self.total, failures=checked, **kwargs)
+        self.assertEqual(bill["paid_ns"], bill["usage"]["total_ns"] + 400)
+        self.assertEqual(bill["incremental_paid_ns"], bill["usage"]["total_ns"])
+        with self.assertRaisesRegex(ValueError, "different budget"):
+            budget.account(self.plan, self.price, self.total + 1, failures=checked, **kwargs)
+        with self.assertRaisesRegex(ValueError, "missing cumulative"):
+            budget.account(self.plan, self.price, self.total, previous_failures=failed)
+
+    def test_full_fixture_rank_replay_both_sections_never_promotes_to_engine(self):
+        plan, (main, tail) = traced_fixture(self.plan)
+        out = q.report(plan, main, tail)
+        self.assertEqual(out["rows_per_width"], 357)
+        self.assertFalse(out["ready_for_old_best"])
+        for part in ("primary", "coverage"):
+            self.assertTrue(out[part]["rank_steps_checked"])
+            for item in out[part]["batches"]:
+                diagnosis = item["phase_comparison"]
+                self.assertEqual(len(diagnosis["pairs"]), 3)
+                self.assertEqual(diagnosis["reprofile"] is None, part == "coverage")
+                for arm in item["arms"].values():
+                    for run in arm["warmups"] + arm["runs"]:
+                        timing = run["execution_timing"]
+                        self.assertEqual(timing["traced_groups"], run["groups"])
+                        self.assertEqual(timing["wall_ns"], run["measured_ns"])
+                        self.assertEqual(
+                            sum(r["prefill_tokens"] for r in timing["phases"].values()),
+                            run["total_input_tokens"],
+                        )
+        # A rank participating in the final padded tail cannot be dropped.
+        del tail["batches"][-1]["rounds"][-1][-1]["groups"][-1]["execution"]["ranks"][-1]
+        with self.assertRaisesRegex(ValueError, "incomplete rank set"):
+            q.verify(plan, tail, section="coverage")
 
     def test_paid_screen_hands_off_one_matching_plan(self):
         start = self.replay()["decision"]
@@ -213,6 +327,23 @@ class RewriteBudget(unittest.TestCase):
         report = d / "bill.json"
         out = d / "replay"
         with redirect_stdout(StringIO()):
+            failures = put("failures.json", example_failures(self.plan, [], None))
+            lost = d / "lost.json"
+            joint.main(
+                [
+                    "rewrite",
+                    "budget",
+                    plan,
+                    price,
+                    "--limit-ns",
+                    str(self.total),
+                    "--failures",
+                    failures,
+                    "--out",
+                    str(lost),
+                ]
+            )
+            self.assertEqual(q._load(lost)["shortfall_ns"], 400)
             joint.main(["rewrite", "reserves", "--entry", plan, price, "--out", str(book)])
             joint.main(
                 [

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import switch_query_rewrite as workload
 import switch_rewrite_cost as cost
+import switch_rewrite_abort as abort
 import switch_rewrite_metrics as metrics
 import switch_rewrite_preflight as prep
 import switch_rewrite_usage as usage
@@ -97,6 +98,7 @@ def book(entries):
                 "rewrite_cost",
                 "rewrite_budget",
                 "rewrite_usage",
+                "rewrite_abort",
                 "screen_budget",
                 "screen_usage",
                 "planner",
@@ -189,7 +191,36 @@ def _handoff(result, plan, price, report, limit_ns):
     )
 
 
-def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, decision=None):
+def _continue_account(old, current):
+    """Cross-check a separately retained private account, including unchanged ledgers."""
+    for k in ("schema", "plan_sha256", "price_sha256", "decision_sha256", "limit_ns", "scope"):
+        require(digest(old[k]) == digest(current[k]), "different budget, decision or plan")
+    for name, pin in (("usage", "ledger_sha256"), ("failures", "failures_sha256")):
+        before, now = old.get(name), current[name]
+        if before is not None:
+            require(
+                now is not None
+                and before[pin] in (now[pin], now["previous_sha256"])
+                and before["total_ns"] <= now["total_ns"],
+                "lost previous closed ledger",
+            )
+    require(old["paid_ns"] <= current["paid_ns"], "decreasing cumulative cost")
+    return current["paid_ns"] - old["paid_ns"]
+
+
+def account(
+    plan,
+    price,
+    limit_ns,
+    *,
+    receipts=(),
+    ledger=None,
+    previous=None,
+    decision=None,
+    failures=None,
+    previous_failures=None,
+    previous_account=None,
+):
     """Value the paid prefix and reserve all remaining legs before the next start."""
     require(
         type(limit_ns) is int and limit_ns >= 0, "nonnegative budget in card nanoseconds required"
@@ -207,8 +238,18 @@ def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, d
         _handoff(decision, plan, price, quote, limit_ns)
     prefix = list(receipts)
     used = usage.verify(plan, prefix, ledger, previous=previous) if prefix else None
-    paid = used["total_ns"] if used else 0
+    require(failures is not None or previous_failures is None, "missing cumulative failure ledger")
+    failed = (
+        abort._verified(plan, prefix, ledger, failures, used, previous=previous_failures)
+        if failures is not None
+        else None
+    )
+    closed = used["total_ns"] if used else 0
+    lost = failed["total_ns"] if failed else 0
+    paid = closed + lost
     reasons = []
+    if failed and failed["pending_review"]:
+        reasons.append("failure_review")
     # One shared replay catches drift across widths and receipts. Performance
     # regression alone still requires the 37-row tail before rejecting the switch.
     checks = used["section_checks"] if used else []
@@ -225,7 +266,7 @@ def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, d
         reasons.append("budget")
     if not plan["preflight"]["engine_inputs_checked"]:
         reasons.append("diagnostic_only")
-    return dict(
+    result = dict(
         schema="switch-rewrite-budget/v1",
         plan_sha256=digest(plan),
         decision_sha256=digest(decision) if decision is not None else None,
@@ -233,6 +274,10 @@ def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, d
         scope=plan["scope"],
         unit="card_ns",
         limit_ns=limit_ns,
+        completed_ns=closed,
+        failure_ns=lost,
+        failure_count=failed["failure_count"] if failed else 0,
+        retry_authorized=False,
         paid_ns=paid,
         remaining_ns=max(0, limit_ns - paid),
         planned_prefix_ns=sum(amounts[:n]),
@@ -249,11 +294,16 @@ def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, d
         reasons=list(dict.fromkeys(reasons)),
         quote=quote,
         usage=used,
+        failures=failed,
         device_requested=False,
         deployment_permitted=False,
         service_evidence=False,
         quality_evidence=False,
     )
+    if previous_account is not None:
+        result["incremental_paid_ns"] = _continue_account(previous_account, result)
+        result["previous_account_sha256"] = digest(previous_account)
+    return result
 
 
 def collect_next(
@@ -266,6 +316,9 @@ def collect_next(
     ledger=None,
     previous=None,
     decision=None,
+    failures=None,
+    previous_failures=None,
+    previous_account=None,
     timeout_s=120,
 ):
     """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
@@ -277,6 +330,9 @@ def collect_next(
         ledger=ledger,
         previous=previous,
         decision=decision,
+        failures=failures,
+        previous_failures=previous_failures,
+        previous_account=previous_account,
     )
     require(result["eligible_for_review"], "no affordable validated rewrite continuation")
     prior = dict(prior=receipts[0], prior_coverage=receipts[1]) if len(receipts) >= 2 else {}
@@ -301,6 +357,9 @@ def main(argv):
     bill.add_argument("--ledger", type=Path)
     bill.add_argument("--previous", type=Path)
     bill.add_argument("--decision", type=Path)
+    bill.add_argument("--failures", type=Path)
+    bill.add_argument("--previous-failures", type=Path)
+    bill.add_argument("--previous-account", type=Path)
     bill.add_argument("--out", type=Path, required=True)
     args = cli.parse_args(argv)
     read = workload._load
@@ -316,8 +375,11 @@ def main(argv):
             ledger=read(args.ledger) if args.ledger else None,
             previous=read(args.previous) if args.previous else None,
             decision=read(args.decision) if args.decision else None,
+            failures=read(args.failures) if args.failures else None,
+            previous_failures=read(args.previous_failures) if args.previous_failures else None,
+            previous_account=read(args.previous_account) if args.previous_account else None,
         )
-        brief = {k: v for k, v in data.items() if k not in ("quote", "usage")}
+        brief = {k: v for k, v in data.items() if k not in ("quote", "usage", "failures")}
         brief["account_sha256"] = digest(data)
     with args.out.open("x", encoding="utf-8") as dst:
         json.dump(data, dst, indent=2, allow_nan=False)
