@@ -9,7 +9,7 @@
 | ID | 任务 | 状态 | 最新证据或暂停原因 | 下一步和恢复条件 |
 |---|---|---|---|---|
 | TARGET | 两档整模加速与任务精度 | 0.3.1rc1 待验收 | [当前版本和证据](../projects/qwen36-paper-portfolio/README.md) | 两档最终目标为 Qwen3.8-27B BF16、vLLM 与 vLLM-Ascend 0.30.0、TP4 原生 PC+MTP3，仅 B 加载独立插件。Q32、Q64 分别为 32K、64K 输入，固定输出 512，BS32 同时放行。两档各三轮正式配对整模输出吞吐增益中位数 ≥15%，精度不下降。每档 LongBench v2 全量 503 题与达到目标长度的子集分别比较答对数，均要求 B ≥ A。 |
-| Q32 | 32K 输入、512 输出、BS32 | 待补候选结论 | 现有原生首轮可核对，0.2.0 的数值检查不替代候选 | 核验 0.3.1rc1 四秩数值与接管，再按同条件 A 补齐三轮，达标后核分 |
+| Q32 | 32K 输入、512 输出、BS32 | 0.3.1rc1 算子数值通过，缓存未对齐 | [四秩检查与现有三次原生对照](HANDOFF.md#3-recent-progress) | 核实自动分配容量与逐请求缓存，已有未对齐的结果只作诊断。正式配对达标后核分 |
 | Q64 | 64K 输入、512 输出、BS32 | 待补候选结论 | 旧版 PC+MTP3 复测出现投影差异，见[接续](HANDOFF.md) | 先定位或回退不安全路径。候选数值通过后独立核验三轮，再核分 |
 | TW | TokenWeave、ALT 与 VTC | 0.3.1rc1 验证中 | [插件入口](../projects/qwen36-paper-portfolio/candidates/q38_weave/0.3.1rc1/plugin/src/q38_weave/__init__.py) · [历次单轮与限制](history/20261229/TASKS.md) | 仅按两档实际接管、整模配对及开源长上下文评测作结论 |
 | CARDS | yyp 资源轮转与跨会话协调 | 持续约束 | [调度入口](workstreams/qwen36-damp-ascend-20261006/yyp-device-admission/main_admit.py) 其他会话的算子优化独立负责 | 每次重新核对授权、时间与物理卡 2–5。共享组锁与物理卡锁，TP4 互斥轮转。结束释放，保留外部作业 |
