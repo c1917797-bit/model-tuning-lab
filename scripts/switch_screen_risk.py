@@ -3,7 +3,7 @@
 from fractions import Fraction
 import math
 
-from switch_screen_usage import ceil_ns
+from switch_screen_usage import quote_ns
 from switch_trial import digest, require
 
 KEY = "screen_cost_quantile_bp"
@@ -65,7 +65,7 @@ class Forecasts:
         self.ratios = {}
         for row, total, loss in zip(rows, paid, failed):
             item = items[row["candidate"]]
-            quote = ceil_ns(item["card_seconds"])
+            quote = quote_ns(item)
             require(
                 type(total) is int
                 and type(loss) is int
@@ -90,8 +90,7 @@ class Forecasts:
         target = ((n + 1) * self.bp + SCALE - 1) // SCALE
         rank = min(n, target)
         factor = values[rank - 1] if n else Fraction(1)
-        quote = ceil_ns(item["card_seconds"])
-        require(quote > 0, "invalid screen quote")
+        quote = quote_ns(item)
         result = dict(
             context_sha256=group,
             quantile_bp=self.bp,

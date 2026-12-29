@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from heapq import merge
 from itertools import repeat
 import math
@@ -70,12 +71,12 @@ def distribution(case):
 
 
 def _schedule(case):
-    """Request counts, activation count and latest release per arm in one round."""
+    """Request counts, activation count and last arrival in the original milliseconds."""
     if case.get("traffic") is None:
         loads = _workloads(case)
-        return [w["batch"] for w in loads], len(loads), 0.0
+        return [w["batch"] for w in loads], len(loads), 0
     mix = distribution(case)
-    return [r["concurrency"] for r in mix], 1, max(r["arrivals_ms"][-1] for r in mix) / 1000
+    return [r["concurrency"] for r in mix], 1, max(r["arrivals_ms"][-1] for r in mix)
 
 
 def request_count(case):
@@ -151,11 +152,11 @@ def demand(case, cfg):
     return output
 
 
-def cost(case, cfg, repeats):
-    """Budget control plus treatment, incl. warmup. Use declared rates only, no guessed speedups."""
+def quote(case, cfg, repeats):
+    """Price both arms and warmup. Round up once, before converting to display seconds."""
     pricing = case.get("price")
     if pricing is None:
-        return None
+        return dict(card_seconds=None)
     require(
         isinstance(pricing, dict)
         and all(
@@ -175,41 +176,56 @@ def cost(case, cfg, repeats):
         ),
         "invalid device count",
     )
-    counts, activations, offset_s = _schedule(case)
+    counts, activations, offset_ms = _schedule(case)
     require(
         all(_count(w.get(k)) for w in case["workloads"] for k in ("input_tokens", "output_tokens")),
         "invalid workload token count",
     )
     # Charge all work plus the full arrival span even when processing overlaps releases.
     # A cache hit estimate is a ranking feature and never reduces the budget.
-    tokens = sum(
-        count
-        * (w["input_tokens"] / pricing["prefill_tps"] + w["output_tokens"] / pricing["decode_tps"])
-        for w, count in zip(case["workloads"], counts)
+    # Keep JSON decimal inputs exact. A binary64 sum can move a charge to
+    # either side of an integer nanosecond before the admission check.
+    inputs = sum(n * w["input_tokens"] for n, w in zip(counts, case["workloads"]))
+    outputs = sum(n * w["output_tokens"] for n, w in zip(counts, case["workloads"]))
+    tokens = inputs / Fraction(str(pricing["prefill_tps"])) + outputs / Fraction(
+        str(pricing["decode_tps"])
     )
     visual = switch_visual_tokens.inspect(case)
     if visual:
         rate = pricing.get("vision_patches_per_s")
         require(_nonnegative(rate) and rate > 0, "missing vision_patches_per_s")
-        tokens += sum(n * v["patches"] for n, v in zip(counts, visual) if v) / rate
-    per_arm = (repeats + 1) * (tokens + activations * pricing["setup_s"] + offset_s)
+        tokens += sum(n * v["patches"] for n, v in zip(counts, visual) if v) / Fraction(str(rate))
+    per_arm = (repeats + 1) * (
+        tokens + activations * Fraction(str(pricing["setup_s"])) + Fraction(str(offset_ms)) / 1000
+    )
     charge = per_arm * sum(c["tp"] * c["dp"] * c["pp"] for c in arms)
     if "speculation" in case and any(c["mtp"] for c in arms):
         # Price every extra position, including verification, even on a
         # rejected draft. Reserve the full padded width on the final round.
         rate = pricing.get("draft_tps")
         require(_nonnegative(rate) and rate > 0, "missing draft_tps")
-        rounds = sum(n * (w["output_tokens"] - 1) for n, w in zip(counts, case["workloads"]))
+        require(all(type(c["mtp"]) is int and c["mtp"] >= 0 for c in arms), "invalid draft width")
+        rounds = outputs - sum(counts)
         charge += (
             (repeats + 1)
             * rounds
             * sum(c["tp"] * c["dp"] * c["pp"] * c["mtp"] for c in arms)
-            / rate
+            / Fraction(str(rate))
         )
     # One post-treatment capture, including its own activation and release.
-    charge += pricing.get("reprofile_s", 0) * cfg["tp"] * cfg["dp"] * cfg["pp"]
-    require(positive(charge), "non-finite card-second estimate")
-    return charge
+    charge += Fraction(str(pricing.get("reprofile_s", 0))) * cfg["tp"] * cfg["dp"] * cfg["pp"]
+    require(0 < charge <= sys.float_info.max, "non-finite card-second estimate")
+    return dict(card_seconds=float(charge), screen_quote_ns=math.ceil(charge * 10**9))
+
+
+def quote_ns(case, cfg, repeats):
+    """Authoritative integer screen price. Unpriced cases have no reserve."""
+    return quote(case, cfg, repeats).get("screen_quote_ns")
+
+
+def cost(case, cfg, repeats):
+    """Compatibility estimate in seconds. Use quote_ns for accounting."""
+    return quote(case, cfg, repeats)["card_seconds"]
 
 
 def opportunity(profile, policy):

@@ -53,6 +53,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite preflight plan.json --pro
 
 ## 授权后的执行与回放
 
+按[四段检查表](../../docs/SWITCH_REWRITE_CAPTURE.md#激活前的四段检查)核对顺序。每档 320 行主测结束后，仍须做 37 行补测。只有首阶段两份原始回执都通过，才能启动老模型对照。第二阶段单独测量优化版。缺少一份原件时保留缺口，禁止将未测项写成零耗时或已通过。
+
 正式引擎必须提供[逐 Rank 的实际调度轨迹](../../docs/SWITCH_REWRITE_EXECUTION.md)。每个组都要核对首步准入、真实输入摘要、逐步槽位、草稿、提交数和全部 token 交付时刻。旧记录缺轨迹时保留原结论与缺口，不得将批提交或输出一致视为整批执行的证明。若测试中止，按[失败租约规则](../../docs/SWITCH_REWRITE_ABORT.md)单独保存已释放的开销。
 
 仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是通过复核的 `checked.json` 对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。

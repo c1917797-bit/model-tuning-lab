@@ -28,7 +28,7 @@ def _grid(dim, order):
     return np.array([np.repeat(u, order), np.tile(u, order)]), np.kron(weight, weight)
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=12)
 def _design(dim, seed):
     # Two independent scrambles, always consumed in nested prefixes.
     return qmc.Sobol(dim, scramble=True, seed=seed).random_base2(13).T.copy()
@@ -48,7 +48,7 @@ def _integrand(mu, lower, points):
     return mass
 
 
-def _integrate(mu, cov):
+def _integrate(mu, cov, *, refinement=False):
     """Integrate one connected component. Refinement is local to this event."""
     if len(mu) == 1:
         return float(ndtr(mu[0] / math.sqrt(cov[0, 0])))
@@ -59,14 +59,16 @@ def _integrate(mu, cov):
     dim = len(mu) - 1
     if dim <= 2:
         previous = None
-        for n in (12, 24, 48, 96):
+        sizes = (24, 48, 96, 192) if refinement else (12, 24, 48, 96)
+        for n in sizes:
             nodes, weights = _grid(dim, n)
             value = float(np.sum(weights * _integrand(mu, lower, nodes)))
             if previous is not None and math.isclose(value, previous, rel_tol=1e-7, abs_tol=1e-12):
                 break
             previous = value
     else:
-        designs = [_design(dim, seed) for seed in (17, 43)]
+        seeds = (101, 103) if refinement else (17, 43)
+        designs = [_design(dim, seed) for seed in seeds]
         totals = np.zeros(2)
         start = 0
         for end in (128, 512, 2048, 8192):
@@ -75,6 +77,8 @@ def _integrate(mu, cov):
             value = float(totals.mean() / end)
             # A convergence diagnostic, not a certified error bound.
             tol = min(1e-5, 5e-4 * value)
+            if refinement:
+                tol /= 4
             if start and max(abs(previous - value), abs(totals[0] - totals[1]) / end) <= tol:
                 break
             start, previous = end, value
@@ -83,7 +87,7 @@ def _integrate(mu, cov):
     return min(1.0, value)
 
 
-def _orthant(mu, cov):
+def _orthant(mu, cov, *, refinement=False):
     """Factor exactly independent tasks before numerical integration."""
     pending = set(range(len(mu)))
     result = 1.0
@@ -97,7 +101,7 @@ def _orthant(mu, cov):
                 group.append(i)
                 stack.extend(j for j in pending if cov[i, j] != 0)
         group.sort()
-        result *= _integrate(mu[group], cov[np.ix_(group, group)])
+        result *= _integrate(mu[group], cov[np.ix_(group, group)], refinement=refinement)
     return result
 
 
@@ -171,7 +175,7 @@ def _failures(mu, block, paths):
     return np.concatenate(branches)[:, np.argsort(order)], w / w.sum()
 
 
-def _conditional(center, residual):
+def _conditional(center, residual, *, refinement=False):
     """Integrate the successor noise, avoiding a second hit-or-miss simulation."""
     sd = np.sqrt(residual.diagonal())
     off = residual - np.diag(residual.diagonal())
@@ -181,6 +185,8 @@ def _conditional(center, residual):
     lower = np.linalg.cholesky(residual[np.ix_(order, order)])
     rho = np.max(np.abs(off / np.outer(sd, sd)))
     n = 10 if rho > 0.6 else 5
+    if refinement:
+        n += 2
     nodes, weights = _grid(len(sd) - 1, n)
     if len(sd) == 3:
         # Keep the two axes separate: the first inverse CDF and the next
@@ -266,13 +272,13 @@ def _rate(one, two, screen, terminal, alternatives, weights):
     raise ValueError("efficiency policy did not converge")
 
 
-def _acquire(mu, cov, q, paths, mask, prices, terminal, details):
+def _acquire(mu, cov, q, paths, mask, prices, terminal, details, refinement):
     if not np.isfinite(mu).all() or not np.isfinite(cov).all():
         raise ValueError("nonfinite posterior")
     count, m = mu.shape
     blocks = [np.arange(i * m, i * m + m) for i in range(count)]
     marginal = [cov[np.ix_(idx, idx)] for idx in blocks]
-    one = [_orthant(center, block) for center, block in zip(mu, marginal)]
+    one = [_orthant(center, block, refinement=refinement) for center, block in zip(mu, marginal)]
     # Canonical ordering for equal standardized margins in correlated pairs.
     order = sorted(range(count), key=lambda i: tuple(q[i]))
     unions = {}
@@ -290,7 +296,7 @@ def _acquire(mu, cov, q, paths, mask, prices, terminal, details):
             if key not in unions:
                 a, b = sorted(key, key=lambda k: tuple(q[k]))
                 pair = np.concatenate((blocks[a], blocks[b]))
-                both = _orthant(mu[[a, b]].ravel(), cov[np.ix_(pair, pair)])
+                both = _orthant(mu[[a, b]].ravel(), cov[np.ix_(pair, pair)], refinement=refinement)
                 unions[key] = min(1.0, max(one[i], one[j], one[i] + one[j] - both))
             union = unions[key]
             fixed.append(union)
@@ -301,7 +307,7 @@ def _acquire(mu, cov, q, paths, mask, prices, terminal, details):
                 link = cov[np.ix_(blocks[i], blocks[j])]
                 beta = np.linalg.solve(block, link)
                 residual = marginal[j] - link.T @ beta
-                conditional = _conditional(mu[j] + misses @ beta, residual)
+                conditional = _conditional(mu[j] + misses @ beta, residual, refinement=refinement)
                 forward = min(1.0, float(np.sum(weights * conditional)))
                 p = _match_union(conditional, 0.0, forward, target)
             else:
@@ -359,6 +365,7 @@ def search(
     calibration=None,
     pass_costs=None,
     condition_last=False,
+    refinement=False,
 ):
     """Score joint proposals, retaining the legacy hard mask and billing rules."""
     x, y, q = (np.asarray(a, float) for a in (x, y, candidates))
@@ -373,6 +380,8 @@ def search(
     ):
         raise ValueError("need finite paired data, one to three margins and positive draws")
     n, m = len(q), y.shape[1]
+    if type(refinement) is not bool:
+        raise ValueError("invalid refinement flag")
     mask = ~np.eye(n, dtype=bool) if successors is None else np.asarray(successors)
     if mask.shape != (n, n) or mask.dtype != np.bool_ or np.diag(mask).any():
         raise ValueError("expected a boolean successor matrix without self-trials")
@@ -403,6 +412,7 @@ def search(
         card_seconds,
         [0] * n if pass_costs is None else pass_costs,
         calibration is not None,
+        refinement,
     )
 
     def score(centers, matrix):

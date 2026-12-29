@@ -17,6 +17,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scrip
 class WorkerGuard(unittest.TestCase):
     def setUp(self):
         self.plan, self.raw = callbacks._sample()
+        self.main = capture.capture(self.plan, self.raw, callbacks.cpu_activate)
 
     def test_reverting_generation_changes_at_stream_close_cannot_save_the_arm(self):
         for width in (1, 5, 8, 16):
@@ -54,7 +55,9 @@ class WorkerGuard(unittest.TestCase):
 
                 with self.subTest(width=width, fault=fault):
                     with self.assertRaises(ValueError):
-                        capture.capture(self.plan, self.raw, active, section="coverage")
+                        capture.capture(
+                            self.plan, self.raw, active, section="coverage", main=self.main
+                        )
                     self.assertEqual(closed, [width])
 
     def test_live_arm_need_not_be_quiescent_until_the_stream_is_drained(self):
@@ -71,7 +74,7 @@ class WorkerGuard(unittest.TestCase):
 
                 yield proof, working
 
-        receipt = capture.capture(self.plan, self.raw, active, section="coverage")
+        receipt = capture.capture(self.plan, self.raw, active, section="coverage", main=self.main)
         self.assertEqual([b["batch"] for b in receipt["batches"]], [1, 5, 8, 16])
 
     def test_equal_immutable_copy_is_allowed_but_signed_zero_is_not(self):

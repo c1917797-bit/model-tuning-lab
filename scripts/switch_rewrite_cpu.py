@@ -269,7 +269,7 @@ def diagnose():
         answers = {_sha(t): (len(data[t]), digest(ref["answer"])) for t, ref in refs.items()}
         activate = _activate(model, plan, data, refs, windows, stats)
         main = capture.capture(plan, prompts, activate)
-        tail = capture.capture(plan, prompts, activate, section="coverage")
+        tail = capture.capture(plan, prompts, activate, section="coverage", main=main)
     primary = metrics.verify(plan, main)
     report = metrics.verify_coverage(plan, main, tail)
     require(

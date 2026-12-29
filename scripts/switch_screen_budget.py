@@ -3,7 +3,7 @@
 from fractions import Fraction
 import math
 
-from switch_screen_usage import ceil_ns
+from switch_screen_usage import quote_ns
 import switch_screen_prefix as prefix
 import switch_screen_risk as risk
 from switch_trial import require
@@ -27,8 +27,11 @@ class Budget:
             self.limit = exact
         self.charges = []
         for row in rows:
-            quote = ceil_ns(items[row["candidate"]]["card_seconds"])
-            actual = row.get("screen_usage", {}).get("charged_ns", quote)
+            quote = quote_ns(items[row["candidate"]])
+            usage = row.get("screen_usage", {})
+            recorded = usage.get("quoted_ns", quote)
+            require(type(recorded) is int and recorded == quote, "screen quote drift")
+            actual = usage.get("charged_ns", quote)
             require(type(actual) is int and actual >= quote, "screen usage below quote")
             self.charges.append(actual)
         self.spent = sum(self.charges)
@@ -56,7 +59,7 @@ class Budget:
     def screen(self, item):
         if self.forecasts:
             return self.forecasts[item["candidate"]]["reserve_ns"]
-        return ceil_ns(item["card_seconds"])
+        return quote_ns(item)
 
     def terminal(self, item):
         if not self.reserved:

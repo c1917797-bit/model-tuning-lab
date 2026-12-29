@@ -7,6 +7,10 @@ before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+Before activating a stage, [replay its required receipts in order](../../../../docs/SWITCH_REWRITE_CAPTURE.md).
+The 37-row tail needs its own 320-row primary. Both new-model receipts
+must pass before starting the old-model comparison. Never skip a width,
+deduplicate requests or count padding as additional samples.
 Review [per-width regressions](../../../../docs/SWITCH_REWRITE_METRICS.md) for
 both controls. In particular, keep any `old_best.main_reasons` even after
 the four receipts form a complete chain. List affected batches individually.
@@ -28,6 +32,10 @@ service priors and paid leases separate. Retain all formal validation reserves.
 When sharing a budget, [replay closed leases before every draw](../../../../docs/SWITCH_SCREEN_PREFIX.md).
 Count reviewed interruptions against attempts and card time. If no candidate
 can finish the full protocol, report the gap and preserve the original rows.
+Use the integer `screen_quote_ns` for accounting. For closely ranked
+configurations, run [`joint plan --decision-audit`](../../../../docs/SWITCH_DECISION_AUDIT.md)
+on the same prefix. Report changes of choice or near ties and the fee
+limit for the last attempt. Never use a diagnostic rerun as another trial.
 First [score cost estimates](../../../../docs/SWITCH_SCREEN_RISK.md) on identical
 paid trials. Compare underestimates with unnecessary deferrals before opting
 into a quantile for a new policy. Protect both comparisons before every

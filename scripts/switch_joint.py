@@ -645,6 +645,7 @@ def _screen_options(args, case):
 def run(args, out):
     fixture = args.mode == "demo"
     audit_reviews = getattr(args, "review_audit", False)
+    audit_decisions = getattr(args, "decision_audit", False)
     case = load(CONFIG if fixture else args.case)
     policy = load(args.policy) if args.policy else None
     adaptive = evidence.adaptive_enabled(policy) if args.policy else False
@@ -759,6 +760,7 @@ def run(args, out):
             save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
             require(not audit_reviews, "review audit requires a tuning decision")
+            require(not audit_decisions, "decision audit requires a tuning decision")
             require(not screen, "cannot verify screen allocation before tuning")
             audit, _ = aux.verify(case, private, policy=policy, before=args.before)
             require(
@@ -955,6 +957,7 @@ def run(args, out):
     receipts = [load(p) for p in args.receipt]
     cost_audit = {}
     review_audit = {} if audit_reviews else None
+    decision_audit = {} if audit_decisions else None
     result = rank.plan(
         case,
         space,
@@ -966,6 +969,7 @@ def run(args, out):
         screen_cost_audit_bp=getattr(args, "screen_cost_audit_bp", None),
         _cost_audit=cost_audit,
         _review_audit=review_audit,
+        _decision_audit=decision_audit,
         aux_trace=private,
         rewrite_reserves=reserves,
         **screen,
@@ -1132,6 +1136,9 @@ def run(args, out):
     if review_audit is not None:
         code["switch_rewrite_shadow"] = script_id("switch_rewrite_shadow.py")
         save(out / "review-audit.json", review_audit)
+    if decision_audit is not None:
+        code["switch_decision_audit"] = script_id("switch_decision_audit.py")
+        save(out / "decision-audit.json", decision_audit)
     decision = result["decision"]
     if "request" in decision:
         req = decision["request"]
@@ -1191,6 +1198,14 @@ def run(args, out):
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
         **({"screen_cost_audit": cost_audit} if cost_audit else {}),
         **({"review_audit_sha256": digest(review_audit)} if audit_reviews else {}),
+        **(
+            {
+                "decision_audit_sha256": digest(decision_audit),
+                "decision_stability": decision_audit["status"],
+            }
+            if audit_decisions
+            else {}
+        ),
         device_requested=False,
         deployment_permitted=False,
     )
@@ -1297,6 +1312,11 @@ def main(argv=None):
             )
         s.add_argument("--policy", type=Path)
         s.add_argument(
+            "--decision-audit",
+            action="store_true",
+            help="audit the final ranking and fixed-batch fee limits without issuing a new trial",
+        )
+        s.add_argument(
             "--adaptive-gp",
             action="store_true",
             help="opt in to adaptive integration for joint GP probabilities and lookahead",
@@ -1362,6 +1382,11 @@ def main(argv=None):
             }
             | dict(operator=report["operator"]["action"], replayed=bool(args.replay))
             | ({"adaptive_gp": True} if report.get("adaptive_gp") else {})
+            | (
+                {"decision_stability": report["decision_stability"]}
+                if "decision_stability" in report
+                else {}
+            )
             | (
                 {"auxiliary_audit": report["auxiliary_audit"]}
                 if "auxiliary_audit" in report

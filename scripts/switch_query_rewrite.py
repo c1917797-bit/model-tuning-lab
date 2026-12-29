@@ -213,6 +213,7 @@ def collect(
     *,
     path=DATA,
     section="batches",
+    main=None,
     prior=None,
     prior_coverage=None,
     timeout_s=120,
@@ -222,14 +223,14 @@ def collect(
     import switch_rewrite_capture
 
     check(plan_data, path)
-    if prior is not None or prior_coverage is not None:
-        _require_front(plan_data, prior, prior_coverage)
     return switch_rewrite_capture.capture(
         plan_data,
         corpus(path),
         activate,
         section=section,
+        main=main,
         prior=prior,
+        prior_coverage=prior_coverage,
         timeout_s=timeout_s,
         blocked=blocked,
     )
@@ -247,6 +248,12 @@ def _require_front(plan_data, main, coverage, *, replay=False):
     )
     report = metrics.verify(plan_data, main)
     tail = metrics.verify_coverage(plan_data, main, coverage)
+    _require_front_checks(plan_data, report, tail, replay=replay)
+    return report, tail
+
+
+def _require_front_checks(plan_data, report, tail, *, replay=False):
+    """Apply the same verified first-stage criteria at activation and report time."""
     require(
         (plan_data["scope"] == "offline_engine" or (replay and plan_data["scope"] == "fixture"))
         and report["front_gate"]
@@ -254,7 +261,6 @@ def _require_front(plan_data, main, coverage, *, replay=False):
         and tail["combined_all_nonempty_stops"],
         "new-model fixed-batch checks failed",
     )
-    return report, tail
 
 
 def report(

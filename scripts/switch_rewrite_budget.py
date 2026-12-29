@@ -116,6 +116,7 @@ def book(entries, *, reviews=None, before=None):
             n: script_id("switch_" + n + ".py")
             for n in (
                 "query_rewrite",
+                "rewrite_capture",
                 "rewrite_cost",
                 "rewrite_budget",
                 "rewrite_usage",
@@ -134,6 +135,7 @@ def book(entries, *, reviews=None, before=None):
                 "screen_budget",
                 "screen_usage",
                 "planner",
+                "traffic",
             )
         }
         | {"task_cost": script_id("task_cost.py")},
@@ -514,6 +516,7 @@ def collect_next(
         plan,
         activate,
         section=result["next_section"][1],
+        main=receipts[-1] if len(receipts) in (1, 3) else None,
         timeout_s=timeout_s,
         blocked=blocked,
         **prior,

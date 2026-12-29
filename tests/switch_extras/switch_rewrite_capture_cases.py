@@ -139,7 +139,15 @@ class FixedBatches(unittest.TestCase):
         self.assertEqual(calls, expected)
 
     def test_coverage_is_separate_and_includes_exact_padding(self):
-        receipt = collector.capture(self.plan, self.texts, cpu_activate, section="coverage")
+        main = collector.capture(self.plan, self.texts, cpu_activate)
+        receipt = collector.capture(
+            self.plan, self.texts, cpu_activate, section="coverage", main=main
+        )
+        self.assertTrue(
+            collector.metrics.verify_coverage(self.plan, main, receipt)[
+                "combined_output_consistent"
+            ]
+        )
         self.assertEqual(receipt["section"], "coverage")
         for cell, measured in zip(self.plan["coverage"], receipt["batches"]):
             for pair in measured["rounds"]:
@@ -147,36 +155,112 @@ class FixedBatches(unittest.TestCase):
                     actual = [[r["request_sha256"] for r in g["requests"]] for g in arm["groups"]]
                     self.assertEqual(actual, cell["groups"])
 
-    def test_paired_incumbent_replays_the_complete_fixture_gate(self):
-        # An illustrative prior supplies deterministic gate timings, never measured gains.
+    def test_no_incumbent_activation_on_main_alone_or_diagnostic_replay(self):
         plan = dict(self.plan, scope="fixture")
         prior = samples.receipt_for(plan)
-        for batch in prior["batches"]:
-            for pair in batch["rounds"]:
-                for arm in pair:
-                    for group in arm["groups"]:
-                        # The synthetic prior must predate this process's monotonic clock.
-                        group["start_ns"] //= 100_000
-                        for row in group["requests"]:
-                            for field in ("first_ns", "last_ns", "end_ns"):
-                                row[field] //= 100_000
-                            raw = self.texts[row["request_sha256"]].encode()
-                            tokens = [65 + b % 26 for b in hashlib.sha256(raw).digest()[:3]]
-                            row.update(answer_sha256=digest(tokens), input_tokens=len(raw))
+        tail = samples.receipt_for(plan, section="coverage")
         self.assertTrue(collector.metrics.verify(plan, prior)["front_gate"])
+        self.assertTrue(
+            collector.metrics.verify_coverage(plan, prior, tail)["combined_all_nonempty_stops"]
+        )
+        opened = []
+
+        def unexpected(*args):
+            opened.append(args)
+
+        for kwargs in (
+            dict(prior=prior),
+            dict(prior_coverage=tail),
+            dict(prior=prior, prior_coverage=tail),
+            dict(section="coverage", main=prior, prior=prior),
+            dict(section="coverage", prior=prior, prior_coverage=tail),
+        ):
+            with self.assertRaises(ValueError):
+                collector.capture(plan, self.texts, unexpected, **kwargs)
+        self.assertFalse(opened)
+
+    def test_front_tail_replay_checks_binding_identity_and_order_before_activation(self):
+        plan = dict(self.plan, scope="fixture")
+        prior = samples.receipt_for(plan)
+        tail = samples.receipt_for(plan, section="coverage")
+        for fault, reason in (
+            ("wrong_plan", "receipt binding"),
+            ("reused", "reused sample"),
+            ("overlap", "overlap or clock"),
+            ("incomplete", "incomplete or excess"),
+        ):
+            damaged = deepcopy(tail)
+            arm = next(samples._arms(damaged))
+            if fault == "wrong_plan":
+                damaged["plan_sha256"] = digest("other")
+            elif fault == "reused":
+                arm["activation_sha256"] = next(samples._arms(prior))["sample_sha256"]
+            elif fault == "overlap":
+                arm["groups"][0]["start_ns"] = 0
+            else:
+                damaged["batches"].pop()
+            with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, reason):
+                collector.capture(plan, self.texts, self.fail, prior=prior, prior_coverage=damaged)
+
+    def test_supplement_needs_its_own_valid_main_on_the_same_clock(self):
+        main = collector.capture(self.plan, self.texts, cpu_activate)
+        opened = []
+
+        def unexpected(*args):
+            opened.append(args)
+
+        for fault in ("missing", "changed", "empty", "wrong_stage", "unexpected_main", "future"):
+            damaged = deepcopy(main)
+            row = next(samples._requests(next(samples._arms(damaged))))
+            section = "coverage"
+            if fault == "missing":
+                damaged = None
+            elif fault == "changed":
+                row["answer_sha256"] = digest("wrong")
+            elif fault == "empty":
+                row["empty"] = True
+            elif fault == "wrong_stage":
+                damaged["section"] = "coverage"
+            elif fault == "unexpected_main":
+                section = "batches"
+            else:
+                damaged["batches"][-1]["rounds"][-1][-1]["groups"][-1]["requests"][-1][
+                    "end_ns"
+                ] += 10**12
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                collector.capture(self.plan, self.texts, unexpected, section=section, main=damaged)
+        self.assertFalse(opened)
+
+    def test_cpu_forced_length_can_complete_coverage_but_not_unlock_old_best(self):
+        plan = dict(self.plan, max_tokens=3)
+        main = collector.capture(plan, self.texts, cpu_activate)
+        tail = collector.capture(plan, self.texts, cpu_activate, main=main, section="coverage")
+        result = collector.metrics.verify_coverage(plan, main, tail)
+        self.assertFalse(result["combined_all_nonempty_stops"])
+        with self.assertRaisesRegex(ValueError, "new-model fixed-batch checks failed"):
+            collector.capture(plan, self.texts, self.fail, prior=main, prior_coverage=tail)
+
+    def test_direct_engine_capture_rejects_replaced_corpus_before_preflight(self):
+        plan = dict(self.plan, scope="offline_engine")
+        with self.assertRaisesRegex(ValueError, "query_rewrite inputs or protocol drift"):
+            collector.capture(plan, self.texts, self.fail)
+
+    def test_supplement_rejects_recycled_activation_before_first_request(self):
+        main = collector.capture(self.plan, self.texts, cpu_activate)
+        opened = []
+        generated = []
 
         @contextmanager
-        def fixture(name, spec, sid):
-            with cpu_activate(name, spec, sid) as (proof, generate):
-                yield proof, generate
-            proof["peak_bytes"] = [4096] * spec["devices"]
+        def reuse(name, spec, sid):
+            opened.append(name)
+            with cpu_activate(name, spec, sid) as (proof, _):
+                proof["activation_sha256"] = next(samples._arms(main))["activation_sha256"]
+                yield proof, lambda *args: generated.append(args)
 
-        receipt = collector.capture(plan, self.texts, fixture, prior=prior)
-        self.assertEqual(receipt["control"], "old_best")
-        self.assertEqual(receipt["prior_sha256"], digest(prior))
-        result = collector.metrics.verify(plan, receipt, prior=prior)
-        self.assertTrue(result["output_consistent"])
-        self.assertFalse(result["service_evidence"])
+        with self.assertRaises(ValueError):
+            collector.capture(self.plan, self.texts, reuse, section="coverage", main=main)
+        self.assertEqual(opened, ["new_native"])
+        self.assertFalse(generated)
 
     def test_invalid_prior_or_raw_prompt_never_activates(self):
         calls = []
@@ -226,6 +310,7 @@ class FixedBatches(unittest.TestCase):
         self.assertEqual(single["answer_sha256"], digest([3]))
 
     def test_bad_streams_and_proofs_abort_and_always_release(self):
+        main = collector.capture(self.plan, self.texts, cpu_activate)
         for fault in (
             "cache",
             "template",
@@ -313,6 +398,7 @@ class FixedBatches(unittest.TestCase):
                     self.texts,
                     activate,
                     section="coverage",
+                    main=main,
                     timeout_s=1e-9 if fault == "timeout" else 60,
                 )
             self.assertTrue(opened)

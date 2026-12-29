@@ -5,6 +5,7 @@ import hashlib
 import time
 import uuid
 
+import switch_query_rewrite as workload
 import switch_rewrite_metrics as metrics
 import switch_rewrite_execution as execution
 from switch_trial import digest, require
@@ -335,7 +336,66 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
     )
 
 
-def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s=120, blocked=()):
+def _prefix(plan, section, main, prior, prior_coverage):
+    """Replay the ordered prefix once, including padding, clocks and rank identities."""
+    require(
+        (section == "batches" and main is None) or (section == "coverage" and type(main) is dict),
+        "only coverage requires its paired main receipt",
+    )
+    require(
+        (prior is None and prior_coverage is None)
+        or (type(prior) is dict and type(prior_coverage) is dict),
+        "both new-model receipts required before old_best",
+    )
+    if plan.get("scope") == "offline_engine":
+        # _prepare checks preflight below. Independently bind the raw corpus
+        # and grouping even when the caller skipped switch_query_rewrite.collect.
+        workload.check({k: v for k, v in plan.items() if k != "preflight"})
+    state = metrics._prepare(plan, metrics.CONTROL, section, None)
+    control, pin = metrics.CONTROL, None
+    if prior is not None:
+        metrics.check_plan(plan, "coverage")
+        front = metrics._stage(plan, prior, metrics.CONTROL, "batches", state, None)
+        tail = metrics._stage(plan, prior_coverage, metrics.CONTROL, "coverage", state, None)
+        workload._require_front_checks(
+            plan,
+            front,
+            dict(
+                combined_output_consistent=front["output_consistent"] and tail["output_consistent"],
+                combined_all_nonempty_stops=front["all_nonempty_stops"]
+                and tail["all_nonempty_stops"],
+            ),
+        )
+        control, pin = metrics.INCUMBENT, front["receipt_sha256"]
+    if main is not None:
+        report = metrics._stage(plan, main, control, "batches", state, pin)
+        # A performance regression alone still requires the supplemental rows.
+        # The local CPU diagnostic deliberately generates a fixed number of tokens.
+        fixed_length_cpu = plan["scope"] == "cpu_diagnostic" and all(
+            not empty and finish == "length" and count == plan["max_tokens"]
+            for _, count, finish, empty in state["outputs"].values()
+        )
+        require(
+            report["output_consistent"] and (report["all_nonempty_stops"] or fixed_length_cpu),
+            "invalid paired main outputs",
+        )
+    if state["end"]:
+        require(time.perf_counter_ns() > state["end"], "prior clock is newer than this collector")
+    return control, pin, state
+
+
+def capture(
+    plan,
+    prompts,
+    activate,
+    *,
+    section="batches",
+    main=None,
+    prior=None,
+    prior_coverage=None,
+    timeout_s=120,
+    blocked=(),
+):
     """Collect and verify one paired stage. Returns only a redacted receipt.
 
     activate(name, arm_spec, sample_sha256) yields (mutable_proof, generate).
@@ -343,9 +403,8 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
     submits one fixed batch and yields one event per token, then one end per slot.
     The engine enforces the deadline on blocking calls and drains before exit.
     """
-    plan, prior = deepcopy(plan), deepcopy(prior)
-    control = metrics.CONTROL if prior is None else metrics.INCUMBENT
-    schedule = metrics.check_stage(plan, control, section=section, prior=prior)
+    plan = deepcopy(plan)
+    control, pin, state = _prefix(plan, section, main, prior, prior_coverage)
     require(
         type(plan.get("temperature")) in (float, int)
         and plan["temperature"] == 0
@@ -359,24 +418,11 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
     seconds, fraction = divmod(timeout_s, 1)
     timeout_ns = int(seconds) * 1_000_000_000 + int(fraction * 1_000_000_000)
     require(timeout_ns > 0, "sub-nanosecond deadline")
-    seen = {digest(plan), *blocked}
+    # _arm checks live IDs. Keep the replay set unchanged until _stage rechecks
+    # the full new receipt against the same prefix.
+    seen = state["seen"].union(blocked)
     for spec in plan["arms"].values():
-        seen.add(digest(spec))
         seen.update(v for k, v in spec.items() if k.endswith("_sha256") and type(v) is str)
-    if prior is not None:
-        last = prior["batches"][-1]["rounds"][-1][-1]["groups"][-1]
-        require(
-            time.perf_counter_ns() > max(r["end_ns"] for r in last["requests"]),
-            "prior clock is newer than this collector",
-        )
-        seen.update(
-            arm[key]
-            for batch in prior["batches"]
-            for pair in batch["rounds"]
-            for arm in pair
-            for key in ("sample_sha256", "activation_sha256", "sample_nonce")
-            if key in arm
-        )
     receipt = dict(
         schema=metrics.SCHEMA,
         scope=plan["scope"],
@@ -384,10 +430,10 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
         plan_sha256=digest(plan),
         control=control,
         candidate=metrics.CANDIDATE,
-        prior_sha256=digest(prior) if prior is not None else None,
+        prior_sha256=pin,
         batches=[],
     )
-    for cell in schedule:
+    for cell in plan[section]:
         rounds = []
         for i in range(plan["warmups"] + plan["repeats"]):
             pair = []
@@ -400,5 +446,7 @@ def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s
                     raise ValueError("fixed batch failed, expired or was not released") from None
             rounds.append(pair)
         receipt["batches"].append(dict(batch=cell["batch"], rounds=rounds))
-    metrics.verify(plan, receipt, prior=prior, section=section)
+    # Recheck the frozen preflight and collector versions after all activations.
+    metrics.check_stage(plan, metrics.CONTROL, section=section)
+    metrics._stage(plan, receipt, control, section, state, pin)
     return receipt

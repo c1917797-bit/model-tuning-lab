@@ -277,7 +277,7 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
             estimate=est,
             memory=m,
             transfer=links.get(key) if not m["evidence"] else None,
-            card_seconds=traffic.cost(case, cfg, policy["repeats"]),
+            **traffic.quote(case, cfg, policy["repeats"]),
             **priority(case, cfg, profile, est, baseline_estimate=space["baseline_estimate"]),
         )
     require(
@@ -285,6 +285,12 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
         "duplicate or incomplete enumeration",
     )
     return items
+
+
+def continuation_value(probability, floor, expected_seconds):
+    """The same strict decision for the actual screen and the fee audit."""
+    charge = floor * expected_seconds
+    return 0.0 if math.isclose(probability, charge, rel_tol=1e-12) else probability - charge
 
 
 def select(
@@ -298,6 +304,8 @@ def select(
     gp_history=None,
     settlement=None,
     rewrite_recall=None,
+    _numerics=None,
+    _context=None,
 ):
     adaptive = evidence.adaptive_enabled(policy)
     enabled = policy.get("gp_calibration", False)
@@ -386,6 +394,8 @@ def select(
         deployment_permitted=False,
         device_requested=False,
     )
+    if _context is not None:
+        _context.update(budget=budget, settlement=settlement)
     if efficient:
         common["objective"] = objective
     if adaptive:
@@ -527,6 +537,7 @@ def select(
                 q,
                 successors=mask,
                 card_seconds=costs,
+                **(_numerics or {}),
                 **({"condition_last": True} if conditional else {}),
                 **({"pass_costs": terminal} if terminal is not None else {}),
                 **({"calibration": state} if state is not None else {}),
@@ -617,10 +628,8 @@ def select(
             if continuation_floor is not None and method == "one":
                 common["continuation_floor"] = continuation_floor
                 for row in shortlist:
-                    charge = continuation_floor * row["expected_card_seconds"]
-                    p = row["pass_probability"]
-                    row["continuation_value"] = (
-                        0.0 if math.isclose(p, charge, rel_tol=1e-12) else p - charge
+                    row["continuation_value"] = continuation_value(
+                        row["pass_probability"], continuation_floor, row["expected_card_seconds"]
                     )
                 shortlist.sort(
                     key=lambda i: (i["continuation_value"], i[EFFICIENCY], cold(i)), reverse=True
@@ -697,6 +706,7 @@ def plan(
     screen_cost_audit_bp=None,
     _cost_audit=None,
     _review_audit=None,
+    _decision_audit=None,
     _blocked=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
@@ -789,6 +799,7 @@ def plan(
     rows = []
     requests = []
     floor = None
+    context = {} if _decision_audit is not None else None
 
     def choose(*, final=False):
         def draw(settlement):
@@ -807,6 +818,7 @@ def plan(
                 gp_history=history if enabled or not final else None,
                 settlement=settlement,
                 rewrite_recall=recall,
+                _context=context if final else None,
             )
             if shadow is not None:
                 shadow.capture(
@@ -842,7 +854,7 @@ def plan(
         separation.check_screen(profile, seen)
         if case.get("price") is not None:
             row["screen_usage"] = switch_screen_usage.assess(
-                case, req, receipt, items[row["candidate"]]["card_seconds"]
+                case, req, receipt, items[row["candidate"]]
             )
         if funding is not None:
             funding.close(req, row, receipt, seen)
@@ -881,6 +893,37 @@ def plan(
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
     decision = choose(final=True)
+    if _decision_audit is not None:
+        import switch_decision_audit
+
+        def replay_design(params):
+            # Use only the final verified prefix. No shadow trial can advance
+            # a lease, residual history or the frozen continuation threshold.
+            return select(
+                case,
+                items,
+                profile,
+                policy,
+                rows,
+                continuation_floor=floor,
+                gp_history=history if enabled else None,
+                settlement=context["settlement"],
+                rewrite_recall=recall,
+                _numerics=params,
+            )
+
+        _decision_audit.update(
+            switch_decision_audit.audit(
+                decision,
+                replay_design,
+                context["budget"],
+                adaptive=evidence.adaptive_enabled(policy),
+            ),
+            case_sha256=digest(case),
+            policy_sha256=digest(policy),
+            profile_sha256=digest(profile),
+            observations_sha256=digest(rows),
+        )
     if shadow is not None:
         _review_audit.update(
             shadow.summary(),

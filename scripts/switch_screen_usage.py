@@ -21,6 +21,29 @@ def ceil_ns(seconds):
     return math.ceil(_quantity(seconds) * 10**9)
 
 
+def quote_ns(item):
+    """Prefer the integer computed from the original rates, retaining legacy quotes."""
+    require(isinstance(item, dict), "expected priced screen candidate")
+    seconds = item.get("card_seconds")
+    display = _quantity(seconds)
+    require(display > 0, "invalid screen quote")
+    estimate = math.ceil(display * 10**9)
+    if "screen_quote_ns" not in item:
+        return estimate
+    exact = item["screen_quote_ns"]
+    require(type(exact) is int and exact > 0, "invalid integer screen quote")
+    if exact != estimate:
+        # A rounded float may represent an exact cost just across an ns
+        # boundary. Bound that ambiguity by half an ulp, not a relative epsilon.
+        center = Fraction(seconds)
+        radius = Fraction(math.ulp(seconds)) / 2 if type(seconds) is float else 0
+        require(
+            (center - radius) * 10**9 <= exact < (center + radius) * 10**9 + 1,
+            "integer screen quote disagrees with seconds",
+        )
+    return exact
+
+
 def _window(case, index, requests):
     """Milliseconds from the arm clock's origin to the latest completion."""
     mix = case.get("traffic")
@@ -50,7 +73,15 @@ def assess(case, request, receipt, quoted_seconds):
     """
     price = case.get("price")
     require(isinstance(price, dict), "screen usage requires a price")
-    quote = ceil_ns(quoted_seconds)
+    if isinstance(quoted_seconds, dict):
+        require(
+            quoted_seconds.get("candidate", request["candidate"]) == request["candidate"]
+            and quoted_seconds.get("settings", request["treatment"]) == request["treatment"],
+            "different quoted screen candidate",
+        )
+        quote = quote_ns(quoted_seconds)
+    else:
+        quote = ceil_ns(quoted_seconds)
     require(
         quote > 0
         and request["case_sha256"] == digest(case)

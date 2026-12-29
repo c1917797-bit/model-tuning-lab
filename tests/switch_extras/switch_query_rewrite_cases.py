@@ -154,7 +154,7 @@ class QueryRewrite(unittest.TestCase):
 
     def test_offline_roundtrip_requires_both_receipts_and_denies_cpu_gate(self):
         main = flow.collect(self.plan, cpu_activate)
-        tail = flow.collect(self.plan, cpu_activate, section="coverage")
+        tail = flow.collect(self.plan, cpu_activate, section="coverage", main=main)
         out = flow.report(self.plan, main, tail)
         self.assertEqual((out["rows_per_width"], out["fixed_batches"]), (357, [1, 5, 8, 16]))
         self.assertTrue(out["valid_outputs"] and out["coverage"]["paired_coverage"])
@@ -177,6 +177,14 @@ class QueryRewrite(unittest.TestCase):
         tail["batches"].pop()
         with self.assertRaises(ValueError):
             flow.report(self.plan, main, tail)
+
+    def test_tail_never_activates_without_the_current_paired_primary(self):
+        def unexpected(*args):
+            self.fail("attempted to activate before validating the 320-row primary")
+
+        for invalid in (None, {}, {"section": "coverage"}):
+            with self.subTest(main=invalid), self.assertRaises(ValueError):
+                flow.collect(self.plan, unexpected, section="coverage", main=invalid)
 
     def test_maintainer_finds_pinned_benchmark_without_a_filename(self):
         catalog = routing.catalog()
