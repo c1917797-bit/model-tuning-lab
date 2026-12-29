@@ -512,14 +512,17 @@ def inventory(root=ROOT, *, _archive_at=None):
             row["reason"] = "no valid review interval"
         elif rec.get("status") == "completed" and decision in ("accepted", "rejected"):
             row["samples"] = _samples(rec)
+            protocol = _protocol_name(rec)
             if (
                 len(row["samples"]) == 1
                 and row["samples"][0]["matched"]
-                and _protocol_name(rec) in (jc.PROTOCOL, jc.ARRIVALS)
+                and protocol in (jc.PROTOCOL, jc.ARRIVALS, "paired-stream-v1")
             ):
                 # Only after _samples replays the original signed floating-point
                 # score. Do not copy derived comparison data into sample pins.
-                row["joint_rates"] = jc.gain_basis(rec["results"])
+                row["comparison_rates"] = jc.gain_basis(
+                    rec["results"], paired_stream=protocol == "paired-stream-v1"
+                )
             if decision == "rejected":
                 row.update(category="negative", reason="reviewed rejection")
             elif row["samples"]:
@@ -595,8 +598,8 @@ def _same_joint_target(source, target):
 def gain_flags(row, sample, cost):
     """One decision for exact history, transfer vetoes, and paid holdout buckets."""
     matched = sample["matched"]
-    if matched and "joint_rates" in row:
-        gain = jc.comparison_gain(row["joint_rates"])
+    if matched and "comparison_rates" in row:
+        gain = jc.comparison_gain(row["comparison_rates"])
         cost = Fraction(str(cost))
     else:
         gain = sample["gain"]
@@ -954,7 +957,7 @@ def main():
     elif args.holdout or args.cross_model_holdout:
         output = holdout(cross_model_only=args.cross_model_holdout)
     else:
-        rows = [{k: v for k, v in r.items() if k != "joint_rates"} for r in inventory()]
+        rows = [{k: v for k, v in r.items() if k != "comparison_rates"} for r in inventory()]
         output = dict(counts=dict(Counter(r["category"] for r in rows)), experiments=rows)
     print(json.dumps(output, allow_nan=False, ensure_ascii=False, indent=2))
 

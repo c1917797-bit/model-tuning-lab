@@ -306,8 +306,13 @@ def memory_target(case, policy, profile, cfg):
     return target_for(case["model"], contract(case, policy, profile, cfg))
 
 
-def gain_basis(results):
+def gain_basis(results, *, paired_stream=False):
     """Keep the verified decimal inputs for threshold tests, separate from the signed score."""
+    if paired_stream:
+        # A standalone paired stream has one verified median rate per arm.
+        return [
+            (1, [results["control"]["throughput_tps"]], [results["treatment"]["throughput_tps"]])
+        ]
     if "wall" in results:
         # A concurrent run has one makespan per arm. Use its recorded rates,
         # not a sum of overlapping classes or a median of paired ratios.

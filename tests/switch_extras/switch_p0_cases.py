@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import date
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -191,6 +192,47 @@ class Decisions(unittest.TestCase):
         self.assertEqual(memory["noise"], 0.04)
         self.assertAlmostEqual(memory["net_lower"], memory["posterior"] - 1.96 * memory["sd"] - 0.3)
         self.case["transfer_cost"]["graph"] = 0.7
+        self.assertIn("graph", tune.plan(self.case, [], root=self.root)["held"])
+
+    def test_paired_stream_updates_and_next_screen_agree_at_cost_boundary(self):
+        strong = dict(route="probe", posterior=2, sd=0.01, evidence=[dict(id="prior")])
+        for threshold in (0.3, 0.4, 0.6):
+            with self.subTest(threshold=threshold):
+                trial = Decisions()
+                trial.setUp()
+                self.addCleanup(trial.doCleanups)
+                rec = trial.record("graph", 1 / (1 + threshold))
+                row = tune.plan(trial.case, [rec], root=trial.root)["observations"][0]
+                self.assertEqual(row["control"]["throughput_tps"], 6400)
+                self.assertEqual(row["treatment"]["throughput_tps"], 6400 + round(6400 * threshold))
+                trial.register(rec, True)
+                (entry,) = mem.inventory(trial.root)
+                (sample,) = entry["samples"]
+                self.assertEqual(sample["gain"], row["gain"])
+                self.assertNotEqual(row["gain"], threshold)
+                frozen = digest([rec, row, sample])
+                for cost, passed in (
+                    (math.nextafter(threshold, 0.0), True),
+                    (threshold, False),
+                    (math.nextafter(threshold, 1.0), False),
+                ):
+                    fit = tune.calibrate(row, strong, 0.1, cost)
+                    self.assertGreater(fit["net_lower"], 0)
+                    self.assertEqual(fit["route"] == "review_candidate", passed)
+                    trial.case["transfer_cost"] = {"graph": cost}
+                    plan = tune.plan(trial.case, [], root=trial.root)
+                    self.assertEqual("graph" in plan["held"], not passed)
+                    recalled = mem.recommend(sample["target"], root=trial.root, cost=cost)
+                    self.assertEqual(recalled["route"] == "avoid", not passed)
+                self.assertEqual(digest([rec, row, sample]), frozen)
+
+    def test_paired_failure_never_uses_unmatched_timing_as_a_gain(self):
+        rec = self.record("graph", 0.5)
+        rec["rounds"][2][1]["requests"][0]["answer_sha256"] = "0" * 64
+        self.register(rec, False)
+        (entry,) = mem.inventory(self.root)
+        self.assertNotIn("comparison_rates", entry)
+        self.assertFalse(entry["samples"][0]["matched"])
         self.assertIn("graph", tune.plan(self.case, [], root=self.root)["held"])
 
     def test_decode_graph_capacity_and_structure(self):

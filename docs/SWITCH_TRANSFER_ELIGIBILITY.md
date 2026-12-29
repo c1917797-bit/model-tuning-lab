@@ -31,6 +31,8 @@
 
 ## 离线反例
 
+独立流式协议 `paired-stream-v1` 也按两臂已经核验的吞吐中位数比较，不读取联合协议的工况表或混合流量统计。例如对照为 6400，候选为 8320、8960、10240 时，收益分别为 30%、40%、60%。若门槛恰好相等，三例均须阻止正向建议。门槛降一个浮点间隔时，三例均通过实测收益这一项，仍需独立核查后验下界。参见[流式回执与下一轮选点测试](../tests/switch_extras/switch_p0_cases.py)。
+
 以下均是临时台账和构造回执，无服务收益或节省卡时的含义。
 
 | 条件 | 修正前 | 修正后 |
@@ -45,6 +47,7 @@
 
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_transfer -k switch_holdout -k switch_target_noise
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_p0_cases.py' -k paired_
 python -B -X utf8 scripts/switch_joint_holdout.py --budget-card-ns 40000000000 --cost 0.3
 ~~~
 

@@ -62,7 +62,7 @@ class TransferThreshold(unittest.TestCase):
         self.assertEqual(live(0.3), {})
         self.assertIn(digest(f.cfg), live(math.nextafter(0.3, 0.0)))
         self.assertEqual(ledger, self.data.account(a, b, c))
-        self.assertNotIn("joint_rates", json.dumps(report, allow_nan=False))
+        self.assertNotIn("comparison_rates", json.dumps(report, allow_nan=False))
 
     def test_same_target_and_probe_veto_change_only_at_the_decimal_boundary(self):
         b = self.add(1, "B", 130)
@@ -79,7 +79,7 @@ class TransferThreshold(unittest.TestCase):
                     verdict = memory.recommend(target, root=root, cost=cost, probes=probes)
                     self.assertEqual(verdict["route"] == "avoid", veto)
                     self.assertEqual(verdict["evidence"][0]["gain"], 130 / 100 - 1)
-                    self.assertNotIn("joint_rates", verdict["evidence"][0])
+                    self.assertNotIn("comparison_rates", verdict["evidence"][0])
                 batch = memory.recommend_many([target], root=root, costs=[cost])
                 self.assertEqual(batch[0]["route"] == "avoid", veto)
         json.dumps(entry, allow_nan=False)
@@ -103,7 +103,7 @@ class TransferThreshold(unittest.TestCase):
         self.data.add(2, "B", bad=True)
         self.data.add(3, "C", pending=True)
         rows = memory.inventory(self.data.f.root)
-        self.assertEqual([r["id"] for r in rows if "joint_rates" in r], [rows[0]["id"]])
+        self.assertEqual([r["id"] for r in rows if "comparison_rates" in r], [rows[0]["id"]])
         target = dict(rows[0]["samples"][0]["target"], workload="service")
         for protocol in (None, "legacy", []):
             with self.subTest(protocol=protocol):
@@ -113,13 +113,13 @@ class TransferThreshold(unittest.TestCase):
                     decision="accepted",
                     artifacts=["sha256:" + digest("old")],
                     protocol=protocol,
-                    joint_rates=[(1, [1], [1])],
+                    comparison_rates=[(1, [1], [1])],
                 )
                 legacy = memory.attach(
                     record, target, gain=0.5, matched=True, evidence=digest("old")
                 )
                 sample = memory._samples(legacy)[0]
-                self.assertNotIn("joint_rates", sample)
+                self.assertNotIn("comparison_rates", sample)
                 self.assertFalse(memory._unsafe(dict(category="paired"), sample, 0.3))
 
 
@@ -133,7 +133,7 @@ def cell(weight, control, treatment):
 
 class GainBasis(unittest.TestCase):
     def flags(self, results, cost):
-        row = dict(category="paired", joint_rates=jc.gain_basis(results))
+        row = dict(category="paired", comparison_rates=jc.gain_basis(results))
         return memory.gain_flags(row, dict(gain=0.3, matched=True), cost)
 
     def test_neighboring_measurements_have_no_tolerance_band(self):

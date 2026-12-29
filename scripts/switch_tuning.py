@@ -394,10 +394,11 @@ def calibrate(row, memory, noise, cost):
     if not positive(sd) or not _finite(updated) or not _finite(lower):
         return abstain("unstable target update")
     # Keep the verified floating-point score for Bayesian updates. Use the
-    # same strict comparison as historical vetoes for verified joint cells.
+    # same strict comparison as historical vetoes for verified service pairs.
+    paired = row.get("training_scope") == "paired-stream-v1"
     clears_cost = (
-        jc.comparison_gain(jc.gain_basis(row)) > Fraction(str(cost))
-        if "cells" in row
+        jc.comparison_gain(jc.gain_basis(row, paired_stream=paired)) > Fraction(str(cost))
+        if paired or "cells" in row
         else row["gain"] > cost
     )
     allow = row["screening_pass"] and clears_cost and lower > 0
