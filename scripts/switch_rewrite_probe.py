@@ -11,6 +11,7 @@ import switch_rewrite_capture as capture
 import switch_rewrite_cost as cost
 import switch_rewrite_execution as execution
 import switch_rewrite_metrics as metrics
+import switch_rewrite_sites as sites
 from switch_trial import digest, require, script_id
 
 ARMS = (metrics.CONTROL, metrics.CANDIDATE)
@@ -38,9 +39,25 @@ def _selection(plan, cell, part, mode):
     return sorted({ids[0], ids[(len(ids) - 1) // 2], ids[-1]})
 
 
-def request(plan, price, *, limit_ns, overhead_ns, mode="stratified", host_events=False):
+def request(
+    plan,
+    price,
+    *,
+    limit_ns,
+    overhead_ns,
+    mode="stratified",
+    host_events=False,
+    allocations=False,
+    site=None,
+):
     """Private immutable request. The cap covers only this additional profiling pass."""
     workload.check(plan)
+    if site is not None:
+        sites.check(site)
+    require(
+        type(allocations) is bool and (host_events or (not allocations and site is None)),
+        "runtime calls and allocation evidence need host events",
+    )
     require(
         plan["scope"] in ("offline_engine", "fixture") and execution.required(plan),
         "rank steps required for paired profiling",
@@ -83,6 +100,11 @@ def request(plan, price, *, limit_ns, overhead_ns, mode="stratified", host_event
             "rewrite_chain",
             "rewrite_host",
             "rewrite_host_capture",
+            "rewrite_allocation",
+            "rewrite_sites",
+            "rewrite_site_capture",
+            "graph",
+            "traffic",
             "rewrite_probe",
             "rewrite_cost",
             "rewrite_budget",
@@ -103,6 +125,8 @@ def request(plan, price, *, limit_ns, overhead_ns, mode="stratified", host_event
         overhead_ns=overhead_ns,
         mode=mode,
         host_events=host_events,
+        allocations=allocations,
+        site=site,
         schedule=schedule,
         rounds=rounds,
         quoted_ns=total,
@@ -122,6 +146,8 @@ def check(req):
         overhead_ns=req["overhead_ns"],
         mode=req["mode"],
         host_events=req["host_events"],
+        allocations=req["allocations"],
+        site=req["site"],
     )
     require(digest(req) == digest(rebuilt), "profile selection, code or price drift")
     require(req["fits"], "profile budget too small")
@@ -135,7 +161,7 @@ def sequence(req):
                 yield cell, repeat, name
 
 
-def collect(req, root, activate, export, *, timeout_s=120):
+def collect(req, root, activate, export, *, timeout_s=120, model_path=None):
     """Already authorized owner supplies profiled engine and post-release exporter.
 
     export(sample_sha256, activation_sha256) returns a local export manifest.
@@ -145,7 +171,7 @@ def collect(req, root, activate, export, *, timeout_s=120):
     from switch_rewrite_msprof import Replay
 
     req = deepcopy(req)
-    audit = Replay(req, Path(root))
+    audit = Replay(req, Path(root), model_path=model_path)
     plan = req["plan"]
     require(
         plan["scope"] == "offline_engine" and plan["preflight"]["engine_inputs_checked"],

@@ -21,7 +21,7 @@ print(report["features"], report["rank_tail"], report["source_map"])
 1. schema 为 switch-events/v1。profile_sha256 对应离线 msprof 报告的 evidence_sha256，synthetic 与其一致。所有事件使用已校准的共同相对纳秒坐标 correlated_ns，span_ns 为观察窗。时钟未校准或无法确认同一轮次时，不应制作跨域侧车。时钟字符串本身不能证明校准。
 2. events 记录 id、kind、start_ns、end_ns 与直接前驱 deps。排队 queue 需要入队和派发事件，CPU 下发 launch 需要实际 API 区间，图编译 compile 需要编译器事件。只填有证据的时段。跨流重叠任务不要互设因果边。直接前驱须已结束，重复、缺失、自环、逆序和重叠依赖将被拒绝。
 3. 计算 compute、通信 communication 和搬运 memory 需要提供 rank 和匹配的热点 label。rank 是报告中的 rank_index。程序按秩核对片段数、累计时长和活动区间并集上限。只接受报告中可复核的热点。通信需用 collective 标明同一调用，各秩各一次且算子标签一致。先在每秩求本地持续时间，再比较各秩离差。并列最长不归给某一秩，时长较长也可能是等待其他参与者。
-4. 可选 memory 中，capacity_bytes 是每秩容量，peak_bytes 按报告秩序排列。峰值和可用余量只作资源观察。只有另有明确的 capacity 阻塞事件及超过余量的 requested_bytes 时，才把该阻塞的时长计入路径。不能把内存占用百分比当作耗时百分比。
+4. 可选 memory 中，capacity_bytes 是每秩容量，peak_bytes 按报告秩序排列。每个 capacity 事件要有 requested_bytes 和同域相对纳秒的 [allocation 分配证据](SWITCH_REWRITE_ALLOCATION.md)。实际申请与当时活跃字节之和必须超过总容量，还要核对释放、重试成功和同秩消费的依赖路径。仅凭运行峰值与申请量无法证明当时的容量不足。历史记录缺少该证据时按原版本复查，不能把峰值补写成当时占用量。
 5. sources 绑定已观测热点、形状、精度、仓库相对路径、从 1 起算的源码行号和统一 LF 后的源码 SHA-256。只读指定的仓内源文件。输出的 calls 统计侧车中各秩的事件次数。操作者仍需核查调用关联和进程实际加载版本。摘要不能证明某条源码确已在生产热路径执行。
 
 对可生成的 `silu_mul`，还要用 Python AST 核对乘法表达式的起始行。只接纳能静态解析到 `torch.nn.functional.silu(gate) * up` 的唯一直接调用，允许明确的导入别名，要求调用位于无分支函数或方法内。示例 [modeling.py](../examples/switch_graph/modeling.py) 的第 16 行满足此条件。把行号改成第 1 行的文件说明或第 14 行的投影调用，即使文件摘要正确也会被拒绝。

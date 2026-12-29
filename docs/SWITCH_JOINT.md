@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+在指定的 `query_rewrite.jsonl` 四档对照中，若要解释某一档的退化，可按[独立采样流程](SWITCH_REWRITE_MSPROF.md)追加证据。选择 `--runtime-site silu_mul --model MODEL.py` 时，把[实际调用行、形状](SWITCH_REWRITE_SITE_CAPTURE.md)与设备任务逐一关联。选择 `--allocations` 时，用[分配等待记录](SWITCH_REWRITE_ALLOCATION.md)核对阻塞、释放及重试。两项均依赖 `--host-events`，默认关闭。静态匹配和显存峰值各自只能提示排查方向。相同目标的重复实测优先使用[已有记录](SWITCH_TRANSFER_GUARD.md)，不作为新的跨模型预测样本。
+
 已有独立主机打点和下发关联时，使用 `joint rewrite profile-plan --host-events`，详见[采集与依赖复核](SWITCH_REWRITE_MSPROF.md)。单看设备时间线无法区分排队、CPU 下发、调度、同步或图编译。[并列关键路径](SWITCH_CHAIN_BOUNDS.md)按时间上下界报告。无论事件编号或前驱顺序如何调整，都不得由某一条任意选中的路径触发代码生成。按算子重新计算移除后的链长，其他路径可能仍限制可获得的收益。
 
 接入[四档原始请求的独立 msprof 诊断](SWITCH_REWRITE_MSPROF.md)时，`joint plan` 也会保留未完成的固定批量验收项。用采样重放解释热点变化，正式计时只接受无采样回执。即使诊断覆盖所有行，也不能从中推断换代性能。

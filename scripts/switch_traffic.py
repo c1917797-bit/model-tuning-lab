@@ -215,6 +215,13 @@ def cost(case, cfg, repeats):
 def opportunity(profile, policy):
     """Only attributed, recoverable wall time can constrain a service milestone."""
     info = profile.get("attribution")
+    review = profile.get("site_review") if profile.get("source") == "rewrite_msprof" else None
+    if review:
+        require(
+            profile["dominant"] == "compute" and review["scope"] == "offline_review_only",
+            "unsupported runtime opportunity",
+        )
+        info = dict(source_map=[review["source"]], dominant="compute", span_ns=review["span_ns"])
     if not info or not profile["hotspots"]:
         return dict(known=False)
     h = profile["hotspots"][0]
@@ -232,15 +239,25 @@ def opportunity(profile, policy):
     goal = policy.get("wall_speedup_goal", 1.0)
     require(positive(goal) and positive(speed) and speed >= 1, "bad speedup scenario")
     # Removing one critical kernel cannot save more than removing its whole family.
-    removable = (
-        min(f, info["removable_chain_ns"] / info["span_ns"])
-        if info["dominant"] == h["family"]
-        else f
-    )
-    if "removable_ns" in matches[0]:
-        # A nearby alternate chain may contain other operators in the same family.
-        removable = min(removable, matches[0]["removable_ns"] / info["span_ns"])
+    context = {}
+    if review:
+        row = matches[0]
+        removable = min(
+            row["critical_fraction_max"],
+            (row["removable_ns"] + 2 * review["error_ns"]) / review["span_ns"],
+        )
+        context.update(scope=review["scope"], synthetic=review["synthetic"], service_evidence=False)
+    else:
+        removable = (
+            min(f, info["removable_chain_ns"] / info["span_ns"])
+            if info["dominant"] == h["family"]
+            else f
+        )
+        if "removable_ns" in matches[0]:
+            # A nearby alternate chain may contain other operators in the same family.
+            removable = min(removable, matches[0]["removable_ns"] / info["span_ns"])
     return dict(
+        **context,
         known=True,
         exposed=f,
         removable_upper=removable,

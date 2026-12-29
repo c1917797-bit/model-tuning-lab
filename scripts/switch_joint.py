@@ -194,7 +194,15 @@ def operator(
     result = switch_codegen.verify(package)
     require(result["rollback"] and result["intentional_corruption_rejected"], "CPU oracle failed")
     task.update(oracle=result, selection=graph["plan"], generation_task=chosen)
-    if not fixture and binding is None:
+    cpu_example = bool(
+        profile.get("source") == "rewrite_msprof"
+        and profile.get("site_review")
+        and profile["synthetic"]
+        and binding is None
+        and chosen == switch_patch.TASK
+        and graph["source_sha256"] == switch_patch.SOURCE
+    )
+    if not fixture and not cpu_example and binding is None:
         return dict(task, action="review_patch_binding")
     if binding is not None:
         require(binding["task"] == chosen, "binding does not name this graph")
@@ -204,15 +212,15 @@ def operator(
     # Keep process-specific diagnostics outside the deterministic decision.
     probes = patch.pop("probes")
     save(out / "processes.json", probes)
-    if fixture:
+    if fixture or cpu_example:
         require(
             patch["activated"] and patch["rollback"], "fixture patch did not activate and restore"
         )
     return dict(
         task,
-        action="cpu_patch_checked" if fixture else "static_delivery_review",
+        action="cpu_patch_checked" if fixture or cpu_example else "static_delivery_review",
         patch=patch,
-        source_map_required=not fixture,
+        source_map_required=not (fixture or cpu_example),
     )
 
 
@@ -632,12 +640,13 @@ def run(args, out):
                     args.after,
                     args.cost_inputs,
                     args.proposal,
+                    args.binding,
                     (source / "receipt.json").exists(),
                 )
             ),
             "separate rewrite profiles from service, event DAG and adoption evidence",
         )
-        profile = switch_rewrite_msprof.profile(case, source)
+        profile = switch_rewrite_msprof.profile(case, source, model_path=args.model)
         require(profile["observed_ranks"] == count, "different rewrite topology")
     else:
         profile = trace(source, count, case["baseline"])
@@ -651,8 +660,10 @@ def run(args, out):
     policy = load(args.policy) if args.policy else defaults(case, profile, aux_trace=private)
     if linked:
         require(
-            policy.get("scope") == "offline" and not policy.get("operator_sha256"),
-            "rewrite profiles inform offline configuration choices only",
+            policy.get("scope") == "offline"
+            and not policy.get("operator_sha256")
+            and not policy.get("approved_patch_sha256"),
+            "rewrite profiles support offline diagnosis and operator review only",
         )
     if entry:
         # A request from a different cover or control must not replay even if
@@ -859,6 +870,9 @@ def run(args, out):
             "switch_rewrite_chain",
             "switch_rewrite_host",
             "switch_rewrite_host_capture",
+            "switch_rewrite_allocation",
+            "switch_rewrite_sites",
+            "switch_rewrite_site_capture",
             "switch_rebase",
             "switch_calibration",
             "switch_checkpoint",

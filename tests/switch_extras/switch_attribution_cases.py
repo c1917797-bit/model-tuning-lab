@@ -132,7 +132,32 @@ class EventCases(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "capacity"):
             self.evaluate()
         self.sample["events"][-1]["requested_bytes"] = 30 * 1024**3
+        # A peak at another instant is not evidence that the allocation was blocked.
+        with self.assertRaisesRegex(ValueError, "capacity"):
+            self.evaluate()
+        from switch_rewrite_allocation_cases import make_wait
+
+        block = self.sample["events"][-1]
+        block["allocation"] = make_wait(
+            block, "c", live=43 * 1024**3, requested=30 * 1024**3, released=30 * 1024**3
+        )
+        with self.assertRaisesRegex(ValueError, "consumer"):
+            self.evaluate()
+        self.sample["events"].append(
+            dict(
+                id="c",
+                kind="compute",
+                rank=0,
+                label="silu_mul",
+                deps=["oom"],
+                start_ns=190001,
+                end_ns=195000,
+            )
+        )
         self.assertEqual(self.evaluate()["dominant"], "capacity")
+        self.sample["events"][-1]["deps"] = []
+        with self.assertRaisesRegex(ValueError, "consumer"):
+            self.evaluate()
 
     def test_rank_tail_and_missing_rank(self):
         events = self.sample["events"]

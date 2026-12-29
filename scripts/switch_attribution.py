@@ -7,6 +7,7 @@ import sys
 from collections import Counter, defaultdict
 
 import switch_chain_bounds
+import switch_rewrite_allocation as allocation
 from switch_graph import check_silu_mul_site
 from switch_phase_pair import signature
 from switch_trial import digest, require
@@ -210,6 +211,7 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
     spans = defaultdict(list)
     collectives = defaultdict(dict)
     durations, calls, counts = Counter(), Counter(), Counter()
+    waits = []
     for e in events:
         kind, lo, hi, deps = e["kind"], e["start_ns"], e["end_ns"], e["deps"]
         require(
@@ -227,11 +229,12 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
             require(type(rank) is int and 0 <= rank < ranks, "unknown rank")
         if kind == "capacity":
             require(
-                memory
-                and type(e["requested_bytes"]) is int
-                and e["requested_bytes"] > cap - p[rank],
-                "no capacity stall evidence",
+                memory and type(e["requested_bytes"]) is int and "allocation" in e,
+                "no live capacity stall evidence",
             )
+            w = e["allocation"]
+            allocation.verify_wait(w, e, p, cap)
+            waits.append(w)
         if kind not in DEVICE:
             continue
         label = e["label"]
@@ -250,6 +253,20 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
             group = collectives[e["collective"]]
             require(rank not in group, "duplicate collective rank")
             group[rank] = (label, hi - lo)
+    for w in waits:
+        target = ids.get(w["consumer_id"])
+        require(
+            target
+            and target["kind"] in DEVICE
+            and target["rank"] == w["rank"]
+            and target["start_ns"] >= w["retry_ns"]
+            and allocation._depends(ids, w["consumer_id"], w["host_id"]),
+            "missing same-rank capacity consumer",
+        )
+    if waits:
+        allocation.verify_transactions(
+            waits, {w["consumer_id"]: ids[w["consumer_id"]]["start_ns"] for w in waits}
+        )
     for (kind, rank), pieces in spans.items():
         (covered,) = flow.coverage(pieces, [0, span])
         require(

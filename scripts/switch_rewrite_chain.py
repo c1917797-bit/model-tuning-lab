@@ -7,7 +7,7 @@ import switch_rewrite_host as host
 from switch_trial import digest, require
 
 SCHEMA = "switch-rewrite-dependencies/v1"
-HOST = ("queue", "launch", "schedule", "compile", "sync")
+HOST = ("queue", "launch", "schedule", "compile", "sync", "capacity")
 KINDS = (*HOST, "compute", "communication", "memory", "unknown")
 FIELDS = ("min_ns", "max_ns", "lower_ns", "upper_ns", "removable_ns", "removable_lower_ns")
 
@@ -37,9 +37,14 @@ def records(export, size, synthetic):
     return groups
 
 
-def analyze(group, devices, record, error_ns):
+def analyze(group, devices, record, error_ns, *, waits=()):
     """Run on a single group, with times and source labels supplied by the CSV verifier."""
     rows = host.build(group, devices, record)
+    blocked = {w["host_id"] for w in waits}
+    for row in rows:
+        if row["id"] in blocked:
+            require(row["kind"] == "sync", "allocation must bind an observed sync")
+            row["kind"] = "capacity"
     span = max(r["end_ns"] for r in group["requests"]) - group["start_ns"]
     # Only profile device-compute labels. A runtime name is not proof of a call site.
     durations = Counter()

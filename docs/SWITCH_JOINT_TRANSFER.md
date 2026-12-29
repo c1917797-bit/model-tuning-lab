@@ -1,5 +1,7 @@
 # 联合调优的跨模型先验与反馈校准
 
+先按[时间与重测反例](SWITCH_TRANSFER_GUARD.md)检查留出资格。计划日仍须在双方运行时审阅有效期内，过去的同目标精确试验优先。已知否决或精确复测时仍保留最近邻的原始数值，但不能把它计为可执行的跨模型预测。
+
 `switch_joint_transfer.priors(root, case, policy, profile, candidates, before=...)` 在没有精确匹配经验时，为排序与目标观测校准提供同一份先验。默认关闭。仅在策略显式设置 `allow_transfer=true` 且 `scope=service` 时读取已审历史。
 原有精确先验、可行域、成本、质量门槛和执行预算仍由联合规划器管理。没有提示时返回空映射。迁移提示不授权采集、部署或跨硬件访问。
 

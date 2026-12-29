@@ -53,6 +53,29 @@ spec["dependencies"] = bind(spec, groups, synthetic=synthetic)
 - 主测四档一致时，每档再把下发、图编译、调度、队列及同步与图模式、并行和分块交叉编码。原生侧下发主导时可试开启 Graph，图编译主导时可试关闭，调度主导时可试更大的分块或令牌预算。只有队列或同步线索时需复核流量和等待对象。独立观测仍由筛选流程提供。不会由这些事件直接触发算子生成或部署。
 - [集成反例](../tests/switch_extras/switch_rewrite_chain_cases.py)保留同一批原文、同一批设备事件。仅看设备时两臂均无法确定主因。加入合成依赖后，原生臂主测 901,740 ns 中下发为 716,400 ns，另一臂 1,000,740 ns 中调度为 716,400 ns。选点仅改 Graph。该反例验证诊断方向和未知时的处理，数字没有真实性能含义。
 
+## 运行时调用点与显存等待
+
+有完整的主机下发证据后，可按实际问题分别添加 `--runtime-site silu_mul --model MODEL.py` 或 `--allocations`，也可同时使用。两者都要求 `--host-events`，默认关闭。计划只冻结选项和源码摘要。下方首行在采集前执行，后两行用于另行授权采集后的复核。示例卡纳秒仅展示参数。真实费率须覆盖打点开销。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite profile-plan ../private/checked.json ../private/price.json --host-events --runtime-site silu_mul --model ../private/MODEL.py --allocations --limit-ns 100000000000000 --overhead-ns 1000000000 --out ../private/runtime-plan.json
+python -B -X utf8 scripts/switch_loop.py joint rewrite profile ../private/capture --model ../private/MODEL.py --out ../private/runtime-report.json
+python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../private/capture --model ../private/MODEL.py --catalog ../private/catalog.json --out ../private/runtime-review
+~~~
+
+采集调用方将同一个本地文件作为 `collect(..., model_path=path)` 的参数。采集器只读取源码，不按文件名导入模型。冻结和回放都需原始 `MODEL.py`。核对回放摘要后，将 `rewrite_profile_sha256` 写到案例顶层。每次复核原始文件。不要把汇总、源码片段或设备编号作为独立的运行凭证。
+
+- **定位调用行**。使用[线程局部观察器](SWITCH_REWRITE_SITE_CAPTURE.md)记录实际门控调用。每组在封存主机图后写入 `group["site_calls"] = sites.export(group)`。无目标调用时显式提供空列表。触及目标的所有设备段都要有对应记录。真实输入形状和类型、源码行、源码指纹、同一物理 Rank、步骤、唯一直接下发和观察时钟全部匹配才计入。缺少原生侧主测样本会拒绝整份回放。保留调用次数和设备段数，按 Prefill、Decode 和混合步分别统计。
+- **区分融合标签与分离执行**。已有明确的 SiluMul 标签时按设备段核对。若设备分别执行 SiLU 和 Mul，除以上条件，还要有实际 SiLU → Mul 数据依赖。SiLU 为一元输入，Mul 的两个操作数须同形同类型。两段计作一次逻辑调用，原始设备时间和两条物理事件都保留。任何孤立的 SiLU 都需要额外排查，不能按相邻时刻或相同形状拼接。
+- **复用现有代码生成器**。只有四档原生主测都支持同一明确热点，各档可缩短链长的保守下界均大于零，且源码、图节点和目录匹配时才进入算子候选检查。检查点不同、形状混杂、存在并列替代路径或预算超支时保留人工复核。缺少目录时只输出定位和待审项。只有仓内精确匹配的合成门控样例会自动生成 CPU Monkeypatch 包并跨进程测试。其他匹配项可生成 CPU 参考算子，保留绑定审核。独立诊断禁止通过 `--binding` 或策略把补丁直接列入运行候选。
+- **确认显存阻塞**。使用[分配账本](SWITCH_REWRITE_ALLOCATION.md)，在每组原始图上附加 `allocation_waits` 数组。只有覆盖整个同步区间的分配阻塞、当时活跃字节不足、实际释放、重试成功、同卡消费及账本连续性都通过检查，才将这段时间从 `sync` 改为 `capacity`。空数组保持普通同步，冲突记录被拒绝。读取 `max_shortfall_bytes` 与 `critical_lower_ns`，不能将各卡累计等待直接作为整批收益。冷启动按相对原生版的预测余量增量与最大单笔缺口比较，候选仍需通过配置和 KV 容量校验。这项假设无法代替实机重试。
+
+建议在仓库根目录运行以下本地反例。测试使用原文和小型测试词表，设备导出和分配时钟均为人工构造。[自动化用例](../tests/switch_extras/switch_rewrite_sites_cases.py)还覆盖临界链阻断、错误源码、跨步关联、重复申请、遗漏回执和禁用恢复。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_rewrite_sites -k switch_rewrite_site_capture -k switch_rewrite_allocation -k switch_attribution
+~~~
+
 ## 回放与配置选择
 
 ~~~sh

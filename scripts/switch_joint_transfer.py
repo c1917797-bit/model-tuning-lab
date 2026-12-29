@@ -207,7 +207,9 @@ def _review(bundle, runtime, config, weights, tokenizer, before):
         return None
     today = memory.date.today()
     cutoff = date.fromisoformat(before) if before else None
-    if reviewed > today or (cutoff and reviewed >= cutoff) or expiry < min(cutoff or today, today):
+    # Reviews must be known before the query day and valid through that day,
+    # including a future planning date. Never assume a future review has happened.
+    if reviewed > today or (cutoff and reviewed >= cutoff) or expiry < (cutoff or today):
         return None
     return stack
 
@@ -246,7 +248,7 @@ def _groups(history, case, policy, profile, candidates, before):
     for cfg in candidates:
         key = digest(cfg)
         require(key not in groups, "duplicate transfer candidate")
-        groups[key] = dict(cfg=cfg, rows=[], blocked_by=[], unverified=[])
+        groups[key] = dict(cfg=cfg, rows=[], blocked_by=[], unverified=[], exact_ids=[])
     # Current service protocols cannot attest visual execution or the reviewed
     # speculative capability. Do not import either positive or negative labels.
     if jc.uses_auxiliary(case):
@@ -262,9 +264,15 @@ def _groups(history, case, policy, profile, candidates, before):
         if group is None:
             continue
         blocked = memory._unsafe(row, sample, policy["cost"])
-        if blocked and memory._same_joint_target(
-            sample["target"], evidence.memory_target(case, policy, profile, group["cfg"])
-        ):
+        target = evidence.memory_target(case, policy, profile, group["cfg"])
+        if sample["target"] == target:
+            # prepare() gives exact memory precedence, even if its own gain
+            # estimate abstains. A retest is not another cross-model opportunity.
+            group["exact_ids"].append(row["id"])
+            if blocked:
+                group["blocked_by"].append(row["id"])
+            continue
+        if blocked and memory._same_joint_target(sample["target"], target):
             # The live exact path excludes this candidate. Replay must not
             # recommend it solely on the strength of a different model.
             group["blocked_by"].append(row["id"])
@@ -285,7 +293,7 @@ def _groups(history, case, policy, profile, candidates, before):
 
 def _fit(case, policy, group):
     rows = group["rows"]
-    if group["blocked_by"] or not rows:
+    if group["blocked_by"] or group["exact_ids"] or not rows:
         return None
     # The intercept adds len(rows)/variance to a unit prior precision. If the
     # unit term is below floating-point resolution, the normal equations can

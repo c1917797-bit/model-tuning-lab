@@ -79,8 +79,10 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     output = dict(
         train_ids=[],
         blocked_by=[],
+        exact_ids=[],
         unverified_runtimes=[],
         nearest_id=None,
+        raw_nearest=None,
         abstention=None,
         predictions=dict(zero=0.0, nearest=None, calibrated=None),
         attempts=dict(zero=False, nearest=False, calibrated=False),
@@ -93,6 +95,7 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     policy["runtime_reviews"] = runtime_reviews
     group = transfer._groups(history, case, policy, profile, [cfg], day)[digest(cfg)]
     output["blocked_by"] = group["blocked_by"]
+    output["exact_ids"] = group["exact_ids"]
     output["unverified_runtimes"] = group["unverified"]
     neighbors = []
     for row, vector, blocked, _ in group["rows"]:
@@ -102,11 +105,17 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
         _, nearest, sample, blocked = min(neighbors)
         output["nearest_id"] = nearest
         if sample["matched"]:
-            output["predictions"]["nearest"] = sample["gain"]
-            output["attempts"]["nearest"] = not blocked
+            # Keep the numerical baseline visible even when the policy cannot
+            # borrow this evidence. A different neighbor may have vetoed it.
+            output["raw_nearest"] = sample["gain"]
+            if not (group["blocked_by"] or group["exact_ids"]):
+                output["predictions"]["nearest"] = sample["gain"]
+                output["attempts"]["nearest"] = not blocked
     fit = transfer._fit(case, policy, group)
     if output["blocked_by"]:
         output["abstention"] = "negative_veto"
+    elif output["exact_ids"]:
+        output["abstention"] = "exact_history"
     elif not neighbors:
         output["abstention"] = (
             "runtime_review_required" if group["unverified"] else "no_compatible_history"
@@ -246,7 +255,9 @@ def main():
         "--runtime-reviews", type=Path, help="Private runtime compatibility reviews"
     )
     parser.add_argument("--accounting", type=Path, help="Private reviewed cost bundle")
-    parser.add_argument("--before", help="Exclusive experiment and review cutoff (YYYY-MM-DD)")
+    parser.add_argument(
+        "--before", help="Exclude experiments and reviews on or after this day (YYYY-MM-DD)"
+    )
     parser.add_argument("--noise", type=float, default=0.1)
     parser.add_argument("--cost", type=float, default=0.0, help="Minimum gain ratio, not card time")
     parser.add_argument(

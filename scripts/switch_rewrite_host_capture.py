@@ -92,6 +92,28 @@ class Recorder:
                 self._failed = True
             raise
 
+    def assert_launch(self, handle):
+        """Only instrument the actual worker while its launch interval is open."""
+        with self._lock:
+            self._check()
+            thread = threading.current_thread()
+            require(
+                type(handle) is object and self._running.get(thread) is handle,
+                "expected an active launch on this thread",
+            )
+            worker = self._threads[thread]
+            row = next(r for r in reversed(self._host) if r["thread"] == worker)
+            require(row["kind"] == "launch", "not a launch interval")
+
+    def exported_id(self, handle):
+        """Resolve this group's opaque handle only after the correlation map was sealed."""
+        with self._lock:
+            require(
+                self._sealed and type(handle) is object and handle in self._ids,
+                "need a sealed local event handle",
+            )
+            return self._ids[handle]
+
     def device(self, correlation_id, *, deps):
         """Declare a runtime correlation, never synthesize device times or a launch edge."""
         with self._lock:
@@ -164,6 +186,7 @@ class Recorder:
                 finishes=[names(self._finishes[i]) for i in range(self._slots)],
             )
             self._sealed = True
+            self._ids = ids
             self._devices.clear()
             self._threads.clear()
             return result

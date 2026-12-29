@@ -70,11 +70,13 @@ def _manifest(root, files):
     return rows
 
 
-def _signature(shapes, types, *, norm=False):
+def _signature(shapes, types, *, norm=False, unary=False):
     """Gated normalization also needs the actual one-dimensional scale operand."""
     parts = shapes.strip(' "\t').split(";")
     dtypes = types.strip(' "\t').split(";")
-    arity = 3 if norm else 2
+    if norm and unary:
+        return None, None
+    arity = 1 if unary else 3 if norm else 2
     if len(parts) != arity or len(dtypes) != arity:
         return None, None
     names = {
@@ -89,10 +91,10 @@ def _signature(shapes, types, *, norm=False):
     dtype = [names.get(ms.key(s).removeprefix("dt")) for s in dtypes]
     dims = [s.strip(' "[]()').replace(" ", "") for s in parts]
     if (
-        dims[0] != dims[1]
+        (not unary and dims[0] != dims[1])
         or not re.fullmatch(r"[1-9]\d{0,7}(,[1-9]\d{0,7}){0,4}", dims[0])
         or not dtype[0]
-        or dtype[0] != dtype[1]
+        or (not unary and dtype[0] != dtype[1])
         or (
             norm
             and (

@@ -125,7 +125,7 @@ def encode(case, cfg, profile):
     return vectors
 
 
-def priority(case, cfg, profile, estimate):
+def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
     """Explainable cold-start hypotheses, not predicted gains."""
     ref = case["baseline"]
     changes = sorted(k for k in cfg if ref.get(k) != cfg[k])
@@ -199,6 +199,18 @@ def priority(case, cfg, profile, estimate):
     if profile.get("source") == "rewrite_msprof" and "chain_context" in profile:
         host = profile["chain_context"]
         graph = cfg["graph"] - ref["graph"]
+        if host.get("capacity"):
+            shortfall = profile["allocation"]["max_shortfall_bytes"]
+            require(shortfall > 0 and baseline_estimate is not None, "missing capacity comparison")
+            delta = int((estimate["headroom_gib"] - baseline_estimate["headroom_gib"]) * 2**30)
+            details["capacity_hypothesis"] = dict(
+                estimated_extra_bytes=delta,
+                observed_shortfall_bytes=shortfall,
+                covers_observed_deficit=delta >= shortfall,
+                proven=False,
+            )
+            # A change in modelled free space is a screening hypothesis, never an allocation guarantee.
+            hints["capacity"] = host["capacity"] if delta >= shortfall else 0
         hints.update(
             # Opposing hypotheses: capture may reduce launches but increase compilation.
             launch=host["launch"] * graph,
@@ -250,7 +262,7 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
             memory=m,
             transfer=links.get(key) if not m["evidence"] else None,
             card_seconds=traffic.cost(case, cfg, policy["repeats"]),
-            **priority(case, cfg, profile, est),
+            **priority(case, cfg, profile, est, baseline_estimate=space["baseline_estimate"]),
         )
     require(
         len({digest(c) for c in pool}) == len(pool) == len(estimates),
@@ -379,9 +391,10 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
             "launch": "launch",
             "compile": "compile",
             "schedule": "schedule",
+            "capacity": "capacity",
         }[family]
         for item in options:
-            if not cold(item)[0] and item["hints"][mechanism] <= 0:
+            if (family == "capacity" or not cold(item)[0]) and item["hints"][mechanism] <= 0:
                 held[item["candidate"]] = ["no positive " + family + " hypothesis"]
         options = [item for item in options if item["candidate"] not in held]
         if not options:

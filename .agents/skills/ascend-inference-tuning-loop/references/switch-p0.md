@@ -21,6 +21,14 @@ Check all tied [critical paths](../../../../docs/SWITCH_CHAIN_BOUNDS.md) and the
 chain after removing the specific label. Never choose a kernel from an event ID
 tie, a device gap, a static source match or nominal HBM headroom. Record missing
 host evidence and keep uncertain requests in review.
+When diagnosing a regression on the pinned input, bind the observed
+[gate call](../../../../docs/SWITCH_REWRITE_SITE_CAPTURE.md) to its launch and
+device segments. Require an explicit data edge for separate SiLU and Mul tasks.
+Only classify a wait as capacity when the [allocation history](../../../../docs/SWITCH_REWRITE_ALLOCATION.md)
+shows blocking, release and successful retry on the same rank. Keep sampling
+separate from all four timed batches. Apply the [transfer checks](../../../../docs/SWITCH_TRANSFER_GUARD.md)
+before borrowing evidence. Exclude exact retests from cross-model scoring
+and preserve negative outcomes.
 Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.

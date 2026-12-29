@@ -78,10 +78,19 @@ class QueryRewrite(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA256"):
                     flow.check(self.plan, p)
 
+    def test_each_fixed_width_is_mandatory_in_both_sections(self):
+        flow.check(self.plan)
+        for section in ("batches", "coverage"):
+            for index, width in enumerate((1, 5, 8, 16)):
+                with self.subTest(section=section, batch=width):
+                    incomplete = deepcopy(self.plan)
+                    self.assertEqual(incomplete[section].pop(index)["batch"], width)
+                    with self.assertRaisesRegex(ValueError, "protocol drift"):
+                        flow.check(incomplete)
+
     def test_plan_cannot_silently_change_workload(self):
         for k, v in (
             ("coverage", []),
-            ("batches", self.plan["batches"][:-1]),
             ("apply_chat_template", True),
             ("prefix_cache", True),
             ("ignore_eos", True),

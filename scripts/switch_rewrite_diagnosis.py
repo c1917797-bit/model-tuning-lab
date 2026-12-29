@@ -7,6 +7,7 @@ import switch_attribution
 import switch_profile
 import switch_rewrite_chain as chain
 import switch_rewrite_exposure as exposure
+import switch_rewrite_sites as sites
 from switch_rewrite_budget import control_pin
 from switch_rewrite_preflight import _layout
 from switch_rewrite_metrics import CONTROL
@@ -22,6 +23,7 @@ AXES = {
     "compile": ["graph"],
     "queue": ["max_num_seqs", "concurrency", "dp"],
     "sync": ["tp", "dp", "pp"],
+    "capacity": ["kv_cache_gib", "max_num_seqs", "max_num_batched_tokens", "graph", "tp", "pp"],
     "unknown": [],
 }
 
@@ -90,6 +92,18 @@ def summarize(samples):
         joined = chain.aggregate(samples)
         require(joined["span_ns"] == view["wall_ns"], "different chain and group windows")
         result.update(chain=joined, device_dominant=leader, dominant=joined["dominant"])
+        if "sites" in samples[0]:
+            result["runtime_sites"] = sites.summary(samples, joined)
+        if "allocations" in samples[0]:
+            waits = [w for s in samples for w in s["allocations"]]
+            result["allocation"] = dict(
+                count=len(waits),
+                rank_count=len({w["rank"] for w in waits}),
+                max_shortfall_bytes=max((w["shortfall_bytes"] for w in waits), default=0),
+                task_sum_ns=sum(w["wait_ns"] for w in waits),
+                critical_lower_ns=joined["by_kind"]["capacity"]["lower_ns"],
+                critical_upper_ns=joined["by_kind"]["capacity"]["upper_ns"],
+            )
     return result
 
 
@@ -227,6 +241,15 @@ def planning(case, plan, data):
         dominant=dominant,
         features=_signature(native),
         **({"chain_context": chain.features(native)} if "chain" in native else {}),
+        **({"allocation": native["allocation"]} if "allocation" in native else {}),
+        **(
+            {
+                "runtime_sites": native["runtime_sites"],
+                "site_review": sites.opportunity(data, CONTROL),
+            }
+            if "runtime_sites" in native
+            else {}
+        ),
         hotspots=native["hotspots"][:20],
         width_context=[dict(batch=w["batch"], **_context(c)) for w, c in zip(widths, cells)],
         observed_ranks=n,
@@ -263,6 +286,9 @@ def interactions(profile, cfg):
                     h["schedule"] * math.log2(1 + cfg["max_num_batched_tokens"]) / 12,
                     h["queue"] * live / cfg["max_num_seqs"],
                     h["sync"] * math.log2(cfg["tp"] * cfg["pp"]),
+                    h["capacity"] * math.log2(1 + cfg["kv_cache_gib"]) / 4,
+                    h["capacity"] * math.log2(1 + cfg["max_num_seqs"]) / 4,
+                    h["capacity"] * cfg["graph"],
                 )
             )
         values.extend(

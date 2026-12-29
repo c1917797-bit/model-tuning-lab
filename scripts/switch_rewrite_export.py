@@ -181,11 +181,18 @@ def _metadata(row, cols, family, label, op):
     exact = ms.key(op or row[cols["name"]])
     norm = exact == "rmsnormgated" and label == "rms_norm_gated"
     silu = exact in {"silumul", "siluandmul"} and label.startswith("op_")
-    if family == "compute" and (norm or silu):
+    part = exact in {"silu", "mul"} and label.startswith("op_")
+    if family == "compute" and (norm or silu or part):
         if cols["shapes"] is not None and cols["dtype"] is not None:
-            shape, dtype = profile._signature(row[cols["shapes"]], row[cols["dtype"]], norm=norm)
+            shape, dtype = profile._signature(
+                row[cols["shapes"]], row[cols["dtype"]], norm=norm, unary=exact == "silu"
+            )
         if silu and shape:
             label = "silu_mul"
+        elif part:
+            label = exact
+        elif silu:
+            return dict(canonical_label=label, shape=None, dtype=None, incomplete_gate=True)
     return dict(canonical_label=label, shape=list(shape) if shape else None, dtype=dtype)
 
 

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import switch_query_rewrite as workload
 import switch_rewrite_chain as chain
+import switch_rewrite_allocation as allocation
+import switch_rewrite_sites as sites
 import switch_rewrite_clock as clock
 import switch_rewrite_diagnosis as diagnosis
 import switch_rewrite_export as exporter
@@ -18,11 +20,13 @@ from switch_trial import digest, require
 PIN = "rewrite_profile_sha256"
 
 
-def _aligned(group, raw, audits, index, record=None):
+def _aligned(group, raw, audits, index, record=None, *, tracker=None, memory=None):
     ranks = group["execution"]["ranks"]
     aligned = []
     signatures = []
     devices = []
+    metadata = {}
+    positions = {}
     uncertainty = 0
     for rank in ranks:
         r = rank["rank"]
@@ -30,10 +34,13 @@ def _aligned(group, raw, audits, index, record=None):
         batches = audit["events"]
         require(all(batches), "active execution step without a device task")
         for step, (ids, events) in enumerate(zip(audit["indices"], batches)):
-            for idx, (start, end, family, label) in zip(ids, events):
+            for ordinal, (idx, (start, end, family, label)) in enumerate(zip(ids, events)):
                 meta = raw["metadata"][r][idx]
                 signatures.append((family, label, r, meta))
                 if record is not None:
+                    metadata[f"d{r}_{idx}"] = meta
+                    if tracker:
+                        positions[f"d{r}_{idx}"] = (len(signatures) - 1, r, step, ordinal)
                     devices.append(
                         dict(
                             id=f"d{r}_{idx}",
@@ -49,23 +56,49 @@ def _aligned(group, raw, audits, index, record=None):
             # Each uncertain interval can shift two boundaries. This is a
             # conservative error bound on any single union or exclusive bucket.
             uncertainty += 2 * len(events) * audit["max_endpoint_error_ns"]
-        aligned.append(batches)
-    result = dict(
-        view=exposure.analyze(group, aligned), signatures=signatures, uncertainty_ns=uncertainty
-    )
+        aligned.append([list(events) for events in batches] if tracker else batches)
+    result = dict(signatures=signatures, uncertainty_ns=uncertainty)
     if record is not None:
-        result["chain"] = chain.analyze(group, devices, record, uncertainty)
+        evidence = record.copy()
+        if tracker:
+            require("site_calls" in evidence, "missing runtime site log")
+            calls = evidence.pop("site_calls")
+        if memory:
+            require("allocation_waits" in evidence, "missing allocation log")
+            waits = evidence.pop("allocation_waits")
+            result["allocations"] = allocation.verify(group, devices, evidence, waits, **memory)
+        if tracker:
+            # Validate the original graph first. Only the diagnostic view may group
+            # explicitly associated task segments into a logical source operation.
+            chain.host.build(group, devices, evidence)
+            result["sites"], ids = tracker.verify(group, evidence, devices, metadata, calls)
+            for key in ids:
+                i, r, step, ordinal = positions[key]
+                start, end, family, _ = aligned[r][step][ordinal]
+                aligned[r][step][ordinal] = (start, end, family, sites.LABEL)
+                signatures[i] = (
+                    family,
+                    sites.LABEL,
+                    r,
+                    dict(metadata[key], canonical_label=sites.LABEL),
+                )
+                devices[i]["label"] = sites.LABEL
+        result["chain"] = chain.analyze(
+            group, devices, evidence, uncertainty, waits=result.get("allocations", ())
+        )
+    result["view"] = exposure.analyze(group, aligned)
     return result
 
 
 class Replay:
     """Verify every activation before advancing, including warmups and tail groups."""
 
-    def __init__(self, req, root):
+    def __init__(self, req, root, *, model_path=None):
         self.pin = probe.check(req)
         self.root = root
         self.req = req
         self.plan = req["plan"]
+        self.tracker = sites.Sites(req["site"], model_path) if req["site"] else None
         self.state = metrics._prepare(self.plan, metrics.CONTROL, "batches", None)
         self.samples = defaultdict(list)
         self.files = set()
@@ -130,11 +163,34 @@ class Replay:
         records = (
             chain.records(spec, len(windows), raw["synthetic"]) if linked else [None] * len(windows)
         )
+        memory = None
+        if self.req["allocations"]:
+            gib = self.plan["preflight"]["profiles"]["new"]["hardware"]["hbm_gib"]
+            memory = dict(peak_bytes=arm["peak_bytes"], capacity_bytes=int(gib * 2**30))
+            require(
+                max(arm["peak_bytes"]) <= memory["capacity_bytes"], "peak exceeds hardware capacity"
+            )
+        last = {}
         for j, group in enumerate(arm["groups"]):
             part = "batches" if j < len(cell["indices"]["batches"]) else "coverage"
             if linked:
                 require(type(records[j]) is dict, "missing host group")
-            aligned = _aligned(group, raw, audits, j, records[j])
+            aligned = _aligned(
+                group, raw, audits, j, records[j], tracker=self.tracker, memory=memory
+            )
+            if memory:
+                for w in sorted(records[j]["allocation_waits"], key=lambda w: w["sequence"]):
+                    prev = last.get(w["rank"])
+                    if prev:
+                        require(
+                            w["sequence"] > prev["retry_sequence"]
+                            and (
+                                w["sequence"] != prev["retry_sequence"] + 1
+                                or w["live_bytes"] == prev["after_bytes"]
+                            ),
+                            "reused or inconsistent cross-group allocator records",
+                        )
+                    last[w["rank"]] = w
             if repeat >= self.plan["warmups"]:
                 self.samples[part, cell["batch"], name].append(aligned)
         self.charges.append(max(cell["card_ns"][name], devices * (end - start)))
@@ -161,6 +217,8 @@ class Replay:
             for name in probe.ARMS
         }
         mapped = diagnosis.sources(sources or [], totals[metrics.CONTROL], model_path)
+        if self.tracker:
+            require(totals[metrics.CONTROL]["runtime_sites"], "no measured native runtime site")
         paid = sum(self.charges)
         return dict(
             schema="switch-rewrite-msprof-report/v1",
@@ -171,6 +229,8 @@ class Replay:
             bundle_sha256=digest(bundle),
             sampled=self.req["mode"],
             host_events_checked=self.req["host_events"],
+            allocation_log_checked=self.req["allocations"],
+            site_log_checked=self.tracker is not None,
             sections=rows,
             primary=totals,
             source_map=mapped,
@@ -190,7 +250,7 @@ def replay(bundle, root, *, sources=None, model_path=None):
     metrics._fields(bundle, "schema request records")
     require(bundle["schema"] == probe.BUNDLE, "wrong profiler evidence schema")
     req = bundle["request"]
-    audit = Replay(req, Path(root))
+    audit = Replay(req, Path(root), model_path=model_path)
     seq = list(probe.sequence(req))
     metrics._array(bundle["records"], len(seq))
     for (cell, repeat, name), row in zip(seq, bundle["records"]):
@@ -198,12 +258,12 @@ def replay(bundle, root, *, sources=None, model_path=None):
     return audit.result(bundle, sources=sources, model_path=model_path)
 
 
-def profile(case, root):
+def profile(case, root, *, model_path=None):
     """Only a freshly replayed native profile can influence the next offline search."""
     folder = Path(root)
     bundle = workload._load(folder / probe.MANIFEST)
     require(digest(bundle) == case.get(PIN), "different rewrite profile bundle")
-    data = replay(bundle, folder)
+    data = replay(bundle, folder, model_path=model_path)
     return diagnosis.planning(case, bundle["request"]["plan"], data)
 
 
@@ -222,6 +282,9 @@ def main(argv):
         help="require correlated host dependencies on every activation",
     )
     pack.add_argument("--out", type=Path, required=True)
+    pack.add_argument("--allocations", action="store_true")
+    pack.add_argument("--runtime-site", choices=(sites.LABEL,))
+    pack.add_argument("--model", type=Path)
     check = sub.add_parser("profile")
     check.add_argument("directory", type=Path)
     check.add_argument("--sources", type=Path)
@@ -230,6 +293,7 @@ def main(argv):
     args = cli.parse_args(argv)
     load = workload._load
     if args.action == "profile-plan":
+        require(bool(args.runtime_site) == bool(args.model), "pair --runtime-site and --model")
         result = probe.request(
             load(args.plan),
             load(args.price),
@@ -237,8 +301,13 @@ def main(argv):
             overhead_ns=args.overhead_ns,
             mode=args.mode,
             host_events=args.host_events,
+            allocations=args.allocations,
+            site=sites.freeze(args.runtime_site, args.model) if args.runtime_site else None,
         )
-        brief = {k: result[k] for k in ("quoted_ns", "fits", "rounds", "mode", "host_events")}
+        brief = {
+            k: result[k]
+            for k in ("quoted_ns", "fits", "rounds", "mode", "host_events", "allocations", "site")
+        }
         brief["request_sha256"] = digest(result)
         brief["groups_per_round_per_arm"] = sum(len(c["groups"]) for c in result["schedule"])
     else:
@@ -253,6 +322,8 @@ def main(argv):
             PIN: result["bundle_sha256"],
             "synthetic": result["synthetic"],
             "host_events_checked": result["host_events_checked"],
+            "site_log_checked": result["site_log_checked"],
+            "allocation_log_checked": result["allocation_log_checked"],
             "directions": {k: r["dominant"] for k, r in result["primary"].items()},
             "overrun_ns": result["overrun_ns"],
             "performance_evidence": False,

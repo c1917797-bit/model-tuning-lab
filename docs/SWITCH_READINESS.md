@@ -228,8 +228,29 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -
 | 合成通信 | 仅配置或诊断，28 个可行候选 | `144fb8f4aecc869c57b297ab775a4737ae5d5506d62fcc3ea2b5afb25d94556b` |
 | 合成计算 | 仅 CPU 插件检查，28 个可行候选 | `a0848d51558b37da276ecb6ca5949b261ece052e09ea2a706e203f15253bc65a` |
 
+## 固定批量回放中的调用点、显存等待与迁移反例
+
+在 `f714b05b5` 上更新[换模诊断](SWITCH_REWRITE_MSPROF.md)，继续使用[原始 357 行及四档固定批量](../benchmarks/query_rewrite/README.md)。按以下命令复核输入和回放。输入核对、CPU 调用观测和合成设备轨迹都不能替代两阶段正式计时。两阶段的 Batch 1、5、8、16 均待实测。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite inspect
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_query_rewrite -k switch_rewrite_sites -k switch_rewrite_site_capture -k switch_rewrite_allocation -k switch_transfer_identity
+~~~
+
+- [本地观察器](SWITCH_REWRITE_SITE_CAPTURE.md)记录到示例门控层的实际操作数为 `[3,64]`，外层输入为 `[3,8]`。在独立合成轨迹中，即使形状与下发相同，删除 SiLU 到 Mul 的数据依赖也会拒绝关联。真实引擎和编译图仍需专门验证。
+- [显存反例](SWITCH_REWRITE_ALLOCATION.md)只有峰值和申请字节时，旧逻辑误判整个 200000 ns 窗口可回收。修正后缺少实时分配证据即拒绝。另一合成样例有 1 GiB 缺口，排序建议先核对 KV 配额，预测多出 8 GiB 余量。实际释放量和优化收益均未知。
+- [迁移反例](SWITCH_TRANSFER_GUARD.md)中，同一目标的重测不再重复计为跨模型预测。临时试验中可共同评分的条数从 2 变为 1，正式历史仍不足以给出收益。
+
+下表为本轮复核的 38 个本地回放文件对应的报告。配置材料没有完整权重和生产分词器。合成算子只在仓内示例上做了 CPU Monkeypatch 检查。
+
+| 证据 | 结果 | 本地 report.json SHA256 |
+|---|---|---|
+| 3.6 → 3.8 配置 | 复核集成，仍需完整制品 | `975064721f9656bb398665e0b1ff626e958fa07b03ff9da561ec4083e04f21ef` |
+| 合成通信 | 仅配置或诊断，28 个可行候选 | `0194cc3d5ae5b89eb17154cd3c9efaf5059da6cef554b11e34a23810f081d625` |
+| 合成计算 | 仅 CPU 插件检查，28 个可行候选 | `c11ac0fa13186f3162314d6ffe80f9ea1569f41d5aed17100afe13367212b314` |
+
 ## 下一步的验收顺序
 
-1. 离线补足运行时调用点与算子任务的动态关联、分配等待与显存压力的实证区分。继续检查独立采样的中止费用以及逐引擎的采集接口。拿到完整制品后再运行生产分词器和权重核验。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
+1. 离线核对独立采样在激活失败、途中中止和释放失败时的卡时记账，检查逐引擎的采集接口。拿到完整制品后再运行生产分词器和权重核验。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
 2. 单独授权后，在限定环境和卡时内比较新模型原生、上游和本地插件。先做确定性短样本和逐层状态，再用指定原文跑固定 Batch 1、5、8、16，独立测试在线并发 1、5、8、16。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对评估 GSM8K、LongBench-v2 和业务敏感集，核验禁用、逐进程激活和卸载重启。
 3. 在相同硬件预算、业务请求和质量门槛下，把通过验收的新模型优化版与老模型最优版比较。分词器不同时同时报告同一任务的完成时延与符合质量要求的请求吞吐。未经过这两层比较，不宣称换代提速。若原生已经达标，优先保留原生。
