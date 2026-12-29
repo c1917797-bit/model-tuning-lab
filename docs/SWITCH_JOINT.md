@@ -1,0 +1,86 @@
+# 先判断换模需要改什么，再决定把实验预算花在哪里
+
+[完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
+
+当前交付覆盖本地规划、CPU 验证、已有记录回放和外部证据校验。CLI 不连设备、不启动服务。输出的 `screen` 仅代表建议下一次测什么。新模型优化版与原生版的差异、换代相对老模型最优版的收益，都需要各自的配对实测。
+
+## 先看三条不同的决策
+
+| 输入 | 离线结果 | 如何解释 |
+|---|---|---|
+| 已留存的 Qwen3.6-27B → Qwen3.8-27B 配置与[原实现目录](../configs/switch_cch910.json) | `review_integration`，选择 `reuse-kv`、`reuse-unchanged`、`verify-runtime` | `model` 和 `graph` 仍需复核，未申请新算子。目录中 1.6 小时为估算工时。 |
+| [合成通信轨迹](../examples/switch_profile/communication) | 保持四卡，先筛选 TP2 × DP2，回退到 TP4 × DP1 | 只生成配置差异，实际延迟和吞吐未知。 |
+| [合成计算轨迹](../examples/switch_profile/compute)和[依赖事件](../examples/switch_attribution/compute.json) | 命中[小模型第 16 行](../examples/switch_graph/modeling.py#L16)的 FP32 16×64 SiLU 门控，生成 CPU 可验证插件 | 8 次调用，关键路径占比 62.5%。另一条路径限制了收益，即使移除整类计算最多释放示例总时长的 43%，加速上限约 1.75 倍。没有测得这项加速。 |
+
+后两行共用[示例搜索空间](../configs/switch_joint.json)。读取已采纳的 [Qwen3.8 复建记录](../.agents/experiments/exp-20261221-qwen38-rebuild.yaml)并匹配四组负载，输入 4096 或 8192，输出 16，批量 1 或 32。历史处理包含多个改动，导入新配置的收益标签数为 0。两个示例各检查 768 个组合，约束过滤后保留 27 个候选，再应用等卡策略。5 种布局的小张量 FP64 对照最大绝对误差约 2.22e-16。此检查不包含真实通信、服务速度或整模精度。
+
+## 从仓库根复现
+
+使用[可选 CPU 环境](../tests/switch_extras/README.md)，每个输出目录须为新目录。回放使用原命令参数，将 `--out` 换为 `--replay`。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint demo --trace communication --out ../joint-comm
+python -B -X utf8 scripts/switch_loop.py joint demo --trace communication --replay ../joint-comm
+python -B -X utf8 scripts/switch_loop.py joint demo --trace compute --out ../joint-compute
+python -B -X utf8 scripts/switch_loop.py joint demo --trace compute --replay ../joint-compute
+python -B -X utf8 scripts/switch_memory.py --cross-model-holdout
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py'
+python -B -X utf8 scripts/verify_main.py
+~~~
+
+读 `report.json` 看结论，读 `profile.json` 看瓶颈，读 `space.json` 看淘汰原因，读 `decision.json` 看预测、负例、预算和排序。得到候选时 `change.json` 给出改动、回退配置和请求摘要，插件包位于 `delivery/`。先校验原始目录的 `checksums.json`，再重跑对比。只有新进程的 PID 记录不做跨轮字节比较。使用与生成时一致的代码、依赖、历史和输入，旧版回执请切到原提交复核。
+
+### 使用本地新旧模型配置
+
+下列命令仅读取本地已存在的两份配置，提取原有 catalog，不下载权重。缺少原件时使用上面的两个示例。换模型时重建目标 case、实现目录和原件摘要，按[接入分流约定](SWITCH_TRANSITION.md)提供已审核的 `--baseline-evidence`。基线已满足全部要求时，`keep_baseline` 直接结束。质量、接口或目录未通过时先消除对应问题。
+
+~~~sh
+python -B -X utf8 -c "import json,pathlib; p=pathlib.Path('configs/switch_cch910.json'); json.dump(json.loads(p.read_bytes())['catalog'],open('../joint-catalog.json','x',encoding='utf-8'),sort_keys=True,indent=2)"
+python -B -X utf8 scripts/switch_loop.py joint plan configs/switch_joint.json --source-config ../switch-device-910/qwen36.json --target-config ../switch-device-910/qwen38.json --implementations ../joint-catalog.json --out ../joint-transition
+~~~
+
+此检出环境有 Qwen3.6 和 Qwen3.8 的配置与历史索引摘要，未校验完整权重分片。Qwen3、Qwen3.5、Qwen4 的目标制品未从本次输入确认。逐一核实型号、参数量、配置、权重、分词器及版本后才可加入比较。历史 [Qwen3.6 的 BF16 分行反例](../.agents/experiments/exp-20261229-switch-cch910.yaml)中六种切分均产生差异，保留其适用范围，不把它当作另一版模型的结果。
+
+### 已完成模型接入时使用本地 Profiling
+
+以下为已有文件的用法示意。替换大写路径，保留原始对照和所有轮次回执。也可以在同一命令中带入前面的新旧配置、实现目录和基线证据。
+
+~~~sh
+python -B scripts/switch_loop.py joint plan CASE.json BEFORE --events EVENTS.json --model modeling.py --config config.json --catalog GRAPH.json --out PLAN
+python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.json --receipt PAIR1.json --receipt PAIR2.json --after AFTER --phase decode --out FOLLOW
+~~~
+
+- 第一行用于源码定位和生成前审查。图目录与换模实现目录分开。可传 `--effort` 校准工时、`--binding` 绑定经审核的[插件身份](SWITCH_PATCH.md)。没有可靠的关键路径、源码或形状映射时只要求补证。当前自动打包支持唯一匹配的 SiLU 乘法子图，其他缺口转人工复核。
+- 第二行展示不带事件文件的配对回放。若首轮带事件，后续沿用同一 `--events`、模型、目录和策略，提供 `--after-events`。按轮次追加 `--receipt`。用 `--before YYYY-MM-DD` 冻结历史可见时间。只有筛选通过的配置改动且预算未用完时才生成新对照预览。查看 `next-case.json`、`next-policy.json` 和 `next-preview.json`，沿用门槛和剩余预算，清空旧分母下的观测，预览限离线。
+- `policy.json` 的示例参考答案和运行时为占位摘要。外部服务记录要求独立核实 `runtime_sha256`、`attestation_sha256`、逐负载参考答案、模型和原始证据来源，含事件时另绑定 `attribution_sha256`。哈希只能检测变化。按 `--proposal` 可对外部回执生成提案。经核实和脱敏后才用 `--proposal --register EXPERIMENT_ID` 登记新记录，再由维护者审阅。登记本身不会产生正向经验。
+- 受信执行器的 [trial](../scripts/switch_joint.py) 每次只消费一个计划。它从采集目录复核基线，重算候选，在激活回调中交错运行对照和候选，校验每个 Rank 的证明、答案和释放记录，再单独激活、复采、比较两阶段瓶颈并返回下一轮决策。调用方负责授权、租约、硬超时、实际服务流与各进程采集。服务尝试先持久化占位，失败时保留占位。使用 [reprofile](SWITCH_REPROFILE.md) 的接口约定。合成回调不会导入设备库。
+
+## 十项能力与可检查的结果
+
+| 项目 | 实现和验证入口 |
+|---|---|
+| 1 分阶段诊断 | [设备时间线](SWITCH_PROFILE.md)合并重叠区间并对齐各 Rank。结合[主机事件](SWITCH_ATTRIBUTION.md)区分调度、下发、编译、容量、计算、访存和通信。缺证据保留未知。 |
+| 2 定位热点 | [依赖归因](../scripts/switch_attribution.py)检查事件依赖、源码摘要、形状、次数和拖尾，分别报告关键路径与未归因比例。 |
+| 3 选优化方向 | [联合入口](../scripts/switch_joint.py)先检查换模覆盖，再按热点和收益上限选择配置、内存、通信或[算子融合生成](SWITCH_CODEGEN.md)。 |
+| 4 联合搜索 | [候选空间](SWITCH_SPACE.md)联合 TP、DP、PP、批量、并发、三项长度和调度上限、KV、分块、MTP、Graph、GDN 和前缀缓存。用 [CPU 切分对照](SWITCH_SHARDS.md)验证布局数学。 |
+| 5 负载覆盖 | [流量模型](../scripts/switch_traffic.py)按 `workloads` 中输入输出、批量和权重固定请求比例。可选 `traffic` 每行包含 `workload_sha256`、`concurrency`、`cache_hit_rate` 和等长有序 `arrivals_ms`。结合 `batch_timeout_ms` 估计等待，正式测量仍须复现真实到达流。 |
+| 6 容量与成本 | 校验卡数、分片、上下文、HBM 余量和兼容性。用关键路径及替代路径约束收益。可选 `price` 用 `prefill_tps`、`decode_tps`、`setup_s` 和 `card_seconds` 估算两臂预热、重复与预算，复采开销另计。 |
+| 7 预算内选点 | [排序器](../scripts/switch_joint_rank.py)构造瓶颈和配置的交互特征。冷启动按诊断假设选点。至少两条有效观测和两个候选时，对最多 12 个候选做多任务高斯过程预测，剩余两次及以上用两步前瞻，最后一次用单步。 |
+| 8 优化后复采 | [复采测试](../tests/switch_extras/switch_reprofile_cases.py)验证采集、漂移、重复和失败。[联合测试](../tests/switch_extras/switch_joint_cases.py)覆盖通信转计算、短输出停止、预热记录改动和换对照后预算继承。 |
+| 9 校准与反馈 | [精确历史](SWITCH_MEMORY.md)与[可选跨模型迁移](SWITCH_JOINT_TRANSFER.md)分开。已审失败会影响下一步。跨模型留出本次 8 条全部弃权，不能估计迁移误差或宣称收益。 |
+| 10 Monkeypatch | [交付契约](SWITCH_PATCH.md)和[回归](../tests/switch_extras/switch_patch_cases.py)覆盖默认关闭、单开关、执行、卸载重启和恢复。示例 `partial-component` 缺真实镜像摘要，两份静态验证器均拒绝设备放行。 |
+
+## 本次离线核验记录
+
+仓库主检查通过 203 项，另用 Python 3.9.13、PyTorch 2.8.0+cpu、SciPy 1.13.1 通过 138 项专项测试。Skill 路由 14/14。保留仓库中两项待审阅经验，未将示例写入实验台账。三次命令行回放一致。CPU 插件在独立进程中关闭和卸载后均未触发，启用时命中一次，最大绝对误差约 2.98e-8，回退通过。以下 SHA-256 供同环境复核。原始输出目录和插件包按仓库规则保存在 Git 外。
+
+| 文件 | SHA-256 |
+|---|---|
+| 本地版本对照 `transition.json` | `24aff16f565dadd312128068e80daa596e28d1fc43d5d0aa660274247205667e` |
+| 合成通信 `report.json` | `85d2f17e9a4facf72b7acc68ce243326fdb7bda694e1530347f51a3c6fc0b0bc` |
+| 合成计算 `report.json` | `bc70ef29afb0f0027471d45e838230561e1bf6e6bc6430cbe87ee8f5a7c59168` |
+| CPU 插件 `mst-switch-gate-1.0.0.zip` | `16d23f5693e9c04381c681847a5cf1e3b159e6016be81431af8cf68da091d9a4` |
+
+## 真机授权后再验收
+
+按[已有性能和精度协议](SWITCH_P0.md)冻结硬件与软件身份、目标、请求集和停止条件。先验证原生、上游和本地插件的确定性短样本、逐层状态和激活。分开执行并发 1、5、8、16 与固定 Batch 16。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对验证 GSM8K、LongBench-v2 和业务敏感集。逐进程核对禁用、开启、卸载重启和资源释放。用严格留出集比较零迁移、最近邻和校准决策，记录负迁移、接入工时和试验成本。未过门槛时报告差距与下一步，保留失败证据。

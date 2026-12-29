@@ -1,0 +1,181 @@
+"""One process-local gate at a hash-bound Python entry point."""
+import atexit
+import functools
+import hashlib
+import importlib.machinery
+import importlib.metadata
+import importlib.util
+import inspect
+import json
+import os
+from pathlib import Path
+import sys
+import types
+
+ROOT = Path(__file__).resolve().parent
+_active = None
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def checked(path, expected):
+    data = path.read_bytes()
+    if path.is_symlink() or sha(data) != expected:
+        raise ValueError("digest mismatch")
+    return data
+
+
+def load_target(binding):
+    name = binding["module"]
+    if name in sys.modules:
+        raise RuntimeError("target must be patched before first import")
+    spec = importlib.util.find_spec(name)
+    if (name in sys.modules or not spec
+            or not isinstance(spec.loader, importlib.machinery.SourceFileLoader)):
+        raise ValueError("expected a Python source module")
+    path = Path(spec.origin)
+    data = checked(path, binding["source_sha256"])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        # Never read an unverified bytecode cache.
+        exec(compile(data, spec.origin, "exec"), vars(module))
+        owner = vars(module)[binding["owner"]] if binding["owner"] else module
+        if binding["owner"] and (not isinstance(owner, type) or owner.__module__ != name):
+            raise TypeError("expected a local class")
+        original = vars(owner)[binding["entry"]]
+        count = (1 if binding["owner"] else 0) + (1 if binding["seam"] == "block" else 2)
+        params = inspect.signature(original, follow_wrapped=False).parameters
+        if (not isinstance(original, types.FunctionType) or original.__module__ != name
+                or original.__code__.co_filename != spec.origin or len(params) != count
+                or inspect.iscoroutinefunction(original) or inspect.isgeneratorfunction(original)
+                or any(p.kind not in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+                       or p.default is not p.empty for p in params.values())):
+            raise TypeError("unsupported call signature")
+        if "." in name:
+            parent, _, child = name.rpartition(".")
+            setattr(sys.modules[parent], child, module)
+        return owner, original
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+
+
+def activate():
+    global _active
+    if os.environ.get("MST_GATE_PATCH_ENABLE") != "1":
+        return False
+    if _active:
+        return True
+    raw = (ROOT / "MANIFEST.json").read_bytes()
+    manifest = json.loads(raw)
+    binding = manifest["binding"]
+    if sha(json.dumps(binding, sort_keys=True, separators=(",", ":")).encode()) != "@BINDING_HASH@":
+        raise ValueError("unapproved binding")
+    backend = binding["backend"]
+    if manifest["backend"] != backend or backend not in ("cpu", "npu"):
+        raise ValueError("backend mismatch")
+    if backend == "npu" and (binding["seam"] != "gate" or binding.get("reviewed") is not True
+                             or not binding.get("provenance")):
+        raise ValueError("NPU requires a reviewed external gate")
+    if importlib.metadata.version("torch") != binding["torch_version"]:
+        raise RuntimeError("PyTorch version changed")
+    for name, digest in manifest["payload"].items():
+        path = ROOT / name
+        if path.resolve() != path or ROOT not in path.parents:
+            raise ValueError("unexpected payload path")
+        checked(path, digest)
+    path = ROOT / "operator/adapter.py"
+    spec = importlib.util.spec_from_file_location("mst_bound_gate_adapter", path)
+    adapter = importlib.util.module_from_spec(spec)
+    exec(compile(checked(path, "@ADAPTER_HASH@"), str(path), "exec"), vars(adapter))
+
+    def load_kernel():
+        # Called lazily by the generated adapter only for an actual NPU dispatch.
+        if backend != "npu":
+            raise RuntimeError("CPU package cannot load NPU kernels")
+        kernel = ROOT / "operator/kernel.py"
+        data = checked(kernel, "@KERNEL_HASH@")
+        spec = importlib.util.spec_from_file_location(adapter.NS + "_kernel", kernel)
+        module = importlib.util.module_from_spec(spec)
+        exec(compile(data, str(kernel), "exec"), vars(module))
+        return module
+
+    adapter.load_kernel = load_kernel
+    torch = adapter.torch
+    owner, original = load_target(binding)
+    entry = binding["entry"]
+    context = adapter.registered(enabled=True)
+    handle = context.__enter__()
+    pid = os.getpid()
+    seen = set()
+
+    def mark(event):
+        if event not in seen:
+            seen.add(event)
+            print(json.dumps(dict(event=event, pid=pid, role=backend + "-worker",
+                                  source_sha256=binding["source_sha256"],
+                                  patch_sha256=manifest["treatment"]["patch_sha256"],
+                                  manifest_sha256=sha(raw), stats=handle.stats)),
+                  file=sys.stderr, flush=True)
+
+    @functools.wraps(original)
+    def replacement(*args, **kwargs):
+        def fallback():
+            mark("MST_GATE_FALLBACK")
+            return original(*args, **kwargs)
+
+        if pid != os.getpid():
+            raise RuntimeError("activate in a fresh worker, not a fork")
+        if kwargs or torch.is_grad_enabled() or handle.op is None:
+            return fallback()
+        block = binding["seam"] == "block"
+        if block:
+            if (len(args) != 2 or args[0].training or type(args[1]) is not torch.Tensor
+                    or args[1].device.type != "cpu" or tuple(args[1].shape) != (16, 8)):
+                return fallback()
+            model, x = args
+            gate, up = model.gate_proj(x), model.up_proj(x)
+        else:
+            if len(args) != (3 if binding["owner"] else 2):
+                return fallback()
+            gate, up = args[-2:]
+        if (type(gate) is not torch.Tensor or type(up) is not torch.Tensor
+                or gate.device.type != backend or tuple(gate.shape) != adapter.SHAPE
+                or not adapter.compatible(gate, up)
+                or not bool(torch.all(gate.abs() <= 80.))
+                or not bool(torch.all(up.abs() <= @UP_LIMIT@))):
+            if block:
+                # The projections have already run. Do not execute their hooks twice.
+                mark("MST_GATE_FALLBACK")
+                return model.down_proj(adapter.native(gate, up))
+            return fallback()
+        product = handle(gate, up)
+        mark("MST_GATE_HOT")
+        return model.down_proj(product) if block else product
+
+    try:
+        setattr(owner, entry, replacement)
+    except BaseException:
+        context.__exit__(None, None, None)
+        raise
+    _active = (owner, entry, original, replacement, context, mark)
+    atexit.register(rollback)
+    mark("MST_GATE_ACTIVE")
+    return True
+
+
+def rollback():
+    global _active
+    if _active is None:
+        return False
+    owner, entry, original, replacement, context, mark = _active
+    if vars(owner)[entry] is not replacement:
+        raise RuntimeError("another patch owns the target")
+    setattr(owner, entry, original)
+    context.__exit__(None, None, None)
+    _active = None
+    mark("MST_GATE_ROLLBACK")
+    return True

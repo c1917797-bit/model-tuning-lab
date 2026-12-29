@@ -1,0 +1,348 @@
+{
+  "schema": "switch-events/v1",
+  "synthetic": true,
+  "profile_sha256": "dfad7da49e33d9724b8fefb0107bf9a7be0f58598de2354a015eedd046e387f0",
+  "clock": "correlated_ns",
+  "span_ns": 200000,
+  "events": [
+    {
+      "id": "q",
+      "kind": "queue",
+      "start_ns": 0,
+      "end_ns": 4000,
+      "deps": []
+    },
+    {
+      "id": "build",
+      "kind": "compile",
+      "start_ns": 4000,
+      "end_ns": 6000,
+      "deps": [
+        "q"
+      ]
+    },
+    {
+      "id": "send",
+      "kind": "launch",
+      "start_ns": 6000,
+      "end_ns": 10000,
+      "deps": [
+        "build"
+      ]
+    },
+    {
+      "id": "f0",
+      "kind": "compute",
+      "start_ns": 10000,
+      "end_ns": 75000,
+      "deps": [
+        "send"
+      ],
+      "rank": 0,
+      "label": "silu_mul"
+    },
+    {
+      "id": "c0",
+      "kind": "communication",
+      "start_ns": 65000,
+      "end_ns": 82000,
+      "deps": [
+        "send"
+      ],
+      "rank": 0,
+      "label": "allreduce",
+      "collective": "a"
+    },
+    {
+      "id": "m0",
+      "kind": "memory",
+      "start_ns": 82000,
+      "end_ns": 90000,
+      "deps": [
+        "f0",
+        "c0"
+      ],
+      "rank": 0,
+      "label": "memcpy"
+    },
+    {
+      "id": "f1",
+      "kind": "compute",
+      "start_ns": 10000,
+      "end_ns": 75000,
+      "deps": [
+        "send"
+      ],
+      "rank": 1,
+      "label": "silu_mul"
+    },
+    {
+      "id": "c1",
+      "kind": "communication",
+      "start_ns": 65000,
+      "end_ns": 82000,
+      "deps": [
+        "send"
+      ],
+      "rank": 1,
+      "label": "allreduce",
+      "collective": "a"
+    },
+    {
+      "id": "m1",
+      "kind": "memory",
+      "start_ns": 82000,
+      "end_ns": 90000,
+      "deps": [
+        "f1",
+        "c1"
+      ],
+      "rank": 1,
+      "label": "memcpy"
+    },
+    {
+      "id": "f2",
+      "kind": "compute",
+      "start_ns": 10000,
+      "end_ns": 75000,
+      "deps": [
+        "send"
+      ],
+      "rank": 2,
+      "label": "silu_mul"
+    },
+    {
+      "id": "c2",
+      "kind": "communication",
+      "start_ns": 65000,
+      "end_ns": 82000,
+      "deps": [
+        "send"
+      ],
+      "rank": 2,
+      "label": "allreduce",
+      "collective": "a"
+    },
+    {
+      "id": "m2",
+      "kind": "memory",
+      "start_ns": 82000,
+      "end_ns": 90000,
+      "deps": [
+        "f2",
+        "c2"
+      ],
+      "rank": 2,
+      "label": "memcpy"
+    },
+    {
+      "id": "f3",
+      "kind": "compute",
+      "start_ns": 10000,
+      "end_ns": 75000,
+      "deps": [
+        "send"
+      ],
+      "rank": 3,
+      "label": "silu_mul"
+    },
+    {
+      "id": "c3",
+      "kind": "communication",
+      "start_ns": 65000,
+      "end_ns": 82000,
+      "deps": [
+        "send"
+      ],
+      "rank": 3,
+      "label": "allreduce",
+      "collective": "a"
+    },
+    {
+      "id": "m3",
+      "kind": "memory",
+      "start_ns": 82000,
+      "end_ns": 90000,
+      "deps": [
+        "f3",
+        "c3"
+      ],
+      "rank": 3,
+      "label": "memcpy"
+    },
+    {
+      "id": "send2",
+      "kind": "launch",
+      "start_ns": 95000,
+      "end_ns": 110000,
+      "deps": [
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    {
+      "id": "ff0",
+      "kind": "compute",
+      "start_ns": 110000,
+      "end_ns": 170000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 0,
+      "label": "silu_mul"
+    },
+    {
+      "id": "cc0",
+      "kind": "communication",
+      "start_ns": 160000,
+      "end_ns": 182000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 0,
+      "label": "allreduce",
+      "collective": "b"
+    },
+    {
+      "id": "mm0",
+      "kind": "memory",
+      "start_ns": 182000,
+      "end_ns": 190000,
+      "deps": [
+        "ff0",
+        "cc0"
+      ],
+      "rank": 0,
+      "label": "memcpy"
+    },
+    {
+      "id": "ff1",
+      "kind": "compute",
+      "start_ns": 110000,
+      "end_ns": 170000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 1,
+      "label": "silu_mul"
+    },
+    {
+      "id": "cc1",
+      "kind": "communication",
+      "start_ns": 160000,
+      "end_ns": 182000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 1,
+      "label": "allreduce",
+      "collective": "b"
+    },
+    {
+      "id": "mm1",
+      "kind": "memory",
+      "start_ns": 182000,
+      "end_ns": 190000,
+      "deps": [
+        "ff1",
+        "cc1"
+      ],
+      "rank": 1,
+      "label": "memcpy"
+    },
+    {
+      "id": "ff2",
+      "kind": "compute",
+      "start_ns": 110000,
+      "end_ns": 170000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 2,
+      "label": "silu_mul"
+    },
+    {
+      "id": "cc2",
+      "kind": "communication",
+      "start_ns": 160000,
+      "end_ns": 182000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 2,
+      "label": "allreduce",
+      "collective": "b"
+    },
+    {
+      "id": "mm2",
+      "kind": "memory",
+      "start_ns": 182000,
+      "end_ns": 190000,
+      "deps": [
+        "ff2",
+        "cc2"
+      ],
+      "rank": 2,
+      "label": "memcpy"
+    },
+    {
+      "id": "ff3",
+      "kind": "compute",
+      "start_ns": 110000,
+      "end_ns": 170000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 3,
+      "label": "silu_mul"
+    },
+    {
+      "id": "cc3",
+      "kind": "communication",
+      "start_ns": 160000,
+      "end_ns": 182000,
+      "deps": [
+        "send2"
+      ],
+      "rank": 3,
+      "label": "allreduce",
+      "collective": "b"
+    },
+    {
+      "id": "mm3",
+      "kind": "memory",
+      "start_ns": 182000,
+      "end_ns": 190000,
+      "deps": [
+        "ff3",
+        "cc3"
+      ],
+      "rank": 3,
+      "label": "memcpy"
+    }
+  ],
+  "memory": {
+    "capacity_bytes": 68719476736,
+    "peak_bytes": [
+      46170898432,
+      42949672960,
+      51539607552,
+      50465865728
+    ]
+  },
+  "sources": [
+    {
+      "label": "silu_mul",
+      "path": "examples/switch_graph/modeling.py",
+      "shape": [
+        16,
+        64
+      ],
+      "dtype": "float32",
+      "line": 16,
+      "sha256": "7fee3d8b95d69c9afbff3d05d97f12cd3766a2ff29cbaf5388fb5a1bb9dda524"
+    }
+  ]
+}

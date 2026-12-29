@@ -1,0 +1,245 @@
+"""Reconcile a correlated event DAG with one switch_profile capture, offline."""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+from collections import Counter, defaultdict
+
+from switch_trial import digest, require
+
+ROOT = Path(__file__).resolve().parents[1]
+DEMO = ROOT / "examples/switch_attribution/compute.json"
+ANALYSIS = ROOT / "projects/qwen38-stable30-20261221/analysis"
+sys.path.insert(0, str(ANALYSIS))
+try:
+    import flow_rank30 as flow
+finally:
+    sys.path.pop(0)
+
+DEVICE = {"compute": "compute_union_us", "communication": "comm_union_us", "memory": "dma_union_us"}
+KINDS = ("queue", "launch", "compile", "capacity", *DEVICE)
+
+
+def fixture(profile):
+    """Bind the example to the checked-in capture, allowing native checkout EOLs."""
+    from switch_profile import analyze
+
+    expected = analyze(ROOT / "examples/switch_profile/compute", expected_ranks=4)
+    require(profile == expected and profile["synthetic"], "fixture requires the compute capture")
+    doc = json.loads(DEMO.read_bytes())
+    doc["profile_sha256"] = profile["evidence_sha256"]
+    return doc
+
+
+def _critical(rows, remove=None):
+    """Longest dependency-connected work chain. Never fill gaps between events."""
+    best = {}
+    parent = {}
+    for event in rows:
+        key = event["id"]
+        pred = max(event["deps"], key=best.get, default=None)
+        parent[key] = pred
+        duration = event["end_ns"] - event["start_ns"]
+        best[key] = best.get(pred, 0) + (0 if event["kind"] == remove else duration)
+    key = max(best, key=best.get)
+    chain = set()
+    while key is not None:
+        chain.add(key)
+        key = parent[key]
+    return max(best.values()), chain
+
+
+def _sources(sources, tasks, calls, critical, span):
+    result, known = [], set()
+    for source in sources:
+        label = source["label"]
+        require(label in tasks and calls[label] and label not in known, "unobserved source")
+        known.add(label)
+        hot = tasks[label]
+        require(
+            hot["shape"]
+            and source["shape"] == hot["shape"]
+            and hot["dtype"]
+            and source["dtype"] == hot["dtype"],
+            "signature mismatch",
+        )
+        name, line = source["path"], source["line"]
+        path = (ROOT / name).resolve()
+        require(
+            not Path(name).is_absolute()
+            and ".." not in Path(name).parts
+            and path.is_relative_to(ROOT)
+            and path.suffix in (".py", ".cpp", ".cc", ".cu")
+            and path.is_file()
+            and path.stat().st_size <= 4 * 1024**2,
+            "invalid source file",
+        )
+        raw = path.read_bytes().replace(b"\r\n", b"\n")
+        lines = raw.decode("utf-8-sig").splitlines()
+        require(
+            hashlib.sha256(raw).hexdigest() == source["sha256"]
+            and type(line) is int
+            and 1 <= line <= len(lines)
+            and lines[line - 1].strip(),
+            "source drift or invalid line",
+        )
+        result.append(
+            dict(
+                label=label,
+                path=path.relative_to(ROOT).as_posix(),
+                line=line,
+                sha256=source["sha256"],
+                shape=hot["shape"],
+                dtype=hot["dtype"],
+                calls=calls[label],
+                critical_fraction=critical[label] / span,
+            )
+        )
+    return result
+
+
+def attribute(profile: dict, path: Path) -> dict:
+    """Read an explicit event sidecar. Host time is never inferred from an NPU gap."""
+    doc = (
+        fixture(profile)
+        if Path(path).resolve() == DEMO
+        else json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    )
+    require(
+        doc["schema"] == "switch-events/v1"
+        and doc["clock"] == "correlated_ns"
+        and doc["synthetic"] is profile["synthetic"]
+        and doc["profile_sha256"] == profile["evidence_sha256"],
+        "wrong capture or clock",
+    )
+    ranks = profile["observed_ranks"]
+    require(
+        ranks == profile["expected_ranks"] == len(profile["ranks"])
+        and "incomplete_task_timing" not in profile["warnings"],
+        "incomplete profile",
+    )
+    span = doc["span_ns"]
+    require(type(span) is int and 0 < span < 2**63, "invalid window")
+    events = doc["events"]
+    require(isinstance(events, list) and 1 <= len(events) <= 100000, "missing or excessive events")
+    ids = {e["id"]: e for e in events}
+    require(len(ids) == len(events) and all(type(k) is str and k for k in ids), "duplicate event")
+    tasks = {}
+    for hot in profile["hotspots"]:
+        require(hot["label"] not in tasks, "ambiguous hotspot signature")
+        tasks[hot["label"]] = hot
+    peak = doc.get("memory")
+    memory = None
+    if peak:
+        p, cap = peak["peak_bytes"], peak["capacity_bytes"]
+        require(
+            type(cap) is int
+            and cap > 0
+            and len(p) == ranks
+            and all(type(x) is int and 0 <= x <= cap for x in p),
+            "invalid memory samples",
+        )
+        memory = dict(
+            peak_bytes=p,
+            capacity_bytes=cap,
+            peak_fraction=max(p) / cap,
+            min_headroom_bytes=cap - max(p),
+        )
+    spans = defaultdict(list)
+    collectives = defaultdict(dict)
+    durations, calls, counts = Counter(), Counter(), Counter()
+    for e in events:
+        kind, lo, hi, deps = e["kind"], e["start_ns"], e["end_ns"], e["deps"]
+        require(
+            kind in KINDS and type(lo) is type(hi) is int and 0 <= lo < hi <= span,
+            "invalid event or time range",
+        )
+        require(
+            isinstance(deps, list)
+            and len(deps) == len(set(deps))
+            and all(d in ids and ids[d]["end_ns"] <= lo for d in deps),
+            "missing, cyclic or overlapping dependency",
+        )
+        if kind in DEVICE or kind == "capacity":
+            rank = e["rank"]
+            require(type(rank) is int and 0 <= rank < ranks, "unknown rank")
+        if kind == "capacity":
+            require(
+                memory
+                and type(e["requested_bytes"]) is int
+                and e["requested_bytes"] > cap - p[rank],
+                "no capacity stall evidence",
+            )
+        if kind not in DEVICE:
+            continue
+        label = e["label"]
+        require(label in tasks and tasks[label]["family"] == kind, "profile label mismatch")
+        hot = tasks[label]
+        calls[label] += 1
+        counts[label, rank] += 1
+        require(counts[label, rank] <= hot["task_segments"][rank], "too many task events")
+        durations[label, rank] += hi - lo
+        require(
+            durations[label, rank] <= round(hot["task_sum_us"][rank] * 1000),
+            "event exceeds captured task time",
+        )
+        spans[kind, rank].append((lo, hi))
+        if kind == "communication":
+            group = collectives[e["collective"]]
+            require(rank not in group, "duplicate collective rank")
+            group[rank] = (label, hi - lo)
+    for (kind, rank), pieces in spans.items():
+        (covered,) = flow.coverage(pieces, [0, span])
+        require(
+            covered <= round(profile["ranks"][rank][DEVICE[kind]] * 1000),
+            "event union exceeds capture",
+        )
+    spreads, slowest = [], Counter()
+    for group in collectives.values():
+        require(
+            len(group) == ranks and len({label for label, _ in group.values()}) == 1,
+            "incomplete or inconsistent collective",
+        )
+        values = [group[r][1] for r in range(ranks)]
+        spreads.append(flow.spread(values))
+        if values.count(max(values)) == 1:
+            slowest[values.index(max(values))] += 1
+    rows = sorted(events, key=lambda e: (e["end_ns"], e["id"]))
+    length, chain = _critical(rows)
+    weights, critical = Counter(), Counter()
+    for key in chain:
+        e = ids[key]
+        duration = e["end_ns"] - e["start_ns"]
+        weights[e["kind"]] += duration
+        if e["kind"] in DEVICE:
+            critical[e["label"]] += duration
+    features = {kind: weights[kind] / span for kind in KINDS}
+    top = max(KINDS, key=weights.__getitem__)
+    if weights[top] <= span - length or sum(weights[k] == weights[top] for k in KINDS) != 1:
+        top = "unknown"
+    # The next-longest branch may immediately become the bottleneck.
+    saved = length - _critical(rows, remove=top)[0] if top != "unknown" else 0
+    return dict(
+        schema="switch-attribution/v1",
+        dominant=top,
+        features=features,
+        evidence_sha256=digest(doc),
+        profile_sha256=doc["profile_sha256"],
+        synthetic=doc["synthetic"],
+        critical_ns=length,
+        span_ns=span,
+        unattributed_fraction=(span - length) / span,
+        serial_speedup_ceiling=span / (span - saved) if saved < span else None,
+        removable_chain_ns=saved,
+        counts=dict(Counter(r["kind"] for r in rows)),
+        source_map=_sources(doc.get("sources", []), tasks, calls, critical, span),
+        rank_tail=dict(
+            matched_collectives=len(spreads),
+            duration_spread_us=flow.stats(spreads) if spreads else None,
+            uniquely_slowest_count=[slowest[r] for r in range(ranks)],
+        ),
+        memory=memory,
+        scope="declared_dependencies_only",
+        deployment_permitted=False,
+    )

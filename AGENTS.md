@@ -46,6 +46,10 @@ Tool-specific files are adapters, not the source of truth.
 
 ## Model switch P0
 
+For joint model switching, resume from the [full objective and ten acceptance items](docs/SWITCH_GOAL.md).
+Check for reuse or configuration-only changes before considering code generation.
+Run the [joint workflow](docs/SWITCH_JOINT.md) with both communication and compute traces.
+
 For offline model adaptation use the [tuning-loop procedure](.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md).
 Start with `python -B scripts/switch_loop.py p0 --help`. Keep CPU receipts separate from service measurements.
 

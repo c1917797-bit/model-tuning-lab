@@ -1,0 +1,138 @@
+"""Route a reviewed model transition before profiling or generating any code."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+import re
+
+from switch_arch import build_architecture
+from switch_planner import cover
+from switch_trial import digest, require
+
+
+def _identity(x):
+    return isinstance(x, str) and re.fullmatch("[0-9a-f]{64}", x) and x != "0" * 64
+
+
+def _positive(x):
+    return type(x) in (float, int) and math.isfinite(x) and x > 0
+
+
+def _baseline(case, record):
+    """Goals come from the frozen case, never from the measurement."""
+    require(
+        record["schema"] == "switch-baseline/v1"
+        and record["case_sha256"] == digest(case)
+        and record["scope"] == "service"
+        and record["reviewed"] is True
+        and record["comparable"] is True
+        and all(record.get(k, False) is False for k in ("synthetic", "fixture", "demo")),
+        "unreviewed or incomparable baseline",
+    )
+    loads, goals, cells = case["workloads"], case["baseline_goals"], record["cells"]
+    require(
+        all(isinstance(x, list) for x in (loads, goals, cells))
+        and len(loads) == len(goals) == len(cells) > 0,
+        "missing baseline workload",
+    )
+    proofs = [record["review_sha256"], record["runtime_sha256"]]
+    required = (
+        ("ttft_ms", "max_ttft_ms"),
+        ("tpot_ms", "max_tpot_ms"),
+        ("throughput_tps", "min_throughput_tps"),
+    )
+    failures, quality, seen = [], [], set()
+    for w, goal, cell in zip(loads, goals, cells):
+        key = digest(w)
+        require(
+            key == goal["workload_sha256"] == cell["workload_sha256"] and key not in seen,
+            "changed or duplicate workload",
+        )
+        seen.add(key)
+        proofs.append(cell["evidence_sha256"])
+        require(type(cell["quality_pass"]) is bool, "missing quality gate")
+        if not cell["quality_pass"]:
+            quality.append(key)
+        for metric, bound in required:
+            value, limit = cell[metric], goal[bound]
+            require(_positive(value) and _positive(limit), "invalid baseline metrics")
+            if value > limit if bound.startswith("max_") else value < limit:
+                failures.append(
+                    dict(workload_sha256=key, metric=metric, measured=value, limit=limit)
+                )
+    require(
+        all(map(_identity, proofs)) and len(proofs) == len(set(proofs)),
+        "missing or reused baseline proofs",
+    )
+    return dict(baseline_sha256=digest(record), failed_quality=quality, missed_goals=failures)
+
+
+def assess(
+    case: dict, source: Path, target: Path, catalog: dict, baseline: dict | None = None
+) -> dict:
+    """Only profile_and_tune continues. A config hash cannot authenticate weights or a service."""
+    result = dict(
+        action="reject",
+        diagnostic_only=True,
+        device_requested=False,
+        deployment_permitted=False,
+        operator_change_authorized=False,
+    )
+    try:
+        arch = build_architecture(source, target, catalog)
+        dst, model = arch["target"], case["model"]
+        require(
+            model["config_sha256"] == dst["sha256"]
+            and model["architecture"] == dst["model_type"]
+            and digest(model["structure"]) == digest(dst["features"])
+            and _identity(model["weight_index_sha256"]),
+            "target model/config mismatch",
+        )
+        result.update(
+            source_sha256=arch["source"]["sha256"],
+            target_sha256=dst["sha256"],
+            catalog_sha256=arch["catalog_sha256"],
+            evidence=arch["evidence"],
+            changed=arch["changed"],
+            removed=arch["removed"],
+            excluded=arch["excluded"],
+        )
+        plan = cover(**arch["graph"])
+        chosen = []
+        for name in plan["selected"]:
+            option = catalog["options"][name]
+            mode = option["mode"]
+            if mode == "reuse":
+                route = "reuse"
+            elif mode == "adapt":
+                route = "configuration" if option.get("kind") == "configuration" else "interface"
+            else:
+                route = (
+                    "operator_review" if option.get("kind") == "operator" else "component_review"
+                )
+            chosen.append(dict(name=name, mode=mode, route=route, covers=option["covers"]))
+        gaps = [item["name"] for item in chosen if item["mode"] != "reuse"]
+        result.update(selected=chosen, cost_hours=plan["cost"], integration_gaps=gaps)
+        if gaps or arch["removed"]:
+            return dict(
+                result, action="review_integration", reason="check selected changes or removals"
+            )
+        if baseline is None:
+            return dict(
+                result, action="profile_and_tune", reason="no reviewed baseline, diagnosis only"
+            )
+        checks = _baseline(case, baseline)
+        result.update(checks)
+        if checks["failed_quality"]:
+            return dict(result, action="review_quality", reason="baseline quality failed")
+        if checks["missed_goals"]:
+            return dict(
+                result,
+                action="profile_and_tune",
+                diagnostic_only=False,
+                reason="baseline misses a frozen objective",
+            )
+        return dict(result, action="keep_baseline", reason="all frozen objectives met")
+    except (ValueError, KeyError, TypeError, OSError, OverflowError) as error:
+        return dict(result, reason=str(error))

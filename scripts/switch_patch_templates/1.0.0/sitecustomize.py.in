@@ -1,0 +1,27 @@
+"""Single switch, disabled by default. Exit on failed activation as in the delivery skill."""
+import os
+
+
+if os.environ.get("MST_GATE_PATCH_ENABLE") == "1":
+    import hashlib
+    import importlib.util
+    import json
+    from pathlib import Path
+    import sys
+
+    try:
+        path = Path(__file__).resolve().with_name("patch.py")
+        source = path.read_bytes()
+        if path.is_symlink() or hashlib.sha256(source).hexdigest() != "@PATCH_HASH@":
+            raise ValueError("unexpected patch bytes")
+        spec = importlib.util.spec_from_file_location("mst_switch_patch", path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        exec(compile(source, str(path), "exec"), vars(module))
+        module.activate()
+    except Exception as exc:
+        try:
+            print(json.dumps({"event": "MST_GATE_FAILED", "pid": os.getpid(),
+                              "error_type": type(exc).__name__}), file=sys.stderr, flush=True)
+        finally:
+            os._exit(78)

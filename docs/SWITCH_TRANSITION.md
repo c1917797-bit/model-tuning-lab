@@ -1,0 +1,41 @@
+# 换模前先判断是否需要改动
+
+在 [联合规划](../scripts/switch_joint.py) 前调用 `switch_transition.assess(case, source, target, catalog, baseline=None)`。
+两个路径指向本地 HF 配置文件或其目录。实现目录沿用 [switch_arch](../scripts/switch_arch.py) 的契约，按原始配置字节的 SHA-256 绑定新旧版本。只读取配置，不导入模型代码。
+
+1. 核对目标配置摘要、model_type 和全部结构特征，检查权重索引摘要格式。实际权重与索引仍须另行核验。
+2. 过滤签名已变的复用项。对目标节点做最小工时精确覆盖，每个节点恰好覆盖一次，同时计入成对交互成本和互斥条件。仅用被选中的实现决定后续步骤。
+3. 仅在全部复用且没有移除项时检查目标版本的基线。每个冻结工况都要通过质量与性能要求。
+
+| 返回的 action | 后续处理 |
+|---|---|
+| reject | 核对目标身份、目录、不可行覆盖或证据错误，停止。 |
+| review_integration | 检查移除项、配置、接口或组件缺口，完成接入并更新已审目录后重算。 |
+| review_quality | 先定位基线质量问题，停止性能搜索。 |
+| keep_baseline | 全部目标已满足，保留现有配置，跳过 Profiling、调优和算子生成。 |
+| profile_and_tune | 基线质量通过但有未达目标的工况。没有基线时 diagnostic_only 为 true，仅用于离线诊断。 |
+
+目录中 `mode=adapt` 配合 `kind=configuration` 表示配置调整，其余适配项进入接口复核。
+`mode=new` 默认进入组件复核。只有明确声明 `kind=operator` 才标记算子复核。所有返回值均不授权修改算子、访问设备或部署。
+
+## 冻结目标和基线证据
+
+使用 [switch_trial.digest](../scripts/switch_trial.py) 计算结构化摘要。先将 `baseline_goals` 写入目标 case，再计算整个 case 的摘要。
+下列字段按 `case.workloads` 原顺序排列，每行的 workload_sha256 覆盖输入、输出、批量与权重。
+
+| 位置 | 必填内容 |
+|---|---|
+| case.baseline_goals 每行 | workload_sha256、max_ttft_ms、max_tpot_ms、min_throughput_tps |
+| baseline 顶层 | schema 取 switch-baseline/v1，scope 取 service，case_sha256、review_sha256、runtime_sha256、reviewed、comparable、cells |
+| baseline.cells 每行 | workload_sha256、evidence_sha256、quality_pass、ttft_ms、tpot_ms、throughput_tps |
+
+TTFT 和 TPOT 用毫秒，吞吐用每秒输出 token 数。实测值与门槛必须为有限正数，等于门槛算通过。每个工况的质量结果必须是布尔值。禁止以加权平均掩盖单个工况不达标。
+
+独立审阅人需核实运行时、模型权重、服务配置、冻结输入与参考答案、计时口径及原始证据，再提供 reviewed 和 comparable 均为 true 的记录。运行时、审阅材料与各工况证据摘要须各自独立。
+程序检查摘要格式、唯一性、目标绑定及逐工况门槛，无法仅凭摘要认证外部材料。不得把夹具、模拟数据或旧模型测试填作新模型的服务基线。
+
+本地回归用例使用临时配置与构造的反例，无设备请求。
+
+```sh
+python -B -m unittest discover -s tests/switch_extras -p switch_transition_cases.py -v
+```

@@ -38,8 +38,11 @@ def load(path):
 def route(case):
     entries = routing.catalog()
     actions = ROUTES.copy()
-    if case["mode"] in ("projection", "operator"):
+    if case["mode"] in ("projection", "operator", "joint"):
         actions.insert(6, ("昇腾算子优化", "ascend-operator-optimization"))
+    if case["mode"] == "joint":
+        actions.extend([("HCCL communication analysis", "ascend-cannbot-profiler"),
+                        ("runtime monkeypatch delivery", "runtime-monkeypatch-delivery")])
     skills = {}
     for phrase, owner in actions:
         selected = routing.select(entries, phrase, "scripts/switch_loop.py")
@@ -201,6 +204,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["joint"]:
+        from switch_joint import main as joint_main
+        return joint_main(sys.argv[2:])
     if sys.argv[1:2] == ["p0"]:
         from switch_p0 import main as p0_main
         return p0_main(sys.argv[2:])

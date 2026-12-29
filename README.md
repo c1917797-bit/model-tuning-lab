@@ -1,5 +1,7 @@
 # Model Tuning Lab
 
+[自进化模型适配 Agent 的完整目标与十项验收条件](docs/SWITCH_GOAL.md) · [模型切换、Profiling、联合寻优和反馈回放](docs/SWITCH_JOINT.md)
+
 **模型切换 P0**　从[离线开发、验收和长期目标](docs/SWITCH_P0.md)开始。在仓库根执行 `python -B scripts/switch_loop.py p0 cpu --out ../switch-run-01`，一次跑完源码分析、算子生成、可撤销集成、Batch 16 选点与反馈。使用新目录，示例仅在 CPU 执行。
 
 模型切换验证请从[维护者工作流](docs/SWITCH_LOOP.md)开始。另见[算法和真机决策](docs/SWITCH_ALGORITHMS.md)、[演讲稿](docs/SWITCH_AGENT_TALK.md)和[洞察库周报](docs/INSIGHT_BRIDGE.md)。

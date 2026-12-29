@@ -1,0 +1,29 @@
+"""Original model call site left untouched. Run under the launcher's optional hook."""
+import hashlib
+import json
+import os
+import sys
+
+import torch
+from mst_gate_fixture import GatedBlock
+
+
+torch.set_num_threads(1)
+torch.random.default_generator.manual_seed(701)
+model = GatedBlock().eval()
+patch = sys.modules.get("mst_switch_patch")
+entry = GatedBlock.forward
+x = torch.randn(16, 8)
+with torch.no_grad():
+    expected = model.down_proj(torch.nn.functional.silu(model.gate_proj(x)) * model.up_proj(x))
+    output = model(x)
+    torch.testing.assert_close(output, expected, rtol=2e-6, atol=2e-6)
+    tail = model(x[:7])
+    if patch:
+        if not patch.rollback() or GatedBlock.forward is not entry.__wrapped__ or patch.rollback():
+            raise RuntimeError("rollback identity mismatch")
+    if not torch.equal(model(x), expected) or not torch.equal(tail, model(x[:7])):
+        raise RuntimeError("native parity mismatch")
+print(json.dumps(dict(pid=os.getpid(), activated=bool(patch), rollback=bool(patch),
+                      max_error=(output - expected).abs().max().item(),
+                      reference_sha256=hashlib.sha256(bytes(expected.untyped_storage())).hexdigest())))

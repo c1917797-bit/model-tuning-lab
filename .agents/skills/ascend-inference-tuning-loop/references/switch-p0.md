@@ -1,5 +1,12 @@
 # Model switch P0
 
+Start from the [ten acceptance items](../../../../docs/SWITCH_GOAL.md) and
+[joint workflow](../../../../docs/SWITCH_JOINT.md). Run `switch_loop.py joint plan`
+with both configurations and the implementation catalog to check for reuse first.
+Preserve evidence for unchanged models and configuration-only outcomes.
+Use critical-path attribution before requesting a generated operator.
+Reprofile a screened change separately from timing and keep the original control.
+
 Use [the CPU procedure](../../../../docs/SWITCH_P0.md) for a model switch before device access.
 Review the registry and the active lesson gates first. No remote action is implicit in this procedure.
 

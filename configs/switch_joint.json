@@ -1,0 +1,56 @@
+{
+  "schema": "switch-space/v1",
+  "evidence": {
+    "source": ".agents/experiments/exp-20261221-qwen38-rebuild.yaml",
+    "sha256": "2ff9828cf7b7689ca2af7c469b3aff7cd3e2d7c689f4108f7c123f40887704ec",
+    "scope": "Historical TP4 identity and 4 workload dimensions only. Equal weights, 27B parameter count, available memory and all other planner settings are assumptions. No measured topology gain."
+  },
+  "model": {
+    "name": "Qwen3.8-27B",
+    "architecture": "qwen3_5",
+    "dtype": "BF16",
+    "framework": "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1",
+    "config_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    "weight_index_sha256": "77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df",
+    "parameter_count": 27000000000,
+    "max_position_embeddings": 262144,
+    "structure": {
+      "hidden_size": 5120, "num_hidden_layers": 64,
+      "num_attention_heads": 24, "num_key_value_heads": 4, "head_dim": 256,
+      "linear_num_key_heads": 16, "linear_num_value_heads": 48,
+      "linear_key_head_dim": 128, "linear_value_head_dim": 128,
+      "linear_conv_kernel_dim": 4, "num_experts": 0, "mtp_layers": 1,
+      "linear_layers": 48, "full_layers": 16
+    }
+  },
+  "hardware": {
+    "soc": "Ascend910B4", "devices": 4, "tp_group_size": 4,
+    "hbm_gib": 64, "reserve_gib": 6, "runtime_gib": 4, "allow_pp": true
+  },
+  "limits": {
+    "dp1_only": false, "pp1_only": false,
+    "allow_tp": true, "allow_dp": true, "allow_pp": true,
+    "allow_mtp": true, "allow_graph": true, "allow_gdn": true, "allow_prefix_cache": true
+  },
+  "workloads": [
+    {"input_tokens": 4096, "output_tokens": 16, "batch": 1, "weight": 0.25},
+    {"input_tokens": 4096, "output_tokens": 16, "batch": 32, "weight": 0.25},
+    {"input_tokens": 8192, "output_tokens": 16, "batch": 1, "weight": 0.25},
+    {"input_tokens": 8192, "output_tokens": 16, "batch": 32, "weight": 0.25}
+  ],
+  "baseline": {
+    "tp": 4, "dp": 1, "pp": 1, "batch": 32, "concurrency": 32,
+    "max_model_len": 9216, "max_num_seqs": 32, "max_num_batched_tokens": 8064,
+    "kv_cache_gib": 16, "graph": 0, "mtp": 0, "prefill_chunk": 1024,
+    "gdn": 0, "prefix_cache": 0
+  },
+  "space": {
+    "tp": [1, 2, 4], "dp": [1, 2, 4], "pp": [1, 2],
+    "batch": [16, 32, 64], "concurrency": [32, 64],
+    "max_model_len": [8192, 9216, 12288], "max_num_seqs": [16, 32, 64],
+    "max_num_batched_tokens": [4096, 8064, 16384],
+    "kv_cache_gib": [4, 8, 16, 24], "graph": [0, 1], "mtp": [0, 1],
+    "prefill_chunk": [512, 1024, 4096], "gdn": [0, 1], "prefix_cache": [0, 1]
+  },
+  "max_trials": 768, "max_candidates": 48
+}

@@ -1,0 +1,660 @@
+"""Offline profiling, topology search, generated operators and receipt-driven replanning."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+
+import switch_codegen
+import switch_graph
+import switch_joint_evidence as evidence
+import switch_joint_rank as rank
+import switch_loop
+import switch_memory
+import switch_patch
+import switch_profile
+import switch_space
+import switch_attribution
+import switch_transition
+import switch_reprofile
+import switch_traffic
+from switch_p0 import save, DEMO
+from switch_trial import digest, require, script_id
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "configs/switch_joint.json"
+EXAMPLES = ROOT / "examples/switch_profile"
+load = switch_loop.load
+
+
+def defaults(case, profile):
+    """Diagnostic only. A real contract must replace these deliberately unbound references."""
+    return dict(
+        scope="offline",
+        budget=4,
+        repeats=3,
+        same_device_count=True,
+        output_mode="exact",
+        ttft_ratio=1.0,
+        tpot_ratio=1.0,
+        throughput_ratio=1.0,
+        noise=0.10,
+        cost=0.0,
+        references=[digest(["unbound", w]) for w in case["workloads"]],
+        runtime_sha256=digest(["unbound", case["hardware"]]),
+        case_sha256=digest(case),
+        profile_sha256=profile["evidence_sha256"],
+        attribution_sha256=profile.get("attribution", {}).get("evidence_sha256"),
+    )
+
+
+def archive_context(case):
+    """Historical paired results are provenance, never treatment labels for new layouts."""
+    ref = case.get("evidence", {})
+    if not ref.get("source"):
+        return None
+    rows = switch_memory.inventory()
+    event = next(
+        (r for r in rows if ".agents/experiments/" + r["id"] + ".yaml" == ref["source"]), None
+    )
+    require(event and event["sha256"] == ref["sha256"], "changed historical evidence")
+    matches = []
+    for sample in event["samples"]:
+        target = sample["target"]
+        if (
+            target["model"] == case["model"]["name"]
+            and target["soc"] == case["hardware"]["soc"]
+            and target["framework"] == case["model"]["framework"]
+            and target["tp"] == case["baseline"]["tp"]
+            and target["dtype"] == case["model"]["dtype"]
+        ):
+            matches.extend(
+                i
+                for i, w in enumerate(case["workloads"])
+                if all(target[k] == w[k] for k in ("input_tokens", "output_tokens", "batch"))
+            )
+    return dict(
+        source=event["id"],
+        sha256=event["sha256"],
+        review=event["review"],
+        matched_workload_indices=sorted(set(matches)),
+        training_labels_used=0,
+        reason="A combined historical treatment does not identify a topology or kernel effect.",
+    )
+
+
+def operator(
+    out, profile, model, catalog, config=None, binding=None, effort=None, *, fixture=False
+):
+    """Emit code only when the leading exposed signature matches the selected graph region."""
+    if profile["dominant"] != "compute" or not profile["hotspots"]:
+        return dict(action="configuration_or_diagnosis")
+    hot = profile["hotspots"][0]
+    task = dict(
+        hotspot=hot,
+        owner="ascend-operator-optimization",
+        source_map_required=True,
+        deployment_permitted=False,
+    )
+    if (
+        hot["label"] != "silu_mul"
+        or hot["family"] != "compute"
+        or not hot["shape"]
+        or (hot["ranks"] != profile["expected_ranks"] or hot["exclusive_fraction"] <= 0)
+    ):
+        return dict(task, action="review_unsupported_hotspot")
+    if model is None or catalog is None:
+        return dict(task, action="map_source_and_catalog")
+    if effort:
+        from switch_cost import calibrate
+
+        costs = calibrate(catalog, effort)
+        save(out / "effort.json", costs)
+        catalog = costs["catalog"]
+    graph = switch_graph.analyze(model, catalog, config_path=config)
+    save(out / "graph.json", graph)
+    matches = [
+        t
+        for t in graph["generation_tasks"]
+        if t["kind"] == hot["label"] and t["shape"] == hot["shape"] and t["dtype"] == hot["dtype"]
+    ]
+    if len(matches) != 1 or len(graph["gaps"]) != 1 or graph["plan"] is None:
+        return dict(task, action="review_graph_or_layout")
+    chosen = matches[0]
+    package = out / "operator-0"
+    switch_codegen.generate(chosen, package)
+    result = switch_codegen.verify(package)
+    require(result["rollback"] and result["intentional_corruption_rejected"], "CPU oracle failed")
+    task.update(oracle=result, selection=graph["plan"], generation_task=chosen)
+    if not fixture and binding is None:
+        return dict(task, action="review_patch_binding")
+    if binding is not None:
+        require(binding["task"] == chosen, "binding does not name this graph")
+    patch = switch_patch.build(package, out / "delivery", binding=binding)
+    for k in ("package", "archive"):
+        patch[k] = Path(patch[k]).name
+    # Keep process-specific diagnostics outside the deterministic decision.
+    probes = patch.pop("probes")
+    save(out / "processes.json", probes)
+    if fixture:
+        require(
+            patch["activated"] and patch["rollback"], "fixture patch did not activate and restore"
+        )
+    return dict(
+        task,
+        action="cpu_patch_checked" if fixture else "static_delivery_review",
+        patch=patch,
+        source_map_required=not fixture,
+    )
+
+
+def contrast(profile, after):
+    """Compare like-for-like scope after the caller has bound a second capture."""
+    require(
+        after["evidence_sha256"] != profile["evidence_sha256"]
+        and after["included_phases"] == profile["included_phases"]
+        and after["synthetic"] == profile["synthetic"]
+        and after["dominant"] != "unknown"
+        and profile["dominant"] != "unknown",
+        "incomparable or reused follow-up profile",
+    )
+    return dict(
+        previous=profile["dominant"],
+        current=after["dominant"],
+        delta_fraction={k: v - profile["features"][k] for k, v in after["features"].items()},
+        next_step="rebaseline_and_replan",
+        causal_gain_proven=False,
+    )
+
+
+def trace(folder, count, cfg):
+    if (folder / "receipt.json").exists():
+        record = switch_reprofile._read(folder)
+        require(
+            record["plan"]["treatment_sha256"] == digest(cfg)
+            and record["plan"]["expected_ranks"] == count,
+            "different capture treatment",
+        )
+        return record["profile"]
+    return switch_profile.analyze(folder, expected_ranks=count)
+
+
+def trial(
+    case,
+    policy,
+    profile,
+    baseline_dir,
+    out,
+    *,
+    history,
+    references,
+    activate,
+    stream,
+    profile_step,
+    profile_capture,
+    profile_activation,
+    run_id,
+    attempt_dir=None,
+    max_requests=4096,
+    timeout_s=30,
+    root=ROOT,
+    before=None,
+):
+    """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
+
+    The caller owns authorization, deadlines and endpoint leases. All configuration
+    and code paths used for acquisition must be independently checked by the owner.
+    """
+    require(policy["same_device_count"], "paired reprofile needs the same device count")
+    base = switch_reprofile._read(baseline_dir)
+    require(
+        base["plan"]["treatment_sha256"] == digest(case["baseline"])
+        and base["plan"]["identity_sha256"] == policy["runtime_sha256"]
+        and all(profile[k] == v for k, v in base["profile"].items() if k != "dominant")
+        and profile.get("device_dominant", profile["dominant"]) == base["profile"]["dominant"],
+        "baseline capture drift",
+    )
+    space = switch_space.enumerate_space(case)
+    plan = rank.plan(case, space, profile, policy, history, root=root, before=before)
+    if plan["decision"]["action"] != "screen":
+        return plan
+    out = Path(out)
+    out.mkdir(exist_ok=False)
+    request = plan["decision"]["request"]
+    save(out / "request.json", request)
+    receipt = evidence.collect(
+        case,
+        policy,
+        request,
+        references,
+        activate,
+        stream,
+        profile=profile,
+        history=history,
+        attempt_dir=attempt_dir,
+        root=root,
+        before=before,
+        timeout_s=timeout_s,
+        max_requests=max_requests,
+    )
+    save(out / "stream.json", receipt)
+    updated = rank.plan(case, space, profile, policy, [*history, receipt], root=root, before=before)
+    if updated["observations"][-1]["hard_failures"]:
+        save(out / "decision.json", updated)
+        return dict(updated, comparison=None)
+    comparison = None
+    with profile_activation(request["treatment"]) as proof:
+        require(
+            proof["treatment_sha256"] == request["candidate"]
+            and proof["identity_sha256"] == policy["runtime_sha256"],
+            "wrong profile activation",
+        )
+        comparison = switch_reprofile.reprofile(
+            baseline_dir,
+            out / "after",
+            run_id=run_id,
+            identity_sha256=policy["runtime_sha256"],
+            treatment_sha256=request["candidate"],
+            step=profile_step,
+            capture=profile_capture,
+            timeout_s=timeout_s,
+        )
+    require(
+        proof.get("released") is True and comparison and comparison["status"] == "compared",
+        "incomplete reprofile or release, keep the stream and inspect before continuing",
+    )
+    after = switch_reprofile._read(out / "after")["profile"]
+    receipt["after_profile_sha256"] = after["evidence_sha256"]
+    save(out / "paired.json", receipt)
+    save(out / "decision.json", updated)
+    return dict(updated, comparison=comparison)
+
+
+def transition(args, case):
+    inputs = (args.source_config, args.target_config, args.implementations)
+    if not any(inputs):
+        require(not args.baseline_evidence, "provide the model pair and catalog")
+        return None
+    require(all(inputs), "incomplete source, target or catalog")
+    return switch_transition.assess(
+        case,
+        args.source_config,
+        args.target_config,
+        load(args.implementations),
+        load(args.baseline_evidence) if args.baseline_evidence else None,
+    )
+
+
+def run(args, out):
+    fixture = args.mode == "demo"
+    case = load(CONFIG if fixture else args.case)
+    source = EXAMPLES / args.trace if fixture else args.profile
+    skills, warnings = switch_loop.route(
+        {"mode": "joint", "task": "model switch joint " + case["model"]["name"]}
+    )
+    entry = transition(args, case)
+    if entry:
+        save(out / "transition.json", entry)
+        if entry["action"] != "profile_and_tune" or not source:
+            require(
+                not (args.receipt or args.after or args.proposal), "transition is not ready to tune"
+            )
+            report = dict(
+                mode=args.mode,
+                scope="transition",
+                synthetic_trace=None,
+                dominant=None,
+                skills=skills,
+                warnings=warnings,
+                action=entry["action"],
+                operator=dict(action="not_requested"),
+                enumerated=0,
+                feasible=0,
+                remaining=None,
+                next_request=None,
+                transition=entry,
+                deployment_permitted=False,
+                device_requested=False,
+            )
+            save(out / "report.json", report)
+            return report
+    require(source is not None, "provide a local profile or a transition")
+    space = switch_space.enumerate_space(case)
+    count = space["baseline_estimate"]["devices"]
+    profile = trace(source, count, case["baseline"])
+    events = switch_attribution.DEMO if fixture and args.trace == "compute" else args.events
+    if events:
+        data = switch_attribution.attribute(profile, events)
+        profile.update(
+            attribution=data, device_dominant=profile["dominant"], dominant=data["dominant"]
+        )
+    require(not fixture or profile["synthetic"], "demo must be a labelled fixture")
+    policy = load(args.policy) if args.policy else defaults(case, profile)
+    require("operator_sha256" not in policy, "only a verified build can add a patch")
+    require(not fixture or policy["scope"] == "offline", "demo is offline only")
+    evidence.validate_policy(case, profile, policy)
+    if policy["scope"] == "service":
+        require(profile["dominant"] != "unknown", "unverified profile")
+        if (source / "receipt.json").exists():
+            require(
+                load(source / "receipt.json")["plan"]["identity_sha256"]
+                == policy["runtime_sha256"],
+                "service identity does not match the capture",
+            )
+        if entry:
+            require(
+                not entry["diagnostic_only"]
+                and load(args.baseline_evidence)["runtime_sha256"] == policy["runtime_sha256"],
+                "profile only until baseline verified",
+            )
+    bound = switch_traffic.opportunity(profile, policy)
+    if bound.get("cannot_reach") or (bound["known"] and not bound["exposed"]):
+        op = dict(action="insufficient_operator_opportunity")
+    elif not fixture and profile["dominant"] == "compute" and not bound["known"]:
+        op = dict(action="require_critical_path_and_source_map")
+    else:
+        if not fixture and args.model and profile["dominant"] == "compute":
+            require(
+                bound["source"]["sha256"]
+                == hashlib.sha256(args.model.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+                "different hot path source",
+            )
+        op = operator(
+            out,
+            profile,
+            DEMO / "modeling.py" if fixture else args.model,
+            DEMO / "catalog.json" if fixture else args.catalog,
+            args.config,
+            load(args.binding) if args.binding else None,
+            args.effort,
+            fixture=fixture,
+        )
+    if fixture and op.get("patch"):
+        policy["operator_sha256"] = op["patch"]["archive_sha256"]
+    if not fixture and op.get("patch") and policy.get("approved_patch_sha256"):
+        # Runtime-specific identity must be independently reviewed before a canary.
+        patch = op["patch"]
+        require(
+            patch["npu_candidate"]
+            and policy["approved_patch_sha256"] == patch["archive_sha256"]
+            and all(v["static_identity_valid"] for v in patch["validators"].values()),
+            "unverified patch admission",
+        )
+        policy["operator_sha256"] = patch["archive_sha256"]
+    receipts = [load(p) for p in args.receipt]
+    result = rank.plan(case, space, profile, policy, receipts, before=args.before)
+    comparison = None
+    if args.after:
+        require(
+            receipts and not result["observations"][-1]["hard_failures"],
+            "need a valid paired screen",
+        )
+        cfg = result["requests"][-1]["treatment"]
+        after = trace(args.after, cfg["tp"] * cfg["dp"] * cfg["pp"], cfg)
+        require(
+            receipts[-1].get("after_profile_sha256") == after["evidence_sha256"],
+            "unbound after profile",
+        )
+        if "attribution" in profile:
+            require(args.after_events, "need comparable post-treatment events")
+            data = switch_attribution.attribute(after, args.after_events)
+            after.update(
+                attribution=data, device_dominant=after["dominant"], dominant=data["dominant"]
+            )
+        comparison = contrast(profile, after)
+        if (source / "receipt.json").exists():
+            comparison["phase_compare"] = switch_reprofile.pair(
+                source, args.after, target=args.phase
+            )
+            require(
+                comparison["phase_compare"]["status"] == "compared", "incomplete paired profile"
+            )
+        if result["observations"][-1]["screening_pass"] and "operator_sha256" not in cfg:
+            # Keep a changed control in a new contract. Never train the next GP on ratios
+            # against the previous denominator. Carry forward only the unspent budget.
+            remaining = result["decision"]["remaining"]
+            if remaining and result["decision"]["action"] == "screen":
+                follow = dict(case, baseline=cfg)
+                if "price" in case:
+                    follow["price"] = dict(
+                        case["price"],
+                        card_seconds=result["decision"]["estimated_card_seconds_left"],
+                    )
+                advisory = dict(
+                    defaults(follow, after),
+                    budget=remaining,
+                    references=policy["references"],
+                    output_mode=policy["output_mode"],
+                    repeats=policy["repeats"],
+                    same_device_count=policy["same_device_count"],
+                )
+                for key in (
+                    "ttft_ratio",
+                    "tpot_ratio",
+                    "throughput_ratio",
+                    "cost",
+                    "noise",
+                    "wall_speedup_goal",
+                    "local_speedup_scenario",
+                ):
+                    if key in policy:
+                        advisory[key] = policy[key]
+                future = rank.plan(
+                    follow,
+                    switch_space.enumerate_space(follow),
+                    after,
+                    advisory,
+                    before=args.before,
+                )
+                save(out / "next-case.json", follow)
+                save(out / "next-policy.json", advisory)
+                save(out / "next-preview.json", future)
+                comparison["new_control"] = digest(cfg)
+        save(out / "after.json", after)
+    if args.proposal:
+        require(receipts, "need verified receipt")
+        proposal = evidence.proposal(
+            case, policy, profile, result["requests"][-1], result["observations"][-1]
+        )
+        save(out / "proposal.json", proposal)
+    shards = None
+    if fixture:
+        from switch_shards import check
+
+        shards = check(space)
+    for name, value in (
+        ("case", case),
+        ("profile", profile),
+        ("policy", policy),
+        ("space", space),
+        ("decision", result),
+    ):
+        save(out / (name + ".json"), value)
+    code = {
+        n: script_id(n + ".py")
+        for n in (
+            "switch_joint",
+            "switch_joint_rank",
+            "switch_joint_evidence",
+            "switch_shards",
+            "switch_profile",
+            "switch_space",
+            "switch_patch",
+            "switch_planner",
+            "switch_memory",
+            "switch_capture",
+            "switch_tuning",
+            "switch_graph",
+            "switch_codegen",
+            "switch_cost",
+            "switch_trial",
+            "switch_loop",
+            "validate_monkeypatch_package",
+            "switch_attribution",
+            "switch_traffic",
+            "switch_reprofile",
+            "switch_transition",
+            "switch_joint_transfer",
+            "switch_arch",
+        )
+    }
+    decision = result["decision"]
+    if "request" in decision:
+        req = decision["request"]
+        differences = {
+            k: dict(previous=req["control"].get(k), value=v)
+            for k, v in req["treatment"].items()
+            if v != req["control"].get(k)
+        }
+        save(
+            out / "change.json",
+            dict(
+                settings=differences,
+                delivery="monkeypatch" if "operator_sha256" in differences else "configuration",
+                rollback=req["control"],
+                request_sha256=digest(req),
+                deployment_permitted=False,
+            ),
+        )
+    report = dict(
+        schema="joint-review/v1",
+        mode=args.mode,
+        scope=policy["scope"],
+        history_before=args.before,
+        synthetic_trace=profile["synthetic"],
+        dominant=profile["dominant"],
+        scripts=code,
+        evidence_sha256=profile["evidence_sha256"],
+        skills=skills,
+        warnings=warnings,
+        history=archive_context(case),
+        transition=entry,
+        opportunity=bound,
+        operator=op,
+        shards=shards,
+        enumerated=space["evaluated"],
+        feasible=len(space["candidates"]),
+        rejected=space["rejected"],
+        after=comparison,
+        action=decision["action"],
+        next_request=decision.get("request"),
+        remaining=decision["remaining"],
+        device_requested=False,
+        deployment_permitted=False,
+    )
+    save(out / "report.json", report)
+    return report
+
+
+def manifest(folder):
+    files = {}
+    for path in sorted(folder.rglob("*")):
+        require(not path.is_symlink(), "unexpected link")
+        if path.is_file() and path != folder / "checksums.json":
+            files[path.relative_to(folder).as_posix()] = hashlib.sha256(
+                path.read_bytes()
+            ).hexdigest()
+    return files
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    subs = cli.add_subparsers(dest="mode", required=True)
+    for mode in ("demo", "plan"):
+        s = subs.add_parser(mode)
+        if mode == "plan":
+            s.add_argument("case", type=Path)
+            s.add_argument("profile", type=Path, nargs="?")
+            for k in (
+                "model",
+                "catalog",
+                "config",
+                "binding",
+                "effort",
+                "source-config",
+                "target-config",
+                "implementations",
+                "baseline-evidence",
+                "events",
+            ):
+                s.add_argument("--" + k, type=Path)
+        else:
+            s.add_argument("--trace", choices=("compute", "communication"), default="compute")
+            s.set_defaults(
+                model=None,
+                catalog=None,
+                config=None,
+                binding=None,
+                effort=None,
+                events=None,
+                source_config=None,
+                target_config=None,
+                implementations=None,
+                baseline_evidence=None,
+            )
+        s.add_argument("--policy", type=Path)
+        s.add_argument("--before")
+        s.add_argument("--receipt", type=Path, action="append", default=[])
+        s.add_argument("--after", type=Path)
+        s.add_argument("--after-events", type=Path)
+        s.add_argument("--phase", choices=("prefill", "decode"), default="decode")
+        s.add_argument("--proposal", action="store_true")
+        s.add_argument(
+            "--register", help="explicit new experiment ID for a verified external proposal"
+        )
+        g = s.add_mutually_exclusive_group(required=True)
+        g.add_argument("--out", type=Path)
+        g.add_argument("--replay", type=Path)
+    args = cli.parse_args(argv)
+    if args.register:
+        require(args.out and args.proposal and args.mode == "plan", "only new external proposals")
+    if args.replay:
+        old = manifest(args.replay)
+        require(load(args.replay / "checksums.json") == old, "changed saved evidence")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run(args, Path(tmp))
+            fresh = manifest(Path(tmp))
+            # The three CPU probes run in fresh processes. PIDs must not be replayed as facts.
+            for files in (old, fresh):
+                files.pop("processes.json", None)
+            changed = [k for k in sorted(set(old) | set(fresh)) if old.get(k) != fresh.get(k)]
+            require(
+                not changed, "input, history, code, package or decision drift: " + str(changed[:6])
+            )
+    else:
+        args.out.mkdir(exist_ok=False)
+        report = run(args, args.out.resolve())
+        save(args.out / "checksums.json", manifest(args.out))
+        if args.register:
+            from switch_record import write_new
+
+            write_new(
+                load(args.out / "proposal.json"), args.register, ROOT / ".agents" / "experiments"
+            )
+    print(
+        json.dumps(
+            {
+                k: report[k]
+                for k in (
+                    "scope",
+                    "dominant",
+                    "synthetic_trace",
+                    "enumerated",
+                    "feasible",
+                    "action",
+                    "remaining",
+                    "next_request",
+                    "deployment_permitted",
+                )
+            }
+            | dict(operator=report["operator"]["action"], replayed=bool(args.replay)),
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

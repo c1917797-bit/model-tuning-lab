@@ -53,6 +53,8 @@ def _activation(data, sample_id, cfg, runtime, seen):
 
 
 def _batch(stream, sample_id, reference, target, timeout):
+    width = len(reference)
+    require(width == target["batch"] and 1 <= width <= 128, "invalid streaming cohort")
     stop = threading.Event()
     start = None
 
@@ -60,7 +62,7 @@ def _batch(stream, sample_id, reference, target, timeout):
         nonlocal start
         start = time.perf_counter_ns()
 
-    barrier = threading.Barrier(BATCH, action=release, timeout=timeout)
+    barrier = threading.Barrier(width, action=release, timeout=timeout)
 
     def capture(ref):
         barrier.wait()
@@ -117,7 +119,7 @@ def _batch(stream, sample_id, reference, target, timeout):
 
     # Do not let the owner tear down an endpoint while a worker is still using
     # it. The callback must enforce the absolute deadline on its own blocking I/O.
-    with ThreadPoolExecutor(max_workers=BATCH) as pool:
+    with ThreadPoolExecutor(max_workers=width) as pool:
         futures = [pool.submit(capture, ref) for ref in reference]
         try:
             done, pending = wait(futures, timeout=timeout, return_when=FIRST_EXCEPTION)

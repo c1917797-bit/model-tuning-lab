@@ -14,7 +14,7 @@ import statistics
 import lesson_review
 import skill_evolution as lessons
 from switch_planner import transfer
-from switch_trial import require
+from switch_trial import digest, require
 
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = ("architecture", "soc", "tp", "dtype", "framework", "workload", "strategy")
@@ -124,6 +124,54 @@ def attach(record, target, *, gain, matched, evidence):
     )
     require(matched or record["decision"] != "accepted", "acceptance contradicts correctness")
     protocol = record.get("protocol", {})
+    if isinstance(protocol, dict) and protocol.get("name") == "joint-stream/v1":
+        data = record["results"]
+        rows = data["cells"]
+        require(
+            record["environment"] == target
+            and target["workload"].startswith("joint-service-")
+            and data["evidence"] == evidence
+            and data["candidate"] == digest(protocol["treatment"])
+            and target["strategy"] == "layout-" + data["candidate"]
+            and target["tp"] == protocol["treatment"]["tp"]
+            and rows
+            and [r["workload"] for r in rows] == protocol["workloads"]
+            and matched == (not data["hard_failures"]),
+            "inconsistent joint experiment",
+        )
+        limits = protocol["limits"]
+        for r in rows:
+            a, b = r["control"], r["treatment"]
+            require(
+                all(_finite(v) and v > 0 for arm in (a, b) for v in arm.values())
+                and _finite(r["workload"]["weight"])
+                and r["workload"]["weight"] > 0,
+                "invalid joint measurements",
+            )
+            delta = b["throughput_tps"] / a["throughput_tps"] - 1
+            require(
+                delta == r["gain"]
+                and r["margins"]
+                == [
+                    limits["ttft_ratio"] - b["ttft_ms"] / a["ttft_ms"],
+                    limits["tpot_ratio"] - b["tpot_ms"] / a["tpot_ms"],
+                    1 + delta - limits["throughput_ratio"],
+                ],
+                "changed joint margins",
+            )
+        measured = sum(r["gain"] * r["workload"]["weight"] for r in rows) / sum(
+            r["workload"]["weight"] for r in rows
+        )
+        require(
+            data["gain"] == gain == measured
+            and (
+                record["decision"] != "accepted"
+                or matched
+                and data["screening_pass"] is True
+                and all(min(r["margins"]) >= 0 for r in rows)
+            ),
+            "changed gain or failed joint screen",
+        )
     if isinstance(protocol, dict) and protocol.get("name") == "paired-stream-v1":
         data, env = record["results"], record["environment"]
         for field in (
