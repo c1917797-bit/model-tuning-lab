@@ -249,6 +249,8 @@ def _continue_account(old, current):
         old["separation"]["diagnostic_sha256"] == current["separation"]["diagnostic_sha256"],
         "different previous diagnostic",
     )
+    if separation.REVIEW_PIN in old["separation"]:
+        separation.check_review_pin(current["separation"], old["separation"][separation.REVIEW_PIN])
     for name, pin in (("usage", "ledger_sha256"), ("failures", "failures_sha256")):
         before, now = old.get(name), current[name]
         if before is not None:
@@ -369,6 +371,9 @@ def account(
     )
     if prior is not None:
         prior.audit(inventory)
+        if _admission is not None:
+            # Keep reviewed fingerprints private and separate from raw blocked IDs.
+            _admission["previous_runs"] = prior
     closed = used["total_ns"] if used else 0
     lost = failed["total_ns"] if failed else 0
     paid = closed + lost
@@ -548,6 +553,7 @@ def collect_next(
         main=receipts[-1] if len(receipts) in (1, 3) else None,
         timeout_s=timeout_s,
         blocked=blocked,
+        _previous_runs=admission.get("previous_runs"),
         **prior,
     )
 

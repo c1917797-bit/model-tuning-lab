@@ -35,6 +35,7 @@
 | `limit_ns`、`benchmark_limit_ns` | 整项上限及正式子账冻结额度。后者等于命令行 `--limit-ns`，有筛选时必须是原决策中扣过筛选的余额 |
 | `decision_sha256`、`screen_ledger_sha256` | 独立重放后的完整获选决策和[已完成筛选的资源账本](SWITCH_SCREEN_LEASES.md)，无筛选时两者均为 null |
 | `diagnostic_sha256` | [独立采样](SWITCH_REWRITE_SEPARATION.md)的完整包摘要或中止尝试摘要，无采样时为 null |
+| `diagnostic_review_sha256` | 仅当最后一次诊断失败且已复核时必填。与筛选额度中的[完整复核摘要](SWITCH_DIAGNOSTIC_REVIEW.md)相同，其他情况省略 |
 | `ledger_sha256`、`failures_sha256` | 截至本次核账的累计正式成功及失败账本摘要。尚无对应记录时分别为 null |
 | `leases` | 按开始时间排序的全部已关闭租约，无记录时为空数组 |
 | `screen_failures` | 最终完成的筛选步骤之前，独立复核过的中断尝试。无中断时为空数组 |

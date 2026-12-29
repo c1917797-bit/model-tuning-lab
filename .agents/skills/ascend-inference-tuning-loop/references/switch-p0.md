@@ -30,6 +30,12 @@ Only an explicit deferral against the exact checked plan can remove an option.
 Report the affected widths and mismatched plans. Keep receipts, rejections,
 service priors and paid leases separate. Retain all formal validation reserves.
 When sharing a budget, [replay closed leases before every draw](../../../../docs/SWITCH_SCREEN_PREFIX.md).
+For a failed final diagnostic, [verify the full review](../../../../docs/SWITCH_DIAGNOSTIC_REVIEW.md)
+with `joint rewrite profile-usage --reviewed`. Bind the attempt and the full
+review in the allocation header and task manifest. Check every failed pass
+from release through review, even if a later profiling pass succeeded.
+Keep old measurement identities out of new activations. Reconcile any
+occupied lease even when collection stops before the first generated token.
 Count reviewed interruptions against attempts and card time. If no candidate
 can finish the full protocol, report the gap and preserve the original rows.
 Use the integer `screen_quote_ns` for accounting. For closely ranked

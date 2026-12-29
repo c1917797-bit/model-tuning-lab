@@ -39,6 +39,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite profile-usage ../private/
 
 ## 失败后的历史衔接
 
+当最后一次失败需要随筛选或正式账本交接时，按[末次复核步骤](SWITCH_DIAGNOSTIC_REVIEW.md)运行 `profile-usage --reviewed`，核对整份复核记录。原始尝试摘要和完整复核摘要分别保留。
+
 失败时必须保留原始记录。独立复核材料放在 `pass1/review.json`，只含三个字段。
 
 - `attempt_sha256` 与已结算报告一致，任何中途截断或替换都会改变它。

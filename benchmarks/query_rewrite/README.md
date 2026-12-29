@@ -53,6 +53,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite preflight plan.json --pro
 
 ## 授权后的执行与回放
 
+如做过独立诊断，先核对[失败诊断的末次复核与历史执行凭据](../../docs/SWITCH_DIAGNOSTIC_REVIEW.md)。若最后一次诊断失败且已复核，原始尝试和完整复核记录分别绑定。已占用租约即使未生成首个 token 也须保留开销。
+
 按[四段检查表](../../docs/SWITCH_REWRITE_CAPTURE.md#激活前的四段检查)核对顺序。每档 320 行主测结束后，仍须做 37 行补测。只有首阶段两份原始回执都通过，才能启动老模型对照。第二阶段单独测量优化版。缺少一份原件时保留缺口，禁止将未测项写成零耗时或已通过。
 
 正式引擎必须提供[逐 Rank 的实际调度轨迹](../../docs/SWITCH_REWRITE_EXECUTION.md)。每个组都要核对首步准入、真实输入摘要、逐步槽位、草稿、提交数和全部 token 交付时刻。旧记录缺轨迹时保留原结论与缺口，不得将批提交或输出一致视为整批执行的证明。若测试中止，按[失败租约规则](../../docs/SWITCH_REWRITE_ABORT.md)单独保存已释放的开销。

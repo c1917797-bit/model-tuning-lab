@@ -38,6 +38,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 核验范围和边界
 
+末次失败已经复核时，按[跨用途复核步骤](SWITCH_DIAGNOSTIC_REVIEW.md)核对原始尝试和完整复核记录的两个摘要。每次失败从末次释放到复核完成均须保留等待区间。历史样本和激活身份在新请求发出前检查，整批轨迹在本批完成后检查。
+
 [检查实现](../scripts/switch_rewrite_separation.py)复核每轮筛选请求的历史、样本、各秩证明及激活数，包括未入选轮次和预热。独立诊断重新读取原始 CSV、日志和可用的历史租约。正式计时从成功和中止记录提取执行凭据。相同输入、权重和硬件可以共用，执行凭据必须独立。
 
 若改了用途标签仍沿用同一随机标识，会被拒绝。即使中止记录只留下目的绑定的样本摘要，也会按另一用途重新计算核对。有逐组记录时，比较开始时刻、请求交付和各秩执行内容。有同设备租约时，要求时钟来源相同且半开区间不重叠，允许首尾相接。报告中的 `compared_execution_groups` 和 `compared_lease_windows` 仅描述实际可比的部分。

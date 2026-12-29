@@ -5,6 +5,15 @@ from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 PIN = "rewrite_profile_sha256"
+REVIEW_PIN = "diagnostic_review_sha256"
+
+
+def check_review_pin(metadata, expected):
+    """A pending pass has no review field. A reviewed pass binds all three fields."""
+    require(
+        (REVIEW_PIN in metadata) == (expected is not None) and metadata.get(REVIEW_PIN) == expected,
+        "missing or different diagnostic review",
+    )
 
 
 def fingerprint(value):
@@ -24,6 +33,7 @@ class Executions:
         self.ids = set()
         self.aliases = set()
         self.windows = []
+        self.review_windows = []
         self.leases = []
         self.groups = set()
         self.unbound_releases = 0
@@ -54,6 +64,10 @@ class Executions:
             self._leases(ledger["leases"])
         if review is not None:
             self.ids.add(review["review_sha256"])
+            self.ids.add(digest(review))
+            # History.append verified both endpoints. A subsequent successful
+            # pass must not erase the wait after an earlier failed pass.
+            self.review_windows.append((ledger["leases"][-1]["end_ns"], review["reviewed_ns"]))
 
     def arm(self, arm, *, groups=True):
         self.ids.update([arm["sample_sha256"], arm["activation_sha256"]])
@@ -183,7 +197,6 @@ def _profile(plan, directory, pin, model):
     source = root / link.probe.MANIFEST
     index = Executions()
     pending_review = False
-    reviewed_ns = None
     if source.is_file():
         bundle = series._load(root, link.probe.MANIFEST)
         require(digest(bundle) == pin, "different diagnostic bundle")
@@ -195,13 +208,10 @@ def _profile(plan, directory, pin, model):
         # A failed pass can still occupy a lease without producing a bundle.
         req = series._load(root.parent, "probe.json")
         ledger = series.read_bill(root)
-        if (root / series.REVIEW).is_file():
-            history = series.before(req, root, ledger["clock_sha256"], executions=index)
-            data = history.append(req, root, executions=index)
-            reviewed_ns = history.after
-        else:
-            pending_review = True
-            data = series.inspect(req, root, ledger=ledger, executions=index)
+        pending_review = not (root / series.REVIEW).is_file()
+        data = series.inspect(
+            req, root, ledger=ledger, executions=index, reviewed=not pending_review
+        )
         require(
             req.get("budget_sha256") is not None
             and data["attempts"]
@@ -220,7 +230,8 @@ def _profile(plan, directory, pin, model):
             limit_ns=req["limit_ns"],
             prefix_deficit_ns=data.get("prefix_deficit_ns", 0),
             pending_review=pending_review,
-            reviewed_ns=reviewed_ns,
+            reviewed_ns=data.get("reviewed_ns") if kind == "failed" else None,
+            diagnostic_review_sha256=data.get(REVIEW_PIN) if kind == "failed" else None,
         ),
     )
 
@@ -269,6 +280,7 @@ def audit(
     return dict(
         diagnostic_sha256=pin,
         diagnostic_kind=kind,
+        **({REVIEW_PIN: charges[REVIEW_PIN]} if charges and charges[REVIEW_PIN] else {}),
         screen_proofs=len(screens),
         benchmark_proofs=len(formal.ids),
         profile_proofs=len(profile.ids),

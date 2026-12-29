@@ -346,6 +346,13 @@ class Series(unittest.TestCase):
                 self.assertFalse(result["performance_evidence"] or result["retry_authorized"])
                 self.assertGreater(result["remaining_ns"], self.quote)
                 self.assertEqual(result["lease_card_ns"], 6 * (10**14 - 100))
+                reviewed = series.inspect(self.req, self.a, ledger=bill, reviewed=True)
+                self.assertEqual(reviewed["charged_floor_ns"], result["charged_floor_ns"])
+                self.assertEqual(reviewed["status"], "interrupted")
+                self.assertFalse(reviewed["performance_evidence"] or reviewed["retry_authorized"])
+                self.assertEqual(
+                    reviewed["diagnostic_review_sha256"], digest(joint.load(self.a / series.REVIEW))
+                )
                 with self.assertRaisesRegex(ValueError, "stopped journal"):
                     series.inspect(self.req, self.a, ledger=bill, records=self.bundle["records"])
                 if accepted < count:

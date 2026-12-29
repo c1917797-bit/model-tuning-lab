@@ -218,6 +218,7 @@ def collect(
     prior_coverage=None,
     timeout_s=120,
     blocked=(),
+    _previous_runs=None,
 ):
     """Only for an independently authorized, caller-owned engine. Never starts an endpoint."""
     import switch_rewrite_capture
@@ -233,6 +234,7 @@ def collect(
         prior_coverage=prior_coverage,
         timeout_s=timeout_s,
         blocked=blocked,
+        _previous_runs=_previous_runs,
     )
 
 

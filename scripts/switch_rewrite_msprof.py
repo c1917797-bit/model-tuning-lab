@@ -357,6 +357,11 @@ def main(argv):
     recover.add_argument("directory", type=Path)
     recover.add_argument("--leases", type=Path)
     recover.add_argument("--history-sha256")
+    recover.add_argument(
+        "--reviewed",
+        action="store_true",
+        help="verify the final failed pass review.json against its leases",
+    )
     recover.add_argument("--out", type=Path, required=True)
     check = sub.add_parser("profile")
     check.add_argument("directory", type=Path)
@@ -394,6 +399,7 @@ def main(argv):
             args.directory,
             ledger=load(args.leases) if args.leases else None,
             previous_sha256=args.history_sha256,
+            reviewed=args.reviewed,
         )
         brief = result
     else:

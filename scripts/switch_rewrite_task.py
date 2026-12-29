@@ -60,7 +60,15 @@ def _check(plan, bill, manifest, pin, screen_ledger):
         type(manifest) is dict and bound_sha(pin) and digest(manifest) == pin,
         "need separately pinned task manifest",
     )
-    usage._fields(manifest, _HEADER + " ledger_sha256 failures_sha256 leases screen_failures")
+    review = bill["separation"].get(separation.REVIEW_PIN)
+    usage._fields(
+        manifest,
+        _HEADER
+        + " ledger_sha256 failures_sha256 leases screen_failures"
+        + (" " + separation.REVIEW_PIN if separation.REVIEW_PIN in manifest else ""),
+    )
+    # Keep the attempt in the immutable scope. Its first independent review
+    # may arrive later, but any existing review is pinned by _continue_account.
     header = {k: manifest[k] for k in _HEADER.split()}
     require(
         header["schema"] == SCHEMA
@@ -84,6 +92,7 @@ def _check(plan, bill, manifest, pin, screen_ledger):
         and manifest["failures_sha256"] == (bill["failures"] or {}).get("failures_sha256"),
         "missing or different task inputs",
     )
+    separation.check_review_pin(manifest, review)
     require(
         type(manifest["leases"]) is list and type(manifest["screen_failures"]) is list,
         "missing task register",
@@ -248,6 +257,16 @@ def reconcile(
         screen_spent = checked["total_ns"]
         bill["separation"]["screen_lease_verified"] = True
     interrupted = _screen_interrupts(m, decision, screen_ledger, seen)
+    # Independent screens may precede a diagnostic. Once a failed pass releases
+    # its lease, even a screen that later aborts must wait until after review.
+    for lease in [*screen.leases, *interrupted]:
+        require(
+            all(
+                lease["end_ns"] <= released or lease["start_ns"] > reviewed
+                for released, reviewed in profile.review_windows
+            ),
+            "screen precedes diagnostic review",
+        )
     if decision is not None and (
         decision.get(separation.PIN) is not None or (settled and m["diagnostic_sha256"] is not None)
     ):

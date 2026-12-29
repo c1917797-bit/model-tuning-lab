@@ -74,6 +74,20 @@ class History:
         self.seen.add(self.pin)
         self.attempts = self.paid = self.actual = self.after = 0
 
+    def _review(self, report, events, ledger, review):
+        require(report["status"] != "complete" and report["attempts"], "expected failed profile")
+        leases._fields(review, "attempt_sha256 review_sha256 reviewed_ns")
+        at = review["reviewed_ns"]
+        final = max(ledger["leases"][-1]["end_ns"], events[-1].get("observed_ns", 0))
+        require(
+            review["attempt_sha256"] == report["attempt_sha256"]
+            and leases._number(at)
+            and at > final,
+            "review must bind full failed profile after both failure and release",
+        )
+        leases._claim(self.seen, review["review_sha256"])
+        report.update(diagnostic_review_sha256=digest(review), reviewed_ns=at)
+
     def append(self, req, folder, *, executions=None):
         from switch_rewrite_probe import sequence
 
@@ -93,22 +107,13 @@ class History:
             and not report["prefix_deficit_ns"],
             "completed or invalid profile cannot be retried",
         )
-        leases._fields(review, "attempt_sha256 review_sha256 reviewed_ns")
-        at = review["reviewed_ns"]
-        final = max(ledger["leases"][-1]["end_ns"], events[-1].get("observed_ns", 0))
-        require(
-            review["attempt_sha256"] == report["attempt_sha256"]
-            and leases._number(at)
-            and at > final,
-            "review must bind full failed profile after both failure and release",
-        )
-        leases._claim(self.seen, review["review_sha256"])
+        self._review(report, events, ledger, review)
         if executions is not None:
             executions.incident(events, ledger, review)
         self.pin = digest([self.pin, review])
         leases._claim(self.seen, self.pin)
         self.attempts += 1
-        self.after = at
+        self.after = review["reviewed_ns"]
         self.paid += report["charged_floor_ns"]
         self.actual += report["lease_card_ns"]
         return report
@@ -160,9 +165,15 @@ def balance(req, root, clock):
     return history.balance(req)
 
 
-def inspect(req, root, *, records=None, ledger=None, previous_sha256=None, executions=None):
+def inspect(
+    req, root, *, records=None, ledger=None, previous_sha256=None, executions=None, reviewed=False
+):
     """Tie a final pass to every preceding failure even when only reviewing a bill."""
     bound = req.get("budget_sha256") is not None
+    require(
+        not reviewed or (bound and ledger is not None),
+        "review requires a bound profile and its closed leases",
+    )
     if bound:
         root = _directory(root)
         local._identity((root / usage.FILE).lstat())
@@ -180,8 +191,19 @@ def inspect(req, root, *, records=None, ledger=None, previous_sha256=None, execu
     if ledger is not None:
         require(digest(ledger) == digest(read_bill(root)), "different current profile lease file")
     result = usage._verified(
-        req, history.request, events, history=history, records=records, ledger=ledger
+        req,
+        history.request,
+        events,
+        history=history,
+        records=records,
+        ledger=ledger,
+        register=reviewed,
     )
+    # Accounting a failed pass does not extend the retry history. In particular
+    # a missing final marker after all exports cannot authorize another pass.
+    review = _load(root, REVIEW) if reviewed else None
+    if reviewed:
+        history._review(result, events, ledger, review)
     if executions is not None:
-        executions.incident(events, ledger)
+        executions.incident(events, ledger, review)
     return result

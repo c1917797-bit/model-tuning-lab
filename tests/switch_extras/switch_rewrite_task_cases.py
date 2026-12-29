@@ -50,7 +50,7 @@ def register(args, limit, *, interrupted=None, diagnostic=()):
                 )
             )
     slot.sort(key=lambda r: r["start_ns"])
-    return dict(
+    result = dict(
         schema="switch-rewrite-task/v1",
         allocation_sha256=digest("one shared allocation"),
         hardware_sha256=args["plan"]["arms"]["new_native"]["hardware_sha256"],
@@ -67,6 +67,10 @@ def register(args, limit, *, interrupted=None, diagnostic=()):
         screen_failures=interrupted,
         leases=slot,
     )
+    directory = args.get("diagnostic")
+    if directory and (directory / fx.series.REVIEW).is_file():
+        result["diagnostic_review_sha256"] = digest(paid.q._load(directory / fx.series.REVIEW))
+    return result
 
 
 def run(kw, m, **other):

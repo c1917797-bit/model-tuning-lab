@@ -86,7 +86,8 @@ class Prefix:
         usage._fields(
             header,
             "schema allocation_sha256 hardware_sha256 clock_sha256 limit_ns "
-            "rewrite_reserves_sha256 diagnostic_sha256",
+            "rewrite_reserves_sha256 diagnostic_sha256"
+            + (" " + separation.REVIEW_PIN if separation.REVIEW_PIN in header else ""),
         )
         require(
             reserves is not None
@@ -125,9 +126,11 @@ class Prefix:
             separation.PIN not in case or case[separation.PIN] == identity, "wrong selected profile"
         )
         if identity is None:
+            separation.check_review_pin(header, None)
             require(directory is None and model is None, "unbound prior diagnostic")
         else:
             index, kind, account = separation._profile(plan, directory, identity, model)
+            separation.check_review_pin(header, account[separation.REVIEW_PIN])
             require(
                 index.windows
                 and not index.unbound_releases
@@ -254,6 +257,7 @@ def final_check(decision, manifest, leases, diagnostic_ns):
     if state is None:
         return False
     header = state["header"]
+    separation.check_review_pin(header, manifest.get(separation.REVIEW_PIN))
     for field in (
         "hardware_sha256",
         "clock_sha256",

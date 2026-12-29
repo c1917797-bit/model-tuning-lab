@@ -8,6 +8,7 @@ import uuid
 import switch_query_rewrite as workload
 import switch_rewrite_metrics as metrics
 import switch_rewrite_execution as execution
+import switch_rewrite_separation as separation
 from switch_trial import digest, require
 from switch_tuning import bound_sha, positive
 
@@ -218,7 +219,9 @@ def _proof(active, sid, spec, released, settings=None, purpose=None):
     return proof
 
 
-def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchmark"):
+def _arm(
+    plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchmark", _previous_runs=None
+):
     spec = plan["arms"][name]
     identity = digest(spec)
     nonce = digest(uuid.uuid4().hex)
@@ -230,10 +233,13 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
     require(traced or purpose == "benchmark", "profiling requires worker steps")
     binding = dict(measurement_purpose=purpose, sample_nonce=nonce) if traced else {}
     sid = metrics.sample_id(identity, purpose, nonce) if traced else nonce
-    require(seen.isdisjoint((nonce, sid)), "activation reuse")
+    proposed = {nonce, sid}
     if traced:
         opposite = "msprof" if purpose == "benchmark" else "benchmark"
-        require(metrics.sample_id(identity, opposite, nonce) not in seen, "activation reuse")
+        proposed.add(metrics.sample_id(identity, opposite, nonce))
+    require(seen.isdisjoint(proposed), "activation reuse")
+    if _previous_runs is not None:
+        _previous_runs.check(proposed)
     expected = purpose if traced else None
     layout = None
     if "preflight" in plan:
@@ -242,6 +248,8 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
         encoding = details["tokens"]["old" if name == metrics.INCUMBENT else "new"]
     with activate(name, deepcopy(spec), sid) as (active, generate):
         proof = _proof(active, sid, identity, False, settings, expected)
+        if _previous_runs is not None:
+            _previous_runs.check((proof,))
         keys = (sid, proof, nonce) if traced else (sid, proof)
         require(len(set(keys)) == len(keys) and seen.isdisjoint(keys), "activation reuse")
         seen.update(keys)
@@ -300,6 +308,10 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchm
                     time.perf_counter_ns() < group["start_ns"] + timeout_ns, "expired rank trace"
                 )
                 current = execution.check_group(plan, name, group, sid, proof, index)
+                if _previous_runs is not None:
+                    # The group identity only exists after the last token and
+                    # the rank trace. Stop before dispatching another group.
+                    _previous_runs.check((), groups=(separation._group(group),))
                 guard()
                 require(layout is None or layout == current, "rank mapping drift")
                 layout = current
@@ -395,6 +407,7 @@ def capture(
     prior_coverage=None,
     timeout_s=120,
     blocked=(),
+    _previous_runs=None,
 ):
     """Collect and verify one paired stage. Returns only a redacted receipt.
 
@@ -440,7 +453,18 @@ def capture(
             order = (control, metrics.CANDIDATE)
             for name in order if i % 2 == 0 else reversed(order):
                 try:
-                    pair.append(_arm(plan, name, cell["groups"], raw, activate, seen, timeout_ns))
+                    pair.append(
+                        _arm(
+                            plan,
+                            name,
+                            cell["groups"],
+                            raw,
+                            activate,
+                            seen,
+                            timeout_ns,
+                            _previous_runs=_previous_runs,
+                        )
+                    )
                 except Exception:
                     # Third-party errors can echo the original query or generated answer.
                     raise ValueError("fixed batch failed, expired or was not released") from None

@@ -34,6 +34,7 @@
 | `limit_ns` | 任务共享上限，正整数卡纳秒，含诊断和正式测试 |
 | `rewrite_reserves_sha256` | 与案例中冻结的四档预留一致 |
 | `diagnostic_sha256` | 无先前独立诊断时为 `null`，否则绑定包含前序尝试的诊断或经复核失败的摘要 |
+| `diagnostic_review_sha256` | 仅当最后一轮独立诊断失败且已复核时必填。用 [profile-usage --reviewed](SWITCH_DIAGNOSTIC_REVIEW.md) 核对完整复核记录，其余情况省略 |
 
 ~~~sh
 python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../private/profile --rewrite-reserves ../private/reserves.json --screen-allocation ../private/closed.json --screen-allocation-sha256 CURRENT_DIGEST --out ../private/round-0
