@@ -29,9 +29,11 @@ def _inputs(plan, prompts):
     return raw
 
 
-def _group(generate, texts, keys, hashes, options, timeout_ns):
+def _group(generate, texts, keys, hashes, options, timeout_ns, *, encoding=None):
     """One synchronous batch call. Receipt times come only from the collector clock."""
     ids = [[] for _ in keys]
+    inputs = [None for _ in keys]
+    end_fields = _END if encoding is None else _END | {"input_ids"}
     rows = [
         dict(request_sha256=k, prompt_sha256=hashes[k], first_ns=None, last_ns=None) for k in keys
     ]
@@ -63,7 +65,7 @@ def _group(generate, texts, keys, hashes, options, timeout_ns):
                 tokens.append(token)
                 continue
             require(
-                event.keys() == _END
+                event.keys() == end_fields
                 and event["prompt_sha256"] == row["prompt_sha256"]
                 and type(event["input_tokens"]) is int
                 and event["input_tokens"] > 0
@@ -78,6 +80,17 @@ def _group(generate, texts, keys, hashes, options, timeout_ns):
                 ),
                 "completion identity, cache or finish drift",
             )
+            if encoding is not None:
+                # The engine must expose the actual unpadded sequence used
+                # for this slot. Copy before the caller can recycle its buffer.
+                seq = event["input_ids"]
+                expected = encoding["requests"][keys[i]]
+                require(
+                    type(seq) in (tuple, list)
+                    and len(seq) == event["input_tokens"] == expected["input_tokens"],
+                    "effective input size drift",
+                )
+                inputs[i] = tuple(seq)
             row.update(
                 input_tokens=event["input_tokens"],
                 finish=event["finish"],
@@ -94,12 +107,24 @@ def _group(generate, texts, keys, hashes, options, timeout_ns):
         "incomplete, expired or changed batch",
     )
     # Hash after the last completion, outside the measured interval of this group.
-    for row, tokens in zip(rows, ids):
+    for row, tokens, seq in zip(rows, ids, inputs):
         row.update(tokens=len(tokens), answer_sha256=digest(tokens))
+        if encoding is not None:
+            require(
+                all(type(i) is int and 0 <= i < encoding["vocab_size"] for i in seq)
+                and all(i < encoding["vocab_size"] for i in tokens),
+                "token outside vocabulary",
+            )
+            row["input_ids_sha256"] = digest(seq)
+            require(
+                row["input_ids_sha256"]
+                == encoding["requests"][row["request_sha256"]]["input_ids_sha256"],
+                "effective input IDs differ from preflight",
+            )
     return dict(start_ns=start, requests=rows)
 
 
-def _proof(active, sid, spec, released):
+def _proof(active, sid, spec, released, settings=None):
     require(
         type(active) is dict
         and active.get("arm_sha256") == spec
@@ -111,6 +136,8 @@ def _proof(active, sid, spec, released):
         and active.get("add_special_tokens") is False,
         "unverified activation, queue, cache, template or release",
     )
+    if settings is not None:
+        require(active.get("settings_sha256") == settings, "settings drift")
     proof = active.get("activation_sha256")
     require(bound_sha(proof), "missing activation identity")
     return proof
@@ -123,17 +150,26 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
     options = {k: plan[k] for k in _OPTIONS}
     complete = False
     results = []
+    settings, encoding = None, None
+    if "preflight" in plan:
+        details = plan["preflight"]
+        settings = details["settings_sha256"][name]
+        encoding = details["tokens"]["old" if name == metrics.INCUMBENT else "new"]
     with activate(name, deepcopy(spec), sid) as (active, generate):
-        proof = _proof(active, sid, identity, False)
+        proof = _proof(active, sid, identity, False, settings)
         require(proof != sid and proof not in seen and sid not in seen, "activation reuse")
         seen.update((sid, proof))
         for keys in groups:
             texts = tuple(raw[k] for k in keys)
-            results.append(_group(generate, texts, keys, plan["prompts"], options, timeout_ns))
-            require(_proof(active, sid, identity, False) == proof, "activation drift")
+            results.append(
+                _group(
+                    generate, texts, keys, plan["prompts"], options, timeout_ns, encoding=encoding
+                )
+            )
+            require(_proof(active, sid, identity, False, settings) == proof, "activation drift")
         complete = True
     # A context manager can suppress an exception. Never accept its partial work.
-    require(complete and _proof(active, sid, identity, True) == proof, "missing release")
+    require(complete and _proof(active, sid, identity, True, settings) == proof, "missing release")
     peaks = active["peak_bytes"]
     require(
         peaks is None
@@ -148,6 +184,7 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
         arm_sha256=identity,
         sample_sha256=sid,
         activation_sha256=proof,
+        **({"settings_sha256": settings} if settings is not None else {}),
         quiescent=True,
         released=True,
         peak_bytes=deepcopy(peaks),

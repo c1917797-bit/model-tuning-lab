@@ -394,6 +394,28 @@ class RewriteMetrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             metrics.verify(plan, rec)
 
+    def test_equal_to_cap_is_not_a_proven_natural_stop(self):
+        self.plan["max_tokens"] = 3
+        rec = receipt_for(self.plan)
+        out = metrics.verify(self.plan, rec)
+        self.assertFalse(out["front_gate"])
+        self.assertFalse(out["all_nonempty_stops"])
+        arm = out["batches"][0]["arms"]["new_native"]
+        self.assertEqual(arm["runs"][0]["at_limit"], 80)
+
+    def test_repeat_text_is_a_distinct_request_but_not_a_free_output(self):
+        first, second = list(self.plan["prompts"])[:2]
+        self.plan["prompts"][second] = self.plan["prompts"][first]
+        rec = receipt_for(self.plan)
+        for arm in _arms(rec):
+            for row in _requests(arm):
+                if row["request_sha256"] == second:
+                    row["answer_sha256"] = digest([9, 8, 7])
+        out = metrics.verify(self.plan, rec)
+        self.assertFalse(out["front_gate"])
+        self.assertFalse(out["output_consistent"])
+        self.assertEqual(out["batches"][0]["arms"]["new_native"]["runs"][0]["requests"], 80)
+
     def test_warmups_ignored_for_timing_but_not_for_output(self):
         warm = next(_arms(self.receipt, "new_native"))
         warm["peak_bytes"] = [9999]

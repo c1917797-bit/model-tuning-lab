@@ -8,6 +8,9 @@ Before comparing models, read the [required query_rewrite benchmark](../../../..
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
 The 37 supplemental rows are mandatory. Exclude padding from the common 320.
+Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
+on both checkpoints, all three arms and every batch width. Inspect tail rows
+and preserve the original schedule when reviewing configuration changes.
 Report missing or invalid receipts explicitly. Keep online concurrency and quality gates separate.
 For expanded image/video prompts or shared-layer speculation, follow
 [the planning counterexamples](../../../../docs/SWITCH_AUX_PLANNING.md).

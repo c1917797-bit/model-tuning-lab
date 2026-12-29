@@ -22,8 +22,8 @@ def write(path, obj):
     path.write_text(json.dumps(obj), encoding="utf-8")
 
 
-def weights(path, *, wrong=False):
-    shapes = {"model.embed_tokens": [6, 4], "lm_head": [6, 4], "model.norm": [4]}
+def weights(path, *, wrong=False, vocab_size=6):
+    shapes = {"model.embed_tokens": [vocab_size, 4], "lm_head": [vocab_size, 4], "model.norm": [4]}
     for part, shape in {
         "self_attn.q_proj": [4, 4],
         "self_attn.k_proj": [2, 4],

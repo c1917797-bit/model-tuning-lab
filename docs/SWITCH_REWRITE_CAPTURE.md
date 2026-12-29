@@ -4,6 +4,8 @@
 
 ## 接入方式
 
+引擎采集使用[核对过分词、权重与容量的计划](SWITCH_REWRITE_PREFLIGHT.md)。普通 `plan.json` 只能用于规划。采集前在独立的可用性检查中确认每个后端都能提供真实的输入 ID 和逐 token 事件。
+
 ~~~python
 from switch_query_rewrite import collect, report
 
@@ -29,6 +31,7 @@ if report(plan, front, tail)["ready_for_old_best"]:
 | `proof` 字段 | 说明 |
 |---|---|
 | `arm_sha256` | 按实际生效的运行参数核实并返回 `switch_trial.digest(arm_spec)` |
+| `settings_sha256` | 经过预检时必填。用实际生效的 14 轴配置和分块开关调用 `switch_rewrite_preflight.settings(cfg, chunked_prefill)`。进入、每批后与释放时须一致 |
 | `sample_sha256` | 回传本次采集器创建的唯一编号 |
 | `activation_sha256` | 本次独立激活报告的非零摘要，不得复用模型、样本或历史激活身份 |
 | `quiescent` | 进入、每批结束和退出时均为真，保证无外部流量和残留排队 |
@@ -45,6 +48,7 @@ yield {"index": i, "token_id": token_id}
 yield {
     "index": i,
     "prompt_sha256": actual_prompt_sha256,
+    "input_ids": actual_unpadded_input_ids,
     "input_tokens": actual_input_count,
     "finish": "stop",
     "empty": False,
@@ -53,6 +57,8 @@ yield {
 ~~~
 
 逐 token 返回非负整数 ID。结束时提供实际输入摘要和引擎计得的输入长度，`empty` 标记可见回答是否为空，`cached_tokens` 必须为整数零。正常结束用 `stop`，达到上限用 `length`。未产生任何输出而终止的请求用 `prefill`，错误用 `error`，保留已经产生的 token。无 token 的请求须标为空，首末 token 时间留空。主动只做预填充不属于该工作负载。
+
+提供经过预检的计划时，每条结束事件都要返回该槽位在模型输入处的真实 `input_ids`，去掉纯填充，保留所有实际特殊标记。不能按原文重新分词来替代实收序列。采集器在收到事件时留取副本，批次计时结束后核对词表边界和完整 ID 摘要，回执只保留摘要。无预检的旧 CPU 诊断契约不传此字段和 `settings_sha256`。达到生成上限的回答即使标成 `stop` 也单列触顶，不按自然结束放行。
 
 ## 时钟、隐私和核验
 

@@ -8,6 +8,8 @@
 
 ~~~sh
 python -B -X utf8 scripts/switch_loop.py joint rewrite inspect
+python -B -X utf8 scripts/switch_loop.py joint rewrite tokenize NEW_DIR
+python -B -X utf8 scripts/switch_loop.py joint rewrite tokenize OLD_DIR
 ~~~
 
 原文件为 3,305,726 字节，SHA-256 为 `a7a1c93be3a64843d2a4e316f39fbe1bd2c9d4bc7b8bb28776d121e0154b056e`。按物理行保留 357 条原始请求，其中 335 种不同文本。用文件摘要和行号标识请求，保留顺序和重复权重。读取 `question` 的完整 ChatML，保留末尾 assistant 标记，不补换行、不重复套模板、不自动添加特殊 token。关闭前缀缓存。若目标分词器不能正确解释原格式，报告不兼容。任何转换另建协议，对照和候选一起重测。
@@ -31,9 +33,19 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite plan --arms arms.json --o
 
 默认每档预热一轮，实测三轮，交替对照与候选顺序。温度 0，种子 0，自然 EOS。默认输出上限 512，按业务需要在开始前统一冻结。触顶、空输出、错误或输出漂移不能直接通过筛选。不得挑选较快轮次。主测报告逐轮 TTFT、TPOT、端到端时延分位数、输出 token/s、请求/s、稳定性和各卡峰值显存。分词器不同时跨模型只比较请求吞吐与可比时延。单独保留卡时、环境和回收证据。
 
+## 先核对分词和整批容量
+
+按[预检指南](../../docs/SWITCH_REWRITE_PREFLIGHT.md)准备 `profiles.json`。每臂的 `model_sha256` 要对应实际权重的 `weights_sha256`，`tokenizer_sha256` 对应 `tokenizer_bundle_sha256`。生成初始计划只冻结请求和三臂身份。只有通过本地检查的输入才能用于后续引擎采集。目录仅含配置及分词器时可省略 `--verify-weights` 做容量诊断，诊断结果不会放行执行。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite preflight plan.json --profiles profiles.json --new NEW_DIR --old OLD_DIR --verify-weights --out checked.json
+~~~
+
+检查 `engine_inputs_checked`、四档失败原因、尾部最长请求和 `configuration_review` 建议。若无法整批推进，须重新审查配置、更新运行时身份并冻结新的对照。原计划、补测和失败记录都保留。不得在采集中静默改小批量、截断或更改分词。核对引擎的实际输入 ID 和计划中的逐行摘要。同一模型和提示的所有重复行都要保持输出一致。
+
 ## 授权后的执行与回放
 
-仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是读入的计划对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。
+仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是通过复核的 `checked.json` 对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。
 
 ~~~python
 import switch_query_rewrite as benchmark
@@ -51,8 +63,8 @@ if screen["ready_for_old_best"]:
 按顺序采集并保持同一单调时钟。已有私有回执时可离线复核。
 
 ~~~sh
-python -B -X utf8 scripts/switch_loop.py joint rewrite report plan.json first.json first-tail.json
-python -B -X utf8 scripts/switch_loop.py joint rewrite report plan.json second.json second-tail.json --prior first.json --prior-coverage first-tail.json
+python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json first.json first-tail.json
+python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json second.json second-tail.json --prior first.json --prior-coverage first-tail.json
 ~~~
 
 [逐请求校验和指标口径](../../docs/SWITCH_REWRITE_METRICS.md)说明可比性及拒绝原因。单份 `verify` 只能诊断当前记录。完整报告缺档、缺补测或复用激活标识时应失败。检查每档失败原因，保留退化、超时和未测项。`ready_for_old_best` 只决定能否进入第二阶段。`coverage.full_chain` 只说明四份回执完成关联复核。两者均不代表换代提速、精度通过或设备授权。

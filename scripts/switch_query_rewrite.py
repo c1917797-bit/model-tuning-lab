@@ -148,7 +148,12 @@ def check(plan_data, path=DATA):
         repeats=plan_data["repeats"],
         warmups=plan_data["warmups"],
     )
-    require(digest(plan_data) == digest(expected), "query_rewrite inputs or protocol drift")
+    base = {k: v for k, v in plan_data.items() if k != "preflight"}
+    require(digest(base) == digest(expected), "query_rewrite inputs or protocol drift")
+    if "preflight" in plan_data:
+        import switch_rewrite_preflight
+
+        switch_rewrite_preflight.check(plan_data)
 
 
 def collect(
@@ -210,6 +215,7 @@ def report(plan_data, main, coverage, *, path=DATA, prior=None, prior_coverage=N
         scope=plan_data["scope"],
         fixed_batches=list(metrics.WIDTHS),
         rows_per_width=tail["covered_requests"],
+        preflight_sha256=digest(plan_data["preflight"]) if "preflight" in plan_data else None,
         primary=primary,
         coverage=tail,
         valid_outputs=valid,
@@ -227,12 +233,23 @@ def main(argv=None):
     cli.add_argument("--dataset", type=Path, default=DATA)
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("inspect")
+    encode = sub.add_parser("tokenize", help="verify one local tokenizer on all original prompts")
+    encode.add_argument("directory", type=Path)
     freeze = sub.add_parser("plan")
     freeze.add_argument("--arms", required=True, type=Path)
     freeze.add_argument("--out", required=True, type=Path)
     freeze.add_argument("--max-tokens", type=int, default=512)
     freeze.add_argument("--repeats", type=int, default=3)
     freeze.add_argument("--warmups", type=int, default=1)
+    prep = sub.add_parser(
+        "preflight", help="verify local tokenizers, planner capacities and optional weights"
+    )
+    prep.add_argument("plan", type=Path)
+    prep.add_argument("--profiles", required=True, type=Path)
+    prep.add_argument("--new", required=True, type=Path)
+    prep.add_argument("--old", required=True, type=Path)
+    prep.add_argument("--verify-weights", action="store_true")
+    prep.add_argument("--out", required=True, type=Path)
     replay = sub.add_parser("verify")
     replay.add_argument("plan", type=Path)
     replay.add_argument("receipt", type=Path)
@@ -247,6 +264,28 @@ def main(argv=None):
     args = cli.parse_args(argv)
     if args.action == "inspect":
         result = inspect(args.dataset)
+    elif args.action == "tokenize":
+        from switch_rewrite_preflight import describe
+        import switch_rewrite_tokenizer
+
+        result = dict(
+            describe(switch_rewrite_tokenizer.inspect(args.directory, corpus(args.dataset))),
+            dataset_sha256=SHA256,
+        )
+    elif args.action == "preflight":
+        import switch_rewrite_preflight as prep
+
+        frozen = prep.prepare(
+            _load(args.plan),
+            _load(args.profiles),
+            new=args.new,
+            old=args.old,
+            verify_weights=args.verify_weights,
+            path=args.dataset,
+        )
+        with args.out.open("x", encoding="utf-8") as out:
+            json.dump(frozen, out, allow_nan=False, indent=2)
+        result = prep.summary(frozen)
     elif args.action == "plan":
         frozen = plan(
             _load(args.arms),

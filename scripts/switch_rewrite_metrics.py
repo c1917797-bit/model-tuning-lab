@@ -102,7 +102,9 @@ def check_plan(plan, section="batches"):
         and plan["arms"].keys() == {CONTROL, CANDIDATE, INCUMBENT},
         "invalid query_rewrite fixed batch plan",
     )
-    _check_config(plan, plan["scope"])
+    # The separately replayed preflight contains planner axes (0/1) rather
+    # than generation settings (JSON booleans).
+    _check_config({k: v for k, v in plan.items() if k != "preflight"}, plan["scope"])
     primary = _schedule(plan.get("batches"))
     require(primary and len(primary) % 80 == 0, "primary must contain complete cohorts")
     coverage = _schedule(plan.get("coverage"), primary)
@@ -134,6 +136,10 @@ def check_plan(plan, section="batches"):
 
 def _prepare(plan, control, section, prior):
     check_plan(plan, section)
+    if "preflight" in plan or plan["scope"] == "offline_engine":
+        from switch_rewrite_preflight import check
+
+        check(plan, execution=True)
     state = dict(end=0, inputs={}, outputs={}, seen={digest(plan)})
     for arm in plan["arms"].values():
         state["seen"].add(digest(arm))
@@ -160,7 +166,8 @@ def _request(plan, row, key, name, start, state):
     _fields(
         row,
         "request_sha256 prompt_sha256 input_tokens answer_sha256 tokens "
-        "first_ns last_ns end_ns finish empty",
+        "first_ns last_ns end_ns finish empty"
+        + (" input_ids_sha256" if "preflight" in plan else ""),
     )
     require(
         row["request_sha256"] == key
@@ -170,6 +177,13 @@ def _request(plan, row, key, name, start, state):
     )
     binding = (row["prompt_sha256"], plan["arms"][name]["tokenizer_sha256"])
     size = row["input_tokens"]
+    if "preflight" in plan:
+        side = "old" if name == INCUMBENT else "new"
+        ref = plan["preflight"]["tokens"][side]["requests"][key]
+        require(
+            size == ref["input_tokens"] and row["input_ids_sha256"] == ref["input_ids_sha256"],
+            "effective input tokens differ from preflight",
+        )
     require(state["inputs"].setdefault(binding, size) == size, "input token count drift")
     count, finish, answer = row["tokens"], row["finish"], row["answer_sha256"]
     first, last, end = row["first_ns"], row["last_ns"], row["end_ns"]
@@ -203,7 +217,7 @@ def _request(plan, row, key, name, start, state):
         )
     # A missing answer key cannot establish accuracy. This tests deterministic
     # equivalence only within the new model and repeatability within the old.
-    family = (key, name == INCUMBENT)
+    family = (row["prompt_sha256"], name == INCUMBENT)
     signature = (answer, count, finish, row["empty"])
     return state["outputs"].setdefault(family, signature) == signature
 
@@ -218,8 +232,15 @@ def _distribution(values):
 
 def _run_arm(plan, schedule, arm, name, state):
     _fields(
-        arm, "name arm_sha256 sample_sha256 activation_sha256 quiescent released peak_bytes groups"
+        arm,
+        "name arm_sha256 sample_sha256 activation_sha256 quiescent released peak_bytes groups"
+        + (" settings_sha256" if "preflight" in plan else ""),
     )
+    if "preflight" in plan:
+        require(
+            arm["settings_sha256"] == plan["preflight"]["settings_sha256"][name],
+            "different effective settings",
+        )
     spec = plan["arms"][name]
     require(
         arm["name"] == name
@@ -282,6 +303,7 @@ def _run_arm(plan, schedule, arm, name, state):
         tpot_ms=_distribution(tpot),
         e2e_ms=_distribution(e2e),
         single_token=outputs.count(1),
+        at_limit=outputs.count(plan["max_tokens"]),
         empty=empty,
         output_mismatches=mismatches,
         finish_counts={k: finishes[k] for k in ("stop", "length", "prefill", "error")},
@@ -309,8 +331,10 @@ def _aggregate(rounds, warmups):
         peak_bytes=peaks,
         output_consistent=all(not r["output_mismatches"] for r in rounds),
         all_nonempty_stops=all(
-            not r["empty"] and r["finish_counts"]["stop"] == r["requests"] for r in rounds
+            not r["empty"] and not r["at_limit"] and r["finish_counts"]["stop"] == r["requests"]
+            for r in rounds
         ),
+        at_limit=sum(r["at_limit"] for r in rounds),
     )
 
 
@@ -335,6 +359,8 @@ def _batch(plan, batch, schedule, control, state):
             reasons.append(name + ".output_drift")
         if not arm["all_nonempty_stops"]:
             reasons.append(name + ".empty_or_nonstop")
+        if arm["at_limit"]:
+            reasons.append(name + ".at_limit")
         for key, ratio in arm["max_over_min"].items():
             if ratio is None:
                 reasons.append(name + ".unavailable." + key)

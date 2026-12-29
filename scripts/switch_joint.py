@@ -490,8 +490,14 @@ def run(args, out):
     benchmark = {}
     if entry:
         import switch_query_rewrite
+        import switch_rewrite_preflight
 
-        benchmark["fixed_batch_benchmark"] = switch_query_rewrite.inspect()
+        benchmark["fixed_batch_benchmark"] = dict(
+            switch_query_rewrite.inspect(),
+            encodings=switch_rewrite_preflight.inspect_pair(
+                entry, args.source_config, args.target_config, switch_query_rewrite.corpus()
+            ),
+        )
     path = getattr(args, "aux_trace", None)
     private = aux.read(path) if path is not None else None
     require(
@@ -519,6 +525,10 @@ def run(args, out):
                 "switch_speculation",
                 "switch_aux_trace",
                 "switch_query_rewrite",
+                "switch_rewrite_preflight",
+                "switch_rewrite_tokenizer",
+                "switch_rewrite_capacity",
+                "switch_rewrite_search",
                 "switch_rewrite_capture",
                 "switch_rewrite_metrics",
                 "switch_draft_trace",
