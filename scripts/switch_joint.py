@@ -377,6 +377,7 @@ def trial(
     screen_diagnostic=None,
     screen_model=None,
     settle_screen=None,
+    settle_reprofile=None,
 ):
     """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
 
@@ -384,6 +385,7 @@ def trial(
     and code paths used for acquisition must be independently checked by the owner.
     An attributed baseline requires after_events(folder) to return the event file after release.
     A pinned screen requires settle_screen(request, receipt) -> (extended_allocation, pin).
+    Its separate reprofile needs a quote and settle_reprofile(request, paired_receipt).
     A screen by itself never establishes the independent quality/performance goal.
     """
     require(phase in ("prefill", "decode"), "invalid reprofile phase")
@@ -449,17 +451,25 @@ def trial(
             type(source) is dict
             and type(source.get("leases")) is list
             and len(source["leases"]) == len(history) + 1
+            and type(source["leases"][-1]) is dict
+            and "reprofile" not in source["leases"][-1]
             and digest(dict(source, leases=source["leases"][:-1])) == screen_allocation_sha256
             and digest(source) == pin,
             "screen settlement must append one closed lease to the pinned history",
         )
         replay.update(screen_allocation=source, screen_allocation_sha256=pin)
     updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
-    if (
-        updated["observations"][-1]["hard_failures"]
-        or updated["decision"].get("screen_budget", {}).get("overrun_ns")
-        or (funded and updated["decision"]["action"] == "budget_review")
-    ):
+    if funded:
+        import switch_screen_reprofile as reprofile
+
+        gate = reprofile.admission(case, request, updated, settle_reprofile)
+        if gate["reason"]:
+            save(out / "reprofile-review.json", gate)
+            save(out / "decision.json", updated)
+            return dict(updated, comparison=None, next_preview=None, reprofile=gate)
+    elif updated["observations"][-1]["hard_failures"] or updated["decision"].get(
+        "screen_budget", {}
+    ).get("overrun_ns"):
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
@@ -505,6 +515,13 @@ def trial(
         receipt["after_attribution_sha256"] = after["attribution"]["evidence_sha256"]
         save(out / "after.json", after)
     save(out / "paired.json", receipt)
+    if funded:
+        # A failed settlement leaves both receipts for independent review.
+        # Never publish the stale decision computed before this activation.
+        closed = settle_reprofile(deepcopy(request), deepcopy(receipt))
+        source, pin = reprofile.extension(closed, replay["screen_allocation_sha256"])
+        replay.update(screen_allocation=source, screen_allocation_sha256=pin)
+        updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
     save(out / "decision.json", updated)
     future = preview(case, policy, updated, after, out, root=root, before=before)
     return dict(updated, comparison=comparison, next_preview=future)
@@ -536,8 +553,12 @@ def _screen_options(args, case):
     path = getattr(args, "screen_allocation", None)
     pin = getattr(args, "screen_allocation_sha256", None)
     diagnostic = getattr(args, "screen_diagnostic", None)
+    audit = getattr(args, "screen_cost_audit_bp", None)
     if prefix.PIN not in case:
-        require(path is None and pin is None and diagnostic is None, "unbound screen allocation")
+        require(
+            path is None and pin is None and diagnostic is None and audit is None,
+            "unbound screen allocation",
+        )
         return {}
     require(
         path is not None and pin is not None and "rewrite_reserves_sha256" in case,
@@ -852,6 +873,7 @@ def run(args, out):
         )
         policy["operator_sha256"] = patch["archive_sha256"]
     receipts = [load(p) for p in args.receipt]
+    cost_audit = {}
     result = rank.plan(
         case,
         space,
@@ -860,6 +882,8 @@ def run(args, out):
         receipts,
         before=args.before,
         calibration_audit=args.calibration_audit,
+        screen_cost_audit_bp=getattr(args, "screen_cost_audit_bp", None),
+        _cost_audit=cost_audit,
         aux_trace=private,
         rewrite_reserves=reserves,
         **screen,
@@ -926,6 +950,8 @@ def run(args, out):
             "switch_screen_budget",
             "switch_screen_usage",
             "switch_screen_prefix",
+            "switch_screen_reprofile",
+            "switch_screen_risk",
             "switch_task_timeline",
             "switch_query_rewrite",
             "switch_rewrite_preflight",
@@ -1051,12 +1077,19 @@ def run(args, out):
         next_request=decision.get("request"),
         **{
             k: decision[k]
-            for k in ("screen_budget", "rewrite_validation", "review_axes", "reason")
+            for k in (
+                "screen_budget",
+                "screen_cost_risk",
+                "rewrite_validation",
+                "review_axes",
+                "reason",
+            )
             if k in decision
         },
         **({"auxiliary_audit": result["auxiliary_audit"]} if "auxiliary_audit" in result else {}),
         remaining=decision["remaining"],
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
+        **({"screen_cost_audit": cost_audit} if cost_audit else {}),
         device_requested=False,
         deployment_permitted=False,
     )
@@ -1121,6 +1154,11 @@ def main(argv=None):
             ):
                 s.add_argument("--" + k, type=Path)
             s.add_argument("--screen-allocation-sha256")
+            s.add_argument(
+                "--screen-cost-audit-bp",
+                type=int,
+                help="Compare fixed and empirical reserves on the same closed screens, in basis points",
+            )
         else:
             s.add_argument("--trace", choices=("compute", "communication"), default="compute")
             s.set_defaults(

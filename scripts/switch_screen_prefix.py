@@ -16,7 +16,7 @@ def _snapshot(header, leases, failures):
 
 
 def _summary(header, leases, failures, diagnostic_ns, charges):
-    actual = [(r["end_ns"] - r["start_ns"]) * r["devices"] for r in leases]
+    actual = [switch_screen_leases.duration(r) for r in leases]
     failed = sum((r["end_ns"] - r["start_ns"]) * r["devices"] for r in failures)
     require(len(charges) == len(actual), "incomplete screen settlement")
     charged = [max(a, b) for a, b in zip(actual, charges)]
@@ -109,6 +109,7 @@ class Prefix:
         ):
             usage._claim(self.claimed, header[key])
         self.charges = []
+        self.allow_reprofile = case["price"].get("reprofile_s", 0) > 0
         self.failed = 0
         self.after = 0
         self.diagnostic_ns = 0
@@ -192,8 +193,12 @@ class Prefix:
         )
         for key in ("lease_sha256", "release_sha256"):
             usage._claim(self.claimed, lease[key])
+        if "reprofile" in lease:
+            require(self.allow_reprofile, "missing reprofile quote")
+            for key in ("lease_sha256", "release_sha256", "after_profile_sha256"):
+                usage._claim(self.claimed, lease["reprofile"][key])
         require(seen.isdisjoint(self.claimed), "screen reuses earlier execution proof")
-        self.after = lease["end_ns"]
+        self.after = lease.get("reprofile", lease)["end_ns"]
         self.charges.append(row["screen_usage"]["charged_ns"])
 
 

@@ -2,6 +2,8 @@
 
 ## 当前换模必测项
 
+若多轮筛选都超出报价，先在相同已完成回执上[核对低估与误拦](../../../../docs/SWITCH_SCREEN_RISK.md)。核算[独立复采](../../../../docs/SWITCH_SCREEN_REPROFILE.md)时必须为筛选和复采分别保留释放凭证。不得从四档验收预留中支付未登记的复采。迁移对照还需列出[负迁移卡时占比](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)，没有可配对历史就保留未评分。
+
 用户只说“用我给定的数据集进行性能测试”时，也从下列原件开始。先执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`。以返回的四行、两组对照建立验收表。共享额度下每次选点都[核对已结束的租约](../../../../docs/SWITCH_SCREEN_PREFIX.md)。如果余额不足，列出缺口，保留全部档位和原始行。封账时另[逐笔核对任务日志](../../../../docs/SWITCH_TASK_TIMELINE.md)。
 
 按[固定批量协议](../../../../benchmarks/query_rewrite/README.md)核对仓内原始 `query_rewrite.jsonl`。

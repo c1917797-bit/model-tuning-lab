@@ -11,6 +11,7 @@ import switch_memory
 import switch_rebase
 import switch_screen_budget
 import switch_screen_prefix as prefix
+import switch_screen_risk as risk
 import switch_screen_usage
 import switch_rewrite_separation as separation
 import switch_speculation as spec
@@ -302,6 +303,8 @@ def select(
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
     options = [v for k, v in items.items() if k not in seen and k not in held]
     price = case.get("price")
+    quantile = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
+    require(quantile is None or settlement is not None, "cost risk needs settled screen leases")
     if efficient:
         require(
             isinstance(price, dict)
@@ -315,7 +318,9 @@ def select(
     accounting = {}
     seconds = None
     if price is not None:
-        budget = switch_screen_budget.Budget(case, items, rows, settlement=settlement)
+        budget = switch_screen_budget.Budget(
+            case, items, rows, settlement=settlement, quantile_bp=quantile
+        )
         affordable = budget.fits
         seconds = max(0, budget.left) / switch_screen_budget.NS
         accounting["screen_budget"] = budget.summary()
@@ -325,6 +330,21 @@ def select(
                     held[item["candidate"]] = ["missing fixed-batch reservation"]
             options = [item for item in options if "rewrite_reserve" in item]
         feasible = [v for v in options if affordable(v)]
+        if quantile is not None:
+            # Keep the fixed-price exclusions visible even if no trial remains.
+            blocked = [v for v in options if not affordable(v)]
+            accounting["screen_cost_risk"] = dict(
+                quantile_bp=quantile,
+                excluded=len(blocked),
+                newly_excluded=sum(
+                    budget.forecasts[v["candidate"]]["quoted_ns"] + budget.terminal(v)
+                    <= budget.left
+                    for v in blocked
+                ),
+                minimum_deficit_ns=min(
+                    (budget.completion(v) - budget.left for v in blocked), default=None
+                ),
+            )
         if options and not feasible:
             remaining = 0
         options = feasible
@@ -477,7 +497,7 @@ def select(
                 row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
                 if efficient:
                     row["expected_total_card_seconds"] = math.fsum(
-                        [budget.spent / switch_screen_budget.NS, row["expected_card_seconds"]]
+                        [budget.paid / switch_screen_budget.NS, row["expected_card_seconds"]]
                     )
                 enriched.append(row)
             return enriched
@@ -546,6 +566,10 @@ def select(
                 ),
                 reverse=True,
             )
+    if quantile is not None:
+        shortlist = [
+            dict(v, screen_cost_forecast=budget.forecasts[v["candidate"]]) for v in shortlist
+        ]
     chosen = shortlist[0]
     if reserved:
         common["rewrite_validation"] = dict(
@@ -575,6 +599,8 @@ def select(
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
+        if quantile is not None:
+            request[risk.PIN] = digest(chosen["screen_cost_forecast"])
         if settlement is not None:
             request[prefix.PREFIX] = settlement["prefix_sha256"]
         if separation.PIN in case:
@@ -598,6 +624,8 @@ def plan(
     screen_allocation_sha256=None,
     screen_diagnostic=None,
     screen_model=None,
+    screen_cost_audit_bp=None,
+    _cost_audit=None,
     _blocked=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
@@ -641,6 +669,15 @@ def plan(
         screen_diagnostic,
         screen_model,
     )
+    active_bp = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
+    audit_bp = active_bp if screen_cost_audit_bp is None else risk.validate(screen_cost_audit_bp)
+    if audit_bp is not None:
+        require(
+            funding is not None and (active_bp is None or active_bp == audit_bp),
+            "cost audit needs settled screen leases and matching policy quantile",
+        )
+    require(screen_cost_audit_bp is None or _cost_audit is not None, "missing cost audit output")
+    scores = []
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
     require(
@@ -681,6 +718,10 @@ def plan(
         # a submitted receipt can override the continuation or stopping rule.
         floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
+        if audit_bp is not None and _cost_audit is not None:
+            forecast = risk.Forecasts(
+                audit_bp, items, rows, step["screen_budget"]["settlement"]
+            ).estimate(items[req["candidate"]])
         row = evidence.verify(case, policy, req, receipt, seen)
         separation.check_screen(profile, seen)
         if case.get("price") is not None:
@@ -689,6 +730,8 @@ def plan(
             )
         if funding is not None:
             funding.close(req, row, receipt, seen)
+            if audit_bp is not None and _cost_audit is not None:
+                scores.append(risk.compare(step, forecast, funding.snapshot()["charged_ns"][-1]))
         require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"
@@ -718,6 +761,8 @@ def plan(
     decision = choose(final=True)
     if funding is not None and _blocked is not None:
         _blocked.update(funding.claimed)
+    if audit_bp is not None and _cost_audit is not None:
+        _cost_audit.update(risk.report(scores, audit_bp, enabled=active_bp is not None))
     return dict(
         decision=decision,
         **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),

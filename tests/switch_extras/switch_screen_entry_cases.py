@@ -70,12 +70,26 @@ class Entry(unittest.TestCase):
             joint.main(args + ["--out", str(out)])
             joint.main(args + ["--replay", str(out)])
         result = joint.load(out / "report.json")
+        audit_out = self.f.root / "audit-only"
+        shadow = args + ["--screen-cost-audit-bp", "8000"]
+        with redirect_stdout(StringIO()):
+            joint.main(shadow + ["--out", str(audit_out)])
+            joint.main(shadow + ["--replay", str(audit_out)])
+        report = joint.load(audit_out / "report.json")
+        self.assertEqual(report["next_request"], result["next_request"])
+        self.assertEqual(
+            (audit_out / "decision.json").read_bytes(), (out / "decision.json").read_bytes()
+        )
+        self.assertFalse(report["screen_cost_audit"]["enabled"])
+        self.assertIsNone(report["screen_cost_audit"]["risk"]["mean_pinball_ns"])
         self.assertEqual(
             result["next_request"][joint.prefix.PREFIX],
             result["screen_budget"]["settlement"]["prefix_sha256"],
         )
         for name in (
             "switch_screen_prefix",
+            "switch_screen_risk",
+            "switch_screen_reprofile",
             "switch_task_timeline",
             "task_cost",
             "skill_evolution",

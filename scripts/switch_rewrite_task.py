@@ -106,7 +106,8 @@ def _screen_interrupts(manifest, decision, screen_ledger, seen):
         request = decision["requests"][step]
         original = attempt.get("request_sha256") if funding.PREFIX in request else digest(request)
         if step:
-            after = max(after, leases[step - 1]["end_ns"])
+            prior = leases[step - 1]
+            after = max(after, prior.get("reprofile", prior)["end_ns"])
         after = funding.interruption(attempt, step, original, after, seen)
         require(
             after <= leases[step]["start_ns"],
@@ -227,6 +228,9 @@ def reconcile(
         import switch_screen_leases
 
         checked = switch_screen_leases.verify(plan, decision, screen_ledger, executions=screen)
+        for lease in screen_ledger["leases"]:
+            if "reprofile" in lease:
+                usage._claim(seen, lease["reprofile"]["after_profile_sha256"])
         screen.compare(profile)
         screen.compare(formal)
         require(not screen.ids.intersection(inventory["screens"]), "screen lease reuses sample")

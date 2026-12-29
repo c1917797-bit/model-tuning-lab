@@ -4,6 +4,7 @@ import math
 
 import switch_joint_contract as contract
 import switch_rewrite_separation as separation
+import switch_screen_reprofile as post
 from switch_rewrite_usage import _claim, _number
 from switch_screen_usage import _quantity
 from switch_trial import digest, require
@@ -16,6 +17,15 @@ def _fields(row, keys):
 
 def _positive(value):
     return type(value) is int and value > 0
+
+
+def duration(lease):
+    """Total occupied card time, excluding any unleased gap before reprofile."""
+    base = (lease["end_ns"] - lease["start_ns"]) * lease["devices"]
+    if "reprofile" in lease:
+        child = lease["reprofile"]
+        base += (child["end_ns"] - child["start_ns"]) * child["devices"]
+    return base
 
 
 def _step(row, proofs, lease, charge):
@@ -86,7 +96,7 @@ def _step(row, proofs, lease, charge):
         total_floor += floor
     # Ceil(a) + ceil(b) differs from ceil(a+b) by at most one nanosecond.
     require(0 <= total_floor - usage["observed_floor_ns"] <= 1, "screen observed floor drift")
-    actual = (lease["end_ns"] - lease["start_ns"]) * lease["devices"]
+    actual = duration(lease)
     return dict(
         step=lease["step"],
         actual_ns=actual,
@@ -98,9 +108,11 @@ def _step(row, proofs, lease, charge):
 
 
 def _frame(lease, i, hardware, clock, seen, cursor):
+    require(type(lease) is dict, "screen lease fields")
     _fields(
         lease,
-        "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations",
+        "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations"
+        + (" reprofile" if "reprofile" in lease else ""),
     )
     _claim(seen, lease["lease_sha256"])
     _claim(seen, lease["release_sha256"])
@@ -189,6 +201,7 @@ def verify_step(request, row, proofs, lease, *, hardware_sha256, clock_sha256, r
         for value in ranks.values():
             _claim(seen, value)
     _frame(lease, request["step"], hardware_sha256, clock_sha256, seen, 0)
+    post.verify(lease, row, seen, receipt)
     result = _step(row, proofs, lease, usage["charged_ns"])
     if receipt is not None:
         _activation_floors(row, receipt, lease)
@@ -224,13 +237,21 @@ def verify(plan, decision, ledger, *, executions):
     seen.update([hardware, ledger["plan_sha256"], ledger["decision_sha256"]])
     _claim(seen, ledger["clock_sha256"])
     steps = []
+    windows = []
+    after_profiles = set()
     cursor = 0
     for i, (row, proofs, lease, charge) in enumerate(
         zip(rows, decision["screen_proofs"], leases, charges)
     ):
         _frame(lease, i, hardware, ledger["clock_sha256"], seen, cursor)
+        windows.append(lease)
+        child = post.verify(lease, row, seen)
+        if child is not None:
+            require("settlement" in budget, "a reprofile requires a settled screen")
+            windows.append(child)
+            after_profiles.add(child["after_profile_sha256"])
         steps.append(_step(row, proofs, lease, charge))
-        cursor = lease["end_ns"]
+        cursor = windows[-1]["end_ns"]
     require(
         _positive(budget["spent_ns"]) and budget["spent_ns"] == sum(charges), "screen total drift"
     )
@@ -249,5 +270,6 @@ def verify(plan, decision, ledger, *, executions):
         device_requested=False,
         deployment_permitted=False,
     )
-    executions._leases(leases)
+    executions._leases(windows)
+    executions.ids.update(after_profiles)
     return result

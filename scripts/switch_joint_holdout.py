@@ -200,7 +200,52 @@ def _hours(rows):
     return math.fsum(hours) if hours and None not in hours else None
 
 
-def _budget(trials, bundle, limit):
+def _attempt_costs(attempts, key, charged, threshold):
+    """Audit the paid pairs only. A recorded control can itself be a rebased layout."""
+    total = sum(charged[t["id"]] for t in attempts)
+    buckets = dict(
+        negative_transfer=0,
+        unmatched=0,
+        no_net_gain=0,
+        nonpositive_gain=0,
+        rejected_above_threshold=0,
+    )
+    pairs = {}
+    for t in attempts:
+        identity, gain = t["id"], t["gain"]
+        ns = charged[identity]
+        if t["unsafe_or_unprofitable"]:
+            buckets["negative_transfer"] += ns
+            if gain is None:
+                buckets["unmatched"] += ns
+            elif gain <= threshold:
+                buckets["no_net_gain"] += ns
+                if gain <= 0:
+                    buckets["nonpositive_gain"] += ns
+            else:
+                buckets["rejected_above_threshold"] += ns
+        if gain is not None:
+            # Compare errors on exactly the same recorded intervention. The
+            # zero forecast has wider coverage, so its pooled MAE is unsuitable.
+            pairs[identity] = dict(
+                gain_vs_frozen_control=gain,
+                error_delta_vs_zero=t["errors"][key] - t["errors"]["zero"],
+            )
+    result = dict(
+        attempt_card_ns=total,
+        attempt_onboarding_hours=_hours(attempts),
+        paired_targets=pairs,
+        paired_mae_delta_vs_zero=mean(p["error_delta_vs_zero"] for p in pairs.values())
+        if pairs
+        else None,
+    )
+    for bucket, amount in buckets.items():
+        result[bucket + "_card_ns"] = amount
+        result[bucket + "_cost_share"] = amount / total if total else None
+    return result
+
+
+def _budget(trials, bundle, limit, threshold):
     """Audit the common opportunity prefix, never give predictors a target price or label."""
     entries = {e["experiment_id"]: e for e in bundle["entries"]} if bundle else {}
     spent = 0
@@ -225,11 +270,7 @@ def _budget(trials, bundle, limit):
         attempts = [t for t in prefix if t["attempts"][key]]
         strategies[key] = dict(
             **_strategy(prefix, key),
-            attempt_card_ns=sum(charged[t["id"]] for t in attempts),
-            negative_transfer_card_ns=sum(
-                charged[t["id"]] for t in attempts if t["unsafe_or_unprofitable"]
-            ),
-            attempt_onboarding_hours=_hours(attempts),
+            **_attempt_costs(attempts, key, charged, threshold),
         )
     return dict(
         scope="Common chronological evaluation cost. Attempt costs are subsets, not savings.",
@@ -333,7 +374,7 @@ def holdout(
             accounting = _load(accounting)  # One file snapshot for verification and exact ticks.
         result["accounting"] = accounting_log.attach(history, trials, accounting, before=cutoff)
     if budget_card_ns is not None:
-        result["budget"] = _budget(trials, accounting, budget_card_ns)
+        result["budget"] = _budget(trials, accounting, budget_card_ns, cost)
     return result
 
 

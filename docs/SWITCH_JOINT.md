@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+同类筛选持续超出报价时，用 `--screen-cost-audit-bp 8000` [离线比较费用预留](SWITCH_SCREEN_RISK.md)。只在新策略中启用 `screen_cost_quantile_bp`。复采前检查[独立租约和剩余额度](SWITCH_SCREEN_REPROFILE.md)，复采后重新结账选点。比较历史先验时按[共同付费目标](SWITCH_TRANSFER_COST_RISK.md)核算误差与负迁移费用。
+
 共享额度的换模计划先冻结[四档报价](SWITCH_REWRITE_BUDGET.md)和[筛选前的预算登记](SWITCH_SCREEN_PREFIX.md)。每次选点前用 `--screen-allocation`、`--screen-allocation-sha256` 复核已结束的租约、独立诊断和中断。需要另附独立诊断时使用 `--screen-diagnostic`。任务结束时按[日志与租约逐笔核对](SWITCH_TASK_TIMELINE.md)。
 
 每次换模按[指定的原始数据集](../benchmarks/query_rewrite/README.md)交付固定 Batch 1、5、8、16 两组对照表。联合计划中的 `fixed_batch_benchmark.fixed_batch_matrix` 从未测开始。[核对执行记录](SWITCH_REWRITE_SEPARATION.md)后仍须逐项检查正式回执。选点前复核[关闭分块后的调度下限](SWITCH_CAPACITY_GUARD.md)，迁移建议需考虑[目标观测的配对波动](SWITCH_TARGET_NOISE.md)。

@@ -123,6 +123,8 @@ def request(
             "query_rewrite",
             "task_timeline",
             "screen_prefix",
+            "screen_reprofile",
+            "screen_risk",
             "screen_leases",
             "rewrite_usage",
             "rewrite_cost",

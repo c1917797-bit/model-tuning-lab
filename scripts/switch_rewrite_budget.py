@@ -123,6 +123,8 @@ def book(entries):
                 "rewrite_clock",
                 "task_timeline",
                 "screen_prefix",
+                "screen_reprofile",
+                "screen_risk",
                 "screen_leases",
                 "screen_budget",
                 "screen_usage",

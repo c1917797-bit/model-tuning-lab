@@ -5,6 +5,7 @@ import math
 
 from switch_screen_usage import ceil_ns
 import switch_screen_prefix as prefix
+import switch_screen_risk as risk
 from switch_trial import require
 from switch_tuning import positive
 
@@ -12,7 +13,7 @@ NS = 10**9
 
 
 class Budget:
-    def __init__(self, case, items, rows, *, settlement=None):
+    def __init__(self, case, items, rows, *, settlement=None, quantile_bp=None):
         price = case["price"]
         require(positive(price["card_seconds"]), "invalid card-second budget")
         self.reserved = "rewrite_reserves_sha256" in case
@@ -26,11 +27,12 @@ class Budget:
             self.limit = exact
         self.charges = []
         for row in rows:
-            quote = self.screen(items[row["candidate"]])
+            quote = ceil_ns(items[row["candidate"]]["card_seconds"])
             actual = row.get("screen_usage", {}).get("charged_ns", quote)
             require(type(actual) is int and actual >= quote, "screen usage below quote")
             self.charges.append(actual)
         self.spent = sum(self.charges)
+        self.paid = self.spent
         self.left = self.limit - self.spent
         self.settlement = settlement
         require(
@@ -43,9 +45,17 @@ class Budget:
                 "screen floor and lease charges disagree",
             )
             self.left = prefix.available(self.limit, settlement) - settlement["settled_spent_ns"]
+            self.paid = settlement["settled_spent_ns"] + settlement["diagnostic_ns"]
+        # Forecasts constrain admission and acquisition only. Never debit a
+        # prior conservative reserve instead of the replayed charges.
+        self.forecasts = {}
+        if quantile_bp is not None:
+            model = risk.Forecasts(quantile_bp, items, rows, settlement)
+            self.forecasts = {k: model.estimate(v) for k, v in items.items()}
 
-    @staticmethod
-    def screen(item):
+    def screen(self, item):
+        if self.forecasts:
+            return self.forecasts[item["candidate"]]["reserve_ns"]
         return ceil_ns(item["card_seconds"])
 
     def terminal(self, item):

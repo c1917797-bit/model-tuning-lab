@@ -42,9 +42,9 @@ python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../priv
 
 - [选点器](../scripts/switch_joint_rank.py)从已核验的回执重算每步筛选下限。每步按该下限与实际租约取大值，再加上中断占用。先取筛选子额度与扣过独立诊断的共享余额两者中较小者，再减筛选累计。当前额度同时约束首步和失败后的可选后继。只给胜出的一个候选预留两组完整对照。
 - `screen_budget.spent_ns` 保存原筛选下限之和。绑定后读取 `settlement.settled_spent_ns` 和 `remaining_ns`。中断和额外费用已包含在结算值中。保留早期记录的原口径，未绑定的旧回放不会得到已结账标记。
-- [试验入口](../scripts/switch_joint.py)仅在另有授权时由运行方提供 `settle_screen(request, receipt)`，返回只追加本轮一笔的新账本和独立摘要。失败后保留原始记录，不能继续复采。每次复采的实际开销仍需运行方在相应额度和计量记录中如实登记。
+- [试验入口](../scripts/switch_joint.py)仅在另有授权时由运行方提供 `settle_screen(request, receipt)`，返回只追加本轮一笔的新账本和独立摘要。失败后保留原始记录，不能继续复采。额外[独立复采](SWITCH_SCREEN_REPROFILE.md)需要正报价、充足余额和 `settle_reprofile(request, paired_receipt)`。后续用 `paired.json` 和附有复采租约的账本回放。
 - 选中后用原始已结账列表生成 `--screen-ledger`，绑定最终决策和胜出计划。将中断列表原样填入 `--task-manifest`。按[整项流程](SWITCH_REWRITE_TASK.md)给 `budget` 或 `report` 附上同一任务的全部原件，正式上限填交接的 `remaining_ns`。再次验证所有前序摘要，不重复扣除已结清的筛选费用。封账时另按[任务时间线](SWITCH_TASK_TIMELINE.md)逐笔复核。
-- 摘要只能比较给定文件。未登记的执行、凭据来源和实际资源使用须独立审计。这里不预测下一次未知的超时或未来费率，不将合成时钟、筛选结果或已核对的任务账本当作模型性能、精度或人工工时证据。
+- 摘要只能比较给定文件。未登记的执行、凭据来源和实际资源使用须独立审计。默认只计算已有费用。另可[评估下一次筛选的费用风险](SWITCH_SCREEN_RISK.md)。未知中断和费率变化仍须外部控制。合成时钟、筛选结果或已核对的任务账本均不能证明模型性能、精度或人工工时。
 
 ## 离线复现
 

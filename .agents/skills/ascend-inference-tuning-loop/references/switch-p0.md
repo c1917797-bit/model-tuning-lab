@@ -10,6 +10,12 @@ Run `joint rewrite inspect` and check both paired stages with `joint rewrite rep
 When sharing a budget, [replay closed leases before every draw](../../../../docs/SWITCH_SCREEN_PREFIX.md).
 Count reviewed interruptions against attempts and card time. If no candidate
 can finish the full protocol, report the gap and preserve the original rows.
+First [score cost estimates](../../../../docs/SWITCH_SCREEN_RISK.md) on identical
+paid trials. Compare underestimates with unnecessary deferrals before opting
+into a quantile for a new policy. Protect both comparisons before every
+[separately paid reprofile](../../../../docs/SWITCH_SCREEN_REPROFILE.md).
+Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
+on common targets before preferring a prior.
 At task close, [match the task journal to each lease](../../../../docs/SWITCH_TASK_TIMELINE.md).
 Before any budgeted continuation, [reconcile the whole allocation](../../../../docs/SWITCH_REWRITE_TASK.md).
 Check screening, failed attempts, independent profiles and both formal pairs
