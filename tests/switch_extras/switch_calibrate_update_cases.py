@@ -2,6 +2,8 @@
 
 import json
 import math
+from decimal import Decimal
+from itertools import product
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +14,46 @@ tune = fixed.tune
 
 
 class TargetUpdate(unittest.TestCase):
+    def test_roundoff_cannot_authorize_zero_margin(self):
+        # 0.9508 - 1.96 * 0.48 - 0.01 = 0 for the exact conjugate update.
+        prior = dict(posterior=0.9508, sd=0.8, route="review", evidence=[])
+        row = dict(gain=0.9508, screening_pass=True, hard_failures=[])
+        for offset in (0.0, -1e-12, 1e-12):
+            with self.subTest(offset=offset):
+                fit = tune.calibrate(row, prior, 0.6, 0.01 + offset)
+                self.assertEqual(fit["route"], "review_candidate" if offset < 0 else "review")
+                if offset == 0:
+                    self.assertEqual(fit["net_lower"], 0)
+        # Prior variance 1, x = 0.75. Posterior 1.206, sd 0.6.
+        for scale in (1e-9, 1.0, 1e6):
+            for delta in (0.0, -1e-12, 1e-12):
+                with self.subTest(scale=scale, delta=delta):
+                    fit = tune.transfer(
+                        [], [0.75 * scale], [3.35 * scale], scale, (0.03 + delta) * scale
+                    )
+                    self.assertEqual(fit["route"], "canary" if delta < 0 else "review")
+                    if delta == 0:
+                        self.assertEqual(fit["net_lower"], 0)
+
+    def test_decimal_reference_grid(self):
+        for m, s, g, t, cost in product(
+            [-0.9, -0.005, 0.0, 0.01, 0.5, 2.0],
+            [0.01, 0.1, 0.25, 0.5, 1.0],
+            [-0.75, 0.0, 0.1, 0.4, 1.5],
+            [0.001, 0.01, 0.1, 0.25, 1.0, 10.0],
+            [0.0, 0.01, 0.1],
+        ):
+            prior = dict(posterior=m, sd=s, route="review", evidence=[dict(id="prior")])
+            row = dict(gain=g, screening_pass=True, hard_failures=[])
+            fit = tune.calibrate(row, prior, t, cost)
+            a, b, x, y, fee = map(Decimal, map(str, (m, s, g, t, cost)))
+            mean = (a * y * y + x * b * b) / (y * y + b * b)
+            sd = (b * y) / (y * y + b * b).sqrt()
+            lower = mean - Decimal("1.96") * sd - fee
+            for key, expected in (("posterior", mean), ("sd", sd), ("net_lower", lower)):
+                self.assertAlmostEqual(fit[key], float(expected), delta=1e-12)
+            self.assertEqual(fit["route"] == "review_candidate", g > cost and lower > 0)
+
     def fixture(self, cls=fixed.Decisions):
         test = cls()
         self.addCleanup(test.doCleanups)

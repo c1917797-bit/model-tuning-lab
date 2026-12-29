@@ -1,5 +1,6 @@
 """Offline model-switch decisions. Inputs are reviewed candidates, not executable commands."""
 import json
+import math
 import sys
 from pathlib import Path
 from statistics import NormalDist
@@ -214,6 +215,18 @@ def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=F
     return sorted(scores, key=lambda s: (s["two"], s["one"]), reverse=True)
 
 
+def net_lower_bound(mean, sd, cost, *contributions):
+    """Neutralize unresolved cancellation at the strict positive-gain gate."""
+    width = 1.96 * sd
+    raw = mean - width - cost
+    if not math.isfinite(raw):
+        return raw  # The caller rejects unrepresentable fits.
+    # One representable step per operand, including any summands of the
+    # updated mean. A fixed epsilon would erase small but resolved gains.
+    resolution = sum(math.ulp(x) for x in (mean, width, cost, *contributions))
+    return 0.0 if abs(raw) <= resolution else raw
+
+
 def transfer(history, target, probes, noise, cost):
     """Bayesian linear regression. Rows are [features, benefit]; include intercept explicitly."""
 
@@ -259,7 +272,7 @@ def transfer(history, target, probes, noise, cost):
             sd = float(np.sqrt(t @ np.linalg.solve(precision, t)))
     except np.linalg.LinAlgError as exc:
         raise FloatingPointError("unusable transfer precision") from exc
-    lower = mu-1.96*sd-cost
+    lower = net_lower_bound(mu, sd, cost)
     if not np.isfinite([prior, mu, sd, lower]).all() or (sd == 0 and t.any()):
         raise FloatingPointError("unusable transfer moments")
     return dict(prior=prior, posterior=mu, sd=sd, net_lower=lower,

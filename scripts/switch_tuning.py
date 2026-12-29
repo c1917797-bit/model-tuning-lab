@@ -10,7 +10,7 @@ from itertools import product
 from pathlib import Path
 
 import switch_memory
-from switch_planner import search, transfer
+from switch_planner import net_lower_bound, search, transfer
 from switch_probe import summarize
 from switch_trial import digest, require
 
@@ -386,8 +386,9 @@ def calibrate(row, memory, noise, cost):
         return abstain("unstable target update")
     sd = fit["sd"]
     ratio = scale / noise
-    updated = mean / (1 + ratio * ratio) + fit["posterior"]
-    lower = updated - 1.96 * sd - cost
+    prior_term = mean / (1 + ratio * ratio)
+    updated = prior_term + fit["posterior"]
+    lower = net_lower_bound(updated, sd, cost, prior_term, fit["posterior"])
     if not positive(sd) or not _finite(updated) or not _finite(lower):
         return abstain("unstable target update")
     allow = row["screening_pass"] and row["gain"] > cost and lower > 0
