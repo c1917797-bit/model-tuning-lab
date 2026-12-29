@@ -29,7 +29,7 @@ python -m pip install "PyYAML>=6,<7"
 python -B scripts/verify_main.py
 ```
 
-[离线检查](scripts/verify_main.py) 校验 Skill 结构、选用范围、单项判断与反例、入口文档链接和归档完整性，运行仓库 CPU 测试及四组历史回放。它不会连接主机、启动模型或占用 NPU。通过后可确认维护工具在当前克隆可用，设备收益和模型精度仍要查对应实验的证据。
+[离线检查](scripts/verify_main.py) 校验 Skill 结构、选用范围、单项判断与反例、入口文档链接和归档完整性，运行仓库 CPU 测试及四组历史回放。默认检查会核对[换模性能数据集与两份维护者 Skill](benchmarks/query_rewrite/README.md#先核对输入)，包括原文摘要、样本数和四档要求。它不会连接主机、启动模型或占用 NPU。通过后可确认维护工具在当前克隆可用，设备收益和模型精度仍要查对应实验的证据。
 
 已安装依赖时只需执行最后一行。只想看历史清单可运行 `python -B scripts/restore_archive.py --list`。如果克隆时使用了 `--no-tags`，先执行 `git fetch origin --tags`，补齐总归档和论文标签。浅克隆还需补全历史。
 

@@ -20,7 +20,8 @@ their conditions and decisions are reproducible.
 
 ## Experiment Contract
 
-Use one ID such as `exp-YYYYMMDD-short-name`, one `work/*` branch, and one
+For experiment evidence, use one ID such as `exp-YYYYMMDD-short-name`,
+one `work/*` branch, and one
 `.agents/experiments/<id>.yaml` record. Declare before implementation:
 
 - objective and bottleneck hypothesis;
@@ -166,11 +167,17 @@ See [Qwen T32–T37 and numerical counterexamples](../ascend-benchmark-evidence/
 ## Git and Artifact Rules
 
 - Commit small configuration, code, summaries, commands, and checksums.
-- Keep datasets, weights, checkpoints, traces, dumps, and large logs outside
-  Git; reference immutable hashes and controlled locations.
-- Push every stage to the current workstream branch.
-- Merge the completed branch non-fast-forward so intermediate learning remains
-  reachable from `main`.
+- The only dataset approved in Git is the byte-pinned
+  `benchmarks/query_rewrite/query_rewrite.jsonl`. Keep other datasets, weights,
+  checkpoints, traces, dumps and large logs in controlled storage.
+- Keep all four original timing receipts, model outputs and the full cost
+  ledger in a private directory outside Git. Publish only reviewed, redacted
+  summaries and checksums for these artifacts.
+- Push each stage to the designated branch. For [model switch development](../../../docs/SWITCH_GOAL.md),
+  stop publication at the review branch and continue offline work there.
+  Keep the separate `work/*` requirement for Monkeypatch experiment evidence.
+- Merge into `main` only with separate authorization. Preserve intermediate
+  commits with a non-fast-forward merge.
 
 ## Verification
 

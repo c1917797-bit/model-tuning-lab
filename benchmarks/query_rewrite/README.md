@@ -4,6 +4,14 @@
 
 ## 先核对输入
 
+在仓库根目录运行 `python -B scripts/verify_main.py` 时，默认检查会核对原文件字节、357 条请求、两份维护者 Skill 和可复制的长期目标。也可以单独运行以下命令。它只需要仓库基础检查环境，无需模型、分词器或设备。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests -p 'test_switch_rewrite_contract.py'
+~~~
+
+“用我给定的数据集做性能测试”和“换模后跑固定 Batch 1/5/8/16”都应找到性能验收 Skill 并提醒使用这份原文。只做精度测试、分词或在线并发时，不能把结果填入下方固定批量表。默认检查验证约定是否保留。排批、缺档拒绝和回执复算由文末专项测试验证。
+
 换模流程收到“用我给定的数据集进行性能测试”时，从这里开始。共享预算下，[每次选点前复核已用卡时](../../docs/SWITCH_SCREEN_PREFIX.md)。保留两组完整对照的额度。资源不足时报告缺口，不删除低吞吐批次、重复行或尾部请求。任务结束后按[任务时间线](../../docs/SWITCH_TASK_TIMELINE.md)核对占用。
 
 先读 `inspect` 的 `fixed_batch_matrix`。固定 Batch 1、5、8、16 各占一行。两列 `new_native` 和 `old_best` 表示各自的对照，候选都是本轮独立计时的 `new_optimized`。两列初始均为 `unmeasured`。每次 `report` 只从已复核的成对原始回执填表，第二次须携带第一次的两份原件。数值为主测各项指标的轮间中位数、最大最小比和各卡峰值，补测问题单列。用过筛选或独立 Profiling 时，按[跨用途核对流程](../../docs/SWITCH_REWRITE_SEPARATION.md)一并复核。禁止手填缺失成绩或把已计时直接判成达标。
