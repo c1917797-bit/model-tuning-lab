@@ -11,6 +11,10 @@ For the pinned tiny Qwen3Next CPU review, use [gdn-screen](../../../../docs/SWIT
 after replaying `improve`. Require independent disable, enable and uninstall checks
 before comparing either treatment. Keep each candidate separate and disabled.
 Never import a local screen as service evidence or a device approval.
+When the chunk candidate qualifies, replay the [independent holdout](../../../../docs/SWITCH_GDN_HOLDOUT.md)
+before suggesting another run. Keep both latency gates and all fallback strata.
+The recorded holdout retained native execution. Reusing the earlier single prompt
+alone would hide the decode regression.
 
 For [hybrid decoders](../../../../docs/SWITCH_HYBRID.md), inspect the layer order,
 expert routing, KV and recurrent state before changing any operator. A generated

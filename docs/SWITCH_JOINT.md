@@ -4,7 +4,7 @@
 
 [混合架构回放](SWITCH_HYBRID.md)演示了上游适配、双阶段源码归因、CPU 算子生成和复采。补丁命中且状态一致时，仍应检查总吞吐与热点变化。
 
-[GDN 配对筛查](SWITCH_GDN_SCREEN.md)从上次失败后的热点出发，独立验证两个候选。短输入 Prefill 进入后续 CPU 复核，Decode 卷积候选暂缓。两个补丁均默认关闭。
+[GDN 配对筛查](SWITCH_GDN_SCREEN.md)从上次失败后的热点出发，独立验证两个候选。短输入 Prefill 在[独立 CPU 复核](SWITCH_GDN_HOLDOUT.md)中未通过时延门槛，Decode 卷积候选未通过初筛。两个补丁均默认关闭。
 
 使用[负收益反馈与下一轮选点](SWITCH_FEEDBACK.md)复用已有 CPU 记录。联合搜索更换对照时，用同一目录下的 `next-case.json`、`next-policy.json` 和对应的复采轨迹继续预览。旧对照和已试配置保留在排除清单，历史增益不进入新对照的预测。
 

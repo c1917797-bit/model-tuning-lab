@@ -1,5 +1,7 @@
 # 从 GDN 热点到可回退的单项对照
 
+后续的[独立复核](SWITCH_GDN_HOLDOUT.md)已覆盖新提示、三个进程和八个长度。短提示吞吐仍提升，解码间隔退化，保留原生实现。以下保留第一次筛查及当时的决策。
+
 [反馈诊断](SWITCH_FEEDBACK.md) · [单列卷积](SWITCH_CONV_KERNEL.md) · [短序列递归](SWITCH_CHUNK_KERNEL.md) · [交付包](SWITCH_GDN_DELIVERY.md) · [能力边界](SWITCH_READINESS.md)
 
 ## 什么时候才值得改算子

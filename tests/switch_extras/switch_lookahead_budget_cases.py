@@ -18,19 +18,33 @@ class LookaheadBudget(unittest.TestCase):
         return self.f.select()
 
     def test_rounding_does_not_override_joint_gp_maximum(self):
-        for budget, scales, method, old, optimum in (
-            (3, (1.15, 1.04), "one", 0.1171875, 0.125),
-            (4, (1.01, 1.08), "two", 0.2755126953125, 0.28253173828125),
+        # With the old draw order the original cases below rounded
+        # 0.1171875 and 0.125 together, and 0.2755126953125 and
+        # 0.28253173828125 together. Also require an actual rank reversal
+        # from rounding under the shared draw design.
+        for budget, original, conflict, method in (
+            (3, (1.15, 1.04), (1.22, 1.02), "one"),
+            (4, (1.01, 1.08), (1.23, 1.12), "two"),
         ):
             with self.subTest(method=method):
-                result = self.prediction(budget, scales)
-                self.assertEqual(result["method"], method)
-                scores = [row[method] for row in result["ranking"]]
-                self.assertEqual(round(old, 2), round(optimum, 2))
-                self.assertIn(old, scores)
-                self.assertEqual(max(scores), optimum)
-                self.assertEqual(scores[0], optimum)
-                self.assertEqual(scores, sorted(scores, reverse=True))
+                for scales in (original, conflict):
+                    result = self.prediction(budget, scales)
+                    self.assertEqual(result["method"], method)
+                    scores = [row[method] for row in result["ranking"]]
+                    self.assertEqual(scores, sorted(scores, reverse=True))
+                rows = result["ranking"]
+                rounded = max(
+                    rows,
+                    key=lambda r: (
+                        round(r[method], 2),
+                        r["heuristic"],
+                        -r["primary_mechanisms"],
+                        r["candidate"],
+                    ),
+                )
+                self.assertEqual(round(rounded[method], 2), round(rows[0][method], 2))
+                self.assertGreater(rounded["heuristic"], rows[0]["heuristic"])
+                self.assertLess(rounded[method], rows[0][method])
 
     def mixed(self):
         self.f.profile = fixtures.switch_profile.analyze(

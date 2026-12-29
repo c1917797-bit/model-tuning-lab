@@ -32,6 +32,8 @@ python -B scripts/switch_loop.py joint plan CASE.json PROFILE --policy POLICY.js
 
 ## 反例和边界
 
+以下保留了原始选点实现的数值。改为[共享抽样](SWITCH_ACQUISITION.md)后，相同生成规则可能产生不同的候选和回执，不能直接比较新旧排程上的单点 Brier。新版重新生成了两条独立的八步**合成**序列。旁路审计时第八个候选摘要前缀为 `e37d5d9f`，同一候选的原始与校准联合 Brier 均为 0.140625。开启校准时选中 `9d50ab0d`，两项 Brier 均为 0.205322265625。两个序列均只有一条可配对评分的回执。五次标准化残差为 −5 的压力例中，首项标准差仍从约 0.121 增至 0.327，联合一步概率从 1 降到 0.65625，两步价值约 0.8330。保留校准默认关闭。
+
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_calibration_cases.py' -v
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_lookahead_budget_cases.py' -v

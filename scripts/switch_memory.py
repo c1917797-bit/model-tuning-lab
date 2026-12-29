@@ -138,6 +138,7 @@ def attach(record, target, *, gain, matched, evidence):
             record["environment"] == target
             and target["workload"].startswith("joint-service-")
             and target == jc.target_for(dict(target, name=target["model"]), protocol)
+            and evidence != "0" * 64
             and data["evidence"] == evidence
             and data["candidate"] == digest(protocol["treatment"])
             and rows
@@ -149,15 +150,20 @@ def attach(record, target, *, gain, matched, evidence):
         mixed = protocol_name == jc.ARRIVALS
         if mixed:
             jc.validate_trace(protocol, data)
-            require(
-                data["content_sha256"] in set(_hashes(record))
-                and data["content_sha256"] != evidence,
-                "unbound arrival content",
-            )
         else:
             require(
                 "wall" not in data and all("trace" not in r for r in rows),
                 "arrival evidence in fixed batch",
+            )
+        # Older fixed-batch records only registered an execution identity.
+        # If a content pin exists, require both independent artifact bindings.
+        if mixed or "content_sha256" in data:
+            content = data.get("content_sha256")
+            require(
+                isinstance(content, str)
+                and content not in (evidence, "0" * 64)
+                and content in set(_hashes(record)),
+                "unbound or reused joint content",
             )
         scores = jc.summarize(
             rows, protocol["limits"], protocol.get("baseline_goals"), data.get("wall")
@@ -283,13 +289,16 @@ def _samples(record):
             base, obs["target"], gain=obs["gain"], matched=obs["matched"], evidence=obs["evidence"]
         )
         sample = verified["switch_memory"]
-        if record.get("protocol", {}).get("name") == "paired-stream-v1":
+        name = record.get("protocol", {}).get("name")
+        if name == "paired-stream-v1":
             canonical = record["results"].get("evidence")
             require(
                 isinstance(canonical, str) and SHA.fullmatch(canonical),
                 "missing canonical service receipt",
             )
             sample = dict(sample, canonical_sha256=canonical)
+        elif name in (jc.PROTOCOL, jc.ARRIVALS) and "content_sha256" in record["results"]:
+            sample = dict(sample, canonical_sha256=record["results"]["content_sha256"])
         return [sample]
     if (
         record.get("environment", {}).get("model") == "Qwen3.8-27B"
@@ -442,6 +451,17 @@ def _identities(sample):
     return {sample["evidence"], sample.get("canonical_sha256", sample["evidence"])}
 
 
+def _same_joint_target(source, target):
+    """Only the display name may differ. Never drop the frozen joint signature."""
+    return target["workload"].startswith("joint-service-") and source == dict(
+        target, model=source["model"]
+    )
+
+
+def _unsafe(row, sample, cost):
+    return row["category"] == "negative" or not sample["matched"] or sample["gain"] <= cost
+
+
 def _estimate(rows, target, before, exclude, probes, cost, noise):
     target = _target(target)
     require(_finite(noise) and noise > 0 and _finite(cost) and cost >= 0, "invalid noise or cost")
@@ -473,26 +493,32 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
         available = max(r["available"], r["date"])
         if r["id"] in excluded or (as_of and available >= as_of):
             continue
-        # A probe freezes the fit, not safety decisions. Reviewed rejections
-        # still apply up to the requested as-of date, never after it.
-        if not is_probe and cutoff and available >= cutoff and r["category"] != "negative":
-            continue
+        # A probe freezes the fit, not safety decisions. Even an accepted
+        # observation can lose money under the current cost threshold.
+        after_probe = not is_probe and cutoff is not None and available >= cutoff
         options = []
         for sample in r["samples"]:
             if not _identities(sample).isdisjoint(held):
                 continue
-            f = _distance(target, sample)
+            alias = target["workload"].startswith("joint-service-") and sample["target"] != target
+            if alias and (is_probe or not _same_joint_target(sample["target"], target)):
+                continue
+            if (alias or after_probe) and not _unsafe(r, sample, cost):
+                continue
+            # An alias may preserve an exact veto. A renamed model alone
+            # cannot supply a fresh positive or a target-side probe.
+            f = _distance(target, dict(sample, target=target) if alias else sample)
             if f is None:
                 continue
             d = sum(x * x for x in f[1:])
-            if (is_probe or r["category"] == "negative") and d != 0:
+            if (is_probe or after_probe or r["category"] == "negative") and d != 0:
                 continue
-            options.append((d, f, sample))
+            options.append((d, f, sample, alias or after_probe))
         require(not is_probe or options, "unreviewed or unmatched probe")
         if not options:
             continue
         # Multiple workloads from one archive are correlated. Use the closest once.
-        dist, features, sample = min(options, key=lambda x: (x[0], x[1]))
+        dist, features, sample, veto_only = min(options, key=lambda x: (x[0], x[1]))
         identities = _identities(sample)
         require(identities.isdisjoint(seen), "duplicate measurement across experiments")
         seen.update(identities)
@@ -505,7 +531,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
             decision=r["decision"],
             **sample,
         )
-        if not sample["matched"] or r["category"] == "negative":
+        if veto_only or not sample["matched"] or r["category"] == "negative":
             blocked.append(detail)
         elif is_probe:
             measured.append(detail)
@@ -543,14 +569,24 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
         # A first target probe with no usable history updates the unit-variance
         # zero-mean model. Keep prior=None to distinguish it from a fitted zero.
         vector = [1.0] + [0.0] * (len(design[0][0]) - 1) if design else [1.0]
-        estimate = transfer(design, vector, gains, noise, cost)
-        if candidates:
-            result["prior"] = estimate["prior"]
-        result.update({k: estimate[k] for k in ("posterior", "sd", "net_lower")})
-        if result["net_lower"] <= 0:
-            result["reasons"].append("insufficient net lower bound")
+        try:
+            estimate = transfer(design, vector, gains, noise, cost)
+        except ArithmeticError:
+            estimate = None
+        if not estimate or not all(
+            _finite(estimate[k]) for k in ("prior", "posterior", "sd", "net_lower")
+        ) or estimate["sd"] <= 0:
+            # Keep the original evidence and apply rejection rules below even
+            # if no meaningful posterior could be computed.
+            result["reasons"].append("unstable transfer fit")
         else:
-            result["route"] = "probe"
+            if candidates:
+                result["prior"] = estimate["prior"]
+            result.update({k: estimate[k] for k in ("posterior", "sd", "net_lower")})
+            if result["net_lower"] > 0:
+                result["route"] = "probe"
+            else:
+                result["reasons"].append("insufficient net lower bound")
     if blocked or any(r["gain"] <= cost for r in measured + candidates if r["distance"] == 0):
         result["route"] = "avoid"
         result["reasons"].append("matched rejection, failed correctness or nonpositive net gain")
@@ -591,10 +627,13 @@ def holdout(root=ROOT, *, cross_model_only=False):
         for obs in r["samples"]:
             exclude = [r["id"]]
             if cross_model_only:
+                # Exclusions carry every raw/content identity of the excluded
+                # archive. A later import cannot retroactively mask an older row.
                 exclude.extend(
                     v["id"]
                     for v in rows
-                    if any(s["target"]["model"] == obs["target"]["model"] for s in v["samples"])
+                    if max(v["available"], v["date"]) < r["date"]
+                    and any(s["target"]["model"] == obs["target"]["model"] for s in v["samples"])
                 )
             prediction = _estimate(rows, obs["target"], r["date"], exclude, (), 0.0, 0.1)
             errors = {

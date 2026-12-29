@@ -7,7 +7,7 @@ from statistics import NormalDist
 import numpy as np
 
 
-def cover(nodes, options, interactions):
+def cover(nodes, options, interactions, *, intervention=None):
     """Binary exact cover. null pair cost forbids incompatible implementations."""
     from scipy.optimize import Bounds, LinearConstraint, milp
     names = list(options)
@@ -30,9 +30,37 @@ def cover(nodes, options, interactions):
                         LinearConstraint(x+y-z, -np.inf, 1)]
         if cost is None:
             constraints.append(LinearConstraint(z, 0, 0))
-    result = milp(costs, integrality=1, bounds=Bounds(0, 1), constraints=constraints)
+    result = milp(costs, integrality=1, bounds=Bounds(0, 1), constraints=constraints,
+                  options={"mip_rel_gap": 0.} if intervention is not None else None)
     if not result.success:
         raise ValueError("no verified feasible cover")
+    if intervention is not None:
+        # Sum affected component counts as base-(N+1) digits. One higher
+        # intervention beats every combination of lower digits. Never mix
+        # these units with hours using an arbitrary epsilon in the objective.
+        if (set(intervention) != set(names) or any(
+                type(v) is not int or v not in range(5) for v in intervention.values())):
+            raise ValueError("invalid intervention tiers")
+        tiers = [len(options[k][0]) * (len(nodes)+1)**(intervention[k]-1)
+                 if intervention[k] else 0 for k in names] + [0]*len(interactions)
+        if len(set(intervention.values())) > 1 and any(
+                tiers[i] and result.x[i] > .5 for i in range(n)):
+            from decimal import Decimal
+
+            def hours(solution):
+                return sum(Decimal(str(c)) for c, x in zip(costs, solution.x) if x > .5)
+
+            best = hours(result)
+            # Scale the constraint relative to the quoted budget. Check the
+            # chosen discrete costs independently of the solver's tolerances.
+            scale = 1e6 / max(1., float(best))
+            bound = LinearConstraint(np.asarray(costs)*scale, -np.inf, float(best)*scale)
+            second = milp(tiers, integrality=1, bounds=Bounds(0, 1),
+                          constraints=[*constraints, bound], options={"mip_rel_gap": 0.})
+            if second.success and (hours(second), round(second.fun)) < (
+                    best, round(np.dot(tiers, result.x))):
+                return dict(selected=[k for i, k in enumerate(names) if second.x[i] > .5],
+                            cost=float(hours(second)))
     return dict(selected=[k for i, k in enumerate(names) if result.x[i] > .5],
                 cost=float(result.fun))
 
@@ -79,13 +107,15 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
     """ICM on signed SLA margins. successors[i][j] permits j after trying i.
 
     With no feasible second trial the two-step value reduces to the one-step
-    probability. The default retains every distinct pair and the original draws.
+    probability. Every candidate uses the same standard-normal innovations.
     Providing card_seconds additionally ranks feasible policies by pass rate
     per expected card-second. The caller must supply the hard successor mask.
     """
     x, y, q = map(lambda a: np.asarray(a, float), (x, y, candidates))
-    if len(x) != len(y) or len(x) < 2 or not len(q) or y.ndim != 2:
+    if len(x) != len(y) or len(x) < 2 or not len(q) or y.ndim != 2 or not y.shape[1]:
         raise ValueError("need paired observations and at least one candidate")
+    if type(draws) is not int or draws < 1:
+        raise ValueError("need a positive number of draws")
     if successors is not None:
         successors = np.asarray(successors)
         if (successors.shape != (len(q), len(q)) or successors.dtype != np.bool_
@@ -105,7 +135,10 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
     weights = np.linalg.solve(kernel(x, x)+.01*np.eye(y.size), cross.T).T
     mean = weights @ y.ravel()
     cov = kernel(q, q) + .01*np.eye(len(mean)) - weights @ cross.T
-    args = (m, seed, draws, successors, card_seconds)
+    # Independent designs for first outcomes and conditional noise. Generating
+    # either within the loops would attach simulation noise to candidate order.
+    rng = np.random.default_rng(seed)
+    args = (m, _innovations(rng, draws, m), _innovations(rng, 128, m), successors, card_seconds)
     if calibration is None:
         return _acquire(mean, cov, *args)
     # Couple the raw and corrected forecasts with identical random draws.
@@ -126,29 +159,41 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
     return [dict(s, raw_gp=lookup[s["index"]]) for s in scores]
 
 
-def _acquire(mean, cov, m, seed, draws, successors, card_seconds, *, details=False):
-    rng = np.random.default_rng(seed)
+def _innovations(rng, draws, m):
+    """Mirror stratified half-normal magnitudes over every orthant that fits.
+
+    The three-margin GP uses 16 points per orthant at the default 128 draws.
+    Keep the requested sample count for small or non-divisible custom budgets.
+    """
+    groups, tail = divmod(draws, 1 << m)
+    if not groups:
+        return rng.standard_normal((draws, m))
+    normal = NormalDist()
+    levels = [normal.inv_cdf(.5 + .5 * (i + .5) / groups) for i in range(groups)]
+    magnitudes = np.column_stack([rng.permutation(levels) for _ in range(m)])
+    signs = 1 - 2 * ((np.arange(1 << m)[:, None] >> np.arange(m)) & 1)
+    mirrored = (magnitudes[:, None, :] * signs).reshape(-1, m)
+    return np.vstack((mirrored, rng.standard_normal((tail, m))))
+
+
+def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=False):
     count = len(mean) // m
     scores = []
     for i in range(count):
         idx = np.arange(i*m, (i+1)*m)
         block = cov[np.ix_(idx, idx)]
-        delta = rng.standard_normal((draws, m)) @ np.linalg.cholesky(block).T
+        delta = first @ np.linalg.cholesky(block).T
         success = (mean[idx]+delta >= 0).all(axis=1)
         value = success.astype(float)
         alternatives = []
         for j in range(count):
-            if j == i:
-                continue
-            # Keep all one-step samples identical when only the budget changes.
-            draws_j = rng.standard_normal((128, m))
-            if successors is not None and not successors[i, j]:
+            if j == i or (successors is not None and not successors[i, j]):
                 continue
             other = np.arange(j*m, (j+1)*m)
             link = cov[np.ix_(idx, other)]
             beta = np.linalg.solve(block, link)
             residual = cov[np.ix_(other, other)] - link.T @ beta
-            noise = draws_j @ np.linalg.cholesky(residual).T
+            noise = second @ np.linalg.cholesky(residual).T
             conditional = mean[other] + delta @ beta
             p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
             value = np.maximum(value, p)
@@ -172,25 +217,43 @@ def _acquire(mean, cov, m, seed, draws, successors, card_seconds, *, details=Fal
 def transfer(history, target, probes, noise, cost):
     """Bayesian linear regression. Rows are [features, benefit]; include intercept explicitly."""
     t = np.asarray(target, float)
-    if noise <= 0 or cost < 0:
+    if (t.ndim != 1 or not t.size or not np.isfinite(t).all()
+            or not np.isfinite([noise, cost]).all() or noise <= 0 or cost < 0):
         raise ValueError("invalid uncertainty or cost")
+    variance = float(noise) * float(noise)
+    if not np.isfinite(variance) or variance <= 0:
+        raise FloatingPointError("unrepresentable observation variance")
     precision = np.eye(len(t))
     rhs = np.zeros(len(t))
+
     def update(features, gain):
         f = np.asarray(features, float)
-        if f.shape != t.shape:
-            raise ValueError("inconsistent features")
-        precision[:] += np.outer(f, f)/noise**2
-        rhs[:] += f*gain/noise**2
-    for f, gain in history:
-        update(f, gain)
-    prior = float(t @ np.linalg.solve(precision, rhs))
-    for gain in probes:
-        update(t, gain)
-    mu = float(t @ np.linalg.solve(precision, rhs))
-    sd = float(np.sqrt(t @ np.linalg.solve(precision, t)))
-    return dict(prior=prior, posterior=mu, sd=sd, net_lower=mu-1.96*sd-cost,
-                route="canary" if len(probes) and mu-1.96*sd > cost else "review")
+        if (f.shape != t.shape or not np.isfinite(f).all() or not np.isscalar(gain)
+                or not np.isfinite(gain)):
+            raise ValueError("inconsistent features or gain")
+        precision[:] += np.outer(f, f)/variance
+        rhs[:] += f*gain/variance
+        # If adding one is no longer representable, the unit prior may have
+        # disappeared. Do not rank candidates using that overconfident fit.
+        if np.any(np.spacing(precision.diagonal()) > 1):
+            raise FloatingPointError("unit prior lost in transfer fit")
+
+    try:
+        with np.errstate(over="raise", divide="raise", invalid="raise"):
+            for f, gain in history:
+                update(f, gain)
+            prior = float(t @ np.linalg.solve(precision, rhs))
+            for gain in probes:
+                update(t, gain)
+            mu = float(t @ np.linalg.solve(precision, rhs))
+            sd = float(np.sqrt(t @ np.linalg.solve(precision, t)))
+    except np.linalg.LinAlgError as exc:
+        raise FloatingPointError("unusable transfer precision") from exc
+    lower = mu-1.96*sd-cost
+    if not np.isfinite([prior, mu, sd, lower]).all() or (sd == 0 and t.any()):
+        raise FloatingPointError("unusable transfer moments")
+    return dict(prior=prior, posterior=mu, sd=sd, net_lower=lower,
+                route="canary" if len(probes) and lower > 0 else "review")
 
 
 def plan(case):

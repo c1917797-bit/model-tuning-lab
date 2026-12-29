@@ -123,17 +123,9 @@ def _history(root, before):
         text = path.read_text(encoding="utf-8")
         require(hashlib.sha256(text.encode()).hexdigest() == row["sha256"], "changed record")
         record = memory.lessons.mapping(text, path.name)
-        p, data = record["protocol"], record["results"]
+        p = record["protocol"]
+        # inventory authenticated both pins against the same immutable record.
         keys = memory._identities(sample)
-        if "content_sha256" in data:
-            content = data["content_sha256"]
-            require(
-                evidence.identity(content)
-                and content not in keys
-                and content in set(memory._hashes(record)),
-                "unbound or reused joint content",
-            )
-            keys.add(content)
         require(all(map(evidence.identity, keys)) and seen.isdisjoint(keys), "duplicate evidence")
         seen.update(keys)
         require(
@@ -252,14 +244,17 @@ def _groups(history, case, policy, profile, candidates, before):
         group = groups.get(digest(p["treatment"]))
         if group is None:
             continue
+        blocked = memory._unsafe(row, sample, policy["cost"])
+        if blocked and memory._same_joint_target(
+            sample["target"], evidence.memory_target(case, policy, profile, group["cfg"])
+        ):
+            # The live exact path excludes this candidate. Replay must not
+            # recommend it solely on the strength of a different model.
+            group["blocked_by"].append(row["id"])
+            continue
         vector = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
             continue
-        blocked = (
-            row["category"] == "negative"
-            or not sample["matched"]
-            or sample["gain"] <= policy["cost"]
-        )
         # A missing runtime review must not silently erase a previously applicable veto.
         if blocked:
             group["blocked_by"].append(row["id"])
@@ -307,9 +302,13 @@ def _fit(case, policy, group):
         runtime_proofs=[proof for _, _, _, proof in rows],
         record_sha256=[r["sha256"] for r, _, _, _ in rows],
     )
+    content = [
+        r["sample"]["canonical_sha256"] for r, *_ in rows if "canonical_sha256" in r["sample"]
+    ]
     return dict(
         ids=[r["id"] for r, _, _, _ in rows],
         evidence=[r["sample"]["evidence"] for r, _, _, _ in rows],
+        **({"canonical_evidence": content} if content else {}),
         posterior=fit["posterior"],
         sd=fit["sd"],
         net_lower=fit["net_lower"],

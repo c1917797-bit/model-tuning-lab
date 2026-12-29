@@ -422,8 +422,13 @@ def plan(
     items = prepare(case, space, profile, policy, root=root, before=before)
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
-    past = {r["evidence"] for v in items.values() for r in v["memory"]["evidence"]}
-    past.update(h for v in items.values() if v["transfer"] for h in v["transfer"]["evidence"])
+    past = set()
+    for item in items.values():
+        for sample in item["memory"]["evidence"]:
+            past.update(switch_memory._identities(sample))
+        if item["transfer"]:
+            past.update(item["transfer"]["evidence"])
+            past.update(item["transfer"].get("canonical_evidence", ()))
     rows = []
     requests = []
     floor = None
@@ -437,7 +442,9 @@ def plan(
         floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
-        require(row["evidence"] not in past, "already included in prior")
+        require(
+            past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"
+        )
         if history is not None:
             history.append(gp.observe(step, row))
         item = items[row["candidate"]]

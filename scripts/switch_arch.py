@@ -164,7 +164,7 @@ def build_architecture(source, target, catalog):
             not isinstance(catalog.get("evidence"), str) or not catalog["evidence"].strip()):
         raise ValueError("unreviewed catalog or config digest mismatch")
     changed = [n for n in dst["nodes"] if src["signatures"].get(n) != dst["signatures"][n]]
-    accepted, excluded = {}, {}
+    accepted, excluded, intervention = {}, {}, {}
     options = catalog.get("options")
     if not isinstance(options, dict) or not options:
         raise ValueError("no implementation catalog")
@@ -183,6 +183,13 @@ def build_architecture(source, target, catalog):
             excluded[name] = changes
         else:
             accepted[name] = [covers, cost]
+            # Only break ties between equally priced, already reviewed covers.
+            if mode == "reuse":
+                intervention[name] = 0
+            elif mode == "adapt":
+                intervention[name] = 1 if item.get("kind") == "configuration" else 2
+            else:
+                intervention[name] = 4 if item.get("kind") == "operator" else 3
     missing = set(dst["nodes"]) - {node for covers, _ in accepted.values() for node in covers}
     if missing:
         raise ValueError(f"require reviewed implementations for {sorted(missing)}")
@@ -207,7 +214,8 @@ def build_architecture(source, target, catalog):
     accepted = dict(sorted(accepted.items()))
     return dict(source=src, target=dst, changed=changed, excluded=excluded,
                 removed=sorted(set(src["nodes"]) - set(dst["nodes"])),
-                graph=dict(nodes=dst["nodes"], options=accepted, interactions=interactions),
+                graph=dict(nodes=dst["nodes"], options=accepted, interactions=interactions,
+                           intervention={k: intervention[k] for k in accepted}),
                 evidence=catalog["evidence"], cost_unit="hours", catalog_sha256=_digest(catalog))
 
 

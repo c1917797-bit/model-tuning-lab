@@ -205,9 +205,7 @@ def holdout(
                 model=sample["target"]["model"],
                 decision=row["decision"],
                 gain=gain,
-                unsafe_or_unprofitable=row["category"] == "negative"
-                or gain is None
-                or gain <= cost,
+                unsafe_or_unprofitable=memory._unsafe(row, sample, cost),
                 errors={
                     k: abs(score - gain)
                     for k, score in forecast["predictions"].items()

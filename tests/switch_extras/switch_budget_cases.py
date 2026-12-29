@@ -2,6 +2,7 @@
 
 from itertools import product
 import json
+import math
 from pathlib import Path
 import random
 import sys
@@ -280,7 +281,14 @@ class BudgetCases(unittest.TestCase):
         self.policy["budget"] = 4
         two = self.select()
         self.assertEqual(two["method"], "two")
-        self.assertGreater(decision["ranking"][0]["one"], two["ranking"][0]["one"])
+        # A second slot can change the optimum, but must never redraw a
+        # first-step forecast. A shared best candidate in both slots is valid.
+        self.assertEqual(
+            {r["candidate"]: r["one"] for r in decision["ranking"]},
+            {r["candidate"]: r["one"] for r in two["ranking"]},
+        )
+        self.assertEqual(two["ranking"][0]["two"], max(r["two"] for r in two["ranking"]))
+        self.assertGreater(two["ranking"][0]["two"], decision["ranking"][0]["one"])
 
     def test_mixed_costs_and_singleton(self):
         seen = {r["candidate"] for r in self.rows}
@@ -334,24 +342,41 @@ class ControllerCases(unittest.TestCase):
                 samples=[{"1": control, str(width): test}, {str(width): test, "1": control}] * 2,
             )
 
-        source = dict(arms=[arm(2, 0.4), arm(4, 0.4), arm(8, 0.7)])
-        self.assertEqual(switch_engine.select(source, []), 4)
-        self.assertEqual(switch_engine.select(source, [arm(4, 0.7)]), 2)
+        for times in ((0.4, 0.4, 0.7), (1.2, 0.7, 1.4)):
+            source = dict(arms=[arm(w, t) for w, t in zip((2, 4, 8), times)])
+            first = switch_engine.select(source, [])
+            seen = [arm(first, 0.7)]
+            trained = source["arms"] + seen
+            left = [a["width"] for a in source["arms"] if a["width"] != first]
+            forecasts = search(
+                [[math.log2(a["width"]), int(i >= 3)] for i, a in enumerate(trained)],
+                [switch_engine.points(a) for a in trained],
+                [[math.log2(w), 1] for w in left],
+            )
+            chosen = switch_engine.select(source, seen)
+            by_width = {left[s["index"]]: s["one"] for s in forecasts}
+            self.assertEqual(by_width[chosen], max(by_width.values()))
+        # In the second fixture the best estimated single trial differs from
+        # the two-step ranking, which can no longer be executed.
+        self.assertGreater(by_width[chosen], forecasts[0]["one"])
 
     def test_projection_last_attempt_preserves_two_trial_scores(self):
         pool = [32, 16, 8, 4, 2, 1]
-        times = [1, 0.7, 0.4, 0.8, 0.8, 0.7, 0.6]
-        source = dict(
-            results={
-                str(w): dict(median_ms=d, timing_ms=[d] * 8, correctness=True)
-                for w, d in zip([64] + pool, times)
-            }
-        )
-        two = switch_trial.rank(source, pool, {})
-        one = switch_trial.rank(source, pool, {}, remaining=1)
-        self.assertEqual((two[0]["rows"], one[0]["rows"]), (2, 8))
+        for times in ([1, 0.7, 0.4, 0.8, 0.8, 0.7, 0.6], [1, 1.2, 0.9, 1, 0.6, 0.7, 1.2]):
+            source = dict(
+                results={
+                    str(w): dict(median_ms=d, timing_ms=[d] * 8, correctness=True)
+                    for w, d in zip([64] + pool, times)
+                }
+            )
+            two = switch_trial.rank(source, pool, {})
+            one = switch_trial.rank(source, pool, {}, remaining=1)
+            for results, metric in ((two, "two"), (one, "one")):
+                order = [(round(r[metric], 2), r["expected_gain"]) for r in results]
+                self.assertEqual(order, sorted(order, reverse=True))
+            self.assertEqual({r["rows"]: r for r in one}, {r["rows"]: r for r in two})
         self.assertGreater(one[0]["one"], two[0]["one"])
-        self.assertEqual({r["rows"]: r for r in one}, {r["rows"]: r for r in two})
+        self.assertGreater(two[0]["two"], one[0]["two"])
 
     def test_projection_one_eligible_arm(self):
         pool = [32, 16, 8, 4, 2, 1]
