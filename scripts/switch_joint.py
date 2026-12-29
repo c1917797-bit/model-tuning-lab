@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -25,13 +26,14 @@ import switch_reprofile
 import switch_rebase
 import switch_traffic
 import switch_phase_pair
+import switch_screen_prefix as prefix
 from switch_p0 import save, DEMO
+from switch_query_rewrite import _load as load
 from switch_trial import digest, require, script_id
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/switch_joint.json"
 EXAMPLES = ROOT / "examples/switch_profile"
-load = switch_loop.load
 
 
 def defaults(case, profile, *, aux_trace=None):
@@ -370,16 +372,27 @@ def trial(
     root=ROOT,
     before=None,
     rewrite_reserves=None,
+    screen_allocation=None,
+    screen_allocation_sha256=None,
+    screen_diagnostic=None,
+    screen_model=None,
+    settle_screen=None,
 ):
     """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
 
     The caller owns authorization, deadlines and endpoint leases. All configuration
     and code paths used for acquisition must be independently checked by the owner.
     An attributed baseline requires after_events(folder) to return the event file after release.
+    A pinned screen requires settle_screen(request, receipt) -> (extended_allocation, pin).
     A screen by itself never establishes the independent quality/performance goal.
     """
     require(phase in ("prefill", "decode"), "invalid reprofile phase")
     require(not aux.required(case), "private auxiliary trace is for offline replay only")
+    funded = prefix.PIN in case
+    require(
+        callable(settle_screen) if funded else settle_screen is None,
+        "need settle_screen exactly when using a screen allocation",
+    )
     attributed = "attribution" in profile
     require(
         (after_events is None and not attributed) or (attributed and callable(after_events)),
@@ -395,7 +408,15 @@ def trial(
         "baseline capture drift",
     )
     space = switch_space.enumerate_space(case)
-    replay = dict(root=root, before=before, rewrite_reserves=rewrite_reserves)
+    replay = dict(
+        root=root,
+        before=before,
+        rewrite_reserves=rewrite_reserves,
+        screen_allocation=screen_allocation,
+        screen_allocation_sha256=screen_allocation_sha256,
+        screen_diagnostic=screen_diagnostic,
+        screen_model=screen_model,
+    )
     plan = rank.plan(case, space, profile, policy, history, **replay)
     if plan["decision"]["action"] != "screen":
         return plan
@@ -413,17 +434,32 @@ def trial(
         profile=profile,
         history=history,
         attempt_dir=attempt_dir,
-        root=root,
-        before=before,
         timeout_s=timeout_s,
         max_requests=max_requests,
-        rewrite_reserves=rewrite_reserves,
+        **replay,
     )
     save(out / "stream.json", receipt)
+    if funded:
+        # Preserve the raw receipt on a failed settlement. Never reprice a
+        # different history or allow a retry to replace this completed step.
+        closed = settle_screen(deepcopy(request), deepcopy(receipt))
+        require(type(closed) in (tuple, list) and len(closed) == 2, "missing screen settlement")
+        source, pin = closed
+        require(
+            type(source) is dict
+            and type(source.get("leases")) is list
+            and len(source["leases"]) == len(history) + 1
+            and digest(dict(source, leases=source["leases"][:-1])) == screen_allocation_sha256
+            and digest(source) == pin,
+            "screen settlement must append one closed lease to the pinned history",
+        )
+        replay.update(screen_allocation=source, screen_allocation_sha256=pin)
     updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
-    if updated["observations"][-1]["hard_failures"] or updated["decision"].get(
-        "screen_budget", {}
-    ).get("overrun_ns"):
+    if (
+        updated["observations"][-1]["hard_failures"]
+        or updated["decision"].get("screen_budget", {}).get("overrun_ns")
+        or (funded and updated["decision"]["action"] == "budget_review")
+    ):
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
@@ -496,9 +532,39 @@ def transition(args, case):
     )
 
 
+def _screen_options(args, case):
+    path = getattr(args, "screen_allocation", None)
+    pin = getattr(args, "screen_allocation_sha256", None)
+    diagnostic = getattr(args, "screen_diagnostic", None)
+    if prefix.PIN not in case:
+        require(path is None and pin is None and diagnostic is None, "unbound screen allocation")
+        return {}
+    require(
+        path is not None and pin is not None and "rewrite_reserves_sha256" in case,
+        "supply --screen-allocation and --screen-allocation-sha256 with a reserved case",
+    )
+    if "rewrite_profile_sha256" in case:
+        require(diagnostic is None, "selected rewrite profile conflicts with --screen-diagnostic")
+        diagnostic = args.profile
+    source = load(path)
+    require(
+        type(source) is dict
+        and digest(source) == pin
+        and digest(source.get("header")) == case[prefix.PIN],
+        "different screen allocation or header",
+    )
+    return dict(
+        screen_allocation=source,
+        screen_allocation_sha256=pin,
+        screen_diagnostic=diagnostic,
+        screen_model=args.model if diagnostic is not None else None,
+    )
+
+
 def run(args, out):
     fixture = args.mode == "demo"
     case = load(CONFIG if fixture else args.case)
+    screen = _screen_options(args, case)
     path = getattr(args, "rewrite_reserves", None)
     reserves = None
     require(
@@ -506,9 +572,7 @@ def run(args, out):
         "supply both case pin and --rewrite-reserves",
     )
     if path is not None:
-        from switch_query_rewrite import _load
-
-        reserves = _load(path)
+        reserves = load(path)
         require(
             isinstance(reserves, dict) and digest(reserves) == case["rewrite_reserves_sha256"],
             "different rewrite reservation",
@@ -582,6 +646,8 @@ def run(args, out):
                 "switch_state_capture",
                 "switch_onboarding",
                 "task_cost",
+                "skill_evolution",
+                "check_skill_registry",
                 "switch_planner",
                 "switch_cost",
                 "switch_space",
@@ -594,6 +660,7 @@ def run(args, out):
         if "integration_request" in entry:
             save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
+            require(not screen, "cannot verify screen allocation before tuning")
             audit, _ = aux.verify(
                 case, private, policy=load(args.policy) if args.policy else None, before=args.before
             )
@@ -795,6 +862,7 @@ def run(args, out):
         calibration_audit=args.calibration_audit,
         aux_trace=private,
         rewrite_reserves=reserves,
+        **screen,
     )
     if args.cost_inputs:
         from switch_joint_accounting import export_inputs
@@ -857,6 +925,18 @@ def run(args, out):
             "switch_target_update",
             "switch_screen_budget",
             "switch_screen_usage",
+            "switch_screen_prefix",
+            "switch_task_timeline",
+            "switch_query_rewrite",
+            "switch_rewrite_preflight",
+            "switch_rewrite_tokenizer",
+            "switch_rewrite_capacity",
+            "switch_rewrite_search",
+            "switch_rewrite_capture",
+            "switch_rewrite_metrics",
+            "switch_rewrite_execution",
+            "switch_rewrite_timing",
+            "switch_rewrite_feedback",
             "switch_rewrite_budget",
             "switch_rewrite_cost",
             "switch_rewrite_usage",
@@ -921,6 +1001,8 @@ def run(args, out):
             "switch_state_capture",
             "switch_onboarding",
             "task_cost",
+            "skill_evolution",
+            "check_skill_registry",
             "switch_joint_transfer",
             "switch_joint_accounting",
             "switch_arch",
@@ -1034,8 +1116,11 @@ def main(argv=None):
                 "events",
                 "aux-trace",
                 "rewrite-reserves",
+                "screen-allocation",
+                "screen-diagnostic",
             ):
                 s.add_argument("--" + k, type=Path)
+            s.add_argument("--screen-allocation-sha256")
         else:
             s.add_argument("--trace", choices=("compute", "communication"), default="compute")
             s.set_defaults(

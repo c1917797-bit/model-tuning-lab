@@ -4,6 +4,8 @@
 
 ## 一次失败如何影响后续验收
 
+如果要从筛选第一步就考虑这些费用，先[冻结共享额度并逐次重算](SWITCH_SCREEN_PREFIX.md)。已结账的筛选交接必须提供整项清单，含全部原始中断记录。此时 `previously_debited_screen_ns` 包含已核对的额外费用与中断占用，`additional_screen_ns` 为零。任务结束时可传入 `--task-journal`、`--task-clock` 和 `--task-clock-sha256` [逐笔核对](SWITCH_TASK_TIMELINE.md)。已封账的未完成任务保留 `task_closed`，不得继续执行下一段。
+
 在 `fb070fbaa` 上，若正式四份回执预留刚好用满总额，中途失败的独立采样只参与凭据去重，正式预算仍显示可容纳全套回执。用原始请求、测试词表、模拟的 6 卡租约和合成时钟复现如下。
 
 | 数值 | 卡纳秒 | 口径 |

@@ -1,7 +1,11 @@
 """Audit closed step leases after the joint decision and its rewrite handoff were replayed."""
 
+import math
+
+import switch_joint_contract as contract
 import switch_rewrite_separation as separation
 from switch_rewrite_usage import _claim, _number
+from switch_screen_usage import _quantity
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -93,6 +97,104 @@ def _step(row, proofs, lease, charge):
     )
 
 
+def _frame(lease, i, hardware, clock, seen, cursor):
+    _fields(
+        lease,
+        "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations",
+    )
+    _claim(seen, lease["lease_sha256"])
+    _claim(seen, lease["release_sha256"])
+    start, end = lease["start_ns"], lease["end_ns"]
+    require(
+        type(lease["step"]) is int
+        and lease["step"] == i
+        and lease["hardware_sha256"] == hardware
+        and lease["clock_sha256"] == clock
+        and _number(lease["devices"])
+        and lease["devices"] > 0
+        and _number(start)
+        and _number(end)
+        and cursor <= start < end,
+        "screen lease hardware, step or clock",
+    )
+
+
+def _activation_floors(row, receipt, lease):
+    """Use the verified receipt's original per-activation clock, including arrival offsets."""
+    mixed = "wall" in row
+    require(
+        type(receipt) is dict
+        and receipt.get("protocol") == (contract.ARRIVALS if mixed else contract.PROTOCOL)
+        and receipt.get("candidate") == row["candidate"]
+        and receipt.get("request_sha256") == row["request_sha256"]
+        and receipt.get("scope") == row["scope"]
+        and digest([receipt["protocol"], receipt["request_sha256"], receipt.get("cells")])
+        == row["content_sha256"]
+        and digest(separation.identities(receipt)) == row["evidence"],
+        "different screen receipt or activation proofs",
+    )
+    stamps = iter(lease["activations"])
+    for cell in receipt["cells"]:
+        for pair in cell["pairs"]:
+            for arm in pair:
+                stamp = next(stamps)
+                requests = arm["requests"]
+                if mixed:
+                    # The verified arrival clock already includes the dispatch delay in end_ms.
+                    ms = max(
+                        _quantity(r["arrival_ms"]) + _quantity(r["end_ms"])
+                        for group in requests
+                        for r in group
+                    )
+                else:
+                    ms = max(_quantity(r["end_ms"]) for r in requests)
+                require(
+                    arm["released"] is True
+                    and 0 < ms * 10**6 <= stamp["end_ns"] - stamp["start_ns"],
+                    "screen below individual activation floor",
+                )
+
+
+def verify_step(request, row, proofs, lease, *, hardware_sha256, clock_sha256, receipt=None):
+    """Account for one replayed, closed trial without requiring a winning decision."""
+    require(
+        _number(request.get("step"))
+        and digest(request) == row["request_sha256"]
+        and row["candidate"] == request["candidate"] == digest(request["treatment"])
+        and type(proofs) is list
+        and proofs
+        and digest(proofs) == row["evidence"]
+        and bound_sha(row["content_sha256"])
+        and bound_sha(hardware_sha256),
+        "different screen request or proofs",
+    )
+    usage = row["screen_usage"]
+    for name in ("control", "treatment"):
+        dims = [request[name][k] for k in ("tp", "dp", "pp")]
+        data = usage["by_arm"][name]
+        require(
+            all(map(_positive, dims))
+            and math.prod(dims) == data["cards"]
+            and len(proofs) == 2 * data["activations"],
+            "screen topology or count drift",
+        )
+    seen = {hardware_sha256, row["request_sha256"], row["evidence"], row["content_sha256"]}
+    _claim(seen, clock_sha256)
+    for sample, ranks in proofs:
+        require(
+            type(ranks) is dict and ranks and ranks.keys() == {str(j) for j in range(len(ranks))},
+            "missing screen ranks",
+        )
+        _claim(seen, sample)
+        for value in ranks.values():
+            _claim(seen, value)
+    _frame(lease, request["step"], hardware_sha256, clock_sha256, seen, 0)
+    result = _step(row, proofs, lease, usage["charged_ns"])
+    if receipt is not None:
+        _activation_floors(row, receipt, lease)
+    return dict(result, activation_floor_checked=receipt is not None)
+
+
 def verify(plan, decision, ledger, *, executions):
     """Register only leases, atomically after checking the whole private ledger."""
     _fields(ledger, "schema plan_sha256 decision_sha256 clock_sha256 leases")
@@ -126,27 +228,9 @@ def verify(plan, decision, ledger, *, executions):
     for i, (row, proofs, lease, charge) in enumerate(
         zip(rows, decision["screen_proofs"], leases, charges)
     ):
-        _fields(
-            lease,
-            "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations",
-        )
-        _claim(seen, lease["lease_sha256"])
-        _claim(seen, lease["release_sha256"])
-        start, end = lease["start_ns"], lease["end_ns"]
-        require(
-            type(lease["step"]) is int
-            and lease["step"] == i
-            and lease["hardware_sha256"] == hardware
-            and lease["clock_sha256"] == ledger["clock_sha256"]
-            and _number(lease["devices"])
-            and lease["devices"] > 0
-            and _number(start)
-            and _number(end)
-            and cursor <= start < end,
-            "screen lease hardware, step or clock",
-        )
+        _frame(lease, i, hardware, ledger["clock_sha256"], seen, cursor)
         steps.append(_step(row, proofs, lease, charge))
-        cursor = end
+        cursor = lease["end_ns"]
     require(
         _positive(budget["spent_ns"]) and budget["spent_ns"] == sum(charges), "screen total drift"
     )

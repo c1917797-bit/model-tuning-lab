@@ -1,6 +1,8 @@
 """Fixture-only closed leases. No allocator, device, model, or measured runtime."""
 
 from copy import deepcopy
+from fractions import Fraction
+import math
 from pathlib import Path
 import sys
 import unittest
@@ -11,10 +13,11 @@ with patch.object(sys, "path", [str(ROOT / "scripts"), str(Path(__file__).parent
     import switch_rewrite_budget_cases as paid
     import switch_rewrite_separation as separation
     import switch_screen_leases as leases
+    import switch_screen_usage_cases as samples
     from switch_trial import digest
 
 
-def example_screen_ledger(plan, decision, *, clock_sha256=None, start_ns=1):
+def example_screen_ledger(plan, decision, *, clock_sha256=None, start_ns=1, receipts=None):
     """Synthesize enough time for each activation. Only usable in an isolated test."""
     if plan["scope"] != "fixture":
         raise ValueError("fixture plan required")
@@ -28,6 +31,8 @@ def example_screen_ledger(plan, decision, *, clock_sha256=None, start_ns=1):
     )
     for i, (row, proofs) in enumerate(zip(decision["observations"], decision["screen_proofs"])):
         by_arm = row["screen_usage"]["by_arm"]
+        if receipts is not None:
+            arms = [arm for cell in receipts[i]["cells"] for pair in cell["pairs"] for arm in pair]
         cells = 1 if "wall" in row else len(row["cells"])
         rounds = len(proofs) // (2 * cells)
         cursor = start_ns + 5
@@ -39,6 +44,17 @@ def example_screen_ledger(plan, decision, *, clock_sha256=None, start_ns=1):
             demand = warmup if turn == 0 else data["observed_floor_ns"] - warmup
             units = cells * len(ranks) * (1 if turn == 0 else rounds - 1)
             end = cursor + max(1, (demand + units - 1) // units)
+            if receipts is not None:
+                requests = arms[j]["requests"]
+                groups = requests if "wall" in row else [requests]
+                end = cursor + math.ceil(
+                    10**6
+                    * max(
+                        Fraction(str(r.get("arrival_ms", 0))) + Fraction(str(r["end_ms"]))
+                        for group in groups
+                        for r in group
+                    )
+                )
             marks.append(
                 dict(sample_sha256=sample, ranks_sha256=digest(ranks), start_ns=cursor, end_ns=end)
             )
@@ -60,6 +76,71 @@ def example_screen_ledger(plan, decision, *, clock_sha256=None, start_ns=1):
     return result
 
 
+class ScreenStep(unittest.TestCase):
+    def example(self, fixture):
+        f, request, receipt = fixture()
+        request["step"] = 3
+        receipt["request_sha256"] = digest(request)
+        row, usage = samples.ScreenUsage().assess(f, request, receipt)
+        row["screen_usage"] = usage
+        proofs = separation.identities(receipt)
+        hardware = digest("test hardware")
+        plan = dict(scope="fixture", arms={"new_native": {"hardware_sha256": hardware}})
+        decision = dict(observations=[row], screen_proofs=[proofs])
+        lease = example_screen_ledger(plan, decision)["leases"][0]
+        lease["step"] = request["step"]
+        return dict(
+            request=request,
+            row=row,
+            proofs=proofs,
+            lease=lease,
+            receipt=receipt,
+            hardware_sha256=hardware,
+            clock_sha256=lease["clock_sha256"],
+        )
+
+    def test_move_one_ns_between_adjacent_control_activations(self):
+        for fixture, elapsed in ((samples._fixed, 6_000_000), (samples._arrivals, 130_000_000)):
+            args = self.example(fixture)
+            self.assertFalse(args["row"]["screening_pass"])
+            full = leases.verify_step(**args)
+            self.assertTrue(full["activation_floor_checked"])
+            marks = args["lease"]["activations"]
+            self.assertEqual(marks[3]["end_ns"] - marks[3]["start_ns"], elapsed)
+            marks[3]["end_ns"] -= 1
+            marks[4]["start_ns"] -= 1
+            self.assertEqual(
+                leases.verify_step(**dict(args, receipt=None)),
+                dict(full, activation_floor_checked=False),
+            )
+            with self.assertRaisesRegex(ValueError, "activation floor"):
+                leases.verify_step(**args)
+
+    def test_step_rejects_relabelled_timings_topology_and_proofs(self):
+        base = self.example(samples._fixed)
+        for key in ("hardware_sha256", "clock_sha256"):
+            with self.assertRaises(ValueError):
+                leases.verify_step(**dict(base, **{key: digest("other")}))
+        for edit in ("receipt", "request", "proof", "step", "identity", "ranks", "devices"):
+            args = deepcopy(base)
+            if edit == "receipt":
+                args["receipt"]["cells"][0]["pairs"][0][0]["requests"][0]["end_ms"] -= 1
+            elif edit == "request":
+                args["request"]["control"]["tp"] = 2
+            elif edit == "proof":
+                args["proofs"][0][0] = digest("other")
+            elif edit == "step":
+                args["lease"]["step"] = 0
+            elif edit == "identity":
+                args["lease"]["release_sha256"] = args["proofs"][0][1]["0"]
+            elif edit == "ranks":
+                args["row"]["screen_usage"]["by_arm"]["control"]["cards"] = 2
+            else:
+                args["lease"]["devices"] = 3
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                leases.verify_step(**args)
+
+
 class ClosedScreens(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -72,7 +153,8 @@ class ClosedScreens(unittest.TestCase):
         first = trial.replay()["decision"]["request"]
         history = [trial.f.simulate(first, (1.15, 1.3))]
         second = trial.replay(history)["decision"]["request"]
-        cls.decision = trial.replay([*history, trial.f.simulate(second)])
+        cls.receipts = [*history, trial.f.simulate(second)]
+        cls.decision = trial.replay(cls.receipts)
         key = cls.decision["decision"]["rewrite_validation"]["plan_sha256"]
         cls.plan = next(e["plan"] for e in trial.entries if digest(e["plan"]) == key)
         cls.ledger = example_screen_ledger(cls.plan, cls.decision)
@@ -84,6 +166,22 @@ class ClosedScreens(unittest.TestCase):
             ledger,
             executions=store or separation.Executions(),
         )
+
+    def test_unequal_workloads_require_actual_activation_times_before_next_step(self):
+        i = 0
+        args = dict(
+            request=self.decision["requests"][i],
+            row=self.decision["observations"][i],
+            proofs=self.decision["screen_proofs"][i],
+            receipt=self.receipts[i],
+            hardware_sha256=self.plan["arms"]["new_native"]["hardware_sha256"],
+            clock_sha256=self.ledger["clock_sha256"],
+        )
+        with self.assertRaisesRegex(ValueError, "activation floor"):
+            leases.verify_step(**args, lease=self.ledger["leases"][i])
+        full = example_screen_ledger(self.plan, self.decision, receipts=self.receipts)
+        report = leases.verify_step(**args, lease=full["leases"][i])
+        self.assertEqual(report, dict(self.verify(full)["steps"][i], activation_floor_checked=True))
 
     def test_bill_warmups_and_idle_per_step_and_register_only_leases(self):
         ledger = deepcopy(self.ledger)

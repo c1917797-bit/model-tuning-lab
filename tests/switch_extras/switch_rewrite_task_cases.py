@@ -264,6 +264,8 @@ class TaskAllocation(unittest.TestCase):
         self.assertIn("task_budget", bill["reasons"])
 
     def test_profile_retry_linked_screen_and_actual_primary_share_one_allocation(self):
+        import switch_screen_prefix_cases as funding
+
         # Rebuild a second raw diagnostic after the failed activation in pass1.
         helper = fx.fx
         sample = self.diag
@@ -324,6 +326,8 @@ class TaskAllocation(unittest.TestCase):
         price = paid.example_price(selected)
         book = budget.book([dict(plan=selected, price=price)])
         case[budget.PIN] = digest(book)
+        source = funding.allocation(book, cap=10**16, diagnostic=digest(bundle))
+        case[funding.prefix.PIN] = digest(source["header"])
         case["price"] = dict(prefill_tps=10000, decode_tps=5000, setup_s=1, card_seconds=1000000)
         profile = helper.link.profile(case, folder)
         trial = helper.Decisions()
@@ -351,13 +355,24 @@ class TaskAllocation(unittest.TestCase):
                 history,
                 root=trial.root,
                 rewrite_reserves=book,
+                screen_allocation=source,
+                screen_allocation_sha256=digest(source),
+                screen_diagnostic=folder,
             )
 
         draw = select([])["decision"]
         self.assertEqual(draw["action"], "screen")
-        winner = select([trial.simulate(draw["request"], (0.5,))])
+        self.assertEqual(
+            draw["screen_budget"]["settlement"]["diagnostic_ns"],
+            helper.link.replay(bundle, folder)["total_charged_ns"],
+        )
+        receipt = trial.simulate(draw["request"], (0.5,))
+        source["leases"].append(funding.close(selected, trial, draw, receipt, start=end))
+        winner = select([receipt])
         self.assertEqual(winner["decision"]["action"], "screening_pass")
-        screens = screening.example_screen_ledger(selected, winner, start_ns=end)
+        screens = screening.example_screen_ledger(
+            selected, winner, start_ns=end, receipts=[receipt]
+        )
         delta = screens["leases"][-1]["end_ns"]
         main = sections[0]
         for arm in paid.samples._arms(main):
@@ -385,6 +400,7 @@ class TaskAllocation(unittest.TestCase):
         m = register(kw, 10**16, diagnostic=self.diag_rows + lease["leases"])
         result = run(kw, m)
         self.assertEqual(result["task"]["lease_count"], 4)
+        self.assertEqual(result["task"]["additional_screen_ns"], 0)
         self.assertTrue(result["separation"]["screen_lease_verified"])
         self.assertTrue(result["separation"]["compared_execution_groups"])
         self.assertEqual(

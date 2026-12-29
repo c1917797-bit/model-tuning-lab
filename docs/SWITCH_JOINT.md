@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+共享额度的换模计划先冻结[四档报价](SWITCH_REWRITE_BUDGET.md)和[筛选前的预算登记](SWITCH_SCREEN_PREFIX.md)。每次选点前用 `--screen-allocation`、`--screen-allocation-sha256` 复核已结束的租约、独立诊断和中断。需要另附独立诊断时使用 `--screen-diagnostic`。任务结束时按[日志与租约逐笔核对](SWITCH_TASK_TIMELINE.md)。
+
 每次换模按[指定的原始数据集](../benchmarks/query_rewrite/README.md)交付固定 Batch 1、5、8、16 两组对照表。联合计划中的 `fixed_batch_benchmark.fixed_batch_matrix` 从未测开始。[核对执行记录](SWITCH_REWRITE_SEPARATION.md)后仍须逐项检查正式回执。选点前复核[关闭分块后的调度下限](SWITCH_CAPACITY_GUARD.md)，迁移建议需考虑[目标观测的配对波动](SWITCH_TARGET_NOISE.md)。
 
 四档采集按[事件边界](SWITCH_REWRITE_WORKER_GUARD.md)检查配置和缓存。独立诊断先用 [profile-balance](SWITCH_REWRITE_PROFILE_SERIES.md) 核对每个历史尝试，复核成功并不授权重试。跨模型选择时[汇总同来源复测并估计成对波动](SWITCH_TRANSFER_CALIBRATION_GUARD.md)，保留每条适用的负面记录。

@@ -7,6 +7,10 @@ before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+When sharing a budget, [replay closed leases before every draw](../../../../docs/SWITCH_SCREEN_PREFIX.md).
+Count reviewed interruptions against attempts and card time. If no candidate
+can finish the full protocol, report the gap and preserve the original rows.
+At task close, [match the task journal to each lease](../../../../docs/SWITCH_TASK_TIMELINE.md).
 Before any budgeted continuation, [reconcile the whole allocation](../../../../docs/SWITCH_REWRITE_TASK.md).
 Check screening, failed attempts, independent profiles and both formal pairs
 against the separately retained lease register. Apply both the shared limit

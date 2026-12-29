@@ -2,6 +2,8 @@
 
 ## 当前换模必测项
 
+用户只说“用我给定的数据集进行性能测试”时，也从下列原件开始。先执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`。以返回的四行、两组对照建立验收表。共享额度下每次选点都[核对已结束的租约](../../../../docs/SWITCH_SCREEN_PREFIX.md)。如果余额不足，列出缺口，保留全部档位和原始行。封账时另[逐笔核对任务日志](../../../../docs/SWITCH_TASK_TIMELINE.md)。
+
 按[固定批量协议](../../../../benchmarks/query_rewrite/README.md)核对仓内原始 `query_rewrite.jsonl`。
 每个模型切换都要在固定 Batch 1、5、8、16 下覆盖全部 357 行。先比较新模型原生版和优化版，再与老模型最优版对照。
 单独保留 320 行可比主测和 37 行补测，禁止以并发档位、32 行筛选、历史规范化副本或其他同名文件替代。

@@ -301,6 +301,28 @@ def verify(case, policy, request, receipt, seen):
     )
 
 
+def _reserve_attempt(directory, policy, request, allocation):
+    """Reserve once per verified attempt, retaining all earlier exclusive markers."""
+    stem = f"{digest(policy)}-{request['step']}"
+    path = Path(directory) / (stem + ".attempt")
+    if allocation is not None:
+        # rank.plan has already replayed the request preceding each failure,
+        # its release, review, charge and remaining trial budget.
+        retries = 0
+        for failure in allocation["screen_failures"]:
+            if failure["step"] != request["step"]:
+                continue
+            require(
+                path.is_file()
+                and path.read_text(encoding="ascii") == failure["request_sha256"] + "\n",
+                "missing or different reviewed screen attempt",
+            )
+            retries += 1
+            path = Path(directory) / f"{stem}.retry-{retries}.attempt"
+    with path.open("x", encoding="ascii") as f:
+        f.write(digest(request) + "\n")
+
+
 def collect(
     case,
     policy,
@@ -317,6 +339,10 @@ def collect(
     timeout_s=30,
     max_requests=4096,
     rewrite_reserves=None,
+    screen_allocation=None,
+    screen_allocation_sha256=None,
+    screen_diagnostic=None,
+    screen_model=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -326,6 +352,7 @@ def collect(
     case, policy, request, references = deepcopy((case, policy, request, references))
     import switch_joint_rank
 
+    blocked = set()
     planned = switch_joint_rank.plan(
         case,
         switch_space.enumerate_space(case),
@@ -335,6 +362,11 @@ def collect(
         root=root,
         before=before,
         rewrite_reserves=rewrite_reserves,
+        screen_allocation=screen_allocation,
+        screen_allocation_sha256=screen_allocation_sha256,
+        screen_diagnostic=screen_diagnostic,
+        screen_model=screen_model,
+        _blocked=blocked,
     )
     expected = planned["decision"]
     require(
@@ -367,16 +399,15 @@ def collect(
             and all(min(request[k]["concurrency"], total) <= 128 for k in ("control", "treatment")),
             "arrival window or worker budget exceeded",
         )
-    if policy["scope"] == "service":
+    if policy["scope"] == "service" or (screen_allocation is not None and attempt_dir is not None):
         require(attempt_dir is not None, "service needs a persistent attempt directory")
         # Reserve before activation. A failed trial stays consumed, even without a receipt.
-        path = Path(attempt_dir) / f"{digest(policy)}-{request['step']}.attempt"
-        with path.open("x", encoding="ascii") as f:
-            f.write(digest(request) + "\n")
+        _reserve_attempt(attempt_dir, policy, request, screen_allocation)
     name = request["candidate"]
     cells = []
     seen = switch_rebase.proof_ids(policy)
     seen.update(planned.get("verified_ids", ()))
+    seen.update(blocked)
     for i, w in _groups(case):
         refs = references if i is None else references[i]
         pairs = []
@@ -388,6 +419,8 @@ def collect(
             for arm in order:
                 cfg = request["control"] if arm == "control" else request["treatment"]
                 sid = digest(uuid.uuid4().hex)
+                require(sid not in seen, "stale activation or sample")
+                separation.check_screen(profile, (sid,))
                 rows = None
                 with activate(arm, deepcopy(cfg), sid) as proof:
                     if policy["scope"] == "service":

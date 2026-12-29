@@ -10,6 +10,7 @@ import switch_joint_evidence as evidence
 import switch_memory
 import switch_rebase
 import switch_screen_budget
+import switch_screen_prefix as prefix
 import switch_screen_usage
 import switch_rewrite_separation as separation
 import switch_speculation as spec
@@ -273,7 +274,9 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     return items
 
 
-def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_history=None):
+def select(
+    case, items, profile, policy, rows, *, continuation_floor=None, gp_history=None, settlement=None
+):
     enabled = policy.get("gp_calibration", False)
     require(type(enabled) is bool, "gp_calibration must be a boolean")
     if enabled and gp_history is None:
@@ -293,7 +296,7 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
     objective = policy.get("objective", "pass_probability")
     require(objective in ("pass_probability", EFFICIENCY), "unknown acquisition objective")
     efficient = objective == EFFICIENCY
-    remaining = policy["budget"] - len(rows)
+    remaining = policy["budget"] - len(rows) - (settlement or {}).get("interrupted_count", 0)
     require(remaining >= 0, "joint budget exceeded")
     seen = {r["candidate"] for r in rows}
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
@@ -312,7 +315,7 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
     accounting = {}
     seconds = None
     if price is not None:
-        budget = switch_screen_budget.Budget(case, items, rows)
+        budget = switch_screen_budget.Budget(case, items, rows, settlement=settlement)
         affordable = budget.fits
         seconds = max(0, budget.left) / switch_screen_budget.NS
         accounting["screen_budget"] = budget.summary()
@@ -353,7 +356,7 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         return dict(
             common,
             action="screening_pass" if budget.terminal(winner) <= budget.left else "budget_review",
-            remaining=policy["budget"] - len(rows),
+            remaining=policy["budget"] - len(rows) - (settlement or {}).get("interrupted_count", 0),
         )
     # The verifier combines relative and (when supplied) absolute goals across
     # workloads. A screen can pass during cold start, before fitting the GP.
@@ -572,6 +575,8 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
+        if settlement is not None:
+            request[prefix.PREFIX] = settlement["prefix_sha256"]
         if separation.PIN in case:
             request[separation.PIN] = case[separation.PIN]
     return dict(**common, action="screen", method=method, request=request, ranking=shortlist)
@@ -589,6 +594,11 @@ def plan(
     calibration_audit=False,
     aux_trace=None,
     rewrite_reserves=None,
+    screen_allocation=None,
+    screen_allocation_sha256=None,
+    screen_diagnostic=None,
+    screen_model=None,
+    _blocked=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
@@ -622,8 +632,20 @@ def plan(
             and case[separation.PIN] == profile["evidence_sha256"],
             "different rewrite profile for screening",
         )
+    funding = prefix.start(
+        case,
+        rewrite_reserves,
+        receipts,
+        screen_allocation,
+        screen_allocation_sha256,
+        screen_diagnostic,
+        screen_model,
+    )
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
+    require(
+        funding is None or funding.claimed.isdisjoint(seen), "reused screening allocation proof"
+    )
     separation.check_screen(profile, seen)
     past = spec.evidence_ids(case) | consumed
     require(past.isdisjoint(previous_ids), "draft evidence included in earlier trials")
@@ -636,10 +658,24 @@ def plan(
     rows = []
     requests = []
     floor = None
+
+    def choose(*, final=False):
+        def draw(settlement):
+            return select(
+                case,
+                items,
+                profile,
+                policy,
+                rows,
+                continuation_floor=floor,
+                gp_history=history if enabled or not final else None,
+                settlement=settlement,
+            )
+
+        return draw(None) if funding is None else funding.select(draw, seen)
+
     for receipt in receipts:
-        step = select(
-            case, items, profile, policy, rows, continuation_floor=floor, gp_history=history
-        )
+        step = choose()
         require(step["action"] == "screen", "no further trial permitted")
         # Reconstruct the rate threshold from the verified prefix. No field in
         # a submitted receipt can override the continuation or stopping rule.
@@ -651,6 +687,8 @@ def plan(
             row["screen_usage"] = switch_screen_usage.assess(
                 case, req, receipt, items[row["candidate"]]["card_seconds"]
             )
+        if funding is not None:
+            funding.close(req, row, receipt, seen)
         require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"
@@ -677,16 +715,11 @@ def plan(
         rows.append(row)
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
+    decision = choose(final=True)
+    if funding is not None and _blocked is not None:
+        _blocked.update(funding.claimed)
     return dict(
-        decision=select(
-            case,
-            items,
-            profile,
-            policy,
-            rows,
-            continuation_floor=floor,
-            gp_history=history if enabled else None,
-        ),
+        decision=decision,
         **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),
         **({"auxiliary_audit": audit} if audit else {}),
         observations=rows,

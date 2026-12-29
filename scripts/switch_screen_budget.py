@@ -4,6 +4,7 @@ from fractions import Fraction
 import math
 
 from switch_screen_usage import ceil_ns
+import switch_screen_prefix as prefix
 from switch_trial import require
 from switch_tuning import positive
 
@@ -11,7 +12,7 @@ NS = 10**9
 
 
 class Budget:
-    def __init__(self, case, items, rows):
+    def __init__(self, case, items, rows, *, settlement=None):
         price = case["price"]
         require(positive(price["card_seconds"]), "invalid card-second budget")
         self.reserved = "rewrite_reserves_sha256" in case
@@ -31,6 +32,17 @@ class Budget:
             self.charges.append(actual)
         self.spent = sum(self.charges)
         self.left = self.limit - self.spent
+        self.settlement = settlement
+        require(
+            (prefix.PIN in case) == (settlement is not None), "missing verified screening prefix"
+        )
+        if settlement is not None:
+            require(
+                self.reserved
+                and self.spent + settlement["extra_ns"] == settlement["settled_spent_ns"],
+                "screen floor and lease charges disagree",
+            )
+            self.left = prefix.available(self.limit, settlement) - settlement["settled_spent_ns"]
 
     @staticmethod
     def screen(item):
@@ -59,7 +71,8 @@ class Budget:
             remaining_ns=max(0, self.left),
             overrun_ns=max(0, -self.left),
             rewrite_reserved=self.reserved,
-            measured_lease=False,
+            measured_lease=self.settlement is not None and bool(self.charges),
+            **({"settlement": self.settlement} if self.settlement is not None else {}),
         )
 
     def shortlist(self, ordered, remaining, efficient):

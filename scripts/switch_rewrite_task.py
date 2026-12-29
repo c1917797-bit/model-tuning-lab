@@ -4,6 +4,7 @@ from pathlib import Path
 
 import switch_rewrite_separation as separation
 import switch_rewrite_usage as usage
+import switch_screen_prefix as funding
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -19,13 +20,31 @@ def arguments(parser):
     parser.add_argument("--task-manifest", type=Path)
     parser.add_argument("--task-sha256")
     parser.add_argument("--screen-ledger", type=Path)
+    parser.add_argument("--task-journal", type=Path)
+    parser.add_argument("--task-clock", type=Path)
+    parser.add_argument("--task-clock-sha256")
 
 
 def inputs(args, read):
+    events = None
+    fields = (args.task_journal, args.task_clock, args.task_clock_sha256)
+    if any(v is not None for v in fields):
+        import json
+        from switch_query_rewrite import _unique
+
+        require(
+            all(fields) and args.task_manifest and args.task_sha256,
+            "need task journal, pinned clock and pinned manifest",
+        )
+        with args.task_journal.open(encoding="utf-8") as src:
+            events = [json.loads(line, object_pairs_hook=_unique) for line in src]
     return dict(
         task_manifest=read(args.task_manifest) if args.task_manifest else None,
         task_sha256=args.task_sha256,
         screen_ledger=read(args.screen_ledger) if args.screen_ledger else None,
+        task_journal=events,
+        task_clock=read(args.task_clock) if args.task_clock else None,
+        task_clock_sha256=args.task_clock_sha256,
     )
 
 
@@ -75,39 +94,24 @@ def _screen_interrupts(manifest, decision, screen_ledger, seen):
     last = -1
     after = 0
     for attempt in manifest["screen_failures"]:
-        usage._fields(
-            attempt,
-            _SLOT + " step request_sha256 failure_sha256 reason "
-            "sample_proofs review_sha256 reviewed_ns",
-        )
-        step = attempt["step"]
+        require(type(attempt) is dict, "unbound interrupted screen")
+        step = attempt.get("step")
         require(
-            decision
-            and usage._number(step)
-            and last <= step < len(decision["requests"])
-            and attempt["request_sha256"] == digest(decision["requests"][step])
-            and attempt["reason"]
-            in ("timeout", "oom", "activation", "engine", "interrupted", "release", "aborted"),
+            decision and usage._number(step) and last <= step < len(decision["requests"]),
             "unbound interrupted screen",
         )
         leases = screen_ledger["leases"]
-        start, end, at, devices = [
-            attempt[k] for k in ("start_ns", "end_ns", "reviewed_ns", "devices")
-        ]
+        # A reviewed interruption may change the next candidate. Its original
+        # request is sealed into the successful retry's funding prefix.
+        request = decision["requests"][step]
+        original = attempt.get("request_sha256") if funding.PREFIX in request else digest(request)
+        if step:
+            after = max(after, leases[step - 1]["end_ns"])
+        after = funding.interruption(attempt, step, original, after, seen)
         require(
-            all(usage._number(i) for i in (start, end, at, devices))
-            and devices > 0
-            and (not step or leases[step - 1]["end_ns"] <= start)
-            and after <= start < end < at < leases[step]["start_ns"],
+            after <= leases[step]["start_ns"],
             "screen interruption must be released and reviewed before retry",
         )
-        require(type(attempt["sample_proofs"]) is list, "missing interrupted proof list")
-        for value in (
-            attempt["failure_sha256"],
-            attempt["review_sha256"],
-            *attempt["sample_proofs"],
-        ):
-            usage._claim(seen, value)
         rows.append(
             dict(
                 attempt,
@@ -115,7 +119,7 @@ def _screen_interrupts(manifest, decision, screen_ledger, seen):
                 clock_sha256=manifest["clock_sha256"],
             )
         )
-        last, after = step, at + 1
+        last = step
     return rows
 
 
@@ -193,7 +197,9 @@ def reconcile(
 ):
     """Combine measured costs once. Screening quotes are already debited in the handoff."""
     m = task_manifest
+    settled = decision is not None and "settlement" in decision["decision"]["screen_budget"]
     if m is None and task_sha256 is None and screen_ledger is None:
+        require(not settled, "settled screen requires the pinned task manifest and screen ledger")
         require(
             previous_account is None or previous_account.get("task") is None,
             "missing previous task manifest",
@@ -228,7 +234,9 @@ def reconcile(
         screen_spent = checked["total_ns"]
         bill["separation"]["screen_lease_verified"] = True
     interrupted = _screen_interrupts(m, decision, screen_ledger, seen)
-    if decision is not None and decision.get(separation.PIN) is not None:
+    if decision is not None and (
+        decision.get(separation.PIN) is not None or (settled and m["diagnostic_sha256"] is not None)
+    ):
         require(
             profile.windows
             and max(w[3] for w in profile.windows)
@@ -269,6 +277,16 @@ def reconcile(
     paid = sum(charged.values())
     overhead = paid - bill["paid_ns"]
     debited = 0 if decision is None else decision["decision"]["screen_budget"]["spent_ns"]
+    if settled:
+        funding.final_check(decision, m, screen_ledger["leases"], diag["charged_ns"])
+        require(
+            diag.get("reviewed_ns") is None
+            or all(
+                lease["start_ns"] > diag["reviewed_ns"] for lease in [*screen.leases, *interrupted]
+            ),
+            "screen precedes diagnostic review",
+        )
+        debited = screen_charge + actual["screen_failure"]
     extra = screen_charge - debited + actual["screen_failure"]
     require(extra >= 0, "screen charge below prior debit")
     usable = min(h["limit_ns"] - overhead, bill["limit_ns"] - extra)

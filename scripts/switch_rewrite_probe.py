@@ -120,6 +120,9 @@ def request(
             "rewrite_profile_series",
             "rewrite_separation",
             "rewrite_task",
+            "query_rewrite",
+            "task_timeline",
+            "screen_prefix",
             "screen_leases",
             "rewrite_usage",
             "rewrite_cost",
@@ -133,6 +136,7 @@ def request(
             "joint_evidence",
         )
     }
+    scripts["task_cost"] = script_id("task_cost.py")
     return dict(
         schema=REQUEST,
         budget_sha256=budget_sha256,

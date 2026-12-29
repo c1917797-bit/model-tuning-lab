@@ -403,6 +403,9 @@ def main(argv=None):
                 args.task_manifest,
                 args.task_sha256,
                 args.screen_ledger,
+                args.task_journal,
+                args.task_clock,
+                args.task_clock_sha256,
             )
         ):
             require(

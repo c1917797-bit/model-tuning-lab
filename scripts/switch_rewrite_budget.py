@@ -12,6 +12,7 @@ import switch_rewrite_preflight as prep
 import switch_rewrite_usage as usage
 import switch_rewrite_separation as separation
 import switch_rewrite_task as task
+import switch_screen_prefix as funding
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -112,18 +113,23 @@ def book(entries):
         scripts={
             n: script_id("switch_" + n + ".py")
             for n in (
+                "query_rewrite",
                 "rewrite_cost",
                 "rewrite_budget",
                 "rewrite_usage",
                 "rewrite_abort",
                 "rewrite_separation",
                 "rewrite_task",
+                "rewrite_clock",
+                "task_timeline",
+                "screen_prefix",
                 "screen_leases",
                 "screen_budget",
                 "screen_usage",
                 "planner",
             )
-        },
+        }
+        | {"task_cost": script_id("task_cost.py")},
     )
 
 
@@ -203,7 +209,7 @@ def _handoff(result, plan, price, report, limit_ns):
         and key == digest(result["requests"][-1]["treatment"])
         and budget["screen_charges_ns"] == [r["screen_usage"]["charged_ns"] for r in rows]
         and budget["spent_ns"] == sum(budget["screen_charges_ns"])
-        and budget["remaining_ns"] == budget["limit_ns"] - budget["spent_ns"] == limit_ns
+        and budget["remaining_ns"] == funding.handoff(result, budget) == limit_ns
         and quote["total_ns"] <= limit_ns
         and digest(step["rewrite_validation"])
         == digest(dict(quote, candidate=key, available_ns=limit_ns, deficit_ns=0)),
@@ -250,6 +256,9 @@ def account(
     task_manifest=None,
     task_sha256=None,
     screen_ledger=None,
+    task_journal=None,
+    task_clock=None,
+    task_clock_sha256=None,
     _blocked=None,
 ):
     """Value the paid prefix and reserve all remaining legs before the next start."""
@@ -359,6 +368,27 @@ def account(
         blocked=_blocked,
     )
     result["task"] = allocation
+    timeline_inputs = (task_journal, task_clock, task_clock_sha256)
+    if any(value is not None for value in timeline_inputs):
+        import switch_task_timeline
+
+        require(
+            allocation is not None and all(value is not None for value in timeline_inputs),
+            "need task journal, pinned clock and pinned manifest",
+        )
+        timeline = switch_task_timeline.verify(task_manifest, *timeline_inputs)
+        require(timeline["actual_ns"] == allocation["actual_ns"], "different timeline usage")
+        allocation["timeline"] = timeline
+        if n < 4:
+            allocation["reasons"].append("task_closed")
+    if previous_account is not None:
+        old_timeline = (previous_account.get("task") or {}).get("timeline")
+        if old_timeline is not None:
+            require(
+                allocation is not None
+                and digest(allocation.get("timeline")) == digest(old_timeline),
+                "missing or changed closed task timeline",
+            )
     result["benchmark_shortfall_ns"] = gap
     result["benchmark_fits"] = gap == 0
     if allocation is not None:

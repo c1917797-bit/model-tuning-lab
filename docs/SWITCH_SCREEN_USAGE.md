@@ -1,5 +1,7 @@
 # 联合筛选的卡秒核对
 
+下文计算每笔筛选的计费下限。若已有独立的分配和释放凭据，按[逐次复核流程](SWITCH_SCREEN_PREFIX.md)在下一步排序前用实际租约校正，包含未入选轮次和中断。每个激活时间窗需单独满足原始回执，不能用另一次激活的空闲补足。
+
 当案例提供 `price` 时，[选点入口](../scripts/switch_joint_rank.py)先按冻结计划逐份重验[原始筛选回执](../scripts/switch_joint_evidence.py)，再调用 [`switch_screen_usage.assess`](../scripts/switch_screen_usage.py)。每份观测的 `screen_usage` 记录预算扣减的依据。它保留已验证的失败和超支，不会把未达标的试验当作免费尝试。
 
 ## 按实际执行顺序计时
