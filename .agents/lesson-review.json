@@ -863,5 +863,35 @@
     "related": [
       ".agents/workstreams/general-evolution/integration-evidence.json"
     ]
+  },
+  "exp-20261229-switch-cch910": {
+    "sha256": "acf70fb1e703113953dbbf8b250088a967ea6484c0307f48c2b90f6387d2fc83",
+    "skills": [
+      "ascend-operator-optimization",
+      "ascend-inference-tuning-loop"
+    ],
+    "reason": "仅阻断该轮 64 行 BF16 切分作为无损实现的复用。其他版本独立验证。",
+    "state": "adopted",
+    "review_by": "2027-06-24"
+  },
+  "exp-20261229-switch-barriers": {
+    "sha256": "144241274e9489901ebdfabf46f637622520a05c70ab582b7922cc6f2d557bec",
+    "skills": [
+      "ascend-operator-optimization",
+      "ascend-inference-tuning-loop"
+    ],
+    "reason": "单卡 K/V 投影同步策略通过局部验证。还需逐调用点分析，禁止外推为整模收益。",
+    "state": "pending",
+    "review_by": "2027-06-24"
+  },
+  "exp-20261229-switch-engine": {
+    "sha256": "de9f348e3d1f4a68f991a9fc8dcd0690b3ca6d178fa6f0b6342a00cdc57821ef",
+    "skills": [
+      "ascend-inference-tuning-loop",
+      "ascend-benchmark-evidence"
+    ],
+    "reason": "仅限 8 个短算术请求的引擎分组测试，需另测独立质量和服务负载，并复核进程清理告警。",
+    "state": "pending",
+    "review_by": "2027-06-24"
   }
 }

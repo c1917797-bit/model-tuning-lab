@@ -1,0 +1,147 @@
+id: exp-20261229-switch-engine
+schema: model-tuning-experiment/v1
+status: completed
+decision: inconclusive
+scope: fixed eight requests, engine only
+owner: model-tuning-lab
+objective: cch910 Qwen3.6-27B to Qwen3.8-27B native vLLM batch canary
+hypothesis: The source can prioritize two target batch trials while preserving each model's short-prompt outputs.
+git:
+  branch: work/switch-loop-cch910
+  base_commit: 0804bc5bacc1b2d48284bd17b6496142dbb60634
+  stage_commits: [ca554451fba791058bb97403468a6687a593b18a]
+environment:
+  model: Qwen3.6-27B to Qwen3.8-27B
+  source_commit: ca554451fba791058bb97403468a6687a593b18a
+  hardware_topology: {soc: Ascend910B4, physical: [2,3,4,5]}
+  runtime_topology: {tp: 4, scheduler: MAIN, worker_identity_checked: true}
+  runtime_image_manifest_sha256: 61584d790fa3668e7c43f0eb50a3e3a86d94b3eed15bce5ac82391ed383df229
+  dtype_or_quantization: BF16
+  cann_driver_firmware: {driver: 25.5.0, firmware: unknown}
+  source:
+    config_sha256: 69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c
+    index_sha256: a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b
+    tokenizer_sha256: 5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42
+  target:
+    config_sha256: 191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab
+    index_sha256: 77042094076611b69791a610065f28b7013b8c621795fa86ddccc8bac7d1b9df
+    tokenizer_sha256: 0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3
+  physical:
+  - 2
+  - 3
+  - 4
+  - 5
+protocol:
+  command: switch_engine.py PLAN MODEL RECEIPT [--source SOURCE_RECEIPT]
+  order: alternating control-first and candidate-first, same eight short arithmetic prompts
+  generation: {temperature: 0, seed: 0, max_tokens: 16, thinking: false, prefix_cache: false, eager: true}
+  acceptance_thresholds: [identical within-model input and output token IDs, 8 correct natural stops per group]
+  regression_thresholds: [any output change, any slowdown in median or maximum]
+  abort_conditions: [wrong ownership or identity, invalid trace, quality mismatch]
+  plan_sha256: d7e28fc8cf7488e532d0f48b7b30d2d67eac2a825e345c9d940c5338495cd98d
+  mode: engine
+  warmup: 1
+  repetitions: 4
+  primary_metric: within-model ratio of control and treatment median wall time
+  correctness_guardrails:
+  - check every token and reference
+  budget: 2
+  scripts:
+    switch_engine.py: a80f7e4724a068e4c2e1773791532375b71669025b0c47a829efaa3abb516641
+    switch_trial.py: bdc6ecec6a9059a4002ee5952c1e46baaf3997788af3f0153be0f8e934beb2e1
+    switch_projection.py: 754678a14f109eb5d20d833672d7f3dcd3f5ade00945d6a9582f5ae0bf42892b
+    switch_planner.py: 1dc273c899786960f7472f6d178e60285493d01feb0bd89dc9165f4d5777dde9
+artifacts:
+- sha256:7e8770277100f62d788845d915dceeffbc3988dff2f8b4d65246643f1cb1258d
+- sha256:ded6ff5a4d51b2fcb74a0e935f9d43841cc8b1d2971d45890337919031ab728a
+results:
+  baseline: Eight sequential generate calls, one prompt per call.
+  candidate: Grouping the same eight prompts, source sweep followed by two target choices.
+  boundary: No service, general quality, model switch speed or kernel claim. No automatic deployment.
+  lifecycle:
+    source_utc: ["2026-12-29T07:46:40Z", "2026-12-29T07:50:11Z"]
+    target_utc: ["2026-12-29T08:03:06Z", "2026-12-29T08:05:58Z"]
+    preparation: First host preflight missed NumPy before admission. Recovered using host NumPy with isolated runtime image.
+    shutdown: Both managers force-closed their EngineCore and warned about shared memory cleanup. Both exited 0 with idle devices.
+  resources: {cards: 4, owner_seconds: 383, npu_seconds: 1532, idle_before_after: true}
+  scope: fixed eight requests, engine only
+  evidence: aaa14693e5a67a29d9cb360de8ec2035924a0d57c7b751fdae06ff93c7cd889b
+  plan_sha256: d7e28fc8cf7488e532d0f48b7b30d2d67eac2a825e345c9d940c5338495cd98d
+  deployment_permitted: false
+  complete: true
+  feedback:
+  - width: 4
+    matched: true
+    gain: 1.5539966177703977
+    route: canary
+    worst_time_margin: 1.534466125626186
+    calibration:
+      prior: 1.5354004986614818
+      posterior: 1.544652299213181
+      sd: 0.07053456158585983
+      net_lower: 1.4064045585048959
+      route: canary
+  - width: 8
+    matched: true
+    gain: 4.091450789602229
+    route: canary
+    worst_time_margin: 4.074534961087658
+    calibration:
+      prior: 4.066718418419244
+      posterior: 4.0790230806993355
+      sd: 0.07053456158585983
+      net_lower: 3.9407753399910503
+      route: canary
+  load_seconds:
+  - 91.12444221973419
+  - 91.6922516701743
+  software:
+    vllm: 0.30.0+empty
+    vllm_ascend: 0.30.0
+    torch: 2.10.0+cpu
+    torch_npu: 2.10.0.post7
+  paired_medians_s:
+    source:
+    - batch: 2
+      control: 4.153634904418141
+      treatment: 3.179610049817711
+      output_tokens: 23
+      correct: 8
+      matched: true
+    - batch: 4
+      control: 4.177849209867418
+      treatment: 1.6378876147791743
+      output_tokens: 23
+      correct: 8
+      matched: true
+    - batch: 8
+      control: 4.392850199714303
+      treatment: 0.8600976197049022
+      output_tokens: 23
+      correct: 8
+      matched: true
+    target:
+    - batch: 4
+      control: 4.188128369860351
+      treatment: 1.6398331699892879
+      output_tokens: 23
+      correct: 8
+      matched: true
+    - batch: 8
+      control: 4.183928784914315
+      treatment: 0.8217557151801884
+      output_tokens: 23
+      correct: 8
+      matched: true
+  batch_choices:
+  - 4
+  - 8
+reservation_seconds:
+- 211.0
+- 172.0
+decision_reason: Eight short prompts only. Grouped wall time includes generate call
+  overhead. Screening completed. General utility and quality remain unverified.
+next_loop: Review paired evidence and independent quality before changing policy.
+rollback:
+  command: Native MAIN one-shot owner exited
+  verified: true

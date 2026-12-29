@@ -145,6 +145,25 @@
       "skill_sha256": "6d9fe46cbad243715c4135e3054f610565db5d0247ee98022e8b7daae021609c",
       "review_by": "2027-12-24",
       "when": []
+    },
+    {
+      "id": "q36-kv-row-cut",
+      "terms": [
+        "layer3-kv-row-cut",
+        "第3层KV行分块"
+      ],
+      "claim": "reuse",
+      "effect": "block",
+      "skill": "ascend-operator-optimization",
+      "source": ".agents/experiments/exp-20261229-switch-cch910.yaml",
+      "scope": "仅限本次 910B4 BF16 Qwen3.6 投影的 64 行基线和六个实测切分",
+      "action": "六种行切分均发生位差，最大绝对差 0.015625。不得把该轮切分作为无损实现迁移。保留矩阵形状，另测同步开销。",
+      "sha256": "acf70fb1e703113953dbbf8b250088a967ea6484c0307f48c2b90f6387d2fc83",
+      "skill_sha256": "38283336eba437c37c1f7cd77aa5b8b6ba58355c76deb4c56c76448bde89c48a",
+      "review_by": "2027-06-24",
+      "when": [
+        "exp-20261229-switch-cch910"
+      ]
     }
   ],
   "cases": [
@@ -238,6 +257,30 @@
         "hypic-quality",
         "hypic-plugin",
         "hypic-speed"
+      ],
+      "stop": false
+    },
+    {
+      "task": "layer3-kv-row-cut exp-20261229-switch-cch910",
+      "claim": "reuse",
+      "expect": [
+        "q36-kv-row-cut"
+      ],
+      "stop": true
+    },
+    {
+      "task": "第3层KV行分块 exp-20261229-switch-barriers",
+      "claim": "reuse",
+      "expect": [
+        "q36-kv-row-cut"
+      ],
+      "stop": false
+    },
+    {
+      "task": "layer3-kv-row-cut exp-20261229-switch-cch910",
+      "claim": "diagnose",
+      "expect": [
+        "q36-kv-row-cut"
       ],
       "stop": false
     }

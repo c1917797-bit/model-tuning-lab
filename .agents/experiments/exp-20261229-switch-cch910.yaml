@@ -8,9 +8,9 @@ objective: Test the switch loop at canary scope on cch910. No service promotion.
 git:
   branch: work/switch-loop-cch910
   base_commit: 22ae331b1
-  stage_commits: []
+  stage_commits: [0804bc5bacc1b2d48284bd17b6496142dbb60634]
 environment:
-  source_commit: null
+  source_commit: 0804bc5bacc1b2d48284bd17b6496142dbb60634
   model: Qwen3.6-27B layer 3 K/V only
   model_revision: a8ad2c26fb707ff8c245806315b03e3b4b74595528492423af5dae0ce39b4d9b
   tokenizer_revision: null
@@ -21,7 +21,7 @@ environment:
   runtime_topology: {}
 protocol:
   primary_metric: matched throughput under correctness and latency limits
-  correctness_guardrails: [same output tokens, same workload, confirmed device execution]
+  correctness_guardrails: [bit-identical projection outputs, same workload, confirmed device execution]
   acceptance_thresholds: [valid paired evidence, one feedback update]
   regression_thresholds: [any correctness mismatch blocks progression]
   abort_conditions: [foreign workers, unresolved lease, identity drift, OOM, missing control]

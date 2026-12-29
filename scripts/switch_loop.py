@@ -5,6 +5,8 @@ import json
 import math
 import re
 import hashlib
+import subprocess
+import sys
 from pathlib import Path
 
 import check_skill_acceptance as routing
@@ -36,7 +38,7 @@ def load(path):
 def route(case):
     entries = routing.catalog()
     actions = ROUTES.copy()
-    if case["mode"] == "projection":
+    if case["mode"] in ("projection", "operator"):
         actions.insert(6, ("昇腾算子优化", "ascend-operator-optimization"))
     skills = {}
     for phrase, owner in actions:
@@ -50,6 +52,40 @@ def route(case):
     return skills, [w["id"] for w in warnings]
 
 
+def operator_check(case, selected):
+    """Run the existing maintainer's standalone scoring checks without reserving a device."""
+    spec = case["operator"]
+    implementation = spec["implementation"]
+    require(implementation in selected, "operator is not in the selected cover")
+    mode = case["catalog"]["options"][implementation]["mode"]
+    files = {"campaign": Path(spec["campaign"])}
+    if spec.get("report"):
+        files["report"] = Path(spec["report"])
+    if mode != "new":
+        require(spec.get("profile"), "need measured kernel attribution before optimizing")
+        files["profile"] = Path(spec["profile"])
+    def fingerprint():
+        return {key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in files.items()}
+    hashes = fingerprint()
+    require(hashes == spec["sha256"], "operator inputs changed")
+    folder = ROOT/".agents"/"skills"/"ascend-operator-optimization"/"scripts"
+    checker = folder/"check_score_inputs.py"
+    args = [sys.executable, "-X", "utf8", "-B", str(checker), "--campaign",
+            str(files["campaign"]), "--scoring-revision", spec["scoring_revision"]]
+    if "report" in files:
+        args += ["--report", str(files["report"])]
+    run = subprocess.run(args, capture_output=True, encoding="utf-8", timeout=30)
+    require(run.returncode in (0, 1, 2) and run.stdout.strip(), "unsupported CannBot inputs")
+    data = json.loads(run.stdout)
+    require(data["operator"] == spec["name"] and hashes == fingerprint(),
+            "wrong operator or unstable inputs")
+    state = {0:"review_build_and_oracle", 1:"baseline_measurement_required", 2:"blocked"}
+    return dict(next_action=state[run.returncode], score_inputs=data, inputs=hashes,
+                checker={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in (checker, folder/"audit_confirmation.py")},
+                device_requested=False, generation_started=False)
+
+
 def plan(case):
     skills, warnings = route(case)
     arc = build_architecture(case["source_path"], case["target_path"], case["catalog"])
@@ -57,6 +93,10 @@ def plan(case):
     result = dict(mode=case["mode"], case_sha256=digest(case), skills=skills, warnings=warnings,
                   changed=arc["changed"], excluded=arc["excluded"], cover=chosen,
                   deployment_permitted=False)
+    if case["mode"] == "operator":
+        return dict(**result, operator=operator_check(case, chosen["selected"]))
+    require(not any(case["catalog"]["options"][name]["mode"] == "new"
+                    for name in chosen["selected"]), "new implementation needs independent validation")
     for name in ("source", "target"):
         require(re.fullmatch("[a-f0-9]{64}", case[name+"_index"]), "missing weight index")
         result[name] = dict(config_sha256=arc[name]["sha256"], index_sha256=case[name+"_index"])
@@ -78,6 +118,7 @@ def plan(case):
         for side in ("source", "target"):
             require(re.fullmatch("[a-f0-9]{64}", case[side+"_tokenizer"]), "missing tokenizer")
             result[side]["tokenizer_sha256"] = case[side+"_tokenizer"]
+        require(result["source"] != result["target"], "identical checkpoint metadata")
         result.update(scripts={p: script_id(p) for p in FILES})
     elif case["mode"] == "service":
         from switch_online import schedule
@@ -118,7 +159,8 @@ def observe(case, frozen, receipt):
                     and type(report["complete"]) is bool, "truncated canary")
             require(set(report["versions"]) == {"torch", "torch_npu", "vllm", "vllm_ascend"},
                     "missing software identity")
-            require(report["start_ns"] < report["end_ns"] and report["load_seconds"] > 0
+            require(report["start_ns"] < report["end_ns"] and
+                    math.isfinite(report["load_seconds"]) and report["load_seconds"] > 0
                     and all(pids and all(type(pid) is int and pid > 0 for pid in pids)
                             for pids in report["workers"].values()), "invalid worker or load record")
             base_sample = report["arms"][0]["warmup"][0]
@@ -133,7 +175,8 @@ def observe(case, frozen, receipt):
                                 for k in ("ids", "prompt_ids")) and
                             type(sample["tokens"]) is int and 8 <= sample["tokens"] <= 128 and
                             math.isfinite(sample["seconds"]) and sample["seconds"] > 0 and
-                            0 <= sample["correct"] <= 8, "invalid engine sample")
+                            type(sample["correct"]) is int and 0 <= sample["correct"] <= 8,
+                            "invalid engine sample")
         feedback = []
         for arm in arms:
             row = dict(width=arm["width"], matched=arm["accepted"], gain=None, route="review")
@@ -174,6 +217,8 @@ def main():
         raise FileExistsError(args.out)
     if args.action == "plan":
         report = plan(case)
+    elif case["mode"] == "operator":
+        raise ValueError("operator preparation is CPU only")
     elif args.action == "observe":
         value = load(args.receipt)
         if case["mode"] in ("projection", "engine"):
