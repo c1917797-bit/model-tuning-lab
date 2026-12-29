@@ -210,6 +210,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["gdn-controls"]:
+        from switch_gdn_diagnose import main as controls_main
+        return controls_main(sys.argv[2:])
     if sys.argv[1:2] == ["gdn-holdout"]:
         from switch_gdn_holdout import main as holdout_main
         return holdout_main(sys.argv[2:])
