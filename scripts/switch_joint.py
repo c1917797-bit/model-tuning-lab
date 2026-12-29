@@ -220,6 +220,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
         "wall_speedup_goal",
         "local_speedup_scenario",
         "cache_rate_tolerance",
+        "objective",
     ):
         if key in policy:
             advisory[key] = policy[key]
@@ -328,7 +329,9 @@ def trial(
 def transition(args, case):
     inputs = (args.source_config, args.target_config, args.implementations)
     if not any(inputs):
-        require(not args.baseline_evidence, "provide the model pair and catalog")
+        require(
+            not (args.baseline_evidence or args.integration), "provide the model pair and catalog"
+        )
         return None
     require(all(inputs), "incomplete source, target or catalog")
     return switch_transition.assess(
@@ -337,6 +340,7 @@ def transition(args, case):
         args.target_config,
         load(args.implementations),
         load(args.baseline_evidence) if args.baseline_evidence else None,
+        integration=args.integration,
     )
 
 
@@ -349,7 +353,24 @@ def run(args, out):
     )
     entry = transition(args, case)
     if entry:
+        entry["scripts"] = {
+            n: script_id(n + ".py")
+            for n in (
+                "switch_joint",
+                "switch_arch",
+                "switch_transition",
+                "switch_adaptation",
+                "switch_planner",
+                "switch_cost",
+                "switch_space",
+                "switch_trial",
+                "switch_loop",
+                "validate_monkeypatch_package",
+            )
+        }
         save(out / "transition.json", entry)
+        if "integration_request" in entry:
+            save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
             require(
                 not (args.receipt or args.after or args.proposal), "transition is not ready to tune"
@@ -368,6 +389,7 @@ def run(args, out):
                 remaining=None,
                 next_request=None,
                 transition=entry,
+                policy_sha256=digest(load(args.policy)) if args.policy else None,
                 deployment_permitted=False,
                 device_requested=False,
             )
@@ -385,6 +407,35 @@ def run(args, out):
         )
     require(not fixture or profile["synthetic"], "demo must be a labelled fixture")
     policy = load(args.policy) if args.policy else defaults(case, profile)
+    if entry:
+        # A request from a different cover or control must not replay even if
+        # the same candidate would win the ranking.
+        subject = digest([entry["admission_sha256"], entry.get("baseline_sha256")])
+        require(policy.setdefault("transition_sha256", subject) == subject, "different transition")
+        implementation = digest(
+            [entry["selected"], entry.get("integration", {}).get("binding_sha256")]
+        )
+        require(
+            policy.setdefault("implementation_sha256", implementation) == implementation,
+            "different active implementation",
+        )
+        if "integration" in entry:
+            runtime = entry["integration"]["runtime_sha256"]
+            if not args.policy:
+                policy["runtime_sha256"] = runtime
+            require(policy["runtime_sha256"] == runtime, "different integration runtime")
+            if (source / "receipt.json").exists():
+                require(
+                    load(source / "receipt.json")["plan"]["identity_sha256"] == runtime,
+                    "profile from a different integration",
+                )
+            else:
+                require(policy["scope"] == "offline", "need a bound integration capture")
+    else:
+        require(
+            "transition_sha256" not in policy and "implementation_sha256" not in policy,
+            "bound policy requires the reviewed transition",
+        )
     require("operator_sha256" not in policy, "only a verified build can add a patch")
     require(not fixture or policy["scope"] == "offline", "demo is offline only")
     evidence.validate_policy(case, profile, policy)
@@ -399,7 +450,7 @@ def run(args, out):
         if entry:
             require(
                 not entry["diagnostic_only"]
-                and load(args.baseline_evidence)["runtime_sha256"] == policy["runtime_sha256"],
+                and entry["runtime_sha256"] == policy["runtime_sha256"],
                 "profile only until baseline verified",
             )
     bound = switch_traffic.opportunity(profile, policy)
@@ -513,6 +564,7 @@ def run(args, out):
             "switch_traffic",
             "switch_reprofile",
             "switch_transition",
+            "switch_adaptation",
             "switch_joint_transfer",
             "switch_arch",
         )
@@ -594,6 +646,7 @@ def main(argv=None):
                 "target-config",
                 "implementations",
                 "baseline-evidence",
+                "integration",
                 "events",
             ):
                 s.add_argument("--" + k, type=Path)
@@ -610,6 +663,7 @@ def main(argv=None):
                 target_config=None,
                 implementations=None,
                 baseline_evidence=None,
+                integration=None,
             )
         s.add_argument("--policy", type=Path)
         s.add_argument("--before")

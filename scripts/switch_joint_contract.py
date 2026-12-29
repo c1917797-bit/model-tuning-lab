@@ -1,6 +1,7 @@
 """Shared identity for paired layouts. Raw prompt, answer and arrival traces stay private."""
 
 import math
+import re
 from statistics import median
 from switch_trial import digest, require
 
@@ -9,6 +10,23 @@ ARRIVALS = "joint-arrivals/v1"
 LIMITS = ("ttft_ratio", "tpot_ratio", "throughput_ratio")
 KEYS = ("ttft_ms", "tpot_ms", "throughput_tps")
 BOUNDS = ("max_ttft_ms", "max_tpot_ms", "min_throughput_tps")
+
+
+def transition_keys(data):
+    """Keep legacy unbound trials separate from a specific reviewed cover."""
+    keys = ("transition_sha256", "implementation_sha256")
+    if not any(k in data for k in keys):
+        return {}
+    require(
+        all(
+            isinstance(data.get(k), str)
+            and re.fullmatch("[a-f0-9]{64}", data[k])
+            and data[k] != "0" * 64
+            for k in keys
+        ),
+        "incomplete transition identity",
+    )
+    return {k: data[k] for k in keys}
 
 
 def _positive(v):
@@ -99,6 +117,7 @@ def contract(case, policy, profile, cfg):
         limits={k: policy[k] for k in LIMITS},
         dominant=profile["dominant"],
         traffic=traffic_contract(case, policy),
+        **transition_keys(policy),
         **({"baseline_goals": case["baseline_goals"]} if "baseline_goals" in case else {}),
     )
 
@@ -123,6 +142,7 @@ def target_for(model, protocol):
             p["dominant"],
             p.get("traffic"),
             *([p["baseline_goals"]] if "baseline_goals" in p else []),
+            *transition_keys(p).values(),
         ]
     )
     cfg = p["treatment"]

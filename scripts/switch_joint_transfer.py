@@ -33,6 +33,7 @@ def _features(case, policy, profile, cfg, record):
     if (
         env["model"].casefold() == model["name"].casefold()
         or p["weight_index_sha256"] == model["weight_index_sha256"]
+        or p.get("implementation_sha256") != policy.get("implementation_sha256")
         or digest(p["hardware"]) != digest(case["hardware"])
         or p["hardware"]["soc"] != env["soc"]
         or digest(p.get("traffic")) != digest(traffic_contract(case, policy))

@@ -1,7 +1,9 @@
-"""Offline regression for a two-step acquisition with only one affordable trial."""
+"""Offline regressions for budgeted one- and two-step acquisition."""
 
+from itertools import product
 import json
 from pathlib import Path
+import random
 import sys
 import unittest
 
@@ -10,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 try:
     import switch_engine
     import switch_joint_rank as rank
+    import switch_planner
     import switch_profile
     import switch_space
     import switch_traffic
@@ -18,6 +21,8 @@ try:
     from switch_trial import digest
 finally:
     sys.path.pop(0)
+
+EFFICIENCY = "pass_probability_per_card_second"
 
 
 class BudgetCases(unittest.TestCase):
@@ -34,10 +39,14 @@ class BudgetCases(unittest.TestCase):
             ROOT / "examples/switch_profile/communication", expected_ranks=4
         )
         self.policy = dict(budget=4)
+        self.seed_history(same_device_count=True)
+
+    def seed_history(self, *, same_device_count):
+        self.policy["same_device_count"] = same_device_count
         space = switch_space.enumerate_space(self.case)
         self.items = {}
         for cfg, est in zip(space["candidates"], space["estimates"]):
-            if est["devices"] != 4:
+            if same_device_count and est["devices"] != 4:
                 continue
             key = digest(cfg)
             self.items[key] = dict(
@@ -66,6 +75,196 @@ class BudgetCases(unittest.TestCase):
 
     def select(self):
         return rank.select(self.case, self.items, self.profile, self.policy, self.rows)
+
+    def test_shortlist_must_not_hide_the_only_affordable_pair(self):
+        self.case["price"]["card_seconds"] = 1123.008
+        self.seed_history(same_device_count=False)
+        decision = self.select()
+        self.assertAlmostEqual(decision["estimated_card_seconds_left"], 520)
+        seen = {r["candidate"] for r in self.rows}
+        options = [v for k, v in self.items.items() if k not in seen]
+        self.assertGreater(len(options), 12)
+        cheap = [v for v in options if v["estimate"]["devices"] == 2]
+        self.assertEqual(len(cheap), 2)
+        self.assertAlmostEqual(sum(v["card_seconds"] for v in cheap), 516.864)
+        self.assertEqual(decision["method"], "two")
+        ranked = {r["candidate"]: r for r in decision["ranking"]}
+        self.assertEqual(len(ranked), 12)
+        for item in cheap:
+            row = ranked[item["candidate"]]
+            self.assertGreater(row["two"], row["one"])
+        chosen = decision["request"]["candidate"]
+        self.assertIn(chosen, {v["candidate"] for v in cheap})
+        self.rows.append(
+            dict(
+                candidate=chosen,
+                margins=[0, 0, 0],
+                hard_failures=[],
+                evidence=digest(chosen),
+                content_sha256=digest(1),
+            )
+        )
+        final = self.select()
+        self.assertEqual(final["method"], "one")
+        self.assertAlmostEqual(final["estimated_card_seconds_left"], 261.568)
+        self.assertEqual({chosen, final["request"]["candidate"]}, {v["candidate"] for v in cheap})
+        # A promising one-shot experiment can still win on its own probability.
+        expensive = [v for v in ranked.values() if v["estimate"]["devices"] == 4]
+        self.assertTrue(expensive)
+        self.assertTrue(all(v["two"] == v["one"] for v in expensive))
+        self.rows.pop()
+        for row in self.rows:
+            row["margins"] = [0.25, 0.25, 1 / 0.75 - 1]
+        self.assertEqual(self.select()["ranking"][0]["estimate"]["devices"], 4)
+
+    def test_equal_card_cost_does_not_change_the_shortlist_or_scores(self):
+        self.case["price"]["card_seconds"] = 2000
+        priced = self.select()
+        self.case.pop("price")
+        unpriced = self.select()
+        self.assertEqual(priced["method"], "two")
+        self.assertEqual(priced["ranking"], unpriced["ranking"])
+        self.assertEqual(priced["request"]["candidate"], unpriced["request"]["candidate"])
+
+    def test_explicit_efficiency_changes_one_step_only_when_requested(self):
+        self.seed_history(same_device_count=False)
+        self.policy["budget"] = 3
+        for row, scale in zip(self.rows, (1.01, 1.30)):
+            row.update(margins=[1 - scale, 1 - scale, 1 / scale - 1], screening_pass=False)
+        default = self.select()["ranking"]
+        self.policy["objective"] = "pass_probability"
+        self.assertEqual(default, self.select()["ranking"])
+        self.policy["objective"] = EFFICIENCY
+        decision = self.select()
+        self.assertEqual(decision["method"], "one")
+        selected = decision["ranking"][0]
+        self.assertGreater(default[0]["one"], selected["one"])
+        self.assertGreater(selected[EFFICIENCY], default[0]["one"] / default[0]["card_seconds"])
+        self.assertEqual(selected[EFFICIENCY], max(r[EFFICIENCY] for r in decision["ranking"]))
+        self.assertAlmostEqual(selected["pass_probability"], selected["one"])
+        self.assertAlmostEqual(selected["expected_card_seconds"], selected["card_seconds"])
+        self.assertEqual(selected["continuation_probability"], 0)
+
+    def test_efficiency_charges_only_useful_failure_continuations(self):
+        # One success. Only the first failure justifies its extra unit of cost.
+        score = switch_planner._efficiency(
+            [True, False, False, False],
+            1,
+            [(4, [1, 1, 0.2, 0.3]), (1, [1, 0.5, 0.2, 0])],
+        )
+        self.assertAlmostEqual(score["pass_probability"], 0.375)
+        self.assertAlmostEqual(score["expected_card_seconds"], 1.25)
+        self.assertAlmostEqual(score[EFFICIENCY], 0.3)
+        self.assertAlmostEqual(score["continuation_probability"], 0.25)
+        tie = switch_planner._efficiency([True, False], 1, [(1, [1, 0.5])])
+        self.assertEqual(tie["continuation_probability"], 0)
+        self.assertEqual(tie["expected_card_seconds"], 1)
+
+    def test_efficiency_matches_exhaustive_conditional_policies(self):
+        rng = random.Random(44)
+        for _ in range(50):
+            success = [rng.random() < 0.35 for _ in range(4)]
+            first = rng.randint(1, 10)
+            choices = [
+                (rng.randint(1, 8), [rng.randint(0, 8) / 8 for _ in success]) for _ in range(3)
+            ]
+            # Enumerate stop/continue independently on each failed first draw.
+            policies = [
+                [(0, 1)] if ok else [(0, 0)] + [(c, p[i]) for c, p in choices]
+                for i, ok in enumerate(success)
+            ]
+            optimum = max(
+                sum(p for _, p in policy) / (len(success) * first + sum(c for c, _ in policy))
+                for policy in product(*policies)
+            )
+            result = switch_planner._efficiency(success, first, choices)
+            self.assertAlmostEqual(result[EFFICIENCY], optimum, places=12)
+
+    def test_efficiency_replans_only_from_verified_prefix(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        try:
+            import switch_joint_cases as fixtures
+        finally:
+            sys.path.pop(0)
+        fixture = fixtures.Decisions()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.case["price"] = dict(self.case["price"], card_seconds=2000)
+        fixture.policy.update(objective=EFFICIENCY, case_sha256=digest(fixture.case))
+        history = []
+        for scale in (1.08, 1.12):
+            step = fixture.plan(history)["decision"]
+            history.append(fixture.simulate(step["request"], (scale, scale)))
+        first = fixture.plan(history)["decision"]
+        self.assertEqual(first["method"], "two")
+        for scale, action in (
+            (1.001, "screen"),
+            (1.10, "efficiency_stop"),
+            (0.9, "screening_pass"),
+        ):
+            receipt = fixture.simulate(first["request"], (scale, scale))
+            receipt["continuation_floor"] = 0  # an untrusted annotation cannot force another trial
+            result = fixture.plan(history + [receipt])["decision"]
+            self.assertEqual(result["action"], action)
+            self.assertEqual(result["remaining"], 1)
+            self.assertEqual("request" in result, action == "screen")
+            if action != "screening_pass":
+                self.assertEqual(result["continuation_floor"], first["ranking"][0][EFFICIENCY])
+                self.assertEqual(result["ranking"][0]["continuation_value"] > 0, action == "screen")
+        seed = fixture.plan()["decision"]
+        passed = fixture.simulate(seed["request"])
+        early = fixture.plan([passed])["decision"]
+        self.assertEqual((early["action"], early["remaining"]), ("screening_pass", 3))
+        with self.assertRaisesRegex(ValueError, "no further trial"):
+            fixture.plan([passed, passed])
+        # A relative improvement can still miss a frozen absolute TTFT goal.
+        fixture.case["baseline_goals"] = [
+            dict(workload_sha256=digest(w), max_ttft_ms=0.5, max_tpot_ms=2, min_throughput_tps=1)
+            for w in fixture.case["workloads"]
+        ]
+        fixture.policy["case_sha256"] = digest(fixture.case)
+        seed = fixture.plan()["decision"]
+        missed = fixture.plan([fixture.simulate(seed["request"])])
+        self.assertFalse(missed["observations"][0]["screening_pass"])
+        self.assertEqual(missed["decision"]["action"], "screen")
+
+    def test_efficiency_budget_stop_and_hard_mask(self):
+        self.case["price"]["card_seconds"] = 1123.008
+        self.seed_history(same_device_count=False)
+        self.policy["objective"] = EFFICIENCY
+        result = self.select()
+        self.assertEqual(result["method"], "two")
+        self.assertTrue(any(v["continuation_probability"] > 0 for v in result["ranking"]))
+        for row in result["ranking"]:
+            self.assertLessEqual(row["expected_total_card_seconds"], 1123.008)
+            self.assertLessEqual(row["continuation_probability"], 1 - row["one"])
+            if row["estimate"]["devices"] == 4:
+                self.assertEqual(row["continuation_probability"], 0)
+            self.assertAlmostEqual(
+                row["expected_card_seconds"],
+                row["card_seconds"] + 258.432 * row["continuation_probability"],
+            )
+            self.assertAlmostEqual(
+                row[EFFICIENCY], row["pass_probability"] / row["expected_card_seconds"]
+            )
+            self.assertGreaterEqual(row[EFFICIENCY], row["one"] / row["card_seconds"])
+        self.rows = self.rows[:1]
+        self.rows[0].update(screening_pass=True, margins=[0.1] * 3)
+        self.case["price"]["card_seconds"] = self.items[self.rows[0]["candidate"]]["card_seconds"]
+        stop = self.select()
+        self.assertEqual(stop["action"], "screening_pass")
+        self.assertEqual(stop["remaining"], 3)
+        self.assertEqual(stop["estimated_card_seconds_left"], 0)
+        self.assertNotIn("request", stop)
+
+    def test_efficiency_rejects_missing_price_and_unknown_objective(self):
+        self.policy["objective"] = "unsupported"
+        with self.assertRaises(ValueError):
+            self.select()
+        self.policy["objective"] = EFFICIENCY
+        self.case.pop("price")
+        with self.assertRaisesRegex(ValueError, "price"):
+            self.select()
 
     def test_only_one_trial_fits_card_seconds(self):
         decision = self.select()

@@ -29,6 +29,7 @@ def identity(value):
 def validate_policy(case, profile, policy):
     loads = case["workloads"]
     jc.validate_goals(case)
+    jc.transition_keys(policy)
     if case.get("traffic") is not None:
         traffic.distribution(case)
         tolerance = policy.get("cache_rate_tolerance", 0)
@@ -374,6 +375,12 @@ def collect(
 def proposal(case, policy, profile, request, row):
     """A proposal still needs an independent evidence check and ledger adoption."""
     validate_policy(case, profile, policy)
+    if "transition_sha256" in policy:
+        require(
+            request.get("policy_sha256") == digest(policy)
+            and request.get("case_sha256") == digest(case),
+            "service proposal for a different implementation",
+        )
     require(
         policy["scope"] == "service" and row["candidate"] == request["candidate"],
         "offline or mismatched results cannot enter the registry",

@@ -100,7 +100,8 @@ class TransitionTests(unittest.TestCase):
             for k in keys
         ]
         self.record = dict(
-            schema="switch-baseline/v1",
+            schema="switch-baseline/v2",
+            admission_sha256=self.route()["admission_sha256"],
             scope="service",
             reviewed=True,
             comparable=True,
@@ -134,6 +135,27 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(self.route()["action"], "profile_and_tune")
         self.assertTrue(self.route()["diagnostic_only"])
 
+    def test_baseline_cannot_approve_a_different_cover(self):
+        self.assertEqual(self.route(self.record)["action"], "keep_baseline")
+        opts = self.catalog["options"]
+        opts["other-runtime"] = opts.pop("existing")
+        self.assertEqual(self.route(self.record)["action"], "reject")
+
+    def test_reuse_rejects_infeasible_target_topology(self):
+        self.case["hardware"].update(devices=1, tp_group_size=1)
+        result = self.route()
+        self.assertEqual(result["action"], "reject")
+        self.assertIn("infeasible", result["reason"])
+
+    def test_pending_decision_pins_case_and_selected_implementation(self):
+        self.catalog["options"]["existing"]["mode"] = "adapt"
+        first = self.route()
+        self.assertEqual(first["action"], "review_integration")
+        self.case["hardware"]["devices"] *= 2
+        self.case["model"]["weight_index_sha256"] = digest("other weights")
+        self.assertNotEqual(first, self.route())
+        self.assertEqual(first["integration_request"]["selected"], first["selected"])
+
     def test_metadata_only_change_still_needs_reviewed_bytes(self):
         config = json.loads(self.target.read_text())
         config.update(_name_or_path="relocated")
@@ -146,6 +168,7 @@ class TransitionTests(unittest.TestCase):
         self.case["model"]["config_sha256"] = raw_id
         self.assertEqual(self.route(self.record)["action"], "reject")
         self.record["case_sha256"] = digest(self.case)
+        self.record["admission_sha256"] = self.route()["admission_sha256"]
         route = self.route(self.record)
         self.assertEqual(route["action"], "keep_baseline")
         self.assertEqual(route["changed"], [])

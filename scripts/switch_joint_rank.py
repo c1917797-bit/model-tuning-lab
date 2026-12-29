@@ -7,9 +7,9 @@ from pathlib import Path
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_traffic as traffic
-from switch_planner import search
+from switch_planner import EFFICIENCY, search
 from switch_trial import digest, require
-from switch_tuning import calibrate
+from switch_tuning import calibrate, positive
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -193,13 +193,23 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     return items
 
 
-def select(case, items, profile, policy, rows):
+def select(case, items, profile, policy, rows, *, continuation_floor=None):
+    objective = policy.get("objective", "pass_probability")
+    require(objective in ("pass_probability", EFFICIENCY), "unknown acquisition objective")
+    efficient = objective == EFFICIENCY
     remaining = policy["budget"] - len(rows)
     require(remaining >= 0, "joint budget exceeded")
     seen = {r["candidate"] for r in rows}
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
     options = [v for k, v in items.items() if k not in seen and k not in held]
     price = case.get("price")
+    if efficient:
+        require(
+            isinstance(price, dict)
+            and positive(price.get("card_seconds"))
+            and all(positive(item.get("card_seconds")) for item in items.values()),
+            "efficiency needs a price and positive card-seconds",
+        )
     spent = [] if price is None else [items[r["candidate"]]["card_seconds"] for r in rows]
     seconds = None
 
@@ -210,6 +220,7 @@ def select(case, items, profile, policy, rows):
 
     if price is not None:
         seconds = price["card_seconds"] - math.fsum(spent)
+        require(seconds >= 0, "observations exceed the card-second budget")
         feasible = [v for v in options if affordable(v)]
         if options and not feasible:
             remaining = 0
@@ -221,8 +232,14 @@ def select(case, items, profile, policy, rows):
         deployment_permitted=False,
         device_requested=False,
     )
+    if efficient:
+        common["objective"] = objective
     if any(r["hard_failures"] for r in rows):
         return dict(**common, action="quality_review")
+    # The verifier combines relative and (when supplied) absolute goals across
+    # workloads. A screen can pass during cold start, before fitting the GP.
+    if efficient and any(r.get("screening_pass") is True for r in rows):
+        return dict(common, action="screening_pass", remaining=policy["budget"] - len(rows))
     if profile["dominant"] == "unknown":
         return dict(**common, action="profile_review")
     if not remaining or not options:
@@ -246,7 +263,17 @@ def select(case, items, profile, policy, rows):
         if layout not in layouts and len(shortlist) < 6:
             layouts.add(layout)
             shortlist.append(item)
-    shortlist = (shortlist + [x for x in options if x not in shortlist])[:12]
+    shortlist = shortlist + [x for x in options if x not in shortlist]
+    if price is not None and (remaining >= 2 or efficient) and len(shortlist) > 12:
+        # If any two distinct trials fit, the two cheapest fit. Keeping both
+        # also preserves a feasible successor for each retained first trial
+        # that could afford one in the full pool. Ties keep the original order.
+        pair = sorted(shortlist, key=lambda x: x["card_seconds"])[:2]
+        if remaining >= 2 and affordable(*pair):
+            shortlist = pair + [x for x in shortlist if x not in pair]
+        elif efficient:
+            shortlist = pair[:1] + [x for x in shortlist if x != pair[0]]
+    shortlist = shortlist[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
     if len(rows) >= 2:
@@ -263,12 +290,45 @@ def select(case, items, profile, policy, rows):
             ]
             if not any(map(any, successors)):
                 method = "one"
-        ranked = search(x, [r["margins"] for r in rows], q, successors=successors)
-        shortlist = [
-            dict(shortlist[r["index"]], one=r["one"], two=r["two"], predicted_margins=r["margins"])
-            for r in ranked
-        ]
-        shortlist.sort(key=lambda i: (round(i[method], 2), cold(i), i[method]), reverse=True)
+        costs = [v["card_seconds"] for v in shortlist] if efficient else None
+        ranked = search(
+            x, [r["margins"] for r in rows], q, successors=successors, card_seconds=costs
+        )
+        enriched = []
+        for prediction in ranked:
+            row = dict(shortlist[prediction["index"]], predicted_margins=prediction["margins"])
+            row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
+            if efficient:
+                row["expected_total_card_seconds"] = math.fsum(
+                    [*spent, row["expected_card_seconds"]]
+                )
+            enriched.append(row)
+        shortlist = enriched
+        if efficient:
+            # At the last real continuation use updated observations in the
+            # same conditional decision as the simulated second draw. With
+            # further budget, reoptimize the rolling two-step rate.
+            if continuation_floor is not None and method == "one":
+                common["continuation_floor"] = continuation_floor
+                for row in shortlist:
+                    charge = continuation_floor * row["expected_card_seconds"]
+                    p = row["pass_probability"]
+                    row["continuation_value"] = (
+                        0.0 if math.isclose(p, charge, rel_tol=1e-12) else p - charge
+                    )
+                shortlist.sort(
+                    key=lambda i: (i["continuation_value"], i[EFFICIENCY], cold(i)), reverse=True
+                )
+                if shortlist[0]["continuation_value"] <= 0:
+                    return dict(
+                        **common, action="efficiency_stop", method=method, ranking=shortlist
+                    )
+            else:
+                shortlist.sort(
+                    key=lambda i: (i[EFFICIENCY], i["pass_probability"], cold(i)), reverse=True
+                )
+        else:
+            shortlist.sort(key=lambda i: (round(i[method], 2), cold(i), i[method]), reverse=True)
     chosen = shortlist[0]
     request = dict(
         step=len(rows),
@@ -299,9 +359,13 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
     past.update(h for v in items.values() if v["transfer"] for h in v["transfer"]["evidence"])
     rows = []
     requests = []
+    floor = None
     for receipt in receipts:
-        step = select(case, items, profile, policy, rows)
+        step = select(case, items, profile, policy, rows, continuation_floor=floor)
         require(step["action"] == "screen", "no further trial permitted")
+        # Reconstruct the rate threshold from the verified prefix. No field in
+        # a submitted receipt can override the continuation or stopping rule.
+        floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
         require(row["evidence"] not in past, "already included in prior")
@@ -326,7 +390,7 @@ def plan(case, space, profile, policy, receipts=(), *, root=ROOT, before=None):
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
     return dict(
-        decision=select(case, items, profile, policy, rows),
+        decision=select(case, items, profile, policy, rows, continuation_floor=floor),
         observations=rows,
         requests=requests,
         best_screened=max(eligible, key=lambda r: r["gain"])["candidate"] if eligible else None,

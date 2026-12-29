@@ -36,11 +36,50 @@ def cover(nodes, options, interactions):
                 cost=float(result.fun))
 
 
-def search(x, y, candidates, seed=7, draws=128, *, successors=None):
+EFFICIENCY = "pass_probability_per_card_second"
+
+
+def _efficiency(success, first_cost, alternatives):
+    """Optimize E[pass] / E[cost] for one fixed first trial on the GP draws.
+
+    Dinkelbach iteration. Given the current rate, each failed first draw can
+    either stop (column zero) or maximize conditional pass probability minus
+    rate times extra cost. A successful first draw always stops.
+    """
+    success = np.asarray(success, dtype=bool)
+    alternatives = sorted(alternatives, key=lambda a: a[0])
+    costs = np.array([0.] + [cost for cost, _ in alternatives])
+    probabilities = np.column_stack([np.zeros(len(success))] + [p for _, p in alternatives])
+    rate = float(success.mean()) / first_cost
+    for _ in range(64):
+        charge = rate * costs
+        net = probabilities - charge
+        # A tie does not justify another measurement. Avoid a one-ulp charge
+        # discrepancy forcing a continuation at the optimum.
+        net[np.isclose(probabilities, charge, rtol=1e-12, atol=0)] = 0
+        chosen = np.argmax(net, axis=1)
+        chosen[success] = 0
+        extra = probabilities[np.arange(len(success)), chosen]
+        probability = float(success.mean() + extra.mean())
+        expected = first_cost + float(costs[chosen].mean())
+        updated = probability / expected
+        if not np.isfinite(updated) or not np.isfinite(expected):
+            raise ValueError("nonfinite expected cost or efficiency")
+        if updated <= rate or np.isclose(updated, rate, rtol=1e-12, atol=0):
+            return dict(pass_probability=probability, expected_card_seconds=expected,
+                        continuation_probability=float((chosen != 0).mean()),
+                        pass_probability_per_card_second=updated)
+        rate = updated
+    raise ValueError("efficiency policy did not converge")
+
+
+def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds=None):
     """ICM on signed SLA margins. successors[i][j] permits j after trying i.
 
     With no feasible second trial the two-step value reduces to the one-step
     probability. The default retains every distinct pair and the original draws.
+    Providing card_seconds additionally ranks feasible policies by pass rate
+    per expected card-second. The caller must supply the hard successor mask.
     """
     x, y, q = map(lambda a: np.asarray(a, float), (x, y, candidates))
     if len(x) != len(y) or len(x) < 2 or not len(q) or y.ndim != 2:
@@ -50,6 +89,11 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None):
         if (successors.shape != (len(q), len(q)) or successors.dtype != np.bool_
                 or np.diag(successors).any()):
             raise ValueError("expected a boolean successor matrix without self-trials")
+    if card_seconds is not None:
+        if (successors is None or len(card_seconds) != len(q)
+                or not all(type(c) in (float, int) and np.isfinite(c) and c > 0
+                           for c in card_seconds)):
+            raise ValueError("need a feasibility mask and positive card-seconds per candidate")
     m = y.shape[1]
     rng = np.random.default_rng(seed)
     tasks = np.atleast_2d(np.cov(y.T)) + .05*np.eye(m)
@@ -67,6 +111,7 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None):
         delta = rng.standard_normal((draws, m)) @ np.linalg.cholesky(block).T
         success = (mean[idx]+delta >= 0).all(axis=1)
         value = success.astype(float)
+        alternatives = []
         for j in range(len(q)):
             if j == i:
                 continue
@@ -82,8 +127,15 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None):
             conditional = mean[other] + delta @ beta
             p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
             value = np.maximum(value, p)
-        scores.append(dict(index=i, margins=mean[idx].tolist(), one=float(success.mean()),
-                           two=float(value.mean())))
+            if card_seconds is not None:
+                alternatives.append((card_seconds[j], p))
+        score = dict(index=i, margins=mean[idx].tolist(), one=float(success.mean()),
+                     two=float(value.mean()))
+        if card_seconds is not None:
+            score.update(_efficiency(success, card_seconds[i], alternatives))
+        scores.append(score)
+    if card_seconds is not None:
+        return sorted(scores, key=lambda s: s[EFFICIENCY], reverse=True)
     return sorted(scores, key=lambda s: (s["two"], s["one"]), reverse=True)
 
 

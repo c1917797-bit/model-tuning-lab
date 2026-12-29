@@ -25,4 +25,7 @@
 
 ```sh
 python -B -m unittest discover -s tests/switch_extras -p switch_joint_transfer_cases.py -v
+python -B scripts/switch_joint_holdout.py
 ```
+
+使用[联合策略时间留出](SWITCH_ADAPTATION.md)复核实际迁移估计器。精确记忆的签名包含接入审阅身份和当前实现摘要。跨模型预测允许不同权重和审阅身份，只在实现摘要相同及原兼容条件满足时复用。没有这两项身份的旧数据只能与同样未绑定的历史对照，不能为已绑定接入的模型提供先验。

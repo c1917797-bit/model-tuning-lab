@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 from switch_arch import build_architecture
+import switch_adaptation
+from switch_space import estimate
 from switch_planner import cover
 from switch_trial import digest, require
 
@@ -19,11 +21,12 @@ def _positive(x):
     return type(x) in (float, int) and math.isfinite(x) and x > 0
 
 
-def _baseline(case, record):
+def _baseline(case, record, result):
     """Goals come from the frozen case, never from the measurement."""
     require(
-        record["schema"] == "switch-baseline/v1"
+        record["schema"] == "switch-baseline/v2"
         and record["case_sha256"] == digest(case)
+        and record.get("admission_sha256") == result["admission_sha256"]
         and record["scope"] == "service"
         and record["reviewed"] is True
         and record["comparable"] is True
@@ -37,6 +40,14 @@ def _baseline(case, record):
         "missing baseline workload",
     )
     proofs = [record["review_sha256"], record["runtime_sha256"]]
+    if "integration" in result:
+        integration = result["integration"]
+        require(
+            integration["scope"] == "service"
+            and record["runtime_sha256"] == integration["runtime_sha256"],
+            "offline or different integration runtime",
+        )
+        proofs.extend([integration["result_sha256"], integration["review_sha256"]])
     required = (
         ("ttft_ms", "max_ttft_ms"),
         ("tpot_ms", "max_tpot_ms"),
@@ -65,11 +76,22 @@ def _baseline(case, record):
         all(map(_identity, proofs)) and len(proofs) == len(set(proofs)),
         "missing or reused baseline proofs",
     )
-    return dict(baseline_sha256=digest(record), failed_quality=quality, missed_goals=failures)
+    return dict(
+        baseline_sha256=digest(record),
+        runtime_sha256=record["runtime_sha256"],
+        failed_quality=quality,
+        missed_goals=failures,
+    )
 
 
 def assess(
-    case: dict, source: Path, target: Path, catalog: dict, baseline: dict | None = None
+    case: dict,
+    source: Path,
+    target: Path,
+    catalog: dict,
+    baseline: dict | None = None,
+    *,
+    integration: Path | None = None,
 ) -> dict:
     """Only profile_and_tune continues. A config hash cannot authenticate weights or a service."""
     result = dict(
@@ -80,6 +102,10 @@ def assess(
         operator_change_authorized=False,
     )
     try:
+        result.update(
+            case_sha256=digest(case),
+            submitted_baseline_sha256=digest(baseline) if baseline is not None else None,
+        )
         arch = build_architecture(source, target, catalog)
         dst, model = arch["target"], case["model"]
         require(
@@ -114,15 +140,25 @@ def assess(
             chosen.append(dict(name=name, mode=mode, route=route, covers=option["covers"]))
         gaps = [item["name"] for item in chosen if item["mode"] != "reuse"]
         result.update(selected=chosen, cost_hours=plan["cost"], integration_gaps=gaps)
+        work = switch_adaptation.request(case, result, catalog)
+        result["request_sha256"] = digest(work)
         if gaps or arch["removed"]:
-            return dict(
-                result, action="review_integration", reason="check selected changes or removals"
-            )
+            result["integration_request"] = work
+            if integration is None:
+                return dict(
+                    result, action="review_integration", reason="check selected changes or removals"
+                )
+            result["integration"] = switch_adaptation.verify(integration, work, case)
+            result["integration_gaps"] = []
+        else:
+            require(integration is None, "unexpected integration proof for a reuse-only cover")
+            require(estimate(case, case["baseline"])["feasible"], "infeasible reuse baseline")
+        result["admission_sha256"] = digest([work, result.get("integration")])
         if baseline is None:
             return dict(
                 result, action="profile_and_tune", reason="no reviewed baseline, diagnosis only"
             )
-        checks = _baseline(case, baseline)
+        checks = _baseline(case, baseline, result)
         result.update(checks)
         if checks["failed_quality"]:
             return dict(result, action="review_quality", reason="baseline quality failed")
@@ -134,5 +170,13 @@ def assess(
                 reason="baseline misses a frozen objective",
             )
         return dict(result, action="keep_baseline", reason="all frozen objectives met")
-    except (ValueError, KeyError, TypeError, OSError, OverflowError) as error:
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        OverflowError,
+        SyntaxError,
+        AttributeError,
+    ) as error:
         return dict(result, reason=str(error))
