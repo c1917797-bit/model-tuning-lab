@@ -21,6 +21,8 @@ python -B -m unittest discover -s tests/switch_extras -p 'switch_memory_cases.py
 
 ## 如何衡量预测是否有用
 
+另见[目标回执怎样更新先验](SWITCH_TARGET_UPDATE.md)。同条件已审拒绝不能靠另一份正向回执重新进入训练。历史拟合失效时报告弃权，不将它解释为冷启动。
+
 联合观测按[执行与内容双身份](SWITCH_MEMORY_IDENTITY.md)检查。对数值极端的输入，噪声平方可能下溢为零、溢出，或使浮点精度矩阵失去单位先验。例如噪声标准差为 `1e-200` 时，旧代码会把非数值下界当作可探测。现在[数值检查](../tests/switch_extras/switch_transfer_numeric_cases.py)要求拟合值有限、标准差为正、净下界严格为正。拟合失效时保留证据、后验留空并报告 `unstable transfer fit`。已有失败仍优先否决。
 
 用 [Stable30 原始对照](../.agents/experiments/exp-20261221-qwen38-stable30.yaml)预测[重建结果](../.agents/experiments/exp-20261221-qwen38-rebuild.yaml)。只将源记录和待测条件交给预测器，随后比较实际增益。4 个负载等权，下面是收益率的平均绝对误差，数值越小越好。

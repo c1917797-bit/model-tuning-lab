@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import math
 from pathlib import Path
 from statistics import median
 import uuid
@@ -13,7 +12,7 @@ import switch_rebase
 import switch_space
 from switch_capture import _batch
 from switch_trial import digest, require
-from switch_tuning import metrics, positive, require_fixed_clock, sha
+from switch_tuning import _finite, metrics, positive, require_fixed_clock, sha
 
 import switch_arrival_capture as arrival
 import switch_joint_contract as jc
@@ -77,8 +76,7 @@ def validate_policy(case, profile, policy):
         and all(
             positive(policy[k]) for k in ("ttft_ratio", "tpot_ratio", "throughput_ratio", "noise")
         )
-        and type(policy["cost"]) in (int, float)
-        and math.isfinite(policy["cost"])
+        and _finite(policy["cost"])
         and policy["cost"] >= 0,
         "bad objectives",
     )

@@ -5,11 +5,12 @@ from __future__ import annotations
 import math
 import re
 import statistics
+import sys
 from itertools import product
 from pathlib import Path
 
 import switch_memory
-from switch_planner import search
+from switch_planner import search, transfer
 from switch_probe import summarize
 from switch_trial import digest, require
 
@@ -18,8 +19,13 @@ AXES = ("prefill_chunk", "gdn", "graph", "mtp")
 METRICS = ("ttft_ms", "tpot_ms", "throughput_tps", "quality")
 
 
+def _finite(x):
+    # Avoid converting an unbounded JSON integer to float before validation.
+    return type(x) in (float, int) and abs(x) <= sys.float_info.max
+
+
 def positive(x):
-    return type(x) in (float, int) and math.isfinite(x) and x > 0
+    return _finite(x) and x > 0
 
 
 def sha(s):
@@ -119,7 +125,7 @@ def check_case(case):
     require(
         isinstance(costs, dict)
         and set(costs) <= set(pool)
-        and all(type(v) in (float, int) and math.isfinite(v) and v >= 0 for v in costs.values()),
+        and all(_finite(v) and v >= 0 for v in costs.values()),
         "invalid migration cost",
     )
     sizes = case.get("decode_graph_sizes")
@@ -344,22 +350,54 @@ def calibrate(row, memory, noise, cost):
     """Conjugate normal update on one disjoint, reference-checked target comparison."""
     if row["hard_failures"]:
         return dict(route="avoid", reason="failed output gate")
+    sources = [s["id"] for s in memory["evidence"]]
+    if memory["route"] == "avoid":
+        return dict(route="avoid", reason="held by reviewed prior", sources=sources)
+
+    def abstain(reason):
+        return dict(
+            route="review",
+            reason=reason,
+            sources=sources,
+            prior=None,
+            posterior=None,
+            sd=None,
+            net_lower=None,
+        )
+
     known = memory["posterior"] is not None
-    mean, variance = (memory["posterior"], memory["sd"] ** 2) if known else (0.0, 1.0)
-    precision = 1 / variance + 1 / noise**2
-    updated = (mean / variance + row["gain"] / noise**2) / precision
-    sd = 1 / math.sqrt(precision)
+    if "unstable transfer fit" in memory.get("reasons", ()) or (
+        not known and (sources or memory.get("sd") is not None or memory["route"] == "probe")
+    ):
+        return abstain("unstable transfer fit")
+    mean, scale = (memory["posterior"], memory.get("sd")) if known else (0.0, 1.0)
+    if not _finite(mean) or not positive(scale):
+        return abstain("unstable transfer fit")
+    require(positive(noise) and _finite(cost) and cost >= 0, "invalid noise or cost")
+    if not _finite(row["gain"]):
+        return abstain("invalid target gain")
+    # Unit-normal coefficient with feature scale gives the desired prior variance.
+    # Solve the observation term with the same precision guards as historical
+    # transfer. Add the prior contribution separately to avoid centering a small
+    # observation around a large mean, and charge cost only on the final bound.
+    try:
+        fit = transfer([], [scale], [float(row["gain"])], float(noise), 0.0)
+    except ArithmeticError:
+        return abstain("unstable target update")
+    sd = fit["sd"]
+    ratio = scale / noise
+    updated = mean / (1 + ratio * ratio) + fit["posterior"]
     lower = updated - 1.96 * sd - cost
-    allow = (
-        row["screening_pass"] and row["gain"] > cost and lower > 0 and memory["route"] != "avoid"
-    )
+    if not positive(sd) or not _finite(updated) or not _finite(lower):
+        return abstain("unstable target update")
+    allow = row["screening_pass"] and row["gain"] > cost and lower > 0
     return dict(
         prior=mean if known else None,
         posterior=updated,
         sd=sd,
         net_lower=lower,
         route="review_candidate" if allow else "review",
-        sources=[s["id"] for s in memory["evidence"]],
+        sources=sources,
     )
 
 
@@ -399,6 +437,10 @@ def plan(case, receipts, *, root=ROOT, before=None):
                         active_ids.add(token)
         require(row["evidence"] not in historical, "receipt already in historical prior")
         require(name not in seen and row["evidence"] not in seen_ids, "repeated treatment")
+        if memory[name]["route"] == "avoid":
+            # Keep failures for quality review, never train the GP on a held retry.
+            require(row["hard_failures"], "receipt for a held treatment")
+            held[name] = memory[name]
         row["calibration"] = calibrate(
             row, memory[name], case.get("noise", 0.1), costs.get(name, 0)
         )

@@ -216,20 +216,30 @@ def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=F
 
 def transfer(history, target, probes, noise, cost):
     """Bayesian linear regression. Rows are [features, benefit]; include intercept explicitly."""
+
+    def scalar(value):
+        # A JSON integer beyond int64 can otherwise turn a numeric input
+        # into a NumPy object array and fail before an existing veto applies.
+        if (isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, float, np.integer, np.floating))
+                or not -sys.float_info.max <= value <= sys.float_info.max):
+            raise ValueError("invalid transfer scalar")
+        return float(value)
+
+    noise, cost = scalar(noise), scalar(cost)
     t = np.asarray(target, float)
-    if (t.ndim != 1 or not t.size or not np.isfinite(t).all()
-            or not np.isfinite([noise, cost]).all() or noise <= 0 or cost < 0):
+    if t.ndim != 1 or not t.size or not np.isfinite(t).all() or noise <= 0 or cost < 0:
         raise ValueError("invalid uncertainty or cost")
-    variance = float(noise) * float(noise)
+    variance = noise * noise
     if not np.isfinite(variance) or variance <= 0:
         raise FloatingPointError("unrepresentable observation variance")
     precision = np.eye(len(t))
     rhs = np.zeros(len(t))
 
     def update(features, gain):
+        gain = scalar(gain)
         f = np.asarray(features, float)
-        if (f.shape != t.shape or not np.isfinite(f).all() or not np.isscalar(gain)
-                or not np.isfinite(gain)):
+        if f.shape != t.shape or not np.isfinite(f).all():
             raise ValueError("inconsistent features or gain")
         precision[:] += np.outer(f, f)/variance
         rhs[:] += f*gain/variance
