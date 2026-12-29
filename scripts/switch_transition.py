@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from pathlib import Path
 import re
 
 from switch_arch import _digest, build_architecture
 import switch_adaptation
+import switch_auxiliary
 import switch_checkpoint
+from switch_memory import require_service_data
 import switch_onboarding
 from switch_space import estimate
 from switch_planner import cover
@@ -25,6 +29,7 @@ def _positive(x):
 
 def _baseline(case, record, result):
     """Goals come from the frozen case, never from the measurement."""
+    require_service_data(case, record)
     require(
         record["schema"] == "switch-baseline/v2"
         and record["case_sha256"] == digest(case)
@@ -142,12 +147,36 @@ def assess(
         result["identity_scope"] = "config_only" if checkpoint is None else "pinned_files"
         if checkpoint:
             result["checkpoints"] = checkpoint
+            if checkpoint.get("layout_gaps"):
+                return dict(
+                    result,
+                    action="review_checkpoint",
+                    layout_gaps=checkpoint["layout_gaps"],
+                    reason="resolve auxiliary or unclassified layouts on both checkpoints",
+                )
             if checkpoint["tokenizer_changed"] and not checkpoint["target_references"]:
                 return dict(
                     result,
                     action="review_tokenizer",
                     reason="tokenizer changed, freeze new target references per workload",
                 )
+        else:
+            requirements = {}
+            for side, path in (("source", source), ("target", target)):
+                if set(arch[side]["nodes"]).intersection(switch_auxiliary.PREFIXES):
+                    raw = Path(path).read_bytes()
+                    require(hashlib.sha256(raw).hexdigest() == arch[side]["sha256"], "config drift")
+                    requirements[side] = switch_auxiliary.requirements(
+                        json.loads(raw.decode("utf-8-sig")), arch[side]
+                    )
+            if requirements:
+                result["auxiliary_requirements"] = requirements
+                if baseline is not None:
+                    return dict(
+                        result,
+                        action="review_checkpoint",
+                        reason="config-only auxiliary branches require pinned files before baseline",
+                    )
         plan = cover(**arch["graph"])
         chosen = []
         for name in plan["selected"]:
@@ -194,6 +223,8 @@ def assess(
             return dict(
                 result, action="profile_and_tune", reason="no reviewed baseline, diagnosis only"
             )
+        if "auxiliary_layouts" in catalog:
+            require_service_data(catalog["auxiliary_layouts"])
         checks = _baseline(case, baseline, result)
         result.update(checks)
         if checks["failed_quality"]:

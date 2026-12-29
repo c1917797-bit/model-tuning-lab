@@ -1,6 +1,6 @@
 # 自进化模型适配 Agent 目前能承担什么
 
-最新的[换模经验表](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)把接入、调优、反例、证据边界和回退接入维护者 Skill。[四组 CPU 对照](SWITCH_GDN_CONTROLS.md)仍保留原生。下方各次复核均保留当时的数字和结论。
+[换模经验表](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)把接入、调优、反例、证据边界和回退接入维护者 Skill。新增[MTP 与视觉分支核验](SWITCH_AUXILIARY.md)及[目标观测校准](SWITCH_TARGET_UPDATE.md)。[四组 CPU 对照](SWITCH_GDN_CONTROLS.md)仍保留原生。下方各次复核均保留当时的数字和结论。
 
 [长期目标](SWITCH_GOAL.md) · [统一入口](SWITCH_JOINT.md) · [验收标准](SWITCH_P0.md) · [换模前核验](SWITCH_CHECKPOINT.md)
 
@@ -40,7 +40,7 @@
 | 6 容量与收益 | [约束筛选](SWITCH_SPACE.md)估算显存、拓扑、兼容性、关键路径收益上限与卡秒。 | 标称参数量和可用容量是示例假设。需核对峰值显存、编译工作区、碎片、实际人时与租约。 |
 | 7 预算选点 | 验证单步、两步、不可支付后继、单位卡秒和[校准失效](../tests/switch_extras/switch_calibration_cases.py)。 | 真实可评分样本缺失，内部概率不能当作达标保证。 |
 | 8 优化后复采 | [复采与回放](SWITCH_REPROFILE.md)可比较瓶颈消除或转移。[单轮实验](SWITCH_JOINT.md)按选定阶段复查，核对释放身份与新的主机事件归因。筛选通过后可重置对照并继承剩余预算。 | 内置设备采集仅支持单秩，多秩需要外层驱动。需真实优化前后同工况轨迹、逐进程激活和独立采集证明。 |
-| 9 反馈与经验 | [时间留出和失败回流](SWITCH_JOINT_TRANSFER.md)按模型、硬件、框架、策略、负载、算子等约束匹配。Skill 路由 14/14。 | 经验须审核后才能进入正式学习。仍有两项历史记录待审。没有可评价的联合服务迁移。 |
+| 9 反馈与经验 | [时间留出和失败回流](SWITCH_JOINT_TRANSFER.md)按模型、硬件、框架、策略、负载、算子等约束匹配。Skill 路由 26/26。 | 两项历史记录已复核，仅采纳流程经验。没有可评价的联合服务迁移。 |
 | 10 Monkeypatch | [交付和回退](SWITCH_PATCH.md)示例默认关闭，单开关，CPU 独立进程验证启用与卸载。新增[双形状 CPU 补丁](SWITCH_HYBRID_STUDY.md)复核逐层状态、激活及回退。 | 示例 `npu_candidate=false`。设备激活、卸载重启、资源释放、精度和性能均未验收。 |
 
 ## 真实数据能支持的结论
@@ -110,8 +110,28 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -
 | 合成通信 | 优先配置或诊断，28 个可行候选 | `1987da0dfe539360f342a8580b20ed1ff30c0acac7085c59251cf01505f75fce` |
 | 合成计算 | 生成并验证 CPU 插件，28 个可行候选 | `2b0aefc425dc69f897f536eb6bfeaac37105dbc4f76b5bddefddd648944e61f8` |
 
+## MTP、视觉组件及校准复核
+
+以 `e18cff913` 为对照。原来配置声称存在的分支在整支缺失时仍可能显示未核验张量为零，处理器变化也可能沿用旧身份。现在缺失分支停在 `review_checkpoint`，独立检查两端的来源及布局。已有的 3.6、3.8 文件只能推导各自的待核项目，不能验证正式制品。单独在本地 Transformers 4.57.6 的随机 Qwen3-VL 视觉模型上核对 39 个存储项及分块投影、两种合并器。另一个 64 张量样本只检验文件契约和分流。
+
+旧 [P0](SWITCH_P0.md) 会把已失效的迁移拟合重置为冷启动，甚至让同条件已审拒绝的策略再次进入预测。现在保留否决、失败回执及弃权原因。P0 和联合排序共用同一更新检查。合成反例中，观测噪声为 `1e-200`、`1e-155` 或 `1e200` 时，旧实现出现除零、非有限值或溢出。新实现的收益校准弃权，合格的原始观测仍可用于独立的 GP 预测。不能凭此证明跨代校准效果。
+
+本轮只读回放三条入口并逐文件核对 38 个清单项。旧 GDN 四组诊断的 14 份文件复核通过，结论和规范化摘要未变。
+
+本轮换模全套通过 448 项，随后补充处理器冲突和净收益为零的边界。最终版本通过主仓 203 项、下列 129 项关联回归及 26 个经验路由用例。回归范围相互重叠。2,700 组十进制更新对照及三种量级的边界见[目标校准](SWITCH_TARGET_UPDATE.md)。跨模型留出仍为 8 条弃权，联合服务留出无可评目标。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_memory_cases -k switch_calibrate_update_cases -k switch_transfer_numeric_cases -k switch_memory_identity_cases -k switch_p0_cases -k switch_calibration_cases -k switch_joint_transfer_cases -k switch_joint_cases -k switch_holdout_cases -k switch_lookahead_budget_cases -k switch_transition_cases -k switch_auxiliary_cases -k switch_aux_signature_cases -k switch_vision_layout_cases
+~~~
+
+| 证据 | 结果 | 本地 report.json SHA256 |
+|---|---|---|
+| 3.6 → 3.8 配置 | 复核模型与图接口，列出两端辅助分支的待核信息 | `a67cd611a80a947b957c47b33b208c5450c8075bbf3b87f78fc47a378f8242f0` |
+| 合成通信 | 优先配置或诊断，28 个可行候选 | `dd857178ed8e3ad96765ffd95892007af9784beb49f1bbbf0d2321b143afd13b` |
+| 合成计算 | 生成并验证 CPU 插件，28 个可行候选 | `ddfafdbdd2953d0ec02900b4f0257299616db5992723c2191272d60df3e9449b` |
+
 ## 下一步的验收顺序
 
-1. 离线优先扩展[已核验的混合文本布局](SWITCH_HYBRID_LAYOUT.md)，补齐 MTP 和视觉路径的适用条件及反例。短输入候选保持关闭，只有新机制或能区分进程波动的独立证据才重开。检查现有目标的真实制品和业务负载，保留缺件状态。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
+1. 离线继续核对多模态请求的实际网格、视觉 token 数和上下文预算，区分 MTP 层数、草稿步数与接受率。短输入候选保持关闭，只有新机制或能区分进程波动的独立证据才重开。检查目标的真实制品和业务负载，保留缺件状态。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
 2. 单独授权后，在限定环境和卡时内比较新模型原生、上游和本地插件。先做确定性短样本和逐层状态，再分开测试并发 1、5、8、16 与固定 Batch 16。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对评估 GSM8K、LongBench-v2 和业务敏感集，核验禁用、逐进程激活和卸载重启。
 3. 在相同硬件预算、业务请求和质量门槛下，把通过验收的新模型优化版与老模型最优版比较。分词器不同时同时报告同一任务的完成时延与符合质量要求的请求吞吐。未经过这两层比较，不宣称换代提速。若原生已经达标，优先保留原生。

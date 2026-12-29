@@ -30,6 +30,14 @@ upstream catalog requires independent review. Pair Prefill and Decode signatures
 with their own evidence. Keep the CPU-only gated norm example disabled. Do not
 transfer its timing to a service, a device or another model.
 
+For MTP and vision, inspect [both auxiliary branches](../../../../docs/SWITCH_AUXILIARY.md)
+on both sides. A zero unmatched-tensor count can hide an entirely missing branch.
+Check the processor and visual tokens, and validate an independent source and
+layout against the pinned files before resuming from `review_checkpoint`.
+Treat config-only counts as estimates. In [target updates](../../../../docs/SWITCH_TARGET_UPDATE.md)
+retain numerical abstentions and reviewed vetoes. Do not retry a held treatment
+as a new training example under the same conditions.
+
 Run [`switch_loop.py improve`](../../../../docs/SWITCH_FEEDBACK.md) with the
 existing probe and paired study to reuse the comparison, inspect GDN only when
 indicated, then audit chunk lengths or convolution history for the selected

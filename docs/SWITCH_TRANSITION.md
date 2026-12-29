@@ -16,6 +16,8 @@
 | 返回的 action | 后续处理 |
 |---|---|
 | reject | 核对目标身份、目录、不可行覆盖或证据错误，停止。 |
+| review_checkpoint | 复核两端的[辅助分支](SWITCH_AUXILIARY.md)、未分类张量或独立实现参考。仅有配置时不能用基线代替分支核验。 |
+| review_tokenizer | 分词器、模板或处理器发生变化，重建目标工况的参考答案与摘要。 |
 | review_integration | 用 `--integration` 提交原方案相符的接入材料。新增组件、移除项及本地插件须走各自的独立复核。 |
 | review_quality | 先定位基线质量问题，停止性能搜索。 |
 | keep_baseline | 全部目标已满足，保留现有配置，跳过 Profiling、调优和算子生成。 |

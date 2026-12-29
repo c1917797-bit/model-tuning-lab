@@ -4,6 +4,8 @@
 
 混合模型另见 [Qwen3 到 Qwen3Next 的 CPU 接入与回放](SWITCH_HYBRID.md)和[张量布局范围](SWITCH_HYBRID_LAYOUT.md)。
 
+若声明 MTP 或视觉分支，先按[辅助分支检查](SWITCH_AUXILIARY.md)准备独立布局参考。两端都需核对。缺失整支时可能没有任何未核验的物理张量，仍会停在 `review_checkpoint`。
+
 ## 复现一次完整的 CPU 检查
 
 在仓库根使用已有 CPU 测试环境。小模型演示另需本机的 Transformers、tokenizers 和 safetensors。使用新的私有输出目录，不下载模型。

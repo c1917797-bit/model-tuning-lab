@@ -16,12 +16,16 @@
 | `mamba_ssm_dtype` 等递归状态设置 | 线性注意力、缓存、MTP |
 | `kv_cache_dtype`、最大位置、缓存开关 | 缓存、MTP |
 | `mtp_use_dedicated_embeddings` | MTP |
+| 文本前馈宽度或专家路由设置 | 前馈、依赖前馈的 MTP |
+| 图像或视频 token ID、视觉投影、合并尺寸 | 视觉 |
 | 仅改变 `transformers_version` 或增加未知字段 | 由模型与图接口复核，未知字段的组件依赖仍需人工确认 |
 
 仅移动配置位置时，根对象及文本对象中的字符串 `_name_or_path` 不改变组件签名。
 原始配置文件的 SHA-256 仍须匹配目录，迁移后的配置需要重新审核。
 组件签名只描述配置依赖，不能证明权重、分词器、运行时、精度或服务可用性。
 [接入分流](SWITCH_TRANSITION.md)仍需检查实现、基线及相应证据。
+
+外层与内层的 MTP 层数、共享设置、视觉配置和同一视觉 token ID 显式冲突时停止。[差异与反例](../tests/switch_extras/switch_aux_signature_cases.py)覆盖独立复用、缺省和冲突。签名不替代[文件与输入核验](SWITCH_AUXILIARY.md)。
 
 ## 离线复核
 

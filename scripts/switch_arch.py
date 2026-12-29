@@ -39,6 +39,34 @@ def _component_config(cfg):
             if not (k == "_name_or_path" and isinstance(v, str))}
 
 
+def _mtp_depth(root, text):
+    # An omitted declaration supplies no vote. Explicit zero means disabled.
+    depths = {_number(cfg, key, minimum=0) for cfg in (root, text)
+              for key in ("mtp_num_hidden_layers", "num_nextn_predict_layers") if key in cfg}
+    if len(depths) > 1:
+        raise ValueError("conflicting mtp layer counts")
+    depth = next(iter(depths), 0)
+    if depth and root is not text:
+        for key in sorted(root.keys() & text.keys()):
+            sharing = key in ("tie_word_embeddings", "share_embedding_and_output_weights",
+                              "share_embeddings_and_output_weights", "shared_head")
+            if (sharing or key.startswith("mtp_")) and _digest(root[key]) != _digest(text[key]):
+                raise ValueError(f"conflicting mtp setting {key}")
+    return depth
+
+
+def _check_vision(root, text, towers):
+    # Check only explicit declarations. An empty tower is still unverified.
+    if len({_digest(cfg) for cfg in towers}) > 1:
+        raise ValueError("conflicting vision_config declarations")
+    for key in ("image_token_id", "video_token_id", "vision_token_id",
+                "vision_start_token_id", "vision_end_token_id"):
+        ids = {_number(cfg, key, minimum=0) for cfg in (root, text, *towers)
+               if cfg.get(key) is not None}
+        if len(ids) > 1:
+            raise ValueError(f"conflicting vision setting {key}")
+
+
 def inspect_config(path):
     """Return a path-free inventory. The digest identifies config bytes only."""
     file = Path(path)
@@ -86,8 +114,7 @@ def inspect_config(path):
     if experts:
         if _number(text, "num_experts_per_tok") > experts:
             raise ValueError("invalid MoE routing")
-    mtp = max(_number(cfg, key, 0, 0) for cfg in (root, text)
-              for key in ("mtp_num_hidden_layers", "num_nextn_predict_layers"))
+    mtp = _mtp_depth(root, text)
     if mtp:
         nodes.append("mtp")
     for node in ("quantization", "vision"):
@@ -96,6 +123,8 @@ def inspect_config(path):
         if any(not isinstance(value, dict) for value in metadata):
             raise ValueError(f"invalid {key}")
         if metadata:
+            if node == "vision":
+                _check_vision(root, text, metadata)
             nodes.append(node)
     features = dict(dims, num_experts=experts, mtp_layers=mtp,
                     linear_layers=layout.count("linear_attention"),
@@ -130,17 +159,29 @@ def inspect_config(path):
     cache = [attention, linear if hybrid else None, fields(
         ("cache_", "kv_cache_"), ("max_position_embeddings", "use_cache"),
     )]
+    ffn = [{k: v for k, v in text.items()
+            if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
+           fields(("moe_", "router_"), ("decoder_sparse_step", "norm_topk_prob"))]
+    # Draft layers consume the decoder FFN and can share input and output weights.
+    # Keep wrapper-level declarations even when absent from the text config.
     mtp_settings = fields(
-        ("mtp_",), ("num_nextn_predict_layers", "tie_word_embeddings", "vocab_size"),
+        ("mtp_", "nextn_", "share_", "shared_", "tie_", "lm_head_", "embed_", "embedding_"),
+        ("num_nextn_predict_layers", "vocab_size", "hidden_act", "intermediate_size",
+         "num_shared_layers", "num_shared_experts", "num_experts_per_tok"),
+    )
+    # The input mapping and projector can live outside either vision_config.
+    vision = fields(
+        ("vision_", "visual_", "image_", "video_", "pixel_", "mm_", "multimodal_",
+         "multi_modal_", "projector_", "deepstack_", "processor_", "preprocessor_"),
+        ("patch_size", "spatial_merge_size", "merge_size", "temporal_patch_size",
+         "in_channels", "num_channels", "tokens_per_second", "second_per_grid_ts"),
     )
     parts = {
         "model": semantic, "graph": semantic, "attention": attention, "linear_attention": linear,
         "cache": cache,
-        "ffn": [{k: v for k, v in text.items()
-                 if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
-                fields(("moe_", "router_"), ("decoder_sparse_step", "norm_topk_prob"))],
-        "mtp": [mtp, cache, mtp_settings],
-        "vision": root.get("vision_config", text.get("vision_config")),
+        "ffn": ffn,
+        "mtp": [mtp, cache, ffn, mtp_settings],
+        "vision": vision,
         "quantization": common,
     }
     return dict(sha256=hashlib.sha256(raw).hexdigest(), model_type=family, features=features,

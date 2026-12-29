@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from switch_arch import inspect_config
+import switch_auxiliary as auxiliary
 from switch_hybrid_layout import check_layers, check_storage
 from switch_trial import digest, require
 from switch_weight_files import FORMATS, _identity, _inventory, _reader, inspect_weights
@@ -35,7 +36,7 @@ def _unique(items):
 def _read(root):
     files, hashes = {}, {}
     required = ("config.json", *TOKEN_FILES[:2])
-    for name in ("config.json", *TOKEN_FILES):
+    for name in ("config.json", *TOKEN_FILES, *auxiliary.PROCESSORS):
         path = root / name
         try:
             identity = _identity(path.lstat())
@@ -68,9 +69,15 @@ def _read(root):
                 "sentencepiece",
                 "added_tokens",
                 "merges.",
+                "processor",
+                "preprocessor",
+                "image_processor",
+                "image_preprocessor",
+                "video_processor",
+                "video_preprocessor",
             )
         ):
-            require(p.name in TOKEN_FILES, "unverified tokenizer sidecar")
+            require(p.name in TOKEN_FILES + auxiliary.PROCESSORS, "unverified tokenizer sidecar")
     return files, hashes
 
 
@@ -126,10 +133,10 @@ def _tokenizer(files, text, n):
             )
             if role != "eos" or not expected:
                 expected.update(values)
-    return dict(token_count=len(ids), vocabulary_sha256=digest(vocab))
+    return dict(token_count=len(ids), vocabulary_sha256=digest(vocab)), ids
 
 
-def _matrices(info, text, arch, vocab, config=None):
+def _matrices(info, text, arch, vocab, config=None, *, files=None, token_ids=None):
     """Check stored text parameters, independent of TP runtime packing."""
     if config is None:
         config = text
@@ -192,10 +199,14 @@ def _matrices(info, text, arch, vocab, config=None):
             not k.startswith(("model.layers.", "model.language_model.layers.")),
             "unexpected text layer parameter " + k,
         )
+    extra = {name: tensors[name] for name in tensors.keys() - checked}
+    branches = auxiliary.inspect(config, arch, files, token_ids, extra, code)
+    verified = sum(r["tensors"] for r in branches.values() if r["status"] == "shape_match")
     return dict(
         dtype=DTYPES[code],
         text_tensors_checked=len(checked),
-        unverified_layout_tensors=len(set(tensors) - checked),
+        unverified_layout_tensors=len(extra) - verified,
+        **(dict(auxiliary=branches, auxiliary_tensors_checked=verified) if branches else {}),
     )
 
 
@@ -215,14 +226,15 @@ def inventory(root):
         and arch["sha256"] == hashes.pop("config.json"),
         "invalid model dimensions or changed config",
     )
-    tokens = _tokenizer(files, text, vocab)
+    tokens, token_ids = _tokenizer(files, text, vocab)
     special_ids = [
         {k: v for k, v in obj.items() if k.endswith(("_token_id", "_token_ids"))}
         for obj in (config, text)
     ]
+    processors = {k: v for k, v in files.items() if k != "tokenizer.json"}
     del files
     info = inspect_weights(root)
-    layout = _matrices(info, text, arch, vocab, config)
+    layout = _matrices(info, text, arch, vocab, config, files=processors, token_ids=token_ids)
     require(
         _read(root)[1] == dict(hashes, **{"config.json": arch["sha256"]}),
         "metadata changed during scan",
@@ -262,6 +274,7 @@ def verify(case, source, target, catalog, arch):
     if (
         "checkpoints" not in case
         and "checkpoints_sha256" not in catalog
+        and "auxiliary_layouts" not in catalog
         and not any(p.is_dir() for p in paths.values())
     ):
         return None
@@ -306,9 +319,11 @@ def verify(case, source, target, catalog, arch):
             and all(re.fullmatch("[0-9a-f]{64}", v) and v != "0" * 64 for v in refs),
             "invalid target references",
         )
+    gaps = auxiliary.gaps(manifests, catalog.get("auxiliary_layouts", {}))
     return dict(
         pair_sha256=digest(pair),
         **manifests,
+        **({"layout_gaps": gaps} if gaps else {}),
         tokenizer_changed=pair["source"]["tokenizer_bundle_sha256"]
         != ref["tokenizer_bundle_sha256"],
         target_references=refs,

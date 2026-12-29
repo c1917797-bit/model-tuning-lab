@@ -485,6 +485,8 @@ def run(args, out):
                 "switch_joint",
                 "switch_arch",
                 "switch_checkpoint",
+                "switch_auxiliary",
+                "switch_vision_layout",
                 "switch_weight_files",
                 "switch_hybrid_layout",
                 "switch_upstream",
@@ -608,7 +610,8 @@ def run(args, out):
         if entry:
             require("checkpoints" in entry, "service transition requires pinned checkpoint files")
             require(
-                not any(
+                not entry["checkpoints"].get("layout_gaps")
+                and not any(
                     entry["checkpoints"][side]["unverified_layout_tensors"]
                     for side in ("source", "target")
                 ),
@@ -731,6 +734,8 @@ def run(args, out):
             "switch_rebase",
             "switch_calibration",
             "switch_checkpoint",
+            "switch_auxiliary",
+            "switch_vision_layout",
             "switch_weight_files",
             "switch_hybrid_layout",
             "switch_upstream",
