@@ -129,6 +129,26 @@ class Rebase(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "offline advisory"):
             history.held(dict(case, model=dict(case["model"], dtype="FP32")), policy)
 
+    def test_loading_only_next_case_does_not_restore_four_trials_or_failed_layouts(self):
+        _, case, policy = self.advance()
+        self.assertEqual(policy["budget"], 2)
+        default = joint.defaults(case, self.profile)
+        self.assertEqual(default["budget"], 4)
+        with self.assertRaisesRegex(ValueError, "matching next-policy"):
+            rank.plan(
+                case,
+                fixtures.switch_space.enumerate_space(case),
+                self.profile,
+                default,
+                root=self.x.root,
+            )
+        reset = deepcopy(policy)
+        reset["budget"] = 4
+        saved = reset["screened_history"]
+        saved["seal"] = history._seal(reset, saved["rounds"])
+        with self.assertRaisesRegex(ValueError, "offline advisory"):
+            history.held(case, reset)
+
     def test_only_screened_released_layout_can_become_control(self):
         x = self.x
         self.assertIsNone(

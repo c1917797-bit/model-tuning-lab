@@ -17,6 +17,10 @@ def proof_ids(policy):
 def held(case, policy):
     """Scope to the emitted advisory, including the new profile, case, and remaining budget."""
     if "screened_history" not in policy:
+        require(
+            "screened_rounds_sha256" not in case,
+            "offline advisory requires its matching next-policy and prior screens",
+        )
         return {}
     saved = policy["screened_history"]
     require(isinstance(saved, dict) and set(saved) == {"rounds", "seal"}, "bad rebase history")
@@ -26,6 +30,7 @@ def held(case, policy):
         and policy["case_sha256"] == digest(case)
         and isinstance(rounds, list)
         and 0 < len(rounds) < 64
+        and case.get("screened_rounds_sha256") == digest([policy["budget"], rounds])
         and _seal(policy, rounds) == saved["seal"],
         "rebase history outside its offline advisory",
     )
@@ -109,3 +114,11 @@ def carry(case, policy, result, advisory):
         ),
     ]
     return dict(rounds=rounds, seal=_seal(advisory, rounds))
+
+
+def bind(case, policy, result, follow, advisory):
+    """Commit to the spent trials before sealing the policy against the new case."""
+    rounds = carry(case, policy, result, advisory)["rounds"]
+    follow["screened_rounds_sha256"] = digest([advisory["budget"], rounds])
+    advisory["case_sha256"] = digest(follow)
+    advisory["screened_history"] = dict(rounds=rounds, seal=_seal(advisory, rounds))

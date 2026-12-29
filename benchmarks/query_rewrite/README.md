@@ -43,6 +43,10 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite preflight plan.json --pro
 
 检查 `engine_inputs_checked`、四档失败原因、尾部最长请求和 `configuration_review` 建议。若无法整批推进，须重新审查配置、更新运行时身份并冻结新的对照。原计划、补测和失败记录都保留。不得在采集中静默改小批量、截断或更改分词。核对引擎的实际输入 ID 和计划中的逐行摘要。同一模型和提示的所有重复行都要保持输出一致。
 
+## 筛选前预留完整测试预算
+
+按[预算与分段复核](../../docs/SWITCH_REWRITE_BUDGET.md)把通过预检的方案和四档费率交给 `joint rewrite reserves`。用 `--rewrite-reserves` 联合筛选，再用 `joint rewrite budget` 核对剩余额度。两阶段默认共 7,952 组整批调用，含 23,120 个请求位置，其中 272 个是补位。该数字包括预热与重复，原始数据仍为 357 行。缺少任一批宽、任何一组补测或可用预算时，报告验收缺口。
+
 ## 授权后的执行与回放
 
 仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是通过复核的 `checked.json` 对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。

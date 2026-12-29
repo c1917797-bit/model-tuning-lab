@@ -12,6 +12,11 @@ Before booking cards, [verify local tokenization and fit](../../../../docs/SWITC
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.
 Report missing or invalid receipts explicitly. Keep online concurrency and quality gates separate.
+For a priced switch, [reserve the full fixed-batch protocol](../../../../docs/SWITCH_REWRITE_BUDGET.md)
+before ranking. Pin each checked plan and price with `joint rewrite reserves`,
+replay with `--rewrite-reserves`, and pass the winning decision to `joint rewrite budget`.
+Stop on a deficit. Keep all four widths, both tails and both comparisons in scope.
+An unpriced screen is exploratory and cannot establish a switch result.
 For expanded image/video prompts or shared-layer speculation, follow
 [the planning counterexamples](../../../../docs/SWITCH_AUX_PLANNING.md).
 When raw traces are available, [replay both workloads and draft rounds](../../../../docs/SWITCH_AUX_TRACE.md).

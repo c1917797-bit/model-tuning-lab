@@ -1,0 +1,82 @@
+"""Card-time admission for a screening prefix and exactly one winning validation."""
+
+from fractions import Fraction
+import math
+
+from switch_screen_usage import ceil_ns
+from switch_trial import require
+from switch_tuning import positive
+
+NS = 10**9
+
+
+class Budget:
+    def __init__(self, case, items, rows):
+        price = case["price"]
+        require(positive(price["card_seconds"]), "invalid card-second budget")
+        self.reserved = "rewrite_reserves_sha256" in case
+        self.limit = math.floor(Fraction(str(price["card_seconds"])) * NS)
+        if "remaining_card_ns" in price:
+            exact = price["remaining_card_ns"]
+            require(
+                type(exact) is int and exact > 0 and exact / NS == price["card_seconds"],
+                "remaining screen budget drift",
+            )
+            self.limit = exact
+        self.charges = []
+        for row in rows:
+            quote = self.screen(items[row["candidate"]])
+            actual = row.get("screen_usage", {}).get("charged_ns", quote)
+            require(type(actual) is int and actual >= quote, "screen usage below quote")
+            self.charges.append(actual)
+        self.spent = sum(self.charges)
+        self.left = self.limit - self.spent
+
+    @staticmethod
+    def screen(item):
+        return ceil_ns(item["card_seconds"])
+
+    def terminal(self, item):
+        if not self.reserved:
+            return 0
+        charge = item["rewrite_reserve"]["total_ns"]
+        require(type(charge) is int and charge > 0, "invalid rewrite reservation")
+        return charge
+
+    def completion(self, item):
+        return self.screen(item) + self.terminal(item)
+
+    def fits(self, *trials):
+        # The second trial runs only after a miss. The first path was
+        # independently checked with its own full validation charge.
+        return sum(map(self.screen, trials[:-1])) + self.completion(trials[-1]) <= self.left
+
+    def summary(self):
+        return dict(
+            limit_ns=self.limit,
+            screen_charges_ns=self.charges,
+            spent_ns=self.spent,
+            remaining_ns=max(0, self.left),
+            overrun_ns=max(0, -self.left),
+            rewrite_reserved=self.reserved,
+            measured_lease=False,
+        )
+
+    def shortlist(self, ordered, remaining, efficient):
+        if len(ordered) <= 12 or (remaining < 2 and not efficient):
+            return ordered[:12]
+        # With different terminal charges the successor graph is directed.
+        # The two cheapest completions preserve an affordable successor
+        # for every retained first draw, excluding the draw itself.
+        cheap = sorted(ordered, key=self.completion)[:2]
+        first = None
+        if remaining >= 2:
+            first = next(
+                (x for x in ordered if any(x is not y and self.fits(x, y) for y in cheap)), None
+            )
+        if first is None and not efficient:
+            return ordered[:12]
+        keep = cheap if first is not None else cheap[:1]
+        if self.reserved and first is not None and first not in keep:
+            keep = keep + [first]
+        return (keep + [x for x in ordered if x not in keep])[:12]

@@ -306,6 +306,7 @@ def collect(
     before=None,
     timeout_s=30,
     max_requests=4096,
+    rewrite_reserves=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -316,7 +317,14 @@ def collect(
     import switch_joint_rank
 
     planned = switch_joint_rank.plan(
-        case, switch_space.enumerate_space(case), profile, policy, history, root=root, before=before
+        case,
+        switch_space.enumerate_space(case),
+        profile,
+        policy,
+        history,
+        root=root,
+        before=before,
+        rewrite_reserves=rewrite_reserves,
     )
     expected = planned["decision"]
     require(

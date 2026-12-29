@@ -9,6 +9,8 @@ import switch_calibration as gp
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_rebase
+import switch_screen_budget
+import switch_screen_usage
 import switch_speculation as spec
 import switch_traffic as traffic
 import switch_visual_tokens
@@ -270,17 +272,21 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
             and all(positive(item.get("card_seconds")) for item in items.values()),
             "efficiency needs a price and positive card-seconds",
         )
-    spent = [] if price is None else [items[r["candidate"]]["card_seconds"] for r in rows]
+    reserved = "rewrite_reserves_sha256" in case
+    require(not reserved or price is not None, "rewrite validation requires a screen budget")
+    budget = None
+    accounting = {}
     seconds = None
-
-    def affordable(*trials):
-        # Use the same sum for a proposed pair and its later prefix replay.
-        charges = [*spent, *(v["card_seconds"] for v in trials)]
-        return math.fsum(charges) <= price["card_seconds"]
-
     if price is not None:
-        seconds = price["card_seconds"] - math.fsum(spent)
-        require(seconds >= 0, "observations exceed the card-second budget")
+        budget = switch_screen_budget.Budget(case, items, rows)
+        affordable = budget.fits
+        seconds = max(0, budget.left) / switch_screen_budget.NS
+        accounting["screen_budget"] = budget.summary()
+        if reserved:
+            for item in options:
+                if "rewrite_reserve" not in item:
+                    held[item["candidate"]] = ["missing fixed-batch reservation"]
+            options = [item for item in options if "rewrite_reserve" in item]
         feasible = [v for v in options if affordable(v)]
         if options and not feasible:
             remaining = 0
@@ -289,6 +295,7 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         remaining=remaining,
         estimated_card_seconds_left=seconds,
         held=held,
+        **accounting,
         deployment_permitted=False,
         device_requested=False,
     )
@@ -298,6 +305,22 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         common["gp_calibration"] = state
     if any(r["hard_failures"] for r in rows):
         return dict(**common, action="quality_review")
+    if budget is not None and budget.left < 0:
+        return dict(common, action="budget_review", remaining=0)
+    if reserved and rows and rows[-1].get("screening_pass") is True:
+        winner = items[rows[-1]["candidate"]]
+        reserve = winner["rewrite_reserve"]
+        common["rewrite_validation"] = dict(
+            reserve,
+            candidate=winner["candidate"],
+            available_ns=budget.left,
+            deficit_ns=max(0, reserve["total_ns"] - budget.left),
+        )
+        return dict(
+            common,
+            action="screening_pass" if budget.terminal(winner) <= budget.left else "budget_review",
+            remaining=policy["budget"] - len(rows),
+        )
     # The verifier combines relative and (when supplied) absolute goals across
     # workloads. A screen can pass during cold start, before fitting the GP.
     if efficient and any(r.get("screening_pass") is True for r in rows):
@@ -326,19 +349,10 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
             layouts.add(layout)
             shortlist.append(item)
     shortlist = shortlist + [x for x in options if x not in shortlist]
-    if price is not None and (remaining >= 2 or efficient) and len(shortlist) > 12:
-        # If any two distinct trials fit, the two cheapest fit. Keeping both
-        # also preserves a feasible successor for each retained first trial
-        # that could afford one in the full pool. Ties keep the original order.
-        pair = sorted(shortlist, key=lambda x: x["card_seconds"])[:2]
-        if remaining >= 2 and affordable(*pair):
-            shortlist = pair + [x for x in shortlist if x not in pair]
-        elif efficient:
-            shortlist = pair[:1] + [x for x in shortlist if x != pair[0]]
-    shortlist = shortlist[:12]
+    shortlist = budget.shortlist(shortlist, remaining, efficient) if budget else shortlist[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
-    if efficient and len(rows) < 2 and remaining >= 2 and not cold(shortlist[0])[0]:
+    if (efficient or reserved) and len(rows) < 2 and remaining >= 2 and not cold(shortlist[0])[0]:
         # With no positive prior or fitted model a profile hint is not a
         # probability. Preserve the option of a second draw after a miss.
         # The two cheapest trials survived truncation whenever a pair fits.
@@ -367,13 +381,21 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         elif method == "one":
             # A final slot has no successor even with no card-second limit.
             successors = [[False] * len(q) for _ in q]
-        costs = [v["card_seconds"] for v in shortlist] if efficient else None
+        costs = (
+            [budget.screen(v) / switch_screen_budget.NS for v in shortlist] if efficient else None
+        )
+        terminal = (
+            [budget.terminal(v) / switch_screen_budget.NS for v in shortlist]
+            if efficient and reserved
+            else None
+        )
         ranked = search(
             x,
             [r["margins"] for r in rows],
             q,
             successors=successors,
             card_seconds=costs,
+            **({"pass_costs": terminal} if terminal is not None else {}),
             **({"calibration": state} if state is not None else {}),
         )
         enriched = []
@@ -386,7 +408,7 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
             row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
             if efficient:
                 row["expected_total_card_seconds"] = math.fsum(
-                    [*spent, row["expected_card_seconds"]]
+                    [budget.spent / switch_screen_budget.NS, row["expected_card_seconds"]]
                 )
             enriched.append(row)
         shortlist = enriched
@@ -420,12 +442,19 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
                 key=lambda i: (
                     i[method],
                     i["one"],
-                    -i["card_seconds"] if price is not None else 0,
+                    -budget.completion(i) if budget else 0,
                     cold(i),
                 ),
                 reverse=True,
             )
     chosen = shortlist[0]
+    if reserved:
+        common["rewrite_validation"] = dict(
+            chosen["rewrite_reserve"],
+            candidate=chosen["candidate"],
+            available_ns=budget.left - budget.screen(chosen),
+            deficit_ns=0,
+        )
     request = dict(
         step=len(rows),
         policy_sha256=digest(policy),
@@ -445,6 +474,8 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         request["prior_sha256"] = digest(chosen["transfer"] or chosen["memory"])
     if enabled and "raw_gp" in chosen:
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
+    if reserved:
+        request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
     return dict(**common, action="screen", method=method, request=request, ranking=shortlist)
 
 
@@ -459,6 +490,7 @@ def plan(
     before=None,
     calibration_audit=False,
     aux_trace=None,
+    rewrite_reserves=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
@@ -476,6 +508,10 @@ def plan(
             "auxiliary search space drift",
         )
     items = prepare(case, space, profile, policy, root=root, before=before)
+    if "rewrite_reserves_sha256" in case or rewrite_reserves is not None:
+        from switch_rewrite_budget import attach
+
+        attach(case, policy, items, rewrite_reserves)
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
     past = spec.evidence_ids(case) | consumed
@@ -499,6 +535,10 @@ def plan(
         floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
+        if case.get("price") is not None:
+            row["screen_usage"] = switch_screen_usage.assess(
+                case, req, receipt, items[row["candidate"]]["card_seconds"]
+            )
         require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"

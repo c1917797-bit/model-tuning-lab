@@ -69,7 +69,7 @@ def cover(nodes, options, interactions, *, intervention=None):
 EFFICIENCY = "pass_probability_per_card_second"
 
 
-def _efficiency(success, first_cost, alternatives):
+def _efficiency(success, first_cost, alternatives, *, first_pass_cost=0):
     """Optimize E[pass] / E[cost] for one fixed first trial on the GP draws.
 
     Dinkelbach iteration. Given the current rate, each failed first draw can
@@ -78,9 +78,14 @@ def _efficiency(success, first_cost, alternatives):
     """
     success = np.asarray(success, dtype=bool)
     alternatives = sorted(alternatives, key=lambda a: a[0])
-    costs = np.array([0.] + [cost for cost, _ in alternatives])
-    probabilities = np.column_stack([np.zeros(len(success))] + [p for _, p in alternatives])
-    rate = float(success.mean()) / first_cost
+    probabilities = np.column_stack([np.zeros(len(success))] + [a[1] for a in alternatives])
+    # A pass terminates screening and consumes that winner's validation
+    # envelope once. On a miss only the screen itself was needed.
+    screens = np.array([0.] + [a[0] for a in alternatives])
+    validation = np.array([0.] + [a[2] if len(a) == 3 else 0 for a in alternatives])
+    costs = screens + probabilities * validation
+    upfront = first_cost + float(success.mean()) * first_pass_cost
+    rate = float(success.mean()) / upfront
     for _ in range(64):
         charge = rate * costs
         net = probabilities - charge
@@ -91,7 +96,7 @@ def _efficiency(success, first_cost, alternatives):
         chosen[success] = 0
         extra = probabilities[np.arange(len(success)), chosen]
         probability = float(success.mean() + extra.mean())
-        expected = first_cost + float(costs[chosen].mean())
+        expected = upfront + float(costs[np.arange(len(success)), chosen].mean())
         updated = probability / expected
         if not np.isfinite(updated) or not np.isfinite(expected):
             raise ValueError("nonfinite expected cost or efficiency")
@@ -104,7 +109,7 @@ def _efficiency(success, first_cost, alternatives):
 
 
 def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds=None,
-           calibration=None):
+           calibration=None, pass_costs=None):
     """ICM on signed SLA margins. successors[i][j] permits j after trying i.
 
     With no feasible second trial the two-step value reduces to the one-step
@@ -127,6 +132,11 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
                 or not all(type(c) in (float, int) and np.isfinite(c) and c > 0
                            for c in card_seconds)):
             raise ValueError("need a feasibility mask and positive card-seconds per candidate")
+    if pass_costs is not None:
+        if (card_seconds is None or len(pass_costs) != len(q)
+                or not all(type(c) in (float, int) and np.isfinite(c) and c >= 0
+                           for c in pass_costs)):
+            raise ValueError("need a nonnegative pass cost for every priced screen")
     m = y.shape[1]
     tasks = np.atleast_2d(np.cov(y.T)) + .05*np.eye(m)
     def kernel(a, b):
@@ -139,7 +149,7 @@ def search(x, y, candidates, seed=7, draws=128, *, successors=None, card_seconds
     # Independent designs for first outcomes and conditional noise. Generating
     # either within the loops would attach simulation noise to candidate order.
     rng = np.random.default_rng(seed)
-    args = (m, _innovations(rng, draws, m), _innovations(rng, 128, m), successors, card_seconds)
+    args = (m, _innovations(rng, draws, m), _innovations(rng, 128, m), successors, card_seconds, pass_costs)
     if calibration is None:
         return _acquire(mean, cov, *args)
     # Couple the raw and corrected forecasts with identical random draws.
@@ -177,7 +187,7 @@ def _innovations(rng, draws, m):
     return np.vstack((mirrored, rng.standard_normal((tail, m))))
 
 
-def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=False):
+def _acquire(mean, cov, m, first, second, successors, card_seconds, pass_costs=None, *, details=False):
     count = len(mean) // m
     scores = []
     for i in range(count):
@@ -199,7 +209,7 @@ def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=F
             p = (conditional[:, None, :] + noise >= 0).all(axis=2).mean(axis=1)
             value = np.maximum(value, p)
             if card_seconds is not None:
-                alternatives.append((card_seconds[j], p))
+                alternatives.append((card_seconds[j], p, pass_costs[j] if pass_costs is not None else 0))
         score = dict(index=i, margins=mean[idx].tolist(), one=float(success.mean()),
                      two=float(value.mean()))
         if details:
@@ -208,7 +218,8 @@ def _acquire(mean, cov, m, first, second, successors, card_seconds, *, details=F
                 NormalDist().cdf(float(z)) for z in mean[idx] / sd
             ])
         if card_seconds is not None:
-            score.update(_efficiency(success, card_seconds[i], alternatives))
+            score.update(_efficiency(success, card_seconds[i], alternatives,
+                                     first_pass_cost=pass_costs[i] if pass_costs is not None else 0))
         scores.append(score)
     if card_seconds is not None:
         return sorted(scores, key=lambda s: s[EFFICIENCY], reverse=True)

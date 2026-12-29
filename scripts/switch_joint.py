@@ -262,7 +262,11 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_tra
         return None
     follow = dict(case, baseline=cfg)
     if case.get("price") is not None:
-        follow["price"] = dict(case["price"], card_seconds=decision["estimated_card_seconds_left"])
+        follow["price"] = dict(
+            case["price"],
+            card_seconds=decision["estimated_card_seconds_left"],
+            remaining_card_ns=decision["screen_budget"]["remaining_ns"],
+        )
     # Do not carry service attestation, operator authorization or the old profile forward.
     advisory = dict(defaults(follow, after, aux_trace=aux_trace), budget=decision["remaining"])
     for key in (
@@ -283,7 +287,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_tra
     ):
         if key in policy:
             advisory[key] = policy[key]
-    advisory["screened_history"] = switch_rebase.carry(case, policy, result, advisory)
+    switch_rebase.bind(case, policy, result, follow, advisory)
     future = rank.plan(
         follow,
         switch_space.enumerate_space(follow),
@@ -357,6 +361,7 @@ def trial(
     timeout_s=30,
     root=ROOT,
     before=None,
+    rewrite_reserves=None,
 ):
     """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
 
@@ -382,7 +387,8 @@ def trial(
         "baseline capture drift",
     )
     space = switch_space.enumerate_space(case)
-    plan = rank.plan(case, space, profile, policy, history, root=root, before=before)
+    replay = dict(root=root, before=before, rewrite_reserves=rewrite_reserves)
+    plan = rank.plan(case, space, profile, policy, history, **replay)
     if plan["decision"]["action"] != "screen":
         return plan
     out = Path(out)
@@ -403,10 +409,13 @@ def trial(
         before=before,
         timeout_s=timeout_s,
         max_requests=max_requests,
+        rewrite_reserves=rewrite_reserves,
     )
     save(out / "stream.json", receipt)
-    updated = rank.plan(case, space, profile, policy, [*history, receipt], root=root, before=before)
-    if updated["observations"][-1]["hard_failures"]:
+    updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
+    if updated["observations"][-1]["hard_failures"] or updated["decision"].get(
+        "screen_budget", {}
+    ).get("overrun_ns"):
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
@@ -482,20 +491,38 @@ def transition(args, case):
 def run(args, out):
     fixture = args.mode == "demo"
     case = load(CONFIG if fixture else args.case)
+    path = getattr(args, "rewrite_reserves", None)
+    reserves = None
+    require(
+        (path is not None) == ("rewrite_reserves_sha256" in case),
+        "supply both case pin and --rewrite-reserves",
+    )
+    if path is not None:
+        from switch_query_rewrite import _load
+
+        reserves = _load(path)
+        require(
+            isinstance(reserves, dict) and digest(reserves) == case["rewrite_reserves_sha256"],
+            "different rewrite reservation",
+        )
     source = EXAMPLES / args.trace if fixture else args.profile
     skills, warnings = switch_loop.route(
         {"mode": "joint", "task": "model switch joint " + case["model"]["name"]}
     )
     entry = transition(args, case)
     benchmark = {}
-    if entry:
+    if entry or reserves is not None:
         import switch_query_rewrite
         import switch_rewrite_preflight
 
         benchmark["fixed_batch_benchmark"] = dict(
             switch_query_rewrite.inspect(),
+            required=True,
+            required_receipts=4,
+            validation_complete=False,
+            rewrite_reserves_sha256=case.get("rewrite_reserves_sha256"),
             encodings=switch_rewrite_preflight.inspect_pair(
-                entry, args.source_config, args.target_config, switch_query_rewrite.corpus()
+                entry or {}, args.source_config, args.target_config, switch_query_rewrite.corpus()
             ),
         )
     path = getattr(args, "aux_trace", None)
@@ -725,6 +752,7 @@ def run(args, out):
         before=args.before,
         calibration_audit=args.calibration_audit,
         aux_trace=private,
+        rewrite_reserves=reserves,
     )
     if args.cost_inputs:
         from switch_joint_accounting import export_inputs
@@ -784,6 +812,11 @@ def run(args, out):
         for n in (
             "switch_joint",
             "switch_joint_rank",
+            "switch_screen_budget",
+            "switch_screen_usage",
+            "switch_rewrite_budget",
+            "switch_rewrite_cost",
+            "switch_rewrite_usage",
             "switch_rebase",
             "switch_calibration",
             "switch_checkpoint",
@@ -872,6 +905,7 @@ def run(args, out):
         after=comparison,
         action=decision["action"],
         next_request=decision.get("request"),
+        **{k: decision[k] for k in ("screen_budget", "rewrite_validation") if k in decision},
         **({"auxiliary_audit": result["auxiliary_audit"]} if "auxiliary_audit" in result else {}),
         remaining=decision["remaining"],
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
@@ -896,6 +930,10 @@ def manifest(folder):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["rewrite"]:
+        if argv[1:2] in (["budget"], ["reserves"]):
+            from switch_rewrite_budget import main as budget_main
+
+            return budget_main(argv[1:])
         from switch_query_rewrite import main as rewrite_main
 
         return rewrite_main(argv[1:])
@@ -925,6 +963,7 @@ def main(argv=None):
                 "integration",
                 "events",
                 "aux-trace",
+                "rewrite-reserves",
             ):
                 s.add_argument("--" + k, type=Path)
         else:

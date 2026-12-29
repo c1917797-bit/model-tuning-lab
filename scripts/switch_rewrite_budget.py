@@ -1,0 +1,324 @@
+"""Bind complete switch-validation costs to screen candidates and replay usage prefixes."""
+
+import argparse
+import json
+from pathlib import Path
+
+import switch_query_rewrite as workload
+import switch_rewrite_cost as cost
+import switch_rewrite_metrics as metrics
+import switch_rewrite_preflight as prep
+import switch_rewrite_usage as usage
+from switch_trial import digest, require, script_id
+from switch_tuning import bound_sha
+
+SCHEMA = "switch-rewrite-reserves/v1"
+PIN = "rewrite_reserves_sha256"
+STEPS = (
+    ("front", "batches"),
+    ("front", "coverage"),
+    ("comparison", "batches"),
+    ("comparison", "coverage"),
+)
+
+
+def _quote(plan, price, report=None):
+    if report is None:
+        workload.check(plan)
+        report = cost.estimate(plan, price)
+    p = plan["preflight"]
+    case, cfg = prep._layout(p["profiles"], "new_optimized")
+    arm = plan["arms"]["new_optimized"]
+    if "operator_sha256" in arm:
+        require(bound_sha(arm["operator_sha256"]), "invalid treatment archive")
+        cfg = dict(cfg, operator_sha256=arm["operator_sha256"])
+    stages = report["stage_ns"]
+    return digest(cfg), dict(
+        plan_sha256=digest(plan),
+        price_sha256=digest(price),
+        total_ns=report["total_ns"],
+        front_ns=sum(stages["front"].values()),
+        comparison_ns=sum(stages["comparison"].values()),
+        engine_inputs_checked=p["engine_inputs_checked"],
+        settings_sha256=p["settings_sha256"]["new_optimized"],
+        chunked_prefill=case.get("chunked_prefill", True),
+    )
+
+
+def _common(plan, price):
+    """Only the optimized execution may vary between candidate quotes."""
+    pre = plan["preflight"]
+    shared = {k: v for k, v in plan.items() if k not in ("arms", "preflight")}
+    controls = [
+        (plan["arms"][name], pre["settings_sha256"][name], price["arms"][name])
+        for name in (metrics.CONTROL, metrics.INCUMBENT)
+    ]
+    return digest(
+        [
+            shared,
+            controls,
+            pre["tokens"],
+            pre["manifests"],
+            pre["profiles"]["new"],
+            pre["profiles"]["old"],
+            pre["profiles"].get("auxiliary_layouts"),
+        ]
+    )
+
+
+def _review(entries):
+    require(type(entries) is list and 1 <= len(entries) <= 129, "need one to 129 priced candidates")
+    shared = None
+    quotes = {}
+    runtimes = set()
+    for entry in entries:
+        require(type(entry) is dict and entry.keys() == {"plan", "price"}, "invalid price entry")
+        plan, price = entry["plan"], entry["price"]
+        key, quote = _quote(plan, price)
+        common = _common(plan, price)
+        runtime = plan["arms"][metrics.CANDIDATE]["runtime_sha256"]
+        require(key not in quotes and runtime not in runtimes, "duplicate candidate or runtime")
+        require(shared is None or shared == common, "different controls, checkpoint or workload")
+        shared = common
+        quotes[key] = quote
+        runtimes.add(runtime)
+    return quotes
+
+
+def book(entries):
+    quotes = _review(entries)
+    return dict(
+        schema=SCHEMA,
+        entries=entries,
+        quotes=quotes,
+        scripts={
+            n: script_id("switch_" + n + ".py")
+            for n in (
+                "rewrite_cost",
+                "rewrite_budget",
+                "rewrite_usage",
+                "screen_budget",
+                "screen_usage",
+                "planner",
+            )
+        },
+    )
+
+
+def attach(case, policy, items, data):
+    """Re-price a private book. Only small summaries appear in public decisions."""
+    require(
+        isinstance(data, dict)
+        and PIN in case
+        and digest(data) == case[PIN]
+        and isinstance(case.get("price"), dict),
+        "missing or different rewrite reservation",
+    )
+    checked = book(data["entries"])
+    require(digest(checked) == case[PIN], "rewrite prices or code changed")
+    for entry in data["entries"]:
+        plan = entry["plan"]
+        p = plan["preflight"]
+        profiles = p["profiles"]
+        ctrl, base = prep._layout(profiles, metrics.CONTROL)
+        new, cfg = prep._layout(profiles, metrics.CANDIDATE)
+        tag = plan["arms"][metrics.CANDIDATE].get("operator_sha256")
+        key = digest(dict(cfg, operator_sha256=tag) if tag else cfg)
+        require(
+            key in items
+            and digest(items[key]["settings"]) == key
+            and digest(base) == digest(case["baseline"]),
+            "unexpected candidate or different baseline",
+        )
+        model = case["model"]
+        require(
+            all(digest(v) == digest(new["model"].get(k)) for k, v in model.items())
+            and all(digest(new[k]) == digest(case[k]) for k in ("hardware", "limits"))
+            and new.get("chunked_prefill", True)
+            == ctrl.get("chunked_prefill", True)
+            == case.get("chunked_prefill", True),
+            "different target, topology constraints or chunk mode",
+        )
+        if "checkpoints" in case:
+            for role, name in (("source", metrics.INCUMBENT), ("target", metrics.CONTROL)):
+                pin = case["checkpoints"][role]
+                arm = plan["arms"][name]
+                require(
+                    pin["weights_sha256"] == arm["model_sha256"]
+                    and pin["tokenizer_bundle_sha256"] == arm["tokenizer_sha256"]
+                    and (
+                        p["manifests"] is None
+                        or pin["manifest_sha256"] == digest(p["manifests"][role])
+                    ),
+                    "reservation checkpoint mismatch",
+                )
+        if policy["scope"] == "service":
+            require(
+                "checkpoints" in case
+                and p["engine_inputs_checked"]
+                and plan["arms"][metrics.CONTROL]["runtime_sha256"] == policy["runtime_sha256"],
+                "service screening requires matched complete checkpoints",
+            )
+        items[key]["rewrite_reserve"] = checked["quotes"][key]
+
+
+def _handoff(result, plan, price, report, limit_ns):
+    """Cross-check a replayed joint decision. This does not authenticate its origin."""
+    key, quote = _quote(plan, price, report)
+    step = result["decision"]
+    budget = step["screen_budget"]
+    rows = result["observations"]
+    require(
+        step["action"] == "screening_pass"
+        and budget["rewrite_reserved"] is True
+        and len(rows) == len(result["requests"]) == len(budget["screen_charges_ns"]) > 0
+        and rows[-1]["screening_pass"] is True
+        and not any(r["hard_failures"] for r in rows)
+        and key
+        == result["best_screened"]
+        == rows[-1]["candidate"]
+        == result["requests"][-1]["candidate"]
+        and key == digest(result["requests"][-1]["treatment"])
+        and budget["screen_charges_ns"] == [r["screen_usage"]["charged_ns"] for r in rows]
+        and budget["spent_ns"] == sum(budget["screen_charges_ns"])
+        and budget["remaining_ns"] == budget["limit_ns"] - budget["spent_ns"] == limit_ns
+        and quote["total_ns"] <= limit_ns
+        and digest(step["rewrite_validation"])
+        == digest(dict(quote, candidate=key, available_ns=limit_ns, deficit_ns=0)),
+        "screen handoff differs from candidate, price or remaining budget",
+    )
+
+
+def account(plan, price, limit_ns, *, receipts=(), ledger=None, previous=None, decision=None):
+    """Value the paid prefix and reserve all remaining legs before the next start."""
+    require(
+        type(limit_ns) is int and limit_ns >= 0, "nonnegative budget in card nanoseconds required"
+    )
+    require(
+        type(receipts) in (tuple, list)
+        and len(receipts) <= 4
+        and bool(receipts) == (ledger is not None)
+        and (previous is None or len(receipts) >= 2),
+        "require complete ordered receipts and closed leases",
+    )
+    workload.check(plan)
+    quote = cost.estimate(plan, price)
+    if decision is not None:
+        _handoff(decision, plan, price, quote, limit_ns)
+    prefix = list(receipts)
+    used = usage.verify(plan, prefix, ledger, previous=previous) if prefix else None
+    paid = used["total_ns"] if used else 0
+    reasons = []
+    # One shared replay catches drift across widths and receipts. Performance
+    # regression alone still requires the 37-row tail before rejecting the switch.
+    checks = used["section_checks"] if used else []
+    primary = checks[0]["front_gate"] if checks else None
+    if any(not c["output_consistent"] or not c["all_nonempty_stops"] for c in checks):
+        reasons.append("invalid_outputs")
+    if len(checks) >= 2 and not primary:
+        reasons.append("front_failed")
+    amounts = [quote["stage_ns"][stage][part] for stage, part in STEPS]
+    n = len(prefix)
+    future = sum(amounts[n:])
+    gap = max(0, paid + future - limit_ns)
+    if gap:
+        reasons.append("budget")
+    if not plan["preflight"]["engine_inputs_checked"]:
+        reasons.append("diagnostic_only")
+    return dict(
+        schema="switch-rewrite-budget/v1",
+        plan_sha256=digest(plan),
+        decision_sha256=digest(decision) if decision is not None else None,
+        price_sha256=digest(price),
+        scope=plan["scope"],
+        unit="card_ns",
+        limit_ns=limit_ns,
+        paid_ns=paid,
+        remaining_ns=max(0, limit_ns - paid),
+        planned_prefix_ns=sum(amounts[:n]),
+        delta_ns=paid - sum(amounts[:n]),
+        outstanding_ns=future,
+        shortfall_ns=gap,
+        overrun_ns=max(0, paid - limit_ns),
+        fits_full_protocol=gap == 0,
+        completed_sections=n,
+        next_section=list(STEPS[n]) if n < 4 else None,
+        next_section_ns=amounts[n] if n < 4 else 0,
+        primary_gate=primary,
+        eligible_for_review=n < 4 and not reasons,
+        reasons=list(dict.fromkeys(reasons)),
+        quote=quote,
+        usage=used,
+        device_requested=False,
+        deployment_permitted=False,
+        service_evidence=False,
+        quality_evidence=False,
+    )
+
+
+def collect_next(
+    plan,
+    price,
+    limit_ns,
+    activate,
+    *,
+    receipts=(),
+    ledger=None,
+    previous=None,
+    decision=None,
+    timeout_s=120,
+):
+    """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
+    result = account(
+        plan,
+        price,
+        limit_ns,
+        receipts=receipts,
+        ledger=ledger,
+        previous=previous,
+        decision=decision,
+    )
+    require(result["eligible_for_review"], "no affordable validated rewrite continuation")
+    prior = dict(prior=receipts[0], prior_coverage=receipts[1]) if len(receipts) >= 2 else {}
+    return workload.collect(
+        plan, activate, section=result["next_section"][1], timeout_s=timeout_s, **prior
+    )
+
+
+def main(argv):
+    cli = argparse.ArgumentParser(description=__doc__)
+    sub = cli.add_subparsers(dest="action", required=True)
+    pack = sub.add_parser("reserves")
+    pack.add_argument(
+        "--entry", action="append", nargs=2, type=Path, required=True, metavar=("CHECKED", "PRICE")
+    )
+    pack.add_argument("--out", type=Path, required=True)
+    bill = sub.add_parser("budget")
+    bill.add_argument("plan", type=Path)
+    bill.add_argument("price", type=Path)
+    bill.add_argument("--limit-ns", type=int, required=True)
+    bill.add_argument("--receipt", type=Path, action="append", default=[])
+    bill.add_argument("--ledger", type=Path)
+    bill.add_argument("--previous", type=Path)
+    bill.add_argument("--decision", type=Path)
+    bill.add_argument("--out", type=Path, required=True)
+    args = cli.parse_args(argv)
+    read = workload._load
+    if args.action == "reserves":
+        data = book([dict(plan=read(p), price=read(r)) for p, r in args.entry])
+        brief = {PIN: digest(data), "quotes": data["quotes"]}
+    else:
+        data = account(
+            read(args.plan),
+            read(args.price),
+            args.limit_ns,
+            receipts=[read(r) for r in args.receipt],
+            ledger=read(args.ledger) if args.ledger else None,
+            previous=read(args.previous) if args.previous else None,
+            decision=read(args.decision) if args.decision else None,
+        )
+        brief = {k: v for k, v in data.items() if k not in ("quote", "usage")}
+        brief["account_sha256"] = digest(data)
+    with args.out.open("x", encoding="utf-8") as dst:
+        json.dump(data, dst, indent=2, allow_nan=False)
+    print(json.dumps(brief, indent=2, allow_nan=False))

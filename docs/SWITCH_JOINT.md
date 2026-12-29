@@ -2,6 +2,8 @@
 
 每次换模须按[固定批量验收协议](../benchmarks/query_rewrite/README.md)使用原始 `query_rewrite.jsonl`。执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` 检查文件与四档批次。带新旧配置的计划会附上 `fixed_batch_benchmark`，其中 `timing_measured=false`。完整对照需要另行授权、采集及 `joint rewrite report` 复核。并发测试与质量门槛仍独立保留。
 
+有卡时预算时，按[预留换模验证费用](SWITCH_REWRITE_BUDGET.md)冻结候选与费率。联合筛选用 `--rewrite-reserves` 限制可选配置，同时将两个阶段的验证费用传给两步前瞻。每次回放重新核对[筛选耗时](SWITCH_SCREEN_USAGE.md)。有预留时，首个通过的候选转入独立的固定批量验证。未预留的通用探索不表示已安排这些测试。
+
 提供已核对的本地检查点时，换模入口还会逐端编码 357 行并列出 `encodings` 结果。只有配置时显示 `needs_checkpoint_pair`。分词不兼容时显示 `review_tokenizer`，可以继续排查接口，但不能当作性能验证已就绪。按[换模前分词与容量检查](SWITCH_REWRITE_PREFLIGHT.md)核对实际权重、三臂生效配置和主测、补测的预算。
 
 有视觉输入或草稿原始记录时，使用[私有轨迹复核](SWITCH_AUX_TRACE.md)，将 `--aux-trace` 和绑定摘要连同相同输入用于回放。

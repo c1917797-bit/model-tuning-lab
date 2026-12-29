@@ -1,0 +1,243 @@
+"""Real committed workload, private byte vocabulary, tiny weights and synthetic clocks."""
+
+from contextlib import redirect_stdout
+from copy import deepcopy
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+import switch_joint_cases as fixtures
+import switch_rewrite_metrics_cases as samples
+from switch_rewrite_cost_cases import example_price
+from switch_rewrite_preflight_cases import prepare_test
+from switch_rewrite_usage_cases import example_ledger
+
+ROOT = Path(__file__).resolve().parents[2]
+with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+    import switch_joint as joint
+    import switch_joint_rank as rank
+    import switch_query_rewrite as q
+    import switch_rewrite_budget as budget
+    import switch_rewrite_preflight as prep
+    import switch_space
+    from switch_trial import digest
+
+
+def checked_entries(root):
+    arms, profiles = prepare_test(root)
+    for name in arms:
+        arms[name]["devices"] = 4
+        profiles["configs"][name]["dp"] = 4
+    for side in prep.SIDES:
+        profiles[side]["hardware"].update(devices=4, tp_group_size=4)
+        profiles[side]["baseline"]["dp"] = 4
+    base = q.plan(arms, scope="fixture")
+    p = prep.prepare(base, profiles, new=root / "new", old=root / "old", verify_weights=True)[
+        "preflight"
+    ]
+    entries = []
+    for chunk in (512, 256):
+        plan = deepcopy(base)
+        plan["arms"]["new_optimized"]["runtime_sha256"] = digest(["frozen", chunk])
+        prof = deepcopy(p["profiles"])
+        prof["configs"]["new_optimized"]["prefill_chunk"] = chunk
+        plan["preflight"] = prep._build(plan, prof, p["tokens"], p["manifests"])
+        entries.append(dict(plan=plan, price=example_price(plan)))
+    return entries
+
+
+def receipts(plan):
+    p = plan["preflight"]
+    result = []
+    for i, (_, part) in enumerate(budget.STEPS):
+        kw = dict(control="old_best", prior=result[0]) if i >= 2 else {}
+        rec = samples.receipt_for(plan, section=part, **kw)
+        for arm in samples._arms(rec):
+            name = arm["name"]
+            arm["settings_sha256"] = p["settings_sha256"][name]
+            ref = p["tokens"][prep.ROLES[name]]["requests"]
+            for row in samples._requests(arm):
+                meta = ref[row["request_sha256"]]
+                row.update({k: meta[k] for k in ("input_tokens", "input_ids_sha256")})
+        result.append(rec)
+    return result
+
+
+class RewriteBudget(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.root = Path(temp.name)
+        cls.entries = checked_entries(cls.root)
+        cls.book = budget.book(cls.entries)
+        cls.plan = cls.entries[0]["plan"]
+        cls.price = cls.entries[0]["price"]
+        cls.total = next(iter(cls.book["quotes"].values()))["total_ns"]
+        cls.chain = receipts(cls.plan)
+
+    def setUp(self):
+        f = self.f = fixtures.Decisions()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        case = deepcopy(self.plan["preflight"]["profiles"]["new"])
+        case["space"] = {k: [v] for k, v in case["baseline"].items()}
+        case["space"]["prefill_chunk"] = [128, 256, 512, 1024]
+        case["workloads"] = f.case["workloads"]
+        case["price"] = dict(prefill_tps=10000, decode_tps=5000, setup_s=1, card_seconds=1000000)
+        case[budget.PIN] = digest(self.book)
+        f.case = case
+        f.space = switch_space.enumerate_space(case)
+        f.policy.update(case_sha256=digest(case))
+
+    def replay(self, history=()):
+        f = self.f
+        return rank.plan(
+            f.case, f.space, f.profile, f.policy, history, root=f.root, rewrite_reserves=self.book
+        )
+
+    def test_paid_screen_hands_off_one_matching_plan(self):
+        start = self.replay()["decision"]
+        self.assertEqual(start["action"], "screen")
+        self.assertEqual(len(start["ranking"]), 2)
+        self.assertIn(["missing fixed-batch reservation"], start["held"].values())
+        self.assertEqual(
+            digest(start["rewrite_validation"]), start["request"]["rewrite_reserve_sha256"]
+        )
+        result = self.replay([self.f.simulate(start["request"])])
+        self.assertEqual(result["decision"]["action"], "screening_pass")
+        left = result["decision"]["screen_budget"]["remaining_ns"]
+        self.assertLess(left, self.f.case["price"]["card_seconds"] * 10**9)
+        plans = {digest(e["plan"]): e for e in self.entries}
+        entry = plans.pop(start["rewrite_validation"]["plan_sha256"])
+        bill = budget.account(**entry, limit_ns=left, decision=result)
+        self.assertEqual(bill["decision_sha256"], digest(result))
+        self.assertEqual(bill["reasons"], ["diagnostic_only"])
+        for bad, amount in [(entry, left + 1), (next(iter(plans.values())), left)]:
+            with self.assertRaisesRegex(ValueError, "handoff"):
+                budget.account(**bad, limit_ns=amount, decision=result)
+
+    def test_unpriced_or_edited_plan_never_screens(self):
+        f = self.f
+        with self.assertRaisesRegex(ValueError, "reservation"):
+            f.plan()
+        f.case["price"]["card_seconds"] = self.total / 10**9
+        f.policy["case_sha256"] = digest(f.case)
+        self.assertEqual(self.replay()["decision"]["action"], "budget_review")
+        edited = deepcopy(self.book)
+        next(iter(edited["quotes"].values()))["total_ns"] = 1
+        f.case[budget.PIN] = digest(edited)
+        f.policy["case_sha256"] = digest(f.case)
+        with self.assertRaisesRegex(ValueError, "prices or code"):
+            rank.plan(f.case, f.space, f.profile, f.policy, root=f.root, rewrite_reserves=edited)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            budget.book([self.entries[0]] * 2)
+        mismatch = deepcopy(self.entries)
+        mismatch[1]["price"]["arms"]["new_native"]["batches"][0]["decode_tps"] += 1
+        with self.assertRaisesRegex(ValueError, "different controls"):
+            budget.book(mismatch)
+
+    def test_four_parts_account_for_prefix_once_and_stop_on_shortfall(self):
+        prev = None
+        for n in range(5):
+            part = self.chain[:n]
+            ledger = example_ledger(self.plan, part) if n else None
+            kw = dict(receipts=part, ledger=ledger, previous=prev)
+            bill = budget.account(self.plan, self.price, self.total, **kw)
+            self.assertEqual(bill["planned_prefix_ns"] + bill["outstanding_ns"], self.total)
+            self.assertEqual(bill["paid_ns"], bill["usage"]["total_ns"] if n else 0)
+            self.assertEqual(bill["next_section"], list(budget.STEPS[n]) if n < 4 else None)
+            self.assertEqual(bill["reasons"], ["diagnostic_only"])
+            self.assertFalse(bill["eligible_for_review"])
+            if n == 1:
+                cut = bill["paid_ns"] + bill["outstanding_ns"] - 1
+                low = budget.account(self.plan, self.price, cut, **kw)
+                self.assertEqual(low["shortfall_ns"], 1)
+                self.assertIn("budget", low["reasons"])
+            prev = ledger
+        self.assertEqual(bill["quote"]["counts"]["scheduled_requests"], 23120)
+        self.assertEqual(bill["quote"]["counts"]["padding"], 272)
+        self.assertEqual(bill["outstanding_ns"], 0)
+
+    def test_latency_regression_does_not_skip_the_37_rows_or_admit_old_best(self):
+        chain = deepcopy(self.chain[:2])
+        for arm in samples._arms(chain[0], "new_native"):
+            for group in arm["groups"]:
+                for row in group["requests"]:
+                    row["first_ns"] = group["start_ns"] + 1000000
+        for n in (1, 2):
+            part = chain[:n]
+            bill = budget.account(
+                self.plan,
+                self.price,
+                self.total,
+                receipts=part,
+                ledger=example_ledger(self.plan, part),
+            )
+            self.assertFalse(bill["primary_gate"])
+            self.assertEqual("front_failed" in bill["reasons"], n == 2)
+            self.assertEqual(bill["completed_sections"], n)
+            self.assertGreater(bill["paid_ns"], 0)
+        self.assertFalse(bill["eligible_for_review"])
+
+    def test_reject_omitted_coverage_and_never_activate_diagnostic(self):
+        activate = Mock()
+        with self.assertRaisesRegex(ValueError, "no affordable"):
+            budget.collect_next(self.plan, self.price, self.total, activate)
+        activate.assert_not_called()
+        bad = self.chain[::2]
+        with self.assertRaises(ValueError):
+            budget.account(
+                self.plan,
+                self.price,
+                self.total,
+                receipts=bad,
+                ledger=example_ledger(self.plan, bad),
+            )
+
+    def test_cli_reprices_and_replays_joint_case(self):
+        d = self.f.root
+
+        def put(name, obj):
+            path = d / name
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            return str(path)
+
+        plan = put("checked.json", self.plan)
+        price = put("price.json", self.price)
+        book = d / "private.json"
+        report = d / "bill.json"
+        out = d / "replay"
+        with redirect_stdout(StringIO()):
+            joint.main(["rewrite", "reserves", "--entry", plan, price, "--out", str(book)])
+            joint.main(
+                [
+                    "rewrite",
+                    "budget",
+                    plan,
+                    price,
+                    "--limit-ns",
+                    str(self.total - 1),
+                    "--out",
+                    str(report),
+                ]
+            )
+            case = dict(self.f.case, rewrite_reserves_sha256=digest(q._load(book)))
+            args = [
+                "plan",
+                put("case.json", case),
+                str(joint.EXAMPLES / "communication"),
+                "--rewrite-reserves",
+                str(book),
+            ]
+            joint.main(args + ["--out", str(out)])
+            joint.main(args + ["--replay", str(out)])
+        self.assertEqual(q._load(report)["shortfall_ns"], 1)
+        result = q._load(out / "report.json")
+        self.assertEqual(result["rewrite_validation"]["total_ns"], self.total)
+        self.assertTrue(result["screen_budget"]["rewrite_reserved"])
+        self.assertNotIn("input_ids_sha256", json.dumps(result))
