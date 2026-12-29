@@ -58,6 +58,22 @@ def _schedule(specs, primary=None):
     return expected
 
 
+def check_benchmark_flag(label, value):
+    """Instrumented passes have a separate collector, never a timing-plan override."""
+    if label in ("profiling", "instrumented", "msprof", "enable_profiling", "profiler"):
+        require(value is False, "instrumentation in benchmark")
+    if label in ("mode", "source", "protocol", "purpose", "measurement_purpose"):
+        require(
+            str(value).strip().casefold() not in ("profiling", "instrumented", "msprof", "profile"),
+            "instrumentation in benchmark",
+        )
+
+
+def sample_id(arm_sha256, purpose, nonce):
+    require(purpose in ("benchmark", "msprof") and bound_sha(nonce), "invalid sample binding")
+    return digest(["switch-rewrite-sample/v1", arm_sha256, purpose, nonce])
+
+
 def _check_config(item, scope):
     if type(item) is list:
         for value in item:
@@ -66,6 +82,7 @@ def _check_config(item, scope):
         require_fixed_clock(item)
         for key, value in item.items():
             label = str(key).strip().casefold()
+            check_benchmark_flag(label, value)
             if label == "arrival_mode":
                 require(value == "fixed_batch", "fixed batch only")
             if label in ("apply_chat_template", "add_special_tokens", "prefix_cache", "ignore_eos"):
@@ -236,12 +253,22 @@ def _distribution(values):
     return dict(n=len(ordered), max=ordered[-1], **ranks)
 
 
-def _run_arm(plan, schedule, arm, name, state):
+def _run_arm(plan, schedule, arm, name, state, *, purpose="benchmark"):
+    traced = execution.required(plan)
     _fields(
         arm,
         "name arm_sha256 sample_sha256 activation_sha256 quiescent released peak_bytes groups"
-        + (" settings_sha256" if "preflight" in plan else ""),
+        + (" settings_sha256" if "preflight" in plan else "")
+        + (" measurement_purpose sample_nonce" if traced else ""),
     )
+    if traced:
+        require(
+            arm["measurement_purpose"] == purpose
+            and arm["sample_sha256"] == sample_id(arm["arm_sha256"], purpose, arm["sample_nonce"]),
+            "different measurement purpose or sample",
+        )
+    else:
+        require(purpose == "benchmark", "profiling requires worker steps")
     if "preflight" in plan:
         require(
             arm["settings_sha256"] == plan["preflight"]["settings_sha256"][name],
@@ -271,7 +298,6 @@ def _run_arm(plan, schedule, arm, name, state):
     ttft, tpot, e2e, inputs, outputs, durations = [], [], [], [], [], []
     finishes = Counter()
     empty = mismatches = 0
-    traced = execution.required(plan)
     timing = []
     for index, (group, keys) in enumerate(zip(arm["groups"], schedule["groups"])):
         _fields(group, "start_ns requests execution" if traced else "start_ns requests")

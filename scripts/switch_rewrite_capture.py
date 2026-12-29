@@ -131,7 +131,7 @@ def _group(generate, texts, keys, hashes, options, timeout_ns, *, encoding=None)
     return dict(start_ns=start, requests=rows)
 
 
-def _proof(active, sid, spec, released, settings=None):
+def _proof(active, sid, spec, released, settings=None, purpose=None):
     require(
         type(active) is dict
         and active.get("arm_sha256") == spec
@@ -145,27 +145,36 @@ def _proof(active, sid, spec, released, settings=None):
     )
     if settings is not None:
         require(active.get("settings_sha256") == settings, "settings drift")
+    if purpose:
+        require(active.get("measurement_purpose") == purpose, "wrong measurement purpose")
+        if purpose == "benchmark":
+            for key, value in active.items():
+                metrics.check_benchmark_flag(str(key).strip().casefold(), value)
     proof = active.get("activation_sha256")
     require(bound_sha(proof), "missing activation identity")
     return proof
 
 
-def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
+def _arm(plan, name, groups, raw, activate, seen, timeout_ns, *, purpose="benchmark"):
     spec = plan["arms"][name]
     identity = digest(spec)
-    sid = digest(uuid.uuid4().hex)
+    nonce = digest(uuid.uuid4().hex)
     options = {k: plan[k] for k in _OPTIONS}
     complete = False
     results = []
     settings, encoding = None, None
     traced = execution.required(plan)
+    require(traced or purpose == "benchmark", "profiling requires worker steps")
+    binding = dict(measurement_purpose=purpose, sample_nonce=nonce) if traced else {}
+    sid = metrics.sample_id(identity, purpose, nonce) if traced else nonce
+    expected = purpose if traced else None
     layout = None
     if "preflight" in plan:
         details = plan["preflight"]
         settings = details["settings_sha256"][name]
         encoding = details["tokens"]["old" if name == metrics.INCUMBENT else "new"]
     with activate(name, deepcopy(spec), sid) as (active, generate):
-        proof = _proof(active, sid, identity, False, settings)
+        proof = _proof(active, sid, identity, False, settings, expected)
         require(proof != sid and proof not in seen and sid not in seen, "activation reuse")
         seen.update((sid, proof))
         if traced:
@@ -189,10 +198,16 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
                 current = execution.check_group(plan, name, group, sid, proof, index)
                 require(layout is None or layout == current, "rank mapping drift")
                 layout = current
-            require(_proof(active, sid, identity, False, settings) == proof, "activation drift")
+            require(
+                _proof(active, sid, identity, False, settings, expected) == proof,
+                "activation drift",
+            )
         complete = True
     # A context manager can suppress an exception. Never accept its partial work.
-    require(complete and _proof(active, sid, identity, True, settings) == proof, "missing release")
+    require(
+        complete and _proof(active, sid, identity, True, settings, expected) == proof,
+        "missing release",
+    )
     peaks = active["peak_bytes"]
     require(
         peaks is None
@@ -206,6 +221,7 @@ def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
         name=name,
         arm_sha256=identity,
         sample_sha256=sid,
+        **binding,
         activation_sha256=proof,
         **({"settings_sha256": settings} if settings is not None else {}),
         quiescent=True,

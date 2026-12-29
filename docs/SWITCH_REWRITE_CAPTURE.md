@@ -33,12 +33,15 @@ if report(plan, front, tail)["ready_for_old_best"]:
 | `arm_sha256` | 按实际生效的运行参数核实并返回 `switch_trial.digest(arm_spec)` |
 | `settings_sha256` | 经过预检时必填。用实际生效的 14 轴配置和分块开关调用 `switch_rewrite_preflight.settings(cfg, chunked_prefill)`。进入、每批后与释放时须一致 |
 | `sample_sha256` | 回传本次采集器创建的唯一编号 |
+| `measurement_purpose` | 带执行轨迹时必填。核对实际采集状态，正式计时固定为 `benchmark`，[另采的诊断](SWITCH_REWRITE_MSPROF.md)固定为 `msprof`。进入、每批后与释放时须一致 |
 | `activation_sha256` | 本次独立激活报告的非零摘要，不得复用模型、样本或历史激活身份 |
 | `quiescent` | 进入、每批结束和退出时均为真，保证无外部流量和残留排队 |
 | `prefix_cache`、`apply_chat_template`、`add_special_tokens` | 均为假，避免二次添加边界标记 |
 | `released` | 进入时为假，完整释放后在同一个字典中改为真 |
 | `peak_bytes` | 退出前写入各卡峰值字节数列表。仅 `cpu_diagnostic` 填 `None` |
 | `read_execution` | 正式引擎在激活时提供的函数。按组号从 0 开始读取已冻结的[逐步证据](SWITCH_REWRITE_EXECUTION.md)，不得用计划重建 |
+
+带执行轨迹时，采集器用运行臂摘要、用途和一次性 `sample_nonce` 重算样本标识，逐组执行证据也绑定该标识。实际回调应独立确认采样器状态。摘要只检查一致性，不能证明引擎自报属实。历史回执缺少用途、轨迹或预检版本不符时，用原版本保留复核结论，重新预检后另行采集，不补写字段。
 
 `generate(texts, options, deadline_ns)` 在一次调用中接收整批原始字符串元组，按槽位 0 起编号。必须作为一批同时提交，有足够并发容量，不以逐条同步请求或错峰工作队列代替固定批。参数为计划的 `max_tokens`、`temperature=0`、`seed=0`、`ignore_eos=False`。不能修改选项。截止时间为 `time.perf_counter_ns()` 的绝对纳秒数，超时按批计算。阻塞调用必须由引擎自己遵守截止时间和取消协议，采集器不能强制中断不返回的调用。
 

@@ -46,6 +46,21 @@ def _quote(plan, price, report=None):
     )
 
 
+def control_pin(plan):
+    """Compare native runs across separately priced profiling and performance plans."""
+    pre = plan["preflight"]
+    return digest(
+        [
+            {k: v for k, v in plan.items() if k not in ("arms", "preflight")},
+            plan["arms"][metrics.CONTROL],
+            pre["settings_sha256"][metrics.CONTROL],
+            pre["profiles"]["new"],
+            pre["tokens"]["new"],
+            (pre["manifests"] or {}).get("target"),
+        ]
+    )
+
+
 def _common(plan, price):
     """Only the optimized execution may vary between candidate quotes."""
     pre = plan["preflight"]

@@ -8,6 +8,13 @@ Before comparing models, read the [required query_rewrite benchmark](../../../..
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
 The 37 supplemental rows are mandatory. Exclude padding from the common 320.
+Report one row per fixed width with both comparison statuses, actual coverage,
+TTFT, TPOT, throughput, memory peaks and failure reasons. Mark absent measurements
+explicitly. Require `measurement_purpose=benchmark` from activation through release.
+Keep [separately priced msprof passes](../../../../docs/SWITCH_REWRITE_MSPROF.md)
+out of timing, even if they cover all 357 requests. A profile alone leaves both
+comparisons unmeasured. Use the native profile to guide offline configuration
+search only when the reserved native runtime, tokenizer and settings match.
 Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.

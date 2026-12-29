@@ -118,6 +118,10 @@ def encode(case, cfg, profile):
                 math.log2(dec + 1) * dp / 8,
             )
         )
+    if profile.get("source") == "rewrite_msprof":
+        from switch_rewrite_diagnosis import interactions
+
+        vectors.extend(interactions(profile, cfg))
     return vectors
 
 
@@ -339,6 +343,28 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         )
         return (bound > 0, bound, item["heuristic"], -item["primary_mechanisms"], item["candidate"])
 
+    if profile.get("source") == "rewrite_msprof" and len(rows) < 2:
+        # A tie between unrelated changes is not evidence that any of them
+        # addresses this profile. Preserve a positive reviewed prior.
+        from switch_rewrite_diagnosis import AXES
+
+        family = profile["dominant"]
+        mechanism = {
+            "communication": "less_collective_work",
+            "compute": "compute_path",
+            "memory": "memory_pressure",
+        }[family]
+        for item in options:
+            if not cold(item)[0] and item["hints"][mechanism] <= 0:
+                held[item["candidate"]] = ["no positive " + family + " hypothesis"]
+        options = [item for item in options if item["candidate"] not in held]
+        if not options:
+            return dict(
+                **common,
+                action="profile_review",
+                review_axes=AXES[family],
+                reason="no_directional_candidate",
+            )
     options.sort(key=cold, reverse=True)
     # Bound the O(k^2) lookahead. Include diverse layouts even with many local variants.
     shortlist = []
@@ -509,9 +535,14 @@ def plan(
         )
     items = prepare(case, space, profile, policy, root=root, before=before)
     if "rewrite_reserves_sha256" in case or rewrite_reserves is not None:
-        from switch_rewrite_budget import attach
+        from switch_rewrite_budget import attach, control_pin
 
         attach(case, policy, items, rewrite_reserves)
+        if profile.get("source") == "rewrite_msprof":
+            require(
+                control_pin(rewrite_reserves["entries"][0]["plan"]) == profile["control_sha256"],
+                "different reserved rewrite control",
+            )
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
     past = spec.evidence_ids(case) | consumed

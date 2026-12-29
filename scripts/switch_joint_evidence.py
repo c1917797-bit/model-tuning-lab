@@ -46,6 +46,15 @@ def _bind_request(case, policy, request):
 
 
 def validate_policy(case, profile, policy):
+    if "rewrite_profile_sha256" in case or profile.get("source") == "rewrite_msprof":
+        require(
+            policy["scope"] == "offline"
+            and profile.get("source") == "rewrite_msprof"
+            and case.get("rewrite_profile_sha256") == profile.get("evidence_sha256")
+            and "operator_sha256" not in policy
+            and not policy.get("attribution_sha256"),
+            "instrumented profile is offline diagnostic evidence only",
+        )
     loads = case["workloads"]
     if jc.uses_auxiliary(case):
         require(policy["scope"] == "offline", "vision and speculation require offline scope")

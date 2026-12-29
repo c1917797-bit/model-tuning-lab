@@ -354,10 +354,14 @@ class Execution(unittest.TestCase):
                     events.append(trace_data)
 
                 proof.update(
-                    settings_sha256=digest(cfg), read_execution=lambda index: events[index]
+                    measurement_purpose="benchmark",
+                    settings_sha256=digest(cfg),
+                    read_execution=lambda index: events[index],
                 )
                 yield proof, stream
 
+        with self.assertRaisesRegex(ValueError, "wrong measurement purpose"):
+            capture._arm(plan, "new_native", [keys], raw, active, set(), 10**9, purpose="msprof")
         arm = capture._arm(plan, "new_native", [keys], raw, active, set(), 10**9)
         events[0]["ranks"].clear()
 

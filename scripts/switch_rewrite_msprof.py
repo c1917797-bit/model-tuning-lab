@@ -1,0 +1,227 @@
+"""Link declared profiler exports to the actual ranked steps of a private profiling pass."""
+
+import argparse
+from collections import defaultdict
+import json
+from pathlib import Path
+
+import switch_query_rewrite as workload
+import switch_rewrite_clock as clock
+import switch_rewrite_diagnosis as diagnosis
+import switch_rewrite_export as exporter
+import switch_rewrite_exposure as exposure
+import switch_rewrite_metrics as metrics
+import switch_rewrite_probe as probe
+from switch_trial import digest, require
+
+PIN = "rewrite_profile_sha256"
+
+
+def _aligned(group, raw, audits, index):
+    ranks = group["execution"]["ranks"]
+    aligned = []
+    signatures = []
+    uncertainty = 0
+    for rank in ranks:
+        r = rank["rank"]
+        audit = audits[r][index]
+        batches = audit["events"]
+        require(all(batches), "active execution step without a device task")
+        for ids, events in zip(audit["indices"], batches):
+            for idx, (_, _, family, label) in zip(ids, events):
+                meta = raw["metadata"][r][idx]
+                signatures.append((family, label, r, meta))
+            # Each uncertain interval can shift two boundaries. This is a
+            # conservative error bound on any single union or exclusive bucket.
+            uncertainty += 2 * len(events) * audit["max_endpoint_error_ns"]
+        aligned.append(batches)
+    return dict(
+        view=exposure.analyze(group, aligned), signatures=signatures, uncertainty_ns=uncertainty
+    )
+
+
+class Replay:
+    """Verify every activation before advancing, including warmups and tail groups."""
+
+    def __init__(self, req, root):
+        self.pin = probe.check(req)
+        self.root = root
+        self.req = req
+        self.plan = req["plan"]
+        self.state = metrics._prepare(self.plan, metrics.CONTROL, "batches", None)
+        self.samples = defaultdict(list)
+        self.files = set()
+        self.routes = {}
+        self.charges = []
+        self.closed = 0
+
+    def add(self, cell, repeat, name, row):
+        metrics._fields(row, "arm export started_ns released_ns")
+        arm = row["arm"]
+        run = metrics._run_arm(self.plan, cell, arm, name, self.state, purpose="msprof")
+        start, end = row["started_ns"], row["released_ns"]
+        require(
+            metrics._nat(start, 0)
+            and metrics._nat(end)
+            and self.closed <= start <= arm["groups"][0]["start_ns"]
+            and self.state["end"] <= end,
+            "overlapping or incomplete profiling activation",
+        )
+        self.closed = end
+        require(
+            not (run["empty"] or run["at_limit"] or run["output_mismatches"])
+            and run["finish_counts"]["stop"] == run["requests"],
+            "invalid or drifting profile outputs",
+        )
+        spec = row["export"]
+        metrics._fields(spec, "sample_sha256 activation_sha256 files clocks")
+        require(
+            all(spec[k] == arm[k] for k in ("activation_sha256", "sample_sha256")),
+            "profile bound to different activation",
+        )
+        clocks = spec["clocks"]
+        devices = self.plan["arms"][name]["devices"]
+        metrics._array(clocks, devices)
+        raw = exporter.load(self.root, spec["files"])
+        require(
+            len(raw["timelines"]) == devices
+            and raw["synthetic"] == (self.plan["scope"] == "fixture"),
+            "different profile scope or rank count",
+        )
+        # Export paths can rotate. The local device-to-rank mapping must
+        # stay fixed for a given treatment, including idle replicas.
+        mapping = {}
+        for f in spec["files"]:
+            if any(not d["idle"] for d in f["devices"]):
+                require(f["sha256"] not in self.files, "active export reused")
+                self.files.add(f["sha256"])
+            for d in f["devices"]:
+                mapping[d["rank"]] = d["device"]
+        require(self.routes.setdefault(name, mapping) == mapping, "rank device assignment changed")
+        windows = [(g["start_ns"], max(r["end_ns"] for r in g["requests"])) for g in arm["groups"]]
+        audits = []
+        for r, model in enumerate(clocks):
+            per_rank = [
+                (g["execution"]["ranks"][r]["steps"], w) for g, w in zip(arm["groups"], windows)
+            ]
+            audits.append(clock.audit_groups(per_rank, raw["timelines"][r], model))
+        for j, group in enumerate(arm["groups"]):
+            part = "batches" if j < len(cell["indices"]["batches"]) else "coverage"
+            aligned = _aligned(group, raw, audits, j)
+            if repeat >= self.plan["warmups"]:
+                self.samples[part, cell["batch"], name].append(aligned)
+        self.charges.append(max(cell["card_ns"][name], devices * (end - start)))
+
+    def result(self, bundle, *, sources=None, model_path=None):
+        rows = {}
+        for part in ("batches", "coverage"):
+            rows[part] = []
+            for cell in self.req["schedule"]:
+                width = cell["batch"]
+                arms = {n: diagnosis.summarize(self.samples[part, width, n]) for n in probe.ARMS}
+                rows[part].append(
+                    dict(
+                        batch=width,
+                        groups=cell["indices"][part],
+                        arms=arms,
+                        change=diagnosis.change(*(arms[n] for n in probe.ARMS)),
+                    )
+                )
+        totals = {
+            name: diagnosis.summarize(
+                [s for b in metrics.WIDTHS for s in self.samples["batches", b, name]]
+            )
+            for name in probe.ARMS
+        }
+        mapped = diagnosis.sources(sources or [], totals[metrics.CONTROL], model_path)
+        paid = sum(self.charges)
+        return dict(
+            schema="switch-rewrite-msprof-report/v1",
+            scope=self.plan["scope"],
+            synthetic=self.plan["scope"] == "fixture",
+            probe_sha256=self.pin,
+            plan_sha256=digest(self.plan),
+            bundle_sha256=digest(bundle),
+            sampled=self.req["mode"],
+            sections=rows,
+            primary=totals,
+            source_map=mapped,
+            charged_floor_ns=paid,
+            overrun_ns=max(0, paid - self.req["limit_ns"]),
+            observed_activations=len(self.charges),
+            performance_evidence=False,
+            service_evidence=False,
+            quality_evidence=False,
+            lease_verified=False,
+            device_requested=False,
+            deployment_permitted=False,
+        )
+
+
+def replay(bundle, root, *, sources=None, model_path=None):
+    metrics._fields(bundle, "schema request records")
+    require(bundle["schema"] == probe.BUNDLE, "wrong profiler evidence schema")
+    req = bundle["request"]
+    audit = Replay(req, Path(root))
+    seq = list(probe.sequence(req))
+    metrics._array(bundle["records"], len(seq))
+    for (cell, repeat, name), row in zip(seq, bundle["records"]):
+        audit.add(cell, repeat, name, row)
+    return audit.result(bundle, sources=sources, model_path=model_path)
+
+
+def profile(case, root):
+    """Only a freshly replayed native profile can influence the next offline search."""
+    folder = Path(root)
+    bundle = workload._load(folder / probe.MANIFEST)
+    require(digest(bundle) == case.get(PIN), "different rewrite profile bundle")
+    data = replay(bundle, folder)
+    return diagnosis.planning(case, bundle["request"]["plan"], data)
+
+
+def main(argv):
+    cli = argparse.ArgumentParser(description=__doc__)
+    sub = cli.add_subparsers(dest="action", required=True)
+    pack = sub.add_parser("profile-plan")
+    pack.add_argument("plan", type=Path)
+    pack.add_argument("price", type=Path)
+    pack.add_argument("--limit-ns", type=int, required=True)
+    pack.add_argument("--overhead-ns", type=int, required=True)
+    pack.add_argument("--mode", choices=("stratified", "all"), default="stratified")
+    pack.add_argument("--out", type=Path, required=True)
+    check = sub.add_parser("profile")
+    check.add_argument("directory", type=Path)
+    check.add_argument("--sources", type=Path)
+    check.add_argument("--model", type=Path)
+    check.add_argument("--out", type=Path, required=True)
+    args = cli.parse_args(argv)
+    load = workload._load
+    if args.action == "profile-plan":
+        result = probe.request(
+            load(args.plan),
+            load(args.price),
+            limit_ns=args.limit_ns,
+            overhead_ns=args.overhead_ns,
+            mode=args.mode,
+        )
+        brief = {k: result[k] for k in ("quoted_ns", "fits", "rounds", "mode")}
+        brief["request_sha256"] = digest(result)
+        brief["groups_per_round_per_arm"] = sum(len(c["groups"]) for c in result["schedule"])
+    else:
+        bundle = load(args.directory / probe.MANIFEST)
+        result = replay(
+            bundle,
+            args.directory,
+            sources=load(args.sources) if args.sources else None,
+            model_path=args.model,
+        )
+        brief = {
+            PIN: result["bundle_sha256"],
+            "synthetic": result["synthetic"],
+            "directions": {k: r["dominant"] for k, r in result["primary"].items()},
+            "overrun_ns": result["overrun_ns"],
+            "performance_evidence": False,
+        }
+    with args.out.open("x", encoding="utf-8") as file:
+        json.dump(result, file, allow_nan=False, indent=2)
+    print(json.dumps(brief, allow_nan=False, indent=2))

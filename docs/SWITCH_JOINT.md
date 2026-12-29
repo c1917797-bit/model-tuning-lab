@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+接入[四档原始请求的独立 msprof 诊断](SWITCH_REWRITE_MSPROF.md)时，`joint plan` 也会保留未完成的固定批量验收项。用采样重放解释热点变化，正式计时只接受无采样回执。即使诊断覆盖所有行，也不能从中推断换代性能。
+
 每次换模须按[固定批量验收协议](../benchmarks/query_rewrite/README.md)使用原始 `query_rewrite.jsonl`。执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` 检查文件与四档批次。带新旧配置的计划会附上 `fixed_batch_benchmark`，其中 `timing_measured=false`。完整对照需要另行授权、采集及 `joint rewrite report` 复核。并发测试与质量门槛仍独立保留。
 
 有卡时预算时，按[预留换模验证费用](SWITCH_REWRITE_BUDGET.md)冻结候选与费率。联合筛选用 `--rewrite-reserves` 限制可选配置，同时将两个阶段的验证费用传给两步前瞻。每次回放重新核对[筛选耗时](SWITCH_SCREEN_USAGE.md)。有预留时，首个通过的候选转入独立的固定批量验证。未预留的通用探索不表示已安排这些测试。

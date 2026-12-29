@@ -84,6 +84,10 @@ def traced_fixture(source):
     for rec in result:
         for arm in samples._arms(rec):
             cfg = prof["configs"][arm["name"]]
+            arm.update(measurement_purpose="benchmark", sample_nonce=arm["sample_sha256"])
+            arm["sample_sha256"] = q.metrics.sample_id(
+                arm["arm_sha256"], "benchmark", arm["sample_nonce"]
+            )
             for index, group in enumerate(arm["groups"]):
                 rows = group["requests"]
                 work = []

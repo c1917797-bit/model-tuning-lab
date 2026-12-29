@@ -511,7 +511,7 @@ def run(args, out):
     )
     entry = transition(args, case)
     benchmark = {}
-    if entry or reserves is not None:
+    if entry or reserves is not None or "rewrite_profile_sha256" in case:
         import switch_query_rewrite
         import switch_rewrite_preflight
 
@@ -617,7 +617,30 @@ def run(args, out):
     require(source is not None, "provide a local profile or a transition")
     space = switch_space.enumerate_space(case)
     count = space["baseline_estimate"]["devices"]
-    profile = trace(source, count, case["baseline"])
+    linked = "rewrite_profile_sha256" in case
+    require(
+        linked == (source / "rewrite-msprof.json").is_file(),
+        "supply the pinned instrumented rewrite capture",
+    )
+    if linked:
+        import switch_rewrite_msprof
+
+        require(
+            not any(
+                (
+                    args.events,
+                    args.after,
+                    args.cost_inputs,
+                    args.proposal,
+                    (source / "receipt.json").exists(),
+                )
+            ),
+            "separate rewrite profiles from service, event DAG and adoption evidence",
+        )
+        profile = switch_rewrite_msprof.profile(case, source)
+        require(profile["observed_ranks"] == count, "different rewrite topology")
+    else:
+        profile = trace(source, count, case["baseline"])
     events = switch_attribution.DEMO if fixture and args.trace == "compute" else args.events
     if events:
         data = switch_attribution.attribute(profile, events, model_path=args.model)
@@ -626,6 +649,11 @@ def run(args, out):
         )
     require(not fixture or profile["synthetic"], "demo must be a labelled fixture")
     policy = load(args.policy) if args.policy else defaults(case, profile, aux_trace=private)
+    if linked:
+        require(
+            policy.get("scope") == "offline" and not policy.get("operator_sha256"),
+            "rewrite profiles inform offline configuration choices only",
+        )
     if entry:
         # A request from a different cover or control must not replay even if
         # the same candidate would win the ranking.
@@ -821,6 +849,12 @@ def run(args, out):
             "switch_rewrite_cost",
             "switch_rewrite_usage",
             "switch_rewrite_abort",
+            "switch_rewrite_probe",
+            "switch_rewrite_msprof",
+            "switch_rewrite_clock",
+            "switch_rewrite_export",
+            "switch_rewrite_exposure",
+            "switch_rewrite_diagnosis",
             "switch_rebase",
             "switch_calibration",
             "switch_checkpoint",
@@ -909,7 +943,11 @@ def run(args, out):
         after=comparison,
         action=decision["action"],
         next_request=decision.get("request"),
-        **{k: decision[k] for k in ("screen_budget", "rewrite_validation") if k in decision},
+        **{
+            k: decision[k]
+            for k in ("screen_budget", "rewrite_validation", "review_axes", "reason")
+            if k in decision
+        },
         **({"auxiliary_audit": result["auxiliary_audit"]} if "auxiliary_audit" in result else {}),
         remaining=decision["remaining"],
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
@@ -934,6 +972,10 @@ def manifest(folder):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["rewrite"]:
+        if argv[1:2] in (["profile-plan"], ["profile"]):
+            from switch_rewrite_msprof import main as profile_main
+
+            return profile_main(argv[1:])
         if argv[1:2] in (["budget"], ["reserves"]):
             from switch_rewrite_budget import main as budget_main
 

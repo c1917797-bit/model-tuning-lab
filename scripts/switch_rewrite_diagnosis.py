@@ -1,0 +1,237 @@
+"""Bounded hypotheses from clock-checked device work. Never synthesize a critical path."""
+
+from collections import Counter, defaultdict
+import math
+
+import switch_attribution
+import switch_profile
+import switch_rewrite_exposure as exposure
+from switch_rewrite_budget import control_pin
+from switch_rewrite_preflight import _layout
+from switch_rewrite_metrics import CONTROL
+from switch_trial import digest, require
+
+FAMILIES = switch_profile.KINDS
+AXES = {
+    "communication": ["tp", "dp", "pp"],
+    "compute": ["prefill_chunk", "max_num_batched_tokens", "mtp"],
+    "memory": ["kv_cache_gib", "max_num_seqs", "prefill_chunk"],
+    "unknown": [],
+}
+
+
+def _leader(buckets, error):
+    ranked = sorted(((buckets[k + "_ns"], v) for k, v in FAMILIES.items()), reverse=True)
+    (value, name), (other, _) = ranked[:2]
+    # Even assigning ALL the unresolved wall time to the runner-up must
+    # leave the same winner. Compare the lower bound with its complement.
+    if value - error <= other + error or value - error <= sum(buckets.values()) // 2:
+        return "unknown"
+    return name
+
+
+def _hotspots(view, samples):
+    signatures = defaultdict(set)
+    ranks = defaultdict(Counter)
+    for group in samples:
+        for family, label, rank, meta in group["signatures"]:
+            key = family if family in FAMILIES else "unknown", label
+            sig = meta["canonical_label"], tuple(meta["shape"] or []), meta["dtype"]
+            signatures[key].add(sig)
+            ranks[key][rank] += 1
+    result = []
+    for hot in view["hotspots"]:
+        key = hot["family"], hot["name"]
+        require(sum(ranks[key].values()) == hot["calls"], "incomplete device task metadata")
+        known = signatures[key]
+        label, shape, dtype = next(iter(known)) if len(known) == 1 else (key[1], None, None)
+        result.append(
+            dict(
+                family=FAMILIES.get(key[0], "unknown"),
+                label=label,
+                shape=list(shape) if shape else None,
+                dtype=dtype,
+                signature_count=len(known),
+                ranks=len(ranks[key]),
+                task_segments=[ranks[key][i] for i in range(len(view["ranks"]))],
+                calls=hot["calls"],
+                task_sum_ns=hot["task_sum_ns"],
+                label_only_ns=hot["label_only_ns"],
+                exclusive_ns=hot["exclusive_ns"],
+                exclusive_fraction=hot["exclusive_ns"] / view["wall_ns"],
+                tp_solo_tail_ns=hot["tp_solo_tail_ns"],
+            )
+        )
+    return result
+
+
+def summarize(samples):
+    view = exposure.aggregate(s["view"] for s in samples)
+    error = sum(s["uncertainty_ns"] for s in samples)
+    leader = _leader(view["buckets"], error)
+    workers = [_leader(r["buckets"], error) for r in view["ranks"] if sum(r["buckets"].values())]
+    if view["has_unknown"] or not workers or any(k != leader for k in workers):
+        leader = "unknown"
+    return dict(
+        dominant=leader,
+        uncertainty_ns=error,
+        exposure=view,
+        rank_leaders=workers,
+        hotspots=_hotspots(view, samples),
+    )
+
+
+def change(first, second):
+    a = first["exposure"]
+    b = second["exposure"]
+    deltas = {k: b["buckets"][k] - v for k, v in a["buckets"].items()}
+    require(sum(deltas.values()) == b["wall_ns"] - a["wall_ns"], "lost time in paired profile")
+    before, after = first["dominant"], second["dominant"]
+    return dict(
+        before=before,
+        after=after,
+        wall_delta_ns=deltas,
+        bucket_error_ns=first["uncertainty_ns"] + second["uncertainty_ns"],
+        shift=None if "unknown" in (before, after) else before != after,
+        review_axes=AXES[after],
+        needs_dag=after == "compute",
+        speedup_proven=False,
+        automatic_patch=False,
+    )
+
+
+def sources(entries, summary, model):
+    """Check declared static sites. No linked dependency chain, no critical fraction."""
+    require(type(entries) is list, "source list required")
+    if not entries:
+        return []
+    hot = summary["hotspots"]
+    counts = Counter(r["label"] for r in hot)
+    tasks = {
+        r["label"]: r
+        for r in hot
+        if counts[r["label"]] == 1 and r["family"] == "compute" and r["shape"] and r["dtype"]
+    }
+    for entry in entries:
+        require(
+            type(entry) is dict and entry.get("path") == "@model" and entry.get("label") in tasks,
+            "ambiguous or unbound source",
+        )
+    mapping = switch_attribution._sources(
+        entries,
+        tasks,
+        {k: v["calls"] for k, v in tasks.items()},
+        Counter(),
+        summary["exposure"]["wall_ns"],
+        model_path=model,
+    )
+    return [
+        dict(row, critical_fraction=None, verified_static_site=True, runtime_call_proven=False)
+        for row in mapping
+    ]
+
+
+def _signature(view):
+    b = view["buckets"]
+    wall = view["wall_ns"]
+    return dict(
+        compute=b["compute_ns"] / wall,
+        communication=b["comm_ns"] / wall,
+        memory=b["dma_ns"] / wall,
+        # No host event DAG. Do not reinterpret a device blank as CPU launch work.
+        gap=0.0,
+    )
+
+
+def _context(row):
+    view = row["exposure"]
+    wall = view["wall_ns"]
+    parts = view["phases"]
+    return dict(
+        **_signature(view),
+        prefill_compute=parts["prefill"]["buckets"]["compute_ns"] / wall,
+        decode_compute=parts["decode"]["buckets"]["compute_ns"] / wall,
+        mixed=sum(parts["mixed"]["buckets"].values()) / wall,
+        communication_tail=(view["tp_solo_tail"] or {}).get("comm_ns", 0) / wall,
+        coverage_error=min(1.0, row["uncertainty_ns"] / wall),
+    )
+
+
+def planning(case, plan, data):
+    """Use only the original native control as a prior. Never fit target results as labels."""
+    base, cfg = _layout(plan["preflight"]["profiles"], CONTROL)
+    require(
+        digest(cfg) == digest(case["baseline"])
+        and all(digest(case[k]) == digest(base[k]) for k in ("hardware", "limits"))
+        and all(digest(v) == digest(base["model"].get(k)) for k, v in case["model"].items())
+        and base.get("chunked_prefill", True) == case.get("chunked_prefill", True),
+        "different rewrite profile model, settings or hardware",
+    )
+    if "checkpoints" in case:
+        pin = case["checkpoints"]["target"]
+        spec = plan["arms"][CONTROL]
+        require(
+            pin["weights_sha256"] == spec["model_sha256"]
+            and pin["tokenizer_bundle_sha256"] == spec["tokenizer_sha256"]
+            and pin["manifest_sha256"] == digest(plan["preflight"]["manifests"]["target"]),
+            "different rewrite target checkpoint",
+        )
+    require(
+        not data["synthetic"] or case.get("synthetic") is True,
+        "fixture profiling requires an explicit synthetic case",
+    )
+    native = data["primary"][CONTROL]
+    view = native["exposure"]
+    n = len(view["ranks"])
+    widths = data["sections"]["batches"]
+    cells = [r["arms"][CONTROL] for r in widths]
+    dominant = native["dominant"]
+    warnings = []
+    if any(c["dominant"] != dominant for c in cells):
+        warnings.append("batch_disagreement")
+        dominant = "unknown"
+    if data["overrun_ns"]:
+        warnings.append("profiling_overrun")
+        dominant = "unknown"
+    return dict(
+        schema="switch-rewrite-prior/v1",
+        dominant=dominant,
+        features=_signature(view),
+        hotspots=native["hotspots"][:20],
+        width_context=[dict(batch=w["batch"], **_context(c)) for w, c in zip(widths, cells)],
+        observed_ranks=n,
+        expected_ranks=n,
+        source="rewrite_msprof",
+        warnings=warnings,
+        synthetic=data["synthetic"],
+        included_phases=["prefill", "mixed", "decode"],
+        evidence_sha256=data["bundle_sha256"],
+        plan_sha256=data["plan_sha256"],
+        control_sha256=control_pin(plan),
+        scope="offline",
+        deployment_permitted=False,
+    )
+
+
+def interactions(profile, cfg):
+    """Unitless, width-specific GP interactions. Never feed an arm's speedup or output."""
+    if profile.get("source") != "rewrite_msprof":
+        return []
+    values = []
+    for c in profile["width_context"]:
+        fill = min(1.0, c["batch"] / cfg["dp"])
+        live = math.ceil(c["batch"] / cfg["dp"])
+        confidence = (1 - c["coverage_error"]) / math.sqrt(len(profile["width_context"]))
+        values.extend(
+            confidence * v
+            for v in (
+                c["communication"] * math.log2(cfg["tp"]) * fill,
+                c["communication_tail"] * math.log2(cfg["tp"] * cfg["pp"]),
+                c["memory"] * live / cfg["kv_cache_gib"],
+                c["prefill_compute"] * math.log2(1 + cfg["prefill_chunk"]) / 6,
+                c["mixed"]
+                * math.log2(1 + live * cfg["prefill_chunk"] / cfg["max_num_batched_tokens"]),
+                c["decode_compute"] * cfg["mtp"],
+            )
+        )
+    return values
