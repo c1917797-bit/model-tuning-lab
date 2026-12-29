@@ -12,6 +12,11 @@ both controls. In particular, keep any `old_best.main_reasons` even after
 the four receipts form a complete chain. List affected batches individually.
 When tokenizers differ, compare request throughput, TTFT and E2E latency.
 Before the next offline screen, check [reviewed fixed-batch history](../../../../docs/SWITCH_REWRITE_HISTORY.md).
+For a quality veto, [freeze and rescore](../../../../docs/SWITCH_REWRITE_QUALITY.md)
+both new-model variants on labelled data. Review [paired losses by category](../../../../docs/SWITCH_QUALITY_PAIRS.md)
+even on an aggregate tie. A digest alone cannot veto a candidate.
+For a historical replay, [filter by observation and review date](../../../../docs/SWITCH_REWRITE_CUTOFF.md)
+before creating the reserves. Use the same exclusive cutoff for planning.
 Only an explicit deferral against the exact checked plan can remove an option.
 Report the affected widths and mismatched plans. Keep receipts, rejections,
 service priors and paid leases separate. Retain all formal validation reserves.

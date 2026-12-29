@@ -1,6 +1,6 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
-若已有固定批量验收失败，先按[独立审核和同条件复用流程](SWITCH_REWRITE_HISTORY.md)创建本轮报价册。在冷启动、卡时可行性检查和两步前瞻之前检查 `decision.rewrite_recall`，只暂缓经独立确认的同一计划。审核记录不进入服务预测、跨模型收益校准或按日期留出回放。
+若已有固定批量验收失败，先按[独立审核和同条件复用流程](SWITCH_REWRITE_HISTORY.md)创建本轮报价册。若因质量退化而暂缓，须[逐题复算](SWITCH_REWRITE_QUALITY.md)。历史回放时先按[实验日和审核日](SWITCH_REWRITE_CUTOFF.md)排除当时尚不可见的记录。在冷启动、卡时可行性检查和两步前瞻之前检查 `decision.rewrite_recall`，只暂缓经独立确认的同一计划。审核记录不进入服务预测或跨模型收益校准。
 
 复采未完成时，[核对失败支出和审核结论](SWITCH_REPROFILE_RECOVERY.md)，使用恢复后的原始回执重放。若费用受到单次异常影响，先在相同付费历史上[比较三种预留方式](SWITCH_COST_REGIME.md)。重试前仍要保留两组完整的[原始数据集测试](../benchmarks/query_rewrite/README.md)额度。
 

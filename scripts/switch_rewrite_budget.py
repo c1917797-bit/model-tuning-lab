@@ -6,6 +6,7 @@ from pathlib import Path
 
 import switch_query_rewrite as workload
 import switch_rewrite_cost as cost
+import switch_rewrite_cutoff as cutoff
 import switch_rewrite_abort as abort
 import switch_rewrite_metrics as metrics
 import switch_rewrite_preflight as prep
@@ -104,7 +105,8 @@ def _review(entries):
     return quotes
 
 
-def book(entries, *, reviews=None):
+def book(entries, *, reviews=None, before=None):
+    reviews = cutoff.visible(reviews, before=before)
     quotes = _review(entries)
     result = dict(
         schema=SCHEMA,
@@ -139,7 +141,8 @@ def book(entries, *, reviews=None):
     if reviews is not None:
         import switch_rewrite_history as history
 
-        result["scripts"]["rewrite_history"] = script_id("switch_rewrite_history.py")
+        for name in ("rewrite_history", "rewrite_cutoff", "rewrite_quality", "quality_pairs"):
+            result["scripts"][name] = script_id("switch_" + name + ".py")
         result["reviews"] = reviews
         result["recall"] = history.recall(reviews, quotes, entries)
     return result
@@ -521,6 +524,14 @@ def main(argv):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     pack = sub.add_parser("reserves")
+    pack.add_argument("--before", help="use only observations already reviewed before YYYY-MM-DD")
+    pack.add_argument(
+        "--quality",
+        type=Path,
+        action="append",
+        default=[],
+        help="private proof from joint rewrite quality-replay, once per veto",
+    )
     pack.add_argument(
         "--entry", action="append", nargs=2, type=Path, required=True, metavar=("CHECKED", "PRICE")
     )
@@ -557,9 +568,24 @@ def main(argv):
                 dict(observation=read(src), review=read(review), review_sha256=pin)
                 for src, review, pin in args.history
             ]
-        data = book([dict(plan=read(p), price=read(r)) for p, r in args.entry], reviews=reviews)
+        if args.quality:
+            proofs = [read(path) for path in args.quality]
+            by_pin = {digest(item): item for item in proofs}
+            require(len(by_pin) == len(proofs), "duplicate quality proof")
+            matched = set()
+            for entry in reviews or []:
+                pin = entry["review"]["quality_rejection_sha256"]
+                if pin in by_pin:
+                    entry["quality"] = by_pin[pin]
+                    matched.add(pin)
+            require(matched == by_pin.keys(), "quality proof has no corresponding review")
+        data = book(
+            [dict(plan=read(p), price=read(r)) for p, r in args.entry],
+            reviews=reviews,
+            before=args.before,
+        )
         brief = {PIN: digest(data), "quotes": data["quotes"]}
-        if reviews is not None:
+        if "recall" in data:
             brief["recall"] = data["recall"]
     else:
         data = account(

@@ -711,6 +711,9 @@ def run(args, out):
                 "switch_rewrite_capture",
                 "switch_rewrite_metrics",
                 "switch_rewrite_history",
+                "switch_rewrite_cutoff",
+                "switch_rewrite_quality",
+                "switch_quality_pairs",
                 "switch_rewrite_execution",
                 "switch_rewrite_timing",
                 "switch_rewrite_feedback",
@@ -1028,6 +1031,9 @@ def run(args, out):
             "switch_rewrite_capture",
             "switch_rewrite_metrics",
             "switch_rewrite_history",
+            "switch_rewrite_cutoff",
+            "switch_rewrite_quality",
+            "switch_quality_pairs",
             "switch_rewrite_execution",
             "switch_rewrite_timing",
             "switch_rewrite_feedback",
@@ -1181,6 +1187,10 @@ def main(argv=None):
     if argv[:1] == ["recover-reprofile"]:
         return recovery.main(argv[1:])
     if argv[:1] == ["rewrite"]:
+        if argv[1:2] in (["quality-freeze"], ["quality-replay"]):
+            from switch_rewrite_quality import main as quality_main
+
+            return quality_main(argv[1:])
         if argv[1:2] in (["profile-plan"], ["profile"], ["profile-usage"], ["profile-balance"]):
             from switch_rewrite_msprof import main as profile_main
 

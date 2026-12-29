@@ -24,14 +24,16 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 2. 独立审核并固定摘要
 
-`--history-out` 写出 `switch-rewrite-observation/v1`，标准输出报告附 `observation_sha256`。审核方应核对原始回执、实际执行身份和整项清单，另交一个只有以下四个字段的 `review.json`。
+`--history-out` 写出 `switch-rewrite-observation/v1`，标准输出报告附 `observation_sha256`。审核方应核对原始回执、实际执行身份和整项清单，另交一份 `review.json`。前四项必填，末两项成对提供。若要纳入按日留出的回放，两项日期都必须提供。
 
 | 字段 | 填法 |
 |---|---|
 | `observation_sha256` | 上一步待审记录的对象摘要 |
 | `reviewer_sha256` | 由外部审核流程核实的审核者身份摘要 |
 | `disposition` | `retain` 保留记录且不排除候选，或 `defer` 暂缓相同计划 |
-| `quality_rejection_sha256` | 无独立质量否决时填 JSON `null`，否则填与本次比较对应的独立否决凭证摘要 |
+| `quality_rejection_sha256` | 无独立质量否决时填 JSON `null`，否则填[逐题复算凭证](SWITCH_REWRITE_QUALITY.md)的对象摘要，建册时另附 `--quality PROOF` |
+| `observed_on` | 本次性能观测日期，格式为 `YYYY-MM-DD` |
+| `reviewed_on` | 独立审核日期，不早于实验日。若有质量复核，复核日须在两者之间，含首尾 |
 
 摘要用非全零的 64 位小写十六进制。审核方另经可信渠道提供整份审核对象的 `REVIEW_SHA256`。可用仓库的 [switch_trial.digest](../scripts/switch_trial.py) 复核 JSON 对象，文件缩进、键顺序和换行不影响结果。
 
@@ -39,7 +41,7 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 python -B -X utf8 -c "import sys; sys.path.insert(0,'scripts'); from pathlib import Path; from switch_query_rewrite import _load; from switch_trial import digest; print(digest(_load(Path('review.json'))))"
 ~~~
 
-摘要只能核对内容是否一致。导入时脚本检查审核绑定和记录结构，无法鉴别签发人，也不会凭摘要恢复原件或验证质量否决是否属实。请保留可独立回放的原件，勿把自行重算的摘要当作外部审核。
+只有摘要时，系统拒绝导入质量否决。先对新模型原生版和优化版分别按冻结的评分器复算，随后导入时再依据压缩记录重算[三轮配对统计](SWITCH_QUALITY_PAIRS.md)。只有明确退化才可据此暂缓方案。旧审核如仅有质量摘要，须用原件重新复核。摘要无法鉴别签发人或恢复原件，请保留独立审核和私有原始回答。
 
 `defer` 至少需要一项独立质量否决，或在输出有效时某一档稳定、可比的主测指标退化。候选与对照的吞吐比小于 1，或延迟比大于 1，才计为退化。分词器不同只比较请求吞吐、TTFT P95 和端到端延迟 P95。没有退化的通过记录可用 `retain` 留存，不直接提升候选分数。
 
@@ -65,7 +67,7 @@ python -B -X utf8 scripts/switch_loop.py joint plan case.json profile --rewrite-
 
 查看 `decision.rewrite_recall.records` 和 `held`。只有完整预检计划的摘要精确命中且经审核暂缓，才在冷启动、预算筛选和两步前瞻之前排除。两个对照、优化臂、权重、分词器、运行时、拓扑或配置改变导致计划摘要变更时，显示 `different_plan`。单独更新外部报价和额度不会改变原计划摘要。数据集摘要或历史脚本版本不符会直接拒绝导入。没有其他可行候选时检查停止原因，不自动重试。
 
-仅允许 `policy.scope=offline`。审核记录没有可验证的时间字段，不能与 `--before` 历史留出合用。`fixture` 的合成时钟仅检验回放流程，不能与 `offline_engine` 混用，也不能作为真机成绩。`cpu_diagnostic` 不进入历史。
+仅允许 `policy.scope=offline`。[按日期留出](SWITCH_REWRITE_CUTOFF.md)时，建册和规划使用相同的 `--before YYYY-MM-DD`。实验日和审核日均须早于该日，缺少日期的旧审核不进入回放。`fixture` 的合成时钟仅检验回放流程，不能与 `offline_engine` 混用，也不能作为真机成绩。`cpu_diagnostic` 不进入历史。
 
 ## 4. 交接时拒绝重复执行
 

@@ -6,6 +6,7 @@ accuracy pass, certify a hardware measurement or seed a service predictor.
 
 import switch_query_rewrite as workload
 import switch_rewrite_metrics as metrics
+import switch_rewrite_cutoff as cutoff
 import switch_rewrite_separation as separation
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha, _finite
@@ -17,7 +18,7 @@ _FIELDS = (
     "charged_ns control receipts proofs groups valid_outputs same_tokenizer batches "
     "review_code_sha256"
 )
-_REVIEW = "observation_sha256 reviewer_sha256 disposition quality_rejection_sha256"
+_PREVIOUS = "c23b245be86962d1553c9b71bb2c07918eed28041d5550cb434b6703f6842374"
 
 
 def _fields(obj, names):
@@ -85,6 +86,8 @@ def observe(
         )
     record = dict(
         schema=SCHEMA,
+        clock_sha256=accounting["task_manifest"]["clock_sha256"],
+        released_ns=max(lease["end_ns"] for lease in accounting["task_manifest"]["leases"]),
         scope=plan["scope"],
         dataset_sha256=workload.SHA256,
         plan_sha256=report["plan_sha256"],
@@ -140,10 +143,18 @@ def _regressions(record):
 
 
 def _checked(entry, claimed):
-    _fields(entry, "observation review review_sha256")
+    _fields(entry, "observation review review_sha256" + (" quality" if "quality" in entry else ""))
     record, review, pin = entry["observation"], entry["review"], entry["review_sha256"]
-    _fields(record, _FIELDS)
-    _fields(review, _REVIEW)
+    legacy = record.get("review_code_sha256") == _PREVIOUS
+    _fields(record, _FIELDS if legacy else _FIELDS + " clock_sha256 released_ns")
+    cutoff.validate(review)
+    if not legacy:
+        require(
+            bound_sha(record["clock_sha256"])
+            and type(record["released_ns"]) is int
+            and record["released_ns"] > 0,
+            "missing benchmark release",
+        )
     require(
         bound_sha(pin)
         and digest(review) == pin
@@ -157,7 +168,7 @@ def _checked(entry, claimed):
         record["schema"] == SCHEMA
         and record["dataset_sha256"] == workload.SHA256
         and record["scope"] in ("offline_engine", "fixture")
-        and record["review_code_sha256"] == _version()
+        and (legacy or record["review_code_sha256"] == _version())
         and control in (metrics.CONTROL, metrics.INCUMBENT)
         and type(record["valid_outputs"]) is bool
         and type(record["same_tokenizer"]) is bool
@@ -182,16 +193,22 @@ def _checked(entry, claimed):
         *record["groups"],
     ]
     if rejection is not None:
-        require(bound_sha(rejection), "invalid independent quality rejection")
-        flags.append("independent_quality_rejection")
+        require(
+            not legacy
+            and bound_sha(rejection)
+            and type(entry.get("quality")) is dict
+            and digest(entry["quality"]) == rejection,
+            "need a replayed independent quality rejection",
+        )
         identities.append(rejection)
+    else:
+        require("quality" not in entry, "unbound quality proof")
     for value in identities:
         require(
             bound_sha(value) and value not in claimed, "invalid or repeated historical evidence"
         )
         claimed.add(value)
     require(bound_sha(record["plan_sha256"]), "missing historical plan")
-    require(review["disposition"] != "defer" or flags, "no stable decline or quality rejection")
     return flags
 
 
@@ -212,6 +229,18 @@ def recall(reviews, quotes, entries):
         record, review = entry["observation"], entry["review"]
         require(record["scope"] in scopes, "fixture and engine histories cannot mix")
         key = lookup.get(record["plan_sha256"])
+        quality_failures = {}
+        if "quality" in entry:
+            import switch_rewrite_quality as quality
+
+            proof = entry["quality"]
+            quality_failures = quality.rejection(
+                proof, record, review, plans.get(record["plan_sha256"])
+            )
+            require(claimed.isdisjoint(proof["proofs"]), "reused quality execution in history")
+            claimed.update(proof["proofs"])
+            flags.append("independent_quality_rejection")
+        require(review["disposition"] != "defer" or flags, "no stable decline or quality rejection")
         if key is not None:
             plan = plans[record["plan_sha256"]]
             arms = plan["arms"]
@@ -235,6 +264,7 @@ def recall(reviews, quotes, entries):
                 observation_sha256=review["observation_sha256"],
                 review_sha256=entry["review_sha256"],
                 reasons=flags,
+                **({"quality_failures": quality_failures} if quality_failures else {}),
                 charged_ns=record["charged_ns"],
             )
         )
@@ -256,6 +286,8 @@ class PriorExecutions:
         self.groups = set()
         for item in book["reviews"]:
             self.proofs.update(item["observation"]["proofs"])
+            if "quality" in item:
+                self.proofs.update(item["quality"]["proofs"])
             self.groups.update(item["observation"]["groups"])
 
     def check(self, ids, *, fingerprints=(), groups=()):

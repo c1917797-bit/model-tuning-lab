@@ -1,5 +1,13 @@
 # Quality test contract
 
+For model switches, keep the 357 unlabelled rows in [query_rewrite](../../../../benchmarks/query_rewrite/README.md)
+for fixed-batch performance. Use separate labelled sets for quality. Before
+deferring a plan on quality grounds, [freeze both arms and rescore raw responses](../../../../docs/SWITCH_REWRITE_QUALITY.md).
+Review [paired changes and baseline variation](../../../../docs/SWITCH_QUALITY_PAIRS.md)
+for the full set and each critical category. A tie can hide a regression.
+Only [previously reviewed failures](../../../../docs/SWITCH_REWRITE_CUTOFF.md)
+can affect a dated offline replay. These checks cannot grant production approval.
+
 Use this reference when creating or reviewing a concrete quality experiment.
 
 ## Required identity

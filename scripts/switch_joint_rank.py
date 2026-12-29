@@ -676,7 +676,9 @@ def plan(
         if recall is not None:
             from switch_rewrite_history import PriorExecutions
 
-            require(before is None, "undated fixed-batch reviews cannot enter historical holdout")
+            from switch_rewrite_cutoff import require_visible
+
+            require_visible(rewrite_reserves["reviews"], before=before)
             previous_runs = PriorExecutions(rewrite_reserves)
         if profile.get("source") == "rewrite_msprof":
             require(

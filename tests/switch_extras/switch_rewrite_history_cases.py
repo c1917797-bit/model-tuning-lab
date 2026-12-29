@@ -210,11 +210,8 @@ class RewriteHistory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no stable decline"):
             budget.book(self.entries, reviews=[signed(dict(self.record, valid_outputs=False))])
         quality = signed(bad, rejection=digest("external quality rejection"))
-        batch = budget.book(self.entries, reviews=[quality])
-        self.assertEqual(
-            batch["recall"]["records"][0]["reasons"], ["independent_quality_rejection"]
-        )
-        self.assertFalse(batch["recall"]["quality_evidence"])
+        with self.assertRaisesRegex(ValueError, "need a replayed independent quality rejection"):
+            budget.book(self.entries, reviews=[quality])
         bad = deepcopy(self.record)
         bad["batches"][-1]["ratios"]["requests_per_s"] = None
         with self.assertRaisesRegex(ValueError, "missing stable metric"):

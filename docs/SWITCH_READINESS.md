@@ -403,8 +403,35 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 | 合成通信 | 配置或诊断，28 个可行候选 | `e0156ad8863b2a97f5c9f2f92f75854e241f8f90f411e24cb4a436191c0f0c16` |
 | 合成计算 | CPU 插件检查，28 个可行候选 | `3a1ade01184dd7e69f7527a5ad5f9edfdd95fb4917ec5dffa5be53ba7ea15925` |
 
+## 固定批量性能和独立质量如何影响下一轮
+
+以 `7fa8ecdb2` 为对照。原始 [query_rewrite.jsonl](../benchmarks/query_rewrite/README.md) 与给定文件逐字节一致。固定 Batch 1、5、8、16 每档先测相同的前 320 行，再补齐后 37 行，分别另记 0、3、3、11 条补位。原始 357 行没有答案标签。两组对照的八格均为 `unmeasured`。
+
+对相同的候选集合和预算，旧版只凭一串无关的质量摘要就会把下一次筛选从 Prefill 分块 2048 改成 3072，尽管四档没有性能退化。现在要求[独立重放原始回答](SWITCH_REWRITE_QUALITY.md)。同一份回答明细若在两臂对应不同评分也会被拒绝。评分复用 HYPIC，并检查停止词、输入长度、三轮题序、Rank 凭证和服务释放顺序。
+
+在带标签的小样本反例中，两版业务总准确率同为 50%，敏感题三轮均由对变错。只有[分类别复算](SWITCH_QUALITY_PAIRS.md)确认退化且独立审核暂缓同一计划后，选择才从 2048 转为 3072。[按日留出](SWITCH_REWRITE_CUTOFF.md)的审核当日仍选择 2048。另一个反例中 LongBench-v2 长度分组持平，难题组仍能检出退化。这里使用合成时钟和示例回答，数字只解释选点行为，无服务、精度或节省卡时结论。
+
+历史 R19 汇总回放仍保留 LongBench 下降 2.099738 个百分点的记录，GSM8K 上升 0.050543 个百分点。没有对应原始回答和本次计划绑定，不用于当前候选裁决。跨模型留出 8 项均未评分，联合历史可评分目标为 0。三种迁移策略的负迁移占比和相对误差仍为空。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite inspect
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_quality_pairs_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite_quality_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite_cutoff_cases.py' -v
+python -B -X utf8 scripts/switch_memory.py --cross-model-holdout
+python -B -X utf8 scripts/switch_joint_holdout.py --budget-card-ns 40000000000
+~~~
+
+三组离线回放共核对 38 份文件。
+
+| 离线输入 | 结果 | report.json SHA-256 |
+|---|---|---|
+| Qwen3.6 到 Qwen3.8 配置 | 需集成审核，缺完整权重与生产分词器 | `fcd5643125b93fa0473a1c69307f701587e4a0da9e9274e1080fba832924c8b2` |
+| 合成通信 | 配置或诊断，28 个可行候选 | `b887b8440f081d8fc673d910ca4858cc4c2b9c562faee3278e410e98b64024c2` |
+| 合成计算 | CPU 插件检查，28 个可行候选 | `0839fc86306f8de24a08c24e1069fb28d9a088cedb177e7639e61d565524eb75` |
+
 ## 下一步的验收顺序
 
-1. 核对独立质量否决与实际模型版本、数据集和评分输出的关联。支持按审核时间留出同条件历史，检验两步前瞻中是否还有本可避免的重复试验。拿到完整制品后再核验生产分词器和权重，分别统计首次达标成本及接入人时。
+1. 在相同预算下逐日比较使用审核历史和不使用审核历史的选点结果，区分避免重复、误拦和不可评分，只有可配对的实际回执才计入成本差。拿到完整制品后再核验生产分词器和权重，分别统计首次达标成本及接入人时。
 2. 单独授权后，在限定环境和卡时内比较新模型原生、上游和本地插件。先做确定性短样本和逐层状态，再用指定原文跑固定 Batch 1、5、8、16，独立测试在线并发 1、5、8、16。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对评估 GSM8K、LongBench-v2 和业务敏感集，核验禁用、逐进程激活和卸载重启。
 3. 在相同硬件预算、业务请求和质量门槛下，把通过验收的新模型优化版与老模型最优版比较。分词器不同时同时报告同一任务的完成时延与符合质量要求的请求吞吐。未经过这两层比较，不宣称换代提速。若原生已经达标，优先保留原生。

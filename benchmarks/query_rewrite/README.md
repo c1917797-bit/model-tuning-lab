@@ -85,6 +85,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 把本轮结果带到下一次离线选点
 
+若四档计时均正常，但独立精度检查发现退化，先在有标注的数据上[复算新模型原生版和优化版的三轮回答](../../docs/SWITCH_REWRITE_QUALITY.md)。即使总体准确率相同，仍需检查业务敏感类别和 LongBench-v2 难度分组。单独的摘要不能否决方案。用历史数据回放选点时，先[按实验和审核日期筛选](../../docs/SWITCH_REWRITE_CUTOFF.md)，避免用后来才知道的结果影响早期决策。
+
 从两份或四份原始回执及完整任务总账[生成待审核的固定批量记录](../../docs/SWITCH_REWRITE_HISTORY.md)。只有独立复核明确暂缓、且计划完全相同时才排除候选。若所有候选均被暂缓，列明对应批宽和原因，等待复核。计划变化时重新评估。不得把固定批量结果当成在线并发收益，也不能按旧结果填写本轮四档成绩。
 
 ## 证据边界
