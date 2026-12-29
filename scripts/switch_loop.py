@@ -210,6 +210,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["gdn-screen"]:
+        from switch_gdn_screen import main as gdn_main
+        return gdn_main(sys.argv[2:])
     if sys.argv[1:2] == ["improve"]:
         from switch_followup import main as improve_main
         return improve_main(sys.argv[2:])

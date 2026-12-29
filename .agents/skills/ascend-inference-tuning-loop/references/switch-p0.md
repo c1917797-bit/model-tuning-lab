@@ -7,6 +7,11 @@ Preserve evidence for unchanged models and configuration-only outcomes.
 Use critical-path attribution before requesting a generated operator.
 Reprofile a screened change separately from timing and keep the original control.
 
+For the pinned tiny Qwen3Next CPU review, use [gdn-screen](../../../../docs/SWITCH_GDN_SCREEN.md)
+after replaying `improve`. Require independent disable, enable and uninstall checks
+before comparing either treatment. Keep each candidate separate and disabled.
+Never import a local screen as service evidence or a device approval.
+
 For [hybrid decoders](../../../../docs/SWITCH_HYBRID.md), inspect the layer order,
 expert routing, KV and recurrent state before changing any operator. A generated
 upstream catalog requires independent review. Pair Prefill and Decode signatures

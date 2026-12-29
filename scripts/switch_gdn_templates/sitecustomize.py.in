@@ -1,0 +1,14 @@
+"""Export an explicit CPU model context. Import alone never changes a model."""
+
+
+def applied(model):
+    import hashlib
+    from pathlib import Path
+
+    path = Path(__file__).with_name("patch.py")
+    source = path.read_bytes()
+    if path.is_symlink() or hashlib.sha256(source).hexdigest() != "@PATCH_HASH@":
+        raise ValueError("unexpected GDN patch bytes")
+    scope = {"__name__": "mst_gdn_@KIND@_patch", "__file__": str(path)}
+    exec(compile(source, str(path), "exec", dont_inherit=True), scope)
+    return scope["activate"](model)
