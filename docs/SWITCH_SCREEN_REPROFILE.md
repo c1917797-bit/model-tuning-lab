@@ -1,5 +1,7 @@
 # 筛选后的独立复采
 
+若原始 `stream.json` 含 `reprofile_pending`，不得单独用它放行。启动前被预算等条件挡下时用 `screened.json`，已完成则用 `paired.json` 和独立结账记录。运行中断时按[失败登记和审核](SWITCH_REPROFILE_RECOVERY.md)处理，只重试已获准的复采。重试开始须严格晚于前一次复核。
+
 适用于已绑定 `screen_allocation_sha256` 的 [联合试验](SWITCH_JOINT.md)。原有未绑定试验沿用原流程。调用方负责授权、租约、时钟、硬超时与原始凭证。脚本只能核对提交的资料。
 
 ## 先保住验证预算

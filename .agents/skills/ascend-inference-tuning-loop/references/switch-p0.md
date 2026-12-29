@@ -14,6 +14,10 @@ First [score cost estimates](../../../../docs/SWITCH_SCREEN_RISK.md) on identica
 paid trials. Compare underestimates with unnecessary deferrals before opting
 into a quantile for a new policy. Protect both comparisons before every
 [separately paid reprofile](../../../../docs/SWITCH_SCREEN_REPROFILE.md).
+If capture fails, [reconcile the failed lease](../../../../docs/SWITCH_REPROFILE_RECOVERY.md)
+before making another draw. Retain the original screen and every failure.
+Review the [three cost estimates](../../../../docs/SWITCH_COST_REGIME.md)
+on identical paid history. Do not treat failed exports as normal observations.
 Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
 on common targets before preferring a prior.
 At task close, [match the task journal to each lease](../../../../docs/SWITCH_TASK_TIMELINE.md).

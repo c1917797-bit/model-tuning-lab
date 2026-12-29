@@ -13,7 +13,7 @@ NS = 10**9
 
 
 class Budget:
-    def __init__(self, case, items, rows, *, settlement=None, quantile_bp=None):
+    def __init__(self, case, items, rows, *, settlement=None, quantile_bp=None, regime=False):
         price = case["price"]
         require(positive(price["card_seconds"]), "invalid card-second budget")
         self.reserved = "rewrite_reserves_sha256" in case
@@ -51,7 +51,7 @@ class Budget:
         self.forecasts = {}
         if quantile_bp is not None:
             model = risk.Forecasts(quantile_bp, items, rows, settlement)
-            self.forecasts = {k: model.estimate(v) for k, v in items.items()}
+            self.forecasts = {k: model.estimate(v, regime=regime) for k, v in items.items()}
 
     def screen(self, item):
         if self.forecasts:

@@ -1,5 +1,7 @@
 # 在同一笔卡时内完成一次换模验收
 
+如有[复采中断](SWITCH_REPROFILE_RECOVERY.md)，对应的筛选租约还需保留 `reprofile_failures`。每次失败在任务清单中各占一段独立的 `purpose=screen` 租约，顺序为筛选、各次失败、最终成功复采（如有）。失败实付在正常计费下限之外逐笔追加，不得用成功尝试覆盖。最后一次复核完成前不能进入正式验收。
+
 若筛选后进行了[独立复采](SWITCH_SCREEN_REPROFILE.md)，`screen-ledger` 中该步保留嵌套的 `reprofile`。任务清单则按时间顺序增加一条 `purpose=screen` 的独立区间，与原筛选区间各自登记租用和释放。区间之间未租卡的空档不计入费用。将两段实际占用相加，再与单步计费下限取大值。不得漏登第二段或重复追加报价。
 
 正式验收开始前，先核对调优筛选、独立 Profiling、失败消耗和剩余四份回执能否同时放进额度。固定 Batch 1、5、8、16 均使用[原始 query_rewrite.jsonl](../benchmarks/query_rewrite/README.md)，每阶段每臂每档均为 320 行主测、37 行补测，补位另外计费。预算不足时保留完整计划和缺口。

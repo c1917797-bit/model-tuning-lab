@@ -3,6 +3,7 @@
 import switch_rewrite_separation as separation
 import switch_rewrite_usage as usage
 import switch_screen_leases
+import switch_reprofile_recovery as recovery
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -17,14 +18,20 @@ def _snapshot(header, leases, failures):
 
 def _summary(header, leases, failures, diagnostic_ns, charges):
     actual = [switch_screen_leases.duration(r) for r in leases]
+    lost = [recovery.failed_ns(r) for r in leases]
     failed = sum((r["end_ns"] - r["start_ns"]) * r["devices"] for r in failures)
     require(len(charges) == len(actual), "incomplete screen settlement")
-    charged = [max(a, b) for a, b in zip(actual, charges)]
+    charged = [max(a, b) + loss for a, b, loss in zip(actual, charges, lost)]
     return dict(
         header=header,
         prefix_sha256=_snapshot(header, leases, failures),
         diagnostic_ns=diagnostic_ns,
-        actual_ns=actual,
+        actual_ns=[a + loss for a, loss in zip(actual, lost)],
+        **(
+            dict(reprofile_failed_ns=lost, reprofile_review=any(map(recovery.waiting, leases)))
+            if any(lost)
+            else {}
+        ),
         charged_ns=charged,
         interrupted_ns=failed,
         interrupted_count=len(failures),
@@ -193,12 +200,22 @@ class Prefix:
         )
         for key in ("lease_sha256", "release_sha256"):
             usage._claim(self.claimed, lease[key])
-        if "reprofile" in lease:
+        if "reprofile" in lease or recovery.FAILURES in lease:
             require(self.allow_reprofile, "missing reprofile quote")
+        if recovery.FAILURES in lease:
+            recovery.verify_chain(
+                self.header, self.leases[: len(self.charges) + 1], self.failures[: self.failed]
+            )
+            for attempt in lease[recovery.FAILURES]:
+                for key in ("lease_sha256", "release_sha256"):
+                    usage._claim(self.claimed, attempt[key])
+            for proof in recovery.proofs(lease):
+                usage._claim(self.claimed, proof)
+        if "reprofile" in lease:
             for key in ("lease_sha256", "release_sha256", "after_profile_sha256"):
                 usage._claim(self.claimed, lease["reprofile"][key])
         require(seen.isdisjoint(self.claimed), "screen reuses earlier execution proof")
-        self.after = lease.get("reprofile", lease)["end_ns"]
+        self.after = recovery.cursor(lease)
         self.charges.append(row["screen_usage"]["charged_ns"])
 
 
@@ -250,6 +267,7 @@ def final_check(decision, manifest, leases, diagnostic_ns):
     require(digest(state) == digest(expected), "changed screen leases or prior charges at handoff")
     for i, req in enumerate(decision["requests"]):
         prefix = [f for f in failures if f["step"] <= i]
+        recovery.verify_chain(header, leases[: i + 1], prefix)
         require(
             req.get(PREFIX) == _snapshot(header, leases[:i], prefix),
             "changed screen decision prefix",

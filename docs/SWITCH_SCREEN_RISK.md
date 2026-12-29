@@ -10,12 +10,12 @@
 python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../private/profile --policy ../private/policy.json --rewrite-reserves ../private/reserves.json --screen-allocation ../private/closed.json --screen-allocation-sha256 CURRENT_DIGEST --receipt ../private/stream-0.json --receipt ../private/stream-1.json --screen-cost-audit-bp 8000 --out ../private/audit
 ~~~
 
-`--screen-cost-audit-bp` 仅在 `report.json` 输出 `screen_cost_audit`，不会给旧请求新增字段。查看下表时，两种估计都使用同一批已付费的实际选项，每笔仅使用当时已结账的历史。没有记录时损失为 `null`。计数为零不能证明策略有效。
+`--screen-cost-audit-bp` 仅在 `report.json` 输出 `screen_cost_audit`，不会给旧请求新增字段。三种估计都使用同一批已付费的实际选项，每笔仅使用当时已结账的历史。[第三种策略](SWITCH_COST_REGIME.md)用来区分孤立高峰和持续涨价，默认关闭。失败复采实付计入余额和准入判断，单独列出，不训练正常费用预测。没有记录时损失为 `null`。计数为零不能证明策略有效。
 
 | 字段 | 解释 |
 |---|---|
 | `matched` | 有同组历史可参考的观测数 |
-| `fixed`、`risk` | 同一观测分别按原报价和风险预留计分 |
+| `fixed`、`risk`、`regime` | 同一观测分别按原报价、分位预留和考虑近期涨价的预留计分 |
 | `underestimates`、`underestimated_ns` | 低估次数及总额 |
 | `overreserved_ns` | 多预留的总额，没有发生这笔额外扣费 |
 | `mean_pinball_ns` | 平均分位数损失，低估乘 q，高估乘 1−q |

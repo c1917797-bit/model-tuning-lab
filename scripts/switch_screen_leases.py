@@ -5,6 +5,7 @@ import math
 import switch_joint_contract as contract
 import switch_rewrite_separation as separation
 import switch_screen_reprofile as post
+import switch_reprofile_recovery as recovery
 from switch_rewrite_usage import _claim, _number
 from switch_screen_usage import _quantity
 from switch_trial import digest, require
@@ -97,11 +98,13 @@ def _step(row, proofs, lease, charge):
     # Ceil(a) + ceil(b) differs from ceil(a+b) by at most one nanosecond.
     require(0 <= total_floor - usage["observed_floor_ns"] <= 1, "screen observed floor drift")
     actual = duration(lease)
+    failed = recovery.failed_ns(lease)
     return dict(
         step=lease["step"],
-        actual_ns=actual,
+        actual_ns=actual + failed,
         screen_charge_ns=charge,
-        charged_ns=max(actual, charge),
+        charged_ns=max(actual, charge) + failed,
+        **({"reprofile_failed_ns": failed} if failed else {}),
         activations=len(stamps),
         devices=lease["devices"],
     )
@@ -112,7 +115,8 @@ def _frame(lease, i, hardware, clock, seen, cursor):
     _fields(
         lease,
         "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations"
-        + (" reprofile" if "reprofile" in lease else ""),
+        + (" reprofile" if "reprofile" in lease else "")
+        + (" reprofile_failures" if recovery.FAILURES in lease else ""),
     )
     _claim(seen, lease["lease_sha256"])
     _claim(seen, lease["release_sha256"])
@@ -202,6 +206,7 @@ def verify_step(request, row, proofs, lease, *, hardware_sha256, clock_sha256, r
             _claim(seen, value)
     _frame(lease, request["step"], hardware_sha256, clock_sha256, seen, 0)
     post.verify(lease, row, seen, receipt)
+    recovery.verify(lease, row, seen, receipt)
     result = _step(row, proofs, lease, usage["charged_ns"])
     if receipt is not None:
         _activation_floors(row, receipt, lease)
@@ -246,12 +251,20 @@ def verify(plan, decision, ledger, *, executions):
         _frame(lease, i, hardware, ledger["clock_sha256"], seen, cursor)
         windows.append(lease)
         child = post.verify(lease, row, seen)
+        failed = recovery.verify(lease, row, seen)
+        if failed:
+            require(
+                "settlement" in budget and not recovery.waiting(lease),
+                "unreviewed or unbound failed reprofile",
+            )
+            windows.extend(failed)
+            after_profiles.update(recovery.proofs(lease))
         if child is not None:
             require("settlement" in budget, "a reprofile requires a settled screen")
             windows.append(child)
             after_profiles.add(child["after_profile_sha256"])
         steps.append(_step(row, proofs, lease, charge))
-        cursor = windows[-1]["end_ns"]
+        cursor = recovery.cursor(lease)
     require(
         _positive(budget["spent_ns"]) and budget["spent_ns"] == sum(charges), "screen total drift"
     )

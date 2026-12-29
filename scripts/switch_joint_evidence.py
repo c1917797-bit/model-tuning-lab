@@ -194,6 +194,11 @@ def _measure(case, policy, cfg, index, requests, refs, warmup):
 
 def verify(case, policy, request, receipt, seen):
     """Recompute all scores. Never accept a caller's aggregate in lieu of paired samples."""
+    require("reprofile_pending" not in receipt, "unsettled reprofile stream")
+    require(
+        "reprofile_failures_sha256" not in receipt or "screen_prefix_sha256" in request,
+        "unbound reprofile failures",
+    )
     name = request["candidate"]
     require(
         receipt["protocol"] == jc.protocol_for(case)

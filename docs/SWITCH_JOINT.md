@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+复采未完成时，[核对失败支出和审核结论](SWITCH_REPROFILE_RECOVERY.md)，使用恢复后的原始回执重放。若费用受到单次异常影响，先在相同付费历史上[比较三种预留方式](SWITCH_COST_REGIME.md)。重试前仍要保留两组完整的[原始数据集测试](../benchmarks/query_rewrite/README.md)额度。
+
 同类筛选持续超出报价时，用 `--screen-cost-audit-bp 8000` [离线比较费用预留](SWITCH_SCREEN_RISK.md)。只在新策略中启用 `screen_cost_quantile_bp`。复采前检查[独立租约和剩余额度](SWITCH_SCREEN_REPROFILE.md)，复采后重新结账选点。比较历史先验时按[共同付费目标](SWITCH_TRANSFER_COST_RISK.md)核算误差与负迁移费用。
 
 共享额度的换模计划先冻结[四档报价](SWITCH_REWRITE_BUDGET.md)和[筛选前的预算登记](SWITCH_SCREEN_PREFIX.md)。每次选点前用 `--screen-allocation`、`--screen-allocation-sha256` 复核已结束的租约、独立诊断和中断。需要另附独立诊断时使用 `--screen-diagnostic`。任务结束时按[日志与租约逐笔核对](SWITCH_TASK_TIMELINE.md)。

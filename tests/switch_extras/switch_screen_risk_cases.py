@@ -192,9 +192,17 @@ class PaidChoices(unittest.TestCase):
         self.assertEqual(rerun["rows"][-1]["paid_ns"], score["rows"][-1]["paid_ns"] + 4)
 
     def test_efficiency_reserves_and_real_debit_are_separate(self):
+        self.check_efficiency(False, 97040000000)
+
+    def test_isolated_overrun_does_not_change_paid_cost_when_regime_is_enabled(self):
+        self.check_efficiency(True, 87040000000)
+
+    def check_efficiency(self, regime, estimate):
         src = deepcopy(self.empty)
         history = []
         policy = dict(self.f.policy, objective=paid.rank.EFFICIENCY, screen_cost_quantile_bp=8000)
+        if regime:
+            policy[risk.REGIME] = True
         start = 1
         for delta in (10 * NS, 0):
             step = self.replay(policy, src, history)["decision"]
@@ -203,12 +211,20 @@ class PaidChoices(unittest.TestCase):
             src["leases"].append(lease)
             history.append(raw)
             start = lease["end_ns"] + 10
-        step = self.replay(policy, src, history)["decision"]
+        audit = {}
+        step = self.replay(policy, src, history, _cost_audit=audit)["decision"]
+        self.assertEqual(audit["regime_enabled"], regime)
+        self.assertEqual(audit["regime"]["observations"], 2)
+        forecast = step["ranking"][0]["screen_cost_forecast"]
+        self.assertEqual(step["request"][risk.PIN], digest(forecast))
+        if regime:
+            self.assertEqual(forecast["regime_basis"], "peak_capped")
+            self.assertEqual(forecast["quantile_reserve_ns"], 97040000000)
         self.assertEqual(step["screen_budget"]["spent_ns"], 174080000000)
         self.assertEqual(step["screen_budget"]["settlement"]["settled_spent_ns"], 184080000000)
         self.assertEqual(
             step["screen_budget"]["remaining_ns"] - step["rewrite_validation"]["available_ns"],
-            97040000000,
+            estimate,
         )
         for candidate in step["ranking"]:
             self.assertAlmostEqual(
@@ -216,8 +232,8 @@ class PaidChoices(unittest.TestCase):
                 184.08,
                 places=7,
             )
-            self.assertGreaterEqual(candidate["expected_card_seconds"], 97.04)
-            self.assertEqual(candidate["screen_cost_forecast"]["reserve_ns"], 97040000000)
+            self.assertGreaterEqual(candidate["expected_card_seconds"], estimate / NS)
+            self.assertEqual(candidate["screen_cost_forecast"]["reserve_ns"], estimate)
 
     def test_reject_unfunded_policy(self):
         f = self.f

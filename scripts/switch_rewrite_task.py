@@ -5,6 +5,7 @@ from pathlib import Path
 import switch_rewrite_separation as separation
 import switch_rewrite_usage as usage
 import switch_screen_prefix as funding
+import switch_reprofile_recovery as recovery
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -107,7 +108,7 @@ def _screen_interrupts(manifest, decision, screen_ledger, seen):
         original = attempt.get("request_sha256") if funding.PREFIX in request else digest(request)
         if step:
             prior = leases[step - 1]
-            after = max(after, prior.get("reprofile", prior)["end_ns"])
+            after = max(after, recovery.cursor(prior))
         after = funding.interruption(attempt, step, original, after, seen)
         require(
             after <= leases[step]["start_ns"],
@@ -229,10 +230,17 @@ def reconcile(
 
         checked = switch_screen_leases.verify(plan, decision, screen_ledger, executions=screen)
         for lease in screen_ledger["leases"]:
+            for proof in recovery.proofs(lease):
+                usage._claim(seen, proof)
             if "reprofile" in lease:
                 usage._claim(seen, lease["reprofile"]["after_profile_sha256"])
         screen.compare(profile)
         screen.compare(formal)
+        after = recovery.cursor(screen_ledger["leases"][-1])
+        require(
+            all(lease["start_ns"] >= after for lease in formal.leases),
+            "formal run precedes screen release or review",
+        )
         require(not screen.ids.intersection(inventory["screens"]), "screen lease reuses sample")
         screen_charge = checked["charged_ns"]
         screen_spent = checked["total_ns"]

@@ -304,6 +304,7 @@ def select(
     options = [v for k, v in items.items() if k not in seen and k not in held]
     price = case.get("price")
     quantile = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
+    regime = risk.regime_enabled(policy)
     require(quantile is None or settlement is not None, "cost risk needs settled screen leases")
     if efficient:
         require(
@@ -319,7 +320,7 @@ def select(
     seconds = None
     if price is not None:
         budget = switch_screen_budget.Budget(
-            case, items, rows, settlement=settlement, quantile_bp=quantile
+            case, items, rows, settlement=settlement, quantile_bp=quantile, regime=regime
         )
         affordable = budget.fits
         seconds = max(0, budget.left) / switch_screen_budget.NS
@@ -362,6 +363,10 @@ def select(
         common["gp_calibration"] = state
     if any(r["hard_failures"] for r in rows):
         return dict(**common, action="quality_review")
+    if (settlement or {}).get("reprofile_review"):
+        return dict(
+            common, action="reprofile_review", remaining=0, reason="unreviewed_reprofile_failure"
+        )
     if budget is not None and budget.left < 0:
         return dict(common, action="budget_review", remaining=0)
     if reserved and rows and rows[-1].get("screening_pass") is True:
@@ -670,6 +675,7 @@ def plan(
         screen_model,
     )
     active_bp = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
+    regime = risk.regime_enabled(policy)
     audit_bp = active_bp if screen_cost_audit_bp is None else risk.validate(screen_cost_audit_bp)
     if audit_bp is not None:
         require(
@@ -721,7 +727,7 @@ def plan(
         if audit_bp is not None and _cost_audit is not None:
             forecast = risk.Forecasts(
                 audit_bp, items, rows, step["screen_budget"]["settlement"]
-            ).estimate(items[req["candidate"]])
+            ).shadow(items[req["candidate"]], regime=regime)
         row = evidence.verify(case, policy, req, receipt, seen)
         separation.check_screen(profile, seen)
         if case.get("price") is not None:
@@ -731,7 +737,11 @@ def plan(
         if funding is not None:
             funding.close(req, row, receipt, seen)
             if audit_bp is not None and _cost_audit is not None:
-                scores.append(risk.compare(step, forecast, funding.snapshot()["charged_ns"][-1]))
+                state = funding.snapshot()
+                loss = state.get("reprofile_failed_ns", [0])[-1]
+                scores.append(
+                    risk.compare(step, forecast, state["charged_ns"][-1] - loss, failure_ns=loss)
+                )
         require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"
@@ -762,7 +772,9 @@ def plan(
     if funding is not None and _blocked is not None:
         _blocked.update(funding.claimed)
     if audit_bp is not None and _cost_audit is not None:
-        _cost_audit.update(risk.report(scores, audit_bp, enabled=active_bp is not None))
+        _cost_audit.update(
+            risk.report(scores, audit_bp, enabled=active_bp is not None, regime=regime)
+        )
     return dict(
         decision=decision,
         **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),

@@ -27,6 +27,7 @@ import switch_rebase
 import switch_traffic
 import switch_phase_pair
 import switch_screen_prefix as prefix
+import switch_reprofile_recovery as recovery
 from switch_p0 import save, DEMO
 from switch_query_rewrite import _load as load
 from switch_trial import digest, require, script_id
@@ -378,6 +379,7 @@ def trial(
     screen_model=None,
     settle_screen=None,
     settle_reprofile=None,
+    resume_reprofile=False,
 ):
     """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
 
@@ -392,7 +394,11 @@ def trial(
     require(not aux.required(case), "private auxiliary trace is for offline replay only")
     funded = prefix.PIN in case
     require(
-        callable(settle_screen) if funded else settle_screen is None,
+        type(resume_reprofile) is bool and (not resume_reprofile or funded),
+        "reprofile retry needs a funded trial",
+    )
+    require(
+        callable(settle_screen) if funded and not resume_reprofile else settle_screen is None,
         "need settle_screen exactly when using a screen allocation",
     )
     attributed = "attribution" in profile
@@ -420,50 +426,64 @@ def trial(
         screen_model=screen_model,
     )
     plan = rank.plan(case, space, profile, policy, history, **replay)
-    if plan["decision"]["action"] != "screen":
+    if resume_reprofile:
+        request = recovery.retry_request(plan, history, screen_allocation, run_id, phase)
+    elif plan["decision"]["action"] != "screen":
         return plan
+    else:
+        request = plan["decision"]["request"]
     out = Path(out)
     out.mkdir(exist_ok=False)
-    request = plan["decision"]["request"]
     save(out / "request.json", request)
-    receipt = evidence.collect(
-        case,
-        policy,
-        request,
-        references,
-        activate,
-        stream,
-        profile=profile,
-        history=history,
-        attempt_dir=attempt_dir,
-        timeout_s=timeout_s,
-        max_requests=max_requests,
-        **replay,
-    )
-    save(out / "stream.json", receipt)
-    if funded:
-        # Preserve the raw receipt on a failed settlement. Never reprice a
-        # different history or allow a retry to replace this completed step.
-        closed = settle_screen(deepcopy(request), deepcopy(receipt))
-        require(type(closed) in (tuple, list) and len(closed) == 2, "missing screen settlement")
-        source, pin = closed
-        require(
-            type(source) is dict
-            and type(source.get("leases")) is list
-            and len(source["leases"]) == len(history) + 1
-            and type(source["leases"][-1]) is dict
-            and "reprofile" not in source["leases"][-1]
-            and digest(dict(source, leases=source["leases"][:-1])) == screen_allocation_sha256
-            and digest(source) == pin,
-            "screen settlement must append one closed lease to the pinned history",
+    if resume_reprofile:
+        receipt = deepcopy(history[-1])
+        history = history[:-1]
+    else:
+        receipt = evidence.collect(
+            case,
+            policy,
+            request,
+            references,
+            activate,
+            stream,
+            profile=profile,
+            history=history,
+            attempt_dir=attempt_dir,
+            timeout_s=timeout_s,
+            max_requests=max_requests,
+            **replay,
         )
-        replay.update(screen_allocation=source, screen_allocation_sha256=pin)
-    updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
+    pending = funded and callable(settle_reprofile) and case["price"].get("reprofile_s", 0) > 0
+    save(out / "stream.json", dict(receipt, reprofile_pending=True) if pending else receipt)
+    if resume_reprofile:
+        updated = plan
+    else:
+        if funded:
+            # Preserve the raw receipt on a failed settlement. Never reprice a
+            # different history or allow a retry to replace this completed step.
+            closed = settle_screen(deepcopy(request), deepcopy(receipt))
+            require(type(closed) in (tuple, list) and len(closed) == 2, "missing screen settlement")
+            source, pin = closed
+            require(
+                type(source) is dict
+                and type(source.get("leases")) is list
+                and len(source["leases"]) == len(history) + 1
+                and type(source["leases"][-1]) is dict
+                and "reprofile" not in source["leases"][-1]
+                and recovery.FAILURES not in source["leases"][-1]
+                and digest(dict(source, leases=source["leases"][:-1])) == screen_allocation_sha256
+                and digest(source) == pin,
+                "screen settlement must append one closed lease to the pinned history",
+            )
+            replay.update(screen_allocation=source, screen_allocation_sha256=pin)
+        updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
     if funded:
         import switch_screen_reprofile as reprofile
 
         gate = reprofile.admission(case, request, updated, settle_reprofile)
         if gate["reason"]:
+            if pending:
+                save(out / "screened.json", receipt)
             save(out / "reprofile-review.json", gate)
             save(out / "decision.json", updated)
             return dict(updated, comparison=None, next_preview=None, reprofile=gate)
@@ -481,39 +501,78 @@ def trial(
             and proof.get("identity_sha256") == policy["runtime_sha256"] == expected[1]
         )
 
-    with profile_activation(request["treatment"]) as proof:
-        require(active(proof), "wrong profile activation")
-        comparison = switch_reprofile.reprofile(
-            baseline_dir,
-            out / "after",
-            run_id=run_id,
-            identity_sha256=policy["runtime_sha256"],
-            treatment_sha256=request["candidate"],
-            step=profile_step,
-            capture=profile_capture,
-            target=phase,
-            timeout_s=timeout_s,
+    if funded:
+        # A pending stream is never an issued continuation. A process kill
+        # leaves evidence of intent even if the capture cannot write a receipt.
+        require(run_id != base["plan"]["run_id"], "duplicate reprofile run")
+        switch_reprofile._protocol(
+            run_id, expected[1], expected[0], base["plan"]["expected_ranks"], 1, 1, 2
         )
-    require(
-        proof.get("released") is True
-        and active(proof)
-        and comparison
-        and comparison["status"] == "compared",
-        "incomplete reprofile or release, keep the stream and inspect before continuing",
-    )
-    events = after_events(out / "after") if after_events is not None else None
-    raw = switch_reprofile._read(out / "after")
-    require(
-        raw["receipt_sha256"] == comparison["after_sha256"]
-        and base["receipt_sha256"] == comparison["before_sha256"],
-        "capture changed during paired trial",
-    )
-    after = raw["profile"]
-    receipt.update(after_profile_sha256=after["evidence_sha256"], reprofile_phase=phase)
-    if after_events is not None:
-        after = _attributed_after(after, events, model_path)
-        receipt["after_attribution_sha256"] = after["attribution"]["evidence_sha256"]
-        save(out / "after.json", after)
+        if resume_reprofile:
+            recovery.reserve_retry(attempt_dir, request, screen_allocation)
+        save(
+            out / "reprofile-start.json",
+            recovery.mark(request, receipt, run_id, phase, replay["screen_allocation_sha256"]),
+        )
+    stage = "activation"
+    proof = None
+    try:
+        with profile_activation(deepcopy(request["treatment"])) as proof:
+            require(active(proof), "wrong profile activation")
+            stage = "collect"
+            comparison = switch_reprofile.reprofile(
+                baseline_dir,
+                out / "after",
+                run_id=run_id,
+                identity_sha256=policy["runtime_sha256"],
+                treatment_sha256=request["candidate"],
+                step=profile_step,
+                capture=profile_capture,
+                target=phase,
+                timeout_s=timeout_s,
+            )
+            stage = "release"
+        require(
+            proof.get("released") is True
+            and active(proof)
+            and comparison
+            and comparison["status"] == "compared",
+            "incomplete reprofile or release, keep the stream and inspect before continuing",
+        )
+        stage = "compare"
+        events = after_events(out / "after") if after_events is not None else None
+        raw = switch_reprofile._read(out / "after")
+        require(
+            raw["receipt_sha256"] == comparison["after_sha256"]
+            and base["receipt_sha256"] == comparison["before_sha256"],
+            "capture changed during paired trial",
+        )
+        after = raw["profile"]
+        receipt.update(after_profile_sha256=after["evidence_sha256"], reprofile_phase=phase)
+        if after_events is not None:
+            stage = "attribution"
+            after = _attributed_after(after, events, model_path)
+            receipt["after_attribution_sha256"] = after["attribution"]["evidence_sha256"]
+            save(out / "after.json", after)
+    except BaseException as exc:
+        if funded:
+            path = out / "after" / "receipt.json"
+            collector = load(path) if path.is_file() else None
+            released = isinstance(proof, dict) and proof.get("released") is True
+            if stage == "release" and released and active(proof) and collector:
+                stage = "collect" if collector["status"] == "failed" else "compare"
+            event = recovery.incident.build(
+                request,
+                recovery.raw(receipt),
+                run_id,
+                phase,
+                stage,
+                type(exc).__name__,
+                released,
+                collector,
+            )
+            save(out / "reprofile-incident.json", event)
+        raise
     save(out / "paired.json", receipt)
     if funded:
         # A failed settlement leaves both receipts for independent review.
@@ -888,6 +947,11 @@ def run(args, out):
         rewrite_reserves=reserves,
         **screen,
     )
+    require(
+        result["decision"]["action"] != "reprofile_review"
+        or not (args.proposal or args.cost_inputs or args.after),
+        "review failed reprofile before export or pairing",
+    )
     if args.cost_inputs:
         from switch_joint_accounting import export_inputs
 
@@ -951,6 +1015,8 @@ def run(args, out):
             "switch_screen_usage",
             "switch_screen_prefix",
             "switch_screen_reprofile",
+            "switch_reprofile_recovery",
+            "switch_reprofile_incident",
             "switch_screen_risk",
             "switch_task_timeline",
             "switch_query_rewrite",
@@ -1110,6 +1176,8 @@ def manifest(folder):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["recover-reprofile"]:
+        return recovery.main(argv[1:])
     if argv[:1] == ["rewrite"]:
         if argv[1:2] in (["profile-plan"], ["profile"], ["profile-usage"], ["profile-balance"]):
             from switch_rewrite_msprof import main as profile_main
@@ -1122,7 +1190,10 @@ def main(argv=None):
         from switch_query_rewrite import main as rewrite_main
 
         return rewrite_main(argv[1:])
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Use joint recover-reprofile --help to reconcile a failed post-screen capture.",
+    )
     subs = cli.add_subparsers(dest="mode", required=True)
     for mode in ("demo", "plan"):
         s = subs.add_parser(mode)
