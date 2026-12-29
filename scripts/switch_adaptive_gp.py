@@ -175,6 +175,33 @@ def _failures(mu, block, paths):
     return np.concatenate(branches)[:, np.argsort(order)], w / w.sum()
 
 
+def _conditional_three(rows, lower, nodes, weights):
+    """Same Genz recursion as _integrand, with one full tensor per block."""
+    tiny = np.finfo(float).tiny
+    # Keep Python sum's leading zero and the exact operand order. The first
+    # two probabilities visit only one axis of the product grid.
+    p0 = ndtr((rows[0] + 0) / lower[0, 0])
+    z0 = -ndtri(np.maximum(p0 * nodes[0], tiny))
+    p1 = ndtr((rows[1] + (0 + lower[1, 0] * z0)) / lower[1, 1])
+    mass = (1.0 * p0) * p1
+
+    # Only z1 and the final probability require both axes. Reuse this
+    # private buffer without touching inputs, cached nodes or weights.
+    work = np.multiply(p1, nodes[1], order="C")
+    np.maximum(work, tiny, out=work)
+    ndtri(work, out=work)
+    np.negative(work, out=work)
+    np.multiply(lower[2, 1], work, out=work)
+    np.add(0 + lower[2, 0] * z0, work, out=work)
+    np.add(rows[2], work, out=work)
+    np.divide(work, lower[2, 2], out=work)
+    ndtr(work, out=work)
+    np.multiply(mass, work, out=work)
+    flat = work.reshape(rows.shape[1], -1)
+    np.multiply(flat, weights, out=flat)
+    return np.sum(flat, axis=1)
+
+
 def _conditional(center, residual, *, refinement=False):
     """Integrate the successor noise, avoiding a second hit-or-miss simulation."""
     sd = np.sqrt(residual.diagonal())
@@ -197,11 +224,12 @@ def _conditional(center, residual, *, refinement=False):
     for start in range(0, len(center), 1024):
         rows = center[start : start + 1024, order].T[:, :, None]
         if len(sd) == 3:
-            # Flatten in the old tensor order before the weighted reduction.
-            mass = _integrand(rows[..., None], lower, nodes).reshape(rows.shape[1], n * n)
+            result[start : start + 1024] = _conditional_three(
+                rows[..., None], lower, nodes, weights
+            )
         else:
             mass = _integrand(rows, lower, nodes)
-        result[start : start + 1024] = np.sum(mass * weights, axis=1)
+            result[start : start + 1024] = np.sum(mass * weights, axis=1)
     return np.clip(result, 0.0, 1.0)
 
 

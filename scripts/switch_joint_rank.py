@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from copy import deepcopy
 import math
 from pathlib import Path
 import switch_aux_trace as aux
@@ -23,6 +25,45 @@ from switch_trial import digest, require
 from switch_tuning import positive
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class ForecastReplay:
+    """Bounded numerical reuse within one replay or one caller-owned trial.
+
+    Never cache decisions, requests, evidence checks, closures or ledger state.
+    No disk format or module-global instance. A caller-owned trial may recheck
+    its prefix before collection and again after each settlement.
+    """
+
+    def __init__(self):
+        self.__entries = OrderedDict()
+        self.hits = self.misses = 0
+
+    @property
+    def size(self):
+        return len(self.__entries)
+
+    def _score(self, solver, scope, batch, budget, x, y, q, params):
+        # Price changes can be smaller than one ulp in the solver's seconds.
+        # Commit to the exact ordered input, including the directed mask.
+        identities = [
+            (row["candidate"], budget.screen(row), budget.terminal(row))
+            if budget
+            else (row["candidate"], None, None)
+            for row in batch
+        ]
+        key = solver, digest([scope, identities, x, y, q, params])
+        if key in self.__entries:
+            self.hits += 1
+            self.__entries.move_to_end(key)
+            return deepcopy(self.__entries[key])
+        self.misses += 1
+        result = solver(x, y, q, **params)
+        # The caller subsequently attaches mutable calibration and audit data.
+        self.__entries[key] = deepcopy(result)
+        if len(self.__entries) > 128:
+            self.__entries.popitem(last=False)
+        return result
 
 
 def encode(case, cfg, profile):
@@ -329,7 +370,9 @@ def select(
     rewrite_recall=None,
     _numerics=None,
     _context=None,
+    _forecasts=None,
 ):
+    require(_forecasts is None or type(_forecasts) is ForecastReplay, "invalid forecast replay")
     adaptive = evidence.adaptive_enabled(policy)
     full = evidence.full_lookahead_enabled(policy)
     enabled = policy.get("gp_calibration", False)
@@ -537,6 +580,15 @@ def select(
 
         x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
         y = [r["margins"] for r in rows]
+        if _forecasts is not None:
+            scope = digest(
+                [
+                    case,
+                    profile,
+                    policy,
+                    [(r["candidate"], r.get("evidence"), r.get("content_sha256")) for r in rows],
+                ]
+            )
 
         def edges(batch):
             return [
@@ -557,10 +609,7 @@ def select(
                 if efficient and reserved
                 else None
             )
-            ranked = forecast(
-                x,
-                y,
-                q,
+            params = dict(
                 successors=mask,
                 card_seconds=costs,
                 **(_numerics or {}),
@@ -568,6 +617,10 @@ def select(
                 **({"pass_costs": terminal} if terminal is not None else {}),
                 **({"calibration": state} if state is not None else {}),
             )
+            if _forecasts is None:
+                ranked = forecast(x, y, q, **params)
+            else:
+                ranked = _forecasts._score(forecast, scope, batch, budget, x, y, q, params)
             enriched = []
             for prediction in ranked:
                 if not enabled and state is not None:
@@ -752,8 +805,11 @@ def plan(
     _review_audit=None,
     _decision_audit=None,
     _blocked=None,
+    _forecasts=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
+    if _forecasts is None:
+        _forecasts = ForecastReplay()
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
     enabled = policy.get("gp_calibration", False)
     require(
@@ -863,6 +919,7 @@ def plan(
                 settlement=settlement,
                 rewrite_recall=recall,
                 _context=context if final else None,
+                _forecasts=_forecasts,
             )
             if shadow is not None:
                 shadow.capture(
@@ -877,6 +934,7 @@ def plan(
                         gp_history=shadow.history if enabled or not final else None,
                         settlement=settlement,
                         rewrite_recall=None,
+                        _forecasts=_forecasts,
                     ),
                 )
             return actual
@@ -954,6 +1012,7 @@ def plan(
                 settlement=context["settlement"],
                 rewrite_recall=recall,
                 _numerics=params,
+                _forecasts=_forecasts,
             )
 
         _decision_audit.update(

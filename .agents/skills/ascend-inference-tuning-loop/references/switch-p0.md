@@ -36,6 +36,10 @@ Use the integer `screen_quote_ns` for accounting. For closely ranked
 configurations, run [`joint plan --decision-audit`](../../../../docs/SWITCH_DECISION_AUDIT.md)
 on the same prefix. Report changes of choice or near ties and the fee
 limit for the last attempt. Never use a diagnostic rerun as another trial.
+For [repeated planning with the same observations](../../../../docs/SWITCH_FORECAST_REPLAY.md),
+replay every receipt and recalculate fees and eligibility each time.
+Only identical numerical inputs within one call chain can share predictions.
+Keep both fixed-batch comparisons unmeasured until their own receipts replay.
 First [score cost estimates](../../../../docs/SWITCH_SCREEN_RISK.md) on identical
 paid trials. Compare underestimates with unnecessary deferrals before opting
 into a quantile for a new policy. Protect both comparisons before every

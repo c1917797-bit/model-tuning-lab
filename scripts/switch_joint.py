@@ -419,6 +419,7 @@ def trial(
     )
     space = switch_space.enumerate_space(case)
     replay = dict(
+        _forecasts=rank.ForecastReplay(),
         root=root,
         before=before,
         rewrite_reserves=rewrite_reserves,

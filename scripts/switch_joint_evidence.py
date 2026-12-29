@@ -366,6 +366,7 @@ def collect(
     screen_allocation_sha256=None,
     screen_diagnostic=None,
     screen_model=None,
+    _forecasts=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -390,6 +391,7 @@ def collect(
         screen_diagnostic=screen_diagnostic,
         screen_model=screen_model,
         _blocked=blocked,
+        _forecasts=_forecasts,
     )
     expected = planned["decision"]
     require(
