@@ -38,6 +38,10 @@ Review the [three cost estimates](../../../../docs/SWITCH_COST_REGIME.md)
 on identical paid history. Do not treat failed exports as normal observations.
 Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
 on common targets before preferring a prior.
+Check [checkpoint identity, pipeline layout and risk by model](../../../../docs/SWITCH_TRANSFER_STATE.md).
+Keep applicable target failures across review renewals. Historical priors never
+replace either formal comparison on the original query_rewrite data at fixed
+batch sizes 1, 5, 8 and 16.
 At task close, [match the task journal to each lease](../../../../docs/SWITCH_TASK_TIMELINE.md).
 Before any budgeted continuation, [reconcile the whole allocation](../../../../docs/SWITCH_REWRITE_TASK.md).
 Check screening, failed attempts, independent profiles and both formal pairs

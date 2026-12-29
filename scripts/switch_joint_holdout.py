@@ -18,6 +18,7 @@ import switch_joint_evidence as evidence
 import switch_joint_accounting as accounting_log
 import switch_joint_transfer as transfer
 import switch_memory as memory
+import switch_transfer_slices as slices
 from switch_trial import digest, require
 from switch_cost import _load, _unique
 
@@ -32,6 +33,12 @@ def _query(protocol, env, cases, noise, cost):
         case = cases.get(p["case_sha256"])
         if case is None:
             return None
+        if "pipeline" not in p and "layer_types" in case["model"]:
+            # An old arrival receipt may predate pipeline attestation. Validate
+            # its original case pin above but never backfill a new positive pin.
+            model = dict(case["model"])
+            model.pop("layer_types")
+            case = dict(case, model=model)
     else:
         if p.get("traffic") is not None:
             return None  # Older fixed-batch receipt with a traffic forecast only.
@@ -41,6 +48,8 @@ def _query(protocol, env, cases, noise, cost):
             config_sha256=p["config_sha256"],
             weight_index_sha256=p["weight_index_sha256"],
         )
+        if "pipeline" in p:
+            model["layer_types"] = p["pipeline"]["layer_types"]
         case = dict(
             model=model, hardware=p["hardware"], workloads=p["workloads"], baseline=p["control"]
         )
@@ -82,6 +91,8 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
         exact_ids=[],
         source_groups=[],
         unverified_runtimes=[],
+        pipeline_exclusions={},
+        target_vetoes=[],
         nearest_id=None,
         raw_nearest=None,
         abstention=None,
@@ -98,6 +109,8 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     output["blocked_by"] = group["blocked_by"]
     output["exact_ids"] = group["exact_ids"]
     output["unverified_runtimes"] = group["unverified"]
+    output["pipeline_exclusions"] = group["pipeline_exclusions"]
+    output["target_vetoes"] = [row["id"] for row in group["target_vetoes"]]
     neighbors = []
     for row, vector, blocked, _ in group["rows"]:
         output["train_ids"].append(row["id"])
@@ -118,8 +131,15 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     elif output["exact_ids"]:
         output["abstention"] = "exact_history"
     elif not neighbors:
+        excluded = group["pipeline_exclusions"].values()
         output["abstention"] = (
-            "runtime_review_required" if group["unverified"] else "no_compatible_history"
+            "runtime_review_required"
+            if group["unverified"]
+            else "pipeline_mismatch"
+            if "pipeline_mismatch" in excluded
+            else "pipeline_unknown"
+            if excluded
+            else "no_compatible_history"
         )
     elif fit is None:
         output["abstention"] = "uncertain_gain"
@@ -284,6 +304,15 @@ def _budget(trials, bundle, limit, threshold):
         onboarding_hours=_hours(prefix),
         strategies=strategies,
         common=_common(prefix),
+        slices=slices.summarize(prefix, charged=charged, threshold=threshold),
+        split_day=(
+            prefix[-1]["date"]
+            if prefix
+            and len(prefix) < len(trials)
+            and prefix[-1].get("date") is not None
+            and prefix[-1]["date"] == trials[len(prefix)].get("date")
+            else None
+        ),
     )
 
 
@@ -337,6 +366,7 @@ def holdout(
                 available=row["available"],
                 sha256=row["sha256"],
                 model=sample["target"]["model"],
+                context=slices.describe(record),
                 decision=row["decision"],
                 gain=gain,
                 unsafe_or_unprofitable=memory._unsafe(row, sample, cost),
@@ -365,6 +395,7 @@ def holdout(
         gain_cost_threshold=cost,
         targets=len(trials),
         strategies={k: _strategy(trials, k) for k in STRATEGIES},
+        slices=slices.summarize(trials, threshold=cost),
         common=common,
         trials=trials,
         deployment_permitted=False,

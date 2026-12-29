@@ -247,16 +247,28 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     memory = switch_memory.recommend_many(
         targets, root=root, before=before, costs=[policy["cost"]] * len(pool), noise=policy["noise"]
     )
-    links = {}
+    links, target_vetoes = {}, {}
     if policy.get("allow_transfer") is True:
         import switch_joint_transfer
 
-        links = switch_joint_transfer.priors(root, case, policy, profile, pool, before=before)
+        links = switch_joint_transfer.priors(
+            root, case, policy, profile, pool, before=before, _target_vetoes=target_vetoes
+        )
     items = {}
     for cfg, est, m in zip(pool, estimates, memory):
         if policy["same_device_count"] and est["devices"] != space["baseline_estimate"]["devices"]:
             continue
         key = digest(cfg)
+        if key in target_vetoes:
+            previous = {r["id"] for r in m["evidence"]}
+            vetoes = [r for r in target_vetoes[key] if r["id"] not in previous]
+            if vetoes:
+                m = dict(
+                    m,
+                    route="avoid",
+                    evidence=m["evidence"] + vetoes,
+                    reasons=[*m["reasons"], "reviewed failure on unchanged target implementation"],
+                )
         if key in held:
             m = dict(m, route="avoid", reasons=[*m["reasons"], held[key]])
         items[key] = dict(

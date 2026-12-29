@@ -273,13 +273,47 @@ def _runtime_proof(case, policy, protocol, before):
     return digest([bundle[old], bundle[new]]) if a and a == b else None
 
 
+def _target_veto(source, target, p, case, policy):
+    """Preserve failures across a new review of the unchanged implementation.
+
+    Never use a relaxed identity to borrow a positive gain. A newly supplied
+    layer order also cannot erase a rejection from a legacy, untyped PP run.
+    """
+    normalized = dict(p)
+    if _same_mix(p, case):
+        normalized["workloads"] = case["workloads"]
+    if "weights_sha256" in p and "weights_sha256" in policy:
+        normalized["transition_sha256"] = policy["transition_sha256"]
+    model = dict(source, name=source["model"])
+    if "pipeline" not in p and "layer_types" in case["model"]:
+        # Only add a missing order to a veto when the *same* config was
+        # used. Keep the original hardware, settings, weights and references.
+        if (
+            p["config_sha256"] == case["model"]["config_sha256"]
+            and source["structure"] == case["model"]["structure"]
+            and digest(p["control"]) == digest(case["baseline"])
+        ):
+            layout = jc.contract(case, policy, {"dominant": p["dominant"]}, p["treatment"])
+            if "pipeline" in layout:
+                normalized["pipeline"] = layout["pipeline"]
+    return memory._same_joint_target(target_for(model, normalized), target)
+
+
 def _groups(history, case, policy, profile, candidates, before):
     """One compatibility and failure gate for live ranking and chronological replay."""
     groups = {}
     for cfg in candidates:
         key = digest(cfg)
         require(key not in groups, "duplicate transfer candidate")
-        groups[key] = dict(cfg=cfg, rows=[], blocked_by=[], unverified=[], exact_ids=[])
+        groups[key] = dict(
+            cfg=cfg,
+            rows=[],
+            blocked_by=[],
+            unverified=[],
+            exact_ids=[],
+            target_vetoes=[],
+            pipeline_exclusions={},
+        )
     # Current service protocols cannot attest visual execution or the reviewed
     # speculative capability. Do not import either positive or negative labels.
     if jc.uses_auxiliary(case):
@@ -303,19 +337,19 @@ def _groups(history, case, policy, profile, candidates, before):
             if blocked:
                 group["blocked_by"].append(row["id"])
             continue
-        if blocked:
-            # Unit changes must not erase a known target-side veto. Never
-            # turn this comparison into a fresh exact positive observation.
-            source = sample["target"]
-            if _same_mix(p, case):
-                source = target_for(
-                    dict(source, name=source["model"]), dict(p, workloads=case["workloads"])
-                )
-            if memory._same_joint_target(source, target):
-                group["blocked_by"].append(row["id"])
-                continue
+        if blocked and _target_veto(sample["target"], target, p, case, policy):
+            group["blocked_by"].append(row["id"])
+            group["target_vetoes"].append(row)
+            continue
         vector = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
+            continue
+        pipeline = jc.pipeline_compatibility(case, group["cfg"], p)
+        if pipeline != "compatible":
+            group["pipeline_exclusions"][row["id"]] = pipeline
+            # Missing layout metadata cannot lift an otherwise applicable veto.
+            if blocked and pipeline == "pipeline_unknown":
+                group["blocked_by"].append(row["id"])
             continue
         # A missing runtime review must not silently erase a previously applicable veto.
         if blocked:
@@ -354,29 +388,35 @@ def _paired_sd(control, treatment):
 
 
 def _observations(rows, noise):
-    """Pool retests of one source/context and whiten unequal observation errors."""
+    """Whiten context errors while capping the precision contributed by each checkpoint."""
     clusters = {}
+    counts = Counter()
     for row, vector, _, _ in rows:
         p = row["record"]["protocol"]
-        # Hardware, intervention and software compatibility have already passed
-        # group gates. Keep distinct references, runtimes and model states separate.
-        key = digest(
-            [
-                p.get("weights_sha256", p["weight_index_sha256"]),
-                p["config_sha256"],
-                p["runtime_sha256"],
-                p["references"],
-                vector,
-            ]
-        )
-        clusters.setdefault(key, []).append((row, vector))
+        # A renamed checkpoint or a new answer set is not another model.
+        # Different task features may inform slopes, but share one precision budget.
+        state = p.get("weights_sha256", p["weight_index_sha256"])
+        key = (state, tuple(vector))
+        if key not in clusters:
+            clusters[key] = {}
+            counts[state] += 1
+        context = digest([p["config_sha256"], p["runtime_sha256"], p["references"]])
+        clusters[key].setdefault(context, []).append(row)
 
     observations, details = [], []
-    for members in clusters.values():
-        gains = [r["sample"]["gain"] for r, _ in members]
-        between = stdev(gains) if len(gains) > 1 else None
+    for (state, vector), contexts in clusters.items():
+        means, deviations = [], []
+        for batch in contexts.values():
+            gains = [r["sample"]["gain"] for r in batch]
+            means.append(mean(gains))
+            if len(gains) > 1:
+                deviations.append(stdev(gains))
+        if len(means) > 1:
+            deviations.append(stdev(means))
+        between = max(deviations, default=None)
+        members = [r for batch in contexts.values() for r in batch]
         spreads = []
-        for row, _ in members:
+        for row in members:
             if row["record"]["protocol"]["name"] == jc.ARRIVALS:
                 wall = row["record"]["results"]["wall"]
                 spreads.append(
@@ -388,13 +428,16 @@ def _observations(rows, noise):
         # Keep one unit of source support. Don't reduce declared noise or assume
         # independence between repeated observations from the same source.
         paired = max(spreads, default=None)
-        sigma = max(noise, between or 0, paired or 0)
+        sigma = max(noise, between or 0, paired or 0) * math.sqrt(counts[state])
+        if not math.isfinite(sigma) or sigma <= 0:
+            raise FloatingPointError("invalid source noise")
         scale = noise / sigma
-        vector = members[0][1]
-        observations.append(([x * scale for x in vector], mean(gains) * scale))
+        observations.append(([x * scale for x in vector], mean(means) * scale))
         details.append(
             dict(
-                ids=[r["id"] for r, _ in members],
+                ids=[r["id"] for r in members],
+                contexts=len(contexts),
+                vectors_for_state=counts[state],
                 paired_sd=paired,
                 between_sd=between,
                 effective_noise=sigma,
@@ -442,7 +485,9 @@ def _fit(case, policy, group, *, audit=None):
         runtime_proofs=[proof for _, _, _, proof in rows],
         record_sha256=[r["sha256"] for r, _, _, _ in rows],
     )
-    if len(details) != len(rows) or any(row["paired_sd"] is not None for row in details):
+    if len(details) != len(rows) or any(
+        row["paired_sd"] is not None or row["vectors_for_state"] > 1 for row in details
+    ):
         features["source_groups"] = details
     content = [
         r["sample"]["canonical_sha256"] for r, *_ in rows if "canonical_sha256" in r["sample"]
@@ -458,7 +503,7 @@ def _fit(case, policy, group, *, audit=None):
     )
 
 
-def priors(root, case, policy, profile, candidates, *, before=None):
+def priors(root, case, policy, profile, candidates, *, before=None, _target_vetoes=None):
     """Provide a conservative prior for ranking and calibration when exact evidence is absent."""
     if (
         policy.get("allow_transfer") is not True
@@ -469,4 +514,17 @@ def priors(root, case, policy, profile, candidates, *, before=None):
     evidence.validate_policy(case, profile, policy)
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
     groups = _groups(_history(root, cutoff), case, policy, profile, candidates, cutoff)
+    if _target_vetoes is not None:
+        for key, group in groups.items():
+            if group["target_vetoes"]:
+                _target_vetoes[key] = [
+                    dict(
+                        id=row["id"],
+                        sha256=row["sha256"],
+                        decision=row["decision"],
+                        role="target_veto",
+                        **row["sample"],
+                    )
+                    for row in group["target_vetoes"]
+                ]
     return {key: fit for key, group in groups.items() if (fit := _fit(case, policy, group))}

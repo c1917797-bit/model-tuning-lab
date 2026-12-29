@@ -147,7 +147,64 @@ def traffic_contract(case, policy):
     )
 
 
+def _hybrid_pipeline(model, control, treatment):
+    dims = model["structure"]
+    if not (dims["linear_layers"] and dims["full_layers"]):
+        return False
+    counts = (control.get("pp"), treatment.get("pp"))
+    require(all(type(pp) is int and pp > 0 for pp in counts), "invalid pipeline count")
+    return max(counts) > 1
+
+
+def _pipeline(model, control, treatment, layers):
+    """Rebuild both contiguous equal-depth partitions used by switch_space._cache_stage."""
+    dims = model["structure"]
+    n = dims["num_hidden_layers"]
+    require(
+        _hybrid_pipeline(model, control, treatment)
+        and all(type(v) is int and v > 0 for v in (n, dims["full_layers"], dims["linear_layers"]))
+        and type(layers) is list
+        and len(layers) == n == dims["full_layers"] + dims["linear_layers"]
+        and layers.count("full_attention") == dims["full_layers"]
+        and layers.count("linear_attention") == dims["linear_layers"]
+        and layers == model.get("layer_types", layers),
+        "invalid hybrid pipeline layout",
+    )
+
+    def stages(pp):
+        require(n % pp == 0, "uneven pipeline partition")
+        depth = n // pp
+        rows = []
+        for start in range(0, n, depth):
+            full = layers[start : start + depth].count("full_attention")
+            rows.append(dict(full_layers=full, linear_layers=depth - full))
+        return rows
+
+    return dict(
+        layer_types=layers.copy(),
+        control=stages(control["pp"]),
+        treatment=stages(treatment["pp"]),
+    )
+
+
+def pipeline_compatibility(case, cfg, p):
+    """Compare frozen stage pressure and order, including a pipelined control."""
+    model, control = case["model"], case["baseline"]
+    if not _hybrid_pipeline(model, control, cfg):
+        return "compatible" if "pipeline" not in p else "pipeline_mismatch"
+    if "layer_types" not in model or "pipeline" not in p:
+        return "pipeline_unknown"
+    target = _pipeline(model, control, cfg, model["layer_types"])
+    if digest(p["pipeline"]) != digest(target):
+        return "pipeline_mismatch"
+    return "compatible"
+
+
 def contract(case, policy, profile, cfg):
+    model, control = case["model"], case["baseline"]
+    extra = {}
+    if "layer_types" in model and _hybrid_pipeline(model, control, cfg):
+        extra["pipeline"] = _pipeline(model, control, cfg, model["layer_types"])
     return dict(
         name=protocol_for(case),
         hardware=case["hardware"],
@@ -166,6 +223,7 @@ def contract(case, policy, profile, cfg):
         **transition_keys(policy),
         **_auxiliary_pins(case, policy),
         **({"baseline_goals": case["baseline_goals"]} if "baseline_goals" in case else {}),
+        **extra,
     )
 
 
@@ -173,6 +231,11 @@ def target_for(model, protocol):
     # Preserve the exact signature of v1 fixed batches. Even older v1 receipts
     # with a forecast attached cannot be mistaken for an executed arrival trace.
     p = protocol
+    if "pipeline" in p:
+        saved = p["pipeline"]
+        require(type(saved) is dict, "missing pipeline layout")
+        recomputed = _pipeline(model, p["control"], p["treatment"], saved.get("layer_types"))
+        require(digest(saved) == digest(recomputed), "pipeline stage counts changed")
     auxiliary = {k: p[k] for k in _AUX_PINS if k in p}
     if uses_auxiliary(p) or "vision_config" in model or "visual_processor_sha256" in model:
         require(p["scope"] == "offline", "auxiliary planning is offline only")
@@ -217,6 +280,7 @@ def target_for(model, protocol):
             *([p["baseline_goals"]] if "baseline_goals" in p else []),
             *transition_keys(p).values(),
             *([auxiliary] if auxiliary else []),
+            *([p["pipeline"]] if "pipeline" in p else []),
         ]
     )
     cfg = p["treatment"]
