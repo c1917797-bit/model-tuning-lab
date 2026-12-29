@@ -17,6 +17,11 @@ both new-model variants on labelled data. Review [paired losses by category](../
 even on an aggregate tie. A digest alone cannot veto a candidate.
 For a historical replay, [filter by observation and review date](../../../../docs/SWITCH_REWRITE_CUTOFF.md)
 before creating the reserves. Use the same exclusive cutoff for planning.
+When checking whether past deferrals helped, [compare choices on identical paid prefixes](../../../../docs/SWITCH_REWRITE_IMPACT.md).
+Enable `joint plan --review-audit` for the dated replay. Stop the comparison
+at the first different action. Use `joint rewrite review-impact` with
+independently reviewed follow-ups to separate repeated failures from potential
+false holds. Never count the price of an unexecuted trial as measured savings.
 Only an explicit deferral against the exact checked plan can remove an option.
 Report the affected widths and mismatched plans. Keep receipts, rejections,
 service priors and paid leases separate. Retain all formal validation reserves.

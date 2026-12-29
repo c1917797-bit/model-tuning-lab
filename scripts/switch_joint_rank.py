@@ -649,6 +649,7 @@ def plan(
     screen_model=None,
     screen_cost_audit_bp=None,
     _cost_audit=None,
+    _review_audit=None,
     _blocked=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
@@ -692,6 +693,19 @@ def plan(
             and case[separation.PIN] == profile["evidence_sha256"],
             "different rewrite profile for screening",
         )
+    shadow = None
+    if _review_audit is not None:
+        from switch_rewrite_shadow import Shadow
+
+        require(
+            type(_review_audit) is dict
+            and not _review_audit
+            and rewrite_reserves is not None
+            and before is not None
+            and policy["scope"] == "offline",
+            "review audit requires dated offline planning with fixed-batch reserves",
+        )
+        shadow = Shadow(recall, before, calibration=history is not None)
     funding = prefix.start(
         case,
         rewrite_reserves,
@@ -736,7 +750,7 @@ def plan(
                     seen | (funding.claimed if funding is not None else set()),
                     fingerprints=profile.get("execution_fingerprints", ()),
                 )
-            return select(
+            actual = select(
                 case,
                 items,
                 profile,
@@ -747,6 +761,22 @@ def plan(
                 settlement=settlement,
                 rewrite_recall=recall,
             )
+            if shadow is not None:
+                shadow.capture(
+                    actual,
+                    lambda: select(
+                        case,
+                        items,
+                        profile,
+                        policy,
+                        rows,
+                        continuation_floor=shadow.floor,
+                        gp_history=shadow.history if enabled or not final else None,
+                        settlement=settlement,
+                        rewrite_recall=None,
+                    ),
+                )
+            return actual
 
         return draw(None) if funding is None else funding.select(draw, seen)
 
@@ -781,6 +811,8 @@ def plan(
         )
         if history is not None:
             history.append(gp.observe(step, row))
+        if shadow is not None:
+            shadow.advance(row)
         item = items[row["candidate"]]
         prior = item["memory"]
         link = item["transfer"]
@@ -802,6 +834,14 @@ def plan(
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
     decision = choose(final=True)
+    if shadow is not None:
+        _review_audit.update(
+            shadow.summary(),
+            case_sha256=digest(case),
+            policy_sha256=digest(policy),
+            profile_sha256=digest(profile),
+            reserves_sha256=digest(rewrite_reserves),
+        )
     if funding is not None and _blocked is not None:
         _blocked.update(funding.claimed)
     if audit_bp is not None and _cost_audit is not None:

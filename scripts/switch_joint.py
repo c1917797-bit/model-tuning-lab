@@ -643,6 +643,7 @@ def _screen_options(args, case):
 
 def run(args, out):
     fixture = args.mode == "demo"
+    audit_reviews = getattr(args, "review_audit", False)
     case = load(CONFIG if fixture else args.case)
     screen = _screen_options(args, case)
     path = getattr(args, "rewrite_reserves", None)
@@ -744,6 +745,7 @@ def run(args, out):
         if "integration_request" in entry:
             save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
+            require(not audit_reviews, "review audit requires a tuning decision")
             require(not screen, "cannot verify screen allocation before tuning")
             audit, _ = aux.verify(
                 case, private, policy=load(args.policy) if args.policy else None, before=args.before
@@ -937,6 +939,7 @@ def run(args, out):
         policy["operator_sha256"] = patch["archive_sha256"]
     receipts = [load(p) for p in args.receipt]
     cost_audit = {}
+    review_audit = {} if audit_reviews else None
     result = rank.plan(
         case,
         space,
@@ -947,6 +950,7 @@ def run(args, out):
         calibration_audit=args.calibration_audit,
         screen_cost_audit_bp=getattr(args, "screen_cost_audit_bp", None),
         _cost_audit=cost_audit,
+        _review_audit=review_audit,
         aux_trace=private,
         rewrite_reserves=reserves,
         **screen,
@@ -1108,6 +1112,9 @@ def run(args, out):
             "switch_arch",
         )
     }
+    if review_audit is not None:
+        code["switch_rewrite_shadow"] = script_id("switch_rewrite_shadow.py")
+        save(out / "review-audit.json", review_audit)
     decision = result["decision"]
     if "request" in decision:
         req = decision["request"]
@@ -1164,6 +1171,7 @@ def run(args, out):
         remaining=decision["remaining"],
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
         **({"screen_cost_audit": cost_audit} if cost_audit else {}),
+        **({"review_audit_sha256": digest(review_audit)} if audit_reviews else {}),
         device_requested=False,
         deployment_permitted=False,
     )
@@ -1187,6 +1195,10 @@ def main(argv=None):
     if argv[:1] == ["recover-reprofile"]:
         return recovery.main(argv[1:])
     if argv[:1] == ["rewrite"]:
+        if argv[1:2] == ["review-impact"]:
+            from switch_rewrite_impact import main as impact_main
+
+            return impact_main(argv[2:])
         if argv[1:2] in (["quality-freeze"], ["quality-replay"]):
             from switch_rewrite_quality import main as quality_main
 
@@ -1237,6 +1249,11 @@ def main(argv=None):
             ):
                 s.add_argument("--" + k, type=Path)
             s.add_argument("--screen-allocation-sha256")
+            s.add_argument(
+                "--review-audit",
+                action="store_true",
+                help="Compare dated fixed-batch deferrals on the same verified screening prefixes",
+            )
             s.add_argument(
                 "--screen-cost-audit-bp",
                 type=int,
