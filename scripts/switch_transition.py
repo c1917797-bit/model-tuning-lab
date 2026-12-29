@@ -12,6 +12,7 @@ from switch_arch import _digest, build_architecture
 import switch_adaptation
 import switch_auxiliary
 import switch_checkpoint
+from switch_joint_contract import uses_auxiliary
 from switch_memory import require_service_data
 import switch_onboarding
 from switch_space import estimate
@@ -126,6 +127,16 @@ def assess(
             result["implementation_effort"] = report
         arch = build_architecture(source, target, catalog)
         dst, model = arch["target"], case["model"]
+        if "vision_config" in model or any("vision" in w for w in case.get("workloads", [])):
+            path = Path(target)
+            raw = (path / "config.json" if path.is_dir() else path).read_bytes()
+            require(hashlib.sha256(raw).hexdigest() == dst["sha256"], "config drift")
+            root = json.loads(raw.decode("utf-8-sig"))
+            vision = root.get("vision_config") or root.get("text_config", {}).get("vision_config")
+            require(
+                isinstance(vision, dict) and digest(model.get("vision_config")) == digest(vision),
+                "target vision_config mismatch",
+            )
         require(
             model["config_sha256"] == dst["sha256"]
             and model["architecture"] == dst["model_type"]
@@ -218,6 +229,12 @@ def assess(
                 baseline is None
                 and result.get("integration", {}).get("scope", "offline") == "offline",
                 "synthetic model cannot use service evidence",
+            )
+        if uses_auxiliary(case):
+            require(
+                baseline is None
+                and result.get("integration", {}).get("scope", "offline") == "offline",
+                "vision and speculation require offline scope",
             )
         if baseline is None:
             return dict(

@@ -72,7 +72,8 @@
       "review_by": "2027-12-24",
       "when": [
         "910b4 rebuild",
-        "910b4 重建"
+        "910b4 重建",
+        "exp-20261221-qwen38-rebuild"
       ]
     },
     {
@@ -90,7 +91,8 @@
       "skill_sha256": "219875ee5890370f699ff0a8349f64f682371a3aa2700e6e06c370d809e693b8",
       "review_by": "2027-12-24",
       "when": [
-        "stable30"
+        "stable30",
+        "exp-20261221-qwen38-stable30"
       ]
     },
     {
@@ -170,15 +172,19 @@
       "terms": [
         "model switch",
         "模型切换",
-        "快速换模"
+        "快速换模",
+        "换模成功与失败",
+        "视觉网格",
+        "MTP草稿步数",
+        "MTP draft steps"
       ],
       "claim": "reuse",
       "effect": "warn",
       "skill": "ascend-inference-tuning-loop",
       "source": ".agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md",
       "scope": "新旧模型接入与优化决策，含仅有配置的情形",
-      "action": "核对权重、缓存、图和负载。先查复用、配置和框架适配，明确算子缺口或关键路径收益后再生成。独立验证同模型收益和跨代目标。",
-      "sha256": "86136675dea8e5851d91c4e7de2674bebafa913c863bd1af7c7fc531ecb8d7fa",
+      "action": "先核对权重、缓存、图和负载，再查复用、配置和框架适配。明确算子缺口或关键路径收益后才生成。核对视觉网格，MTP 缺少接受和成本证据不加分。保留失败条件，分别验收同模型收益和跨代目标。",
+      "sha256": "a36f2f334378ec460c86ce0039824a7b40f79f19cb2432e2679880a3bf8fabd9",
       "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
       "review_by": "2027-06-24",
       "when": []
@@ -276,6 +282,30 @@
       "stop": true
     },
     {
+      "task": "exp-20261221-qwen38-rebuild.yaml",
+      "claim": "deploy",
+      "expect": ["q38"],
+      "stop": true
+    },
+    {
+      "task": "exp-20261221-qwen38-rebuild-v2",
+      "claim": "deploy",
+      "expect": ["q38"],
+      "stop": false
+    },
+    {
+      "task": "exp-20261221-qwen38-stable30",
+      "claim": "attribute",
+      "expect": ["q38", "stable"],
+      "stop": true
+    },
+    {
+      "task": "exp-20261221-qwen38-stable30-v2",
+      "claim": "attribute",
+      "expect": ["q38", "stable"],
+      "stop": false
+    },
+    {
       "task": "Qwen38 stable30",
       "claim": "attribute",
       "expect": [
@@ -358,6 +388,24 @@
       "expect": [
         "q36-kv-row-cut"
       ],
+      "stop": false
+    },
+    {
+      "task": "复核视觉网格和MTP草稿步数",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "沉淀换模成功与失败经验",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "编辑普通网格",
+      "claim": "reuse",
+      "expect": [],
       "stop": false
     },
     {

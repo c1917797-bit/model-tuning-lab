@@ -34,19 +34,20 @@ load = switch_loop.load
 
 def defaults(case, profile):
     """Diagnostic only. A real contract must replace these deliberately unbound references."""
+    spec = case.get("speculation", {})
     return dict(
         scope="offline",
         budget=4,
         repeats=3,
         same_device_count=True,
-        output_mode="exact",
+        output_mode=spec.get("output_mode", "exact"),
         ttft_ratio=1.0,
         tpot_ratio=1.0,
         throughput_ratio=1.0,
         noise=0.10,
         cost=0.0,
-        references=[digest(["unbound", w]) for w in case["workloads"]],
-        runtime_sha256=digest(["unbound", case["hardware"]]),
+        references=spec.get("references", [digest(["unbound", w]) for w in case["workloads"]]),
+        runtime_sha256=spec.get("runtime_sha256", digest(["unbound", case["hardware"]])),
         case_sha256=digest(case),
         profile_sha256=profile["evidence_sha256"],
         attribution_sha256=profile.get("attribution", {}).get("evidence_sha256"),
@@ -76,7 +77,8 @@ def archive_context(case):
             matches.extend(
                 i
                 for i, w in enumerate(case["workloads"])
-                if all(target[k] == w[k] for k in ("input_tokens", "output_tokens", "batch"))
+                if "vision" not in w
+                and all(target[k] == w[k] for k in ("input_tokens", "output_tokens", "batch"))
             )
     return dict(
         source=event["id"],
@@ -487,6 +489,9 @@ def run(args, out):
                 "switch_checkpoint",
                 "switch_auxiliary",
                 "switch_vision_layout",
+                "switch_visual_tokens",
+                "switch_speculation",
+                "switch_joint_contract",
                 "switch_weight_files",
                 "switch_hybrid_layout",
                 "switch_upstream",
@@ -736,6 +741,8 @@ def run(args, out):
             "switch_checkpoint",
             "switch_auxiliary",
             "switch_vision_layout",
+            "switch_visual_tokens",
+            "switch_speculation",
             "switch_weight_files",
             "switch_hybrid_layout",
             "switch_upstream",

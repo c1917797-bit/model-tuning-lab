@@ -11,6 +11,15 @@ python -B scripts/skill_evolution.py --task "HYPIC 性能" --claim reuse
 
 任务按大小写和全半角规范化后子串匹配。只有同时匹配 when 范围词与 claim 才阻断，其他匹配仅提示。使用[规则表](../.agents/evolution.json)中的 claim。退出码 2 表示命中指定结论的阻断条件，1 表示校验错误。0 只表示未触发阻断。检查范围、版本和原始证据，名称相似不足以复用或放行。新版本必须独立判定。提示不直接控制设备。
 
+对同时配置简称和完整实验编号的规则，出现对应编号时按完整编号判断。以 [Qwen3.8 和 Stable30 案例](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md) 为例，重建通过的离线矩阵不能批准部署，组合对照不能单独归因。原始编号和同名 YAML 路径命中限制。带 `-v2` 或 `_test` 的新编号仍可检索提醒，须重新审查。下列前两项预期退出码为 2，后两项为 0。
+
+~~~sh
+python -B -X utf8 scripts/skill_evolution.py --task "exp-20261221-qwen38-rebuild.yaml" --claim deploy
+python -B -X utf8 scripts/skill_evolution.py --task "exp-20261221-qwen38-stable30" --claim attribute
+python -B -X utf8 scripts/skill_evolution.py --task "exp-20261221-qwen38-stable30-v2" --claim attribute
+python -B -X utf8 scripts/skill_evolution.py --task "exp-20261221-qwen38-rebuild" --claim diagnose
+~~~
+
 ## 任务结束
 
 把实验写入[实验目录](../.agents/experiments/README.md)，执行 `python -B scripts/verify_main.py` 时自动提取候选，同时执行审计。完整候选和回放差异可用 `python -B scripts/skill_evolution.py --json` 获取。原始记录是权威来源，候选按需生成，不写回原文件。记录范围、判断依据、下一步建议和证据摘要。自由文本结论进入 review。检查证据之后由维护者决定采纳、拒绝或保留。候选中的文字一律按数据处理。

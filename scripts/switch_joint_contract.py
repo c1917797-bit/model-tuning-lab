@@ -10,6 +10,46 @@ ARRIVALS = "joint-arrivals/v1"
 LIMITS = ("ttft_ratio", "tpot_ratio", "throughput_ratio")
 KEYS = ("ttft_ms", "tpot_ms", "throughput_tps")
 BOUNDS = ("max_ttft_ms", "max_tpot_ms", "min_throughput_tps")
+_AUX_PINS = ("vision_config_sha256", "speculation_sha256")
+
+
+def uses_auxiliary(case):
+    """Recognize extensions in a case or serialized protocol, even if explicitly empty."""
+    return (
+        any(k in case for k in ("speculation", "vision_config", *_AUX_PINS))
+        or "vision_config" in case.get("model", {})
+        or any("vision" in w for w in case.get("workloads", ()))
+    )
+
+
+def _auxiliary_pins(case, policy):
+    if not uses_auxiliary(case):
+        return {}
+    require(policy["scope"] == "offline", "auxiliary planning is offline only")
+    require(
+        not any(k in case for k in ("vision_config", *_AUX_PINS)),
+        "misplaced auxiliary identity",
+    )
+    pins = {}
+    if "vision_config" in case["model"]:
+        vision = case["model"]["vision_config"]
+        require(type(vision) is dict, "missing vision_config")
+        pins["vision_config_sha256"] = digest(vision)
+    if "speculation" in case:
+        spec = case["speculation"]
+        require(
+            type(spec) is dict
+            and spec.get("schema") == "switch-speculation/v1"
+            and type(spec.get("capability")) is dict
+            and all(
+                spec.get(k) == policy[k] for k in ("runtime_sha256", "references", "output_mode")
+            ),
+            "inconsistent speculation identity",
+        )
+        # A request already pins the complete case, including cutoff and history.
+        # A workload describes the mechanism, never the observations used to rank it.
+        pins["speculation_sha256"] = digest([spec["schema"], spec["capability"]])
+    return pins
 
 
 def transition_keys(data):
@@ -120,6 +160,7 @@ def contract(case, policy, profile, cfg):
         dominant=profile["dominant"],
         traffic=traffic_contract(case, policy),
         **transition_keys(policy),
+        **_auxiliary_pins(case, policy),
         **({"baseline_goals": case["baseline_goals"]} if "baseline_goals" in case else {}),
     )
 
@@ -128,6 +169,28 @@ def target_for(model, protocol):
     # Preserve the exact signature of v1 fixed batches. Even older v1 receipts
     # with a forecast attached cannot be mistaken for an executed arrival trace.
     p = protocol
+    auxiliary = {k: p[k] for k in _AUX_PINS if k in p}
+    if uses_auxiliary(p) or "vision_config" in model:
+        require(p["scope"] == "offline", "auxiliary planning is offline only")
+        require(
+            "speculation" not in p
+            and "vision_config" not in p
+            and all(
+                isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v) and v != "0" * 64
+                for v in auxiliary.values()
+            ),
+            "invalid auxiliary identity",
+        )
+        if (
+            "vision_config_sha256" in auxiliary
+            or "vision_config" in model
+            or any("vision" in w for w in p["workloads"])
+        ):
+            require(
+                "vision_config" in model
+                and auxiliary.get("vision_config_sha256") == digest(model["vision_config"]),
+                "unbound visual workload",
+            )
     signature = digest(
         [
             p["name"],
@@ -145,6 +208,7 @@ def target_for(model, protocol):
             p.get("traffic"),
             *([p["baseline_goals"]] if "baseline_goals" in p else []),
             *transition_keys(p).values(),
+            *([auxiliary] if auxiliary else []),
         ]
     )
     cfg = p["treatment"]

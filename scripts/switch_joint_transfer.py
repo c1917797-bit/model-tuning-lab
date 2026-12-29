@@ -34,6 +34,19 @@ def _features(case, policy, profile, cfg, record):
     }
     if not fields <= p.keys() or p["scope"] != "service":
         return None
+    # Legacy MTP records have no reviewed layer-reuse contract. The same
+    # draft width on different physical depths is not the same intervention.
+    steps = (case["baseline"].get("mtp"), cfg.get("mtp"))
+    if not all(type(value) is int and value >= 0 for value in steps):
+        return None
+    if any(steps):
+        depth = model["structure"].get("mtp_layers")
+        if (
+            type(depth) is not int
+            or depth != env["structure"].get("mtp_layers")
+            or max(steps) > depth
+        ):
+            return None
     if (
         env["model"].casefold() == model["name"].casefold()
         # Two revisions can share a byte-identical weight_map. Compare actual
@@ -234,12 +247,16 @@ def _groups(history, case, policy, profile, candidates, before):
         key = digest(cfg)
         require(key not in groups, "duplicate transfer candidate")
         groups[key] = dict(cfg=cfg, rows=[], blocked_by=[], unverified=[])
+    # Current service protocols cannot attest visual execution or the reviewed
+    # speculative capability. Do not import either positive or negative labels.
+    if jc.uses_auxiliary(case):
+        return groups
     for row in history:
         if before and max(row["available"], row["date"]) >= before:
             continue
         record, sample = row["record"], row["sample"]
         p = record["protocol"]
-        if p["name"] != protocol_for(case):
+        if jc.uses_auxiliary(p) or p["name"] != protocol_for(case):
             continue
         group = groups.get(digest(p["treatment"]))
         if group is None:
@@ -318,7 +335,11 @@ def _fit(case, policy, group):
 
 def priors(root, case, policy, profile, candidates, *, before=None):
     """Provide a conservative prior for ranking and calibration when exact evidence is absent."""
-    if policy.get("allow_transfer") is not True or policy.get("scope") != "service":
+    if (
+        policy.get("allow_transfer") is not True
+        or policy.get("scope") != "service"
+        or jc.uses_auxiliary(case)
+    ):
         return {}
     evidence.validate_policy(case, profile, policy)
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None

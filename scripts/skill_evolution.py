@@ -95,7 +95,11 @@ def match(rules, task, claim=''):
     matches = []
     for r in rules:
         if any(norm(term) in query for term in r['terms']):
-            applicable = any(_in_scope(t, query) for t in r['when'])
+            # An explicit experiment ID takes precedence over its short
+            # alias. A successor containing that alias needs its own review.
+            ids = [t for t in r['when'] if norm(t).startswith('exp-')]
+            guards = ids if any(norm(t) in query for t in ids) else r['when']
+            applicable = any(_in_scope(t, query) for t in guards)
             stop = applicable and r['effect'] == 'block' and norm(claim) == norm(r['claim'])
             matches.append(dict(id=r['id'], scope=r['scope'], skill=r['skill'], blocked=stop,
                                 action=r['action'], when=r['when'], claim=r['claim'], source=r['source']))

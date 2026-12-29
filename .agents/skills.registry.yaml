@@ -132,6 +132,7 @@ skills:
       - model switch loop
       - 模型切换闭环
       - 快速换模决策
+      - 复核视觉网格和MTP草稿步数
       - review model switch counterexamples
       - model switch p0
       - 模型切换零卡开发
@@ -362,6 +363,8 @@ skills:
       - 沉淀换模成功与失败经验
       - ingest maintenance lessons
       - 沉淀成功失败经验
+      - 总结成功与失败经验
+      - 沉淀成功与失败经验
       - 关联实测插件源码和经验
     scope:
       - scripts/switch_loop.py

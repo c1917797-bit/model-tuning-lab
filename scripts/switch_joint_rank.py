@@ -8,7 +8,9 @@ import switch_calibration as gp
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_rebase
+import switch_speculation as spec
 import switch_traffic as traffic
+import switch_visual_tokens
 from switch_planner import EFFICIENCY, search
 from switch_trial import digest, require
 from switch_tuning import calibrate, positive
@@ -70,11 +72,33 @@ def encode(case, cfg, profile):
             ]
         )
     total = sum(w["weight"] for w in case["workloads"])
-    for w in case["workloads"]:
+    visual = switch_visual_tokens.inspect(case)
+    if "speculation" in case:
+        signal = spec.signals(case, cfg)
+        vectors.extend(
+            (
+                signal["coverage"],
+                math.tanh(signal["net_gain"]),
+                math.log2(signal["effective_tokens"]) / 4,
+                signal["workspace_bytes"] / (2**30 * case["hardware"]["hbm_gib"]),
+            )
+        )
+    for i, w in enumerate(case["workloads"]):
         scale = math.sqrt(w["weight"] / total)
         pre = w["input_tokens"]
         dec = w["output_tokens"]
         rows = math.ceil(w["batch"] / cfg["dp"])
+        if visual and visual[i]:
+            v = visual[i]
+            active = min(cfg["max_num_seqs"], cfg["concurrency"])
+            if case.get("traffic") is None:
+                active = min(active, w["batch"])
+            vectors.extend(
+                (
+                    scale * math.log2(1 + rows * v["patches"] / cfg["max_num_batched_tokens"]) / 4,
+                    scale * v["workspace_bytes"] * active / (2**30 * case["hardware"]["hbm_gib"]),
+                )
+            )
         vectors.extend(
             scale * x
             for x in (
@@ -114,6 +138,17 @@ def priority(case, cfg, profile, estimate):
 
     context = profile.get("attribution", {}).get("features", {})
     offered = traffic.demand(case, cfg)
+    details = {}
+    draft = 0.0
+    if "speculation" in case:
+        current, control = (spec.signals(case, c) for c in (cfg, ref))
+        details["speculation"] = current
+        if (not cfg["mtp"] or current["known"]) and (not ref["mtp"] or control["known"]):
+            # Only compare supported combinations. Bound the contribution
+            # to the Decode share even for implausibly large speedups.
+            draft = math.tanh(current["net_gain"] - control["net_gain"])
+        elif cfg != ref:
+            draft = math.tanh(min(current["net_gain"], 0) - max(control["net_gain"], 0))
     hints = {
         "operator_hotspot": 2 * profile["hotspots"][0]["exclusive_fraction"]
         if "operator_sha256" in cfg
@@ -122,9 +157,7 @@ def priority(case, cfg, profile, estimate):
         "less_collective_work": f["communication"] * (ratio * fill - 0.45 * max(0, shift("pp"))),
         "compute_path": f["compute"]
         * (
-            (cfg["gdn"] - ref["gdn"])
-            + 0.3 * (1 - decode) * shift("prefill_chunk")
-            + decode * (cfg["mtp"] - ref["mtp"])
+            (cfg["gdn"] - ref["gdn"]) + 0.3 * (1 - decode) * shift("prefill_chunk") + decode * draft
         ),
         "memory_pressure": f["memory"]
         * (
@@ -151,12 +184,17 @@ def priority(case, cfg, profile, estimate):
         ),
     }
     return dict(
-        changes=changes, primary_mechanisms=mechanisms, hints=hints, heuristic=sum(hints.values())
+        changes=changes,
+        primary_mechanisms=mechanisms,
+        hints=hints,
+        heuristic=sum(hints.values()),
+        **details,
     )
 
 
 def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     evidence.validate_policy(case, profile, policy)
+    spec.validate(case, before=before, policy=policy)
     held = switch_rebase.held(case, policy)
     pool, estimates = list(space["candidates"]), list(space["estimates"])
     if "operator_sha256" in policy:
@@ -422,7 +460,8 @@ def plan(
     items = prepare(case, space, profile, policy, root=root, before=before)
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
-    past = set()
+    past = spec.evidence_ids(case)
+    require(past.isdisjoint(previous_ids), "draft evidence included in earlier trials")
     for item in items.values():
         for sample in item["memory"]["evidence"]:
             past.update(switch_memory._identities(sample))
@@ -442,6 +481,7 @@ def plan(
         floor = step["ranking"][0].get(EFFICIENCY) if step["method"] == "two" else None
         req = step["request"]
         row = evidence.verify(case, policy, req, receipt, seen)
+        require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"
         )

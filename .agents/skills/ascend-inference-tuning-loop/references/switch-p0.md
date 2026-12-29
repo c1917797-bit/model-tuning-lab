@@ -4,6 +4,11 @@ Apply the [reviewed switch lessons](switch-lessons.md) before choosing an
 implementation or interpreting a gain. Recheck the experiment and claim.
 Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
 before using service evidence. Do not mix fixed batches and timed arrivals.
+For expanded image/video prompts or shared-layer speculation, follow
+[the planning counterexamples](../../../../docs/SWITCH_AUX_PLANNING.md).
+Check processed grids, resident layers, draft scratch, short outputs and paired
+costs before ranking. These extensions are offline only. Never promote their
+illustrative approvals or predicted gains to the service ledger.
 
 Start from the [ten acceptance items](../../../../docs/SWITCH_GOAL.md) and
 [joint workflow](../../../../docs/SWITCH_JOINT.md). Run `switch_loop.py joint plan`

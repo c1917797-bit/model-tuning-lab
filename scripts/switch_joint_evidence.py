@@ -27,6 +27,7 @@ def identity(value):
 
 
 def _service(case, policy, *records):
+    require(not jc.uses_auxiliary(case), "vision and speculation require offline scope")
     switch_memory.require_service_data(case, policy, *records)
     switch_memory.require_joint_bindings(case["hardware"], case["workloads"], policy)
 
@@ -46,6 +47,8 @@ def _bind_request(case, policy, request):
 
 def validate_policy(case, profile, policy):
     loads = case["workloads"]
+    if jc.uses_auxiliary(case):
+        require(policy["scope"] == "offline", "vision and speculation require offline scope")
     jc.validate_goals(case)
     jc.transition_keys(policy)
     if "checkpoints" in case and ("transition_sha256" in policy or policy["scope"] == "service"):

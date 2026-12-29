@@ -5,6 +5,10 @@ from itertools import product
 import math
 import re
 
+import switch_speculation
+import switch_vision_layout
+import switch_visual_tokens
+
 
 AXES = (
     "tp",
@@ -131,17 +135,29 @@ def _validate(case):
     _check(isinstance(loads, list) and 1 <= len(loads) <= 256, "workloads")
     dimensions = ("input_tokens", "output_tokens", "batch")
     seen = set()
+    visual = switch_visual_tokens.inspect(case)
     for w in loads:
-        _check(isinstance(w, dict) and set(w) == {*dimensions, "weight"}, "workload fields")
+        _check(set(w) - {"vision"} == {*dimensions, "weight"}, "workload fields")
         for key in dimensions:
             _integer(w[key], key)
         _positive(w["weight"], "weight")
         row = tuple(w[key] for key in dimensions)
+        if "vision" in w:
+            row += tuple((item["kind"], *item["grid_thw"]) for item in w["vision"]["items"])
         _check(row not in seen, "duplicate workload")
         seen.add(row)
     _config(case.get("baseline"))
-    return max(w["batch"] for w in loads), max(
-        w["input_tokens"] + w["output_tokens"] for w in loads
+    switch_speculation.validate(case)
+    tower = 0
+    if "vision_config" in model:
+        shapes = switch_vision_layout.expected(model["vision_config"], dims["hidden_size"])
+        tower = sum(math.prod(shape) for shape in shapes.values())
+        _check(tower < model["parameter_count"], "parameter_count must include the vision tower")
+    return dict(
+        batch=max(w["batch"] for w in loads),
+        length=max(w["input_tokens"] + w["output_tokens"] for w in loads),
+        tower=tower,
+        visual=visual,
     )
 
 
@@ -199,16 +215,37 @@ def _cache(model, cfg):
     return stage, sizes
 
 
-def _memory(model, hw, cfg):
+def _memory(case, cfg, demand):
     """Estimate a heavily loaded rank, in GiB. Never divide rank memory by DP."""
+    model, hw = case["model"], case["hardware"]
     d = model["structure"]
     size = _BYTES[model["dtype"]]
     tp, pp = cfg["tp"], cfg["pp"]
     stage, sizes = _cache(model, cfg)
     cache = sizes["total"] * (120 if cfg["prefix_cache"] else 110) / (100 * _GIB)
     # Planning factors, not measurements. Leave a replicated and a per-stage margin.
-    weights = model["parameter_count"] * size * 1.05 * (0.02 + 0.98 / (tp * pp)) / _GIB
+    tower = demand["tower"]
+    weights = (model["parameter_count"] - tower) * size * 1.05 * (0.02 + 0.98 / (tp * pp)) / _GIB
+    extra = {}
+    if tower:
+        extra["vision_weights_gib"] = tower * size * 1.05 / _GIB
+        weights += extra["vision_weights_gib"]
     workspace = 12 * size * d["hidden_size"] * cfg["max_num_batched_tokens"] / _GIB
+    if demand["visual"]:
+        # Fixed cohorts run separately. A mixed trace may concentrate all
+        # active visual requests on one replica, independent of DP balance.
+        active = min(cfg["max_num_seqs"], cfg["concurrency"])
+        peak_bytes = max(
+            v["workspace_bytes"]
+            * (active if case.get("traffic") is not None else min(w["batch"], active))
+            for w, v in zip(case["workloads"], demand["visual"])
+            if v
+        )
+        extra["vision_workspace_bytes"] = peak_bytes
+        workspace += peak_bytes / _GIB
+    if "speculation" in case:
+        extra["draft_workspace_bytes"] = switch_speculation.workspace_bytes(case, cfg)
+        workspace += extra["draft_workspace_bytes"] / _GIB
     peak = weights + cfg["kv_cache_gib"] + hw["runtime_gib"] + workspace + 2 * cfg["graph"]
     return dict(
         devices=tp * pp * cfg["dp"],
@@ -220,6 +257,7 @@ def _memory(model, hw, cfg):
         cache_stage=stage,
         peak_gib=peak,
         headroom_gib=hw["hbm_gib"] - hw["reserve_gib"] - peak,
+        **extra,
     )
 
 
@@ -249,9 +287,9 @@ def _estimate(case, cfg, demand):
             return dict(feasible=False, reason="disabled_" + key)
     if cfg["gdn"] and not d["linear_layers"]:
         return dict(feasible=False, reason="no_linear_attention")
-    if cfg["mtp"] > d["mtp_layers"] or (cfg["mtp"] and pp > 1):
+    if cfg["mtp"] > switch_speculation.max_steps(case) or (cfg["mtp"] and pp > 1):
         return dict(feasible=False, reason="mtp_layout")
-    batch, length = demand
+    batch, length = demand["batch"], demand["length"]
     if not length + cfg["mtp"] <= cfg["max_model_len"] <= model["max_position_embeddings"]:
         return dict(feasible=False, reason="context")
     if min(cfg["batch"] * dp, cfg["concurrency"]) < batch:
@@ -262,7 +300,7 @@ def _estimate(case, cfg, demand):
         cfg["prefill_chunk"], cfg["max_num_seqs"] * (1 + cfg["mtp"])
     ):
         return dict(feasible=False, reason="token_budget")
-    info = _memory(model, hw, cfg)
+    info = _memory(case, cfg, demand)
     if info["kv_required_gib"] > cfg["kv_cache_gib"]:
         return dict(info, feasible=False, reason="kv_capacity")
     if info["headroom_gib"] < 0:
@@ -366,6 +404,7 @@ def enumerate_space(case):
         candidates=[dict(zip(AXES, row)) for row in selected],
         estimates=[valid[row] for row in selected],
         baseline_estimate=baseline,
+        **({"visual_workloads": demand["visual"]} if demand["visual"] else {}),
         space_size=alternatives,
         evaluated=len(seen),
         rejected=dict(rejected),

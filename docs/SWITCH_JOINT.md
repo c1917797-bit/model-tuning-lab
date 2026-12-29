@@ -2,6 +2,8 @@
 
 开始前查看[换模经验和反例](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)。`joint` 的报告会列出匹配的经验 ID。区分[服务来源、固定批和混合到达流](SWITCH_SERVICE_SCOPE.md)。采纳流程经验不会把它变成可训练的服务收益。
 
+遇到图像、视频或可复用的 MTP 草稿层时，先看[联合规划反例与复现](SWITCH_AUX_PLANNING.md)。显式扩展只接受离线策略。旧文本配置仍可用，单靠增加 MTP 步数不会得到额外的冷启动加分。
+
 先看[三项算法与十项能力的证据和缺口](SWITCH_READINESS.md)。本地输入可走[权重与分词器核验](SWITCH_CHECKPOINT.md)，已有回执可做[预测校准审计](SWITCH_CALIBRATION.md)。
 
 [混合架构回放](SWITCH_HYBRID.md)演示了上游适配、双阶段源码归因、CPU 算子生成和复采。补丁命中且状态一致时，仍应检查总吞吐与热点变化。

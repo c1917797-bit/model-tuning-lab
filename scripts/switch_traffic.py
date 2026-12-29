@@ -7,6 +7,7 @@ from itertools import repeat
 import math
 import sys
 
+import switch_visual_tokens
 from switch_phase_pair import signature
 from switch_trial import digest, require
 from switch_tuning import positive, queue_bound
@@ -186,8 +187,22 @@ def cost(case, cfg, repeats):
         * (w["input_tokens"] / pricing["prefill_tps"] + w["output_tokens"] / pricing["decode_tps"])
         for w, count in zip(case["workloads"], counts)
     )
+    visual = switch_visual_tokens.inspect(case)
+    if visual:
+        rate = pricing.get("vision_patches_per_s")
+        require(_nonnegative(rate) and rate > 0, "missing vision_patches_per_s")
+        tokens += sum(n * v["patches"] for n, v in zip(counts, visual) if v) / rate
     per_arm = (repeats + 1) * (tokens + activations * pricing["setup_s"] + offset_s)
     charge = per_arm * sum(c["tp"] * c["dp"] * c["pp"] for c in arms)
+    if "speculation" in case and any(c["mtp"] for c in arms):
+        # Price every extra position, including verification, even on a
+        # rejected draft. Reserve the full padded width on the final round.
+        rate = pricing.get("draft_tps")
+        require(_nonnegative(rate) and rate > 0, "missing draft_tps")
+        rounds = sum(n * (w["output_tokens"] - 1) for n, w in zip(counts, case["workloads"]))
+        charge += (repeats + 1) * rounds * sum(
+            c["tp"] * c["dp"] * c["pp"] * c["mtp"] for c in arms
+        ) / rate
     # One post-treatment capture, including its own activation and release.
     charge += pricing.get("reprofile_s", 0) * cfg["tp"] * cfg["dp"] * cfg["pp"]
     require(positive(charge), "non-finite card-second estimate")
