@@ -13,3 +13,13 @@ Review the registry and the active lesson gates first. No remote action is impli
    Delegate review to mst-experience-ingestion. Never promote a CPU fixture.
 4. Check forward and cross-model holdouts. If there are no eligible predictions, publish the
    abstention count. Run both test suites before pushing a review branch. Keep device work separate.
+5. Deliver each local runtime change, including generated operator integration, as a versioned,
+   removable [monkeypatch](../../runtime-monkeypatch-delivery/SKILL.md). Keep the official image
+   and framework files unchanged. Require one explicit switch, disabled by default, a manifest,
+   source, tests and rollback commands. Leave activation, disabled controls and post-uninstall
+   recovery pending until authorized service runs prove them for all required processes.
+6. Predeclare the [performance](../../ascend-benchmark-evidence/SKILL.md) and
+   [quality](../../ascend-model-quality-evaluation/SKILL.md) contracts per checkpoint.
+   Gate service timing on numerical and deterministic checks. Keep the fixed Batch 16
+   screen separate from the repeated concurrency matrix. Run paired quality scoring
+   in fresh service instances only after performance passes. Record every missed gate.
