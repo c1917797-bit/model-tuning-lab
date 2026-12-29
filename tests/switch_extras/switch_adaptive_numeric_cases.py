@@ -81,6 +81,29 @@ def _centered(v):
 
 
 class AdaptiveNumerics(unittest.TestCase):
+    def test_conditional_grid_matches_flat_pairs_across_chunks(self):
+        # The conditional noise grid is independent of the path count.
+        # Compare with the fully expanded tensor, including the last partial chunk.
+        rng = np.random.default_rng(42)
+        for rho in (-0.4, 0.2, 0.6, 0.85):
+            with self.subTest(rho=rho):
+                residual = np.full((3, 3), rho)
+                np.fill_diagonal(residual, 1)
+                center = rng.standard_normal((1057, 3)) + [0.2, -0.5, 0.8]
+                order = np.argsort(center.mean(axis=0), kind="stable")
+                lower = np.linalg.cholesky(residual[np.ix_(order, order)])
+                nodes, weights = adaptive._grid(2, 10 if rho > 0.6 else 5)
+                mass = adaptive._integrand(center[:, order].T[:, :, None], lower, nodes)
+                flat = np.clip(np.sum(mass * weights, axis=1), 0.0, 1.0)
+                np.testing.assert_array_equal(adaptive._conditional(center, residual), flat)
+
+    def test_exact_conditional_grid_on_two_margins(self):
+        center = np.array([[0.0, 0.0], [1.0, -0.5]])
+        residual = np.array([[1.0, 0.5], [0.5, 1.0]])
+        actual = adaptive._conditional(center, residual)
+        for p, (a, b) in zip(actual, center):
+            self.assertAlmostEqual(p, _joint(a, b, 0.5), delta=2e-4)
+
     def test_invalid_inputs_and_overflow_cannot_supply_a_score(self):
         y = [[1.0] * 3, [-1.0] * 3]
         for kwargs in (

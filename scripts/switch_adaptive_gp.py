@@ -180,12 +180,21 @@ def _conditional(center, residual):
     order = np.argsort(center.mean(axis=0) / sd, kind="stable")
     lower = np.linalg.cholesky(residual[np.ix_(order, order)])
     rho = np.max(np.abs(off / np.outer(sd, sd)))
-    nodes, weights = _grid(len(sd) - 1, 10 if rho > 0.6 else 5)
+    n = 10 if rho > 0.6 else 5
+    nodes, weights = _grid(len(sd) - 1, n)
+    if len(sd) == 3:
+        # Keep the two axes separate: the first inverse CDF and the next
+        # conditional CDF depend on only n nodes, not all n*n pairs.
+        nodes = (nodes[0, ::n, None], nodes[1, None, :n])
     # Bound temporary matrices for explicitly larger path budgets.
     result = np.empty(len(center))
     for start in range(0, len(center), 1024):
         rows = center[start : start + 1024, order].T[:, :, None]
-        mass = _integrand(rows, lower, nodes)
+        if len(sd) == 3:
+            # Flatten in the old tensor order before the weighted reduction.
+            mass = _integrand(rows[..., None], lower, nodes).reshape(rows.shape[1], n * n)
+        else:
+            mass = _integrand(rows, lower, nodes)
         result[start : start + 1024] = np.sum(mass * weights, axis=1)
     return np.clip(result, 0.0, 1.0)
 
