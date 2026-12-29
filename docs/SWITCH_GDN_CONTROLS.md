@@ -1,5 +1,7 @@
 # 短输入 Prefill 改动的四组对照
 
+**保持关闭。** 在本次试验的四种命中组合中，两种没有通过分组时延门槛，两种没有达到吞吐改善次数。另两种只检验回退。结论已写入[实验记录](../.agents/experiments/exp-20261229-switch-gdn-controls.yaml)和[换模经验](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)。
+
 [上次独立复核](SWITCH_GDN_HOLDOUT.md)中，5 个输入 token 的输出吞吐上升，平均解码间隔也上升。维持原生。本次重用原提示诊断波动、分派和省略填充行的影响，不能作为新的独立留出集。所有对照仅用随机权重的微型 Qwen3Next（141,376 参数），本地单线程 CPU，FP32，批量 1，Torch 2.8.0+cpu，Transformers 4.57.6。
 
 ## 预先固定的比较方法
@@ -27,3 +29,35 @@
 python -B -X utf8 scripts/switch_loop.py gdn-controls --probe ../tiny-hybrid --study ../tiny-study --feedback ../feedback --screen ../gdn-screen --holdout ../gdn-holdout --out ../gdn-controls
 python -B -X utf8 scripts/switch_loop.py gdn-controls --probe ../tiny-hybrid --study ../tiny-study --feedback ../feedback --screen ../gdn-screen --holdout ../gdn-holdout --replay ../gdn-controls
 ~~~
+
+## 测量结果
+
+每行 32 个配对块。前三个变化列比较 patched 与 native。末三列均为吞吐的配对变化。原生重复用于观察波动，分派列比较 placebo 与 repeat，少算行列比较 patched 与 placebo。64 时两包回退，该列只保留对照差异。用原始步时独立复算 6 组 × 4 种对照 × 3 个指标，72 个中位数和改善次数均与报告一致。
+
+| 输入 / 输出 | 吞吐改善次数 | 输出吞吐 | 首 token 时延 | 平均解码间隔 | 原生重复 | 分派 | 少算行 | 判定 |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 5 / 4 | 29 | +29.79% | −43.66% | −1.06% | +0.05% | +0.52% | +33.00% | 分组时延 |
+| 5 / 16 | 23 | +12.40% | −49.27% | −2.72% | +1.03% | −0.48% | +11.81% | 分组时延 |
+| 63 / 4 | 18 | +1.96% | +1.57% | −7.72% | +2.55% | +1.69% | +1.39% | 吞吐改善次数 |
+| 63 / 16 | 19 | +0.95% | +3.35% | −2.56% | +1.73% | −2.24% | +2.45% | 吞吐改善次数 |
+| 64 / 4 | 15 | −0.34% | −0.85% | +4.89% | −0.35% | −2.14% | +0.80% | 回退 |
+| 64 / 16 | 13 | −3.15% | +4.22% | +2.28% | −2.78% | +2.03% | −3.03% | 回退 |
+
+5 个输入生成 4 个 token 时，四个进程的解码间隔中位变化分别为 +5.46%、−4.05%、−4.88%、+7.70%。生成 16 个时分别为 +0.07%、−9.13%、+5.55%、−4.96%。合并后的中位数下降，分组仍有退化。与上轮不同，本轮无法复现所有进程一致变慢。原生重复的吞吐变化中位绝对偏差也有 14.64 和 9.35 个百分点。证据不足以把解码变慢归因到某行代码。
+
+只有生成 16 个 token 的请求单独复采过。5 个输入时，分块递归占 Prefill 的 GDN 窗口独占份额从 84.17% 降至 67.30%，Decode 中卷积更新从 28.22% 变为 28.73%。三个输入长度都未观察到阶段内首位热点转移。这些百分比不能代表整模端到端占比。逐层和缓存检查发生在状态采样中，计时样本只核对贪心 token 序列。首 token 和解码间隔含循环开销，不含分词、排队和服务开销。
+
+## 来源与复核
+
+测量脚本版本 `369db3d45165c307438628bf8e12694ef7cfc420`。原候选使用[原归档](SWITCH_GDN_SCREEN.md)的 `mst-switch-gdn-chunk-1.0.0.zip`。对照归档使用同一份已核对的上游函数。缺少官方镜像摘要，两包都没有设备交付资格。两种回放入口核验了包括成本流水在内的 14 个本地文件，内容和修改时间均未改变。下表为文件字节摘要。CLI 返回的规范化 JSON 摘要另为 `5ee168581493b2fb1549dbca82241fdf6a9da7db7bffedd051ad8645920cd68f`。
+
+| 本地文件 | 文件字节 SHA256 |
+|---|---|
+| `placebo/mst-switch-gdn-placebo-1.0.0.zip` | `679989212e505b48ff3e04face571a17cdce160c144cbcb54a90e0f74e351295` |
+| `plan.json` | `1a93bf80894d4262448fbdb8ac67270600d3bc028dbd95d6bf1ac28b51e83a05` |
+| `report.json` | `2ee7375a82e03fd6e8cedf90146764530baaa904a2ea4a676cf617d47bd90d48` |
+| `restart.json` | `9181f9bf1c7cf129338aab9dd11025be3867ed202c78d478c65585c85788a238` |
+| `worker-0.json` | `6817863b975fe2a57e7d4c41450c21ee1fe279c4737873b28e2dc1bd2781747b` |
+| `worker-1.json` | `db1bf3a7b553519497392d571be6aa18b8ebed597d7439d52644e41aeaea805c` |
+| `worker-2.json` | `1c3d01ae2536d5defa6b536598f666290754e2cc5350bbe88b89bebbdcc9ff82` |
+| `worker-3.json` | `f0a61249e9e6c6b04a6e64c4434be2fedbc11ba91225e5127683e35c6b669df6` |

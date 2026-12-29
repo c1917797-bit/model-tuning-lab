@@ -82,13 +82,20 @@ def audit(root, rules, today):
     return len(active)
 
 
+def _in_scope(term, query):
+    # Experiment IDs include hyphens. A successor such as exp-...-v2
+    # needs a fresh review even when the previous rule is still relevant.
+    term = norm(term)
+    chars = r'a-z0-9_-' if term.startswith('exp-') else r'a-z0-9'
+    return re.search(r'(?<![' + chars + '])' + re.escape(term) + r'(?![' + chars + '])', query)
+
+
 def match(rules, task, claim=''):
     query = norm(task)
     matches = []
     for r in rules:
         if any(norm(term) in query for term in r['terms']):
-            applicable = any(re.search(r'(?<![a-z0-9])' + re.escape(norm(t)) + r'(?![a-z0-9])',
-                                       query) for t in r['when'])
+            applicable = any(_in_scope(t, query) for t in r['when'])
             stop = applicable and r['effect'] == 'block' and norm(claim) == norm(r['claim'])
             matches.append(dict(id=r['id'], scope=r['scope'], skill=r['skill'], blocked=stop,
                                 action=r['action'], when=r['when'], claim=r['claim'], source=r['source']))

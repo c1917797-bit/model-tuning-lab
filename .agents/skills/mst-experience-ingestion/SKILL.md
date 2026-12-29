@@ -113,6 +113,12 @@ Report:
 
 ## Model switch feedback
 
+Consult the [reviewed switch decisions](../ascend-inference-tuning-loop/references/switch-lessons.md).
+Record the experimental verdict separately from adopting a procedural lesson.
+Check the source digest, exact trigger, affected claim and a neighboring case.
+Replay the memory inventory. A CPU diagnostic or an engine-only screen must
+contribute zero service training samples, even after its lesson is adopted.
+
 For the [model switch loop](../ascend-inference-tuning-loop/SKILL.md#model-switch-loop),
 link the selected configuration and matched control to the measured run,
 its frozen protocol and the experiment decision. Check source, model,

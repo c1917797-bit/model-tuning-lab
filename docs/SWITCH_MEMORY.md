@@ -17,7 +17,7 @@ python -B -m unittest discover -s tests/switch_extras -p 'switch_memory_cases.py
 
 [示例目标](../configs/switch_memory_target.json)选择 Qwen3.8-27B 在 910B4、TP4、BF16 下的离线批处理，输入 4096、Batch 1、输出 16。旧记录中的 Stable30 表示一整组已冻结的优化，不能分摊成某个算子的收益。这个示例没有权重和模型结构清单，因此只能参考同名模型的历史测量。
 
-首批 8 份实验记录中，2 份提供可比的离线吞吐表，2 份为已审拒绝，4 份待审或没有可直接迁移的指标。单卡 K/V 切分的六个数值失败、同步次数和 TP4 八条算术题的记录保留在 `screening_only`。后两项仍在复核中，筛查记录不参与服务收益拟合。原有的已审阻断规则继续由 [维护者经验检查](SKILL_EVOLUTION.md) 执行。新记录会影响上述数量。
+首批 8 份实验记录中，2 份提供可比的离线吞吐表，2 份为已审拒绝，4 份待审或没有可直接迁移的指标。后续已复核单卡 K/V 同步次数和 TP4 八题分组。它们和行切分分别保留 2、5、6 条 `screening_only` 记录。同步方法仅局部通过，引擎筛查仍无定论，行切分仍被拒绝。新增的[四组 CPU 诊断](SWITCH_GDN_CONTROLS.md)也被拒绝。四份记录的训练样本均为空，只有[流程经验](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)进入维护者检查。服务回执还需通过[来源与计时核对](SWITCH_SERVICE_SCOPE.md)。
 
 ## 如何衡量预测是否有用
 

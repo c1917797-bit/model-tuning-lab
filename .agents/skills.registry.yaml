@@ -131,6 +131,8 @@ skills:
     triggers:
       - model switch loop
       - 模型切换闭环
+      - 快速换模决策
+      - review model switch counterexamples
       - model switch p0
       - 模型切换零卡开发
       - start or resume an inference optimization
@@ -357,6 +359,7 @@ skills:
     triggers:
       - model switch feedback
       - 模型切换经验反馈
+      - 沉淀换模成功与失败经验
       - ingest maintenance lessons
       - 沉淀成功失败经验
       - 关联实测插件源码和经验

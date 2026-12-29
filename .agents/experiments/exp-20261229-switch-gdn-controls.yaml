@@ -1,0 +1,58 @@
+schema: model-tuning-experiment/v1
+id: exp-20261229-switch-gdn-controls
+status: completed
+decision: rejected
+scope: Offline direct CPU calls on six reused synthetic prompts only. No service, device or quality claim.
+synthetic: true
+owner: model-tuning-lab
+hypothesis: Skipping unused rows in a single 64-row chunk improves output rate without regressing latency in the matched strata.
+objective: Separate dispatch, skipping and repeat variation after the short-prompt holdout failed.
+git:
+  branch: review/model-switch-p0-cpu-20261229
+  base_commit: 16e43422fdcc7c660f72b7763074dcc206439f03
+  stage_commits: [369db3d45165c307438628bf8e12694ef7cfc420]
+environment:
+  source_commit: 369db3d45165c307438628bf8e12694ef7cfc420
+  model: Tiny random Qwen3Next, 141376 parameters
+  model_revision: See plan and four worker references
+  tokenizer_revision: Fixed token ids only
+  dtype_or_quantization: FP32
+  framework_versions: {torch: 2.8.0+cpu, transformers: 4.57.6}
+  cann_driver_firmware: {}
+  hardware_topology: {soc: CPU, threads: 1}
+  runtime_topology: {batch: 1, sequential_workers: 4, extra_clean_restart: true}
+protocol:
+  name: switch-gdn-controls/v1
+  primary_metric: median paired relative change in generated tokens per second
+  correctness_guardrails: [exact greedy tokens, matching sampled state and cache, verified fallback, restored native state]
+  acceptance_thresholds: [22 of 32 wins, positive rate by order and process and prompt, no stratum latency regression, above native variation, positive skip contrast in all strata]
+  regression_thresholds: [any positive stratum median change for first token or decode interval]
+  abort_conditions: [different source or prior, incorrect counters or trajectory, unbalanced order, failed cleanup]
+  warmup: one per timed request
+  repetitions: 32
+  command: python -B -X utf8 scripts/switch_loop.py gdn-controls --probe ../tiny-hybrid --study ../tiny-study --feedback ../feedback --screen ../gdn-screen --holdout ../gdn-holdout --replay ../gdn-controls
+results:
+  baseline: Native, native repeat and a full-compute dispatch control
+  candidate: mst-switch-gdn-chunk-1.0.0, single chunk, valid CPU shapes only
+  cold: {}
+  steady:
+    groups:
+    - {input: 5, output: 4, wins: 29, rate_change_pct: 29.79, worst_process_decode_pct: 7.70, decision: hold_latency}
+    - {input: 5, output: 16, wins: 23, rate_change_pct: 12.40, worst_process_decode_pct: 5.55, decision: hold_latency}
+    - {input: 63, output: 4, wins: 18, decision: hold_throughput}
+    - {input: 63, output: 16, wins: 19, decision: hold_throughput}
+    - {input: 64, output: 4, decision: fallback_only}
+    - {input: 64, output: 16, decision: fallback_only}
+  boundary: Six reused prompts, no independent generalization or evidence of causality for Decode.
+  lifecycle: {timed_requests: 768, profiles: 96, clean_restart: true}
+  resources: {cards: 0, journal_seconds: 159.54}
+artifacts:
+  - original-archive-sha256:d25e75145a0af3fe89dfa7da5481704c10f816e6a3d65c3a38c916bfe0c5356c
+  - placebo-archive-sha256:679989212e505b48ff3e04face571a17cdce160c144cbcb54a90e0f74e351295
+  - plan-file-sha256:1a93bf80894d4262448fbdb8ac67270600d3bc028dbd95d6bf1ac28b51e83a05
+  - report-file-sha256:2ee7375a82e03fd6e8cedf90146764530baaa904a2ea4a676cf617d47bd90d48
+decision_reason: Both short cases failed the grouped latency gate, both length-63 cases missed the win threshold and length 64 used fallback.
+next_loop: Keep native. Separate process variation from Decode attribution before considering another mechanism. Require new prompts for any independent review.
+rollback:
+  command: Exit patch contexts, remove both staged packages, restart without MST_GDN_PATCH_ENABLE and compare full trajectory hashes.
+  verified: true

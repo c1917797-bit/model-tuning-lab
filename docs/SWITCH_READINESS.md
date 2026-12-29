@@ -1,5 +1,7 @@
 # 自进化模型适配 Agent 目前能承担什么
 
+最新的[换模经验表](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)把接入、调优、反例、证据边界和回退接入维护者 Skill。[四组 CPU 对照](SWITCH_GDN_CONTROLS.md)仍保留原生。下方各次复核均保留当时的数字和结论。
+
 [长期目标](SWITCH_GOAL.md) · [统一入口](SWITCH_JOINT.md) · [验收标准](SWITCH_P0.md) · [换模前核验](SWITCH_CHECKPOINT.md)
 
 最近的[混合架构换模与 CPU 性能对照](SWITCH_HYBRID.md)补充了上游接口识别、双阶段算子交付、缓存核对和负收益反例。
@@ -94,8 +96,22 @@ python -B -X utf8 scripts/switch_loop.py joint demo --trace communication --cali
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_cover_order_cases -k switch_onboarding_cases -k switch_transfer_numeric_cases -k switch_acquisition_cases -k switch_memory_identity_cases -k switch_transition_cases -k switch_budget_cases -k switch_lookahead_budget_cases -k switch_calibration_cases -k switch_signature_cases
 ~~~
 
+## 经验采纳与服务证据隔离后的复核
+
+已复核历史单卡投影和八题引擎分组，新记一条 CPU 拒绝。采纳的内容是验证步骤与停止条件。三条记录和此前六种行切分的实验都未进入收益拟合。[服务筛选](SWITCH_SERVICE_SCOPE.md)补充显式离线标记、占位摘要和错峰混批反例。新规则按具体任务、实验和声明检索。相同名称的后继版本需要新证据。
+
+原审核分支上轮提交 `16e43422f` 的规则在本轮 26 个标注用例上命中 15 个，本轮命中 26 个，原有判定无退化。30 个已注册 Skill 的结构验证、主仓 203 项离线测试和 419 项换模专项通过。微型模型使用 Torch CPU 路径，未验证设备快速内核。跨模型留出仍有 8 条弃权，联合服务留出无可评目标。检索结果不能证明接入工时缩短或服务更快。
+
+三条路径都在报告中返回 `switch-first` 提示并完成只读回放。按各自清单复核 38 份本地文件，模型比较只使用已有配置。
+
+| 证据 | 结果 | 本地 report.json SHA256 |
+|---|---|---|
+| 3.6 → 3.8 配置 | 复核模型与图接口，无算子请求 | `6a9a284774211df6dd7422a2454b8a092f0e19acc4f003b709bb3eab818eb890` |
+| 合成通信 | 优先配置或诊断，28 个可行候选 | `1987da0dfe539360f342a8580b20ed1ff30c0acac7085c59251cf01505f75fce` |
+| 合成计算 | 生成并验证 CPU 插件，28 个可行候选 | `2b0aefc425dc69f897f536eb6bfeaac37105dbc4f76b5bddefddd648944e61f8` |
+
 ## 下一步的验收顺序
 
-1. 离线匹配两边的包加载、热身和进程生命周期，对照原生自比较与仅分派路径，分解短输入复核中出现的解码波动。扩展[已核验的混合文本布局](SWITCH_HYBRID_LAYOUT.md)，补齐 MTP 和视觉路径的适用条件及反例。检查现有目标的真实制品和业务负载，保留缺件状态。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
+1. 离线优先扩展[已核验的混合文本布局](SWITCH_HYBRID_LAYOUT.md)，补齐 MTP 和视觉路径的适用条件及反例。短输入候选保持关闭，只有新机制或能区分进程波动的独立证据才重开。检查现有目标的真实制品和业务负载，保留缺件状态。继续用已审证据比较固定预算下的零迁移、最近邻与校准策略，分别统计负迁移、首次达标成本及接入人时。
 2. 单独授权后，在限定环境和卡时内比较新模型原生、上游和本地插件。先做确定性短样本和逐层状态，再分开测试并发 1、5、8、16 与固定 Batch 16。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对评估 GSM8K、LongBench-v2 和业务敏感集，核验禁用、逐进程激活和卸载重启。
 3. 在相同硬件预算、业务请求和质量门槛下，把通过验收的新模型优化版与老模型最优版比较。分词器不同时同时报告同一任务的完成时延与符合质量要求的请求吞吐。未经过这两层比较，不宣称换代提速。若原生已经达标，优先保留原生。

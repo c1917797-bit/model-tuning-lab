@@ -33,6 +33,13 @@ Use one ID such as `exp-YYYYMMDD-short-name`, one `work/*` branch, and one
 
 ## Model switch loop
 
+Start with the [switch decisions and counterexamples](references/switch-lessons.md).
+Check both model identities, the exact claim and the applicable lesson before
+reusing an implementation. Prefer an unchanged baseline, a configuration change
+or an upstream adapter when sufficient. Use the [P0 procedure](references/switch-p0.md)
+for the offline workflow. For a closed route, keep its original decision and
+identify the changed hypothesis before spending another trial.
+
 Run the controller in the repository root. Keep each round's files in a
 private experiment directory outside Git. Substitute their paths below.
 

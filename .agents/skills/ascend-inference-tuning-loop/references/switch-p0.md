@@ -1,5 +1,10 @@
 # Model switch P0
 
+Apply the [reviewed switch lessons](switch-lessons.md) before choosing an
+implementation or interpreting a gain. Recheck the experiment and claim.
+Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
+before using service evidence. Do not mix fixed batches and timed arrivals.
+
 Start from the [ten acceptance items](../../../../docs/SWITCH_GOAL.md) and
 [joint workflow](../../../../docs/SWITCH_JOINT.md). Run `switch_loop.py joint plan`
 with both configurations and the implementation catalog to check for reuse first.
@@ -15,6 +20,9 @@ When the chunk candidate qualifies, replay the [independent holdout](../../../..
 before suggesting another run. Keep both latency gates and all fallback strata.
 The recorded holdout retained native execution. Reusing the earlier single prompt
 alone would hide the decode regression.
+Use [four matched controls](../../../../docs/SWITCH_GDN_CONTROLS.md) to
+separate native variation, dispatch and skipped rows. They reuse prompts.
+Keep the original rejection and do not treat them as independent validation.
 
 For [hybrid decoders](../../../../docs/SWITCH_HYBRID.md), inspect the layer order,
 expert routing, KV and recurrent state before changing any operator. A generated

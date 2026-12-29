@@ -164,6 +164,82 @@
       "when": [
         "exp-20261229-switch-cch910"
       ]
+    },
+    {
+      "id": "switch-first",
+      "terms": [
+        "model switch",
+        "模型切换",
+        "快速换模"
+      ],
+      "claim": "reuse",
+      "effect": "warn",
+      "skill": "ascend-inference-tuning-loop",
+      "source": ".agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md",
+      "scope": "新旧模型接入与优化决策，含仅有配置的情形",
+      "action": "核对权重、缓存、图和负载。先查复用、配置和框架适配，明确算子缺口或关键路径收益后再生成。独立验证同模型收益和跨代目标。",
+      "sha256": "86136675dea8e5851d91c4e7de2674bebafa913c863bd1af7c7fc531ecb8d7fa",
+      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "review_by": "2027-06-24",
+      "when": []
+    },
+    {
+      "id": "kv-fence-screen",
+      "terms": [
+        "layer3-kv-fences",
+        "第3层KV同步次数"
+      ],
+      "claim": "model-speedup",
+      "effect": "block",
+      "skill": "ascend-inference-tuning-loop",
+      "source": ".agents/experiments/exp-20261229-switch-barriers.yaml",
+      "scope": "仅限单卡 910B4 BF16 第 3 层合成激活投影筛查",
+      "action": "先保留矩阵形状，单独复核同步依赖。8 次和 4 次同步局部通过，不可据此认定整模提速。",
+      "sha256": "144241274e9489901ebdfabf46f637622520a05c70ab582b7922cc6f2d557bec",
+      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "review_by": "2027-06-24",
+      "when": [
+        "exp-20261229-switch-barriers"
+      ]
+    },
+    {
+      "id": "engine-eight-screen",
+      "terms": [
+        "tp4-eight-prompt-engine",
+        "TP4八题分组"
+      ],
+      "claim": "deploy",
+      "effect": "block",
+      "skill": "ascend-inference-tuning-loop",
+      "source": ".agents/experiments/exp-20261229-switch-engine.yaml",
+      "scope": "TP4 引擎的八个短算术请求，含 generate 调用开销",
+      "action": "保留同模型输出核对。强制退出与共享内存告警待复核，另验业务流量、质量和卸载，禁止凭该记录部署。",
+      "sha256": "de9f348e3d1f4a68f991a9fc8dcd0690b3ca6d178fa6f0b6342a00cdc57821ef",
+      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "review_by": "2027-06-24",
+      "when": [
+        "exp-20261229-switch-engine"
+      ]
+    },
+    {
+      "id": "gdn-cpu-controls",
+      "terms": [
+        "GDN Prefill",
+        "GDN预填充",
+        "mst-switch-gdn-chunk"
+      ],
+      "claim": "accept",
+      "effect": "block",
+      "skill": "ascend-inference-tuning-loop",
+      "source": ".agents/experiments/exp-20261229-switch-gdn-controls.yaml",
+      "scope": "微型 Qwen3Next CPU 的 1.0.0 补丁四组对照，仅限六条复用提示",
+      "action": "5 个输入的两种输出长度都出现分进程解码退化，63 时吞吐改善次数不足，64 回退。维持关闭，新假设需新提示独立复核。",
+      "sha256": "c76e8962730db1b9f30d2228a6ac3248177a715fa4dbcc1669c8bae0fec43115",
+      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "review_by": "2027-06-24",
+      "when": [
+        "exp-20261229-switch-gdn-controls"
+      ]
     }
   ],
   "cases": [
@@ -281,6 +357,101 @@
       "claim": "diagnose",
       "expect": [
         "q36-kv-row-cut"
+      ],
+      "stop": false
+    },
+    {
+      "task": "快速模型切换",
+      "claim": "reuse",
+      "expect": [
+        "switch-first"
+      ],
+      "stop": false
+    },
+    {
+      "task": "model switch joint Qwen3.8-27B",
+      "claim": "reuse",
+      "expect": [
+        "q38",
+        "switch-first"
+      ],
+      "stop": false
+    },
+    {
+      "task": "普通提示词分组",
+      "claim": "reuse",
+      "expect": [],
+      "stop": false
+    },
+    {
+      "task": "第3层KV同步次数 exp-20261229-switch-barriers",
+      "claim": "model-speedup",
+      "expect": [
+        "kv-fence-screen"
+      ],
+      "stop": true
+    },
+    {
+      "task": "layer3-kv-fences exp-20261229-switch-barriers",
+      "claim": "diagnose",
+      "expect": [
+        "kv-fence-screen"
+      ],
+      "stop": false
+    },
+    {
+      "task": "layer3-kv-fences exp-20261229-switch-barriers-v2",
+      "claim": "model-speedup",
+      "expect": [
+        "kv-fence-screen"
+      ],
+      "stop": false
+    },
+    {
+      "task": "TP4八题分组 exp-20261229-switch-engine",
+      "claim": "deploy",
+      "expect": [
+        "engine-eight-screen"
+      ],
+      "stop": true
+    },
+    {
+      "task": "tp4-eight-prompt-engine exp-20261229-switch-engine",
+      "claim": "diagnose",
+      "expect": [
+        "engine-eight-screen"
+      ],
+      "stop": false
+    },
+    {
+      "task": "tp4-eight-prompt-engine exp-20261229-switch-engine-v2",
+      "claim": "deploy",
+      "expect": [
+        "engine-eight-screen"
+      ],
+      "stop": false
+    },
+    {
+      "task": "GDN预填充 exp-20261229-switch-gdn-controls",
+      "claim": "accept",
+      "expect": [
+        "gdn-cpu-controls"
+      ],
+      "stop": true
+    },
+    {
+      "task": "GDN Prefill exp-20261229-switch-gdn-controls",
+      "claim": "diagnose",
+      "expect": [
+        "gdn-cpu-controls"
+      ],
+      "stop": false
+    },
+    {
+      "task": "GDN Prefill exp-20261229-switch-gdn-controls-v2",
+      "claim": "accept",
+      "expect": [
+        "gdn-cpu-controls"
       ],
       "stop": false
     }

@@ -880,8 +880,10 @@
       "ascend-operator-optimization",
       "ascend-inference-tuning-loop"
     ],
-    "reason": "单卡 K/V 投影同步策略通过局部验证。还需逐调用点分析，禁止外推为整模收益。",
-    "state": "pending",
+    "reason": "采纳保留 GEMM 形状、单独改变同步次数的验证方法。仅单卡合成激活投影筛查通过，不作为模型或服务收益。",
+    "previous": "ffed298616d66733593d88942f4c9cb1042e9aa8b5520a268f4c59e91e7c1cee",
+    "state": "adopted",
+    "reviewed_on": "2026-12-29",
     "review_by": "2027-06-24"
   },
   "exp-20261229-switch-engine": {
@@ -890,8 +892,21 @@
       "ascend-inference-tuning-loop",
       "ascend-benchmark-evidence"
     ],
-    "reason": "仅限 8 个短算术请求的引擎分组测试，需另测独立质量和服务负载，并复核进程清理告警。",
-    "state": "pending",
+    "reason": "采纳固定短题分组与真实服务隔离、检查强退和共享内存告警的流程。八题引擎结论仍为 inconclusive，不能批准部署。",
+    "previous": "471022b54a7fd706cd9cb1a108c12aa173c57b06111fb4a05a620e38b349c11b",
+    "state": "adopted",
+    "reviewed_on": "2026-12-29",
+    "review_by": "2027-06-24"
+  },
+  "exp-20261229-switch-gdn-controls": {
+    "sha256": "c76e8962730db1b9f30d2228a6ac3248177a715fa4dbcc1669c8bae0fec43115",
+    "skills": [
+      "ascend-inference-tuning-loop",
+      "mst-experience-ingestion"
+    ],
+    "reason": "采纳四组对照和时延分组验收。CPU 短输入补丁仍被拒绝，复用提示不能算新的留出证据，不生成服务训练样本。",
+    "state": "adopted",
+    "reviewed_on": "2026-12-29",
     "review_by": "2027-06-24"
   }
 }
