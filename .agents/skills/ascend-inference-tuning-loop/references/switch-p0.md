@@ -115,6 +115,12 @@ Freeze the choice before collecting receipts. A positive forecast cannot
 replace either paired stage on the original 357 rows at fixed batch 1, 5,
 8 and 16. Keep padding separate and check the winning reservation again
 with `joint rewrite budget`. Replay older bundles at their original commit.
+For adaptive scoring per card-second, [check the decision after a miss](../../../../docs/SWITCH_CONTINUATION.md).
+Inspect pass probability, continuation probability, expected cost and rate
+separately. When only a final follow-up fits, check `conditional_on_step` and
+the prior rate against the verified receipt. Keep the earlier task covariance
+and calibration for this branch. Recheck current prices, paid overruns,
+eligibility and all fixed-batch reserves. With another two-step horizon, refit.
 For each fixed batch, [verify actual worker steps](../../../../docs/SWITCH_REWRITE_EXECUTION.md)
 against the frozen inputs and every token clock. Inspect paired phase changes before
 choosing a follow-up profile. Keep collection gaps separate from CPU attribution.

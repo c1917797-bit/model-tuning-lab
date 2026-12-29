@@ -1178,6 +1178,7 @@ def run(args, out):
             for k in (
                 "screen_budget",
                 "adaptive_gp",
+                "conditional_on_step",
                 "screen_cost_risk",
                 "rewrite_validation",
                 "review_axes",

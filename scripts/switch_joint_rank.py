@@ -527,6 +527,7 @@ def select(
                 q,
                 successors=mask,
                 card_seconds=costs,
+                **({"condition_last": True} if conditional else {}),
                 **({"pass_costs": terminal} if terminal is not None else {}),
                 **({"calibration": state} if state is not None else {}),
             )
@@ -547,6 +548,15 @@ def select(
 
         successors = edges(shortlist)
         method = "two" if any(map(any, successors)) else "one"
+        conditional = adaptive and efficient and continuation_floor is not None and method == "one"
+        if conditional:
+            # Use the same task and calibration fit as the two-step quote.
+            # The last observation conditions that fit; eligibility and cost
+            # still come from the current verified budget and screen prefix.
+            common["conditional_on_step"] = len(rows) - 1
+            if gp_history is not None:
+                state = gp.fit(gp_history[:-1])
+                common["gp_calibration"] = state
         shortlist = predict(shortlist, successors)
 
         def rate(item):
