@@ -522,16 +522,21 @@ def inventory(root=ROOT, *, _archive_at=None):
     return out
 
 
-def _distance(target, row):
+def _skip(counts, reason, n=1):
+    if counts is not None and n:
+        counts.exclusions[reason] += n
+
+
+def _distance(target, row, *, rejected=None):
     src = row["target"]
     if any(src[k] != target[k] for k in SCOPE):
-        return None
+        return _skip(rejected, "scope_mismatch")
     cross = src["model"] != target["model"]
     if cross and row.get("same_model_only"):
-        return None
+        return _skip(rejected, "same_model_only")
     a, b = src.get("structure"), target.get("structure")
     if (a is None) != (b is None) or (cross and not a):
-        return None
+        return _skip(rejected, "missing_structure")
     structure = []
     if a:
         # Check discrete topology and optional head layouts before comparing sizes.
@@ -541,13 +546,13 @@ def _distance(target, row):
             or any(a.get(k) != b.get(k) for k in HEADS)
             or (not cross and a != b)
         ):
-            return None
+            return _skip(rejected, "incompatible_layout")
         share = (
             a["linear_layers"] / a["num_hidden_layers"]
             - b["linear_layers"] / b["num_hidden_layers"]
         )
         if abs(share) > 0.25:
-            return None
+            return _skip(rejected, "linear_layer_share")
         structure = [math.log2(a[k] / b[k]) for k in SIZE]
         structure.extend(
             (
@@ -557,7 +562,7 @@ def _distance(target, row):
         )
     relative = [math.log2(src[k] / target[k]) for k in AXES]
     if max(map(abs, relative + structure)) > 1:
-        return None
+        return _skip(rejected, "outside_scale_range")
     return [1.0, 0.15 * cross, *relative, *structure]
 
 
@@ -577,7 +582,7 @@ def _unsafe(row, sample, cost):
     return row["category"] == "negative" or not sample["matched"] or sample["gain"] <= cost
 
 
-def _estimate(rows, target, before, exclude, probes, cost, noise):
+def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None):
     target = _target(target)
     require(_finite(noise) and noise > 0 and _finite(cost) and cost >= 0, "invalid noise or cost")
     require(
@@ -614,25 +619,30 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
         options = []
         for sample in r["samples"]:
             if not _identities(sample).isdisjoint(held):
+                _skip(_fold, "held_measurement")
                 continue
             alias = target["workload"].startswith("joint-service-") and sample["target"] != target
             if alias and (is_probe or not _same_joint_target(sample["target"], target)):
+                _skip(_fold, "different_service_contract")
                 continue
             if (alias or after_probe) and not _unsafe(r, sample, cost):
+                _skip(_fold, "veto_only_source")
                 continue
             # An alias may preserve an exact veto. A renamed model alone
             # cannot supply a fresh positive or a target-side probe.
-            f = _distance(target, dict(sample, target=target) if alias else sample)
+            f = _distance(target, dict(sample, target=target) if alias else sample, rejected=_fold)
             if f is None:
                 continue
             d = sum(x * x for x in f[1:])
             if (is_probe or after_probe or r["category"] == "negative") and d != 0:
+                _skip(_fold, "requires_exact_match")
                 continue
             options.append((d, f, sample, alias or after_probe))
         require(not is_probe or options, "unreviewed or unmatched probe")
         if not options:
             continue
         # Multiple workloads from one archive are correlated. Use the closest once.
+        _skip(_fold, "correlated_alternative", len(options) - 1)
         dist, features, sample, veto_only = min(options, key=lambda x: (x[0], x[1]))
         identities = _identities(sample)
         require(identities.isdisjoint(seen), "duplicate measurement across experiments")
@@ -647,11 +657,18 @@ def _estimate(rows, target, before, exclude, probes, cost, noise):
             **sample,
         )
         if veto_only or not sample["matched"] or r["category"] == "negative":
+            if _fold is not None:
+                _fold.vetoes.append(r["id"])
+                _skip(_fold, "veto_only")
             blocked.append(detail)
         elif is_probe:
             measured.append(detail)
         else:
             candidates.append(detail)
+            if _fold is not None:
+                _fold.training.append(r["id"])
+                if dist == 0 and sample["gain"] <= cost:
+                    _fold.vetoes.append(r["id"])
     result = dict(
         route="review",
         prior=None,
@@ -734,6 +751,46 @@ def recommend_many(targets, *, root=ROOT, before=None, costs=None, noise=0.10):
     ]
 
 
+class _Fold:
+    """Partition only the sources that were visible on a prediction day."""
+
+    def __init__(self, earlier, excluded):
+        self.exclusions = Counter()
+        self.samples = sum(len(row["samples"]) for row in earlier)
+        self.training, self.vetoes = [], []
+        _skip(
+            self,
+            "held_model_archive",
+            sum(len(r["samples"]) for r in earlier if r["id"] in excluded),
+        )
+
+    def explain(self, prediction):
+        require(
+            len(self.training) + sum(self.exclusions.values()) == self.samples,
+            "incomplete transfer coverage",
+        )
+        status = None
+        if prediction["prior"] is None:
+            if self.vetoes:
+                status = "negative_veto"
+            elif self.training:
+                status = "unstable_fit"
+            elif not self.samples:
+                status = "no_earlier_samples"
+            elif self.exclusions["held_model_archive"] == self.samples:
+                status = "only_held_model"
+            else:
+                status = "no_compatible_prior"
+        return dict(
+            train_ids=self.training,
+            blocked_by=self.vetoes,
+            route=prediction["route"],
+            abstention=status,
+            earlier_samples=self.samples,
+            exclusions=dict(self.exclusions),
+        )
+
+
 def holdout(root=ROOT, *, cross_model_only=False):
     """Forward-only replay. Score forecasts frozen before each experiment day."""
     end = report_day(None)
@@ -742,6 +799,7 @@ def holdout(root=ROOT, *, cross_model_only=False):
     for r in rows:
         if r["category"] != "paired" or r["review_by"] < end.isoformat():
             continue
+        earlier = [v for v in rows if known_before(v, r["date"])]
         for obs in r["samples"]:
             exclude = [r["id"]]
             if cross_model_only:
@@ -749,11 +807,13 @@ def holdout(root=ROOT, *, cross_model_only=False):
                 # archive. A later import cannot retroactively mask an older row.
                 exclude.extend(
                     v["id"]
-                    for v in rows
-                    if known_before(v, r["date"])
-                    and any(s["target"]["model"] == obs["target"]["model"] for s in v["samples"])
+                    for v in earlier
+                    if any(s["target"]["model"] == obs["target"]["model"] for s in v["samples"])
                 )
-            prediction = _estimate(rows, obs["target"], r["date"], exclude, (), 0.0, 0.1)
+            fold = _Fold(earlier, set(exclude))
+            prediction = _estimate(
+                rows, obs["target"], r["date"], exclude, (), 0.0, 0.1, _fold=fold
+            )
             errors = {
                 k: abs(obs["gain"] - prediction[k])
                 for k in ("prior", "default_gain", "nearest_gain")
@@ -764,7 +824,7 @@ def holdout(root=ROOT, *, cross_model_only=False):
                     id=r["id"],
                     date=r["date"],
                     target=obs["target"],
-                    train_ids=[s["id"] for s in prediction["evidence"]],
+                    **fold.explain(prediction),
                     errors=errors,
                     gain=obs["gain"],
                 )
@@ -774,6 +834,9 @@ def holdout(root=ROOT, *, cross_model_only=False):
         trials=trials,
         eligible=len(comparable),
         abstained=len(trials) - len(comparable),
+        abstentions=dict(Counter(t["abstention"] for t in trials if t["abstention"])),
+        routes=dict(Counter(t["route"] for t in trials)),
+        target_models=len({t["target"]["model"] for t in trials}),
         cross_model_only=cross_model_only,
         mae={
             k: statistics.mean(t["errors"][k] for t in comparable)
