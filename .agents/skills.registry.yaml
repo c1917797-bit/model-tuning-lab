@@ -44,7 +44,14 @@ skills:
       - translate an operator microbenchmark to service impact
       - audit interrupted evaluation or a normalized model-switch comparison
       - 复核模型切换、长矩阵干扰和中断的精度测试
+      - query_rewrite 固定批量性能验证
+      - query_rewrite.jsonl
+      - 换模后固定批量性能验证
+      - 换模性能测试
+      - 模型切换后的性能测试
+      - 模型切换后的性能验证
     scope:
+      - benchmarks/query_rewrite/**
       - configs/**
       - scripts/**
       - src/**

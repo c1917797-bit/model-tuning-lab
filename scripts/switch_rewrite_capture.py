@@ -1,0 +1,223 @@
+"""Fixed-batch ChatML collector. The caller owns an already trusted local engine."""
+
+from copy import deepcopy
+import hashlib
+import time
+import uuid
+
+import switch_rewrite_metrics as metrics
+from switch_trial import digest, require
+from switch_tuning import bound_sha, positive
+
+
+_TOKEN = {"index", "token_id"}
+_END = {"index", "prompt_sha256", "input_tokens", "finish", "empty", "cached_tokens"}
+_OPTIONS = ("max_tokens", "temperature", "seed", "ignore_eos")
+
+
+def _inputs(plan, prompts):
+    """Verify all bytes once before activation, without adding templates or normalizing."""
+    require(type(prompts) is dict and prompts.keys() == plan["prompts"].keys(), "prompt set drift")
+    raw = prompts.copy()
+    for key, text in raw.items():
+        require(
+            type(text) is str
+            and text
+            and hashlib.sha256(text.encode("utf-8")).hexdigest() == plan["prompts"][key],
+            "raw ChatML input drift",
+        )
+    return raw
+
+
+def _group(generate, texts, keys, hashes, options, timeout_ns):
+    """One synchronous batch call. Receipt times come only from the collector clock."""
+    ids = [[] for _ in keys]
+    rows = [
+        dict(request_sha256=k, prompt_sha256=hashes[k], first_ns=None, last_ns=None) for k in keys
+    ]
+    settings = options.copy()
+    start = time.perf_counter_ns()
+    deadline = start + timeout_ns
+    stream = generate(texts, settings, deadline)
+    try:
+        # A materialized response would place TTFT after the entire decode.
+        require(iter(stream) is stream, "need a live iterator")
+        for event in stream:
+            now = time.perf_counter_ns()
+            require(now < deadline and type(event) is dict, "expired or invalid batch event")
+            i = event.get("index")
+            require(
+                type(i) is int and 0 <= i < len(rows) and "end_ns" not in rows[i],
+                "invalid or completed batch slot",
+            )
+            row, tokens = rows[i], ids[i]
+            if event.keys() == _TOKEN:
+                token = event["token_id"]
+                require(
+                    type(token) is int and token >= 0 and len(tokens) < options["max_tokens"],
+                    "invalid or excess token",
+                )
+                if not tokens:
+                    row["first_ns"] = now
+                row["last_ns"] = now
+                tokens.append(token)
+                continue
+            require(
+                event.keys() == _END
+                and event["prompt_sha256"] == row["prompt_sha256"]
+                and type(event["input_tokens"]) is int
+                and event["input_tokens"] > 0
+                and type(event["cached_tokens"]) is int
+                and event["cached_tokens"] == 0
+                and type(event["empty"]) is bool
+                and event["finish"] in ("stop", "length", "prefill", "error")
+                and (
+                    event["finish"] != "prefill"
+                    if tokens
+                    else event["empty"] and event["finish"] in ("prefill", "error")
+                ),
+                "completion identity, cache or finish drift",
+            )
+            row.update(
+                input_tokens=event["input_tokens"],
+                finish=event["finish"],
+                empty=event["empty"],
+                end_ns=now,
+            )
+    finally:
+        if hasattr(stream, "close"):
+            stream.close()
+    require(
+        time.perf_counter_ns() < deadline
+        and digest(settings) == digest(options)
+        and all("end_ns" in row for row in rows),
+        "incomplete, expired or changed batch",
+    )
+    # Hash after the last completion, outside the measured interval of this group.
+    for row, tokens in zip(rows, ids):
+        row.update(tokens=len(tokens), answer_sha256=digest(tokens))
+    return dict(start_ns=start, requests=rows)
+
+
+def _proof(active, sid, spec, released):
+    require(
+        type(active) is dict
+        and active.get("arm_sha256") == spec
+        and active.get("sample_sha256") == sid
+        and active.get("quiescent") is True
+        and active.get("released") is released
+        and active.get("prefix_cache") is False
+        and active.get("apply_chat_template") is False
+        and active.get("add_special_tokens") is False,
+        "unverified activation, queue, cache, template or release",
+    )
+    proof = active.get("activation_sha256")
+    require(bound_sha(proof), "missing activation identity")
+    return proof
+
+
+def _arm(plan, name, groups, raw, activate, seen, timeout_ns):
+    spec = plan["arms"][name]
+    identity = digest(spec)
+    sid = digest(uuid.uuid4().hex)
+    options = {k: plan[k] for k in _OPTIONS}
+    complete = False
+    results = []
+    with activate(name, deepcopy(spec), sid) as (active, generate):
+        proof = _proof(active, sid, identity, False)
+        require(proof != sid and proof not in seen and sid not in seen, "activation reuse")
+        seen.update((sid, proof))
+        for keys in groups:
+            texts = tuple(raw[k] for k in keys)
+            results.append(_group(generate, texts, keys, plan["prompts"], options, timeout_ns))
+            require(_proof(active, sid, identity, False) == proof, "activation drift")
+        complete = True
+    # A context manager can suppress an exception. Never accept its partial work.
+    require(complete and _proof(active, sid, identity, True) == proof, "missing release")
+    peaks = active["peak_bytes"]
+    require(
+        peaks is None
+        if plan["scope"] == "cpu_diagnostic"
+        else type(peaks) is list
+        and len(peaks) == spec["devices"]
+        and all(type(value) is int and value > 0 for value in peaks),
+        "invalid peak accounting",
+    )
+    return dict(
+        name=name,
+        arm_sha256=identity,
+        sample_sha256=sid,
+        activation_sha256=proof,
+        quiescent=True,
+        released=True,
+        peak_bytes=deepcopy(peaks),
+        groups=results,
+    )
+
+
+def capture(plan, prompts, activate, *, section="batches", prior=None, timeout_s=120):
+    """Collect and verify one paired stage. Returns only a redacted receipt.
+
+    activate(name, arm_spec, sample_sha256) yields (mutable_proof, generate).
+    generate(tuple_of_raw_prompts, frozen_generation_options, absolute_deadline_ns)
+    submits one fixed batch and yields one event per token, then one end per slot.
+    The engine enforces the deadline on blocking calls and drains before exit.
+    """
+    plan, prior = deepcopy(plan), deepcopy(prior)
+    control = metrics.CONTROL if prior is None else metrics.INCUMBENT
+    schedule = metrics.check_stage(plan, control, section=section, prior=prior)
+    require(
+        type(plan.get("temperature")) in (float, int)
+        and plan["temperature"] == 0
+        and type(plan.get("seed")) is int
+        and plan["seed"] == 0
+        and plan.get("ignore_eos") is False,
+        "expected frozen greedy generation with natural termination",
+    )
+    raw = _inputs(plan, prompts)
+    require(positive(timeout_s) and callable(activate), "invalid engine or timeout")
+    seconds, fraction = divmod(timeout_s, 1)
+    timeout_ns = int(seconds) * 1_000_000_000 + int(fraction * 1_000_000_000)
+    require(timeout_ns > 0, "sub-nanosecond deadline")
+    seen = {digest(plan)}
+    for spec in plan["arms"].values():
+        seen.add(digest(spec))
+        seen.update(v for k, v in spec.items() if k.endswith("_sha256") and type(v) is str)
+    if prior is not None:
+        last = prior["batches"][-1]["rounds"][-1][-1]["groups"][-1]
+        require(
+            time.perf_counter_ns() > max(r["end_ns"] for r in last["requests"]),
+            "prior clock is newer than this collector",
+        )
+        seen.update(
+            arm[key]
+            for batch in prior["batches"]
+            for pair in batch["rounds"]
+            for arm in pair
+            for key in ("sample_sha256", "activation_sha256")
+        )
+    receipt = dict(
+        schema=metrics.SCHEMA,
+        scope=plan["scope"],
+        section=section,
+        plan_sha256=digest(plan),
+        control=control,
+        candidate=metrics.CANDIDATE,
+        prior_sha256=digest(prior) if prior is not None else None,
+        batches=[],
+    )
+    for cell in schedule:
+        rounds = []
+        for i in range(plan["warmups"] + plan["repeats"]):
+            pair = []
+            order = (control, metrics.CANDIDATE)
+            for name in order if i % 2 == 0 else reversed(order):
+                try:
+                    pair.append(_arm(plan, name, cell["groups"], raw, activate, seen, timeout_ns))
+                except Exception:
+                    # Third-party errors can echo the original query or generated answer.
+                    raise ValueError("fixed batch failed, expired or was not released") from None
+            rounds.append(pair)
+        receipt["batches"].append(dict(batch=cell["batch"], rounds=rounds))
+    metrics.verify(plan, receipt, prior=prior, section=section)
+    return receipt

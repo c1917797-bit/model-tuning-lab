@@ -1,5 +1,9 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+每次换模须按[固定批量验收协议](../benchmarks/query_rewrite/README.md)使用原始 `query_rewrite.jsonl`。执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` 检查文件与四档批次。带新旧配置的计划会附上 `fixed_batch_benchmark`，其中 `timing_measured=false`。完整对照需要另行授权、采集及 `joint rewrite report` 复核。并发测试与质量门槛仍独立保留。
+
+有视觉输入或草稿原始记录时，使用[私有轨迹复核](SWITCH_AUX_TRACE.md)，将 `--aux-trace` 和绑定摘要连同相同输入用于回放。
+
 开始前查看[换模经验和反例](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)。`joint` 的报告会列出匹配的经验 ID。区分[服务来源、固定批和混合到达流](SWITCH_SERVICE_SCOPE.md)。采纳流程经验不会把它变成可训练的服务收益。
 
 遇到图像、视频或可复用的 MTP 草稿层时，先看[联合规划反例与复现](SWITCH_AUX_PLANNING.md)。显式扩展只接受离线策略。旧文本配置仍可用，单靠增加 MTP 步数不会得到额外的冷启动加分。

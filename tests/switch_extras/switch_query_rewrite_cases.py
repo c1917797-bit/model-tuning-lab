@@ -1,0 +1,147 @@
+"""Exercise the owner's original workload without an inference engine."""
+
+from contextlib import redirect_stdout
+from copy import deepcopy
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+from switch_rewrite_capture_cases import cpu_activate
+from switch_rewrite_metrics_cases import sample_plan
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+try:
+    import check_skill_acceptance as routing
+    import switch_joint
+    import switch_query_rewrite as flow
+    from switch_trial import digest
+finally:
+    sys.path.pop(0)
+
+
+class QueryRewrite(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = flow.plan(sample_plan("cpu_diagnostic")["arms"], scope="cpu_diagnostic")
+
+    def test_exact_input_and_fixed_batches(self):
+        info = flow.inspect()
+        self.assertEqual(
+            info["dataset_sha256"],
+            "a7a1c93be3a64843d2a4e316f39fbe1bd2c9d4bc7b8bb28776d121e0154b056e",
+        )
+        self.assertEqual(
+            info["workload_sha256"],
+            "9d306bff5f2273b8cfe6ef176a93251fe71b9d3f58a1bb7f35fa18c6c356da01",
+        )
+        self.assertEqual((info["rows"], info["distinct"], info["answer_labels"]), (357, 335, 0))
+        self.assertFalse(info["timing_measured"])
+        keys = [digest([flow.SHA256, i + 1]) for i in range(357)]
+        corpus = flow.corpus()
+        self.assertEqual(list(corpus), keys)
+        self.assertTrue(all(x.endswith("<|im_start|>assistant") for x in corpus.values()))
+        self.assertFalse(
+            any(
+                self.plan[k]
+                for k in (
+                    "add_special_tokens",
+                    "apply_chat_template",
+                    "ignore_eos",
+                    "prefix_cache",
+                    "quality_reference",
+                )
+            )
+        )
+        for i, (width, count, tail, pad) in enumerate(
+            ((1, 320, 37, 0), (5, 64, 8, 3), (8, 40, 5, 3), (16, 20, 3, 11))
+        ):
+            a, b = self.plan["batches"][i], self.plan["coverage"][i]
+            self.assertEqual(
+                (a["batch"], b["batch"], len(a["groups"]), len(b["groups"]), b["padding"]),
+                (width, width, count, tail, pad),
+            )
+            self.assertTrue(all(len(g) == width for g in a["groups"] + b["groups"]))
+            self.assertEqual(sum(a["groups"] + b["groups"], []), keys + keys[:pad])
+
+    def test_missing_edited_or_lf_copy_cannot_replace_input(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / flow.DATA.name
+            with self.assertRaises(FileNotFoundError):
+                flow.inspect(p)
+            raw = flow.DATA.read_bytes()
+            for data in (raw[:-3], raw.replace(b"\r\n", b"\n"), b" " + raw[1:]):
+                p.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "SHA256"):
+                    flow.check(self.plan, p)
+
+    def test_plan_cannot_silently_change_workload(self):
+        for k, v in (
+            ("coverage", []),
+            ("batches", self.plan["batches"][:-1]),
+            ("apply_chat_template", True),
+            ("prefix_cache", True),
+            ("ignore_eos", True),
+            ("add_special_tokens", True),
+            ("repeats", 2),
+        ):
+            with self.subTest(key=k), self.assertRaises(ValueError):
+                flow.check(dict(self.plan, **{k: v}))
+        p = deepcopy(self.plan)
+        p["batches"][0]["groups"].reverse()
+        with self.assertRaises(ValueError):
+            flow.check(p)
+
+    def test_offline_roundtrip_requires_both_receipts_and_denies_cpu_gate(self):
+        main = flow.collect(self.plan, cpu_activate)
+        tail = flow.collect(self.plan, cpu_activate, section="coverage")
+        out = flow.report(self.plan, main, tail)
+        self.assertEqual((out["rows_per_width"], out["fixed_batches"]), (357, [1, 5, 8, 16]))
+        self.assertTrue(out["valid_outputs"] and out["coverage"]["paired_coverage"])
+        for k in (
+            "ready_for_old_best",
+            "service_evidence",
+            "quality_evidence",
+            "deployment_permitted",
+        ):
+            self.assertFalse(out[k])
+        self.assertFalse("<|im_start|>" in json.dumps([self.plan, main, tail, out]))
+        for prev in (None, tail):
+            with self.assertRaises(ValueError):
+                flow.collect(self.plan, None, prior=main, prior_coverage=prev)
+        with self.assertRaises(ValueError):
+            flow.report(self.plan, main, main)
+        tail["batches"].pop()
+        with self.assertRaises(ValueError):
+            flow.report(self.plan, main, tail)
+
+    def test_routing_and_cli(self):
+        for task in (
+            "换模后固定批量性能验证",
+            "query_rewrite 固定批量性能验证",
+            "模型切换后的性能验证",
+            "换模性能测试",
+            "模型切换后的性能测试",
+            "请用 query_rewrite.jsonl 测四档",
+        ):
+            self.assertIn(
+                "ascend-benchmark-evidence",
+                routing.select(routing.catalog(), task, "scripts/switch_loop.py"),
+            )
+        stream = StringIO()
+        with redirect_stdout(stream):
+            switch_joint.main(["rewrite", "inspect"])
+        self.assertEqual(json.loads(stream.getvalue()), flow.inspect())
+        with tempfile.TemporaryDirectory() as folder:
+            arms = Path(folder) / "arms.json"
+            target = Path(folder) / "plan.json"
+            arms.write_text(json.dumps(self.plan["arms"]), encoding="utf-8")
+            cmd = ["rewrite", "plan", "--arms", str(arms), "--out", str(target)]
+            with redirect_stdout(StringIO()):
+                switch_joint.main(cmd)
+                with self.assertRaises(FileExistsError):
+                    switch_joint.main(cmd)
+            flow.check(json.loads(target.read_bytes()))

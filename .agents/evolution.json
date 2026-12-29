@@ -144,7 +144,7 @@
       "scope": "v2p2 同步和异步各三对",
       "action": "复用 480 条计时前匹配源码和调度。原完整审计超时，保留激活与模型绑定缺口。",
       "sha256": "7eac1e62f963bd00ea7a9087c1fe2d50949624a161b46e4ae7c7a2d7391b494c",
-      "skill_sha256": "6d9fe46cbad243715c4135e3054f610565db5d0247ee98022e8b7daae021609c",
+      "skill_sha256": "816839b95195cf89b842fffba51ad363ca53f6080574b8146ce3968b3aa9205a",
       "review_by": "2027-12-24",
       "when": []
     },
@@ -183,8 +183,8 @@
       "skill": "ascend-inference-tuning-loop",
       "source": ".agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md",
       "scope": "新旧模型接入与优化决策，含仅有配置的情形",
-      "action": "先核对权重、缓存、图和负载，再查复用、配置和框架适配。明确算子缺口或关键路径收益后才生成。核对视觉网格，MTP 缺少接受和成本证据不加分。保留失败条件，分别验收同模型收益和跨代目标。",
-      "sha256": "a36f2f334378ec460c86ce0039824a7b40f79f19cb2432e2679880a3bf8fabd9",
+      "action": "先核对权重、缓存、图和负载，再查复用、配置和框架适配。明确算子缺口或关键路径收益后才生成。核对视觉网格，MTP 缺少接受和成本证据不加分。保留失败条件，分别验收同模型收益和跨代目标。用原始 query_rewrite.jsonl 做固定 Batch 1、5、8、16 性能测试，每档覆盖 357 行，在线并发另测。上卡须另行授权。",
+      "sha256": "796a5433c8c5eaee23402404d0f3fa850b453bde11469a08bca9dcef6121cb51",
       "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
       "review_by": "2027-06-24",
       "when": []

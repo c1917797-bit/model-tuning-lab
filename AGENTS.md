@@ -33,7 +33,8 @@ Before changing code:
    image; use `runtime-monkeypatch-delivery` for packaging, activation proof,
    rollback, and promotion gates.
 7. Keep credentials, datasets, model weights, checkpoints, and generated
-   experiment outputs out of Git.
+   experiment outputs out of Git. The sole dataset exception is the expressly
+   approved, byte-pinned `benchmarks/query_rewrite/query_rewrite.jsonl`.
 8. Record the model, framework, hardware, dataset, and measurement protocol
    needed to reproduce performance claims.
 9. Commit and push every coherent tuning stage. Record accepted, rejected,
@@ -47,6 +48,9 @@ Tool-specific files are adapters, not the source of truth.
 ## Model switch P0
 
 For joint model switching, resume from the [full objective and ten acceptance items](docs/SWITCH_GOAL.md).
+Use the [required query_rewrite protocol](benchmarks/query_rewrite/README.md)
+at fixed batch 1, 5, 8 and 16 after model switches. Check all 357 rows for
+each width independently of online concurrency tests. No device access is implied.
 Check for reuse or configuration-only changes before considering code generation.
 Run the [joint workflow](docs/SWITCH_JOINT.md) with both communication and compute traces.
 

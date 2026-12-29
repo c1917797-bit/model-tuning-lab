@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import date
+from fractions import Fraction
 import math
 import re
 import unicodedata
@@ -141,6 +142,7 @@ def _run(run, steps, width, limit, exact):
     native, draft, verify = times
     relative = (draft + verify) / native
     effective = tokens / rounds
+    ratio = Fraction(tokens * native, rounds * max(native, draft + verify))
     return dict(
         rounds=rounds,
         proposals=proposals,
@@ -149,7 +151,8 @@ def _run(run, steps, width, limit, exact):
         effective_tokens=effective,
         relative_cost=relative,
         # No bonus for assuming a verification is cheaper than a native step.
-        net_gain=effective / max(1.0, relative) - 1,
+        net_gain=float(ratio - 1),
+        speed_ratio=[ratio.numerator, ratio.denominator],
     )
 
 
@@ -339,3 +342,47 @@ def signals(case, cfg):
         net_gain=min(c["net_gain"] for c in cells),
     )
     return result
+
+
+def compare(case, cfg, current, control):
+    """Compare MTP effects within each workload, before taking the weakest contrast.
+
+    Effects are normalized to each layout with its own drafter off. Repeats
+    across two packets are not necessarily paired, even at the same index.
+    """
+
+    def interval(signal, i):
+        if not signal["steps"]:
+            return (Fraction(1), Fraction(1))
+        runs = signal["cells"][i]["runs"]
+        if not runs:
+            return None
+        speeds = [Fraction(*r["speed_ratio"]) for r in runs]
+        return min(speeds), max(speeds)
+
+    cells = []
+    for i, workload in enumerate(case["workloads"]):
+        left, right = interval(current, i), interval(control, i)
+        known = left is not None and right is not None
+        # A negative observation remains useful even when its counterpart
+        # is unknown. Incomplete evidence must not earn positive credit.
+        a = left[0] if left else Fraction(1)
+        b = right[1] if right else Fraction(1)
+        if cfg == case["baseline"]:
+            a = b
+        if not known:
+            a = min(a, b)
+        cells.append(
+            dict(
+                workload_sha256=digest(workload),
+                known=known,
+                contrast=float((a - b) / max(a, b)),
+            )
+        )
+    worst = min(cells, key=lambda row: row["contrast"])
+    return dict(
+        cells=cells,
+        complete=all(c["known"] for c in cells),
+        score=worst["contrast"],
+        limiting_workload=worst["workload_sha256"],
+    )

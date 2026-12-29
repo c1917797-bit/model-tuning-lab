@@ -41,6 +41,8 @@ class SwitchLessons(unittest.TestCase):
             self.assertEqual([r["id"] for r in hits], ["switch-first"])
             self.assertFalse(hits[0]["blocked"])
             self.assertIn("不加分", hits[0]["action"])
+            self.assertIn("query_rewrite.jsonl", hits[0]["action"])
+            self.assertIn("固定 Batch 1、5、8、16", hits[0]["action"])
         self.assertEqual(lessons.match(rules, "编辑普通网格", "reuse"), [])
 
     def test_ledger_adopts_the_method_only(self):

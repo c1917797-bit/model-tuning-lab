@@ -4,8 +4,14 @@ Apply the [reviewed switch lessons](switch-lessons.md) before choosing an
 implementation or interpreting a gain. Recheck the experiment and claim.
 Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
 before using service evidence. Do not mix fixed batches and timed arrivals.
+Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
+Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
+Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+The 37 supplemental rows are mandatory. Exclude padding from the common 320.
+Report missing or invalid receipts explicitly. Keep online concurrency and quality gates separate.
 For expanded image/video prompts or shared-layer speculation, follow
 [the planning counterexamples](../../../../docs/SWITCH_AUX_PLANNING.md).
+When raw traces are available, [replay both workloads and draft rounds](../../../../docs/SWITCH_AUX_TRACE.md).
 Check processed grids, resident layers, draft scratch, short outputs and paired
 costs before ranking. These extensions are offline only. Never promote their
 illustrative approvals or predicted gains to the service ledger.

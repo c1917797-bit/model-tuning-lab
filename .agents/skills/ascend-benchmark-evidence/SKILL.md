@@ -110,6 +110,14 @@ when separating historical and fresh Qwen performance claims.
 
 ## Model switches and interrupted evaluations
 
+- For every model switch, use the [pinned query_rewrite.jsonl protocol](../../../benchmarks/query_rewrite/README.md).
+  Run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` before planning.
+  Require all 357 original rows at **fixed batch 1, 5, 8, 16** in both paired stages.
+  Keep the common 320-row measurements and the 37-row coverage checks separate.
+  Require `joint rewrite report` with both receipts per stage. Do not substitute
+  concurrency sweeps, a normalized copy, synthetic inputs or historical summaries.
+  Report missing cells as unmeasured. Empty answer labels cannot establish quality.
+  Only use an engine after separate authorization. A plan grants no device access.
 - Link the artifact revision and weight inventory to the actual loaded model,
   then to the served alias. An architecture class or alias alone is ambiguous.
   Finish heavy file hashing outside timed windows. Assign one owner to a

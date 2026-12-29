@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import switch_aux_trace as aux
 import switch_calibration as gp
 import switch_joint_evidence as evidence
 import switch_memory
@@ -75,6 +76,7 @@ def encode(case, cfg, profile):
     visual = switch_visual_tokens.inspect(case)
     if "speculation" in case:
         signal = spec.signals(case, cfg)
+        contrast = spec.compare(case, cfg, signal, spec.signals(case, case["baseline"]))
         vectors.extend(
             (
                 signal["coverage"],
@@ -85,6 +87,9 @@ def encode(case, cfg, profile):
         )
     for i, w in enumerate(case["workloads"]):
         scale = math.sqrt(w["weight"] / total)
+        if "speculation" in case:
+            cell = contrast["cells"][i]
+            vectors.extend((scale * cell["contrast"], scale * int(cell["known"])))
         pre = w["input_tokens"]
         dec = w["output_tokens"]
         rows = math.ceil(w["batch"] / cfg["dp"])
@@ -143,12 +148,8 @@ def priority(case, cfg, profile, estimate):
     if "speculation" in case:
         current, control = (spec.signals(case, c) for c in (cfg, ref))
         details["speculation"] = current
-        if (not cfg["mtp"] or current["known"]) and (not ref["mtp"] or control["known"]):
-            # Only compare supported combinations. Bound the contribution
-            # to the Decode share even for implausibly large speedups.
-            draft = math.tanh(current["net_gain"] - control["net_gain"])
-        elif cfg != ref:
-            draft = math.tanh(min(current["net_gain"], 0) - max(control["net_gain"], 0))
+        details["draft_comparison"] = spec.compare(case, cfg, current, control)
+        draft = details["draft_comparison"]["score"]
     hints = {
         "operator_hotspot": 2 * profile["hotspots"][0]["exclusive_fraction"]
         if "operator_sha256" in cfg
@@ -448,7 +449,16 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
 
 
 def plan(
-    case, space, profile, policy, receipts=(), *, root=ROOT, before=None, calibration_audit=False
+    case,
+    space,
+    profile,
+    policy,
+    receipts=(),
+    *,
+    root=ROOT,
+    before=None,
+    calibration_audit=False,
+    aux_trace=None,
 ):
     """Reconstruct every prefix and reject selection, workload and proof drift."""
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
@@ -457,10 +467,18 @@ def plan(
         type(enabled) is bool and type(calibration_audit) is bool, "invalid GP calibration flag"
     )
     history = [] if enabled or calibration_audit else None
+    audit, consumed = aux.verify(case, aux_trace, policy=policy, before=before)
+    if audit:
+        import switch_space
+
+        require(
+            digest(space) == digest(switch_space.enumerate_space(case)),
+            "auxiliary search space drift",
+        )
     items = prepare(case, space, profile, policy, root=root, before=before)
     previous_ids = switch_rebase.proof_ids(policy)
     seen = previous_ids.copy()
-    past = spec.evidence_ids(case)
+    past = spec.evidence_ids(case) | consumed
     require(past.isdisjoint(previous_ids), "draft evidence included in earlier trials")
     for item in items.values():
         for sample in item["memory"]["evidence"]:
@@ -518,6 +536,7 @@ def plan(
             gp_history=history if enabled else None,
         ),
         **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),
+        **({"auxiliary_audit": audit} if audit else {}),
         observations=rows,
         **({"verified_ids": sorted(seen - previous_ids)} if rows else {}),
         requests=requests,

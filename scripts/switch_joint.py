@@ -6,8 +6,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
 import tempfile
 
+import switch_aux_trace as aux
 import switch_codegen
 import switch_graph
 import switch_joint_evidence as evidence
@@ -32,10 +34,10 @@ EXAMPLES = ROOT / "examples/switch_profile"
 load = switch_loop.load
 
 
-def defaults(case, profile):
+def defaults(case, profile, *, aux_trace=None):
     """Diagnostic only. A real contract must replace these deliberately unbound references."""
     spec = case.get("speculation", {})
-    return dict(
+    policy = dict(
         scope="offline",
         budget=4,
         repeats=3,
@@ -52,6 +54,12 @@ def defaults(case, profile):
         profile_sha256=profile["evidence_sha256"],
         attribution_sha256=profile.get("attribution", {}).get("evidence_sha256"),
     )
+    if aux_trace is not None and not spec:
+        policy.update(
+            runtime_sha256=aux_trace["runtime_sha256"],
+            references=[digest(refs) for refs in aux_trace["references"]],
+        )
+    return policy
 
 
 def archive_context(case):
@@ -239,7 +247,7 @@ def trace(folder, count, cfg):
     return switch_profile.analyze(folder, expected_ranks=count)
 
 
-def preview(case, policy, result, after, out, *, root=ROOT, before=None):
+def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_trace=None):
     """Rebase only a screened change. Do not mix gains against different controls."""
     decision = result["decision"]
     cfg = result["requests"][-1]["treatment"]
@@ -256,7 +264,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
     if case.get("price") is not None:
         follow["price"] = dict(case["price"], card_seconds=decision["estimated_card_seconds_left"])
     # Do not carry service attestation, operator authorization or the old profile forward.
-    advisory = dict(defaults(follow, after), budget=decision["remaining"])
+    advisory = dict(defaults(follow, after, aux_trace=aux_trace), budget=decision["remaining"])
     for key in (
         "references",
         "output_mode",
@@ -277,7 +285,13 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
             advisory[key] = policy[key]
     advisory["screened_history"] = switch_rebase.carry(case, policy, result, advisory)
     future = rank.plan(
-        follow, switch_space.enumerate_space(follow), after, advisory, root=root, before=before
+        follow,
+        switch_space.enumerate_space(follow),
+        after,
+        advisory,
+        root=root,
+        before=before,
+        aux_trace=aux_trace,
     )
     future.update(dominant=after["dominant"], profile_sha256=after["evidence_sha256"])
     save(out / "next-case.json", follow)
@@ -352,6 +366,7 @@ def trial(
     A screen by itself never establishes the independent quality/performance goal.
     """
     require(phase in ("prefill", "decode"), "invalid reprofile phase")
+    require(not aux.required(case), "private auxiliary trace is for offline replay only")
     attributed = "attribution" in profile
     require(
         (after_events is None and not attributed) or (attributed and callable(after_events)),
@@ -472,6 +487,17 @@ def run(args, out):
         {"mode": "joint", "task": "model switch joint " + case["model"]["name"]}
     )
     entry = transition(args, case)
+    benchmark = {}
+    if entry:
+        import switch_query_rewrite
+
+        benchmark["fixed_batch_benchmark"] = switch_query_rewrite.inspect()
+    path = getattr(args, "aux_trace", None)
+    private = aux.read(path) if path is not None else None
+    require(
+        (private is not None) == aux.required(case), "missing or unbound private auxiliary trace"
+    )
+    aux.check_config(case, private, args.target_config)
     if args.cost_inputs:
         require(
             entry
@@ -491,6 +517,12 @@ def run(args, out):
                 "switch_vision_layout",
                 "switch_visual_tokens",
                 "switch_speculation",
+                "switch_aux_trace",
+                "switch_query_rewrite",
+                "switch_rewrite_capture",
+                "switch_rewrite_metrics",
+                "switch_draft_trace",
+                "switch_visual_trace",
                 "switch_joint_contract",
                 "switch_weight_files",
                 "switch_hybrid_layout",
@@ -514,12 +546,17 @@ def run(args, out):
         if "integration_request" in entry:
             save(out / "integration-request.json", entry["integration_request"])
         if entry["action"] != "profile_and_tune" or not source:
+            audit, _ = aux.verify(
+                case, private, policy=load(args.policy) if args.policy else None, before=args.before
+            )
             require(
                 not (args.receipt or args.after or args.proposal), "transition is not ready to tune"
             )
             report = dict(
                 mode=args.mode,
                 scope="transition",
+                **benchmark,
+                **({"auxiliary_audit": audit} if audit else {}),
                 synthetic_trace=None,
                 dominant=None,
                 skills=skills,
@@ -548,7 +585,7 @@ def run(args, out):
             attribution=data, device_dominant=profile["dominant"], dominant=data["dominant"]
         )
     require(not fixture or profile["synthetic"], "demo must be a labelled fixture")
-    policy = load(args.policy) if args.policy else defaults(case, profile)
+    policy = load(args.policy) if args.policy else defaults(case, profile, aux_trace=private)
     if entry:
         # A request from a different cover or control must not replay even if
         # the same candidate would win the ranking.
@@ -677,6 +714,7 @@ def run(args, out):
         receipts,
         before=args.before,
         calibration_audit=args.calibration_audit,
+        aux_trace=private,
     )
     if args.cost_inputs:
         from switch_joint_accounting import export_inputs
@@ -708,7 +746,7 @@ def run(args, out):
             require(
                 comparison["phase_compare"]["status"] == "compared", "incomplete paired profile"
             )
-        future = preview(case, policy, result, after, out, before=args.before)
+        future = preview(case, policy, result, after, out, before=args.before, aux_trace=private)
         if future:
             comparison["new_control"] = digest(cfg)
         save(out / "after.json", after)
@@ -743,6 +781,9 @@ def run(args, out):
             "switch_vision_layout",
             "switch_visual_tokens",
             "switch_speculation",
+            "switch_aux_trace",
+            "switch_draft_trace",
+            "switch_visual_trace",
             "switch_weight_files",
             "switch_hybrid_layout",
             "switch_upstream",
@@ -800,6 +841,7 @@ def run(args, out):
         )
     report = dict(
         schema="joint-review/v1",
+        **benchmark,
         mode=args.mode,
         scope=policy["scope"],
         history_before=args.before,
@@ -820,6 +862,7 @@ def run(args, out):
         after=comparison,
         action=decision["action"],
         next_request=decision.get("request"),
+        **({"auxiliary_audit": result["auxiliary_audit"]} if "auxiliary_audit" in result else {}),
         remaining=decision["remaining"],
         **({"gp_calibration": result["gp_calibration"]} if "gp_calibration" in result else {}),
         device_requested=False,
@@ -841,6 +884,11 @@ def manifest(folder):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["rewrite"]:
+        from switch_query_rewrite import main as rewrite_main
+
+        return rewrite_main(argv[1:])
     cli = argparse.ArgumentParser(description=__doc__)
     subs = cli.add_subparsers(dest="mode", required=True)
     for mode in ("demo", "plan"):
@@ -866,6 +914,7 @@ def main(argv=None):
                 "baseline-evidence",
                 "integration",
                 "events",
+                "aux-trace",
             ):
                 s.add_argument("--" + k, type=Path)
         else:
@@ -946,6 +995,11 @@ def main(argv=None):
                 )
             }
             | dict(operator=report["operator"]["action"], replayed=bool(args.replay))
+            | (
+                {"auxiliary_audit": report["auxiliary_audit"]}
+                if "auxiliary_audit" in report
+                else {}
+            )
             | (
                 {
                     "calibration_status": report["gp_calibration"]["status"],

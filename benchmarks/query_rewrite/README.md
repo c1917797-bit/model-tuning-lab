@@ -1,0 +1,66 @@
+# 换模后固定批量性能验证
+
+每次模型切换都要使用仓内的[原始 query_rewrite.jsonl](query_rewrite.jsonl)。新模型先与自己的原生版本配对，通过筛选后再与老模型最优版本配对。每一阶段、每一臂、每一档都覆盖 357 行。不能用并发测试、历史摘要、合成输入或同名规范化文件代替。该约定由[性能验收 Skill](../../.agents/skills/ascend-benchmark-evidence/SKILL.md)和[换模流程](../../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)共同使用。
+
+## 先核对输入
+
+在仓库根目录执行以下命令。检查不加载模型、不分配设备。缺少文件、文件内容或换行变化都会使检查失败。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite inspect
+~~~
+
+原文件为 3,305,726 字节，SHA-256 为 `a7a1c93be3a64843d2a4e316f39fbe1bd2c9d4bc7b8bb28776d121e0154b056e`。按物理行保留 357 条原始请求，其中 335 种不同文本。用文件摘要和行号标识请求，保留顺序和重复权重。读取 `question` 的完整 ChatML，保留末尾 assistant 标记，不补换行、不重复套模板、不自动添加特殊 token。关闭前缀缓存。若目标分词器不能正确解释原格式，报告不兼容。任何转换另建协议，对照和候选一起重测。
+
+四个批宽的最小公倍数为 80。前 320 行是可在四档整批执行的最大公共前缀。余下 37 行每档必测，最后一批从开头按顺序补足，保留原行号。主表只用前 320 行，尾部计时和异常单列。补位不算新增样本。
+
+| 固定 Batch | 每臂每轮主测批数 | 补测批数 | 补位行数 | 原始行数 |
+|---:|---:|---:|---:|---:|
+| 1 | 320 | 37 | 0 | 357 |
+| 5 | 64 | 8 | 3 | 357 |
+| 8 | 40 | 5 | 3 | 357 |
+| 16 | 20 | 3 | 11 | 357 |
+
+## 冻结可比条件
+
+先核对实际权重、分词器、运行配置、插件版本和硬件拓扑。准备本地 `arms.json`，顶层为 `new_native`、`new_optimized`、`old_best` 三个对象。每个对象都要有真实的 `model_sha256`、`tokenizer_sha256`、`runtime_sha256`、`hardware_sha256` 和正整数 `devices`。三臂硬件与卡数相同，新模型两臂的权重和分词器相同，运行摘要覆盖实际生效参数且能区分优化。老模型必须有不同的权重身份。无可信制品时保留缺件状态，禁止填虚拟摘要当作实测。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite plan --arms arms.json --out plan.json --warmups 1 --repeats 3 --max-tokens 512
+~~~
+
+默认每档预热一轮，实测三轮，交替对照与候选顺序。温度 0，种子 0，自然 EOS。默认输出上限 512，按业务需要在开始前统一冻结。触顶、空输出、错误或输出漂移不能直接通过筛选。不得挑选较快轮次。主测报告逐轮 TTFT、TPOT、端到端时延分位数、输出 token/s、请求/s、稳定性和各卡峰值显存。分词器不同时跨模型只比较请求吞吐与可比时延。单独保留卡时、环境和回收证据。
+
+## 授权后的执行与回放
+
+仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是读入的计划对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。
+
+~~~python
+import switch_query_rewrite as benchmark
+
+first = benchmark.collect(plan, activate)
+first_tail = benchmark.collect(plan, activate, section="coverage")
+screen = benchmark.report(plan, first, first_tail)
+if screen["ready_for_old_best"]:
+    prior = dict(prior=first, prior_coverage=first_tail)
+    second = benchmark.collect(plan, activate, **prior)
+    second_tail = benchmark.collect(plan, activate, section="coverage", **prior)
+    comparison = benchmark.report(plan, second, second_tail, **prior)
+~~~
+
+按顺序采集并保持同一单调时钟。已有私有回执时可离线复核。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite report plan.json first.json first-tail.json
+python -B -X utf8 scripts/switch_loop.py joint rewrite report plan.json second.json second-tail.json --prior first.json --prior-coverage first-tail.json
+~~~
+
+[逐请求校验和指标口径](../../docs/SWITCH_REWRITE_METRICS.md)说明可比性及拒绝原因。单份 `verify` 只能诊断当前记录。完整报告缺档、缺补测或复用激活标识时应失败。检查每档失败原因，保留退化、超时和未测项。`ready_for_old_best` 只决定能否进入第二阶段。`coverage.full_chain` 只说明四份回执完成关联复核。两者均不代表换代提速、精度通过或设备授权。
+
+## 证据边界
+
+所有 `answer` 为空，只能核对输出一致性，不能评业务准确率。继续按[质量和服务验收](../../docs/SWITCH_P0.md)独立评估数据集和业务敏感集，分别测试在线并发 1、5、8、16，复核激活与回退。仓内 CPU 回归使用原文和字节回调，覆盖真实输入的排批、计时采集与证据校验，不产生模型推理性能结论。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_query_rewrite -k switch_rewrite
+~~~

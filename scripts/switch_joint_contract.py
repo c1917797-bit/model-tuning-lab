@@ -10,14 +10,14 @@ ARRIVALS = "joint-arrivals/v1"
 LIMITS = ("ttft_ratio", "tpot_ratio", "throughput_ratio")
 KEYS = ("ttft_ms", "tpot_ms", "throughput_tps")
 BOUNDS = ("max_ttft_ms", "max_tpot_ms", "min_throughput_tps")
-_AUX_PINS = ("vision_config_sha256", "speculation_sha256")
+_AUX_PINS = ("vision_config_sha256", "speculation_sha256", "auxiliary_trace_sha256")
 
 
 def uses_auxiliary(case):
     """Recognize extensions in a case or serialized protocol, even if explicitly empty."""
     return (
         any(k in case for k in ("speculation", "vision_config", *_AUX_PINS))
-        or "vision_config" in case.get("model", {})
+        or any(k in case.get("model", {}) for k in ("vision_config", "visual_processor_sha256"))
         or any("vision" in w for w in case.get("workloads", ()))
     )
 
@@ -27,10 +27,14 @@ def _auxiliary_pins(case, policy):
         return {}
     require(policy["scope"] == "offline", "auxiliary planning is offline only")
     require(
-        not any(k in case for k in ("vision_config", *_AUX_PINS)),
+        not any(k in case for k in ("vision_config", "vision_config_sha256", "speculation_sha256")),
         "misplaced auxiliary identity",
     )
     pins = {}
+    if "auxiliary_trace_sha256" in case:
+        pins["auxiliary_trace_sha256"] = case["auxiliary_trace_sha256"]
+    if "visual_processor_sha256" in case["model"]:
+        require("auxiliary_trace_sha256" in pins, "missing visual processor trace binding")
     if "vision_config" in case["model"]:
         vision = case["model"]["vision_config"]
         require(type(vision) is dict, "missing vision_config")
@@ -170,8 +174,12 @@ def target_for(model, protocol):
     # with a forecast attached cannot be mistaken for an executed arrival trace.
     p = protocol
     auxiliary = {k: p[k] for k in _AUX_PINS if k in p}
-    if uses_auxiliary(p) or "vision_config" in model:
+    if uses_auxiliary(p) or "vision_config" in model or "visual_processor_sha256" in model:
         require(p["scope"] == "offline", "auxiliary planning is offline only")
+        require(
+            "visual_processor_sha256" not in model or "auxiliary_trace_sha256" in auxiliary,
+            "missing visual processor trace binding",
+        )
         require(
             "speculation" not in p
             and "vision_config" not in p
