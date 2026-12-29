@@ -1,5 +1,7 @@
 # Model Tuning Lab
 
+模型切换验证请从[维护者工作流](docs/SWITCH_LOOP.md)开始。另见[算法和真机决策](docs/SWITCH_ALGORITHMS.md)、[演讲稿](docs/SWITCH_AGENT_TALK.md)和[洞察库周报](docs/INSIGHT_BRIDGE.md)。
+
 面向昇腾推理优化的维护者工具库。用 **30 个仓库级 Skill** 规划论文复现、定位瓶颈、验证性能与质量，并交付可回退的运行时补丁。具体模型实现和在测候选由各实验分支维护。
 
 | 我想做什么 | 从哪里开始 |
