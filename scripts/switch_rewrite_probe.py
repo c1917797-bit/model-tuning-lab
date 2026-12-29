@@ -11,6 +11,7 @@ import switch_rewrite_capture as capture
 import switch_rewrite_cost as cost
 import switch_rewrite_execution as execution
 import switch_rewrite_metrics as metrics
+import switch_rewrite_probe_usage as usage
 import switch_rewrite_sites as sites
 from switch_trial import digest, require, script_id
 
@@ -106,6 +107,8 @@ def request(
             "graph",
             "traffic",
             "rewrite_probe",
+            "rewrite_probe_usage",
+            "rewrite_usage",
             "rewrite_cost",
             "rewrite_budget",
             "rewrite_clock",
@@ -161,7 +164,7 @@ def sequence(req):
                 yield cell, repeat, name
 
 
-def collect(req, root, activate, export, *, timeout_s=120, model_path=None):
+def collect(req, root, activate, export, *, timeout_s=120, model_path=None, clock_sha256=None):
     """Already authorized owner supplies profiled engine and post-release exporter.
 
     export(sample_sha256, activation_sha256) returns a local export manifest.
@@ -185,43 +188,62 @@ def collect(req, root, activate, export, *, timeout_s=120, model_path=None):
         and 1e-9 <= timeout_s <= 86400,
         "invalid profiler callbacks or deadline",
     )
-    return _run(audit, activate, export, workload.corpus(), timeout_s)
+    raw = workload.corpus()
+    require(not (audit.root / MANIFEST).exists(), "existing profile evidence")
+    with usage.journal(audit.root, audit.pin, clock_sha256) as log:
+        return _run(audit, activate, export, raw, timeout_s, log=log)
 
 
-def _run(audit, activate, export, raw, timeout_s):
+def _run(audit, activate, export, raw, timeout_s, *, log=None):
     req = audit.req
     plan = req["plan"]
     records = []
     seen = set()
-    paid = 0
-    outstanding = req["quoted_ns"]
-    for cell, repeat, name in sequence(req):
-        require(paid + outstanding <= req["limit_ns"], "insufficient remaining profiling budget")
+    require(log is not None or plan["scope"] == "fixture", "profile journal required")
+    require(not audit.charges and not audit.closed, "start with a fresh profile audit")
+    for index, (cell, repeat, name) in enumerate(sequence(req)):
+        if not audit.affordable():
+            if log:
+                log.write("stop", reason="budget")
+            raise ValueError("insufficient remaining profiling budget")
         start = time.perf_counter_ns()
+        reason = "capture"
         try:
             arm = capture._arm(
                 plan,
                 name,
                 cell["groups"],
                 raw,
-                activate,
+                log.track(activate, plan, index, start) if log else activate,
                 seen,
                 int(timeout_s * 1e9),
                 purpose="msprof",
             )
             released = time.perf_counter_ns()
+            if log:
+                log.write("release", released_ns=released)
+            reason = "export"
             bound = deepcopy(export(arm["sample_sha256"], arm["activation_sha256"]))
-        except Exception:
+            row = dict(arm=arm, export=bound, started_ns=start, released_ns=released)
+            reason = "audit"
+            audit.add(cell, repeat, name, row)
+            if log:
+                log.write("accept", record_sha256=digest(row))
+            records.append(row)
+        except BaseException as error:
+            if log:
+                log.stop(reason, time.perf_counter_ns())
+            if not isinstance(error, Exception):
+                raise
             raise ValueError(
-                "profile capture or export failed; preserve release and failure records"
+                "profile capture or export failed; review profile-usage before proceeding"
             ) from None
-        row = dict(arm=arm, export=bound, started_ns=start, released_ns=released)
-        audit.add(cell, repeat, name, row)
-        records.append(row)
-        predicted = cell["card_ns"][name]
-        paid += audit.charges[-1]
-        outstanding -= predicted
     bundle = dict(schema=BUNDLE, request=req, records=records)
+    if log:
+        log.write("done")
+        bundle["journal"] = log.events
+        usage.verify(req, log.events, records=records)
+    paid = sum(audit.charges)
     return bundle, dict(
         charged_floor_ns=paid,
         overrun_ns=max(0, paid - req["limit_ns"]),

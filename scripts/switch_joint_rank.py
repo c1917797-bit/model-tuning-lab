@@ -414,7 +414,8 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
             layouts.add(layout)
             shortlist.append(item)
     shortlist = shortlist + [x for x in options if x not in shortlist]
-    shortlist = budget.shortlist(shortlist, remaining, efficient) if budget else shortlist[:12]
+    ordered = shortlist
+    shortlist = budget.shortlist(ordered, remaining, efficient) if budget else ordered[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
     if (efficient or reserved) and len(rows) < 2 and remaining >= 2 and not cold(shortlist[0])[0]:
@@ -431,53 +432,82 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
                 shortlist = [seed] + [item for item in shortlist if item is not seed]
     if len(rows) >= 2:
         x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
-        q = [encode(case, i["settings"], profile) for i in shortlist]
-        # A first trial can consume the entire card budget even when two slots
-        # remain. Exclude only the continuations it cannot actually fund.
-        successors = None
-        method = "two" if remaining >= 2 and len(q) >= 2 else "one"
-        if price is not None:
-            successors = [
-                [remaining >= 2 and i != j and affordable(a, b) for j, b in enumerate(shortlist)]
-                for i, a in enumerate(shortlist)
+        y = [r["margins"] for r in rows]
+
+        def edges(batch):
+            return [
+                [
+                    remaining >= 2 and i != j and (not budget or affordable(a, b))
+                    for j, b in enumerate(batch)
+                ]
+                for i, a in enumerate(batch)
             ]
-            if not any(map(any, successors)):
-                method = "one"
-        elif method == "one":
-            # A final slot has no successor even with no card-second limit.
-            successors = [[False] * len(q) for _ in q]
-        costs = (
-            [budget.screen(v) / switch_screen_budget.NS for v in shortlist] if efficient else None
-        )
-        terminal = (
-            [budget.terminal(v) / switch_screen_budget.NS for v in shortlist]
-            if efficient and reserved
-            else None
-        )
-        ranked = search(
-            x,
-            [r["margins"] for r in rows],
-            q,
-            successors=successors,
-            card_seconds=costs,
-            **({"pass_costs": terminal} if terminal is not None else {}),
-            **({"calibration": state} if state is not None else {}),
-        )
-        enriched = []
-        for prediction in ranked:
-            if not enabled and state is not None:
-                # Shadow replay must choose and price the original, uncorrected policy.
-                raw = prediction["raw_gp"]
-                prediction = dict(raw, raw_gp=raw, shadow_gp=prediction)
-            row = dict(shortlist[prediction["index"]], predicted_margins=prediction["margins"])
-            row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
-            if efficient:
-                row["expected_total_card_seconds"] = math.fsum(
-                    [budget.spent / switch_screen_budget.NS, row["expected_card_seconds"]]
-                )
-            enriched.append(row)
-        shortlist = enriched
+
+        def predict(batch, mask):
+            q = [encode(case, i["settings"], profile) for i in batch]
+            costs = (
+                [budget.screen(v) / switch_screen_budget.NS for v in batch] if efficient else None
+            )
+            terminal = (
+                [budget.terminal(v) / switch_screen_budget.NS for v in batch]
+                if efficient and reserved
+                else None
+            )
+            ranked = search(
+                x,
+                y,
+                q,
+                successors=mask,
+                card_seconds=costs,
+                **({"pass_costs": terminal} if terminal is not None else {}),
+                **({"calibration": state} if state is not None else {}),
+            )
+            enriched = []
+            for prediction in ranked:
+                if not enabled and state is not None:
+                    # Shadow replay must choose and price the original, uncorrected policy.
+                    raw = prediction["raw_gp"]
+                    prediction = dict(raw, raw_gp=raw, shadow_gp=prediction)
+                row = dict(batch[prediction["index"]], predicted_margins=prediction["margins"])
+                row.update({k: v for k, v in prediction.items() if k not in ("index", "margins")})
+                if efficient:
+                    row["expected_total_card_seconds"] = math.fsum(
+                        [budget.spent / switch_screen_budget.NS, row["expected_card_seconds"]]
+                    )
+                enriched.append(row)
+            return enriched
+
+        successors = edges(shortlist)
+        method = "two" if any(map(any, successors)) else "one"
+        shortlist = predict(shortlist, successors)
         if efficient:
+
+            def rate(item):
+                return (item[EFFICIENCY], item["pass_probability"], cold(item))
+
+            if len(options) > len(shortlist):
+                # The quadratic budget limits conditional pairs, not first-draw
+                # marginals. Share the same draws and calibration across batches.
+                inside = {item["candidate"] for item in shortlist}
+                other = [v for v in options if v["candidate"] not in inside]
+                singles = []
+                for start in range(0, len(other), 12):
+                    batch = other[start : start + 12]
+                    singles.extend(predict(batch, [[False] * len(batch) for _ in batch]))
+                common["marginal_candidates"] = len(options)
+                if method == "one":
+                    shortlist.extend(singles)
+                else:
+                    # Stop after a miss is always legal. Do not lose to a
+                    # cheaper one-step policy excluded by the initial hints.
+                    best = max(singles, key=rate)
+                    if best[EFFICIENCY] > max(v[EFFICIENCY] for v in shortlist):
+                        anchor = items[best["candidate"]]
+                        promoted = [anchor] + [v for v in ordered if v is not anchor]
+                        batch = budget.shortlist(promoted, remaining, True)
+                        batch.sort(key=cold, reverse=True)
+                        shortlist = predict(batch, edges(batch))
+                        common["promoted_single"] = best["candidate"]
             # At the last real continuation use updated observations in the
             # same conditional decision as the simulated second draw. With
             # further budget, reoptimize the rolling two-step rate.
@@ -492,14 +522,13 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
                 shortlist.sort(
                     key=lambda i: (i["continuation_value"], i[EFFICIENCY], cold(i)), reverse=True
                 )
+                shortlist = shortlist[:12]
                 if shortlist[0]["continuation_value"] <= 0:
                     return dict(
                         **common, action="efficiency_stop", method=method, ranking=shortlist
                     )
             else:
-                shortlist.sort(
-                    key=lambda i: (i[EFFICIENCY], i["pass_probability"], cold(i)), reverse=True
-                )
+                shortlist = sorted(shortlist, key=rate, reverse=True)[:12]
         else:
             # Compare unrounded acquisition scores. Only an exact tie can be
             # broken by earlier success, then lower first-trial spend and hints.

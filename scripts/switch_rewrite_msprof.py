@@ -15,6 +15,7 @@ import switch_rewrite_export as exporter
 import switch_rewrite_exposure as exposure
 import switch_rewrite_metrics as metrics
 import switch_rewrite_probe as probe
+import switch_rewrite_probe_usage as usage
 from switch_trial import digest, require
 
 PIN = "rewrite_profile_sha256"
@@ -105,8 +106,13 @@ class Replay:
         self.routes = {}
         self.charges = []
         self.closed = 0
+        self.outstanding = req["quoted_ns"]
+
+    def affordable(self):
+        return sum(self.charges) + self.outstanding <= self.req["limit_ns"]
 
     def add(self, cell, repeat, name, row):
+        require(self.affordable(), "insufficient remaining profiling budget")
         metrics._fields(row, "arm export started_ns released_ns")
         arm = row["arm"]
         run = metrics._run_arm(self.plan, cell, arm, name, self.state, purpose="msprof")
@@ -194,6 +200,7 @@ class Replay:
             if repeat >= self.plan["warmups"]:
                 self.samples[part, cell["batch"], name].append(aligned)
         self.charges.append(max(cell["card_ns"][name], devices * (end - start)))
+        self.outstanding -= cell["card_ns"][name]
 
     def result(self, bundle, *, sources=None, model_path=None):
         rows = {}
@@ -247,15 +254,37 @@ class Replay:
 
 
 def replay(bundle, root, *, sources=None, model_path=None):
-    metrics._fields(bundle, "schema request records")
+    keys = "schema request records"
+    if "journal" in bundle:
+        keys += " journal"
+        if "leases" in bundle:
+            keys += " leases"
+    metrics._fields(bundle, keys)
     require(bundle["schema"] == probe.BUNDLE, "wrong profiler evidence schema")
     req = bundle["request"]
     audit = Replay(req, Path(root), model_path=model_path)
+    require("journal" in bundle or req["plan"]["scope"] == "fixture", "profile journal required")
+    closed = None
+    if "journal" in bundle:
+        disk = usage.read(Path(root))
+        require(digest(disk) == digest(bundle["journal"]), "profile journal changed on disk")
+        closed = usage.verify(req, disk, records=bundle["records"], ledger=bundle.get("leases"))
     seq = list(probe.sequence(req))
     metrics._array(bundle["records"], len(seq))
     for (cell, repeat, name), row in zip(seq, bundle["records"]):
         audit.add(cell, repeat, name, row)
-    return audit.result(bundle, sources=sources, model_path=model_path)
+    report = audit.result(bundle, sources=sources, model_path=model_path)
+    if closed is not None:
+        for key in (
+            "journal_sha256",
+            "lease_ledger_sha256",
+            "lease_verified",
+            "lease_card_ns",
+            "charged_floor_ns",
+            "overrun_ns",
+        ):
+            report[key] = closed[key]
+    return report
 
 
 def profile(case, root, *, model_path=None):
@@ -285,6 +314,11 @@ def main(argv):
     pack.add_argument("--allocations", action="store_true")
     pack.add_argument("--runtime-site", choices=(sites.LABEL,))
     pack.add_argument("--model", type=Path)
+    recover = sub.add_parser("profile-usage")
+    recover.add_argument("request", type=Path)
+    recover.add_argument("directory", type=Path)
+    recover.add_argument("--leases", type=Path)
+    recover.add_argument("--out", type=Path, required=True)
     check = sub.add_parser("profile")
     check.add_argument("directory", type=Path)
     check.add_argument("--sources", type=Path)
@@ -310,6 +344,13 @@ def main(argv):
         }
         brief["request_sha256"] = digest(result)
         brief["groups_per_round_per_arm"] = sum(len(c["groups"]) for c in result["schedule"])
+    elif args.action == "profile-usage":
+        result = usage.verify(
+            load(args.request),
+            usage.read(args.directory),
+            ledger=load(args.leases) if args.leases else None,
+        )
+        brief = result
     else:
         bundle = load(args.directory / probe.MANIFEST)
         result = replay(
@@ -326,6 +367,7 @@ def main(argv):
             "allocation_log_checked": result["allocation_log_checked"],
             "directions": {k: r["dominant"] for k, r in result["primary"].items()},
             "overrun_ns": result["overrun_ns"],
+            "lease_verified": result["lease_verified"],
             "performance_evidence": False,
         }
     with args.out.open("x", encoding="utf-8") as file:

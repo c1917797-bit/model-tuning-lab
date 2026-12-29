@@ -395,7 +395,15 @@ def analyze(model_path, catalog, *, config_path=None):
     plan = None
     if not gaps:
         try:
-            plan = cover(list(nodes), options, pairs)
+            plan = cover(
+                list(nodes),
+                options,
+                pairs,
+                intervention={
+                    key: {"reuse": 0, "adapt": 2, "new": 4}[match["mode"]]
+                    for key, match in matches.items()
+                },
+            )
         except ValueError as exc:
             if str(exc) != "no verified feasible cover":
                 raise

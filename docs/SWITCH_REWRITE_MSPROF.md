@@ -19,12 +19,13 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite profile-plan ../private/c
 ~~~python
 from switch_rewrite_probe import collect
 
-bundle, cost = collect(request, directory, activate, export, timeout_s=120)
+bundle, cost = collect(request, directory, activate, export, timeout_s=120,
+                       clock_sha256=verified_clock_sha256)
 ~~~
 
 `request` 是上述私有计划对象。`activate` 遵守[引擎契约](SWITCH_REWRITE_CAPTURE.md)，实际状态须独立核实为 `measurement_purpose=msprof`。每次关闭并释放后，`export(sample_sha256, activation_sha256)` 返回同名两个标识、[逐 Rank 文件清单 files](SWITCH_REWRITE_EXPORT.md) 和按 Rank 排列的[校时记录 clocks](SWITCH_REWRITE_CLOCK.md)。保存 `bundle` 为私有目录下的 `rewrite-msprof.json`，CSV 使用相对于该目录的路径。每个激活的导出须覆盖全部被测窗口，不能重复使用活跃导出。校时误差可能跨步、无归属、活跃步无任务、输出漂移、激活不匹配或余款不足均阻止继续。
 
-按每次报价和从激活前到释放后的时长乘卡数取大值，再求和。此项不能证明实际租约、故障或导出全部费用。调用方负责外部超时、硬限额、独立记账和失败留档。文件摘要只能验证一致性。缺少原始导出、时钟证明或可信适配器时，不能推断实际执行。
+每次使用独立私有目录，在首次激活前保存计划。采集器按每次报价和从激活前到释放后的时长乘卡数取大值。无论成功或中止，按[独立采样核账](SWITCH_REWRITE_PROBE_USAGE.md)复核日志、实际租期及清理费用。完整包需保留 `journal`，真实采样用于选点前必须同时提供 `leases`。超支、缺失或中断都不自动授权重试。调用方仍负责外部超时、硬限额、历史扣费和独立资源账单。文件摘要只能验证一致性。
 
 ## 同一激活的主机依赖
 

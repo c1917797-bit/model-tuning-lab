@@ -202,6 +202,8 @@ def _context(row):
 
 def planning(case, plan, data):
     """Use only the original native control as a prior. Never fit target results as labels."""
+    require(not data["overrun_ns"], "profiling overrun cannot guide tuning")
+    require(data["synthetic"] or data["lease_verified"], "unsettled profiling leases")
     base, cfg = _layout(plan["preflight"]["profiles"], CONTROL)
     require(
         digest(cfg) == digest(case["baseline"])
@@ -232,9 +234,6 @@ def planning(case, plan, data):
     warnings = []
     if any(c["dominant"] != dominant for c in cells):
         warnings.append("batch_disagreement")
-        dominant = "unknown"
-    if data["overrun_ns"]:
-        warnings.append("profiling_overrun")
         dominant = "unknown"
     return dict(
         schema="switch-rewrite-prior/v1",

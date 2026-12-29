@@ -861,6 +861,7 @@ def run(args, out):
             "switch_rewrite_usage",
             "switch_rewrite_abort",
             "switch_rewrite_probe",
+            "switch_rewrite_probe_usage",
             "switch_rewrite_msprof",
             "switch_rewrite_clock",
             "switch_rewrite_export",
@@ -990,7 +991,7 @@ def manifest(folder):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["rewrite"]:
-        if argv[1:2] in (["profile-plan"], ["profile"]):
+        if argv[1:2] in (["profile-plan"], ["profile"], ["profile-usage"]):
             from switch_rewrite_msprof import main as profile_main
 
             return profile_main(argv[1:])

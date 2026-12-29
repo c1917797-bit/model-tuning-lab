@@ -8,62 +8,123 @@ from statistics import NormalDist
 import numpy as np
 
 
-def cover(nodes, options, interactions, *, intervention=None):
-    """Binary exact cover. null pair cost forbids incompatible implementations."""
+def _cover_weights(costs, names, options, tiers, nodes):
+    """Integer price units above four base-(N+1) digits for the scope of changes."""
+    scale = math.lcm(*(c.denominator for c in costs))
+    prices = [c.numerator * (scale // c.denominator) for c in costs]
+    unit = math.gcd(*prices) or 1
+    weights = [p // unit for p in prices]
+    if tiers is not None:
+        if set(tiers) != set(names) or any(
+            type(v) is not int or v not in range(5) for v in tiers.values()
+        ):
+            raise ValueError("invalid intervention tiers")
+        base = len(nodes) + 1
+        weights = [v * base**4 for v in weights]
+        for i, key in enumerate(names):
+            if tiers[key]:
+                weights[i] += len(options[key][0]) * base ** (tiers[key] - 1)
+    return weights
+
+
+def _cover_milp(weights, groups, pairs):
+    """Minimize a nonnegative integer score with bounded MILP coefficients."""
     from scipy.optimize import Bounds, LinearConstraint, milp
+
+    # Exactly one candidate in each group is selected. Subtracting these
+    # constants avoids paying for high digits common to all feasible covers.
+    for group in groups:
+        if not group:
+            raise ValueError("no verified feasible cover")
+        offset = min(weights[i] for i in group)
+        for i in group:
+            weights[i] -= offset
+    width = len(weights)
+    bits = 12
+    radix = 1 << bits
+    shifts = list(range(0, max(1, max(weights).bit_length()), bits))[::-1]
+    # At any prefix, dropping the lower digits changes a scaled solution's
+    # objective by less than width. Retain the whole possible carry as an
+    # integer slack. Fixing the single best prefix would lose valid optima.
+    extras = len(shifts) - 1
+    eye = np.eye(width + extras)
+    bounds = Bounds(0, [1] * width + [width] * extras)
+    constraints = [LinearConstraint(eye[group].sum(axis=0), 1, 1) for group in groups]
+    for i, j, k, forbidden in pairs:
+        x, y, z = eye[i], eye[j], eye[k]
+        constraints.extend(
+            (
+                LinearConstraint(z - x, -np.inf, 0),
+                LinearConstraint(z - y, -np.inf, 0),
+                LinearConstraint(x + y - z, -np.inf, 1),
+            )
+        )
+        if forbidden:
+            constraints.append(LinearConstraint(z, 0, 0))
+
+    prefix = 0
+    for stage, shift in enumerate(shifts):
+        objective = np.zeros(len(eye))
+        objective[:width] = [(w >> shift) % radix for w in weights]
+        if stage:
+            objective[width + stage - 1] = radix
+        result = milp(
+            objective,
+            integrality=1,
+            bounds=bounds,
+            constraints=constraints,
+            options={"mip_rel_gap": 0.0},
+        )
+        if not result.success:
+            raise ValueError("no verified feasible cover")
+        chosen = np.rint(result.x)
+        optimum = round(result.fun)
+        prefix = prefix * radix + optimum
+        # Audit the discrete cover, pair indicators and objective independently.
+        if not np.all((bounds.lb <= chosen) & (chosen <= bounds.ub)) or prefix != sum(
+            w >> shift for w, bit in zip(weights, chosen) if bit
+        ):
+            raise ValueError("unverified integer cover")
+        for constraint in constraints:
+            value = constraint.A @ chosen
+            if not np.all((constraint.lb <= value) & (value <= constraint.ub)):
+                raise ValueError("unverified cover constraint")
+        if shift:
+            objective[width + stage] = -1
+            constraints.append(LinearConstraint(objective, optimum, optimum))
+    return chosen[:width]
+
+
+def cover(nodes, options, interactions, *, intervention=None):
+    """Exact cover by decimal hours including pair fees, then by intervention scope."""
+    from fractions import Fraction
+
     names = list(options)
-    n = len(names)
-    if not nodes or len(set(nodes)) != len(nodes) or any(
-        not v[0] or not set(v[0]) <= set(nodes) for v in options.values()
+    if (
+        not nodes
+        or len(set(nodes)) != len(nodes)
+        or any(
+            not v[0] or len(set(v[0])) != len(v[0]) or not set(v[0]) <= set(nodes)
+            for v in options.values()
+        )
     ):
         raise ValueError("invalid graph")
-    eye = np.eye(n + len(interactions))
-    costs = [v[1] for v in options.values()]
-    constraints = []
-    for node in nodes:
-        row = sum((eye[i] for i, key in enumerate(names) if node in options[key][0]),
-                  np.zeros(len(eye)))
-        constraints.append(LinearConstraint(row, 1, 1))
-    for k, (a, b, cost) in enumerate(interactions):
-        x, y, z = eye[names.index(a)], eye[names.index(b)], eye[n+k]
-        costs.append(cost or 0)
-        constraints += [LinearConstraint(z-x, -np.inf, 0), LinearConstraint(z-y, -np.inf, 0),
-                        LinearConstraint(x+y-z, -np.inf, 1)]
-        if cost is None:
-            constraints.append(LinearConstraint(z, 0, 0))
-    result = milp(costs, integrality=1, bounds=Bounds(0, 1), constraints=constraints,
-                  options={"mip_rel_gap": 0.} if intervention is not None else None)
-    if not result.success:
-        raise ValueError("no verified feasible cover")
-    if intervention is not None:
-        # Sum affected component counts as base-(N+1) digits. One higher
-        # intervention beats every combination of lower digits. Never mix
-        # these units with hours using an arbitrary epsilon in the objective.
-        if (set(intervention) != set(names) or any(
-                type(v) is not int or v not in range(5) for v in intervention.values())):
-            raise ValueError("invalid intervention tiers")
-        tiers = [len(options[k][0]) * (len(nodes)+1)**(intervention[k]-1)
-                 if intervention[k] else 0 for k in names] + [0]*len(interactions)
-        if len(set(intervention.values())) > 1 and any(
-                tiers[i] and result.x[i] > .5 for i in range(n)):
-            from decimal import Decimal
-
-            def hours(solution):
-                return sum(Decimal(str(c)) for c, x in zip(costs, solution.x) if x > .5)
-
-            best = hours(result)
-            # Scale the constraint relative to the quoted budget. Check the
-            # chosen discrete costs independently of the solver's tolerances.
-            scale = 1e6 / max(1., float(best))
-            bound = LinearConstraint(np.asarray(costs)*scale, -np.inf, float(best)*scale)
-            second = milp(tiers, integrality=1, bounds=Bounds(0, 1),
-                          constraints=[*constraints, bound], options={"mip_rel_gap": 0.})
-            if second.success and (hours(second), round(second.fun)) < (
-                    best, round(np.dot(tiers, result.x))):
-                return dict(selected=[k for i, k in enumerate(names) if second.x[i] > .5],
-                            cost=float(hours(second)))
-    return dict(selected=[k for i, k in enumerate(names) if result.x[i] > .5],
-                cost=float(result.fun))
+    groups = [[i for i, key in enumerate(names) if node in options[key][0]] for node in nodes]
+    prices = [options[key][1] for key in names]
+    pairs = []
+    for a, b, fee in interactions:
+        pairs.append((names.index(a), names.index(b), len(prices), fee is None))
+        prices.append(0 if fee is None else fee)
+    if any(type(p) not in (int, float) or not math.isfinite(p) or p < 0 for p in prices):
+        raise ValueError("invalid cover price")
+    costs = [Fraction(str(p)) for p in prices]
+    weights = _cover_weights(costs, names, options, intervention, nodes)
+    chosen = _cover_milp(weights, groups, pairs)
+    try:
+        hours = float(sum(c for c, bit in zip(costs, chosen) if bit))
+    except OverflowError as exc:
+        raise ValueError("unrepresentable cover cost") from exc
+    return dict(selected=[key for key, bit in zip(names, chosen) if bit], cost=hours)
 
 
 EFFICIENCY = "pass_probability_per_card_second"

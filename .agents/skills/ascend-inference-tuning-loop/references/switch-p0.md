@@ -29,6 +29,12 @@ shows blocking, release and successful retry on the same rank. Keep sampling
 separate from all four timed batches. Apply the [transfer checks](../../../../docs/SWITCH_TRANSFER_GUARD.md)
 before borrowing evidence. Exclude exact retests from cross-model scoring
 and preserve negative outcomes.
+Include interactions in [total effort](../../../../docs/SWITCH_PLANNER_ORACLE.md).
+Prefer reuse on equal cost, including graph matches. When optimizing pass
+probability per card-second, [check affordable single trials](../../../../docs/SWITCH_LOOKAHEAD_COST.md)
+before stopping. Reconcile [separate profiling attempts](../../../../docs/SWITCH_REWRITE_PROBE_USAGE.md)
+with their closed leases, including the last failed export. Never send
+unsettled engine profiles or overruns into the predictor.
 Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.

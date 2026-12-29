@@ -130,7 +130,8 @@ class BudgetCases(unittest.TestCase):
     def test_explicit_efficiency_changes_one_step_only_when_requested(self):
         self.seed_history(same_device_count=False)
         self.policy["budget"] = 3
-        for row, scale in zip(self.rows, (1.01, 1.30)):
+        # A strict rate/probability tradeoff across the full priced pool.
+        for row, scale in zip(self.rows, (1.11, 1.14)):
             row.update(margins=[1 - scale, 1 - scale, 1 / scale - 1], screening_pass=False)
         default = self.select()["ranking"]
         self.policy["objective"] = "pass_probability"
@@ -193,7 +194,9 @@ class BudgetCases(unittest.TestCase):
         fixture.case["price"] = dict(self.case["price"], card_seconds=2000)
         fixture.policy.update(objective=EFFICIENCY, case_sha256=digest(fixture.case))
         history = []
-        for scale in (1.08, 1.12):
+        # Leave both positive and negative continuation values after the
+        # ranking also checks the best one-step policy outside the shortlist.
+        for scale in (1.04, 1.29):
             step = fixture.plan(history)["decision"]
             history.append(fixture.simulate(step["request"], (scale, scale)))
         first = fixture.plan(history)["decision"]
