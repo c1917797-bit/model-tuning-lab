@@ -96,6 +96,7 @@ Review the registry and the active lesson gates first. No remote action is impli
    recovery pending until authorized service runs prove them for all required processes.
 6. Predeclare the [performance](../../ascend-benchmark-evidence/SKILL.md) and
    [quality](../../ascend-model-quality-evaluation/SKILL.md) contracts per checkpoint.
-   Gate service timing on numerical and deterministic checks. Keep the fixed Batch 16
-   screen separate from the repeated concurrency matrix. Run paired quality scoring
+   Gate service timing on numerical and deterministic checks. Verify the four
+   query_rewrite widths independently of the Batch 16 scheduling and cache screen
+   and the repeated concurrency matrix. Run paired quality scoring
    in fresh service instances only after performance passes. Record every missed gate.

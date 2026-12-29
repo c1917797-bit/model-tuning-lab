@@ -118,6 +118,19 @@ class QueryRewrite(unittest.TestCase):
         with self.assertRaises(ValueError):
             flow.report(self.plan, main, tail)
 
+    def test_copyable_goal_includes_the_required_workload(self):
+        # A maintainer can resume from the /goal block alone, without the preamble.
+        text = (ROOT / "docs/SWITCH_GOAL.md").read_text(encoding="utf-8")
+        goal = text.split("~~~text\n/goal ", 1)[1].split("\n~~~", 1)[0]
+        info = flow.inspect()
+        widths = "、".join(str(b["batch"]) for b in info["batches"])
+        self.assertIn(flow.DATA.relative_to(ROOT).as_posix(), goal)
+        self.assertIn("固定 Batch " + widths, goal)
+        self.assertIn("并发 " + widths, goal)
+        for rows in ("main_requests", "coverage_requests", "all_requests"):
+            self.assertIn(str(info["batches"][0][rows]), goal)
+        self.assertIn("joint rewrite report", goal)
+
     def test_routing_and_cli(self):
         for task in (
             "换模后固定批量性能验证",
