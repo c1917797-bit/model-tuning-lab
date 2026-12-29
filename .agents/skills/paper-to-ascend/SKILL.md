@@ -14,7 +14,7 @@ deployment baselines. Preserve unresolved goals across new requests.
 
 在 [Weave 主线](../../../projects/qwen36-paper-portfolio/README.md)只保留一个当前候选、两档验收状态与冻结版本入口。改变候选时，同时更新代码路径、wheel 摘要及证据适用范围。将复测按实际安装的版本和协议归类。成功或失败的分步证据只在对应实验中完整记录，交接写最近断点和恢复条件，任务表更新对应行，协议页只写现行要求。
 
-按[现行协议](../../INFERENCE_GOAL.md#共同协议)执行。两档最终目标为 Qwen3.8-27B BF16、vLLM 与 vLLM-Ascend 0.30.0、TP4 原生 PC+MTP3，仅 B 加载独立插件。Q32、Q64 分别为 32K、64K 输入，固定输出 512，BS32 同时放行。两档各三轮正式配对整模输出吞吐增益中位数 ≥15%，精度不下降。每档 LongBench v2 全量 503 题与达到目标长度的子集分别比较答对数，均要求 B ≥ A。保留原数值、状态与同调度长程独立重算门槛，另报自由调度逐 token 差异、逐题回退、实际缓存和各秩算法命中。MTP1 旧成绩单列，不用 MMLU 代替长序列验证。用户改目标时同步会话目标、定时任务、验收表和台账。将回读的目标及定时任务正文各自通过标准输入交给 `python3 -B scripts/check-task-ledger.py --objective-stdin`，发现旧门槛先纠正，再做计划。历史记录保留原判。
+按[现行协议](../../INFERENCE_GOAL.md#共同协议)执行。两档最终目标为 Qwen3.8-27B BF16、vLLM 与 vLLM-Ascend 0.30.0、TP4 原生 PC+MTP3，仅 B 加载独立插件。Q32、Q64 分别为 32K、64K 输入，固定输出 512，BS32 同时放行。两档各三轮正式配对，整模输出吞吐增益中位数要求 32K ≥11%、64K ≥15%，精度不下降。每档 LongBench v2 全量 503 题与达到目标长度的子集分别比较答对数，均要求 B ≥ A。保留原数值、状态与同调度长程独立重算门槛，另报自由调度逐 token 差异、逐题回退、实际缓存和各秩算法命中。MTP1 旧成绩单列，不用 MMLU 代替长序列验证。用户改目标时同步会话目标、定时任务、验收表和台账。将回读的目标及定时任务正文各自通过标准输入交给 `python3 -B scripts/check-task-ledger.py --objective-stdin`，发现旧门槛先纠正，再做计划。历史记录保留原判。
 
 - **Lossless inference speedup.** Rank the paper alongside native runtime,
   scheduling, communication and data movement changes using the

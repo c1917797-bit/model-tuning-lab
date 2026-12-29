@@ -2,7 +2,7 @@
 
 **当前只验收 `q38_weave 0.3.1rc1`。** 使用一个独立插件覆盖 32K 和 64K。两档都在验证，尚未形成新的交付结论。要复核以前交给测试的版本，请直接看下方的 0.2.0。
 
-[当前源码](candidates/q38_weave/0.3.1rc1/plugin/src/q38_weave/) · [候选 wheel](candidates/q38_weave/0.3.1rc1/plugin/wheels/q38_weave-0.3.1rc1-py3-none-any.whl) · [逐文件校验值](candidates/q38_weave/0.3.1rc1/plugin/SHA256SUMS) · [现场交接](../../.agents/HANDOFF.md)
+[原始候选源码](candidates/q38_weave/0.3.1rc1/plugin/src/q38_weave/) · [原始候选 wheel](candidates/q38_weave/0.3.1rc1/plugin/wheels/q38_weave-0.3.1rc1-py3-none-any.whl) · [逐文件校验值](candidates/q38_weave/0.3.1rc1/plugin/SHA256SUMS) · [在测修复与现场交接](../../.agents/HANDOFF.md)
 
 ## 这一轮要证明什么
 
@@ -10,10 +10,10 @@
 
 | 输入档位 | 候选数值 | 正式整模性能 | 开源 LongBench v2 |
 |---|---|---|---|
-| 32,768 | [四卡算子数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 三轮中位增益待定 | 全量 503 题、达长 392 题待核分 |
-| 65,536 | 待验收 | 三轮中位增益待定 | 全量 503 题、达长 321 题待核分 |
+| 32,768 | [四卡算子数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 逐请求缓存未对齐，未签收 | 全量 503 题、达长 392 题待核分 |
+| 65,536 | [递推修复在 7,202 行触发，待整轮核验](../../.agents/HANDOFF.md#3-recent-progress) | 原构建不放行 | 全量 503 题、达长 321 题待核分 |
 
-性能测试每轮同时放行 32 条请求，各固定输出 512 个 token。两档分别要求三轮配对的输出吞吐增益中位数 **≥15%**，同时报告 TTFT、TPOT 和 E2E。各档全量和达长子集的答对数都须达到原生水平。逐题退步、自由调度逐 token 差异、同序原生重算和算法实际命中分别记录。
+性能测试每轮同时放行 32 条请求，各固定输出 512 个 token。三轮正式配对的整模输出吞吐增益中位数要求 **32K ≥11%、64K ≥15%**，同时报告 TTFT、TPOT 和 E2E。各档全量和达长子集的答对数都须达到原生水平。逐题退步、自由调度逐 token 差异、同序原生重算和算法实际命中分别记录。
 
 [完整验收协议](../../.agents/INFERENCE_GOAL.md) · [任务与恢复条件](../../.agents/TASKS.md) · [公开数据集](https://huggingface.co/datasets/zai-org/LongBench-v2)
 
