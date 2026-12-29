@@ -1,0 +1,6 @@
+{
+ "scope":"synthetic teaching case, no device measurements",
+ "graph":{"nodes":["attention","gate","cache"],"options":{"old":[["attention"],0],"gate":[["gate"],1],"fusion":[["attention","gate"],3],"state":[["cache"],0]},"interactions":[["old","gate",5],["fusion","state",1]]},
+ "gp":{"x":[[0,0],[1,0],[0,1],[1,1]],"y":[[-0.4,0.2,0.1,0.1],[0.2,-0.1,0.3,0.1],[-0.2,0.3,-0.1,0.1],[0.1,0.1,0.2,-0.1]],"candidates":[[0.5,0.5],[1,0.4],[0.2,0.8]]},
+ "transfer":{"history":[[[1,0],4],[[1,1],3]],"target":[1,0],"probes":[1.4,1.5,1.6,1.5],"noise":0.5,"cost":0.4}
+}
