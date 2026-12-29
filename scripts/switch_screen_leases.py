@@ -1,0 +1,169 @@
+"""Audit closed step leases after the joint decision and its rewrite handoff were replayed."""
+
+import switch_rewrite_separation as separation
+from switch_rewrite_usage import _claim, _number
+from switch_trial import digest, require
+from switch_tuning import bound_sha
+
+
+def _fields(row, keys):
+    require(type(row) is dict and row.keys() == set(keys.split()), "screen lease fields")
+
+
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def _step(row, proofs, lease, charge):
+    """Verify arm clocks separately. Extra occupied cards and idle time cannot cover short runs."""
+    usage = row["screen_usage"]
+    by_arm = usage["by_arm"]
+    sides = ("control", "treatment")
+    require(
+        usage["schema"] == "switch-screen-usage/v1"
+        and type(by_arm) is dict
+        and by_arm.keys() == set(sides)
+        and _positive(charge)
+        and _positive(usage["charged_ns"])
+        and _positive(usage["quoted_ns"])
+        and _positive(usage["observed_floor_ns"])
+        and type(usage["declared_overhead_ns"]) is int
+        and usage["declared_overhead_ns"] >= 0
+        and charge
+        == usage["charged_ns"]
+        == max(usage["quoted_ns"], usage["observed_floor_ns"] + usage["declared_overhead_ns"]),
+        "screen usage price drift",
+    )
+    # Each fixed workload restarts with a paired AB warmup. A mixed trace
+    # covers all workloads in one common window and has only one warmup pair.
+    cells = 1 if "wall" in row else len(row["cells"])
+    stamps = lease["activations"]
+    require(
+        cells > 0 and type(stamps) is list and len(stamps) == len(proofs),
+        "missing screen activations",
+    )
+    repeats, extra = divmod(len(proofs), 2 * cells)
+    require(not extra and 4 <= repeats <= 11, "invalid screen round count")
+    clocks = {side: [0, 0] for side in sides}
+    cursor = lease["start_ns"]
+    for j, (stamp, (sample, ranks)) in enumerate(zip(stamps, proofs)):
+        _fields(stamp, "sample_sha256 ranks_sha256 start_ns end_ns")
+        start, end = stamp["start_ns"], stamp["end_ns"]
+        turn = (j // 2) % repeats
+        side = sides[(turn % 2) ^ (j % 2)]
+        cards = len(ranks)
+        require(
+            stamp["sample_sha256"] == sample
+            and stamp["ranks_sha256"] == digest(ranks)
+            and cards == by_arm[side]["cards"]
+            and cards <= lease["devices"]
+            and _number(start)
+            and _number(end)
+            and cursor <= start < end <= lease["end_ns"],
+            "screen activation order, topology or clock",
+        )
+        clocks[side][int(turn > 0)] += (end - start) * cards
+        cursor = end
+    total_floor = 0
+    for side in sides:
+        data = by_arm[side]
+        floor, warmup = data["observed_floor_ns"], data["warmup_floor_ns"]
+        warm, measured = clocks[side]
+        require(
+            _positive(data["cards"])
+            and _positive(data["activations"])
+            and _positive(warmup)
+            and _positive(floor)
+            and warmup <= floor
+            and warm >= warmup
+            and measured >= floor - warmup,
+            "screen arm below warmup or measurement floor",
+        )
+        total_floor += floor
+    # Ceil(a) + ceil(b) differs from ceil(a+b) by at most one nanosecond.
+    require(0 <= total_floor - usage["observed_floor_ns"] <= 1, "screen observed floor drift")
+    actual = (lease["end_ns"] - lease["start_ns"]) * lease["devices"]
+    return dict(
+        step=lease["step"],
+        actual_ns=actual,
+        screen_charge_ns=charge,
+        charged_ns=max(actual, charge),
+        activations=len(stamps),
+        devices=lease["devices"],
+    )
+
+
+def verify(plan, decision, ledger, *, executions):
+    """Register only leases, atomically after checking the whole private ledger."""
+    _fields(ledger, "schema plan_sha256 decision_sha256 clock_sha256 leases")
+    rows = decision["observations"]
+    selection = decision["decision"]
+    budget = selection["screen_budget"]
+    charges = budget["screen_charges_ns"]
+    leases = ledger["leases"]
+    require(
+        plan["scope"] in ("fixture", "offline_engine")
+        and decision["scope"] in ("offline", "service")
+        and selection["action"] == "screening_pass"
+        and budget["rewrite_reserved"] is True
+        and ledger["schema"] == "switch-screen-leases/v1"
+        and ledger["decision_sha256"] == digest(decision)
+        and ledger["plan_sha256"] == digest(plan) == selection["rewrite_validation"]["plan_sha256"]
+        and type(leases) is list
+        and type(charges) is list
+        and len(leases) == len(charges) == len(rows) > 0
+        and rows[-1]["screening_pass"] is True
+        and all(r["scope"] == decision["scope"] and r["hard_failures"] == [] for r in rows),
+        "different or incomplete screen handoff",
+    )
+    hardware = plan["arms"]["new_native"]["hardware_sha256"]
+    require(bound_sha(hardware), "missing screen hardware")
+    seen = separation.screen(decision)
+    seen.update([hardware, ledger["plan_sha256"], ledger["decision_sha256"]])
+    _claim(seen, ledger["clock_sha256"])
+    steps = []
+    cursor = 0
+    for i, (row, proofs, lease, charge) in enumerate(
+        zip(rows, decision["screen_proofs"], leases, charges)
+    ):
+        _fields(
+            lease,
+            "step lease_sha256 release_sha256 clock_sha256 hardware_sha256 devices start_ns end_ns activations",
+        )
+        _claim(seen, lease["lease_sha256"])
+        _claim(seen, lease["release_sha256"])
+        start, end = lease["start_ns"], lease["end_ns"]
+        require(
+            type(lease["step"]) is int
+            and lease["step"] == i
+            and lease["hardware_sha256"] == hardware
+            and lease["clock_sha256"] == ledger["clock_sha256"]
+            and _number(lease["devices"])
+            and lease["devices"] > 0
+            and _number(start)
+            and _number(end)
+            and cursor <= start < end,
+            "screen lease hardware, step or clock",
+        )
+        steps.append(_step(row, proofs, lease, charge))
+        cursor = end
+    require(
+        _positive(budget["spent_ns"]) and budget["spent_ns"] == sum(charges), "screen total drift"
+    )
+    result = dict(
+        schema="switch-screen-leases-report/v1",
+        scope=decision["scope"],
+        unit="card_ns",
+        ledger_sha256=digest(ledger),
+        clock_sha256=ledger["clock_sha256"],
+        plan_sha256=ledger["plan_sha256"],
+        decision_sha256=ledger["decision_sha256"],
+        total_ns=sum(s["actual_ns"] for s in steps),
+        charged_ns=sum(s["charged_ns"] for s in steps),
+        steps=steps,
+        service_evidence=False,
+        device_requested=False,
+        deployment_permitted=False,
+    )
+    executions._leases(leases)
+    return result

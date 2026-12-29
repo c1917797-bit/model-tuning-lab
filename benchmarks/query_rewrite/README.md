@@ -55,20 +55,9 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite preflight plan.json --pro
 
 仅在另行授权、已核实环境且独立正确性检查通过后，按[引擎回调契约](../../docs/SWITCH_REWRITE_CAPTURE.md)接入调用方持有的引擎。整批同时提交、逐 token 实时返回。计划和回放命令不会启动服务。示例中的 `plan` 是通过复核的 `checked.json` 对象，`activate` 是授权运行方提供的适配器。将四份原始回执分别保存到仓外的私有目录，不要用汇总报告替代原始回执。
 
-~~~python
-import switch_query_rewrite as benchmark
+每次启动前复核[完整任务账本](../../docs/SWITCH_REWRITE_TASK.md)。授权调用方通过 `switch_rewrite_budget.collect_next` 每次只采一段，完成释放并取得新清单后再核算下一段。先提交新模型的主测和补测，通过全部门槛后再提交老模型对照的主测和补测。筛选已扣费用只算一次，补位、空闲、失败和多占用的卡都计入。
 
-first = benchmark.collect(plan, activate)
-first_tail = benchmark.collect(plan, activate, section="coverage")
-screen = benchmark.report(plan, first, first_tail)
-if screen["ready_for_old_best"]:
-    prior = dict(prior=first, prior_coverage=first_tail)
-    second = benchmark.collect(plan, activate, **prior)
-    second_tail = benchmark.collect(plan, activate, section="coverage", **prior)
-    comparison = benchmark.report(plan, second, second_tail, **prior)
-~~~
-
-按顺序采集并保持同一单调时钟。已有私有回执时可离线复核。
+按顺序采集并保持同一单调时钟。以下命令只复算已有私有回执。进入下一阶段还需向 `report` 提供累计账本与独立清单，参数见[总账示例](../../docs/SWITCH_REWRITE_TASK.md)。
 
 ~~~sh
 python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json first.json first-tail.json

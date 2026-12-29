@@ -19,7 +19,7 @@ import switch_joint_accounting as accounting_log
 import switch_joint_transfer as transfer
 import switch_memory as memory
 from switch_trial import digest, require
-from switch_cost import _unique
+from switch_cost import _load, _unique
 
 STRATEGIES = ("zero", "nearest", "calibrated")
 
@@ -168,6 +168,84 @@ def _strategy(trials, key):
     )
 
 
+def _common(trials):
+    common = [t for t in trials if len(t["errors"]) == len(STRATEGIES)]
+    return dict(
+        count=len(common),
+        mae={k: mean(t["errors"][k] for t in common) if common else None for k in STRATEGIES},
+    )
+
+
+def _card_ns(trial, entries):
+    """Reconstruct exact ticks only after accounting.attach accepted the reservation."""
+    cost = trial["cost"]
+    if cost["total_card_seconds"] is None:
+        return None
+    entry = entries[trial["id"]]
+    require(digest(entry) == cost["accounting_sha256"], "changed reservation")
+    total = 0
+    active = None
+    for event in entry["reservation"]["events"]:
+        if event["event"] == "allocate":
+            active = event
+        elif event["event"] == "release":
+            total += (event["ns"] - active["ns"]) * active["cards"]
+            active = None
+    require(total > 0 and active is None, "incomplete reservation")
+    return total
+
+
+def _hours(rows):
+    hours = [row["cost"]["onboarding_hours"] for row in rows]
+    return math.fsum(hours) if hours and None not in hours else None
+
+
+def _budget(trials, bundle, limit):
+    """Audit the common opportunity prefix, never give predictors a target price or label."""
+    entries = {e["experiment_id"]: e for e in bundle["entries"]} if bundle else {}
+    spent = 0
+    charged = {}
+    stop = "end_of_history" if trials else "no_joint_history"
+    for row in trials:
+        if spent == limit:
+            stop = "budget_exhausted"
+            break
+        ns = _card_ns(row, entries)
+        if ns is None:
+            stop = "missing_reviewed_reservation"
+            break
+        if ns > limit - spent:
+            stop = "insufficient_budget"
+            break
+        charged[row["id"]] = ns
+        spent += ns
+    prefix = trials[: len(charged)]
+    strategies = {}
+    for key in STRATEGIES:
+        attempts = [t for t in prefix if t["attempts"][key]]
+        strategies[key] = dict(
+            **_strategy(prefix, key),
+            attempt_card_ns=sum(charged[t["id"]] for t in attempts),
+            negative_transfer_card_ns=sum(
+                charged[t["id"]] for t in attempts if t["unsafe_or_unprofitable"]
+            ),
+            attempt_onboarding_hours=_hours(attempts),
+        )
+    return dict(
+        scope="Common chronological evaluation cost. Attempt costs are subsets, not savings.",
+        limit_card_ns=limit,
+        spent_card_ns=spent,
+        remaining_card_ns=limit - spent,
+        stop=stop,
+        first_excluded=trials[len(prefix)]["id"] if len(prefix) < len(trials) else None,
+        charged_card_ns=charged,
+        targets=len(prefix),
+        onboarding_hours=_hours(prefix),
+        strategies=strategies,
+        common=_common(prefix),
+    )
+
+
 def holdout(
     root=memory.ROOT,
     *,
@@ -177,6 +255,7 @@ def holdout(
     cases=None,
     accounting=None,
     runtime_reviews=None,
+    budget_card_ns=None,
 ):
     """Use only evidence available strictly before each target experiment day."""
     require(
@@ -185,6 +264,10 @@ def holdout(
         and math.isfinite(cost)
         and cost >= 0,
         "invalid noise or cost",
+    )
+    require(
+        budget_card_ns is None or (type(budget_card_ns) is int and budget_card_ns >= 0),
+        "invalid card nanosecond budget",
     )
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
     root = Path(root).resolve()
@@ -225,10 +308,14 @@ def holdout(
                 **forecast,
             )
         )
-    common = [t for t in trials if len(t["errors"]) == len(STRATEGIES)]
+    common = _common(trials)
     result = dict(
         schema="switch-joint-holdout/v1",
-        status="comparable" if common else "no_common_labels" if trials else "no_joint_history",
+        status="comparable"
+        if common["count"]
+        else "no_common_labels"
+        if trials
+        else "no_joint_history",
         scope="Reviewed cross-model forecasts only. Window costs exclude setup, warmup and teardown.",
         negative_transfer_definition="Recommended transfer later rejected, unmatched or gain <= cost",
         error_scope="MAE on matched outcomes only. Common MAE requires all three forecasts.",
@@ -237,15 +324,16 @@ def holdout(
         gain_cost_threshold=cost,
         targets=len(trials),
         strategies={k: _strategy(trials, k) for k in STRATEGIES},
-        common=dict(
-            count=len(common),
-            mae={k: mean(t["errors"][k] for t in common) if common else None for k in STRATEGIES},
-        ),
+        common=common,
         trials=trials,
         deployment_permitted=False,
     )
     if accounting is not None:
+        if budget_card_ns is not None:
+            accounting = _load(accounting)  # One file snapshot for verification and exact ticks.
         result["accounting"] = accounting_log.attach(history, trials, accounting, before=cutoff)
+    if budget_card_ns is not None:
+        result["budget"] = _budget(trials, accounting, budget_card_ns)
     return result
 
 
@@ -256,6 +344,7 @@ def main():
         "--runtime-reviews", type=Path, help="Private runtime compatibility reviews"
     )
     parser.add_argument("--accounting", type=Path, help="Private reviewed cost bundle")
+    parser.add_argument("--budget-card-ns", type=int, help="Common evaluation budget in card ns")
     parser.add_argument(
         "--before", help="Exclude experiments and reviews on or after this day (YYYY-MM-DD)"
     )
@@ -273,6 +362,7 @@ def main():
         cost=args.cost,
         cases=cases,
         accounting=args.accounting,
+        budget_card_ns=args.budget_card_ns,
         runtime_reviews=(
             json.loads(
                 args.runtime_reviews.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique

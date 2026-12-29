@@ -119,6 +119,8 @@ def request(
             "rewrite_probe_usage",
             "rewrite_profile_series",
             "rewrite_separation",
+            "rewrite_task",
+            "screen_leases",
             "rewrite_usage",
             "rewrite_cost",
             "rewrite_budget",

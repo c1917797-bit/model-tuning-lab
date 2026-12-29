@@ -865,6 +865,8 @@ def run(args, out):
             "switch_rewrite_probe_usage",
             "switch_rewrite_profile_series",
             "switch_rewrite_separation",
+            "switch_rewrite_task",
+            "switch_screen_leases",
             "switch_rewrite_msprof",
             "switch_rewrite_clock",
             "switch_rewrite_export",

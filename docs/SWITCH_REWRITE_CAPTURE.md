@@ -8,17 +8,15 @@
 
 引擎采集使用[核对过分词、权重与容量的计划](SWITCH_REWRITE_PREFLIGHT.md)。普通 `plan.json` 只能用于规划。采集前在独立的可用性检查中确认每个后端都能提供真实的输入 ID 和逐 token 事件。
 
-~~~python
-from switch_query_rewrite import collect, report
+正式任务按[整项额度](SWITCH_REWRITE_TASK.md)逐次准备经审核的 `inputs`。下例只展示一次已授权回调。输入包含 `plan`、`price`、`limit_ns`、`task_manifest`、`task_sha256`、全部已完成的 `receipts` 和对应的累计账本。使用过筛选时还需 `decision` 和 `screen_ledger`，使用过独立诊断时带上 `diagnostic` 及相应摘要。
 
-front = collect(plan, activate, timeout_s=120)
-tail = collect(plan, activate, section="coverage")
-if report(plan, front, tail)["ready_for_old_best"]:
-    prior = dict(prior=front, prior_coverage=tail)
-    comparison = collect(plan, activate, **prior)
-    comparison_tail = collect(plan, activate, section="coverage", **prior)
-    comparison_report = report(plan, comparison, comparison_tail, **prior)
+~~~python
+from switch_rewrite_budget import collect_next
+
+receipt = collect_next(activate=activate, timeout_s=120, **inputs)
 ~~~
+
+核实资源释放后再追加原始回执，更新外部账本、清单及独立摘要。每完成一组主测与补测就执行带核账输入的 `report`。缺少总账的离线回放只复算性能。调用方自行检查单次授权、额度和时限。
 
 [统一入口](../benchmarks/query_rewrite/README.md)从仓内原文件重建完整的 `request_sha256 → question` 映射。逐条对原始字符串的 UTF-8 字节计算 SHA-256，与 `plan.prompts` 核对。保留所有空格、换行和 ChatML 边界，禁止再次套用聊天模板。两个请求即使原文相同，也按计划中的独立请求编号处理。
 

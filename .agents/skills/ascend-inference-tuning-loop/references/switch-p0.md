@@ -7,6 +7,11 @@ before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+Before any budgeted continuation, [reconcile the whole allocation](../../../../docs/SWITCH_REWRITE_TASK.md).
+Check screening, failed attempts, independent profiles and both formal pairs
+against the separately retained lease register. Apply both the shared limit
+and the remaining handoff balance. For cross-model reviews, compare the three
+policies on [the same paid history](../../../../docs/SWITCH_TRANSFER_BUDGET_GUARD.md).
 Start the delivery table from `fixed_batch_matrix`. Keep both comparisons
 unmeasured until their original main and tail receipts replay. Preserve the
 separate optimized measurement inside each comparison. When screening or

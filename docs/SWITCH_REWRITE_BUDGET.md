@@ -4,6 +4,8 @@
 
 ## 先看哪一步能承担完整费用
 
+下文不带资源清单的示例仅核对正式子账。启动下一段须按[整项卡时流程](SWITCH_REWRITE_TASK.md)提供 `--task-manifest`、`--task-sha256` 和所有实际使用的阶段记录。经过筛选时附 `--screen-ledger`。只有完整复核才能同时判断阶段和总额度。正式引擎缺件时返回 `task_unverified`。
+
 有筛选或诊断时，执行[跨用途核对](SWITCH_REWRITE_SEPARATION.md)。从第一笔正式预留开始保留同一份决策和诊断摘要。用过独立诊断的正式引擎账本须为每笔成功和失败租约附独立的 `release_sha256`。复用同一凭据或同设备租约重叠会拒绝整份核账。
 
 1. 在本地运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`。按[预检](SWITCH_REWRITE_PREFLIGHT.md)冻结逐请求 token、模型、词表、三臂运行身份、硬件和配置。每个要进入筛选的配置准备一份独立的 `checked.json`。缺少原始文件、生产分词器、权重或布局证明时，保留缺件状态。

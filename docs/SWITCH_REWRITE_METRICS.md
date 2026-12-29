@@ -38,6 +38,8 @@ if (
 
 ## 复核输入
 
+单独给出主测、补测回执时只复算指标。[总账及独立清单](SWITCH_REWRITE_TASK.md)通过后，`ready_for_old_best` 才可能为真。检查 `separation.task` 和 `separation.budget_reasons`，主测数据有效并不保证剩余额度能覆盖换代验收。
+
 引擎回放必须携带[完整预检](SWITCH_REWRITE_PREFLIGHT.md)。计划中的模型权重、分词器、配置、上下文与显存约束须能复核。预检过的每臂回执还需 `settings_sha256`，每条请求还需 `input_ids_sha256`。只报相同的长度无法证明分词一致。按提示文本摘要与模型族核对相同输入的输出，保留物理行号作为独立计费和覆盖单位。输出长度正好达到上限时累计到 `at_limit`，保留原始结束原因，但不通过自然结束筛选。
 
 - `check_plan(plan, section="batches")` 核对四档宽度、完整分组、展开顺序及无重复的请求编号。主测、去掉补位的尾部请求彼此不重叠，两者的并集必须与 `plan.prompts` 一致。相同文本可以来自不同物理行。每条请求的提示摘要取原始 question 的 UTF-8 字节。同一提示和分词器的实际输入 token 数不能漂移。

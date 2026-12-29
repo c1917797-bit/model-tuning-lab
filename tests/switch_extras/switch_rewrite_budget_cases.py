@@ -70,7 +70,7 @@ def receipts(plan):
     return result
 
 
-def traced_fixture(source):
+def traced_fixture(source, *, optimized_chunk=2048):
     """Replay the actual grouped lengths with artificial synchronized rank clocks."""
     plan = deepcopy(source)
     p = plan.pop("preflight")
@@ -78,7 +78,7 @@ def traced_fixture(source):
         spec["execution_schema"] = engine.SCHEMA
     prof = p["profiles"]
     for name, cfg in prof["configs"].items():
-        cfg["prefill_chunk"] = 2048 if name == "new_optimized" else 4096
+        cfg["prefill_chunk"] = optimized_chunk if name == "new_optimized" else 4096
     p = plan["preflight"] = prep._build(plan, prof, p["tokens"], p["manifests"])
     result = receipts(plan)[:2]
     for rec in result:

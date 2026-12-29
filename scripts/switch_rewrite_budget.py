@@ -11,6 +11,7 @@ import switch_rewrite_metrics as metrics
 import switch_rewrite_preflight as prep
 import switch_rewrite_usage as usage
 import switch_rewrite_separation as separation
+import switch_rewrite_task as task
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -116,6 +117,8 @@ def book(entries):
                 "rewrite_usage",
                 "rewrite_abort",
                 "rewrite_separation",
+                "rewrite_task",
+                "screen_leases",
                 "screen_budget",
                 "screen_usage",
                 "planner",
@@ -244,6 +247,9 @@ def account(
     diagnostic=None,
     diagnostic_sha256=None,
     diagnostic_model=None,
+    task_manifest=None,
+    task_sha256=None,
+    screen_ledger=None,
     _blocked=None,
 ):
     """Value the paid prefix and reserve all remaining legs before the next start."""
@@ -269,6 +275,7 @@ def account(
         if failures is not None
         else None
     )
+    inventory = {}
     cross = separation.audit(
         plan,
         prefix,
@@ -279,6 +286,7 @@ def account(
         diagnostic_sha256,
         diagnostic_model,
         blocked=_blocked,
+        inventory=inventory,
     )
     closed = used["total_ns"] if used else 0
     lost = failed["total_ns"] if failed else 0
@@ -327,7 +335,6 @@ def account(
         next_section=list(STEPS[n]) if n < 4 else None,
         next_section_ns=amounts[n] if n < 4 else 0,
         primary_gate=primary,
-        eligible_for_review=n < 4 and not reasons,
         reasons=list(dict.fromkeys(reasons)),
         quote=quote,
         usage=used,
@@ -337,6 +344,36 @@ def account(
         service_evidence=False,
         quality_evidence=False,
     )
+    allocation = task.reconcile(
+        plan,
+        result,
+        amounts,
+        inventory,
+        task_manifest=task_manifest,
+        task_sha256=task_sha256,
+        screen_ledger=screen_ledger,
+        decision=decision,
+        ledger=ledger,
+        failures=failures,
+        previous_account=previous_account,
+        blocked=_blocked,
+    )
+    result["task"] = allocation
+    result["benchmark_shortfall_ns"] = gap
+    result["benchmark_fits"] = gap == 0
+    if allocation is not None:
+        result["reasons"].extend(allocation["reasons"])
+        result["shortfall_ns"] = max(
+            gap,
+            allocation["shortfall_ns"],
+            allocation["prior_shortfall_ns"],
+            allocation["diagnostic_shortfall_ns"],
+        )
+        result["fits_full_protocol"] = result["shortfall_ns"] == 0
+    elif plan["scope"] == "offline_engine":
+        result["reasons"].append("task_unverified")
+        result["fits_full_protocol"] = False
+    result["eligible_for_review"] = n < 4 and not result["reasons"]
     if previous_account is not None:
         result["incremental_paid_ns"] = _continue_account(previous_account, result)
         result["previous_account_sha256"] = digest(previous_account)
@@ -359,6 +396,9 @@ def collect_next(
     diagnostic=None,
     diagnostic_sha256=None,
     diagnostic_model=None,
+    task_manifest=None,
+    task_sha256=None,
+    screen_ledger=None,
     timeout_s=120,
 ):
     """Caller owns authorization, deadlines and lease enforcement. No engine discovery."""
@@ -377,6 +417,9 @@ def collect_next(
         diagnostic=diagnostic,
         diagnostic_sha256=diagnostic_sha256,
         diagnostic_model=diagnostic_model,
+        task_manifest=task_manifest,
+        task_sha256=task_sha256,
+        screen_ledger=screen_ledger,
         _blocked=blocked,
     )
     require(result["eligible_for_review"], "no affordable validated rewrite continuation")
@@ -413,6 +456,7 @@ def main(argv):
     bill.add_argument("--diagnostic", type=Path)
     bill.add_argument("--diagnostic-sha256")
     bill.add_argument("--diagnostic-model", type=Path)
+    task.arguments(bill)
     bill.add_argument("--out", type=Path, required=True)
     args = cli.parse_args(argv)
     read = workload._load
@@ -434,6 +478,7 @@ def main(argv):
             diagnostic=args.diagnostic,
             diagnostic_sha256=args.diagnostic_sha256,
             diagnostic_model=args.diagnostic_model,
+            **task.inputs(args, read),
         )
         brief = {k: v for k, v in data.items() if k not in ("quote", "usage", "failures")}
         brief["account_sha256"] = digest(data)

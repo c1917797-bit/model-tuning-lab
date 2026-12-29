@@ -24,11 +24,13 @@ class Executions:
         self.ids = set()
         self.aliases = set()
         self.windows = []
+        self.leases = []
         self.groups = set()
         self.unbound_releases = 0
 
     def _leases(self, leases):
         for entry in leases:
+            self.leases.append(entry)
             self.ids.add(entry["lease_sha256"])
             if "release_sha256" in entry:
                 self.ids.add(entry["release_sha256"])
@@ -180,6 +182,8 @@ def _profile(plan, directory, pin, model):
     root = series._directory(directory)
     source = root / link.probe.MANIFEST
     index = Executions()
+    pending_review = False
+    reviewed_ns = None
     if source.is_file():
         bundle = series._load(root, link.probe.MANIFEST)
         require(digest(bundle) == pin, "different diagnostic bundle")
@@ -194,7 +198,9 @@ def _profile(plan, directory, pin, model):
         if (root / series.REVIEW).is_file():
             history = series.before(req, root, ledger["clock_sha256"], executions=index)
             data = history.append(req, root, executions=index)
+            reviewed_ns = history.after
         else:
+            pending_review = True
             data = series.inspect(req, root, ledger=ledger, executions=index)
         require(
             req.get("budget_sha256") is not None
@@ -205,10 +211,33 @@ def _profile(plan, directory, pin, model):
         )
         kind = "failed"
     require(control_pin(plan) == control_pin(req["plan"]), "different diagnostic control")
-    return index, kind
+    return (
+        index,
+        kind,
+        dict(
+            actual_ns=data.get("total_lease_card_ns"),
+            charged_ns=data.get("total_charged_ns"),
+            limit_ns=req["limit_ns"],
+            prefix_deficit_ns=data.get("prefix_deficit_ns", 0),
+            pending_review=pending_review,
+            reviewed_ns=reviewed_ns,
+        ),
+    )
 
 
-def audit(plan, receipts, ledger, failures, decision, directory, pin, model, *, blocked=None):
+def audit(
+    plan,
+    receipts,
+    ledger,
+    failures,
+    decision,
+    directory,
+    pin,
+    model,
+    *,
+    blocked=None,
+    inventory=None,
+):
     """Compare only after formal receipts, ledger, failures and handoff have been replayed."""
     selected = decision.get(PIN) if decision else None
     if selected is not None:
@@ -218,8 +247,8 @@ def audit(plan, receipts, ledger, failures, decision, directory, pin, model, *, 
         directory is not None or (pin is None and model is None), "missing diagnostic directory"
     )
     screens = screen(decision) if decision is not None else set()
-    profile, kind = (
-        (Executions(), None) if directory is None else _profile(plan, directory, pin, model)
+    profile, kind, charges = (
+        (Executions(), None, None) if directory is None else _profile(plan, directory, pin, model)
     )
     if selected is not None:
         require(kind == "complete", "failed diagnostic cannot guide screening")
@@ -234,6 +263,8 @@ def audit(plan, receipts, ledger, failures, decision, directory, pin, model, *, 
         require(not formal.unbound_releases, "independent benchmark release proof required")
     if blocked is not None:
         blocked.update(screens | profile.ids | formal.ids)
+    if inventory is not None:
+        inventory.update(profile=profile, formal=formal, screens=screens, diagnostic=charges)
     return dict(
         diagnostic_sha256=pin,
         diagnostic_kind=kind,

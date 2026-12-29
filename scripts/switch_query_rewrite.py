@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import switch_rewrite_metrics as metrics
+import switch_rewrite_task as task
 from switch_trial import digest, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -280,6 +281,7 @@ def report(
             account_sha256=digest(bill),
             budget_reasons=bill["reasons"],
             shortfall_ns=bill["shortfall_ns"],
+            task=bill["task"],
         )
     return dict(
         schema="switch-rewrite-report/v1",
@@ -298,7 +300,9 @@ def report(
         ready_for_old_best=primary["front_gate"]
         and valid
         and plan_data["scope"] == "offline_engine"
-        and (cross is None or not cross["budget_reasons"]),
+        and cross is not None
+        and cross["task"] is not None
+        and not cross["budget_reasons"],
         service_evidence=False,
         quality_evidence=False,
         deployment_permitted=False,
@@ -346,6 +350,7 @@ def main(argv=None):
     full.add_argument("--diagnostic", type=Path)
     full.add_argument("--diagnostic-sha256")
     full.add_argument("--diagnostic-model", type=Path)
+    task.arguments(full)
     args = cli.parse_args(argv)
     if args.action == "inspect":
         result = inspect(args.dataset)
@@ -395,6 +400,9 @@ def main(argv=None):
                 args.diagnostic,
                 args.diagnostic_sha256,
                 args.diagnostic_model,
+                args.task_manifest,
+                args.task_sha256,
+                args.screen_ledger,
             )
         ):
             require(
@@ -410,6 +418,7 @@ def main(argv=None):
                 diagnostic=args.diagnostic,
                 diagnostic_sha256=args.diagnostic_sha256,
                 diagnostic_model=args.diagnostic_model,
+                **task.inputs(args, _load),
             )
         result = report(
             _load(args.plan),
