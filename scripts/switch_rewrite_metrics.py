@@ -416,7 +416,9 @@ def _batch(plan, batch, schedule, control, state):
             same or key in ("requests_per_s", "ttft_p95_ms", "e2e_p95_ms")
         )
         ratios[key] = y / x if comparable and x and y is not None else None
-        if control == CONTROL and ratios[key] is not None and (y < x if key in _RATES else y > x):
+        # Both primary pairs need per-width regressions. Only new_native can
+        # open the front gate. Tail and incomparable metrics have no ratio.
+        if ratios[key] is not None and (y < x if key in _RATES else y > x):
             reasons.append("regression." + key)
     evidence = {}
     if execution.required(plan):

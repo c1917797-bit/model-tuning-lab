@@ -70,6 +70,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 交付四档验收表
 
+逐行查看 `fixed_batch_matrix` 的 `new_native.main_reasons` 和 `old_best.main_reasons`。两列均会标记可比指标的退化。[合成回放](../../docs/SWITCH_REWRITE_METRICS.md)中 Batch 16 的主测请求吞吐比为 0.5，正式表仍为未测。若正式表的 `old_best.candidate_over_control.requests_per_s` 出现同样的数值，表示新优化版请求吞吐只有老模型最优版的一半。此时应同时列出 `regression.requests_per_s`，不得因另三档更快或四份回执已齐而略去。补测只查覆盖和异常，不能为主测补分。
+
 每次模型切换都附下表。第一组比较新模型优化版与原生版，第二组比较新模型优化版与老模型最优版。下表是执行前模板。授权执行后逐格填写实测覆盖行数、两臂指标、差值、失败原因及回执摘要。第二阶段被阻止时说明第一阶段卡在哪一档。主测和补测分别报告，保留每轮结果与退化项。
 
 | 固定 Batch | 每臂每轮应测原始行 | 优化版与原生版 | 优化版与老模型最优版 | TTFT、TPOT、端到端时延、吞吐、显存峰值 |

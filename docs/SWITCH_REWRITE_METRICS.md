@@ -75,10 +75,19 @@ if (
 
 这些阈值仅供离线筛选。空参考答案不能验证业务质量，性能诊断不能代替有标签的下游评测。换代对照不自动选定版本。`fixture` 可在合成数据中测试两阶段跳转，`cpu_diagnostic` 永远关闭前门，二者均标记为诊断。`offline_engine` 的回放只能验证材料内部一致性，摘要无法单独证明引擎诚实上报、实际同步或真实硬件来源，须另行审查执行和激活证据。所有结果都保持 `service_evidence=false`、`quality_evidence=false`、`deployment_permitted=false`。
 
+## 第二组换代对照也要逐档标记退化
+
+在 [两组对照的交付表](../benchmarks/query_rewrite/README.md)中，按固定 Batch 查看 `new_native.main_reasons` 和 `old_best.main_reasons`。候选为这次配对独立计时的 `new_optimized`。可比吞吐比值小于 1，或可比时延比值大于 1，分别记录 `regression.<指标>`。相等不算退化，也不能写成提速。比值为 `null` 时不得推断优劣。所有比值均按前 320 条主测计算，保留其余 37 条的独立核查。
+
+[四份回执反例](../tests/switch_extras/switch_query_rewrite_cases.py)使用仓内原件的行序与排批、合成输出和时钟。前一组全部通过，后一组只有 Batch 16 的旧版更快。请求吞吐比为 0.5，首字与端到端时延比均为 2。分词器不同时报告这三项退化，相同时还报告输出吞吐、TPOT 两项退化。其余三档及补测均无退化标记。即使四份回执齐全、逐行输出一致，仍须报告这一档的回退。
+
+第二组不会重新打开第一组的 `front_gate`。原始回执关联、性能对照、服务验收与有标签的质量验收各自核实。回放夹具不能写入交付表或作为服务收益的迁移训练样本。
+
 ## 本地测试
 
 ```sh
 python -B -X utf8 tests/switch_extras/switch_rewrite_metrics_cases.py
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_query_rewrite_cases.py' -k second_pair -v
 ```
 
-测试使用内存中的合成时间和编号，不读取用户语料。
+第一条只用内存中的合成时间和编号。第二条核对指定原件并使用合成时钟，不加载模型。

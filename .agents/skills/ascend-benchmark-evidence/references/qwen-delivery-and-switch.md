@@ -2,6 +2,8 @@
 
 ## 当前换模必测项
 
+“用我的数据测性能”“用指定数据集跑性能”和“用我指定的数据跑换模性能”也沿用下方原件。每档分别检查 `new_native.main_reasons` 和 `old_best.main_reasons`。出现 `regression.*` 时，写明固定 Batch、对照、指标和候选与对照的比值。某一档退化不能用其他档位的收益抵消。另查 `tail_reasons`、独立精度和服务结果。见[换代反例与核对方法](../../../../docs/SWITCH_REWRITE_METRICS.md)。
+
 固定 Batch 1、5、8、16 必须各自使用[指定原始数据集](../../../../benchmarks/query_rewrite/README.md)。若调优中途复采失败，先按[失败记录和独立审核](../../../../docs/SWITCH_REPROFILE_RECOVERY.md)逐笔结账，禁止把待处理的筛选流当成通过。复核费用时[区分单次突增和持续上涨](../../../../docs/SWITCH_COST_REGIME.md)。不得为重试缩减正式验收的档位或样本数。
 
 若多轮筛选都超出报价，先在相同已完成回执上[核对低估与误拦](../../../../docs/SWITCH_SCREEN_RISK.md)。核算[独立复采](../../../../docs/SWITCH_SCREEN_REPROFILE.md)时必须为筛选和复采分别保留释放凭证。不得从四档验收预留中支付未登记的复采。迁移对照还需列出[负迁移卡时占比](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)，没有可配对历史就保留未评分。

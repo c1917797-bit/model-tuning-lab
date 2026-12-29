@@ -173,7 +173,16 @@
         "model switch",
         "模型切换",
         "query_rewrite.jsonl",
-        "用我给定的数据集进行性能测试",
+        "给定的数据集进行性能测试",
+        "指定数据集进行性能测试",
+        "指定数据集测性能",
+        "跑换模性能",
+        "换模后用我的数据测 1、5、8、16",
+        "用我的数据测性能",
+        "用指定数据集跑性能",
+        "固定 Batch 1、5、8、16 的性能测试",
+        "换模后固定批量性能验证",
+        "query_rewrite 固定批量性能验证",
         "换模性能测试",
         "快速换模",
         "换模成功与失败",
@@ -409,6 +418,24 @@
       "task": "用我给定的数据集进行性能测试",
       "claim": "reuse",
       "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用我指定的数据跑换模性能",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "换模后用我的数据测 1、5、8、16",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用我给定的数据集进行精度测试",
+      "claim": "reuse",
+      "expect": [],
       "stop": false
     },
     {

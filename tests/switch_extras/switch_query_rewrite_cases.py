@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from switch_rewrite_capture_cases import cpu_activate
-from switch_rewrite_metrics_cases import sample_plan
+from switch_rewrite_metrics_cases import receipt_for, sample_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -71,6 +71,49 @@ class QueryRewrite(unittest.TestCase):
             )
             self.assertTrue(all(len(g) == width for g in a["groups"] + b["groups"]))
             self.assertEqual(sum(a["groups"] + b["groups"], []), keys + keys[:pad])
+
+    def test_second_pair_flags_only_comparable_regressions_per_width(self):
+        # The real four-width request schedule, synthetic outputs and clocks only.
+        for same in (False, True):
+            with self.subTest(same_tokenizer=same):
+                arms = sample_plan()["arms"]
+                if same:
+                    arms["old_best"]["tokenizer_sha256"] = arms["new_native"]["tokenizer_sha256"]
+                p = flow.plan(arms, scope="fixture")
+                front = receipt_for(p)
+                earlier = receipt_for(p, section="coverage")
+                main = receipt_for(p, control="old_best", prior=front)
+                tail = receipt_for(p, control="old_best", prior=front, section="coverage")
+                # Old generation wins at Batch 16. Make the tail fast too, but keep
+                # all supplemental measurements out of the primary ratios.
+                for part in (main, tail):
+                    for pair in part["batches"][-1]["rounds"]:
+                        old = next(a for a in pair if a["name"] == "old_best")
+                        for group in old["groups"]:
+                            start = group["start_ns"]
+                            for row in group["requests"]:
+                                for field in ("first_ns", "last_ns", "end_ns"):
+                                    row[field] = start + (row[field] - start) // 4
+                flow.check(p)
+                primary = flow.metrics.verify(p, main, prior=front)
+                extra = flow.metrics.verify_coverage(
+                    p, main, tail, prior=front, prior_coverage=earlier
+                )
+                self.assertTrue(extra["full_chain"] and extra["combined_output_consistent"])
+                self.assertEqual(extra["covered_requests"], 357)
+                self.assertFalse(primary["front_gate"] or primary["service_evidence"])
+                self.assertTrue(all(not b["reasons"] for b in primary["batches"][:-1]))
+                self.assertTrue(all(not b["reasons"] for b in extra["batches"]))
+                last = primary["batches"][-1]
+                ratios = last["candidate_over_control"]
+                self.assertEqual(ratios["requests_per_s"], 0.5)
+                self.assertEqual(ratios["ttft_p95_ms"], 2)
+                self.assertEqual(ratios["tokens_per_s"], 0.5 if same else None)
+                self.assertEqual(ratios["tpot_p95_ms"], 2 if same else None)
+                expected = {"requests_per_s", "ttft_p95_ms", "e2e_p95_ms"}
+                if same:
+                    expected.update(("tokens_per_s", "tpot_p95_ms"))
+                self.assertEqual(set(last["reasons"]), {"regression." + k for k in expected})
 
     def test_missing_edited_or_lf_copy_cannot_replace_input(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -142,6 +185,11 @@ class QueryRewrite(unittest.TestCase):
             "用我给定的数据集进行性能测试",
             "换模后按指定数据集测性能",
             "请用指定数据集进行性能测试",
+            "用我指定的数据跑换模性能",
+            "换模后用我的数据测 1、5、8、16",
+            "用我给定的数据集进行性能测试这个要求也沉淀到我的维护者skill的代码仓中",
+            "用我的数据测性能",
+            "请用指定数据集跑性能",
             "固定 Batch 1、5、8、16 的性能测试",
         ):
             for path in (
@@ -173,6 +221,15 @@ class QueryRewrite(unittest.TestCase):
             "用我给定的数据集进行性能测试",
             "请用 query_rewrite.jsonl 测四档",
             "换模性能测试",
+            "用我指定的数据跑换模性能",
+            "换模后用我的数据测 1、5、8、16",
+            "请用指定数据集进行性能测试",
+            "用我的数据测性能",
+            "请用指定数据集跑性能",
+            "换模后按指定数据集测性能",
+            "固定 Batch 1、5、8、16 的性能测试",
+            "换模后固定批量性能验证",
+            "query_rewrite 固定批量性能验证",
         ):
             skills, warnings = loop.route(dict(mode="joint", task=task))
             self.assertIn(skill, skills)

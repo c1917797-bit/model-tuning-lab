@@ -7,6 +7,10 @@ before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
+Review [per-width regressions](../../../../docs/SWITCH_REWRITE_METRICS.md) for
+both controls. In particular, keep any `old_best.main_reasons` even after
+the four receipts form a complete chain. List affected batches individually.
+When tokenizers differ, compare request throughput, TTFT and E2E latency.
 When sharing a budget, [replay closed leases before every draw](../../../../docs/SWITCH_SCREEN_PREFIX.md).
 Count reviewed interruptions against attempts and card time. If no candidate
 can finish the full protocol, report the gap and preserve the original rows.
