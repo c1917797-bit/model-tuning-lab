@@ -15,7 +15,7 @@ import switch_rewrite_export as exporter
 import switch_rewrite_exposure as exposure
 import switch_rewrite_metrics as metrics
 import switch_rewrite_probe as probe
-import switch_rewrite_probe_usage as usage
+import switch_rewrite_profile_series as series
 from switch_trial import digest, require
 
 PIN = "rewrite_profile_sha256"
@@ -107,9 +107,17 @@ class Replay:
         self.charges = []
         self.closed = 0
         self.outstanding = req["quoted_ns"]
+        self.previous = 0
+        self.history = None
+
+    def bind_history(self, history):
+        require(history.request == self.pin and not self.charges, "different profile history")
+        self.history = history
+        self.previous = history.paid
+        self.state["seen"].update(history.seen)
 
     def affordable(self):
-        return sum(self.charges) + self.outstanding <= self.req["limit_ns"]
+        return self.previous + sum(self.charges) + self.outstanding <= self.req["limit_ns"]
 
     def add(self, cell, repeat, name, row):
         require(self.affordable(), "insufficient remaining profiling budget")
@@ -263,12 +271,20 @@ def replay(bundle, root, *, sources=None, model_path=None):
     require(bundle["schema"] == probe.BUNDLE, "wrong profiler evidence schema")
     req = bundle["request"]
     audit = Replay(req, Path(root), model_path=model_path)
-    require("journal" in bundle or req["plan"]["scope"] == "fixture", "profile journal required")
+    require(
+        req["budget_sha256"] is not None or req["plan"]["scope"] == "fixture",
+        "profile budget identity required",
+    )
+    require("journal" in bundle or req["budget_sha256"] is None, "profile journal required")
     closed = None
     if "journal" in bundle:
-        disk = usage.read(Path(root))
-        require(digest(disk) == digest(bundle["journal"]), "profile journal changed on disk")
-        closed = usage.verify(req, disk, records=bundle["records"], ledger=bundle.get("leases"))
+        closed = series.inspect(
+            req, Path(root), records=bundle["records"], ledger=bundle.get("leases")
+        )
+        require(
+            closed["journal_sha256"] == digest(bundle["journal"]), "profile journal changed on disk"
+        )
+        audit.previous = closed["previous_charged_ns"]
     seq = list(probe.sequence(req))
     metrics._array(bundle["records"], len(seq))
     for (cell, repeat, name), row in zip(seq, bundle["records"]):
@@ -282,6 +298,13 @@ def replay(bundle, root, *, sources=None, model_path=None):
             "lease_card_ns",
             "charged_floor_ns",
             "overrun_ns",
+            "prefix_deficit_ns",
+            "history_sha256",
+            "attempt_sha256",
+            "previous_attempts",
+            "previous_charged_ns",
+            "total_charged_ns",
+            "total_lease_card_ns",
         ):
             report[key] = closed[key]
     return report
@@ -314,10 +337,17 @@ def main(argv):
     pack.add_argument("--allocations", action="store_true")
     pack.add_argument("--runtime-site", choices=(sites.LABEL,))
     pack.add_argument("--model", type=Path)
+    pack.add_argument("--budget-sha256")
+    balance = sub.add_parser("profile-balance")
+    balance.add_argument("request", type=Path)
+    balance.add_argument("directory", type=Path)
+    balance.add_argument("--clock-sha256", required=True)
+    balance.add_argument("--out", type=Path, required=True)
     recover = sub.add_parser("profile-usage")
     recover.add_argument("request", type=Path)
     recover.add_argument("directory", type=Path)
     recover.add_argument("--leases", type=Path)
+    recover.add_argument("--history-sha256")
     recover.add_argument("--out", type=Path, required=True)
     check = sub.add_parser("profile")
     check.add_argument("directory", type=Path)
@@ -337,6 +367,8 @@ def main(argv):
             host_events=args.host_events,
             allocations=args.allocations,
             site=sites.freeze(args.runtime_site, args.model) if args.runtime_site else None,
+            budget_sha256=args.budget_sha256,
+            folder_sha256=series.directory_id(args.out.parent) if args.budget_sha256 else None,
         )
         brief = {
             k: result[k]
@@ -344,11 +376,15 @@ def main(argv):
         }
         brief["request_sha256"] = digest(result)
         brief["groups_per_round_per_arm"] = sum(len(c["groups"]) for c in result["schedule"])
+    elif args.action == "profile-balance":
+        result = series.balance(load(args.request), args.directory, args.clock_sha256)
+        brief = result
     elif args.action == "profile-usage":
-        result = usage.verify(
+        result = series.inspect(
             load(args.request),
-            usage.read(args.directory),
+            args.directory,
             ledger=load(args.leases) if args.leases else None,
+            previous_sha256=args.history_sha256,
         )
         brief = result
     else:
@@ -368,6 +404,7 @@ def main(argv):
             "directions": {k: r["dominant"] for k, r in result["primary"].items()},
             "overrun_ns": result["overrun_ns"],
             "lease_verified": result["lease_verified"],
+            "prefix_deficit_ns": result.get("prefix_deficit_ns", 0),
             "performance_evidence": False,
         }
     with args.out.open("x", encoding="utf-8") as file:

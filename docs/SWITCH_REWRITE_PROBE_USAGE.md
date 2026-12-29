@@ -10,11 +10,11 @@
 2. 每次调用激活器前保存 `begin`，依次记录已核对的激活、释放和已通过原始导出审核的回执摘要。用冻结的四档、预热、实测顺序还原批量、轮次与运行臂。异常时保存停止原因。中断后先查看原目录，不能删除或覆盖旧日志。
 3. 成功时将返回的 `bundle` 原样保存为私有 `rewrite-msprof.json`，保留独立日志和所有原始导出。正式引擎回放要求磁盘日志和包内 `journal` 一致，逐项核对时间、样本、激活及回执摘要。合成测试允许独立构造无日志的 `fixture`。合成样本不能转为设备证据。
 
-在仓库根目录读取中断或完成的尝试。用新文件名保存每份报告。
+在仓库根目录读取中断或完成的尝试。先按[跨次预算流程](SWITCH_REWRITE_PROFILE_SERIES.md)冻结单一预算、目录和时钟。每次尝试将账单存入该次的 `passN/leases.json`。用新文件名保存每份报告。
 
 ~~~sh
 python -B -X utf8 scripts/switch_loop.py joint rewrite profile-usage ../private/probe.json ../private/pass1 --out ../private/open.json
-python -B -X utf8 scripts/switch_loop.py joint rewrite profile-usage ../private/probe.json ../private/pass1 --leases ../private/leases.json --out ../private/settled.json
+python -B -X utf8 scripts/switch_loop.py joint rewrite profile-usage ../private/probe.json ../private/pass1 --leases ../private/pass1/leases.json --out ../private/settled.json
 ~~~
 
 | status | 复核动作 |
@@ -40,7 +40,7 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite profile-usage ../private/
 
 成功包核账后，将完整 `leases.json` 对象加入 `bundle["leases"]`，连同原始记录一起计算新的 `rewrite_profile_sha256`。再次运行 `joint rewrite profile`。原始回放可报告最后一次动作造成的超支。若中途就已不足却仍继续执行，回放拒绝越界记录。未核账的真实采样、未完成的记录以及任何超支都不能进入 `joint plan` 的选点和学习。
 
-**边界**　每次运行只处理一份独立批准的诊断额度。新目录无法证明没有更早的失败。外层预算系统必须保存和独立核实历史摘要、样本及租约，扣除所有前次费用，审查后另行核发剩余额度。日志在异常断电、磁盘写失败或被整套替换时无法证明完整性。回放只检查提交材料的一致性，不能确认授权、外部账单的真实性或训练效果。报告始终保留 `retry_authorized=false`。
+**边界**　同一冻结请求的不同尝试共享诊断额度，每次按原始日志和外部租约重算前次支出。外层预算系统仍须独立保存历史摘要、复核凭证、授权和真实资源限额，防止整套记录被替换或相同经费被重复发放。日志在异常断电或磁盘写失败时可能不完整。回放只检查提交材料的一致性，不能确认授权、外部账单的真实性或优化收益。报告始终保留 `retry_authorized=false`。
 
 ## 本地反例
 

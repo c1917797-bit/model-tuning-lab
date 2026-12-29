@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+四档采集按[事件边界](SWITCH_REWRITE_WORKER_GUARD.md)检查配置和缓存。独立诊断先用 [profile-balance](SWITCH_REWRITE_PROFILE_SERIES.md) 核对每个历史尝试，复核成功并不授权重试。跨模型选择时[汇总同来源复测并估计成对波动](SWITCH_TRANSFER_CALIBRATION_GUARD.md)，保留每条适用的负面记录。
+
 接入方案按[包含成对费用的总工时](SWITCH_PLANNER_ORACLE.md)比较，同价时优先复用。启用单位卡秒过线概率目标时，先用完整可付候选集核对[单步机会与两步选择](SWITCH_LOOKAHEAD_COST.md)。独立采样发生中断或超支时，用 [profile-usage](SWITCH_REWRITE_PROBE_USAGE.md) 核对原始日志和外部账单。未核账的真实采样不能用于选点。
 
 在指定的 `query_rewrite.jsonl` 四档对照中，若要解释某一档的退化，可按[独立采样流程](SWITCH_REWRITE_MSPROF.md)追加证据。选择 `--runtime-site silu_mul --model MODEL.py` 时，把[实际调用行、形状](SWITCH_REWRITE_SITE_CAPTURE.md)与设备任务逐一关联。选择 `--allocations` 时，用[分配等待记录](SWITCH_REWRITE_ALLOCATION.md)核对阻塞、释放及重试。两项均依赖 `--host-events`，默认关闭。静态匹配和显存峰值各自只能提示排查方向。相同目标的重复实测优先使用[已有记录](SWITCH_TRANSFER_GUARD.md)，不作为新的跨模型预测样本。

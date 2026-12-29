@@ -203,6 +203,7 @@ def _context(row):
 def planning(case, plan, data):
     """Use only the original native control as a prior. Never fit target results as labels."""
     require(not data["overrun_ns"], "profiling overrun cannot guide tuning")
+    require(not data.get("prefix_deficit_ns"), "underfunded profiling prefix cannot guide tuning")
     require(data["synthetic"] or data["lease_verified"], "unsettled profiling leases")
     base, cfg = _layout(plan["preflight"]["profiles"], CONTROL)
     require(

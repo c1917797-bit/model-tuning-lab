@@ -35,6 +35,13 @@ probability per card-second, [check affordable single trials](../../../../docs/S
 before stopping. Reconcile [separate profiling attempts](../../../../docs/SWITCH_REWRITE_PROBE_USAGE.md)
 with their closed leases, including the last failed export. Never send
 unsettled engine profiles or overruns into the predictor.
+Before every instrumented attempt, run [profile-balance](../../../../docs/SWITCH_REWRITE_PROFILE_SERIES.md)
+on the next numbered directory. Check all prior releases, independent reviews
+and the externally retained history digest. Reserve the full new pass after
+prior charges. Never reuse a sample, activation, lease or review. Check
+[stream settings](../../../../docs/SWITCH_REWRITE_WORKER_GUARD.md) at every visible event.
+For transfer, [pool matched source retests](../../../../docs/SWITCH_TRANSFER_CALIBRATION_GUARD.md)
+and account for paired run variability. Retain all eligible vetoes.
 Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.

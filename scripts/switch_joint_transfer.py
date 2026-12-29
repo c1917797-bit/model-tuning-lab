@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date
+from fractions import Fraction
+from functools import lru_cache
 import hashlib
+from itertools import combinations_with_replacement
 import math
 import re
 from pathlib import Path
+from statistics import mean, stdev
 
 import numpy as np
 
@@ -16,6 +21,28 @@ import switch_memory as memory
 from switch_joint_contract import protocol_for, target_for, traffic_contract
 from switch_planner import transfer
 from switch_trial import digest, require
+
+
+def _same_mix(p, case):
+    """Only a change of weight units, with identical ordered fixed workloads."""
+    if (
+        p["name"] != jc.PROTOCOL
+        or p.get("traffic") is not None
+        or case.get("traffic") is not None
+        or "baseline_goals" in p
+        or "baseline_goals" in case
+        or len(p["workloads"]) != len(case["workloads"])
+    ):
+        return False
+    ratio = None
+    for src, dst in zip(p["workloads"], case["workloads"]):
+        if not (evidence.positive(src["weight"]) and evidence.positive(dst["weight"])):
+            return False
+        scale = Fraction(str(src["weight"])) / Fraction(str(dst["weight"]))
+        if (ratio is not None and ratio != scale) or dict(src, weight=dst["weight"]) != dst:
+            return False
+        ratio = scale
+    return True
 
 
 def _features(case, policy, profile, cfg, record):
@@ -108,11 +135,15 @@ def _features(case, policy, profile, cfg, record):
     vector = memory._distance(target, {"target": dict(env, workload=target["workload"])})
     if vector is None:
         return None
+    same_mix = _same_mix(p, case)
     for src, dst in zip(loads, case["workloads"]):
         for key in ("input_tokens", "output_tokens", "batch", "weight"):
-            if not evidence.positive(src[key]) or not 0.5 <= src[key] / dst[key] <= 2:
+            if not evidence.positive(src[key]) or not evidence.positive(dst[key]):
                 return None
-            vector.append(math.log2(src[key] / dst[key]) / math.sqrt(len(loads)))
+            ratio = 1 if same_mix and key == "weight" else src[key] / dst[key]
+            if not 0.5 <= ratio <= 2:
+                return None
+            vector.append(math.log2(ratio) / math.sqrt(len(loads)))
     return vector
 
 
@@ -272,11 +303,17 @@ def _groups(history, case, policy, profile, candidates, before):
             if blocked:
                 group["blocked_by"].append(row["id"])
             continue
-        if blocked and memory._same_joint_target(sample["target"], target):
-            # The live exact path excludes this candidate. Replay must not
-            # recommend it solely on the strength of a different model.
-            group["blocked_by"].append(row["id"])
-            continue
+        if blocked:
+            # Unit changes must not erase a known target-side veto. Never
+            # turn this comparison into a fresh exact positive observation.
+            source = sample["target"]
+            if _same_mix(p, case):
+                source = target_for(
+                    dict(source, name=source["model"]), dict(p, workloads=case["workloads"])
+                )
+            if memory._same_joint_target(source, target):
+                group["blocked_by"].append(row["id"])
+                continue
         vector = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
             continue
@@ -291,7 +328,82 @@ def _groups(history, case, policy, profile, candidates, before):
     return groups
 
 
-def _fit(case, policy, group):
+@lru_cache(maxsize=8)
+def _patterns(n):
+    """All unordered n-out-of-n resamples with their ordered multiplicities."""
+    require(3 <= n <= 10, "invalid paired repeat count")
+    draws = list(combinations_with_replacement(range(n), n))
+    ways = [
+        math.factorial(n) // math.prod(math.factorial(k) for k in Counter(row).values())
+        for row in draws
+    ]
+    return np.asarray(draws, dtype=np.intp), np.asarray(ways, dtype=float)
+
+
+def _paired_sd(control, treatment):
+    """Exact empirical bootstrap of the joint-arrivals ratio of arm medians."""
+    require(len(control) == len(treatment), "unpaired wall samples")
+    indices, weights = _patterns(len(control))
+    a = np.median(np.asarray(control, float)[indices], axis=1)
+    b = np.median(np.asarray(treatment, float)[indices], axis=1)
+    gains = b / a - 1
+    if np.all(gains == gains[0]):
+        return 0.0
+    center = np.average(gains, weights=weights)
+    return float(np.sqrt(np.average((gains - center) ** 2, weights=weights)))
+
+
+def _observations(rows, noise):
+    """Pool retests of one source/context and whiten unequal observation errors."""
+    clusters = {}
+    for row, vector, _, _ in rows:
+        p = row["record"]["protocol"]
+        # Hardware, intervention and software compatibility have already passed
+        # group gates. Keep distinct references, runtimes and model states separate.
+        key = digest(
+            [
+                p.get("weights_sha256", p["weight_index_sha256"]),
+                p["config_sha256"],
+                p["runtime_sha256"],
+                p["references"],
+                vector,
+            ]
+        )
+        clusters.setdefault(key, []).append((row, vector))
+
+    observations, details = [], []
+    for members in clusters.values():
+        gains = [r["sample"]["gain"] for r, _ in members]
+        between = stdev(gains) if len(gains) > 1 else None
+        spreads = []
+        for row, _ in members:
+            if row["record"]["protocol"]["name"] == jc.ARRIVALS:
+                wall = row["record"]["results"]["wall"]
+                spreads.append(
+                    _paired_sd(
+                        [r["throughput_tps"] for r in wall["control"]],
+                        [r["throughput_tps"] for r in wall["treatment"]],
+                    )
+                )
+        # Keep one unit of source support. Don't reduce declared noise or assume
+        # independence between repeated observations from the same source.
+        paired = max(spreads, default=None)
+        sigma = max(noise, between or 0, paired or 0)
+        scale = noise / sigma
+        vector = members[0][1]
+        observations.append(([x * scale for x in vector], mean(gains) * scale))
+        details.append(
+            dict(
+                ids=[r["id"] for r, _ in members],
+                paired_sd=paired,
+                between_sd=between,
+                effective_noise=sigma,
+            )
+        )
+    return observations, details
+
+
+def _fit(case, policy, group, *, audit=None):
     rows = group["rows"]
     if group["blocked_by"] or group["exact_ids"] or not rows:
         return None
@@ -304,8 +416,11 @@ def _fit(case, policy, group):
     target = [1.0] + [0.0] * (len(rows[0][1]) - 1)
     try:
         with np.errstate(divide="raise", invalid="raise", over="raise"):
+            observations, details = _observations(rows, policy["noise"])
+            if audit is not None:
+                audit["source_groups"] = details
             fit = transfer(
-                [(v, r["sample"]["gain"]) for r, v, _, _ in rows],
+                observations,
                 target,
                 [],
                 policy["noise"],
@@ -327,6 +442,8 @@ def _fit(case, policy, group):
         runtime_proofs=[proof for _, _, _, proof in rows],
         record_sha256=[r["sha256"] for r, _, _, _ in rows],
     )
+    if len(details) != len(rows) or any(row["paired_sd"] is not None for row in details):
+        features["source_groups"] = details
     content = [
         r["sample"]["canonical_sha256"] for r, *_ in rows if "canonical_sha256" in r["sample"]
     ]

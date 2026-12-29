@@ -1,5 +1,7 @@
 # 联合调优的跨模型先验与反馈校准
 
+按[同源复测和配对波动校验](SWITCH_TRANSFER_CALIBRATION_GUARD.md)保留每笔失败。同一来源、同一设置的重复观测按组计算，并用组内标准差和配对重采样标准差校准观测噪声。固定批只变更相对权重单位时，不应丢失已有否决。原始时序、绝对目标及到达流继续使用各自的约束。
+
 先按[时间与重测反例](SWITCH_TRANSFER_GUARD.md)检查留出资格。计划日仍须在双方运行时审阅有效期内，过去的同目标精确试验优先。已知否决或精确复测时仍保留最近邻的原始数值，但不能把它计为可执行的跨模型预测。
 
 `switch_joint_transfer.priors(root, case, policy, profile, candidates, before=...)` 在没有精确匹配经验时，为排序与目标观测校准提供同一份先验。默认关闭。仅在策略显式设置 `allow_transfer=true` 且 `scope=service` 时读取已审历史。

@@ -80,6 +80,7 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
         train_ids=[],
         blocked_by=[],
         exact_ids=[],
+        source_groups=[],
         unverified_runtimes=[],
         nearest_id=None,
         raw_nearest=None,
@@ -111,7 +112,7 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
             if not (group["blocked_by"] or group["exact_ids"]):
                 output["predictions"]["nearest"] = sample["gain"]
                 output["attempts"]["nearest"] = not blocked
-    fit = transfer._fit(case, policy, group)
+    fit = transfer._fit(case, policy, group, audit=output)
     if output["blocked_by"]:
         output["abstention"] = "negative_veto"
     elif output["exact_ids"]:

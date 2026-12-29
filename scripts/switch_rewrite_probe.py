@@ -12,8 +12,10 @@ import switch_rewrite_cost as cost
 import switch_rewrite_execution as execution
 import switch_rewrite_metrics as metrics
 import switch_rewrite_probe_usage as usage
+import switch_rewrite_profile_series as series
 import switch_rewrite_sites as sites
 from switch_trial import digest, require, script_id
+from switch_tuning import bound_sha
 
 ARMS = (metrics.CONTROL, metrics.CANDIDATE)
 REQUEST = "switch-rewrite-probe/v1"
@@ -50,9 +52,16 @@ def request(
     host_events=False,
     allocations=False,
     site=None,
+    budget_sha256=None,
+    folder_sha256=None,
 ):
-    """Private immutable request. The cap covers only this additional profiling pass."""
+    """The same diagnostic allocation covers the whole series, including failures."""
     workload.check(plan)
+    require(
+        (budget_sha256 is None and folder_sha256 is None)
+        or (bound_sha(budget_sha256) and bound_sha(folder_sha256)),
+        "invalid profile budget or directory identity",
+    )
     if site is not None:
         sites.check(site)
     require(
@@ -108,6 +117,7 @@ def request(
             "traffic",
             "rewrite_probe",
             "rewrite_probe_usage",
+            "rewrite_profile_series",
             "rewrite_usage",
             "rewrite_cost",
             "rewrite_budget",
@@ -122,6 +132,8 @@ def request(
     }
     return dict(
         schema=REQUEST,
+        budget_sha256=budget_sha256,
+        folder_sha256=folder_sha256,
         plan=plan,
         price=price,
         limit_ns=limit_ns,
@@ -151,6 +163,8 @@ def check(req):
         host_events=req["host_events"],
         allocations=req["allocations"],
         site=req["site"],
+        budget_sha256=req["budget_sha256"],
+        folder_sha256=req["folder_sha256"],
     )
     require(digest(req) == digest(rebuilt), "profile selection, code or price drift")
     require(req["fits"], "profile budget too small")
@@ -164,7 +178,17 @@ def sequence(req):
                 yield cell, repeat, name
 
 
-def collect(req, root, activate, export, *, timeout_s=120, model_path=None, clock_sha256=None):
+def collect(
+    req,
+    root,
+    activate,
+    export,
+    *,
+    timeout_s=120,
+    model_path=None,
+    clock_sha256=None,
+    history_sha256=None,
+):
     """Already authorized owner supplies profiled engine and post-release exporter.
 
     export(sample_sha256, activation_sha256) returns a local export manifest.
@@ -189,8 +213,17 @@ def collect(req, root, activate, export, *, timeout_s=120, model_path=None, cloc
         "invalid profiler callbacks or deadline",
     )
     raw = workload.corpus()
+    return _begin(audit, activate, export, raw, timeout_s, clock_sha256, history_sha256)
+
+
+def _begin(audit, activate, export, raw, timeout_s, clock_sha256, history_sha256):
+    """Rebuild the prefix before acquiring the exclusive log for this numbered pass."""
     require(not (audit.root / MANIFEST).exists(), "existing profile evidence")
-    with usage.journal(audit.root, audit.pin, clock_sha256) as log:
+    series.check_directory(audit.req, audit.root)
+    history = series.before(audit.req, audit.root, clock_sha256)
+    history.admit(audit.req, history_sha256, time.perf_counter_ns())
+    audit.bind_history(history)
+    with usage.journal(audit.root, audit.pin, clock_sha256, history=history) as log:
         return _run(audit, activate, export, raw, timeout_s, log=log)
 
 
@@ -200,6 +233,11 @@ def _run(audit, activate, export, raw, timeout_s, *, log=None):
     records = []
     seen = set()
     require(log is not None or plan["scope"] == "fixture", "profile journal required")
+    require(
+        (req["budget_sha256"] is not None) == (audit.history is not None)
+        and (audit.history is not None or plan["scope"] == "fixture"),
+        "profile history required",
+    )
     require(not audit.charges and not audit.closed, "start with a fresh profile audit")
     for index, (cell, repeat, name) in enumerate(sequence(req)):
         if not audit.affordable():
@@ -242,11 +280,13 @@ def _run(audit, activate, export, raw, timeout_s, *, log=None):
     if log:
         log.write("done")
         bundle["journal"] = log.events
-        usage.verify(req, log.events, records=records)
+        usage.verify(req, log.events, records=records, history=audit.history)
     paid = sum(audit.charges)
     return bundle, dict(
         charged_floor_ns=paid,
-        overrun_ns=max(0, paid - req["limit_ns"]),
+        previous_charged_ns=audit.previous,
+        total_charged_ns=paid + audit.previous,
+        overrun_ns=max(0, paid + audit.previous - req["limit_ns"]),
         lease_verified=False,
         performance_evidence=False,
     )

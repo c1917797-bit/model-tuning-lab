@@ -16,12 +16,20 @@ BILL = "switch-rewrite-profile-leases/v1"
 
 
 @contextmanager
-def journal(root, pin, clock):
+def journal(root, pin, clock, *, history=None):
     """Claim the private run directory before activating anything. Never truncate or resume."""
     require(bound_sha(clock) and clock != pin, "need an independent host clock identity")
     with (root / FILE).open("x", encoding="utf-8", newline="\n") as out:
         log = _Journal(out)
-        log.write("header", schema=SCHEMA, request_sha256=pin, clock_sha256=clock)
+        if history:
+            log.identities.update(history.seen)
+        log.write(
+            "header",
+            schema=SCHEMA,
+            request_sha256=pin,
+            clock_sha256=clock,
+            **({"history_sha256": history.pin} if history else {}),
+        )
         yield log
 
 
@@ -100,7 +108,7 @@ def _records(rows, records):
         )
 
 
-def _settle(req, events, rows, ledger, seen):
+def _settle(req, events, rows, ledger, seen, prior, after):
     """Account for spare cards, export gaps in a shared lease and delayed cleanup once."""
     leases._fields(ledger, "schema journal_sha256 clock_sha256 leases")
     clock = events[0]["clock_sha256"]
@@ -112,7 +120,8 @@ def _settle(req, events, rows, ledger, seen):
         and ledger["leases"],
         "wrong profile lease ledger or journal",
     )
-    i = cursor = actual = reserved = 0
+    i = cursor = actual = reserved = deficit = 0
+    remaining = req["quoted_ns"]
     for lease in ledger["leases"]:
         leases._fields(
             lease,
@@ -128,6 +137,7 @@ def _settle(req, events, rows, ledger, seen):
             and lease["released"] is True
             and all(leases._number(x) for x in (begin, end, devices))
             and cursor <= begin < end
+            and (not after or begin > after)
             and type(samples) is list
             and samples
             and i + len(samples) <= len(rows),
@@ -145,6 +155,11 @@ def _settle(req, events, rows, ledger, seen):
                 and item["observed_until_ns"] <= end,
                 "profile lease does not cover its sample, hardware or release",
             )
+            # The next draw must still fund the whole remaining schedule.
+            # Include idle time already spent in the current shared lease.
+            prefix = max(quoted, (item["started_ns"] - begin) * devices)
+            deficit = max(deficit, prior + reserved + prefix + remaining - req["limit_ns"])
+            remaining -= item["quote_ns"]
             quoted += item["charged_floor_ns"]
             i += 1
         amount = devices * (end - begin)
@@ -152,17 +167,32 @@ def _settle(req, events, rows, ledger, seen):
         reserved += max(amount, quoted)
         cursor = end
     require(i == len(rows), "unbilled profile attempts")
-    return actual, reserved
+    return actual, reserved, deficit
 
 
-def verify(req, events, *, records=None, ledger=None):
+def verify(req, events, *, records=None, ledger=None, history=None):
     """Recover even a valid prefix after a hard interruption. Never authorize another run."""
     import switch_rewrite_probe as probe
 
     pin = probe.check(req)
+    return _verified(req, pin, events, records=records, ledger=ledger, history=history)
+
+
+def _verified(req, pin, events, *, records=None, ledger=None, history=None, register=False):
+    """Only for a locally reconstructed request and prefix. No external summary input."""
+    import switch_rewrite_probe as probe
+
+    require(
+        (req.get("budget_sha256") is not None) == (history is not None),
+        "profile requires its budget history",
+    )
+    require(history is not None or req["plan"]["scope"] == "fixture", "profile history required")
+    prior = history.paid if history else 0
+    after = history.after if history else 0
+    require(prior + req["quoted_ns"] <= req["limit_ns"], "insufficient cumulative profiling budget")
     require(type(events) is list and events, "empty profile journal")
     header = events[0]
-    _event(header, "schema request_sha256 clock_sha256")
+    _event(header, "schema request_sha256 clock_sha256" + (" history_sha256" if history else ""))
     require(
         header["kind"] == "header"
         and header["schema"] == SCHEMA
@@ -171,11 +201,21 @@ def verify(req, events, *, records=None, ledger=None):
         "different profile journal",
     )
     schedule = list(probe.sequence(req))
-    seen = {pin, digest(req["plan"]), digest(events)}
-    for arm in req["plan"]["arms"].values():
-        seen.add(digest(arm))
-        seen.update(v for k, v in arm.items() if k.endswith("_sha256") and bound_sha(v))
-    leases._claim(seen, header["clock_sha256"])
+    if history:
+        require(
+            history.request == pin
+            and history.clock == header["clock_sha256"]
+            and header["history_sha256"] == history.pin,
+            "different profile history or clock",
+        )
+        seen = history.seen if register else set(history.seen)
+    else:
+        seen = {pin, digest(req["plan"])}
+        for arm in req["plan"]["arms"].values():
+            seen.add(digest(arm))
+            seen.update(v for k, v in arm.items() if k.endswith("_sha256") and bound_sha(v))
+        leases._claim(seen, header["clock_sha256"])
+    leases._claim(seen, digest(events))
     rows = []
     paid = cursor = 0
     outstanding = req["quoted_ns"]
@@ -198,7 +238,8 @@ def verify(req, events, *, records=None, ledger=None):
                 and entry["index"] == len(rows) < len(schedule)
                 and leases._number(start)
                 and start >= cursor
-                and paid + outstanding <= req["limit_ns"],
+                and (not after or start > after)
+                and prior + paid + outstanding <= req["limit_ns"],
                 "unexpected or unaffordable profile start",
             )
             leases._claim(seen, entry["sample_sha256"])
@@ -215,6 +256,7 @@ def verify(req, events, *, records=None, ledger=None):
                 activation_sha256=None,
                 record_sha256=None,
                 charged_floor_ns=quoted,
+                quote_ns=quoted,
             )
             rows.append(item)
             cursor = start
@@ -258,7 +300,9 @@ def verify(req, events, *, records=None, ledger=None):
             if reason == "budget":
                 _event(entry, "reason")
                 require(
-                    state == "ready" and outstanding and paid + outstanding > req["limit_ns"],
+                    state == "ready"
+                    and outstanding
+                    and prior + paid + outstanding > req["limit_ns"],
                     "incorrect profile budget stop",
                 )
             else:
@@ -293,13 +337,25 @@ def verify(req, events, *, records=None, ledger=None):
         require(reason == "complete", "stopped journal cannot become a profile")
         _records(rows, records)
     actual = None
+    deficit = 0
+    target = None
     if ledger is not None:
-        actual, paid = _settle(req, events, rows, ledger, seen)
+        leases._claim(seen, digest(ledger))
+        actual, paid, deficit = _settle(req, events, rows, ledger, seen, prior, after)
+        target = digest([pin, digest(events), digest(ledger)])
+        leases._claim(seen, target)
     pending = bool(rows and rows[-1]["released_ns"] is None and ledger is None)
     return dict(
         schema="switch-rewrite-profile-usage/v1",
         probe_sha256=pin,
         journal_sha256=digest(events),
+        attempt_sha256=target,
+        history_sha256=history.pin if history else None,
+        previous_attempts=history.attempts if history else 0,
+        previous_charged_ns=prior,
+        total_charged_ns=prior + paid,
+        total_lease_card_ns=None if actual is None else actual + (history.actual if history else 0),
+        prefix_deficit_ns=deficit,
         lease_ledger_sha256=digest(ledger) if ledger is not None else None,
         scope=req["plan"]["scope"],
         status=reason or "interrupted",
@@ -309,8 +365,8 @@ def verify(req, events, *, records=None, ledger=None):
         lease_verified=ledger is not None,
         lease_card_ns=actual,
         charged_floor_ns=paid,
-        overrun_ns=max(0, paid - req["limit_ns"]),
-        remaining_ns=None if ledger is None else max(0, req["limit_ns"] - paid),
+        overrun_ns=max(0, prior + paid - req["limit_ns"]),
+        remaining_ns=None if ledger is None else max(0, req["limit_ns"] - prior - paid),
         retry_authorized=False,
         performance_evidence=False,
         service_evidence=False,
