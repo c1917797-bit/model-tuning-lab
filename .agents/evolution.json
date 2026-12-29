@@ -172,6 +172,9 @@
       "terms": [
         "model switch",
         "模型切换",
+        "query_rewrite.jsonl",
+        "用我给定的数据集进行性能测试",
+        "换模性能测试",
         "快速换模",
         "换模成功与失败",
         "视觉网格",
@@ -185,7 +188,7 @@
       "scope": "新旧模型接入与优化决策，含仅有配置的情形",
       "action": "先核对权重、缓存、图和负载，再查复用、配置和框架适配。明确算子缺口或关键路径收益后才生成。核对视觉网格，MTP 缺少接受和成本证据不加分。保留失败条件，分别验收同模型收益和跨代目标。用原始 query_rewrite.jsonl 做固定 Batch 1、5、8、16 性能测试，每档覆盖 357 行，在线并发另测。上卡须另行授权。",
       "sha256": "796a5433c8c5eaee23402404d0f3fa850b453bde11469a08bca9dcef6121cb51",
-      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "skill_sha256": "f32e9b83f914612ed6b0ce944df39d4d1f1c6b61824e63536b10f8d2d1013005",
       "review_by": "2027-06-24",
       "when": []
     },
@@ -202,7 +205,7 @@
       "scope": "仅限单卡 910B4 BF16 第 3 层合成激活投影筛查",
       "action": "先保留矩阵形状，单独复核同步依赖。8 次和 4 次同步局部通过，不可据此认定整模提速。",
       "sha256": "144241274e9489901ebdfabf46f637622520a05c70ab582b7922cc6f2d557bec",
-      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "skill_sha256": "f32e9b83f914612ed6b0ce944df39d4d1f1c6b61824e63536b10f8d2d1013005",
       "review_by": "2027-06-24",
       "when": [
         "exp-20261229-switch-barriers"
@@ -221,7 +224,7 @@
       "scope": "TP4 引擎的八个短算术请求，含 generate 调用开销",
       "action": "保留同模型输出核对。强制退出与共享内存告警待复核，另验业务流量、质量和卸载，禁止凭该记录部署。",
       "sha256": "de9f348e3d1f4a68f991a9fc8dcd0690b3ca6d178fa6f0b6342a00cdc57821ef",
-      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "skill_sha256": "f32e9b83f914612ed6b0ce944df39d4d1f1c6b61824e63536b10f8d2d1013005",
       "review_by": "2027-06-24",
       "when": [
         "exp-20261229-switch-engine"
@@ -241,7 +244,7 @@
       "scope": "微型 Qwen3Next CPU 的 1.0.0 补丁四组对照，仅限六条复用提示",
       "action": "5 个输入的两种输出长度都出现分进程解码退化，63 时吞吐改善次数不足，64 回退。维持关闭，新假设需新提示独立复核。",
       "sha256": "c76e8962730db1b9f30d2228a6ac3248177a715fa4dbcc1669c8bae0fec43115",
-      "skill_sha256": "ca5d5b1b74c6753547b0160bfd09d696c6875b78c8586f275fda5e3089ebe2b2",
+      "skill_sha256": "f32e9b83f914612ed6b0ce944df39d4d1f1c6b61824e63536b10f8d2d1013005",
       "review_by": "2027-06-24",
       "when": [
         "exp-20261229-switch-gdn-controls"
@@ -398,6 +401,18 @@
     },
     {
       "task": "沉淀换模成功与失败经验",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用我给定的数据集进行性能测试",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用 query_rewrite.jsonl 跑四档",
       "claim": "reuse",
       "expect": ["switch-first"],
       "stop": false

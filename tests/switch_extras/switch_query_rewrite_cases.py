@@ -155,6 +155,32 @@ class QueryRewrite(unittest.TestCase):
         for task in ("用我给定的数据集进行精度测试", "读入指定数据集", "解释 Batch 1、5、8、16"):
             self.assertNotIn(skill, routing.select(catalog, task, "scripts/switch_loop.py"))
 
+    def test_tuning_skill_and_switch_warning_follow_the_actual_matrix(self):
+        skill = "ascend-inference-tuning-loop"
+        loop = switch_joint.switch_loop
+        info = flow.inspect()
+        widths = ", ".join(str(item["batch"]) for item in info["fixed_batch_matrix"])
+        text = (ROOT / ".agents" / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        for expected in (
+            flow.DATA.name,
+            "fixed batch **" + widths + "**",
+            "joint rewrite inspect",
+            "joint rewrite report",
+            str(info["rows"]),
+        ):
+            self.assertIn(expected, text)
+        for task in (
+            "用我给定的数据集进行性能测试",
+            "请用 query_rewrite.jsonl 测四档",
+            "换模性能测试",
+        ):
+            skills, warnings = loop.route(dict(mode="joint", task=task))
+            self.assertIn(skill, skills)
+            self.assertIn("ascend-benchmark-evidence", skills)
+            self.assertIn("switch-first", warnings)
+        _, warnings = loop.route(dict(mode="joint", task="用我给定的数据集进行精度测试"))
+        self.assertNotIn("switch-first", warnings)
+
     def test_copyable_goal_includes_the_required_workload(self):
         # A maintainer can resume from the /goal block alone, without the preamble.
         text = (ROOT / "docs/SWITCH_GOAL.md").read_text(encoding="utf-8")

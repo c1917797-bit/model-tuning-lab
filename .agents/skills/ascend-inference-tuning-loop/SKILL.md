@@ -40,6 +40,16 @@ or an upstream adapter when sufficient. Use the [P0 procedure](references/switch
 for the offline workflow. For a closed route, keep its original decision and
 identify the changed hypothesis before spending another trial.
 
+Every model switch requires the [original query_rewrite.jsonl benchmark](../../../benchmarks/query_rewrite/README.md).
+Before ranking, run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`.
+Reserve all 357 requests at fixed batch **1, 5, 8, 16** for each arm.
+Compare the optimized new model first with its native version, then with the
+best old model. Keep the 320 common rows and 37 tail rows separate in both
+pairs. Only an independently authorized run can supply the four receipts
+for `joint rewrite report`. Mark missing results unmeasured. Keep concurrent
+load tests, profiling, screening and quality evaluations separate. If the
+remaining budget is insufficient, report the gap and preserve all four widths.
+
 Run the controller in the repository root. Keep each round's files in a
 private experiment directory outside Git. Substitute their paths below.
 
