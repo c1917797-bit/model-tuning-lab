@@ -1,0 +1,46 @@
+"""One gated delta update in FP32, not a complete attention or GDN implementation."""
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _delta_step(State, Q, K, V, Decay, Beta, Next, Out, WIDTH: tl.constexpr,
+                BLOCK: tl.constexpr):
+    b = tl.program_id(0)
+    i = tl.arange(0, BLOCK)
+    j = tl.arange(0, BLOCK)
+    offset = b * WIDTH * WIDTH + i[:, None] * WIDTH + j[None, :]
+    valid = (i[:, None] < WIDTH) & (j[None, :] < WIDTH)
+    s = tl.load(State + offset, mask=valid, other=0.0)
+    q = tl.load(Q + b * WIDTH + i, mask=i < WIDTH, other=0.0)
+    k = tl.load(K + b * WIDTH + i, mask=i < WIDTH, other=0.0)
+    v = tl.load(V + b * WIDTH + j, mask=j < WIDTH, other=0.0)
+    decay = tl.load(Decay + b)
+    beta = tl.load(Beta + b)
+    prev = s * decay
+    residual = (v - tl.sum(k[:, None] * prev, axis=0)) * beta
+    updated = prev + k[:, None] * residual[None, :]
+    output = tl.sum(q[:, None] * updated, axis=0)
+    tl.store(Next + offset, updated, mask=valid)
+    tl.store(Out + b * WIDTH + j, output, mask=j < WIDTH)
+
+
+def launch(state, q, k, v, decay, beta):
+    batch, width = @BATCH@, @WIDTH@
+    vector = (batch, width)
+    shapes = [(batch, width, width), vector, vector, vector, (batch, 1, 1), (batch, 1)]
+    for x, shape in zip((state, q, k, v, decay, beta), shapes):
+        if (x.device.type != "npu" or x.device != state.device or x.dtype != torch.float32
+                or x.layout != torch.strided or x.is_neg() or tuple(x.shape) != shape
+                or x.requires_grad or not x.is_contiguous()):
+            raise ValueError("use contiguous, inference-only NPU FP32 tensors of the frozen shape")
+    with torch.npu.device(state.device):
+        if not all(bool(torch.isfinite(x).all()) for x in (state, q, k, v, decay, beta)):
+            raise ValueError("nonfinite delta input")
+        updated, output = torch.empty_like(state), torch.empty_like(v)
+        _delta_step[(batch,)](state, q, k, v, decay, beta, updated, output,
+                              WIDTH=width, BLOCK=@BLOCK@)
+        if not bool(torch.isfinite(updated).all()) or not bool(torch.isfinite(output).all()):
+            raise ValueError("nonfinite delta output")
+    return updated, output

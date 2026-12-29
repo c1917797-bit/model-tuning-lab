@@ -13,3 +13,5 @@ python -B -m unittest discover -s tests/switch_extras -p 'switch_*.py' -v
 或 `switch_projection_cpu.py`（权重切片、交替测量、BF16 位一致性）。
 缺少依赖会报错。目录不设 `__init__.py`，文件不使用默认的 `test_*.py` 名称，
 使轻量套件与可选套件分开执行。所有测试均在 CPU 上运行，不能用作真机验收证据。
+
+新增的 `switch_p0_cases.py` 通过正式 CLI 在临时目录运行[完整闭环](../../docs/SWITCH_P0.md)，检查回放、预算、重复证据和复核后的重新选点。其余 `switch_*_cases.py` 分别验证图匹配、成本、算子、状态、流式采集和迁移。

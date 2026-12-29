@@ -1,0 +1,32 @@
+"""Triton Ascend, inference only. Lazy import from the explicit NPU branch."""
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _silu_mul(Gate, Up, Out, n, BLOCK: tl.constexpr):
+    idx = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+    mask = idx < n
+    g = tl.load(Gate + idx, mask=mask, other=0.0).to(tl.float32)
+    u = tl.load(Up + idx, mask=mask, other=0.0).to(tl.float32)
+    value = g * (1.0 / (1.0 + tl.exp(-g))) * u
+    tl.store(Out + idx, value, mask=mask)
+
+
+def launch(gate, up):
+    if (gate.device.type != "npu" or gate.device != up.device or gate.shape != up.shape
+            or tuple(gate.shape) not in @SHAPES@
+            or gate.dtype != up.dtype or gate.dtype != torch.@DTYPE@
+            or gate.layout != torch.strided or up.layout != torch.strided
+            or gate.is_neg() or up.is_neg()
+            or not gate.is_contiguous() or not up.is_contiguous()
+            or gate.requires_grad or up.requires_grad or not 1 <= gate.numel() <= 4194304):
+        raise ValueError("invalid Triton Ascend inputs")
+    with torch.npu.device(gate.device):
+        if not bool(torch.all(gate.abs() <= 80.)) or not bool(torch.all(up.abs() <= @UP_LIMIT@)):
+            raise ValueError("outside the finite gate domain")
+        out = torch.empty_like(gate)
+        block = @BLOCK@
+        _silu_mul[(triton.cdiv(gate.numel(), block),)](gate, up, out, gate.numel(), BLOCK=block)
+    return out

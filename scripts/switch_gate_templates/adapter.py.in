@@ -1,0 +1,87 @@
+"""Generated SiLU(gate) * up. No runtime patch is active at import."""
+from contextlib import contextmanager
+import importlib.util
+from pathlib import Path
+import torch
+
+SHAPE = @SHAPE@
+DTYPE = torch.@DTYPE@
+NS = "@NAMESPACE@"
+
+
+def native(gate, up):
+    return torch.nn.functional.silu(gate) * up
+
+
+def cpu(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
+    if not bool(torch.all(gate.abs() <= 80.)) or not bool(torch.all(up.abs() <= @UP_LIMIT@)):
+        raise ValueError("outside the finite gate domain")
+    x = gate.float()
+    return (x * torch.sigmoid(x) * up.float()).to(gate.dtype)
+
+
+def compatible(gate, up):
+    return (gate.layout == up.layout == torch.strided and not gate.is_neg() and not up.is_neg()
+            and gate.shape == up.shape and gate.is_contiguous() and up.is_contiguous()
+            and gate.dtype == up.dtype == DTYPE and gate.device == up.device
+            and not gate.requires_grad and not up.requires_grad)
+
+
+class Gate:
+    def __init__(self):
+        self.stats = {"cpu": 0, "npu": 0, "fallback": 0}
+        self.op = None
+
+    def __call__(self, gate, up):
+        if (self.op is None or tuple(gate.shape) != SHAPE or not compatible(gate, up)
+                or gate.device.type not in ("cpu", "npu")):
+            self.stats["fallback"] += 1
+            return native(gate, up)
+        return self.op(gate, up)
+
+
+def load_kernel():
+    spec = importlib.util.spec_from_file_location(NS + "_kernel", Path(__file__).with_name("kernel.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@contextmanager
+def registered(*, enabled=False):
+    """Call the returned handle at a reviewed SiLU/product seam. Do not retain op packets."""
+    handle = Gate()
+    if enabled is not True:
+        yield handle
+        return
+    compiled = torch.jit.script(cpu)
+    device_module = None
+
+    def dispatch(gate, up):
+        nonlocal device_module
+        if not compatible(gate, up) or tuple(gate.shape) != SHAPE:
+            raise ValueError("unapproved shape, dtype, device or autograd")
+        if gate.device.type == "cpu":
+            out = compiled(gate, up)
+        elif gate.device.type == "npu":
+            if device_module is None:
+                device_module = load_kernel()
+            out = device_module.launch(gate, up)
+        else:
+            raise ValueError("unregistered backend")
+        handle.stats[gate.device.type] += 1
+        return out
+
+    lib = torch.library.Library(NS, "DEF")
+    try:
+        if not hasattr(lib, "_destroy"):
+            raise RuntimeError("no removable torch.library support")
+        lib.define("silu_mul(Tensor gate, Tensor up) -> Tensor")
+        lib.impl("silu_mul", dispatch, "CPU")
+        lib.impl("silu_mul", dispatch, "PrivateUse1")
+        handle.op = getattr(torch.ops, NS).silu_mul
+        yield handle
+    finally:
+        handle.op = None
+        if hasattr(lib, "_destroy"):
+            lib._destroy()

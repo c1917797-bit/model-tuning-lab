@@ -1,0 +1,43 @@
+"""Standalone harness adapter for an independently admitted Ascend process.
+
+No command line launches this code. The authorized harness owns device selection
+and calls evaluate only after source, process, lease and environment checks.
+"""
+import statistics
+import time
+import torch
+import adapter
+from check_cpu import CASES, compare, inputs
+
+
+def evaluate(*, arm, current_device, repetitions, warmups):
+    if (arm not in ("control", "candidate") or type(current_device) is not int
+            or type(repetitions) is not int or type(warmups) is not int
+            or not 3 <= repetitions <= 50 or not 1 <= warmups <= 10):
+        raise ValueError("unapproved standalone settings")
+    import torch_npu
+    if not torch.npu.is_available() or torch.npu.current_device() != current_device:
+        raise ValueError("no matching NPU")
+    fn = adapter.native if arm == "control" else adapter.load_kernel().launch
+    results = []
+    with torch.inference_mode():
+        for i, entry in enumerate(CASES):
+            times, errors = [], []
+            for j in range(-warmups, repetitions):
+                host = inputs(entry["shape"], 300 + 100*i + j)
+                args = [x.to("npu:" + str(current_device)) for x in host]
+                torch.npu.synchronize()
+                start = time.perf_counter_ns()
+                out = fn(*args)
+                torch.npu.synchronize()
+                elapsed = (time.perf_counter_ns() - start) / 1000
+                errors.append(compare(out.cpu(), *host))
+                if j >= 0:
+                    times.append(elapsed)
+            if min(times) <= 0:
+                raise ValueError("invalid device timings")
+            results.append({"case_id": entry["case_id"], "passed": True,
+                            "elapsed_us": statistics.median(times), "samples_us": times,
+                            "max_abs": max(errors)})
+    return {"operator": "mst_silu_mul", "arm": arm, "cases": results,
+            "deployment_permitted": False}

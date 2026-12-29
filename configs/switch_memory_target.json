@@ -1,0 +1,14 @@
+{
+  "model": "Qwen3.8-27B",
+  "architecture": "qwen3_8",
+  "soc": "Ascend910B4",
+  "tp": 4,
+  "dtype": "BF16",
+  "framework": "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1",
+  "workload": "offline-batch",
+  "strategy": "stable30",
+  "knob": 1,
+  "batch": 1,
+  "input_tokens": 4096,
+  "output_tokens": 16
+}

@@ -131,6 +131,8 @@ skills:
     triggers:
       - model switch loop
       - 模型切换闭环
+      - model switch p0
+      - 模型切换零卡开发
       - start or resume an inference optimization
       - record a successful failed rejected or inconclusive attempt
       - close a tuning experiment
@@ -360,6 +362,8 @@ skills:
       - 关联实测插件源码和经验
     scope:
       - scripts/switch_loop.py
+      - scripts/switch_p0.py
+      - scripts/switch_memory.py
       - deliveries/**
       - .agents/experiments/**
       - .agents/evals/**

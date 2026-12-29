@@ -1,0 +1,5 @@
+{
+  "hidden_act": "silu",
+  "hidden_size": 8,
+  "intermediate_size": 64
+}

@@ -1,0 +1,15 @@
+# Model switch P0
+
+Use [the CPU procedure](../../../../docs/SWITCH_P0.md) for a model switch before device access.
+Review the registry and the active lesson gates first. No remote action is implicit in this procedure.
+
+1. Map the exact source, configuration and operator catalog with `switch_loop.py p0 prepare`.
+   Inspect unsupported regions and integration tasks before running generated code.
+2. Run `p0 cpu` into a fresh private directory and `p0 replay` on that directory.
+   Require a generated operator hit, rollback, exact output, state tolerance, bounded screening,
+   and evidence that cannot be replayed after mutation.
+3. For external service records use `p0 rank`, check the receipt independently and use `p0 intake`
+   to propose a record. Only add an experiment ID after checking provenance and removing private data.
+   Delegate review to mst-experience-ingestion. Never promote a CPU fixture.
+4. Check forward and cross-model holdouts. If there are no eligible predictions, publish the
+   abstention count. Run both test suites before pushing a review branch. Keep device work separate.

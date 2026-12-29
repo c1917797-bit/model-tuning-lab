@@ -1,5 +1,7 @@
 # 在 cch910 上验证模型切换
 
+只做上卡前开发时使用 [P0 离线闭环](SWITCH_P0.md)。它独立于下方的设备流程。原有 `plan` 仍使用已审核目录，`p0 prepare` 可对支持的源码模式生成候选并运行 CPU 检查。
+
 先读 [AGENTS.md](../AGENTS.md) 和 [主机准入规则](../.agents/skills/chicaihong01-host-maintenance/SKILL.md)。本流程用 AWMCP 的宿主机动作传送经过核对的脚本和计划，凭据只进入连接器验证字段。代码没有远程凭据、固定 peer 或申请生产权限的能力。
 
 ## 从模型到实验

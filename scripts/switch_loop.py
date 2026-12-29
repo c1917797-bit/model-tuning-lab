@@ -200,6 +200,10 @@ def observe(case, frozen, receipt):
 
 
 def main():
+    import sys
+    if sys.argv[1:2] == ["p0"]:
+        from switch_p0 import main as p0_main
+        return p0_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
     for command in ("plan", "observe", "service-run"):

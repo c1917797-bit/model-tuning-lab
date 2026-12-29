@@ -1,0 +1,22 @@
+{
+  "protocol": "cpu-reference-v1",
+  "target": {
+    "model": "cpu-gated-cell", "architecture": "delta-rule-v1", "soc": "CPU", "tp": 1,
+    "dtype": "FP32", "framework": "torch-cpu", "workload": "synthetic-fixed",
+    "batch": 16, "input_tokens": 32, "output_tokens": 8
+  },
+  "limits": {"ttft_ratio":1.0, "tpot_ratio":1.0, "throughput_ratio":1.0, "min_quality":1.0},
+  "repeats": 4,
+  "budget": 4,
+  "allow_mtp": true,
+  "baseline": {"prefill_chunk":4,"gdn":0,"graph":0,"mtp":0},
+  "candidates": {
+    "chunk":{"prefill_chunk":16,"gdn":0,"graph":0,"mtp":0},
+    "delta":{"prefill_chunk":4,"gdn":1,"graph":0,"mtp":0},
+    "graph":{"prefill_chunk":4,"gdn":0,"graph":1,"mtp":0},
+    "draft":{"prefill_chunk":4,"gdn":0,"graph":0,"mtp":2},
+    "chunk_graph":{"prefill_chunk":16,"gdn":0,"graph":1,"mtp":0},
+    "delta_graph":{"prefill_chunk":4,"gdn":1,"graph":1,"mtp":0},
+    "draft_graph":{"prefill_chunk":4,"gdn":0,"graph":1,"mtp":2}
+  }
+}

@@ -1,0 +1,72 @@
+"""Independent double precision oracle. The default CLI only uses CPU tensors."""
+import json
+from pathlib import Path
+import sys
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adapter
+
+CASES = @CASES@
+TOL = @TOL@
+
+
+def inputs(shape, seed):
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    x = torch.randn(shape, generator=gen, device="cpu") * 3
+    y = torch.randn(shape, generator=gen, device="cpu")
+    if x.numel() >= 5:
+        x.flatten()[:5] = torch.tensor([-80., -1., 0., 1., 80.], device="cpu")
+    return x.to(adapter.DTYPE), y.to(adapter.DTYPE)
+
+
+def compare(output, x, y):
+    truth = (torch.nn.functional.silu(x.double()) * y.double()).to(x.dtype)
+    if output.dtype != truth.dtype or output.shape != truth.shape:
+        raise ValueError("shape or dtype mismatch")
+    if not torch.isfinite(output).all() or not torch.isfinite(truth).all():
+        raise ValueError("nonfinite")
+    torch.testing.assert_close(output, truth, atol=TOL, rtol=TOL)
+    return (output.double() - truth.double()).abs().max().item()
+
+
+def verify():
+    torch.set_num_threads(1)
+    actual = inputs(adapter.SHAPE, 29)
+    original = adapter.native(*actual)
+    with adapter.registered() as disabled:
+        torch.testing.assert_close(disabled(*actual), original, rtol=0, atol=0)
+        if disabled.op is not None or disabled.stats["fallback"] != 1:
+            raise ValueError("default switch active")
+    errors = {}
+    compiled = torch.jit.script(adapter.cpu)
+    for i, case in enumerate(CASES):
+        x, y = inputs(case["shape"], 17+i)
+        errors[case["case_id"]] = compare(compiled(x, y), x, y)
+    bad = compiled(*actual).clone()
+    bad.flatten()[0] += 10
+    try:
+        compare(bad, *actual)
+    except AssertionError:
+        pass
+    else:
+        raise ValueError("deliberate corruption passed")
+    with adapter.registered(enabled=True) as gate:
+        compare(gate(*actual), *actual)
+        fallback = (actual[0].unsqueeze(0), actual[1].unsqueeze(0))
+        torch.testing.assert_close(gate(*fallback), adapter.native(*fallback), rtol=0, atol=0)
+        if gate.stats != {"cpu": 1, "npu": 0, "fallback": 1}:
+            raise ValueError("dispatch branch mismatch")
+    torch.testing.assert_close(gate(*actual), original, rtol=0, atol=0)
+    if gate.op is not None or gate.stats["fallback"] != 2:
+        raise ValueError("rollback failed")
+    # Repeat registration in-process: a leaked DEF operator fails this check.
+    with adapter.registered(enabled=True) as again:
+        compare(again(*actual), *actual)
+    return {"torch": str(torch.__version__), "cpu_compiler": "torch.jit.script",
+            "backend": "cpu", "errors": errors, "rollback": True,
+            "intentional_corruption_rejected": True, "dispatch": gate.stats}
+
+
+if __name__ == "__main__":
+    print(json.dumps(verify(), allow_nan=False))

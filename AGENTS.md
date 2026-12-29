@@ -44,6 +44,11 @@ Before changing code:
 
 Tool-specific files are adapters, not the source of truth.
 
+## Model switch P0
+
+For offline model adaptation use the [tuning-loop procedure](.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md).
+Start with `python -B scripts/switch_loop.py p0 --help`. Keep CPU receipts separate from service measurements.
+
 ## Experience checks
 
 Before tuning or making a historical claim, run `python -B scripts/skill_evolution.py --task "TASK" --claim CLAIM` with the actual task and applicable claim from [the guide](docs/SKILL_EVOLUTION.md). Check version and scope. Stop the affected claim on exit 2. A missing match gives no approval.

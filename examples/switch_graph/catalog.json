@@ -1,0 +1,19 @@
+{
+  "class_name": "GatedBlock",
+  "inputs": {"x": [16, 8]},
+  "dtype": "float32",
+  "source_sha256": "7fee3d8b95d69c9afbff3d05d97f12cd3766a2ff29cbaf5388fb5a1bb9dda524",
+  "config_sha256": null,
+  "reviewed": true,
+  "evidence": "CPU fixture only. Illustrative costs for the exact-cover regression test.",
+  "cost_unit": "hours",
+  "options": {
+    "gate": {"mode": "reuse", "cost": 1, "implementation": "torch.nn.Linear", "pattern": ["linear:gate_proj", "$x"]},
+    "up": {"mode": "reuse", "cost": 1, "implementation": "torch.nn.Linear", "pattern": ["linear:up_proj", "$x"]},
+    "down": {"mode": "adapt", "cost": 1, "implementation": "row-parallel projection adapter", "pattern": ["linear:down_proj", "$x"]},
+    "activate": {"mode": "reuse", "cost": 1, "implementation": "torch.nn.functional.silu", "pattern": ["silu", "$g"]},
+    "scale": {"mode": "reuse", "cost": 1, "implementation": "torch.mul", "pattern": ["mul", "$a", "$b"]},
+    "fuse": {"mode": "new", "cost": 1, "implementation": "silu_mul", "pattern": ["mul", ["silu", "$gate"], "$up"]}
+  },
+  "interactions": [["fuse", "down", 0.25]]
+}
