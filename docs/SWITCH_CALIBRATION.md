@@ -10,7 +10,7 @@
 python -B scripts/switch_loop.py joint plan CASE.json PROFILE --policy POLICY.json --before YYYY-MM-DD --calibration-audit --receipt R1.json --receipt R2.json --receipt R3.json --receipt R4.json --receipt R5.json --receipt R6.json --receipt R7.json --receipt R8.json --out AUDIT
 ~~~
 
-读取 `AUDIT/decision.json` 中的 `gp_calibration`。未启用校准的历史会以 `mode=shadow` 回放，按原排程核验每份回执，同时为同一候选计算校准结果。旧策略、既有请求和最终决策保持不变。已启用校准的原计划按其原策略回放。私有原始回执留在本地。脱敏台账里只有汇总值时，无法重建这一串完整的选点与反馈。
+读取 `AUDIT/decision.json` 中的 `gp_calibration`。未启用校准的历史会以 `mode=shadow` 回放，按原排程核验每份回执，同时为同一候选计算校准结果。在同一版排序器下，开启旁路审计不会改变请求或决策。回放旧排程时使用当时冻结的脚本版本。若选点因算法版本不同而改变，应保留不匹配结果，不得根据已知回执倒推选点。私有原始回执留在本地。脱敏台账里只有汇总值时，无法重建这一串完整的选点与反馈。
 
 **对新计划启用校准**。在冻结策略前设置 JSON 布尔值 `"gp_calibration": true`。如需按预计卡秒排序，可同时沿用 `objective="pass_probability_per_card_second"` 和已声明的价格、可用卡秒。策略与历史摘要进入请求。GP 开始预测后，请求中还有 `gp_forecast_sha256`，绑定已选候选、修正参数、原始和修正预测。改变策略会改变请求身份，旧回执只能按原策略核验。
 
@@ -34,7 +34,12 @@ python -B scripts/switch_loop.py joint plan CASE.json PROFILE --policy POLICY.js
 
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_calibration_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_lookahead_budget_cases.py' -v
 ~~~
+
+在固定种子的合成决策测试中，先将分数四舍五入到两位小数，再按冷启动提示排序，会让末次试验的 0.1171875 超过 0.125，也会让两步价值 0.2755126953125 超过 0.28253173828125。现在 `pass_probability` 按原始分数降序排列，严格平局时先看首轮过线概率，再比较首轮预计卡秒，最后参考冷启动提示。这只保证在当前候选短名单内选取抽样目标的最大值。
+
+按卡秒排序且未积累两条观测时，若没有正收益下界，原首选在未通过后买不起任何后继，而另有可支付的组合，选点会保留一次后继机会并记录 `seed_constraint=preserve_affordable_successor`。例中预算 516.864 卡秒，首轮预计费用从 344.576 改为 258.432，剩余 258.432 恰好覆盖一次尝试。该规则不预支第二次试验，也不改变达标停止、质量复核和禁用候选。上述结果均来自构造的离线测试，未测服务卡时或过线率。
 
 - 邻近的两个布局都通过时，固定种子的原始 128 次抽样可能全部过线。构造首项连续五次低于预测 5 个标准差的压力测试中，首项标准差由约 0.121 增至 0.327，联合一步概率从 1 降到 0.578125。两步价值约为 0.759，禁用后继的候选仍只能取一步概率。
 - 在交替时延的八条合成回执中，前七条只提供拟合前缀，最后一条可独立评分。联合 Brier 从约 0.0513 升至 0.0587，修正使这一点的预测变差。单点和构造压力测试都不足以支持生产改进结论。

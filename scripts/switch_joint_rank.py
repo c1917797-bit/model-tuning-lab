@@ -7,6 +7,7 @@ from pathlib import Path
 import switch_calibration as gp
 import switch_joint_evidence as evidence
 import switch_memory
+import switch_rebase
 import switch_traffic as traffic
 from switch_planner import EFFICIENCY, search
 from switch_trial import digest, require
@@ -156,6 +157,7 @@ def priority(case, cfg, profile, estimate):
 
 def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     evidence.validate_policy(case, profile, policy)
+    held = switch_rebase.held(case, policy)
     pool, estimates = list(space["candidates"]), list(space["estimates"])
     if "operator_sha256" in policy:
         require(
@@ -178,6 +180,8 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
         if policy["same_device_count"] and est["devices"] != space["baseline_estimate"]["devices"]:
             continue
         key = digest(cfg)
+        if key in held:
+            m = dict(m, route="avoid", reasons=[*m["reasons"], held[key]])
         items[key] = dict(
             candidate=key,
             settings=cfg,
@@ -295,6 +299,18 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
     shortlist = shortlist[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
+    if efficient and len(rows) < 2 and remaining >= 2 and not cold(shortlist[0])[0]:
+        # With no positive prior or fitted model a profile hint is not a
+        # probability. Preserve the option of a second draw after a miss.
+        # The two cheapest trials survived truncation whenever a pair fits.
+        def permits_next(first):
+            return any(other is not first and affordable(first, other) for other in shortlist)
+
+        if not permits_next(shortlist[0]):
+            seed = next((item for item in shortlist[1:] if permits_next(item)), None)
+            if seed is not None:
+                common["seed_constraint"] = "preserve_affordable_successor"
+                shortlist = [seed] + [item for item in shortlist if item is not seed]
     if len(rows) >= 2:
         x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
         q = [encode(case, i["settings"], profile) for i in shortlist]
@@ -359,7 +375,17 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
                     key=lambda i: (i[EFFICIENCY], i["pass_probability"], cold(i)), reverse=True
                 )
         else:
-            shortlist.sort(key=lambda i: (round(i[method], 2), cold(i), i[method]), reverse=True)
+            # Compare unrounded acquisition scores. Only an exact tie can be
+            # broken by earlier success, then lower first-trial spend and hints.
+            shortlist.sort(
+                key=lambda i: (
+                    i[method],
+                    i["one"],
+                    -i["card_seconds"] if price is not None else 0,
+                    cold(i),
+                ),
+                reverse=True,
+            )
     chosen = shortlist[0]
     request = dict(
         step=len(rows),
@@ -394,7 +420,8 @@ def plan(
     )
     history = [] if enabled or calibration_audit else None
     items = prepare(case, space, profile, policy, root=root, before=before)
-    seen = set()
+    previous_ids = switch_rebase.proof_ids(policy)
+    seen = previous_ids.copy()
     past = {r["evidence"] for v in items.values() for r in v["memory"]["evidence"]}
     past.update(h for v in items.values() if v["transfer"] for h in v["transfer"]["evidence"])
     rows = []
@@ -445,6 +472,7 @@ def plan(
         ),
         **({"gp_calibration": gp.report(history, enabled=enabled)} if history is not None else {}),
         observations=rows,
+        **({"verified_ids": sorted(seen - previous_ids)} if rows else {}),
         requests=requests,
         best_screened=max(eligible, key=lambda r: r["gain"])["candidate"] if eligible else None,
         scope=policy["scope"],

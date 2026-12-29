@@ -9,6 +9,7 @@ from statistics import median
 import uuid
 
 import switch_memory
+import switch_rebase
 import switch_space
 from switch_capture import _batch
 from switch_trial import digest, require
@@ -288,9 +289,10 @@ def collect(
     case, policy, request, references = deepcopy((case, policy, request, references))
     import switch_joint_rank
 
-    expected = switch_joint_rank.plan(
+    planned = switch_joint_rank.plan(
         case, switch_space.enumerate_space(case), profile, policy, history, root=root, before=before
-    )["decision"]
+    )
+    expected = planned["decision"]
     require(
         expected["action"] == "screen" and digest(expected["request"]) == digest(request),
         "not the scheduled joint treatment",
@@ -329,7 +331,8 @@ def collect(
             f.write(digest(request) + "\n")
     name = request["candidate"]
     cells = []
-    seen = set()
+    seen = switch_rebase.proof_ids(policy)
+    seen.update(planned.get("verified_ids", ()))
     for i, w in _groups(case):
         refs = references if i is None else references[i]
         pairs = []

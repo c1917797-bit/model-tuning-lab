@@ -4,6 +4,8 @@
 
 [维护者入口](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md) · [三项算法和十项能力的完整核对](SWITCH_READINESS.md) · [联合入口](SWITCH_JOINT.md)
 
+后续的[自动反馈与诊断记录](SWITCH_FEEDBACK.md)从这次负收益出发，实际完成原生 GDN 复采、长度边界和卷积历史检查。
+
 ## 复现一次换模
 
 在已安装 Transformers 4.57.6、PyTorch 2.8.0+cpu、Safetensors 及测试依赖的仓库目录执行。只读本地源码。新输出目录放在仓库外。示例用随机权重、小词表和预设的 CPU 成本，独立生成 Qwen3 和 Qwen3Next 两套制品。没有下载权重、启动服务或使用设备。

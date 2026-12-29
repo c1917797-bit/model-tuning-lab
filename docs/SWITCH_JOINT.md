@@ -4,6 +4,8 @@
 
 [混合架构回放](SWITCH_HYBRID.md)演示了上游适配、双阶段源码归因、CPU 算子生成和复采。补丁命中且状态一致时，仍应检查总吞吐与热点变化。
 
+使用[负收益反馈与下一轮选点](SWITCH_FEEDBACK.md)复用已有 CPU 记录。联合搜索更换对照时，用同一目录下的 `next-case.json`、`next-policy.json` 和对应的复采轨迹继续预览。旧对照和已试配置保留在排除清单，历史增益不进入新对照的预测。
+
 [完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
 
 当前交付覆盖本地规划、CPU 验证、已有记录回放和外部证据校验。CLI 不连设备、不启动服务。输出的 `screen` 仅代表建议下一次测什么。新模型优化版与原生版的差异、换代相对老模型最优版的收益，都需要各自的配对实测。

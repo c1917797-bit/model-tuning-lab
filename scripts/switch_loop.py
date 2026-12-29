@@ -210,6 +210,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["improve"]:
+        from switch_followup import main as improve_main
+        return improve_main(sys.argv[2:])
     if sys.argv[1:2] == ["upstream"]:
         from switch_upstream import main as upstream_main
         return upstream_main(sys.argv[2:])

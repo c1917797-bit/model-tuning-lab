@@ -20,6 +20,7 @@ import switch_space
 import switch_attribution
 import switch_transition
 import switch_reprofile
+import switch_rebase
 import switch_traffic
 import switch_phase_pair
 from switch_p0 import save, DEMO
@@ -272,6 +273,7 @@ def preview(case, policy, result, after, out, *, root=ROOT, before=None):
     ):
         if key in policy:
             advisory[key] = policy[key]
+    advisory["screened_history"] = switch_rebase.carry(case, policy, result, advisory)
     future = rank.plan(
         follow, switch_space.enumerate_space(follow), after, advisory, root=root, before=before
     )
@@ -662,6 +664,7 @@ def run(args, out):
         for n in (
             "switch_joint",
             "switch_joint_rank",
+            "switch_rebase",
             "switch_calibration",
             "switch_checkpoint",
             "switch_weight_files",

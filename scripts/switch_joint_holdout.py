@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -20,47 +19,9 @@ import switch_joint_accounting as accounting_log
 import switch_joint_transfer as transfer
 import switch_memory as memory
 from switch_trial import digest, require
+from switch_cost import _unique
 
 STRATEGIES = ("zero", "nearest", "calibrated")
-
-
-def _history(root, before):
-    """Keep accepted and rejected labels. Do not count a relabelled receipt twice."""
-    history, seen = [], set()
-    for row in memory.inventory(root):
-        if (
-            row["review"] != "adopted"
-            or row["category"] not in ("paired", "negative")
-            or len(row["samples"]) != 1
-            or (before and max(row["available"], row["date"]) >= before)
-        ):
-            continue
-        sample = row["samples"][0]
-        if not sample["target"]["workload"].startswith("joint-service-"):
-            continue
-        path = root / ".agents/experiments" / (row["id"] + ".yaml")
-        require(not path.is_symlink() and path.resolve().is_relative_to(root), "nonlocal record")
-        text = path.read_text(encoding="utf-8")
-        require(hashlib.sha256(text.encode()).hexdigest() == row["sha256"], "changed record")
-        record = memory.lessons.mapping(text, path.name)
-        p, data = record["protocol"], record["results"]
-        keys = memory._identities(sample)
-        if "content_sha256" in data:
-            keys.add(data["content_sha256"])
-        require(all(map(evidence.identity, keys)) and seen.isdisjoint(keys), "duplicate evidence")
-        seen.update(keys)
-        require(
-            p["name"] in (jc.PROTOCOL, jc.ARRIVALS)
-            and p["scope"] == "service"
-            and all(
-                evidence.identity(p.get(k + "_sha256"))
-                for k in ("case", "profile", "attestation", "config", "weight_index", "request")
-            )
-            and p["control"] != p["treatment"],
-            "incomplete joint experiment identity",
-        )
-        history.append(dict(**row, record=record, sample=sample))
-    return sorted(history, key=lambda r: (r["date"], r["id"]))
 
 
 def _query(protocol, env, cases, noise, cost):
@@ -112,12 +73,13 @@ def _query(protocol, env, cases, noise, cost):
     return case, policy, profile
 
 
-def _forecast(root, history, day, protocol, env, cases, noise, cost):
+def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     """No held-out gain, decision or result is passed to the predictors."""
     query = _query(protocol, env, cases, noise, cost)
     output = dict(
         train_ids=[],
         blocked_by=[],
+        unverified_runtimes=[],
         nearest_id=None,
         abstention=None,
         predictions=dict(zero=0.0, nearest=None, calibrated=None),
@@ -127,39 +89,31 @@ def _forecast(root, history, day, protocol, env, cases, noise, cost):
         output["abstention"] = "missing_executed_traffic_case"
         return output
     cfg = protocol["treatment"]
+    case, policy, profile = query
+    policy["runtime_reviews"] = runtime_reviews
+    group = transfer._groups(history, case, policy, profile, [cfg], day)[digest(cfg)]
+    output["blocked_by"] = group["blocked_by"]
+    output["unverified_runtimes"] = group["unverified"]
     neighbors = []
-    for row in history:
-        require(max(row["available"], row["date"]) < day, "future holdout training data")
-        record = row["record"]
-        if record["protocol"]["name"] != protocol["name"]:
-            continue
-        # Same model name, identical weights, layout or hardware drift are excluded
-        # by exactly the same compatibility gate used by live joint ranking.
-        vector = transfer._features(*query, cfg, record)
-        if vector is None:
-            continue
-        sample = row["sample"]
-        blocked = row["category"] == "negative" or not sample["matched"] or sample["gain"] <= cost
+    for row, vector, blocked, _ in group["rows"]:
         output["train_ids"].append(row["id"])
-        if blocked:
-            output["blocked_by"].append(row["id"])
-        neighbors.append((math.hypot(*vector[1:]), row["id"], sample, blocked))
-    if not neighbors:
-        output["abstention"] = "no_compatible_history"
-        return output
-    _, nearest, sample, blocked = min(neighbors)
-    output["nearest_id"] = nearest
-    if sample["matched"]:
-        output["predictions"]["nearest"] = sample["gain"]
-        output["attempts"]["nearest"] = not blocked
-    fit = transfer.priors(root, *query, [cfg], before=day).get(digest(cfg))
-    if fit is None:
-        output["abstention"] = "negative_veto" if output["blocked_by"] else "uncertain_gain"
-    else:
-        require(
-            not output["blocked_by"] and sorted(fit["ids"]) == sorted(output["train_ids"]),
-            "transfer source set changed during holdout",
+        neighbors.append((math.hypot(*vector[1:]), row["id"], row["sample"], blocked))
+    if neighbors:
+        _, nearest, sample, blocked = min(neighbors)
+        output["nearest_id"] = nearest
+        if sample["matched"]:
+            output["predictions"]["nearest"] = sample["gain"]
+            output["attempts"]["nearest"] = not blocked
+    fit = transfer._fit(case, policy, group)
+    if output["blocked_by"]:
+        output["abstention"] = "negative_veto"
+    elif not neighbors:
+        output["abstention"] = (
+            "runtime_review_required" if group["unverified"] else "no_compatible_history"
         )
+    elif fit is None:
+        output["abstention"] = "uncertain_gain"
+    else:
         output["predictions"]["calibrated"] = fit["posterior"]
         output["attempts"]["calibrated"] = True
         output["net_lower"] = fit["net_lower"]
@@ -204,7 +158,16 @@ def _strategy(trials, key):
     )
 
 
-def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None, accounting=None):
+def holdout(
+    root=memory.ROOT,
+    *,
+    before=None,
+    noise=0.1,
+    cost=0.0,
+    cases=None,
+    accounting=None,
+    runtime_reviews=None,
+):
     """Use only evidence available strictly before each target experiment day."""
     require(
         evidence.positive(noise)
@@ -215,14 +178,13 @@ def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None, a
     )
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
     root = Path(root).resolve()
-    history = _history(root, cutoff)
+    history = transfer._history(root, cutoff)
     private = {digest(case): case for case in cases or []}
     trials = []
     for row in history:
         record = row["record"]
         earlier = [r for r in history if max(r["available"], r["date"]) < row["date"]]
         forecast = _forecast(
-            root,
             earlier,
             row["date"],
             record["protocol"],
@@ -230,6 +192,7 @@ def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None, a
             private,
             noise,
             cost,
+            runtime_reviews,
         )
         sample = row["sample"]
         gain = sample["gain"] if sample["matched"] else None
@@ -281,6 +244,9 @@ def holdout(root=memory.ROOT, *, before=None, noise=0.1, cost=0.0, cases=None, a
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=memory.ROOT)
+    parser.add_argument(
+        "--runtime-reviews", type=Path, help="Private runtime compatibility reviews"
+    )
     parser.add_argument("--accounting", type=Path, help="Private reviewed cost bundle")
     parser.add_argument("--before", help="Exclusive experiment and review cutoff (YYYY-MM-DD)")
     parser.add_argument("--noise", type=float, default=0.1)
@@ -297,6 +263,13 @@ def main():
         cost=args.cost,
         cases=cases,
         accounting=args.accounting,
+        runtime_reviews=(
+            json.loads(
+                args.runtime_reviews.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique
+            )
+            if args.runtime_reviews
+            else None
+        ),
     )
     print(json.dumps(result, sort_keys=True, allow_nan=False))
 

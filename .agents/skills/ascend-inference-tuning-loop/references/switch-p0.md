@@ -13,6 +13,17 @@ upstream catalog requires independent review. Pair Prefill and Decode signatures
 with their own evidence. Keep the CPU-only gated norm example disabled. Do not
 transfer its timing to a service, a device or another model.
 
+Run [`switch_loop.py improve`](../../../../docs/SWITCH_FEEDBACK.md) with the
+existing probe and paired study to reuse the comparison, inspect GDN only when
+indicated, then audit chunk lengths or convolution history for the selected
+phase. Replay the same directory before collecting again. Keep the two order
+groups, unassigned time and negative results visible.
+
+When rebasing a screened configuration, keep `next-case.json` and
+`next-policy.json` together. Carry prior trials and sample proofs as exclusions
+in the offline preview. Fit new gain estimates only against the new control.
+Never reuse the preview as a service authorization or a quality result.
+
 Use the [readiness audit](../../../../docs/SWITCH_READINESS.md) to separate offline
 coverage from service acceptance. Two config files support diagnosis only. For
 checkpoint directories, verify [both reviewed content pins](../../../../docs/SWITCH_CHECKPOINT.md).
