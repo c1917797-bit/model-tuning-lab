@@ -1,6 +1,7 @@
 """Deterministic protocol counterexamples, not hardware timings or service evidence."""
 
 from itertools import product
+import math
 from statistics import median, pstdev
 import unittest
 
@@ -20,7 +21,7 @@ def paired_oracle():
     )
 
 
-def example(f, volatile=(True, True), *, mixed=False):
+def example(f, volatile=(True, True), *, mixed=False, control=CONTROL, treatment=TREATMENT):
     if mixed:
         f.case["traffic"] = [
             dict(
@@ -37,7 +38,7 @@ def example(f, volatile=(True, True), *, mixed=False):
     for cell, varies in zip(cells, volatile):
         for j, pair in enumerate(cell["pairs"][1:]):
             for arm in pair:
-                ends = CONTROL if arm["arm"] == "control" else TREATMENT
+                ends = control if arm["arm"] == "control" else treatment
                 d = ends[j if varies else 1]
                 for request in arm["requests"]:
                     request.update(first_ms=d / 3, last_ms=2 * d / 3, end_ms=d)
@@ -120,6 +121,27 @@ class TargetNoise(unittest.TestCase):
         self.assertNotIn("posterior", held)
         with self.assertRaisesRegex(ValueError, "different target receipt"):
             joint.rank.calibrate(row, prior, 0.1, 0, receipt=example(f, (False, False)))
+
+    def test_strong_prior_still_requires_strict_target_gain_at_both_rounding_edges(self):
+        prior = dict(route="probe", posterior=2, sd=0.01, evidence=[dict(id="prior")])
+        for mixed, threshold in product((False, True), (0.4, 0.6)):
+            with self.subTest(mixed=mixed, threshold=threshold):
+                f = self.fixture()
+                # Integer rates for both class summaries and the mixed wall.
+                rec = example(
+                    f, mixed=mixed, control=(200,) * 3, treatment=(200 / (1 + threshold),) * 3
+                )
+                row = f.plan([rec])["observations"][0]
+                original = digest(row)
+                for cost, expected in (
+                    (math.nextafter(threshold, 0.0), "review_candidate"),
+                    (threshold, "review"),
+                    (math.nextafter(threshold, 1.0), "review"),
+                ):
+                    fit = joint.rank.calibrate(row, prior, 0.1, cost, receipt=rec)
+                    self.assertGreater(fit["net_lower"], 0)
+                    self.assertEqual(fit["route"], expected)
+                self.assertEqual(digest(row), original)
 
     def test_cross_model_update_once_failure_and_duplicate_sample(self):
         f = self.fixture()

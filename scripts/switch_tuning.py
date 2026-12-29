@@ -6,9 +6,11 @@ import math
 import re
 import statistics
 import sys
+from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
+import switch_joint_contract as jc
 import switch_memory
 from switch_planner import net_lower_bound, search, transfer
 from switch_probe import summarize
@@ -391,7 +393,14 @@ def calibrate(row, memory, noise, cost):
     lower = net_lower_bound(updated, sd, cost, prior_term, fit["posterior"])
     if not positive(sd) or not _finite(updated) or not _finite(lower):
         return abstain("unstable target update")
-    allow = row["screening_pass"] and row["gain"] > cost and lower > 0
+    # Keep the verified floating-point score for Bayesian updates. Use the
+    # same strict comparison as historical vetoes for verified joint cells.
+    clears_cost = (
+        jc.comparison_gain(jc.gain_basis(row)) > Fraction(str(cost))
+        if "cells" in row
+        else row["gain"] > cost
+    )
+    allow = row["screening_pass"] and clears_cost and lower > 0
     return dict(
         prior=mean if known else None,
         posterior=updated,

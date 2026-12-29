@@ -1,5 +1,6 @@
 """Shared identity for paired layouts. Raw prompt, answer and arrival traces stay private."""
 
+from fractions import Fraction
 import math
 import re
 from statistics import median
@@ -303,6 +304,43 @@ def target_for(model, protocol):
 
 def memory_target(case, policy, profile, cfg):
     return target_for(case["model"], contract(case, policy, profile, cfg))
+
+
+def gain_basis(results):
+    """Keep the verified decimal inputs for threshold tests, separate from the signed score."""
+    if "wall" in results:
+        # A concurrent run has one makespan per arm. Use its recorded rates,
+        # not a sum of overlapping classes or a median of paired ratios.
+        wall = results["wall"]
+        return [
+            (
+                1,
+                [r["throughput_tps"] for r in wall["control"]],
+                [r["throughput_tps"] for r in wall["treatment"]],
+            )
+        ]
+    return [
+        (
+            r["workload"]["weight"],
+            [r["control"]["throughput_tps"]],
+            [r["treatment"]["throughput_tps"]],
+        )
+        for r in results["cells"]
+    ]
+
+
+def comparison_gain(basis):
+    """Compare exact ratios of recorded rates without rounding signed gains or using epsilon."""
+
+    def rate(values):
+        return median(Fraction(str(v)) for v in values)
+
+    weight = total = Fraction(0)
+    for w, control, treatment in basis:
+        w = Fraction(str(w))
+        weight += w
+        total += w * (rate(treatment) / rate(control) - 1)
+    return total / weight
 
 
 def summarize(cells, limits, goals=None, wall=None):

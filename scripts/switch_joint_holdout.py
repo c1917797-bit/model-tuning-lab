@@ -7,6 +7,7 @@ the evaluation. Predictive coverage does not quantify time or accelerator saving
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import date
 import json
 import math
@@ -86,7 +87,10 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     """No held-out gain, decision or result is passed to the predictors."""
     query = _query(protocol, env, cases, noise, cost)
     output = dict(
+        candidate_ids=[],
         train_ids=[],
+        fit_status="not_run",
+        source_audit={},
         blocked_by=[],
         exact_ids=[],
         source_groups=[],
@@ -101,11 +105,15 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     )
     if query is None:
         output["abstention"] = "missing_executed_traffic_case"
+        output["source_audit"] = dict.fromkeys((r["id"] for r in history), output["abstention"])
         return output
     cfg = protocol["treatment"]
     case, policy, profile = query
     policy["runtime_reviews"] = runtime_reviews
-    group = transfer._groups(history, case, policy, profile, [cfg], day)[digest(cfg)]
+    group = transfer._groups(
+        history, case, policy, profile, [cfg], day, audit=output["source_audit"]
+    )[digest(cfg)]
+    require(len(output["source_audit"]) == len(history), "incomplete source audit")
     output["blocked_by"] = group["blocked_by"]
     output["exact_ids"] = group["exact_ids"]
     output["unverified_runtimes"] = group["unverified"]
@@ -113,7 +121,7 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
     output["target_vetoes"] = [row["id"] for row in group["target_vetoes"]]
     neighbors = []
     for row, vector, blocked, _ in group["rows"]:
-        output["train_ids"].append(row["id"])
+        output["candidate_ids"].append(row["id"])
         neighbors.append((math.hypot(*vector[1:]), row["id"], row["sample"], blocked))
     if neighbors:
         _, nearest, sample, blocked = min(neighbors)
@@ -220,7 +228,7 @@ def _hours(rows):
     return math.fsum(hours) if hours and None not in hours else None
 
 
-def _attempt_costs(attempts, key, charged, threshold):
+def _attempt_costs(attempts, key, charged, threshold, *, details=False):
     """Audit the paid pairs only. A recorded control can itself be a rebased layout."""
     total = sum(charged[t["id"]] for t in attempts)
     buckets = dict(
@@ -231,19 +239,24 @@ def _attempt_costs(attempts, key, charged, threshold):
         rejected_above_threshold=0,
     )
     pairs = {}
+    outcomes = {}
     for t in attempts:
         identity, gain = t["id"], t["gain"]
         ns = charged[identity]
+        outcome = "positive"
         if t["unsafe_or_unprofitable"]:
             buckets["negative_transfer"] += ns
             if gain is None:
-                buckets["unmatched"] += ns
-            elif gain <= threshold:
-                buckets["no_net_gain"] += ns
-                if gain <= 0:
+                outcome = "unmatched"
+            elif t.get("no_net_gain", gain <= threshold):
+                outcome = "no_net_gain"
+                if t.get("nonpositive_gain", gain <= 0):
                     buckets["nonpositive_gain"] += ns
             else:
-                buckets["rejected_above_threshold"] += ns
+                outcome = "rejected_above_threshold"
+            buckets[outcome] += ns
+        if details:
+            outcomes[identity] = dict(card_ns=ns, outcome=outcome)
         if gain is not None:
             # Compare errors on exactly the same recorded intervention. The
             # zero forecast has wider coverage, so its pooled MAE is unsuitable.
@@ -259,6 +272,8 @@ def _attempt_costs(attempts, key, charged, threshold):
         if pairs
         else None,
     )
+    if details:
+        result["attempted_targets"] = outcomes
     for bucket, amount in buckets.items():
         result[bucket + "_card_ns"] = amount
         result[bucket + "_cost_share"] = amount / total if total else None
@@ -267,7 +282,26 @@ def _attempt_costs(attempts, key, charged, threshold):
 
 def _dependencies(trial):
     """Direct inputs to the frozen decision, including vetoes without a fit."""
-    return set(trial["train_ids"]).union(trial["exact_ids"], trial["blocked_by"])
+    # Even on abstention we reconstructed the raw nearest neighbor. The
+    # fitting subset must never remove an already consumed historical lease.
+    candidates = trial.get("candidate_ids", trial["train_ids"])
+    return set(candidates).union(trial["exact_ids"], trial["blocked_by"])
+
+
+def _eligibility(trials):
+    """Count each visible source once per target. Vetoes can overlap candidates."""
+    dispositions = Counter(reason for t in trials for reason in t.get("source_audit", {}).values())
+    return dict(
+        targets=len(trials),
+        visible_pairs=sum(dispositions.values()),
+        dispositions=dict(dispositions),
+        candidate_pairs=sum(len(t.get("candidate_ids", t["train_ids"])) for t in trials),
+        fitted_pairs=sum(len(t["train_ids"]) for t in trials),
+        veto_pairs=sum(len(t["blocked_by"]) for t in trials),
+        dependency_pairs=sum(len(_dependencies(t)) for t in trials),
+        fit_status=dict(Counter(t["fit_status"] for t in trials if "fit_status" in t)),
+        abstentions=dict(Counter(t["abstention"] for t in trials if t.get("abstention"))),
+    )
 
 
 def _history_only(archive, trials):
@@ -333,7 +367,7 @@ def _budget(trials, bundle, limit, threshold, history_only):
         attempts = [t for t in prefix if t["attempts"][key]]
         strategies[key] = dict(
             **_strategy(prefix, key),
-            **_attempt_costs(attempts, key, target_charges, threshold),
+            **_attempt_costs(attempts, key, target_charges, threshold, details=True),
         )
     return dict(
         scope="Shared prefix including first-use history. Slices and attempts cover targets only.",
@@ -350,6 +384,7 @@ def _budget(trials, bundle, limit, threshold, history_only):
         shortfall_card_ns=shortfall,
         unpaid_history_ids=unpaid,
         targets=len(prefix),
+        eligibility=_eligibility(prefix),
         onboarding_hours=_hours([*prefix, *paid_history]),
         history_onboarding_hours=_hours(paid_history),
         target_onboarding_hours=_hours(prefix),
@@ -422,7 +457,7 @@ def holdout(
                 context=slices.describe(record),
                 decision=row["decision"],
                 gain=gain,
-                unsafe_or_unprofitable=memory._unsafe(row, sample, cost),
+                **memory.gain_flags(row, sample, cost),
                 errors={
                     k: abs(score - gain)
                     for k, score in forecast["predictions"].items()
@@ -449,6 +484,7 @@ def holdout(
         noise=noise,
         gain_cost_threshold=cost,
         targets=len(trials),
+        eligibility=_eligibility(trials),
         strategies={k: _strategy(trials, k) for k in STRATEGIES},
         slices=slices.summarize(trials, threshold=cost),
         common=common,

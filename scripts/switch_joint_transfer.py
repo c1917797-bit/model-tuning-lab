@@ -12,6 +12,7 @@ import math
 import re
 from pathlib import Path
 from statistics import mean, stdev
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -46,6 +47,7 @@ def _same_mix(p, case):
 
 
 def _features(case, policy, profile, cfg, record):
+    """Return a feature vector or the first failed compatibility check."""
     p, env = record["protocol"], record["environment"]
     model = case["model"]
     fields = {
@@ -60,12 +62,12 @@ def _features(case, policy, profile, cfg, record):
         "attestation_sha256",
     }
     if not fields <= p.keys() or p["scope"] != "service":
-        return None
+        return None, "incomplete_service_protocol"
     # Legacy MTP records have no reviewed layer-reuse contract. The same
     # draft width on different physical depths is not the same intervention.
     steps = (case["baseline"].get("mtp"), cfg.get("mtp"))
     if not all(type(value) is int and value >= 0 for value in steps):
-        return None
+        return None, "invalid_mtp_steps"
     if any(steps):
         depth = model["structure"].get("mtp_layers")
         if (
@@ -73,36 +75,41 @@ def _features(case, policy, profile, cfg, record):
             or depth != env["structure"].get("mtp_layers")
             or max(steps) > depth
         ):
-            return None
-    if (
-        env["model"].casefold() == model["name"].casefold()
-        # Two revisions can share a byte-identical weight_map. Compare actual
-        # states when both sides were verified, isolate legacy index-only rows.
-        or ("weights_sha256" in p) != ("weights_sha256" in policy)
-        or (
-            p.get("weights_sha256", p["weight_index_sha256"])
-            == policy.get("weights_sha256", model["weight_index_sha256"])
-        )
-        or p.get("implementation_sha256") != policy.get("implementation_sha256")
-        or p.get("tokenizer_bundle_sha256") != policy.get("tokenizer_bundle_sha256")
-        or digest(p["hardware"]) != digest(case["hardware"])
-        or p["hardware"]["soc"] != env["soc"]
-        or digest(p.get("traffic")) != digest(traffic_contract(case, policy))
-        or digest(p.get("baseline_goals")) != digest(case.get("baseline_goals"))
-        or digest(p["control"]) != digest(case["baseline"])
-        or digest(p["treatment"]) != digest(cfg)
-        or p["output_mode"] != policy["output_mode"]
-        or p["dominant"] != profile["dominant"]
-        or any(
-            p["limits"][k] != policy[k] for k in ("ttft_ratio", "tpot_ratio", "throughput_ratio")
-        )
-    ):
-        return None
+            return None, "mtp_depth_mismatch"
+    if env["model"].casefold() == model["name"].casefold():
+        return None, "same_model"
+    # A byte-identical weight map can describe different checkpoint revisions.
+    if ("weights_sha256" in p) != ("weights_sha256" in policy):
+        return None, "checkpoint_evidence_mismatch"
+    source_state = p.get("weights_sha256", p["weight_index_sha256"])
+    if source_state == policy.get("weights_sha256", model["weight_index_sha256"]):
+        return None, "same_checkpoint"
+    if p.get("implementation_sha256") != policy.get("implementation_sha256"):
+        return None, "implementation_mismatch"
+    if p.get("tokenizer_bundle_sha256") != policy.get("tokenizer_bundle_sha256"):
+        return None, "tokenizer_mismatch"
+    if digest(p["hardware"]) != digest(case["hardware"]) or p["hardware"]["soc"] != env["soc"]:
+        return None, "hardware_mismatch"
+    if digest(p.get("traffic")) != digest(traffic_contract(case, policy)):
+        return None, "traffic_mismatch"
+    if digest(p.get("baseline_goals")) != digest(case.get("baseline_goals")):
+        return None, "baseline_goals_mismatch"
+    if digest(p["control"]) != digest(case["baseline"]):
+        return None, "control_mismatch"
+    if digest(p["treatment"]) != digest(cfg):
+        return None, "treatment_mismatch"
+    if p["output_mode"] != policy["output_mode"]:
+        return None, "output_mode_mismatch"
+    if p["dominant"] != profile["dominant"]:
+        return None, "bottleneck_mismatch"
+    if any(p["limits"][k] != policy[k] for k in ("ttft_ratio", "tpot_ratio", "throughput_ratio")):
+        return None, "limits_mismatch"
     loads = p["workloads"]
     refs = p["references"]
+    if len(loads) != len(case["workloads"]):
+        return None, "workload_count_mismatch"
     if (
-        len(loads) != len(case["workloads"])
-        or not isinstance(refs, list)
+        not isinstance(refs, list)
         or len(refs) != len(loads)
         or not all(map(evidence.identity, refs))
         or len(set(refs)) != len(refs)
@@ -116,7 +123,7 @@ def _features(case, policy, profile, cfg, record):
             )
         )
     ):
-        return None
+        return None, "invalid_source_identity"
     old_model = dict(
         name=env["model"],
         architecture=env["architecture"],
@@ -127,24 +134,28 @@ def _features(case, policy, profile, cfg, record):
         weight_index_sha256=p["weight_index_sha256"],
     )
     if digest(env) != digest(target_for(old_model, p)):
-        return None
+        return None, "environment_mismatch"
     target = evidence.memory_target(case, policy, profile, cfg)
     if env["workload"] == target["workload"]:
-        return None  # The exact prior already owns this evidence.
+        return None, "same_workload_signature"
     # Relax only the joint signature after checking all categorical dimensions above.
-    vector = memory._distance(target, {"target": dict(env, workload=target["workload"])})
+    rejected = SimpleNamespace(exclusions=Counter())
+    vector = memory._distance(
+        target, {"target": dict(env, workload=target["workload"])}, rejected=rejected
+    )
     if vector is None:
-        return None
+        (reason,) = rejected.exclusions
+        return None, reason
     same_mix = _same_mix(p, case)
     for src, dst in zip(loads, case["workloads"]):
         for key in ("input_tokens", "output_tokens", "batch", "weight"):
             if not evidence.positive(src[key]) or not evidence.positive(dst[key]):
-                return None
+                return None, "invalid_workload"
             ratio = 1 if same_mix and key == "weight" else src[key] / dst[key]
             if not 0.5 <= ratio <= 2:
-                return None
+                return None, "outside_" + key + "_range"
             vector.append(math.log2(ratio) / math.sqrt(len(loads)))
-    return vector
+    return vector, None
 
 
 def _history(root, before, *, archive_at=None):
@@ -199,7 +210,7 @@ _STACK = {
 }
 
 
-def _review(bundle, runtime, config, weights, tokenizer, before):
+def _review(bundle, runtime, config, weights, tokenizer, before, *, live=False):
     """Check the internal consistency of an externally reviewed runtime declaration."""
     row = bundle.get(runtime)
     if not isinstance(row, dict) or set(row) != {"entry", "review"}:
@@ -238,14 +249,15 @@ def _review(bundle, runtime, config, weights, tokenizer, before):
         return None
     today = memory.date.today()
     cutoff = date.fromisoformat(before) if before else None
-    # Reviews must be known before the query day and valid through that day,
-    # including a future planning date. Never assume a future review has happened.
-    if reviewed > today or (cutoff and reviewed >= cutoff) or expiry < (cutoff or today):
+    # A past cutoff can narrow a live plan's evidence but cannot renew an
+    # expired approval. Historical replay tests validity on the target day.
+    through = max(today, cutoff) if live and cutoff else cutoff or today
+    if reviewed > today or (cutoff and reviewed >= cutoff) or expiry < through:
         return None
     return stack
 
 
-def _runtime_proof(case, policy, protocol, before):
+def _runtime_proof(case, policy, protocol, before, *, live=False):
     old, new = protocol["runtime_sha256"], policy["runtime_sha256"]
     if old == new:
         return old
@@ -261,6 +273,7 @@ def _runtime_proof(case, policy, protocol, before):
         protocol.get("weights_sha256"),
         protocol.get("tokenizer_bundle_sha256"),
         before,
+        live=live,
     )
     b = _review(
         bundle,
@@ -269,6 +282,7 @@ def _runtime_proof(case, policy, protocol, before):
         policy.get("weights_sha256"),
         policy.get("tokenizer_bundle_sha256"),
         before,
+        live=live,
     )
     return digest([bundle[old], bundle[new]]) if a and a == b else None
 
@@ -299,7 +313,9 @@ def _target_veto(source, target, p, case, policy):
     return memory._same_joint_target(target_for(model, normalized), target)
 
 
-def _groups(history, case, policy, profile, candidates, before):
+def _groups(
+    history, case, policy, profile, candidates, before, *, live=False, target_only=False, audit=None
+):
     """One compatibility and failure gate for live ranking and chronological replay."""
     groups = {}
     for cfg in candidates:
@@ -314,50 +330,79 @@ def _groups(history, case, policy, profile, candidates, before):
             target_vetoes=[],
             pipeline_exclusions={},
         )
+    # A holdout asks about one frozen treatment. Never construct a Cartesian
+    # product of candidates and history when ranking live.
+    if audit is not None:
+        require(len(groups) == 1 and not audit and not live, "invalid source audit")
+
+    def record_reason(key, reason):
+        if audit is not None:
+            require(key not in audit, "duplicate source disposition")
+            audit[key] = reason
+
     # Current service protocols cannot attest visual execution or the reviewed
     # speculative capability. Do not import either positive or negative labels.
-    if jc.uses_auxiliary(case):
+    auxiliary = jc.uses_auxiliary(case)
+    if auxiliary and audit is None:
         return groups
     for row in history:
         if before and max(row["available"], row["date"]) >= before:
             continue
+        identity = row["id"]
+        if auxiliary:
+            record_reason(identity, "unsupported_target_auxiliary")
+            continue
         record, sample = row["record"], row["sample"]
         p = record["protocol"]
-        if jc.uses_auxiliary(p) or p["name"] != protocol_for(case):
+        if jc.uses_auxiliary(p):
+            record_reason(identity, "unsupported_source_auxiliary")
+            continue
+        if p["name"] != protocol_for(case):
+            record_reason(identity, "protocol_mismatch")
             continue
         group = groups.get(digest(p["treatment"]))
         if group is None:
+            record_reason(identity, "treatment_mismatch")
             continue
         blocked = memory._unsafe(row, sample, policy["cost"])
         target = evidence.memory_target(case, policy, profile, group["cfg"])
         if sample["target"] == target:
             # prepare() gives exact memory precedence, even if its own gain
             # estimate abstains. A retest is not another cross-model opportunity.
-            group["exact_ids"].append(row["id"])
+            record_reason(identity, "exact_veto" if blocked else "exact_history")
+            group["exact_ids"].append(identity)
             if blocked:
-                group["blocked_by"].append(row["id"])
+                group["blocked_by"].append(identity)
             continue
         if blocked and _target_veto(sample["target"], target, p, case, policy):
-            group["blocked_by"].append(row["id"])
+            group["blocked_by"].append(identity)
+            record_reason(identity, "target_veto")
             group["target_vetoes"].append(row)
             continue
-        vector = _features(case, policy, profile, group["cfg"], record)
+        if target_only:
+            record_reason(identity, "transfer_disabled")
+            continue
+        vector, exclusion = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
+            record_reason(identity, exclusion)
             continue
         pipeline = jc.pipeline_compatibility(case, group["cfg"], p)
         if pipeline != "compatible":
-            group["pipeline_exclusions"][row["id"]] = pipeline
+            record_reason(identity, pipeline)
+            group["pipeline_exclusions"][identity] = pipeline
             # Missing layout metadata cannot lift an otherwise applicable veto.
             if blocked and pipeline == "pipeline_unknown":
-                group["blocked_by"].append(row["id"])
+                group["blocked_by"].append(identity)
             continue
         # A missing runtime review must not silently erase a previously applicable veto.
         if blocked:
-            group["blocked_by"].append(row["id"])
-        proof = _runtime_proof(case, policy, p, before)
+            group["blocked_by"].append(identity)
+        proof = _runtime_proof(case, policy, p, before, live=live)
         if not proof:
-            group["unverified"].append(row["id"])
+            record_reason(identity, "runtime_review_required")
+            group["unverified"].append(identity)
             continue
+        record_reason(identity, "compatible_veto" if blocked else "compatible")
         group["rows"].append((row, vector, blocked, proof))
     return groups
 
@@ -455,6 +500,8 @@ def _fit(case, policy, group, *, audit=None):
     # become singular or return NaN and bypass a plain lower <= 0 check.
     variance = float(policy["noise"]) * float(policy["noise"])
     if not math.isfinite(variance) or variance <= math.ulp(float(len(rows))):
+        if audit is not None:
+            audit["fit_status"] = "unstable_variance"
         return None
     target = [1.0] + [0.0] * (len(rows[0][1]) - 1)
     try:
@@ -462,6 +509,7 @@ def _fit(case, policy, group, *, audit=None):
             observations, details = _observations(rows, policy["noise"])
             if audit is not None:
                 audit["source_groups"] = details
+                audit["train_ids"] = [row["id"] for row, *_ in rows]
             fit = transfer(
                 observations,
                 target,
@@ -470,9 +518,15 @@ def _fit(case, policy, group, *, audit=None):
                 policy["cost"],
             )
     except (ArithmeticError, np.linalg.LinAlgError):
+        if audit is not None:
+            audit["fit_status"] = "unstable_fit"
         return None
     if not all(evidence.positive(fit[k]) for k in ("posterior", "sd", "net_lower")):
+        if audit is not None:
+            audit["fit_status"] = "insufficient_gain"
         return None
+    if audit is not None:
+        audit["fit_status"] = "recommended"
     cfg = group["cfg"]
     features = dict(
         hardware=case["hardware"],
@@ -505,15 +559,23 @@ def _fit(case, policy, group, *, audit=None):
 
 def priors(root, case, policy, profile, candidates, *, before=None, _target_vetoes=None):
     """Provide a conservative prior for ranking and calibration when exact evidence is absent."""
-    if (
-        policy.get("allow_transfer") is not True
-        or policy.get("scope") != "service"
-        or jc.uses_auxiliary(case)
-    ):
+    target_only = policy.get("allow_transfer") is not True
+    if target_only and _target_vetoes is None:
+        return {}
+    if policy.get("scope") != "service" or jc.uses_auxiliary(case):
         return {}
     evidence.validate_policy(case, profile, policy)
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
-    groups = _groups(_history(root, cutoff), case, policy, profile, candidates, cutoff)
+    groups = _groups(
+        _history(root, cutoff),
+        case,
+        policy,
+        profile,
+        candidates,
+        cutoff,
+        live=True,
+        target_only=target_only,
+    )
     if _target_vetoes is not None:
         for key, group in groups.items():
             if group["target_vetoes"]:
@@ -527,4 +589,6 @@ def priors(root, case, policy, profile, candidates, *, before=None, _target_veto
                     )
                     for row in group["target_vetoes"]
                 ]
+    if target_only:
+        return {}
     return {key: fit for key, group in groups.items() if (fit := _fit(case, policy, group))}

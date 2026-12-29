@@ -98,7 +98,11 @@ Only classify a wait as capacity when the [allocation history](../../../../docs/
 shows blocking, release and successful retry on the same rank. Keep sampling
 separate from all four timed batches. Apply the [transfer checks](../../../../docs/SWITCH_TRANSFER_GUARD.md)
 before borrowing evidence. Exclude exact retests from cross-model scoring
-and preserve negative outcomes.
+and preserve negative outcomes. Audit [source eligibility and paid attempts](../../../../docs/SWITCH_TRANSFER_ELIGIBILITY.md)
+before interpreting coverage or savings. Separate candidate IDs from actual
+fit inputs. Recheck current runtime approvals even for a backdated live plan.
+Keep same-target failures when transfer is disabled. Compare verified rates
+strictly against the cost threshold and preserve the original signed scores.
 Include interactions in [total effort](../../../../docs/SWITCH_PLANNER_ORACLE.md).
 Prefer reuse on equal cost, including graph matches. When optimizing pass
 probability per card-second, [check affordable single trials](../../../../docs/SWITCH_LOOKAHEAD_COST.md)

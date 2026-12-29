@@ -40,7 +40,7 @@
 
 在 `4b6710dcf` 上，临时台账 11 月 1 日记录正收益，2 日记录目标失败，3 日审核，5 日到期。以 5 日另一笔目标实验做预测，固定 `--before 2026-11-06`。5 日执行回放时有 3 条目标，已知失败阻止了借入。6 日重跑只剩 2 条目标，错误地给出约 0.5811 的校准预测。修复后，5 日、6 日、16 日执行均保留 3 条目标、原否决号和空预测。这个数值来自合成台账，不能用作模型收益。
 
-若两个完整运行时摘要不同，需要独立审阅两侧的兼容性资料。对一次指定日期 D 的预测，两份资料都需满足 `reviewed_on < D <= review_by`，且审阅不能发生在今天之后。有效期包括 `review_by` 当日。即使为未来日期规划，也要检查有效期是否覆盖该日，不能只检查到今天。直接调用 `priors` 未指定日期时使用今天的已审状态。留出报告按每个目标实验日分别检查运行时资料。
+若两个完整运行时摘要不同，需独立审阅双方的兼容性资料。历史回放按目标实验日 D 检查 `reviewed_on < D <= review_by`。实时规划指定 D 时，两份审核还须在今天有效，并且审核日不晚于今天。过去日期只能缩小可见范围，不能恢复已经过期的许可。未来计划日也必须处于有效期。直接调用 `priors` 未指定日期时使用今天的已审状态。详见[逐来源审计](SWITCH_TRANSFER_ELIGIBILITY.md)。
 
 ### 检查同一份报告会不会随运行日期改变
 
@@ -75,8 +75,12 @@ try:
                     count['trials']+=1
                     day=int(t['date'][-2:])
                     assert (neg in t['blocked_by'])==(4<day<=7)
-                    assert (src in t['train_ids'])==(1<day<=10)
-                    assert (other in t['train_ids'])==(9<day<=11)
+                    assert (src in t['candidate_ids'])==(1<day<=10)
+                    assert (other in t['candidate_ids'])==(9<day<=11)
+                    if t['blocked_by']:
+                        assert not t['train_ids'] and t['fit_status']=='not_run'
+                    else:
+                        assert t['train_ids']==t['candidate_ids']
                     if neg in t['blocked_by']:
                         assert not any(t['attempts'].values())
                         count['negative_veto']+=1

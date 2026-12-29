@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from copy import deepcopy
 from datetime import date, datetime, timedelta
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -145,6 +146,11 @@ def _hashes(record):
             yield value
 
 
+def _protocol_name(record):
+    protocol = record.get("protocol")
+    return protocol.get("name") if isinstance(protocol, dict) else None
+
+
 def attach(record, target, *, gain, matched, evidence):
     """Prepare a reviewed paired measurement for switch_record.write_new. No implicit approval."""
     require(
@@ -183,7 +189,7 @@ def attach(record, target, *, gain, matched, evidence):
     )
     require(matched or record["decision"] != "accepted", "acceptance contradicts correctness")
     protocol = record.get("protocol", {})
-    protocol_name = protocol.get("name") if isinstance(protocol, dict) else None
+    protocol_name = _protocol_name(record)
     if protocol_name in ("paired-stream-v1", jc.PROTOCOL, jc.ARRIVALS):
         require_service_data(record, target)
         require(evidence != "0" * 64, "unbound service evidence")
@@ -364,7 +370,7 @@ def _samples(record):
             base, obs["target"], gain=obs["gain"], matched=obs["matched"], evidence=obs["evidence"]
         )
         sample = verified["switch_memory"]
-        name = record.get("protocol", {}).get("name")
+        name = _protocol_name(record)
         if name == "paired-stream-v1":
             canonical = record["results"].get("evidence")
             require(
@@ -506,6 +512,14 @@ def inventory(root=ROOT, *, _archive_at=None):
             row["reason"] = "no valid review interval"
         elif rec.get("status") == "completed" and decision in ("accepted", "rejected"):
             row["samples"] = _samples(rec)
+            if (
+                len(row["samples"]) == 1
+                and row["samples"][0]["matched"]
+                and _protocol_name(rec) in (jc.PROTOCOL, jc.ARRIVALS)
+            ):
+                # Only after _samples replays the original signed floating-point
+                # score. Do not copy derived comparison data into sample pins.
+                row["joint_rates"] = jc.gain_basis(rec["results"])
             if decision == "rejected":
                 row.update(category="negative", reason="reviewed rejection")
             elif row["samples"]:
@@ -578,8 +592,24 @@ def _same_joint_target(source, target):
     )
 
 
+def gain_flags(row, sample, cost):
+    """One decision for exact history, transfer vetoes, and paid holdout buckets."""
+    matched = sample["matched"]
+    if matched and "joint_rates" in row:
+        gain = jc.comparison_gain(row["joint_rates"])
+        cost = Fraction(str(cost))
+    else:
+        gain = sample["gain"]
+    no_net = matched and gain <= cost
+    return dict(
+        unsafe_or_unprofitable=row["category"] == "negative" or not matched or no_net,
+        no_net_gain=no_net,
+        nonpositive_gain=matched and gain <= 0,
+    )
+
+
 def _unsafe(row, sample, cost):
-    return row["category"] == "negative" or not sample["matched"] or sample["gain"] <= cost
+    return gain_flags(row, sample, cost)["unsafe_or_unprofitable"]
 
 
 def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None):
@@ -608,6 +638,8 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
     for r in observed:
         cutoff = min(cutoff or r["date"], r["date"])
     candidates, measured, blocked, seen = [], [], [], set()
+    rejected_probes = []
+    exact_veto = False
     for r in rows:
         is_probe = r["id"] in probe_ids
         available = max(r["available"], r["date"])
@@ -656,19 +688,24 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
             decision=r["decision"],
             **sample,
         )
+        flags = gain_flags(r, sample, cost)
         if veto_only or not sample["matched"] or r["category"] == "negative":
             if _fold is not None:
                 _fold.vetoes.append(r["id"])
                 _skip(_fold, "veto_only")
             blocked.append(detail)
+            if is_probe and flags["nonpositive_gain"]:
+                rejected_probes.append(detail)
         elif is_probe:
             measured.append(detail)
         else:
             candidates.append(detail)
             if _fold is not None:
                 _fold.training.append(r["id"])
-                if dist == 0 and sample["gain"] <= cost:
+                if dist == 0 and flags["no_net_gain"]:
                     _fold.vetoes.append(r["id"])
+        if dist == 0 and flags["no_net_gain"]:
+            exact_veto = True
     result = dict(
         route="review",
         prior=None,
@@ -692,9 +729,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
         result["reasons"].append("no compatible reviewed prior")
     # A rejected probe can still report a valid negative measurement. A
     # correctness failure has no usable gain, even if its timings look good.
-    probes_used = measured + [
-        r for r in blocked if r["role"] == "probe" and r["matched"] and r["gain"] <= 0.0
-    ]
+    probes_used = measured + rejected_probes
     if candidates or probes_used:
         design = [(r["features"], r["gain"]) for r in candidates]
         gains = [r["gain"] for r in probes_used]
@@ -721,7 +756,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
                 result["route"] = "probe"
             else:
                 result["reasons"].append("insufficient net lower bound")
-    if blocked or any(r["gain"] <= cost for r in measured + candidates if r["distance"] == 0):
+    if blocked or exact_veto:
         result["route"] = "avoid"
         result["reasons"].append("matched rejection, failed correctness or nonpositive net gain")
     return result
@@ -919,7 +954,7 @@ def main():
     elif args.holdout or args.cross_model_holdout:
         output = holdout(cross_model_only=args.cross_model_holdout)
     else:
-        rows = inventory()
+        rows = [{k: v for k, v in r.items() if k != "joint_rates"} for r in inventory()]
         output = dict(counts=dict(Counter(r["category"] for r in rows)), experiments=rows)
     print(json.dumps(output, allow_nan=False, ensure_ascii=False, indent=2))
 

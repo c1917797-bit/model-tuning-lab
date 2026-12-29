@@ -289,7 +289,9 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
         targets, root=root, before=before, costs=[policy["cost"]] * len(pool), noise=policy["noise"]
     )
     links, target_vetoes = {}, {}
-    if policy.get("allow_transfer") is True:
+    # A renewed review of the same target must preserve applicable failures,
+    # even when borrowing gains from other models is disabled.
+    if policy["scope"] == "service":
         import switch_joint_transfer
 
         links = switch_joint_transfer.priors(
