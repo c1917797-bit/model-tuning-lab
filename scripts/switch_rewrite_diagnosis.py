@@ -1,10 +1,11 @@
-"""Bounded hypotheses from clock-checked device work. Never synthesize a critical path."""
+"""Separate device exposure from supplied host and device dependency evidence."""
 
 from collections import Counter, defaultdict
 import math
 
 import switch_attribution
 import switch_profile
+import switch_rewrite_chain as chain
 import switch_rewrite_exposure as exposure
 from switch_rewrite_budget import control_pin
 from switch_rewrite_preflight import _layout
@@ -15,7 +16,12 @@ FAMILIES = switch_profile.KINDS
 AXES = {
     "communication": ["tp", "dp", "pp"],
     "compute": ["prefill_chunk", "max_num_batched_tokens", "mtp"],
-    "memory": ["kv_cache_gib", "max_num_seqs", "prefill_chunk"],
+    "memory": ["kv_cache_gib", "max_num_seqs", "prefill_chunk", "max_num_batched_tokens"],
+    "schedule": ["prefill_chunk", "max_num_batched_tokens"],
+    "launch": ["graph"],
+    "compile": ["graph"],
+    "queue": ["max_num_seqs", "concurrency", "dp"],
+    "sync": ["tp", "dp", "pp"],
     "unknown": [],
 }
 
@@ -72,13 +78,19 @@ def summarize(samples):
     workers = [_leader(r["buckets"], error) for r in view["ranks"] if sum(r["buckets"].values())]
     if view["has_unknown"] or not workers or any(k != leader for k in workers):
         leader = "unknown"
-    return dict(
+    result = dict(
         dominant=leader,
         uncertainty_ns=error,
         exposure=view,
         rank_leaders=workers,
         hotspots=_hotspots(view, samples),
     )
+    if any("chain" in s for s in samples):
+        require(all("chain" in s for s in samples), "partial dependency coverage")
+        joined = chain.aggregate(samples)
+        require(joined["span_ns"] == view["wall_ns"], "different chain and group windows")
+        result.update(chain=joined, device_dominant=leader, dominant=joined["dominant"])
+    return result
 
 
 def change(first, second):
@@ -94,7 +106,12 @@ def change(first, second):
         bucket_error_ns=first["uncertainty_ns"] + second["uncertainty_ns"],
         shift=None if "unknown" in (before, after) else before != after,
         review_axes=AXES[after],
-        needs_dag=after == "compute",
+        needs_dag=after == "compute" and "chain" not in second,
+        **(
+            {"chain_delta": chain.compare(first["chain"], second["chain"])}
+            if "chain" in first
+            else {}
+        ),
         speedup_proven=False,
         automatic_patch=False,
     )
@@ -125,13 +142,24 @@ def sources(entries, summary, model):
         summary["exposure"]["wall_ns"],
         model_path=model,
     )
-    return [
-        dict(row, critical_fraction=None, verified_static_site=True, runtime_call_proven=False)
-        for row in mapping
-    ]
+    for row in mapping:
+        row.update(critical_fraction=None, verified_static_site=True, runtime_call_proven=False)
+        # A matched event label is still not sufficient to link a Python site dynamically.
+        graph = summary.get("chain")
+        if graph and row["label"] in graph["by_label"]:
+            stats = graph["by_label"][row["label"]]
+            row["device_label_fraction"] = [
+                stats[k] / graph["span_ns"] for k in ("lower_ns", "upper_ns")
+            ]
+            row["device_label_removable_ns"] = stats["removable_ns"]
+    return mapping
 
 
-def _signature(view):
+def _signature(row):
+    view = row["exposure"]
+    if "chain" in row:
+        fractions = chain.features(row)
+        return dict(gap=0.0, **{k: fractions[k] for k in FAMILIES.values()})
     b = view["buckets"]
     wall = view["wall_ns"]
     return dict(
@@ -148,7 +176,8 @@ def _context(row):
     wall = view["wall_ns"]
     parts = view["phases"]
     return dict(
-        **_signature(view),
+        **_signature(row),
+        **({"chain": chain.features(row)} if "chain" in row else {}),
         prefill_compute=parts["prefill"]["buckets"]["compute_ns"] / wall,
         decode_compute=parts["decode"]["buckets"]["compute_ns"] / wall,
         mixed=sum(parts["mixed"]["buckets"].values()) / wall,
@@ -196,7 +225,8 @@ def planning(case, plan, data):
     return dict(
         schema="switch-rewrite-prior/v1",
         dominant=dominant,
-        features=_signature(view),
+        features=_signature(native),
+        **({"chain_context": chain.features(native)} if "chain" in native else {}),
         hotspots=native["hotspots"][:20],
         width_context=[dict(batch=w["batch"], **_context(c)) for w, c in zip(widths, cells)],
         observed_ranks=n,
@@ -222,6 +252,19 @@ def interactions(profile, cfg):
         fill = min(1.0, c["batch"] / cfg["dp"])
         live = math.ceil(c["batch"] / cfg["dp"])
         confidence = (1 - c["coverage_error"]) / math.sqrt(len(profile["width_context"]))
+        if "chain" in c:
+            h = c["chain"]
+            values.extend(
+                confidence * value
+                for value in (
+                    h["launch"] * cfg["graph"],
+                    h["compile"] * cfg["graph"],
+                    h["schedule"] * math.log2(1 + cfg["prefill_chunk"]) / 6,
+                    h["schedule"] * math.log2(1 + cfg["max_num_batched_tokens"]) / 12,
+                    h["queue"] * live / cfg["max_num_seqs"],
+                    h["sync"] * math.log2(cfg["tp"] * cfg["pp"]),
+                )
+            )
         values.extend(
             confidence * v
             for v in (

@@ -1,5 +1,7 @@
 # 先判断换模需要改什么，再决定把实验预算花在哪里
 
+已有独立主机打点和下发关联时，使用 `joint rewrite profile-plan --host-events`，详见[采集与依赖复核](SWITCH_REWRITE_MSPROF.md)。单看设备时间线无法区分排队、CPU 下发、调度、同步或图编译。[并列关键路径](SWITCH_CHAIN_BOUNDS.md)按时间上下界报告。无论事件编号或前驱顺序如何调整，都不得由某一条任意选中的路径触发代码生成。按算子重新计算移除后的链长，其他路径可能仍限制可获得的收益。
+
 接入[四档原始请求的独立 msprof 诊断](SWITCH_REWRITE_MSPROF.md)时，`joint plan` 也会保留未完成的固定批量验收项。用采样重放解释热点变化，正式计时只接受无采样回执。即使诊断覆盖所有行，也不能从中推断换代性能。
 
 每次换模须按[固定批量验收协议](../benchmarks/query_rewrite/README.md)使用原始 `query_rewrite.jsonl`。执行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` 检查文件与四档批次。带新旧配置的计划会附上 `fixed_batch_benchmark`，其中 `timing_measured=false`。完整对照需要另行授权、采集及 `joint rewrite report` 复核。并发测试与质量门槛仍独立保留。

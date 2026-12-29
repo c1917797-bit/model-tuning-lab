@@ -26,6 +26,33 @@ bundle, cost = collect(request, directory, activate, export, timeout_s=120)
 
 按每次报价和从激活前到释放后的时长乘卡数取大值，再求和。此项不能证明实际租约、故障或导出全部费用。调用方负责外部超时、硬限额、独立记账和失败留档。文件摘要只能验证一致性。缺少原始导出、时钟证明或可信适配器时，不能推断实际执行。
 
+## 同一激活的主机依赖
+
+建议在调用方能够取得真实下发关联、工作线程时钟和逐请求完成依赖时，额外声明 `--host-events`。示例数字仅用于说明参数，真实额度须另行审批，包含额外采集成本。
+
+~~~sh
+python -B -X utf8 scripts/switch_loop.py joint rewrite profile-plan ../private/checked.json ../private/price.json --host-events --overhead-ns 1000000000 --limit-ns 100000000000000 --out ../private/host-probe.json
+~~~
+
+采集调用方用[同进程记录器](SWITCH_REWRITE_HOST_CAPTURE.md)记录各组真实的排队、下发、调度、编译、同步以及边。另一个进程或节点的时钟需要独立证明已与该单调时钟对齐。按[依赖校验契约](SWITCH_REWRITE_HOST.md)取得每个物理 Rank 在本次激活的排序索引。重名或无法区分的事件不能按邻近时间分配。异步执行中下发调用返回前设备可能已启动，不能把完整调用区间硬接成前驱。缺少能证明提交时刻的更细记录时，保留未归因状态。
+
+在 `export` 回调中，先建立原有的采样和激活标识、文件清单及校时记录组成的 `spec`。由实际运行方按组提供 `recorders` 和独立验证过的 `correlations`。调用方和采集器都要核对合成标识。下面的片段没有启动引擎的功能。
+
+~~~python
+from switch_rewrite_chain import bind
+
+assert len(recorders) == len(correlations)
+groups = [rec.export(ids) for rec, ids in zip(recorders, correlations)]
+spec["dependencies"] = bind(spec, groups, synthetic=synthetic)
+~~~
+
+`joint rewrite profile` 与 `joint plan` 仍使用下方的回放入口。新计划会冻结 `host_events`、依赖校验器和采集器版本。历史计划应在原版本复核。禁止为了通过新版本的检查给旧事件补写依赖。启用该选项后，任何一次预热或补测缺失依赖、设备事件重复认领、时钟误差下边可能逆序、请求提前结束，都会停止复核。未启用时只报告设备暴露时间，主机时间保持未知。
+
+- `host_events_checked` 表示逐组一致性检查完成。查看 `device_dominant` 与 `chain.dominant` 分别了解设备窗口和依赖图的主导项。每个激活只在本组窗口内计算[所有并列关键路径的时间边界](SWITCH_CHAIN_BOUNDS.md)。各组串行，独立累加上下界。组间等待、预热与补测不进入主测。
+- `chain.by_kind` 给出各类时间范围、计时误差和移除该类后重新求解的假设缩短量。给最强竞争者加上全部未解释时间与误差后，领先者下界仍严格更高才采纳。存在未知设备任务时停止自动归因。各类别的下界不能当作唯一一条可加总路径。两臂按 `change.chain_delta` 比较，范围重叠时保留 `unresolved`。算子名称与静态源码匹配仍不能证明该行被执行。
+- 主测四档一致时，每档再把下发、图编译、调度、队列及同步与图模式、并行和分块交叉编码。原生侧下发主导时可试开启 Graph，图编译主导时可试关闭，调度主导时可试更大的分块或令牌预算。只有队列或同步线索时需复核流量和等待对象。独立观测仍由筛选流程提供。不会由这些事件直接触发算子生成或部署。
+- [集成反例](../tests/switch_extras/switch_rewrite_chain_cases.py)保留同一批原文、同一批设备事件。仅看设备时两臂均无法确定主因。加入合成依赖后，原生臂主测 901,740 ns 中下发为 716,400 ns，另一臂 1,000,740 ns 中调度为 716,400 ns。选点仅改 Graph。该反例验证诊断方向和未知时的处理，数字没有真实性能含义。
+
 ## 回放与配置选择
 
 ~~~sh
@@ -36,14 +63,14 @@ python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../priv
 
 第一条命令输出的 `rewrite_profile_sha256` 要写到案例顶层，再执行后两条。案例须匹配模型、原生配置、硬件与限制。若案例还绑定预算，两次均追加 `--rewrite-reserves` 及报价册路径。原生运行、输入与分词、权重、批次规则、计量和预热轮数均须匹配。启用该模式的联合计划仍会显示 `fixed_batch_benchmark.validation_complete=false`。不能据此签发服务验收、采纳记录或算子补丁。
 
-- 回放逐次核对预热，计量时剔除预热。主测、补测和四档分别查看两臂的[互斥时间与重叠窗口](SWITCH_REWRITE_EXPOSURE.md)。只有独占时间扣除误差后仍过半，且所有活跃 Rank 一致，才报告主导类型。无法归类的任务、不同批宽冲突或预算超支都会使自动方向选择暂停。移动数据的窗口只能提供访存线索。空档不能直接认定为 CPU 下发开销。
+- 回放逐次核对预热，计量时剔除预热。主测、补测和四档分别查看两臂的[互斥时间与重叠窗口](SWITCH_REWRITE_EXPOSURE.md)。仅看设备时，只有独占时间扣除误差后仍过半，且所有活跃 Rank 一致，才报告主导类型。无法归类的任务、不同批宽冲突或预算超支都会使自动方向选择暂停。移动数据的窗口只能提供访存线索。空档不能直接认定为 CPU 下发开销。
 - 可在第一条命令另加 `--sources SITES.json --model MODEL.py`。提供静态映射数组，路径用 `@model`。核对标签、形状、类型和源文件指纹。运行时调用关系、端到端关键路径和可节省时间仍需独立证据。
 - 选点仅用新模型原生版的四档主测诊断。每档增加 6 个与并行、KV 缓存、分块、混合调度和 MTP 相关的交互特征。冷启动优先有正向机制或可信正收益先验的配置。没有候选时要求复核。积累两次独立筛选观测后，沿用多任务预测和两步前瞻。优化版与原生版的诊断差异仅用于复盘。
 
 ## 离线反例
 
 ~~~sh
-python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_rewrite_msprof -k switch_rewrite_clock -k switch_rewrite_export -k switch_rewrite_exposure -k switch_rewrite_execution -k switch_rewrite_budget
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_*.py' -k switch_rewrite_msprof -k switch_rewrite_clock -k switch_rewrite_export -k switch_rewrite_exposure -k switch_rewrite_execution -k switch_rewrite_budget -k switch_rewrite_host -k switch_rewrite_chain -k switch_chain_bounds -k switch_attribution
 ~~~
 
 [测试场景](../tests/switch_extras/switch_rewrite_msprof_cases.py)使用仓内原文、本地微型权重、字节词表、合成调度时钟与 CSV。每臂每轮选 18 组。主测计量每臂 36 组。原生侧 588 个任务段相加 529,200 ns，整批窗口只有 181,740 ns，计算独占 164,700 ns。优化侧通信独占 253,800 ns，窗口 280,740 ns。多 Rank 任务时长相加会夸大占比。上述数字只验证合成时钟守恒。

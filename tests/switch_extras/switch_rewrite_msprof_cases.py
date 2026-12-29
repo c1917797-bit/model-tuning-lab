@@ -89,7 +89,7 @@ def _write(root, arm, kind):
     )
 
 
-def build(root, plan, receipts, *, flip=False):
+def build(root, plan, receipts, *, flip=False, lead_ns=0):
     price = example_price(plan)
     req = probe.request(plan, price, limit_ns=10**17, overhead_ns=10**9)
     records = []
@@ -121,7 +121,7 @@ def build(root, plan, receipts, *, flip=False):
                 output = [[] for row in g["requests"]]
                 for rank in event["ranks"]:
                     for j, step in enumerate(rank["steps"]):
-                        a = cursor + 10 + 1000 * j
+                        a = cursor + lead_ns + 10 + 1000 * j
                         step.update(start_ns=a, end_ns=a + 920)
                         for slot, _, _, n in step["slots"]:
                             output[slot].extend([a + 945 + k for k in range(n)])

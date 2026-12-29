@@ -38,7 +38,7 @@ def _selection(plan, cell, part, mode):
     return sorted({ids[0], ids[(len(ids) - 1) // 2], ids[-1]})
 
 
-def request(plan, price, *, limit_ns, overhead_ns, mode="stratified"):
+def request(plan, price, *, limit_ns, overhead_ns, mode="stratified", host_events=False):
     """Private immutable request. The cap covers only this additional profiling pass."""
     workload.check(plan)
     require(
@@ -47,6 +47,7 @@ def request(plan, price, *, limit_ns, overhead_ns, mode="stratified"):
     )
     require(
         mode in ("stratified", "all")
+        and type(host_events) is bool
         and type(limit_ns) is int
         and limit_ns > 0
         and type(overhead_ns) is int
@@ -78,6 +79,10 @@ def request(plan, price, *, limit_ns, overhead_ns, mode="stratified"):
         for name in (
             "profile",
             "attribution",
+            "chain_bounds",
+            "rewrite_chain",
+            "rewrite_host",
+            "rewrite_host_capture",
             "rewrite_probe",
             "rewrite_cost",
             "rewrite_budget",
@@ -97,6 +102,7 @@ def request(plan, price, *, limit_ns, overhead_ns, mode="stratified"):
         limit_ns=limit_ns,
         overhead_ns=overhead_ns,
         mode=mode,
+        host_events=host_events,
         schedule=schedule,
         rounds=rounds,
         quoted_ns=total,
@@ -115,6 +121,7 @@ def check(req):
         limit_ns=req["limit_ns"],
         overhead_ns=req["overhead_ns"],
         mode=req["mode"],
+        host_events=req["host_events"],
     )
     require(digest(req) == digest(rebuilt), "profile selection, code or price drift")
     require(req["fits"], "profile budget too small")

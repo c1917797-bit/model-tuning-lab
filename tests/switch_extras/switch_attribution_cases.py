@@ -51,6 +51,31 @@ class EventCases(unittest.TestCase):
             with self.subTest(line=line), self.assertRaisesRegex(ValueError, "silu_mul"):
                 self.evaluate()
 
+    def test_equal_branches_do_not_change_direction_with_event_names(self):
+        self.sample["sources"] = []
+        for key in ("a", "z"):
+            self.sample["events"] = [
+                dict(id=key, kind="compile", start_ns=0, end_ns=200000, deps=[]),
+                dict(id="b", kind="launch", start_ns=0, end_ns=200000, deps=[]),
+            ]
+            result = self.evaluate()
+            self.assertEqual(result["dominant"], "unknown")
+            for kind in ("compile", "launch"):
+                self.assertEqual(result["features"][kind], 0)
+                self.assertEqual(result["critical_bounds"][kind]["max_ns"], 200000)
+            self.assertEqual(result["removable_chain_ns"], 0)
+
+    def test_host_label_cannot_give_operator_credit_for_an_alternative_path(self):
+        self.sample["events"].append(
+            dict(id="zz", kind="compile", start_ns=0, end_ns=166000, deps=[], label="silu_mul")
+        )
+        result = self.evaluate()
+        self.assertEqual(result["dominant"], "unknown")
+        site = result["source_map"][0]
+        self.assertEqual(site["critical_fraction"], 0)
+        self.assertEqual(site["critical_fraction_max"], 0.625)
+        self.assertEqual(site["removable_ns"], 0)
+
     def test_only_one_unshadowed_silu_product_is_accepted(self):
         prefix = "import torch.nn.functional as fn\ndef gate(x, y):\n    return "
         gate = "fn.silu(x) * y"
@@ -67,7 +92,10 @@ class EventCases(unittest.TestCase):
                 (prefix + "fn.silu(x, inplace=True) * y", False),
                 (prefix + "lambda: " + gate, False),
                 (prefix + gate + " if use_gate else y", False),
-                ("import torch.nn.functional as fn\n\ndef gate(x=" + gate + "):\n    return x", False),
+                (
+                    "import torch.nn.functional as fn\n\ndef gate(x=" + gate + "):\n    return x",
+                    False,
+                ),
                 (prefix + "fn.silu(x) *", False),
             ):
                 with self.subTest(text=text):

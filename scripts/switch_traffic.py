@@ -200,9 +200,12 @@ def cost(case, cfg, repeats):
         rate = pricing.get("draft_tps")
         require(_nonnegative(rate) and rate > 0, "missing draft_tps")
         rounds = sum(n * (w["output_tokens"] - 1) for n, w in zip(counts, case["workloads"]))
-        charge += (repeats + 1) * rounds * sum(
-            c["tp"] * c["dp"] * c["pp"] * c["mtp"] for c in arms
-        ) / rate
+        charge += (
+            (repeats + 1)
+            * rounds
+            * sum(c["tp"] * c["dp"] * c["pp"] * c["mtp"] for c in arms)
+            / rate
+        )
     # One post-treatment capture, including its own activation and release.
     charge += pricing.get("reprofile_s", 0) * cfg["tp"] * cfg["dp"] * cfg["pp"]
     require(positive(charge), "non-finite card-second estimate")
@@ -234,6 +237,9 @@ def opportunity(profile, policy):
         if info["dominant"] == h["family"]
         else f
     )
+    if "removable_ns" in matches[0]:
+        # A nearby alternate chain may contain other operators in the same family.
+        removable = min(removable, matches[0]["removable_ns"] / info["span_ns"])
     return dict(
         known=True,
         exposed=f,

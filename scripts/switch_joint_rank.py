@@ -190,6 +190,22 @@ def priority(case, cfg, profile, estimate):
             - context.get("capacity", 0) * (shift("kv_cache_gib") + shift("max_num_seqs"))
         ),
     }
+    if profile.get("source") == "rewrite_msprof":
+        # A DMA interval cannot establish a capacity stall. Unchanged memory
+        # settings do not earn credit merely because the model fits in HBM.
+        hints["memory_pressure"] = f["memory"] * (
+            -0.4 * shift("prefill_chunk") - 0.2 * shift("max_num_batched_tokens")
+        )
+    if profile.get("source") == "rewrite_msprof" and "chain_context" in profile:
+        host = profile["chain_context"]
+        graph = cfg["graph"] - ref["graph"]
+        hints.update(
+            # Opposing hypotheses: capture may reduce launches but increase compilation.
+            launch=host["launch"] * graph,
+            compile=-host["compile"] * graph,
+            schedule=host["schedule"]
+            * (0.3 * shift("prefill_chunk") + 0.2 * shift("max_num_batched_tokens")),
+        )
     return dict(
         changes=changes,
         primary_mechanisms=mechanisms,
@@ -349,10 +365,20 @@ def select(case, items, profile, policy, rows, *, continuation_floor=None, gp_hi
         from switch_rewrite_diagnosis import AXES
 
         family = profile["dominant"]
+        if family in ("queue", "sync"):
+            return dict(
+                **common,
+                action="profile_review",
+                review_axes=AXES[family],
+                reason="check_arrivals_or_synchronization",
+            )
         mechanism = {
             "communication": "less_collective_work",
             "compute": "compute_path",
             "memory": "memory_pressure",
+            "launch": "launch",
+            "compile": "compile",
+            "schedule": "schedule",
         }[family]
         for item in options:
             if not cold(item)[0] and item["hints"][mechanism] <= 0:

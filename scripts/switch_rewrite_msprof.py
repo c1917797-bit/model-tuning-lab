@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import switch_query_rewrite as workload
+import switch_rewrite_chain as chain
 import switch_rewrite_clock as clock
 import switch_rewrite_diagnosis as diagnosis
 import switch_rewrite_export as exporter
@@ -17,27 +18,44 @@ from switch_trial import digest, require
 PIN = "rewrite_profile_sha256"
 
 
-def _aligned(group, raw, audits, index):
+def _aligned(group, raw, audits, index, record=None):
     ranks = group["execution"]["ranks"]
     aligned = []
     signatures = []
+    devices = []
     uncertainty = 0
     for rank in ranks:
         r = rank["rank"]
         audit = audits[r][index]
         batches = audit["events"]
         require(all(batches), "active execution step without a device task")
-        for ids, events in zip(audit["indices"], batches):
-            for idx, (_, _, family, label) in zip(ids, events):
+        for step, (ids, events) in enumerate(zip(audit["indices"], batches)):
+            for idx, (start, end, family, label) in zip(ids, events):
                 meta = raw["metadata"][r][idx]
                 signatures.append((family, label, r, meta))
+                if record is not None:
+                    devices.append(
+                        dict(
+                            id=f"d{r}_{idx}",
+                            rank=r,
+                            step=step,
+                            kind=diagnosis.FAMILIES.get(family, "unknown"),
+                            start_ns=start,
+                            end_ns=end,
+                            error_ns=audit["max_endpoint_error_ns"],
+                            label=meta["canonical_label"],
+                        )
+                    )
             # Each uncertain interval can shift two boundaries. This is a
             # conservative error bound on any single union or exclusive bucket.
             uncertainty += 2 * len(events) * audit["max_endpoint_error_ns"]
         aligned.append(batches)
-    return dict(
+    result = dict(
         view=exposure.analyze(group, aligned), signatures=signatures, uncertainty_ns=uncertainty
     )
+    if record is not None:
+        result["chain"] = chain.analyze(group, devices, record, uncertainty)
+    return result
 
 
 class Replay:
@@ -74,7 +92,11 @@ class Replay:
             "invalid or drifting profile outputs",
         )
         spec = row["export"]
-        metrics._fields(spec, "sample_sha256 activation_sha256 files clocks")
+        linked = self.req["host_events"]
+        metrics._fields(
+            spec,
+            "sample_sha256 activation_sha256 files clocks" + (" dependencies" if linked else ""),
+        )
         require(
             all(spec[k] == arm[k] for k in ("activation_sha256", "sample_sha256")),
             "profile bound to different activation",
@@ -105,9 +127,14 @@ class Replay:
                 (g["execution"]["ranks"][r]["steps"], w) for g, w in zip(arm["groups"], windows)
             ]
             audits.append(clock.audit_groups(per_rank, raw["timelines"][r], model))
+        records = (
+            chain.records(spec, len(windows), raw["synthetic"]) if linked else [None] * len(windows)
+        )
         for j, group in enumerate(arm["groups"]):
             part = "batches" if j < len(cell["indices"]["batches"]) else "coverage"
-            aligned = _aligned(group, raw, audits, j)
+            if linked:
+                require(type(records[j]) is dict, "missing host group")
+            aligned = _aligned(group, raw, audits, j, records[j])
             if repeat >= self.plan["warmups"]:
                 self.samples[part, cell["batch"], name].append(aligned)
         self.charges.append(max(cell["card_ns"][name], devices * (end - start)))
@@ -143,6 +170,7 @@ class Replay:
             plan_sha256=digest(self.plan),
             bundle_sha256=digest(bundle),
             sampled=self.req["mode"],
+            host_events_checked=self.req["host_events"],
             sections=rows,
             primary=totals,
             source_map=mapped,
@@ -188,6 +216,11 @@ def main(argv):
     pack.add_argument("--limit-ns", type=int, required=True)
     pack.add_argument("--overhead-ns", type=int, required=True)
     pack.add_argument("--mode", choices=("stratified", "all"), default="stratified")
+    pack.add_argument(
+        "--host-events",
+        action="store_true",
+        help="require correlated host dependencies on every activation",
+    )
     pack.add_argument("--out", type=Path, required=True)
     check = sub.add_parser("profile")
     check.add_argument("directory", type=Path)
@@ -203,8 +236,9 @@ def main(argv):
             limit_ns=args.limit_ns,
             overhead_ns=args.overhead_ns,
             mode=args.mode,
+            host_events=args.host_events,
         )
-        brief = {k: result[k] for k in ("quoted_ns", "fits", "rounds", "mode")}
+        brief = {k: result[k] for k in ("quoted_ns", "fits", "rounds", "mode", "host_events")}
         brief["request_sha256"] = digest(result)
         brief["groups_per_round_per_arm"] = sum(len(c["groups"]) for c in result["schedule"])
     else:
@@ -218,6 +252,7 @@ def main(argv):
         brief = {
             PIN: result["bundle_sha256"],
             "synthetic": result["synthetic"],
+            "host_events_checked": result["host_events_checked"],
             "directions": {k: r["dominant"] for k, r in result["primary"].items()},
             "overrun_ns": result["overrun_ns"],
             "performance_evidence": False,

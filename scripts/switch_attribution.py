@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from collections import Counter, defaultdict
 
+import switch_chain_bounds
 from switch_graph import check_silu_mul_site
 from switch_phase_pair import signature
 from switch_trial import digest, require
@@ -52,7 +53,7 @@ def _critical(rows, remove=None):
     return max(best.values()), chain
 
 
-def _phase_evidence(profile, tasks, rows, chain, span):
+def _phase_evidence(profile, tasks, rows, span):
     """Reconcile the complete two-shape operator before attributing any critical time."""
     label = "rms_norm_gated"
     if label not in tasks or not isinstance(signature(profile, tasks[label])[0], dict):
@@ -76,10 +77,15 @@ def _phase_evidence(profile, tasks, rows, chain, span):
         item = summary[phase]
         item["task_segments"][rank] += 1
         item["task_ns"][rank] += end - start
-        if event["id"] in chain:
-            item["critical_ns"] += end - start
     require(digest(sorted(intervals)) == timing["events_sha256"], "changed phase task intervals")
+    phased = [
+        dict(e, label=e["phase"] if e["kind"] == "compute" and e["label"] == label else None)
+        for e in rows
+    ]
+    bounds = switch_chain_bounds.analyze(phased, span, labels=list(summary))["by_label"]
     for phase, item in summary.items():
+        item["critical_ns"] = bounds[phase]["min_ns"]
+        item["critical_max_ns"] = bounds[phase]["max_ns"]
         hot = next(h for h in profile["phases"][phase]["hotspots"] if h["label"] == label)
         require(
             item["task_segments"] == hot["task_segments"]
@@ -261,23 +267,21 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
         if values.count(max(values)) == 1:
             slowest[values.index(max(values))] += 1
     rows = sorted(events, key=lambda e: (e["end_ns"], e["id"]))
-    length, chain = _critical(rows)
-    paired = _phase_evidence(profile, tasks, rows, chain, span)
-    weights, critical = Counter(), Counter()
-    for key in chain:
-        e = ids[key]
-        duration = e["end_ns"] - e["start_ns"]
-        weights[e["kind"]] += duration
-        if e["kind"] in DEVICE:
-            critical[e["label"]] += duration
-    features = {kind: weights[kind] / span for kind in KINDS}
-    top = max(KINDS, key=weights.__getitem__)
-    if weights[top] <= span - length or sum(weights[k] == weights[top] for k in KINDS) != 1:
-        top = "unknown"
-    # The next-longest branch may immediately become the bottleneck.
-    saved = length - _critical(rows, remove=top)[0] if top != "unknown" else 0
+    paired = _phase_evidence(profile, tasks, rows, span)
+    labels = [r["label"] for r in doc.get("sources", [])]
+    # Do not let a host annotation impersonate an operator or break a tie by event ID.
+    scoped = [e if e["kind"] in DEVICE else dict(e, label=None) for e in rows]
+    bounds = switch_chain_bounds.analyze(scoped, span, labels=labels)
+    length = bounds["critical_ns"]
+    top = bounds["dominant"]
+    weights = bounds["by_kind"]
+    features = {kind: weights.get(kind, {}).get("min_ns", 0) / span for kind in KINDS}
+    saved = weights.get(top, {}).get("removable_ns", 0)
+    critical = {k: b["min_ns"] for k, b in bounds["by_label"].items()}
     sources = _sources(doc.get("sources", []), tasks, calls, critical, span, model_path, profile)
     for source in sources:
+        b = bounds["by_label"][source["label"]]
+        source.update(critical_fraction_max=b["max_ns"] / span, removable_ns=b["removable_ns"])
         if source["label"] in paired:
             source["phase_evidence"] = paired[source["label"]]
     return dict(
@@ -288,6 +292,7 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
         profile_sha256=doc["profile_sha256"],
         synthetic=doc["synthetic"],
         critical_ns=length,
+        critical_bounds=weights,
         span_ns=span,
         unattributed_fraction=(span - length) / span,
         serial_speedup_ceiling=span / (span - saved) if saved < span else None,

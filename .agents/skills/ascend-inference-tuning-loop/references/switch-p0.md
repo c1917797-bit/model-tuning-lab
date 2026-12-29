@@ -15,6 +15,12 @@ Keep [separately priced msprof passes](../../../../docs/SWITCH_REWRITE_MSPROF.md
 out of timing, even if they cover all 357 requests. A profile alone leaves both
 comparisons unmeasured. Use the native profile to guide offline configuration
 search only when the reserved native runtime, tokenizer and settings match.
+For CPU launch, scheduler, queue, sync or graph compilation hypotheses, request
+`--host-events` only with [explicit runtime correlations](../../../../docs/SWITCH_REWRITE_HOST.md).
+Check all tied [critical paths](../../../../docs/SWITCH_CHAIN_BOUNDS.md) and the residual
+chain after removing the specific label. Never choose a kernel from an event ID
+tie, a device gap, a static source match or nominal HBM headroom. Record missing
+host evidence and keep uncertain requests in review.
 Before booking cards, [verify local tokenization and fit](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md)
 on both checkpoints, all three arms and every batch width. Inspect tail rows
 and preserve the original schedule when reviewing configuration changes.
