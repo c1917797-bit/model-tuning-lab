@@ -60,6 +60,11 @@ Review the [three cost estimates](../../../../docs/SWITCH_COST_REGIME.md)
 on identical paid history. Do not treat failed exports as normal observations.
 Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)
 on common targets before preferring a prior.
+For additional recommendations after isolating uncertain sources, use the
+[optional risk replay](../../../../docs/SWITCH_TRANSFER_RISK_REPLAY.md) with
+`--budget-card-ns` and `--audit-added-risk`. Check the dates of both reviews,
+missed gains and the first missing dependency after masking a declined result.
+Keep the logged costs fixed. This replay cannot promote a live policy.
 Check [checkpoint identity, pipeline layout and risk by model](../../../../docs/SWITCH_TRANSFER_STATE.md).
 Check [review dates](../../../../docs/SWITCH_TRANSFER_GUARD.md) separately for
 the report and each prediction. Include [history-only leases](../../../../docs/SWITCH_TRANSFER_BUDGET_GUARD.md)

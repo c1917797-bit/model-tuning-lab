@@ -451,6 +451,7 @@ def holdout(
     accounting=None,
     runtime_reviews=None,
     budget_card_ns=None,
+    audit_added_risk=False,
 ):
     """Use only evidence available strictly before each target experiment day."""
     require(
@@ -463,6 +464,10 @@ def holdout(
     require(
         budget_card_ns is None or (type(budget_card_ns) is int and budget_card_ns >= 0),
         "invalid card nanosecond budget",
+    )
+    require(
+        type(audit_added_risk) is bool and (not audit_added_risk or budget_card_ns is not None),
+        "added risk audit requires a common card budget",
     )
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
     root = Path(root).resolve()
@@ -542,6 +547,18 @@ def holdout(
         )
     if budget_card_ns is not None:
         result["budget"] = _budget(trials, accounting, budget_card_ns, cost, history_only)
+        if audit_added_risk:
+            import switch_transfer_risk
+
+            budget = result["budget"]
+            prefix = trials[: budget["targets"]]
+            budget["added_risk"] = switch_transfer_risk.audit(
+                [t for t in prefix if _added(t)],
+                {r["id"]: r for r in archive},
+                accounting["reviews"] if accounting else {},
+                budget["charged_card_ns"],
+                {t["id"]: _dependencies(t) for t in prefix},
+            )
     return result
 
 
@@ -553,6 +570,11 @@ def main():
     )
     parser.add_argument("--accounting", type=Path, help="Private reviewed cost bundle")
     parser.add_argument("--budget-card-ns", type=int, help="Common evaluation budget in card ns")
+    parser.add_argument(
+        "--audit-added-risk",
+        action="store_true",
+        help="Replay historical cost warnings on the same paid prefix without changing ranking",
+    )
     parser.add_argument(
         "--before", help="Exclude experiments and reviews on or after this day (YYYY-MM-DD)"
     )
@@ -571,6 +593,7 @@ def main():
         cases=cases,
         accounting=args.accounting,
         budget_card_ns=args.budget_card_ns,
+        audit_added_risk=args.audit_added_risk,
         runtime_reviews=(
             json.loads(
                 args.runtime_reviews.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique
