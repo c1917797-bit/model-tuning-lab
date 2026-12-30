@@ -88,7 +88,8 @@ class _Application:
 
 
 @contextmanager
-def _observe(app, source, start, *, max_tokens, patch_sha256, deadline_ns):
+def _observe(app, source, start, *, max_tokens, patch_sha256, deadline_ns, stop_ids=None):
+    assert stop_ids == app.spec.get("stop_ids")
     assert app.live == start and source == app.spec["source"] and patch_sha256 is None
     assert max_tokens == 16 and time.perf_counter_ns() < deadline_ns < app.end
     app.pending = True
@@ -101,7 +102,11 @@ def _observe(app, source, start, *, max_tokens, patch_sha256, deadline_ns):
 
         def seal(self, batch, rows, deadline):
             assert self.started and deadline <= deadline_ns
-            assert all(row.keys() == set(process._BINDINGS) for row in rows)
+            expected = set(process._BINDINGS)
+            if stop_ids is not None:
+                expected.update(["answer_sha256", "tokens", "finish", "stop_id"])
+                assert all(row["stop_id"] in stop_ids for row in rows)
+            assert all(row.keys() == expected for row in rows)
             assert all(text.startswith("<|im_start|>system") for text in batch.values())
             self.record["observed"].append(list(batch))
             self.started = False
@@ -172,7 +177,35 @@ class Process(unittest.TestCase):
             max_tokens=16,
             patch_sha256=None,
             deadline_ns=kw.get("deadline_ns", s.deadline),
+            stop_ids=kw.get("stop_ids"),
         )
+
+    def test_spawn_binds_response_and_eos_but_drops_unrelated_text(self):
+        stops = [3, 2]
+        s = self.session(stop_ids=stops)
+        s.start()
+        with self.assertRaises(ValueError):
+            with self.observe(s, stop_ids=[2]):
+                self.fail("unreviewed stop IDs")
+        key, text = next(iter(process.corpus().items()))
+        row = dict(
+            request_sha256=key,
+            prompt_sha256=sha256(text.encode()).hexdigest(),
+            input_ids_sha256=digest([key]),
+            stream_sha256=digest("sse"),
+            tokens=2,
+            finish="stop",
+            answer_sha256=digest([4, 3]),
+            stop_id=3,
+            extra="must stay in the parent",
+        )
+        with self.observe(s, stop_ids=stops) as tap:
+            tap.begin()
+            with self.assertRaises(ValueError):
+                tap.seal({key: text}, [dict(row, stop_id=4)], s.deadline)
+            tap.seal({key: text}, [row], s.deadline)
+        self.assertEqual(tap.record["observed"], [[key]])
+        s.release()
 
     def test_spawn_and_seal_only_physical_bindings(self):
         s = self.session()

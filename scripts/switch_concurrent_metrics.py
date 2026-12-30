@@ -92,14 +92,15 @@ def _round(samples, concurrency, max_tokens):
     ), latency
 
 
-def summarize(rows, *, concurrency, max_tokens):
+def summarize(rows, *, concurrency, max_tokens, stop_ids=None):
     """Keep anonymous numbers for a later pooled P95. Never infer an inter-token clock."""
     require(type(rows) is list, "streaming request list required")
     seen, samples = set(), []
     for row in rows:
         require(
             type(row) is dict
-            and row.keys() == _FIELDS
+            and row.keys() == (_FIELDS if stop_ids is None else _FIELDS | {"stop_id"})
+            and (stop_ids is None or type(row["stop_id"]) is int and row["stop_id"] in stop_ids)
             and row["finish"] == "stop"
             and all(bound_sha(row[k]) for k in _PINS)
             and row["input_ids_sha256"] != _EMPTY_IDS

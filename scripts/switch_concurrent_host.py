@@ -22,6 +22,7 @@ from switch_rewrite_concurrent import (
     PURPOSE,
     S,
     WIDTHS,
+    _arm_stops,
     corpus,
     sample_id,
 )
@@ -181,12 +182,13 @@ def _admit(matrix, meter, job, approve):
 def _capture(matrix, meter, handle, body, prompts, approve, tap):
     job, deadline = body["job"], body["deadline_ns"]
     name, width = job["arm"], job["concurrency"]
+    stops = _arm_stops(matrix.approval, name)
     if meter.grant["scope"] == "ascend":
         address, model = endpoint(handle.base_url), handle.model
 
         def send(prompt, **settings):
             try:
-                return client.request(address, model, prompt, **settings)
+                return client.request(address, model, prompt, stop_ids=stops, **settings)
             except client.UnsupportedStream:
                 raise collector.Rejected("unsupported_stream") from None
             except ValueError:
@@ -235,6 +237,7 @@ def _capture(matrix, meter, handle, body, prompts, approve, tap):
                 timeout_s=matrix.approval["timeout_s"],
                 deadline_ns=deadline,
                 validate=validate,
+                stop_ids=stops,
             )
         except (ValueError, TimeoutError) as exc:
             if hasattr(exc, "diagnostic"):
@@ -294,6 +297,7 @@ def _session(matrix, meter, job, previous, prompts, factory, approve):
                 body["start"],
                 max_tokens=matrix.plan["max_tokens"],
                 patch_sha256=patch,
+                stop_ids=_arm_stops(rule, name),
                 deadline_ns=deadline,
             )
         try:
@@ -308,6 +312,7 @@ def _session(matrix, meter, job, previous, prompts, factory, approve):
                     [*body["warmups"], body["rows"]],
                     seen.copy(),
                     patch_sha256=patch,
+                    stop_ids=_arm_stops(rule, name),
                 )
             meter.guard()
             if time.perf_counter_ns() >= deadline:

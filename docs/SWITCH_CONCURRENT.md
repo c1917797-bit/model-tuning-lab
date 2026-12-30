@@ -32,7 +32,9 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 
 ## 先给完整验收留足预算
 
-在候选定价前，把 `concurrent_validation` 写入目标模型的 case，预检后的路径为 `preflight.profiles.new.concurrent_validation`。必填字段为三臂模型卡摘要映射 `aliases`、单场上限 `session_s`、清理时间 `cleanup_s` 和单请求超时 `timeout_s`。生产计划还需绑定下文的 `source` 清单。启用补丁时传入审核过的 `patch_sha256`。独立审核与嵌入计划的字段必须一致。旧的固定批计划仍可单独使用。
+优先在[旧模型交接](SWITCH_ASCEND_HANDOFF.md)中向 `handoff.prepare` 传入提取后的镜像目录和已核定的三项时间限制。[配置生成器](../scripts/switch_concurrent_plan.py)复核双端文件清单、配置、分词器和实际胜出的旧端布局，在冻结新一轮筛选集之前生成 `concurrent_validation`。不复用原有报价。多种候选上下文共用一份未定价工单，以各自的 `max_model_len` 选取唯一模型卡摘要，再按各候选重新定价。缺少匹配项或企图沿用另一候选的审核时拒绝。短测、正式工单和派发都必须匹配同一组停止条件。
+
+也可在候选定价前显式提供 `concurrent_validation`，预检后的路径为 `preflight.profiles.new.concurrent_validation`。必填字段为三臂模型卡摘要映射 `aliases`、单场上限 `session_s`、清理时间 `cleanup_s` 和单请求超时 `timeout_s`。生产计划还需绑定下文的 `source` 清单。自动工单写入 `stop_ids.old` 和 `stop_ids.new`。手工工单省略时仍须从两端实际分词审计和权重清单中还原。启用补丁时传入审核过的 `patch_sha256`。独立审核与嵌入计划的字段必须一致。旧的固定批计划仍可单独使用。
 
 运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent reserve "$PLAN"`，核对输出的 `concurrent_review_sha256` 和 `concurrent_reserve_ns`。预留按各场卡数乘单场上限求和，启动、预热与清理包含在上限内。例如测试夹具 48 场、每场 4 卡、每场上限 30 秒，合计预留 5,760 卡秒，实付以逐场结算为准。四段固定批的 `total_ns` 保持原口径。两步选点、赢家交接、复采和历史回放均保护独立预留，不能靠后段省下的费用掩盖早先的超支。
 
@@ -66,7 +68,9 @@ def provider(request, *, write):
 ## 受管执行和重放
 
 1. 用原来的 `joint rewrite preflight` 核对三臂完整权重、分词器、配置和容量。生产输入要求 `--verify-weights` 及所有布局检查通过。先从获准的服务清单独立取得三臂模型卡摘要。每项为稳定字段 `id, root, parent, max_model_len` 的规范 JSON 摘要。模型卡只校验服务别名，权重及实际设置必须另由工作进程提供。
-2. 在私有目录准备审核输入。别名文件只存三臂名到摘要的映射。时间参数使用已批准的整数秒。命令行仅供离线检查、冻结与回放，没有发请求或启动服务的选项。
+2. 已生成工单时用 `python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent extract "$PLAN" > "$REVIEW"` 提取该布局的独立审核输入。将其摘要与 `reserve` 结果核对。提取输入不等于批准。手工流程如下。
+
+   在私有目录准备审核输入。别名文件只存三臂名到摘要的映射。时间参数使用已批准的整数秒。命令行仅供离线检查、冻结与回放，没有发请求或启动服务的选项。
 
 ~~~sh
 python -B -I -S scripts/switch_concurrent_source.py "$ROOTFS" > "$FRONTEND"
@@ -84,14 +88,20 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 
 ## 核实被测服务和工作进程
 
-版本 `switch-concurrent/v3` 在 v2 的逐请求收发记录和计时前后 Rank 快照之外，增加引擎客户端源码及四种请求顺序。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
+版本 `switch-concurrent/v4` 保留 v3 的逐请求收发、Rank 快照和四种请求顺序，并增加生成配置文件摘要、核心采样参数及服务端输出复核。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
 
-在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。下表在[镜像登记表](../configs/switch_ascend_images.json)的基础上同时校验引擎、参数解析、路由和应用初始化。两版已在只读解包目录重算。升级清单后必须重新审核，不接受仅绑定旧路由的输入。不能用这些公开摘要代替本轮现场检查。
+在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。下表在[镜像登记表](../configs/switch_ascend_images.json)的基础上同时校验引擎、输入处理、采样、参数解析、路由和应用初始化。两版已在只读解包目录重算。升级清单后必须重新审核，不接受仅绑定旧路由的输入。不能用这些公开摘要代替本轮现场检查。
 
 | vLLM Ascend | 核对文件数 | 源码清单摘要 |
 | --- | ---: | --- |
-| 0.30.0 | 20 | `cc23042c46219ee8b24581b9d0fdf7275ddcbc3a4a198eadd8049e13d9a80944` |
-| 0.23.0 | 16 | `10ef98f3dcda8ad14de80cbfb700a8690363faede60b396051769c49e5122000` |
+| 0.30.0 | 23 | `f8e5b8a672a76fc25da9e033cbe7a483db88d5e35baf3bc49f556c384534a479` |
+| 0.23.0 | 19 | `b1a906c842def597591e710e95c737c52df4d1c2c8bc1adaaac70fe3836da6c8` |
+
+### 生成何时停止
+
+- 按权重清单核对 `generation_config.json` 摘要及各模型自身的 EOS 列表，拒绝越界、布尔值、重复和遗漏。同一新模型的原生版和优化版共用一份列表。固定批和并发都显式传入 `stop_token_ids`。旧端沿用自己的列表。
+- 前端核实送入核心的实际参数，要求 `ignore_eos=False`、主 EOS 在集合内、显式列表与有效集合相符、无额外字符串停止条件、生成上限一致。引擎内部可以调整顺序。原始请求和回放仍保留审核时的列表顺序。
+- 首次遇到合法结束符即须结束。客户端和服务端各自从收到的 token 流计算输出摘要、数量、终止原因和末 token，按响应字节摘要配对。回放即使看到另一枚合法 EOS，也会因输出证据不符而拒绝。服务端复核只取内容，延迟始终使用客户端到达时钟。
 
 ### 请求顺序与归因
 
@@ -112,11 +122,15 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 ### 生产调用约定
 
 - 每个臂都用新进程。授权的服务管理器提供已就绪的同进程 FastAPI `app`、`engine_client`、运行在服务线程的 `engine_loop`、已核实的 `model_path`、`base_url` 和 `model`。控制线程独立运行。模型卡、监听端口和一份手写的激活字典不足以放行。只支持已有适配器能回读的配置，目前须关闭异步调度与前缀缓存。异步 HTTP 和引擎的异步调度为不同设置。
-- [前端核验](../scripts/switch_concurrent_frontend.py)读取实际引擎类及 completions 处理器的来源，复查源码清单与生效参数。仅生产受管会话在内存中临时包裹当前应用的中间件。使用[观察器](../scripts/switch_concurrent_observer.py)的单一启用开关，默认关闭。不抢读、不存正文。按 SSE 正文字节摘要把每次客户端实际观测与服务端请求体和响应体配对，允许乱序完成，拒绝遗漏、重复、串到其他服务及额外流量。预热和计时分别核对。退出时恢复原处理链，若发现外部替换，保留外部改动并拒绝通过。
+- [前端核验](../scripts/switch_concurrent_frontend.py)读取实际引擎类及 completions 处理器的来源，复查源码清单与生效参数。仅生产受管会话在内存中临时包裹当前应用的中间件。使用[观察器](../scripts/switch_concurrent_observer.py)的单一启用开关，默认关闭。不抢读请求。按段在进程内临时保留 SSE 响应字节，每条最多 2 MiB，每段最多 357 条。正式计时结束后逐条解析并清空，失败时丢弃。回执不保存正文。采集有内存与复制成本，尚需真机量化。按 SSE 正文字节摘要把每次客户端实际观测与服务端请求体和响应体配对，允许乱序完成，拒绝遗漏、重复、串到其他服务及额外流量。预热和计时分别核对。退出时恢复原处理链，若发现外部替换，保留外部改动并拒绝通过。
 - [异步 Rank 核验](../scripts/switch_concurrent_ranks.py)通过同一 AsyncLLM 的 `collective_rpc` 运行已有只读 `inspect_rank`。在发送前和收尾后各查一次。启动记录 `before_sha256` 要取自同一工作进程启用处理前的 `state_sha256`。逐 Rank 核对源码、进程、设备、时钟域、并行坐标、实际配置和补丁。两个快照的激活摘要应独立新鲜。指定补丁时，审核命令增加 `--patch-sha256`，只允许新优化臂启用。纯配置候选保持无补丁。快照不能证明物理卡独占，仍由现场调度方核对映射及外部截止。
 - 首错诊断在停止单请求时钟后、补发下一条前执行。核对输入 ID、输出长度和同一模型的答案稳定性。回执保留阶段、出错请求摘要、已领取和已完成数。多条共同超时且无法唯一定位时不猜行号。在途请求只做取消和清理，不能追加样本或复用半轮成绩。
 
 ### 失败样例和回退
+
+基线 `614bba572` 在固定批要求结束符集合为 `[2,3]` 时，并发路径没有发送该集合，可能把 `[22,4]` 和 `[3,2]` 均记成正常停止。前者末尾不合法，后者在首枚 EOS 后仍继续生成。现在两者都拒绝。用本页首组命令复现客户端、服务端和回放反例。另用 `python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_handoff_cases.py'` 检查旧端交接。
+
+`switch_concurrent_plan_cases` 在本地临时分片上对全部 357 行分词，分别按 16,384 和 16,128 上下文复核可行性、模型卡、审核与预留。两个候选不能串用。交接测试只提供索引，模型读取在该测试中单独替换。以上均无设备成绩。
 
 基线 `9dfcb0f69` 在固定四段后总是停留于 `need_concurrent`。按本页离线命令运行 `switch_concurrent_link_cases`、`switch_concurrent_dispatch_cases` 和 `switch_concurrent_gate_cases`。本地测试使用真实账本代码及内存服务，检查一次派发后的剩余 47 场、旧账头、重复结算、跨任务复用和异常释放。成功转入质量的分支使用隔离的核验替身，CPU 账本不能签发生产通过。这里没有真机得分或加速结论。
 

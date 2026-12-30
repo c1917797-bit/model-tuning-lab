@@ -49,6 +49,7 @@ class Factory(unittest.TestCase):
         self.plan = plan
         source = dict(version="0.30.0", sources={"fixture": True})
         self.review = dict(
+            stop_ids=dict(old=[91, 93], new=[91, 93]),
             plan_sha256=digest(plan),
             patch_sha256=h.patch_pin,
             scope="ascend",
@@ -105,6 +106,7 @@ class Factory(unittest.TestCase):
             self.assertIsNone(handle.proc)
             self.assertIsNone(handle.base_url)
             spec = handle.spec
+            self.assertEqual(spec["stop_ids"], [91, 93])
             side = host.prep.SIDES[role]
             self.assertEqual(json.loads(json.dumps(spec)), spec)
             self.assertEqual(spec["arm"], self.plan["arms"][name])
@@ -132,6 +134,14 @@ class Factory(unittest.TestCase):
         handle = self.make()(*self.issue("new_optimized"))
         self.assertIsNone(handle.patch)
         self.assertIsNone(handle.spec["patch_sha256"])
+
+    def test_incomplete_generation_stops_block_before_first_activation(self):
+        self.review["stop_ids"]["old"] = [91]
+        self.meter.grant["review_sha256"] = digest(self.review)
+        self.meter.pin = digest(self.meter.grant)
+        with self.assertRaisesRegex(ValueError, "stop IDs"):
+            self.make()
+        self.session.assert_not_called()
 
     def test_unavailable_later_arm_blocks_the_entire_matrix(self):
         self.plan["preflight"]["profiles"]["configs"]["old_best"].update(dp=2, tp=1)

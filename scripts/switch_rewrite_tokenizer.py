@@ -225,8 +225,18 @@ def inspect(folder, prompts):
     except (OSError, UnicodeError, json.JSONDecodeError):
         raise ValueError("tokenizer metadata changed during encoding") from None
     config_sha256 = hashes.pop("config.json")
+    # Keep fixed-only tokenization usable without a generation file. A serving
+    # review additionally needs the observed IDs and their exact file identity.
+    generation = files.get("generation_config.json", {}).get("eos_token_id")
+    extra = {}
+    if generation is not None:
+        extra["generation_stops"] = dict(
+            stop_ids=generation if type(generation) is list else [generation],
+            generation_config_sha256=hashes["generation_config.json"],
+        )
     return dict(
         schema="switch-rewrite-tokenizer/v1",
+        **extra,
         config_sha256=config_sha256,
         tokenizer_bundle_sha256=digest([hashes, special_ids]),
         tokenizer_json_sha256=hashes["tokenizer.json"],

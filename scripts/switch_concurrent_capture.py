@@ -72,10 +72,11 @@ def _freeze(prompts):
     return requests
 
 
-def _check(row, limit, start, end):
+def _check(row, limit, start, end, stop_ids=None):
     if not (
         type(row) is dict
-        and row.keys() == _FIELDS
+        and row.keys() == (_FIELDS if stop_ids is None else _FIELDS | {"stop_id"})
+        and (stop_ids is None or type(row["stop_id"]) is int and row["stop_id"] in stop_ids)
         and all(type(row[k]) is int for k in ("input_tokens", "tokens", "first_ns", "last_ns"))
         and 0 < row["input_tokens"] < 2**31
         and 1 <= row["tokens"] <= limit
@@ -96,7 +97,9 @@ def _check(row, limit, start, end):
         raise Rejected("invalid_stream")
 
 
-def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns, validate=None):
+def capture(
+    prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns, validate=None, stop_ids=None
+):
     """Run one arm. The transport must bound its own I/O and cooperate with the stop event.
 
     The supervisor cancels at the first overdue request, including a stalled last request,
@@ -173,7 +176,7 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns, v
                     raise TimeoutError
                 if type(reply) is dict:
                     reply = reply.copy()
-                _check(reply, max_tokens, start, end)
+                _check(reply, max_tokens, start, end, stop_ids)
                 with changed:
                     if stop.is_set():
                         return

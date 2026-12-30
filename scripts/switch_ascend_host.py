@@ -571,6 +571,12 @@ class Runtime:
                 and arm.get("stop_contract", {}).get("stop_ids", ids) == ids,
                 "stop contract changed",
             )
+            service = profiles["new"].get("concurrent_validation")
+            if service is not None and "stop_ids" in service:
+                require(
+                    digest(service["stop_ids"][role]) == digest(ids),
+                    "fixed and service generation stop IDs differ",
+                )
             self.stops[name] = ids
             self.arms[name] = deepcopy(arm)
         self.plan = deepcopy(plan)
@@ -1010,8 +1016,9 @@ class Runtime:
             card = dict(id=model, root=model, parent=None, max_model_len=cfg["max_model_len"])
             require(
                 review["aliases"][name] == digest(card)
+                and digest(review["stop_ids"][role]) == digest(self.stops[name])
                 and plan["preflight"]["settings_sha256"][name] == prep.settings(cfg, chunk),
-                "changed service alias or effective configuration",
+                "changed service alias, stop IDs or effective configuration",
             )
             specs[name] = dict(
                 name=name,
@@ -1021,6 +1028,7 @@ class Runtime:
                 source=review["source"],
                 model_path=model,
                 model=model,
+                stop_ids=self.stops[name],
                 patch_sha256=self.patch_pin if name == "new_optimized" else None,
                 cleanup_s=review["cleanup_s"],
                 timeout_s=review["timeout_s"],

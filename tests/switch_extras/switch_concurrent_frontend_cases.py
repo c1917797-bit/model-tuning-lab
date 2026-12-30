@@ -28,8 +28,8 @@ class Source(unittest.TestCase):
     def test_inventory_pins_and_fixed_image_agree(self):
         images = json.loads(adapter.REGISTRY.read_bytes())
         for version, fingerprint in (
-            ("0.30.0", "cc23042c46219ee8b24581b9d0fdf7275ddcbc3a4a198eadd8049e13d9a80944"),
-            ("0.23.0", "10ef98f3dcda8ad14de80cbfb700a8690363faede60b396051769c49e5122000"),
+            ("0.30.0", "f8e5b8a672a76fc25da9e033cbe7a483db88d5e35baf3bc49f556c384534a479"),
+            ("0.23.0", "b1a906c842def597591e710e95c737c52df4d1c2c8bc1adaaac70fe3836da6c8"),
         ):
             table = sources.SOURCES[version]
             self.assertEqual(images[version]["sources"]["engine"], table[sources.ENGINE])
@@ -150,15 +150,32 @@ class Serving(unittest.TestCase):
         mock.start()
         self.addCleanup(mock.stop)
 
-    def bind(self):
+    def bind(self, stop_ids=None):
         return front.observe(
-            self.h, self.source, self.start, max_tokens=8, patch_sha256=None, deadline_ns=self.until
+            self.h,
+            self.source,
+            self.start,
+            max_tokens=8,
+            patch_sha256=None,
+            deadline_ns=self.until,
+            stop_ids=stop_ids,
         )
 
     async def asgi(self, scope, receive, send):
         await receive()
         await scope["app"].state.engine_client.engine_core.add_request_async(
-            NS(request_id=scope["fixture_id"], prompt_token_ids=[10, 11])
+            NS(
+                request_id=scope["fixture_id"],
+                prompt_token_ids=[10, 11],
+                sampling_params=NS(
+                    max_tokens=8,
+                    stop=[],
+                    stop_token_ids=[3, 2],
+                    all_stop_token_ids={2, 3},
+                    eos_token_id=3,
+                    ignore_eos=False,
+                ),
+            )
         )
         await send(
             dict(
@@ -185,7 +202,8 @@ class Serving(unittest.TestCase):
 
             async def receive():
                 return dict(
-                    type="http.request", body=front.client.request_body(self.h.model, text, 8)
+                    type="http.request",
+                    body=front.client.request_body(self.h.model, text, 8, stop_ids=tap.stop_ids),
                 )
 
             async def send(event):
@@ -203,7 +221,7 @@ class Serving(unittest.TestCase):
             asyncio.run_coroutine_threadsafe(
                 app.middleware_stack(scope, receive, send), self.h.engine_loop
             ).result(2)
-            result = front.client._stream(enumerate(raw, 1), wire.MODEL, 8)
+            result = front.client._stream(enumerate(raw, 1), wire.MODEL, 8, stop_ids=tap.stop_ids)
             rows.insert(
                 0 if reverse else len(rows),
                 dict(result, prompt_sha256=sha256(text.encode()).hexdigest()),
@@ -213,6 +231,46 @@ class Serving(unittest.TestCase):
 
     def check(self, record, rows):
         return front.verify(record, self.source, self.start, [rows], set(), patch_sha256=None)
+
+    def test_exact_generation_stops_and_independent_response_replay(self):
+        stops = [2, 3]
+        with self.bind(stops) as tap:
+            warm = self.exchange(tap)
+            timed = self.exchange(tap, reverse=False)
+
+        def verify(record, rows, ids=stops):
+            return front.verify(
+                record,
+                self.source,
+                self.start,
+                [warm, rows],
+                set(),
+                patch_sha256=None,
+                stop_ids=ids,
+            )
+
+        self.assertEqual(verify(tap.record, timed), {k: [0, 1] for k in front.ORDER})
+        self.assertNotIn("private", json.dumps(tap.record))
+        # A different valid EOS must still match the exact emitted response.
+        for field, value in (
+            ("answer_sha256", digest([1, 2])),
+            ("tokens", 3),
+            ("stop_id", 3),
+            ("stop_id", False),
+            ("finish", "length"),
+        ):
+            changed = deepcopy(timed)
+            changed[0][field] = value
+            with self.assertRaises(ValueError):
+                verify(tap.record, changed)
+        for key in ("core_stop_sha256", "output_sha256"):
+            copy = deepcopy(tap.record)
+            copy["segments"][0]["observed"][0][key] = digest("drift")
+            with self.assertRaises(ValueError):
+                verify(copy, timed)
+        for ids in (None, [3], [3, 2]):
+            with self.assertRaises(ValueError):
+                verify(tap.record, timed, ids)
 
     def test_same_client_and_worker_async_snapshot_reversed_responses(self):
         with self.bind() as tap:

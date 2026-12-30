@@ -48,20 +48,22 @@ def _live(handle, source, start):
     return app, engine, handler
 
 
-def _header(source, start):
+def _header(source, start, stop_ids=None):
     return dict(
         sample_sha256=start["sample_sha256"],
         activation_sha256=start["activation_sha256"],
         source_sha256=digest(checked(source)),
         stream_interval=1,
+        **({"stop_ids_sha256": digest(list(stop_ids))} if stop_ids is not None else {}),
     )
 
 
 class Tap:
     """The supervisor must call these methods outside the serving event loop."""
 
-    def __init__(self, observer, record, model, cap):
+    def __init__(self, observer, record, model, cap, stop_ids=None):
         self.observer, self.record, self.model, self.cap = observer, record, model, cap
+        self.stop_ids = client._stops(stop_ids)
 
     def begin(self):
         self.observer.begin(len(self.record["segments"]))
@@ -72,16 +74,20 @@ class Tap:
             raise TimeoutError
         segment = self.observer.drain(len(self.record["segments"]), timeout_s=min(left, 1))
         pins = [
-            hashlib.sha256(client.request_body(self.model, text, self.cap)).hexdigest()
+            hashlib.sha256(
+                client.request_body(self.model, text, self.cap, stop_ids=self.stop_ids)
+            ).hexdigest()
             for text in batch.values()
         ]
         record = dict(requests=pins, observed=segment)
-        _match(rows, record, set(), {}, {})
+        _match(rows, record, set(), {}, {}, self.stop_ids)
+        if time.perf_counter_ns() >= deadline:
+            raise TimeoutError("service verification deadline")
         self.record["segments"].append(record)
 
 
 @contextmanager
-def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns):
+def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns, stop_ids=None):
     """One switch, scoped to a single fresh service. Never edit installed files."""
     app, engine, handler = _live(handle, source, start)
     previous = app.middleware_stack
@@ -94,10 +100,15 @@ def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns):
         sample_sha256=start["sample_sha256"],
         engine=engine,
         observe_order=True,
+        **(
+            dict(stop_ids=stop_ids, model=handle.model, max_tokens=max_tokens)
+            if stop_ids is not None
+            else {}
+        ),
     )
-    record = dict(_header(source, start), segments=[], restored=False)
+    record = dict(_header(source, start, stop_ids), segments=[], restored=False)
     record["before"] = ranks.read(handle, start, source, patch_sha256, deadline_ns)
-    tap = Tap(observer, record, handle.model, max_tokens)
+    tap = Tap(observer, record, handle.model, max_tokens, stop_ids)
     finished = False
     app.middleware_stack = observer
     try:
@@ -122,7 +133,7 @@ def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns):
         record["restored"] = True
 
 
-def _match(rows, segment, seen, by_prompt, by_request):
+def _match(rows, segment, seen, by_prompt, by_request, stop_ids=None):
     """Join by actual SSE body digest. Completion order may differ from issue order."""
     require(
         type(segment) is dict
@@ -133,11 +144,13 @@ def _match(rows, segment, seen, by_prompt, by_request):
         "incomplete service observation",
     )
     observations = {}
+    pins = PINS if stop_ids is None else PINS + ("core_stop_sha256", "output_sha256")
+    stop_pin = digest(list(stop_ids)) if stop_ids is not None else None
     for event in segment["observed"]:
         require(
             type(event) is dict
-            and event.keys() == set(PINS + ORDER)
-            and all(bound_sha(event[k]) for k in PINS)
+            and event.keys() == set(pins + ORDER)
+            and all(bound_sha(event[k]) for k in pins)
             and all(type(event[k]) is int and 0 <= event[k] < len(rows) for k in ORDER)
             and event["stream_sha256"] not in observations,
             "invalid or repeated service response",
@@ -148,6 +161,20 @@ def _match(rows, segment, seen, by_prompt, by_request):
         response = row["stream_sha256"]
         prompt = row["prompt_sha256"]
         event = observations.get(response)
+        if stop_ids is not None:
+            require(
+                event is not None
+                and type(row.get("stop_id")) is int
+                and row["stop_id"] in stop_ids
+                and row.get("finish") == "stop"
+                and type(row.get("tokens")) is int
+                and row["tokens"] > 0
+                and bound_sha(row.get("answer_sha256"))
+                and event["core_stop_sha256"] == stop_pin
+                and event["output_sha256"]
+                == digest({k: row[k] for k in ("answer_sha256", "tokens", "finish", "stop_id")}),
+                "changed engine stops or client and server outputs disagree",
+            )
         require(
             bound_sha(pin)
             and response not in seen
@@ -168,20 +195,20 @@ def _match(rows, segment, seen, by_prompt, by_request):
     return order
 
 
-def verify(record, source, start, groups, seen, *, patch_sha256):
+def verify(record, source, start, groups, seen, *, patch_sha256, stop_ids=None):
     require(
         type(record) is dict
         and type(record.get("segments")) is list
         and {"before", "after"} <= record.keys()
         and digest({k: v for k, v in record.items() if k not in ("segments", "before", "after")})
-        == digest(dict(_header(source, start), restored=True))
+        == digest(dict(_header(source, start, stop_ids), restored=True))
         and len(record["segments"]) == len(groups) > 0,
         "unconfirmed service observation or release",
     )
     ranks.verify(record["before"], record["after"], start, source, patch_sha256, seen)
     by_prompt, by_request = {}, {}
     for rows, segment in zip(groups, record["segments"]):
-        order = _match(rows, segment, seen, by_prompt, by_request)
+        order = _match(rows, segment, seen, by_prompt, by_request, stop_ids)
     # The last segment alone is measured. All preceding segments are warmups.
     return order
 

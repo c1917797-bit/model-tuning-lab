@@ -3,6 +3,7 @@
 import asyncio
 from contextvars import Context
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
@@ -87,13 +88,150 @@ class Observation(unittest.IsolatedAsyncioTestCase):
     def wrap(self, app=echo):
         return observed.Observer(app, enabled=True, sample_sha256=PIN, engine=self.engine)
 
-    def ordered(self):
+    def ordered(self, **kwargs):
         core = Core()
         self.engine = NS(engine_core=core)
         self.state.engine_client = self.state.openai_serving_completion.engine_client = self.engine
         return core, observed.Observer(
-            completion, enabled=True, sample_sha256=PIN, engine=self.engine, observe_order=True
+            completion,
+            enabled=True,
+            sample_sha256=PIN,
+            engine=self.engine,
+            observe_order=True,
+            **kwargs,
         )
+
+    def stopping(self):
+        return self.ordered(stop_ids=[1, 2], model="alias", max_tokens=8)[1]
+
+    async def stream(self, ob, *, first=22, last=2, prompt=10, alias="alias", **sampling):
+        params = dict(
+            ignore_eos=False,
+            stop_token_ids=[2, 1],
+            all_stop_token_ids={1, 2},
+            eos_token_id=1,
+            max_tokens=8,
+            stop=[],
+        )
+        req = NS(
+            request_id=f"private-{first}-{last}",
+            prompt_token_ids=[10],
+            sampling_params=NS(**{**params, **sampling}),
+        )
+        header = dict(id=f"cmpl-{first}-{last}", model=alias, object="text_completion")
+        frames = [
+            dict(
+                header,
+                choices=[
+                    dict(
+                        index=0, text="hidden answer", token_ids=[first], prompt_token_ids=[prompt]
+                    )
+                ],
+            ),
+            dict(header, choices=[dict(index=0, text="", token_ids=[last], finish_reason="stop")]),
+            dict(
+                header, choices=[], usage=dict(prompt_tokens=1, completion_tokens=2, total_tokens=3)
+            ),
+        ]
+        raw = (
+            b"".join(b"data: " + json.dumps(frame).encode() + b"\r\n\r\n" for frame in frames)
+            + b"data: [DONE]\n\n"
+        )
+
+        def fragment(_, outgoing):
+            # The ASGI write boundaries need not match the client reads or the SSE frames.
+            outgoing[1]["body"] = raw[:3]
+            outgoing[2]["body"] = raw[3:]
+
+        await self.call(owner=ob, request=req, mutate=fragment)
+        return raw
+
+    async def test_stops_checked_on_submit_and_output_reparsed_only_at_drain(self):
+        ob = self.stopping()
+        for index, last in enumerate((1, 2)):
+            ob.begin(index)
+            with patch.object(observed.client, "_stream", side_effect=AssertionError):
+                raw = await self.stream(ob, last=last)
+            (row,) = ob.drain(index)
+            self.assertEqual(row["stream_sha256"], sha256(raw).hexdigest())
+            self.assertEqual(row["core_stop_sha256"], digest([1, 2]))
+            expected = dict(answer_sha256=digest([22, last]), tokens=2, finish="stop", stop_id=last)
+            self.assertEqual(row["output_sha256"], digest(expected))
+            self.assertNotIn("hidden answer", repr([row, vars(ob)]))
+        self.assertIs(ob.close(require_clean=True), completion)
+
+    async def test_corrupt_response_discards_whole_segment_and_redacts_parser_error(self):
+        ob = self.stopping()
+        ob.begin(0)
+        for first in (10, 11, 12):
+            await self.stream(ob, first=first)
+        # A parse error in the middle must not expose either surrounding stream.
+        ob._streams[1][:] = b"data: hidden answer\n\n"
+        with self.assertRaises(ValueError) as err:
+            ob.drain(0)
+        self.assertIsNone(err.exception.__context__)
+        self.assertNotIn("hidden answer", repr([err.exception, vars(ob)]))
+        with self.assertRaises(ValueError):
+            ob.close(require_clean=True)
+        self.assertNotIn("add_request_async", vars(self.engine.engine_core))
+
+    async def test_sampling_and_wire_drift_are_independently_rejected(self):
+        for options in (
+            dict(ignore_eos=0),
+            dict(ignore_eos=True),
+            dict(max_tokens=7),
+            dict(stop=["END"]),
+            dict(stop_token_ids=[True, 2]),
+            dict(stop_token_ids=[1, 1, 2]),
+            dict(stop_token_ids=[2]),
+            dict(eos_token_id=None),
+            dict(eos_token_id=True),
+            dict(eos_token_id=3),
+            dict(all_stop_token_ids={1, 2, 3}),
+            dict(all_stop_token_ids={True, 2}),
+        ):
+            ob = self.stopping()
+            ob.begin(0)
+            with self.assertRaises(ValueError):
+                await self.stream(ob, **options)
+            with self.assertRaises(ValueError):
+                ob.drain(0)
+            ob.close()
+        for options in (dict(first=1), dict(last=3), dict(alias="foreign"), dict(prompt=11)):
+            ob = self.stopping()
+            ob.begin(0)
+            await self.stream(ob, **options)
+            with self.assertRaises(ValueError) as err:
+                ob.drain(0)
+            self.assertNotIn("hidden answer", repr([vars(ob), err.exception]))
+            with self.assertRaises(ValueError):
+                ob.drain(0)
+            ob.close()
+
+    async def test_stop_observer_requires_bound_inputs_and_enforces_per_response_limit(self):
+        for settings in (
+            dict(stop_ids=[1]),
+            dict(stop_ids=[1, 1], model="a", max_tokens=1),
+            dict(stop_ids=[1], model="a", max_tokens=True),
+        ):
+            with self.assertRaises(ValueError):
+                self.ordered(**settings)
+        with self.assertRaises(ValueError):
+            observed.Observer(
+                completion,
+                enabled=True,
+                sample_sha256=PIN,
+                engine=self.engine,
+                stop_ids=[1],
+                model="a",
+                max_tokens=2,
+            )
+        ob = self.stopping()
+        ob.begin(0)
+        with patch.object(observed, "LIMIT", 100), self.assertRaises(ValueError):
+            await self.stream(ob)
+        self.assertIs(ob.close(), completion)
+        self.assertNotIn("hidden answer", repr(vars(ob)))
 
     async def test_independent_ingress_submit_ack_and_final_send_orders(self):
         core, ob = self.ordered()

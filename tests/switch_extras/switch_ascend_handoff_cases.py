@@ -104,6 +104,31 @@ class Transition(unittest.TestCase):
             ),
         )
 
+    def test_service_plan_precedes_calibration_and_uses_actual_incumbent(self):
+        src = handoff.service_plan.sources
+        version = self.control["bundle"]["image"]["versions"]["vllm_ascend"]
+        pins = dict(
+            schema="switch-completion-source/v1", version=version, sources=src.SOURCES[version]
+        )
+        options = dict(rootfs="fixture", session_s=60, cleanup_s=8, timeout_s=2)
+        # This incumbent fixture has an index only. The planner tests cover
+        # actual local checkpoint files and stale manifests separately.
+        with (
+            patch.object(src, "inventory", return_value=pins),
+            patch.object(handoff.service_plan, "_model", return_value=(131072, [1])),
+        ):
+            packet = handoff.prepare(**self.args, concurrent=options)
+        handoff._check_roles(packet)
+        settings = packet["case"]["concurrent_validation"]
+        self.assertNotIn("concurrent_validation", self.args["draft"]["case"])
+        self.assertEqual(settings["stop_ids"]["old"], packet["contracts"][-1]["stop_ids"])
+        self.assertEqual(settings["stop_ids"]["new"], packet["contracts"][0]["stop_ids"])
+        self.assertEqual(settings["source"], pins)
+        self.assertEqual(packet["cohort"]["case"]["concurrent_validation"], settings)
+        packet["contracts"][-1]["stop_ids"] = [0]
+        with self.assertRaisesRegex(ValueError, "generation policy"):
+            handoff._check_roles(packet)
+
     def test_selected_configuration_is_the_one_the_independent_launcher_will_rebuild(self):
         packet = handoff.prepare(**self.args)
         self.assertEqual(packet["remaining_card_ns"], 200)

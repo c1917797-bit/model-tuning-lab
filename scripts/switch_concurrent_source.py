@@ -8,6 +8,9 @@ from pathlib import Path
 # Hashes are over original installed files, including line endings.
 SOURCES = {
     "0.30.0": {
+        "v1/engine/__init__.py": "4e59828787634123026a6b424f48c21d691913dd338b59dd13f25fa260f2284b",
+        "v1/engine/input_processor.py": "c8abd8e4e14d99929d45a7ff3b2a74898269c5e2a7fa30b826623ee85e4ce813",
+        "sampling_params.py": "f21efc98bf8ce8aab88eb67adb4207285e509a167d976e14d3e2e8282e024bea",
         "utils/argparse_utils.py": "3c99367eb8a5462d3cfd1c5f41732279ca977bbb57bd6b50d7f337e849b0941e",
         "engine/arg_utils.py": "ead004ca266419cd25f54a7aefc0e20e1eb046f363b7f5cc977e14f52ee44bb1",
         "entrypoints/launchers/api_server/routers.py": "c2f1bb2708f44f0fe24f3d8ab8f884c7262e551c6557ebc606263abc4d7b1db1",
@@ -30,6 +33,9 @@ SOURCES = {
         "v1/engine/llm_engine.py": "d4d5fba309db4d3f271ac7479e3ddaa623045499e4c6cfac41c0c7710012413c",
     },
     "0.23.0": {
+        "v1/engine/__init__.py": "6eb1175dd76d5099dd4b6297d12c682f13ca42e297968983bc433894c1b82245",
+        "v1/engine/input_processor.py": "c5673988c0f7cfec268220e3f044e718702c015a4f236c020937cfd40a793f15",
+        "sampling_params.py": "2e2d240bb8f3192e9a1551f3b2bef6e98ef0de5782422f182449d847767eb747",
         "entrypoints/openai/cli_args.py": "b10da703f00977dcbbd379f6e0898087a8036693258c4d0c066a2a99b19b0334",
         "utils/argparse_utils.py": "e00efebd4e4f459391769ab8a46af9401e830e3be5226abcacfdfd09a77c6a4d",
         "engine/arg_utils.py": "3ade2488897d08b5c1fd4ddb815eb5743169907d59741a47867185caab7f250d",

@@ -1,17 +1,20 @@
 """Opt-in ASGI body fingerprints for one independently owned serving activation.
 
-The application still owns all reads and writes. The client checks SSE semantics.
-No framework import, listener, global registration or retention of message bodies.
+The application still owns all reads and writes. An optional stop contract
+retains bounded SSE bytes in memory until drain. No bodies enter the receipt.
 """
 
 from contextvars import ContextVar
 from functools import wraps
 from hashlib import sha256
 import inspect
+from io import BytesIO
 import json
 import os
 import re
 import threading
+
+import switch_concurrent_client as client
 
 
 LIMIT = 2 * 1024 * 1024
@@ -25,6 +28,41 @@ def _digest(obj):
     return sha256(
         json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()
+
+
+def _sampling(params, stops, cap):
+    """Some vLLM paths reorder explicit IDs. The effective set must still be exact."""
+    ids = getattr(params, "stop_token_ids", None)
+    effective = getattr(params, "all_stop_token_ids", None)
+    eos = getattr(params, "eos_token_id", None)
+    return (
+        getattr(params, "ignore_eos", None) is False
+        and type(getattr(params, "max_tokens", None)) is int
+        and params.max_tokens == cap
+        and getattr(params, "stop", False) in (None, [], ())
+        and type(eos) is int
+        and eos in stops
+        and type(ids) is list
+        and type(effective) is set
+        and len(ids) == len(effective) == len(stops)
+        and all(type(i) is int for i in ids)
+        and all(type(i) is int for i in effective)
+        and set(ids) == effective == set(stops)
+    )
+
+
+def _confirm(row, body, model, cap, stops):
+    """Reparse the ASGI wire after the segment. Line ordinals are never timing evidence."""
+    with BytesIO(body) as stream:
+        result = client._stream(enumerate(stream), model, cap, stop_ids=stops)
+    if (
+        result["stream_sha256"] != row["stream_sha256"]
+        or result["input_ids_sha256"] != row["core_input_sha256"]
+    ):
+        return False
+    fields = ("answer_sha256", "tokens", "finish", "stop_id")
+    row["output_sha256"] = _digest({key: result[key] for key in fields})
+    return True
 
 
 class _Order:
@@ -83,6 +121,10 @@ class _Order:
                 owner._check(pin not in self.used)
                 self.used.add(pin)
                 exchange.order.update(core_input_sha256=_digest(list(ids)), core_request_sha256=pin)
+                if owner._stops is not None:
+                    params = getattr(request, "sampling_params", None)
+                    owner._check(_sampling(params, owner._stops, owner._cap))
+                    exchange.order["core_stop_sha256"] = _digest(list(owner._stops))
                 self.mark(exchange, "submit")
             try:
                 result = await self.original(request)
@@ -116,8 +158,9 @@ class _Order:
 
 
 class _Exchange:
-    def __init__(self, check):
+    def __init__(self, check, capture):
         self.check = check
+        self.body = bytearray() if capture else None
         self.request, self.response = sha256(), sha256()
         self.received = self.sent = 0
         self.consumed = self.started = self.finished = self.sending = False
@@ -160,6 +203,8 @@ class _Exchange:
         else:
             self.check(not self.finished and event.get("type") == "http.response.body")
             self.sent = self._body(event, self.response, self.sent)
+            if self.body is not None:
+                self.body.extend(event.get("body", b""))
             self.finished = not event.get("more_body", False)
 
     def result(self):
@@ -174,11 +219,31 @@ class _Exchange:
 class Observer:
     """Wrap one live app in memory. Drain every segment only after its calls return."""
 
-    def __init__(self, app, *, enabled=False, sample_sha256=None, engine=None, observe_order=False):
+    def __init__(
+        self,
+        app,
+        *,
+        enabled=False,
+        sample_sha256=None,
+        engine=None,
+        observe_order=False,
+        stop_ids=None,
+        model=None,
+        max_tokens=None,
+    ):
         if (
             not callable(app)
             or type(enabled) is not bool
             or type(observe_order) is not bool
+            or stop_ids is not None
+            and not (
+                enabled
+                and observe_order
+                and type(model) is str
+                and re.fullmatch(r"[a-zA-Z0-9_./:+-]{1,256}", model)
+                and type(max_tokens) is int
+                and 1 <= max_tokens < 2**31
+            )
             or enabled
             and not (
                 engine is not None
@@ -189,6 +254,9 @@ class Observer:
         ):
             raise ValueError("unbound serving observer")
         self._app, self._enabled = app, enabled
+        self._stops = client._stops(stop_ids)
+        self._model, self._cap = model, max_tokens
+        self._streams = []
         self._pid = os.getpid()
         self._sample = sample_sha256 if enabled else None
         self._engine = engine if enabled else None
@@ -206,6 +274,7 @@ class Observer:
     def _check(self, ok):
         if not ok:
             self._failed = True
+            self._streams.clear()
             raise ValueError("invalid or interrupted serving observation")
 
     def _guard(self, scope=None):
@@ -260,7 +329,19 @@ class Observer:
                         not self._order.calls
                         and set(self._order.counts.values()) == {len(self._rows)}
                     )
+                if self._stops is not None:
+                    self._check(len(self._streams) == len(self._rows))
+                    for row, body in zip(self._rows, self._streams):
+                        try:
+                            valid = _confirm(row, body, self._model, self._cap, self._stops)
+                        except Exception:
+                            # Drop parser exceptions and their context, including wire bytes.
+                            valid = False
+                        finally:
+                            body.clear()
+                        self._check(valid)
             finally:
+                self._streams.clear()
                 self._draining = False
             self._next += 1
             self._segment = None
@@ -283,6 +364,7 @@ class Observer:
             self._sample = self._engine = self._root = self._handler = self._segment = None
             self._rows.clear()
             self._seen.clear()
+            self._streams.clear()
             self._check(restored and type(require_clean) is bool and (not require_clean or clean))
             return self._app
 
@@ -304,7 +386,7 @@ class Observer:
                     )
                 )
                 self._active += 1
-                exchange = _Exchange(self._check)
+                exchange = _Exchange(self._check, self._stops is not None and not listing)
                 order = self._order if not listing else None
                 if order is not None:
                     ticket = object()
@@ -348,6 +430,8 @@ class Observer:
                     self._check(pin not in self._seen)
                     self._seen.add(pin)
                     self._rows.append(row)
+                    if exchange.body is not None:
+                        self._streams.append(exchange.body)
             return result
         except BaseException:
             with self._lock:

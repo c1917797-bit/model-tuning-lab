@@ -44,6 +44,18 @@ def _run(*, width=2, limit=8, **kw):
     return summarize(_rows(width=width, **kw), concurrency=width, max_tokens=limit)
 
 
+class Stops(unittest.TestCase):
+    def test_replay_needs_the_emitted_terminal_id(self):
+        rows = [dict(row, stop_id=3) for row in _rows()]
+        settings = dict(concurrency=2, max_tokens=8, stop_ids=[1, 3])
+        self.assertEqual(summarize(rows, **settings), _run())
+        for bad in (True, 1.0, None, 2):
+            with self.assertRaises(ValueError):
+                summarize([dict(rows[0], stop_id=bad), *rows[1:]], **settings)
+        with self.assertRaises(ValueError):
+            summarize(_rows(), **settings)
+
+
 class ConcurrentMetrics(unittest.TestCase):
     def test_wall_includes_idle_time_and_each_request_uses_its_own_start(self):
         rows = _rows()

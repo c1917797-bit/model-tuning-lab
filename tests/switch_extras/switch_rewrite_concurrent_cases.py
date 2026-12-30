@@ -3,6 +3,7 @@
 import hashlib
 import io
 from contextlib import redirect_stdout
+from copy import deepcopy
 import json
 from pathlib import Path
 import sys
@@ -350,6 +351,11 @@ class Reserved(unittest.TestCase):
             with redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(online.main(["reserve", str(path)]), 0)
             self.assertEqual(json.loads(out.getvalue()), expected)
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(online.main(["extract", str(path)]), 0)
+            self.assertEqual(
+                digest(json.loads(out.getvalue())), expected["concurrent_review_sha256"]
+            )
         aliases = dict(self.options["aliases"], new_native=digest("other"))
         for edit in (
             dict(session_s=31),
@@ -365,6 +371,53 @@ class Reserved(unittest.TestCase):
             profile["concurrent_validation"] = bad
             with self.assertRaises(ValueError):
                 online.commitment(self.plan)
+
+    def test_reconcile_generation_ids_for_each_real_arm_and_tokenizer(self):
+        stops = {"old": [2, 1], "new": [5, 4]}
+        arms = {}
+        tokens = {}
+        for name, role in prep.ROLES.items():
+            spec = dict(stop_ids=stops[role], generation_config_sha256=digest(role))
+            tokens[role] = dict(vocab_size=7, stop_contract=spec)
+            arms[name] = dict(stop_contract=deepcopy(spec))
+        manifests = {
+            side: dict(tokenizer_files={"generation_config.json": digest(role)})
+            for role, side in prep.SIDES.items()
+        }
+        plan = dict(
+            scope="offline_engine", arms=arms, preflight=dict(tokens=tokens, manifests=manifests)
+        )
+        self.assertEqual(online._stops(plan, None), stops)
+        rule = dict(scope="ascend", stop_ids=online._stops(plan, stops))
+        for name, role in prep.ROLES.items():
+            self.assertEqual(online._arm_stops(rule, name), stops[role])
+        for wrong in ([4], [4, 5], [2, 1], None, []):
+            with self.assertRaises(ValueError):
+                online._stops(plan, dict(stops, new=wrong))
+        arms["new_optimized"]["stop_contract"] = dict(stop_ids=[4])
+        with self.assertRaises(ValueError):
+            online._stops(plan, stops)
+        for data in [*arms.values(), *tokens.values()]:
+            del data["stop_contract"]
+        with self.assertRaises(ValueError):
+            online._stops(plan, stops)
+        for role, token in tokens.items():
+            token["generation_stops"] = dict(
+                stop_ids=stops[role], generation_config_sha256=digest(role)
+            )
+        self.assertEqual(online._stops(plan, stops), stops)
+        self.assertEqual(online._stops(plan, None), stops)
+        for wrong in (
+            dict(new=[4]),
+            dict(stops, new=[7]),
+            dict(stops, old=[True, 2]),
+            dict(stops, new=[4, 4]),
+        ):
+            with self.assertRaises(ValueError):
+                online._stops(plan, wrong)
+        tokens["new"]["generation_stops"]["generation_config_sha256"] = digest("different")
+        with self.assertRaises(ValueError):
+            online._stops(plan, stops)
 
     def test_independent_assessment_cannot_add_a_saved_quality_verdict(self):
         entry = dict(action="profile_and_tune", identity_scope="pinned_files", checkpoints={})

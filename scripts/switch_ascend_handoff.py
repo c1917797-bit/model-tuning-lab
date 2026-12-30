@@ -9,6 +9,7 @@ import switch_ascend_control_bundle as bundle_api
 import switch_ascend_control_resume as resume
 import switch_ascend_incumbent as incumbent
 import switch_ascend_profile_batch as batch
+import switch_concurrent_plan as service_plan
 from switch_ascend_lease import _check, _clock
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
@@ -115,6 +116,7 @@ def prepare(
     max_candidates=1,
     timeout_s=120,
     target_replicas=False,
+    concurrent=None,
 ):
     """Rebuild the target cohort. Never carry the source study's tokens or timings forward."""
     require(type(max_candidates) is int and 1 <= max_candidates <= 129, "invalid candidate budget")
@@ -135,6 +137,23 @@ def prepare(
         "different or unavailable target layouts",
     )
     candidates = _shortlist(packet, screens, target_replicas)
+    if concurrent is not None:
+        require(
+            type(concurrent) is dict
+            and concurrent.keys() == {"rootfs", "session_s", "cleanup_s", "timeout_s"},
+            "need an extracted service image and independent time limits",
+        )
+        packet["case"] = service_plan.prepare(
+            **roots,
+            case=packet["case"],
+            old=packet["old"],
+            candidates=[row["config"] for row in candidates],
+            image=packet["image"],
+            frontend=service_plan.sources.inventory(concurrent["rootfs"]),
+            manifests=manifests,
+            **{k: concurrent[k] for k in ("session_s", "cleanup_s", "timeout_s")},
+        )
+        packet["service_planner_sha256"] = script_id("switch_concurrent_plan.py")
     cohort = bundle_api.onboard.screen.build(roots["target"], paths, case=packet["case"])
     require(
         digest(cohort["case"]) == cohort["case_sha256"] == digest(packet["case"]),
@@ -178,6 +197,7 @@ def prepare(
         )
     priced = [contract("new_optimized", entry["config"]) for entry in candidates]
     contracts = [native, *priced, old]
+    _service(packet, contracts)
     require(
         all(
             c["capacity"]["feasible"] is True and c["arm"]["devices"] == len(packet["resources"])
@@ -206,12 +226,30 @@ def prepare(
     )
 
 
+def _service(packet, contracts):
+    if "service_planner_sha256" not in packet:
+        return
+    settings = packet["case"]["concurrent_validation"]
+    require(
+        packet["service_planner_sha256"] == script_id("switch_concurrent_plan.py")
+        and all(
+            digest(c["stop_ids"])
+            == digest(settings["stop_ids"]["old" if c["name"] == "old_best" else "new"])
+            for c in contracts
+        ),
+        "service generation policy or planner differs from calibration",
+    )
+    for c in contracts[1:-1]:
+        service_plan.resolve(settings["aliases"], c["config"]["max_model_len"])
+
+
 def _check_roles(packet):
     """Rejoin every calibration to the exact target clock and the fixed incumbent."""
     case, old, cohort = packet["case"], packet["old"], packet["cohort"]
     calibration.review.screen_roles(case, old)
     target, source = digest(case), digest(old)
     contracts = packet["contracts"]
+    _service(packet, contracts)
     require(
         target == cohort["case_sha256"] == digest(cohort["case"])
         and digest(cohort) == packet["cohort_sha256"]

@@ -59,6 +59,7 @@ class Review(unittest.TestCase):
         _, profiles = prepare_test(root)
         refs = {}
         for side, role in (("source", "old"), ("target", "new")):
+            (root / role / "generation_config.json").write_text(json.dumps({"eos_token_id": 257}))
             profile = profiles[role]
             profile.pop("synthetic")
             profile["model"]["framework"] = "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1"

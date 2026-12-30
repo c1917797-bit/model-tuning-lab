@@ -83,12 +83,18 @@ class Client(unittest.TestCase):
         self.stop = threading.Event()
         self.deadline = time.perf_counter_ns() + 5_000_000_000
 
-    def send(self, chunks, cap=2, address=ADDRESS, **kwargs):
+    def send(self, chunks, cap=2, address=ADDRESS, *, stop_ids=None, **kwargs):
         self.connect.reset_mock()
         sock = self.connect.return_value = Socket(chunks, **kwargs)
         try:
             return client.request(
-                address, MODEL, PROMPT, max_tokens=cap, deadline_ns=self.deadline, stop=self.stop
+                address,
+                MODEL,
+                PROMPT,
+                max_tokens=cap,
+                deadline_ns=self.deadline,
+                stop=self.stop,
+                stop_ids=stop_ids,
             )
         finally:
             self.assertEqual(self.connect.call_count, 1)
@@ -146,6 +152,75 @@ class Client(unittest.TestCase):
         self.assertEqual(row["first_ns"], row["last_ns"])
         self.assertIsNone(row["cached_tokens"])
         self.assertEqual(row["answer_sha256"], digest([2]))
+
+    def test_two_reviewed_stop_ids_bind_exact_request_and_final_token(self):
+        for stops in ([3, 2], (3, 2)):
+            for last in stops:
+                rows = events()
+                rows[1]["choices"][0]["token_ids"] = [last]
+                result = self.send(frames(rows), stop_ids=stops)
+                self.assertEqual(result["stop_id"], last)
+                self.assertEqual(result["answer_sha256"], digest([22, last]))
+                body = self.connect.return_value.sent.split(b"\r\n\r\n")[1]
+                expected = json.loads(client.request_body(MODEL, PROMPT, 2))
+                self.assertEqual(json.loads(body), dict(expected, stop_token_ids=[3, 2]))
+                self.assertEqual(body, client.request_body(MODEL, PROMPT, 2, stop_ids=stops))
+
+    def test_foreign_or_early_eos_fails_even_without_stop_reason(self):
+        for first, last, reason in (
+            (22, 4, None),
+            (22, 4, 4),
+            (3, 2, None),
+            (2, 3, 3),
+            (2, 2, None),
+            (22, 3, 2),
+        ):
+            rows = events()
+            rows[0]["choices"][0].update(token_ids=[first])
+            rows[1]["choices"][0].update(token_ids=[last])
+            if reason is not None:
+                rows[1]["choices"][0]["stop_reason"] = reason
+            with self.subTest(first=first, last=last, reason=reason), self.assertRaises(ValueError):
+                self.send(frames(rows), stop_ids=[2, 3])
+
+    def test_terminal_metadata_only_and_empty_output(self):
+        a, b, u = events()
+        a["choices"][0]["token_ids"] = [0]
+        b["choices"][0].update(token_ids=[], stop_reason=0)
+        u["usage"].update(completion_tokens=1, total_tokens=3)
+        result = self.send(frames([a, b, u]), cap=1, stop_ids=(2, 0))
+        self.assertEqual(result["stop_id"], 0)
+        self.assertEqual(result["first_ns"], result["last_ns"])
+        for stops in (None, (2, 0)):
+            with self.assertRaises(ValueError):
+                client._stream(enumerate(frames([b, u])), MODEL, 1, stop_ids=stops)
+
+    def test_invalid_stops_rejected_before_connection(self):
+        for bad in ([], (), {}, [1, 1], (2, False), [2.0], [-1], [2**31], "2", b"2", {2, 3}, 2):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                client.request_body(MODEL, PROMPT, 2, stop_ids=bad)
+            with self.assertRaises(ValueError):
+                client.request(
+                    ADDRESS,
+                    MODEL,
+                    PROMPT,
+                    max_tokens=2,
+                    deadline_ns=self.deadline,
+                    stop=self.stop,
+                    stop_ids=bad,
+                )
+        self.connect.assert_not_called()
+
+    def test_stop_ids_cannot_change_while_waiting_for_response(self):
+        stops = [2, 3]
+
+        def mutate(*args, **kwargs):
+            stops[:] = [4]
+            return self.connect.return_value
+
+        self.connect.side_effect = mutate
+        self.assertEqual(self.send(frames(events()), stop_ids=stops)["stop_id"], 2)
+        self.assertEqual(stops, [4])
 
     def test_incomplete_or_buffered_events(self):
         a, b, u, d = frames(events())

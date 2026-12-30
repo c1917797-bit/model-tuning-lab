@@ -7,6 +7,7 @@ import json
 
 import switch_concurrent_metrics as metrics
 import switch_concurrent_capture as collector
+import switch_concurrent_client as client
 import switch_concurrent_frontend as frontend
 import switch_concurrent_source as sources
 import switch_query_rewrite as fixed
@@ -17,7 +18,7 @@ from switch_rewrite_metrics import CONTROL, CANDIDATE, INCUMBENT, sample_id
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
-SCHEMA = "switch-concurrent/v3"
+SCHEMA = "switch-concurrent/v4"
 PURPOSE = "rewrite_concurrent"
 S = 1_000_000_000
 
@@ -67,10 +68,67 @@ def _settings(plan):
     required = {"aliases", "session_s", "cleanup_s", "timeout_s"}
     require(
         type(settings) is dict
-        and required <= settings.keys() <= required | {"source", "patch_sha256"},
+        and required <= settings.keys() <= required | {"source", "patch_sha256", "stop_ids"},
         "invalid concurrent validation settings",
     )
-    return dict({"source": None, "patch_sha256": None}, **settings)
+    frozen = dict({"source": None, "patch_sha256": None, "stop_ids": None}, **settings)
+    aliases = frozen["aliases"]
+    if type(aliases) is dict and type(aliases.get(CANDIDATE)) is dict:
+        from switch_concurrent_plan import resolve
+
+        _, config = prep._layout(plan["preflight"]["profiles"], CANDIDATE)
+        frozen["aliases"] = resolve(aliases, config["max_model_len"])
+    return frozen
+
+
+def _stops(plan, supplied):
+    """Reconcile both fixed arms with tokenizer evidence before pricing the service."""
+    if plan["scope"] == "fixture":
+        require(supplied is None, "test inputs cannot approve serving stop IDs")
+        return None
+    require(
+        supplied is None or type(supplied) is dict and supplied.keys() == {"new", "old"},
+        "need the two generation stop lists",
+    )
+    stops = {}
+    for name, role in prep.ROLES.items():
+        tok = plan["preflight"]["tokens"][role]
+        spec = plan["arms"][name]
+        contract = tok.get("stop_contract")
+        require(
+            digest(contract) == digest(spec.get("stop_contract"))
+            and (contract is None or type(contract) is dict and "stop_ids" in contract),
+            "different fixed and service tokenizer contracts",
+        )
+        generation = tok.get("generation_stops") if contract is None else contract
+        pin = plan["preflight"]["manifests"][prep.SIDES[role]]["tokenizer_files"].get(
+            "generation_config.json"
+        )
+        require(
+            bound_sha(pin)
+            and type(generation) is dict
+            and generation.get("generation_config_sha256") == pin
+            and type(generation.get("stop_ids")) is list
+            and (contract is None or "generation_stops" not in tok),
+            "missing or changed generation configuration",
+        )
+        ids = generation["stop_ids"]
+        selected = supplied[role] if supplied is not None else ids
+        require(
+            type(selected) is list and digest(selected) == digest(ids),
+            "missing or changed generation stop IDs",
+        )
+        checked = list(client._stops(selected))
+        require(
+            all(i < tok["vocab_size"] for i in checked)
+            and stops.setdefault(role, checked) == checked,
+            "unknown or inconsistent serving stop IDs",
+        )
+    return stops
+
+
+def _arm_stops(rule, name):
+    return None if rule["scope"] == "cpu_test" else rule["stop_ids"][prep.ROLES[name]]
 
 
 def commitment(plan):
@@ -86,14 +144,19 @@ def commitment(plan):
     )
 
 
-def review(plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch_sha256=None):
+def review(
+    plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch_sha256=None, stop_ids=None
+):
     """Freeze a separate approval boundary. An alias pin is an observed /v1/models card."""
     fixed.check(plan)
     require(plan["scope"] in ("offline_engine", "fixture"), "not a service input")
     prep.check(plan, execution=True)
     embedded = _settings(plan)
     if embedded is not None:
+        if stop_ids is None:
+            stop_ids = embedded["stop_ids"]
         supplied = dict(
+            stop_ids=stop_ids,
             aliases=aliases,
             source=source,
             patch_sha256=patch_sha256,
@@ -137,6 +200,7 @@ def review(plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch
             "concurrent_dispatch",
             "concurrent_app",
             "concurrent_process",
+            "concurrent_plan",
             "concurrent_workers",
             "ascend_host",
             "concurrent_source",
@@ -160,6 +224,7 @@ def review(plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch
         scripts=scripts,
         plan_sha256=digest(plan),
         aliases=dict(aliases),
+        stop_ids=_stops(plan, stop_ids),
         source=source,
         patch_sha256=patch_sha256,
         images_sha256=digest(fixed._load(fixed.ROOT / "configs/switch_ascend_images.json")),
@@ -174,11 +239,13 @@ class Matrix:
     """Fold original per-request observations under the independently settled leases."""
 
     def __init__(self, plan, approval):
+        embedded = _settings(plan)
         expected = review(
             plan,
             approval["aliases"],
             source=approval["source"],
             patch_sha256=approval["patch_sha256"],
+            stop_ids=approval["stop_ids"] if embedded is None else embedded["stop_ids"],
             **{k: approval[k] for k in ("session_s", "cleanup_s", "timeout_s")},
         )
         require(digest(approval) == digest(expected), "changed serving protocol")
@@ -203,7 +270,10 @@ class Matrix:
         name = job["arm"]
         refs = self.plan["preflight"]["tokens"][prep.ROLES[name]]["requests"]
         stats = metrics.summarize(
-            rows, concurrency=job["concurrency"], max_tokens=self.plan["max_tokens"]
+            rows,
+            concurrency=job["concurrency"],
+            max_tokens=self.plan["max_tokens"],
+            stop_ids=_arm_stops(self.approval, name),
         )
         require(len(rows) == len(keys), "incomplete online corpus")
         require(
@@ -317,6 +387,7 @@ class Matrix:
                 [*body["warmups"], body["rows"]],
                 self.seen,
                 patch_sha256=self.approval["patch_sha256"] if name == CANDIDATE else None,
+                stop_ids=_arm_stops(self.approval, name),
             )
         require(
             prior <= stats["start_ns"] and stats["end_ns"] < deadline and stats["end_ns"] <= end,
@@ -376,11 +447,14 @@ def main(argv=None):
     sub.add_parser("inspect")
     reserve = sub.add_parser("reserve")
     reserve.add_argument("plan", type=Path)
+    frozen = sub.add_parser("extract", help="verify the embedded service contract for this layout")
+    frozen.add_argument("plan", type=Path)
     freeze = sub.add_parser("review")
     freeze.add_argument("plan", type=Path)
     freeze.add_argument("aliases", type=Path)
     freeze.add_argument("--patch-sha256", help="approved new_optimized runtime patch, if any")
     freeze.add_argument("--frontend", type=Path, help="independently checked frontend inventory")
+    freeze.add_argument("--stop-ids", type=Path, help="old and new generation stop lists")
     for name in ("session", "cleanup", "timeout"):
         freeze.add_argument("--" + name + "-s", type=int, required=True)
     play = sub.add_parser("replay")
@@ -394,11 +468,17 @@ def main(argv=None):
     elif args.action == "reserve":
         result = commitment(fixed._load(args.plan))
         require(result, "no concurrent validation in plan")
+    elif args.action == "extract":
+        plan = fixed._load(args.plan)
+        settings = _settings(plan)
+        require(settings is not None, "no concurrent validation in plan")
+        result = review(plan, **settings)
     elif args.action == "review":
         result = review(
             fixed._load(args.plan),
             fixed._load(args.aliases),
             source=fixed._load(args.frontend) if args.frontend else None,
+            stop_ids=fixed._load(args.stop_ids) if args.stop_ids else None,
             patch_sha256=args.patch_sha256,
             session_s=args.session_s,
             cleanup_s=args.cleanup_s,

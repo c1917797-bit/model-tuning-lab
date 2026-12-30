@@ -88,7 +88,19 @@ def _ids(ids):
     return ids
 
 
-def _stream(chunks, model, cap):
+def _stops(stop_ids):
+    """Freeze the reviewed order for the HTTP body and the matching SSE response."""
+    if stop_ids is None:
+        return None
+    _check(type(stop_ids) in (list, tuple))
+    stops = tuple(stop_ids)
+    _check(stops and all(type(i) is int and 0 <= i < 2**31 for i in stops))
+    _check(len(set(stops)) == len(stops))
+    return stops
+
+
+def _stream(chunks, model, cap, *, stop_ids=None):
+    stops = None if stop_ids is None else frozenset(_stops(stop_ids))
     wire = hashlib.sha256()
     prompt = first = last = identity = usage = cached = None
     output = []
@@ -124,6 +136,7 @@ def _stream(chunks, model, cap):
                 if len(ids) != 1 or last is not None and now <= last:
                     raise UnsupportedStream
                 _check(len(output) < cap)
+                _check(stops is None or not output or output[-1] not in stops)
                 output.extend(ids)
                 first = now if first is None else first
                 last = now
@@ -131,9 +144,13 @@ def _stream(chunks, model, cap):
                 if choice["text"]:
                     raise UnsupportedStream
                 _check(not choice["text"] and (finished or (not output and prompt)))
+            # A final metadata-only frame can follow the last token. The
+            # emitted ID is authoritative even when stop_reason is absent.
+            if finished and stops is not None:
+                _check(output and output[-1] in stops)
             stop_id = choice.get("stop_reason")
             if stop_id is not None:
-                _check(finished and type(stop_id) is int and stop_id == output[-1])
+                _check(finished and output and type(stop_id) is int and stop_id == output[-1])
         else:
             _check(usage is not None)
         if usage is not None:
@@ -165,10 +182,11 @@ def _stream(chunks, model, cap):
         finish="stop",
         cached_tokens=cached,
         stream_sha256=wire.hexdigest(),
+        **({"stop_id": output[-1]} if stops is not None else {}),
     )
 
 
-def _exchange(address, model, deadline_ns, stop, body=None, cap=None):
+def _exchange(address, model, deadline_ns, stop, body=None, cap=None, *, stop_ids=None):
     _check(type(address) is tuple and len(address) == 2)
     host, port = address
     _check(type(host) is str and host in ("127.0.0.1", "::1"))
@@ -176,6 +194,8 @@ def _exchange(address, model, deadline_ns, stop, body=None, cap=None):
     _check(type(model) is str and re.fullmatch(r"[a-zA-Z0-9_./:+-]{1,256}", model))
     _check(type(deadline_ns) is int and isinstance(stop, threading.Event))
     listing = body is None
+    stop_ids = _stops(stop_ids)
+    _check(not listing or stop_ids is None)
     mime = "application/json" if listing else "text/event-stream"
     closed = threading.Event()
 
@@ -231,7 +251,11 @@ def _exchange(address, model, deadline_ns, stop, body=None, cap=None):
                 _check(response.status == 200 and response.headers.get_content_type() == mime)
                 _check(response.headers.get("Content-Encoding", "identity") == "identity")
                 data = chunks(response)
-                result = _models(data, model) if listing else _stream(data, model, cap)
+                result = (
+                    _models(data, model)
+                    if listing
+                    else _stream(data, model, cap, stop_ids=stop_ids)
+                )
                 clock()
                 return result
         finally:
@@ -241,7 +265,8 @@ def _exchange(address, model, deadline_ns, stop, body=None, cap=None):
         conn.close()
 
 
-def request_body(model, prompt, cap):
+def request_body(model, prompt, cap, *, stop_ids=None):
+    stops = _stops(stop_ids)
     return probe.encode(
         dict(
             model=model,
@@ -256,14 +281,15 @@ def request_body(model, prompt, cap):
             return_token_ids=True,
             stream=True,
             stream_options=dict(include_usage=True),
+            **({"stop_token_ids": list(stops)} if stops is not None else {}),
         )
     )
 
 
-def _call(address, model, deadline_ns, stop, generation=None):
+def _call(address, model, deadline_ns, stop, generation=None, *, stop_ids=None):
     try:
         if generation is None:
-            return _exchange(address, model, deadline_ns, stop)
+            return _exchange(address, model, deadline_ns, stop, stop_ids=stop_ids)
         prompt, cap = generation
         _check(
             type(prompt) is str
@@ -271,9 +297,10 @@ def _call(address, model, deadline_ns, stop, generation=None):
             and len(prompt.encode("utf-8")) <= LIMIT
         )
         _check(type(cap) is int and 1 <= cap < 2**31)
-        body = request_body(model, prompt, cap)
+        stop_ids = _stops(stop_ids)
+        body = request_body(model, prompt, cap, stop_ids=stop_ids)
         _check(len(body) <= LIMIT)
-        return _exchange(address, model, deadline_ns, stop, body, cap)
+        return _exchange(address, model, deadline_ns, stop, body, cap, stop_ids=stop_ids)
     except Exception as exc:
         unsupported = isinstance(exc, UnsupportedStream)
         expired = (
@@ -289,8 +316,8 @@ def _call(address, model, deadline_ns, stop, generation=None):
     raise ValueError("invalid concurrent request or response")
 
 
-def request(address, model, prompt, *, max_tokens, deadline_ns, stop):
-    return _call(address, model, deadline_ns, stop, (prompt, max_tokens))
+def request(address, model, prompt, *, max_tokens, deadline_ns, stop, stop_ids=None):
+    return _call(address, model, deadline_ns, stop, (prompt, max_tokens), stop_ids=stop_ids)
 
 
 def identity(address, model, *, deadline_ns):

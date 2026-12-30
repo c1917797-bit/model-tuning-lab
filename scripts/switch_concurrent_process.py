@@ -86,6 +86,7 @@ def _serve(pipe, spec, patch, hard, offset):
                         start,
                         max_tokens=spec["max_tokens"],
                         patch_sha256=spec["patch_sha256"],
+                        stop_ids=spec.get("stop_ids"),
                         deadline_ns=args + offset,
                     )
                     tap = incoming.__enter__()
@@ -192,6 +193,18 @@ class _Tap:
             ),
             "changed serving request",
         )
+        if self.owner.spec.get("stop_ids") is not None:
+            for pin, row in zip(pins, rows):
+                require(
+                    bound_sha(row["answer_sha256"])
+                    and type(row["tokens"]) is int
+                    and 0 < row["tokens"] <= self.owner.spec["max_tokens"]
+                    and type(row["stop_id"]) is int
+                    and row["stop_id"] in self.owner.spec["stop_ids"]
+                    and row["finish"] == "stop",
+                    "unbound completion",
+                )
+                pin.update({k: row[k] for k in ("answer_sha256", "tokens", "stop_id", "finish")})
         self.owner._call("seal", (pins, deadline), deadline)
 
 
@@ -328,7 +341,7 @@ class Session:
         return current
 
     @contextmanager
-    def observe(self, source, start, *, max_tokens, patch_sha256, deadline_ns):
+    def observe(self, source, start, *, max_tokens, patch_sha256, deadline_ns, stop_ids=None):
         self._check()
         require(
             not self.observing
@@ -337,6 +350,7 @@ class Session:
             and digest(source) == digest(self.spec["source"])
             and type(max_tokens) is int
             and max_tokens == self.spec["max_tokens"]
+            and digest(stop_ids) == digest(self.spec.get("stop_ids"))
             and patch_sha256 == self.spec["patch_sha256"]
             and type(deadline_ns) is int
             and deadline_ns <= self.deadline,

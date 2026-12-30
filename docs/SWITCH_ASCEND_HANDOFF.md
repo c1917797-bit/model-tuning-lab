@@ -21,8 +21,18 @@ packet = handoff.prepare(
     control_state=control_state, old_original=comparison_path,
     old_best_evidence_sha256=approved_comparison_file_sha256,
     max_candidates=1, timeout_s=120,
+    concurrent=dict(
+        rootfs=extracted_image,
+        session_s=approved_session_seconds,
+        timeout_s=approved_request_seconds,
+        cleanup_s=approved_cleanup_seconds,
+    ),
 )
 ~~~
+
+上例开启完整换模的[独立并发准备](SWITCH_CONCURRENT.md)。这里的 `concurrent` 只描述未定价的工单。它由只读镜像和时间上限组成，不含执行授权。宿主执行时另传受信调度函数。只做固定批的独立任务可省略该参数。
+
+旧端胜出后，系统按两端实际模型路径、上下文和生成配置提取模型卡摘要和停止符。使用运行时将看到的同一绝对路径。变更挂载位置、任一生成配置或部署框架时要重建计划。先核对三臂短测的停止条件，再把候选与服务预算一起送审。校准依赖独立许可，不能把本例当作可用卡的证据。
 
 `stop_budget` 时保留已付记录，禁止申请下一组。`review_calibrations` 时重新编码目标筛选集和旧端输入，重新核对 357 条原文的容量与候选顺序。短测采用独立输入。默认按旧工单的目标端候选排序保留第一个可启动配置。可在准备时显式调整 `max_candidates`，总数仍受工单上限约束。接续器先核实原生样本与候选引擎身份，按顺序检查每个新配置能否与已保留配置共用同一诊断批。确实无解的配置会记录在 `profile_deferred`，理由为 `no_common_profile_batch`，后续配置可以递补。身份不符、搜索耗尽或全部无解时停止生成合同。首次报价按新原生、新候选、旧优选顺序。候选入选不代表快于基线。
 
