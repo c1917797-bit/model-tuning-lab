@@ -29,6 +29,10 @@ Before retaining a short CPU shortlist, [replicate with greedy continuations](..
 Review the first, last, slowest and cumulative decode times on both new input
 families. Keep the native fallback for a conflicting result, even if a single
 prompt wins. Recheck a previously negative control separately before reuse.
+For a slow first step, [cross the fixed prefix state with the executor](../../../../docs/SWITCH_ONSET.md)
+on the pinned CPU model. Keep the token, weights and state source constant
+when attributing executor cost. Compare split-tail changes against both
+the original schedule and native execution over the entire continuation.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)

@@ -25,6 +25,12 @@ call can still be part of the prompt. Pair the two stages within each block
 before attributing savings. When a flagged slowdown is within native-repeat
 noise, repeat the clocks and keep the veto. Compare independent profiles
 and uninstrumented stage times before attributing a phase change to a kernel.
+For [first-step attribution](../../../../docs/SWITCH_ONSET.md), measure the
+last prompt block, greedy selection and subsequent forward separately. Repeat
+the same token on private copies of both prefix states with each executor.
+Treat inconsistent crossed effects as unresolved. Logical cache size is
+different from bytes transferred. A shorter first step can still increase
+end-to-end time when a prompt split adds work.
 
 ## Candidate ledger
 
