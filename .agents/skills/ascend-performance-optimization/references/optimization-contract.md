@@ -19,6 +19,12 @@ the timed processes. Keep other time explicit. Withhold a patch recommendation
 on noisy total latency or consistent last-step regression. Preserve all four
 original [query_rewrite receipts](../../../../benchmarks/query_rewrite/README.md)
 as separate requirements even when every synthetic comparison passes.
+In [multi-step CPU replay](../../../../docs/SWITCH_DECODE_REVIEW.md), use
+the end of the actual prompt to separate prefill and decode. A single-token
+call can still be part of the prompt. Pair the two stages within each block
+before attributing savings. When a flagged slowdown is within native-repeat
+noise, repeat the clocks and keep the veto. Compare independent profiles
+and uninstrumented stage times before attributing a phase change to a kernel.
 
 ## Candidate ledger
 

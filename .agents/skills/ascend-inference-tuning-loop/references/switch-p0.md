@@ -25,6 +25,10 @@ at each batch and per-request limit. Check native repeat noise, both process
 and order effects, and the final single-token step. Use the resulting cuts
 only for tiny-model review. A synthetic pair counts as zero completed business
 requests in the [required fixed-batch matrix](../../../../benchmarks/query_rewrite/README.md).
+Before retaining a short CPU shortlist, [replicate with greedy continuations](../../../../docs/SWITCH_DECODE_REVIEW.md).
+Review the first, last, slowest and cumulative decode times on both new input
+families. Keep the native fallback for a conflicting result, even if a single
+prompt wins. Recheck a previously negative control separately before reuse.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)
