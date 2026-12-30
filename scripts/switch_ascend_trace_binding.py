@@ -50,7 +50,7 @@ def _resolve(model, spec):
 def _settings(worker, expected):
     live = rank._effective(worker)
     _check(
-        all(expected[k] == v for k, v in live.items())
+        _digest(rank.expected_settings(expected)) == _digest(live)
         and worker.vllm_config.model_config.enforce_eager is True,
         "adaptation settings changed",
     )

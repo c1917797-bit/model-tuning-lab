@@ -77,6 +77,7 @@ class References(unittest.TestCase):
                 max_num_seqs=2,
                 max_num_batched_tokens=128,
                 max_model_len=256,
+                prefill_chunk=fx.workers.CFG["prefill_chunk"],
                 prefix_cache=0,
                 mtp=0,
             ),

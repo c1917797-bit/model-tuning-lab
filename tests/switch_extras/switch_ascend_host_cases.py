@@ -136,6 +136,20 @@ class Host(unittest.TestCase):
             alive.side_effect = ProcessLookupError
             self.assertTrue(host.launch._group_exited(712))
 
+    def test_partial_or_uniformly_wrong_rank_settings_cannot_pass_activation(self):
+        reviewed = host.probe.expected_settings(self.treatment)
+        ranks = [
+            dict(world=2, device=i, settings=reviewed, activation_sha256=digest(i))
+            for i in range(2)
+        ]
+        self.assertEqual(host._ranks(ranks, self.treatment, 2), [digest(0), digest(1)])
+        for settings in (dict(tp=2), dict(reviewed, prefill_chunk=128)):
+            with (
+                self.subTest(settings=settings),
+                self.assertRaisesRegex(ValueError, "scheduler drift"),
+            ):
+                host._ranks([dict(r, settings=settings) for r in ranks], self.treatment, 2)
+
     def test_rank_drift_on_screen_exit_prevents_release_proof(self):
         from contextlib import nullcontext
 
@@ -149,7 +163,7 @@ class Host(unittest.TestCase):
             dict(
                 device=i,
                 world=2,
-                settings=dict(tp=2),
+                settings=host.probe.expected_settings(self.treatment),
                 patch_sha256=None,
                 activation_sha256=digest(i),
                 state_sha256=digest([i]),

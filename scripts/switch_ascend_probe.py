@@ -10,6 +10,7 @@ from switch_ascend_probe_worker import (
     identity as identity,
     clock_domain,
     code_pin,
+    expected_settings as expected_settings,
     dispatch,
     inspect_rank,
 )

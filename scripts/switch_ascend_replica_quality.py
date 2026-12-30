@@ -50,20 +50,7 @@ def _workers(engine, cfg, sample, worker_pins, timeout):
     engine.guard()
     snap = engine.verify()
     stride = cfg["tp"] * cfg["pp"]
-    expected = {
-        k: cfg[k]
-        for k in (
-            "tp",
-            "pp",
-            "max_num_seqs",
-            "max_num_batched_tokens",
-            "max_model_len",
-            "prefix_cache",
-            "mtp",
-            "chunked_prefill",
-        )
-    }
-    expected["dp"] = 1
+    expected = probe.expected_settings(dict(cfg, dp=1))
     workers, seen = [], set()
     pids = {r["pid"] for r in snap["engines"]}
     for index, child in enumerate(engine.engines):

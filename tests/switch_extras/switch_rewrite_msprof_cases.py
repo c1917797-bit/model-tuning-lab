@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from switch_rewrite_budget_cases import checked_entries, traced_fixture, example_price
 from switch_joint_cases import Decisions
+from switch_rewrite_timing_cases import _mixed, _group, _rank
 
 ROOT = Path(__file__).resolve().parents[2]
 with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
@@ -188,6 +189,7 @@ class PairedMsprof(unittest.TestCase):
                 self.assertTrue(change["shift"])
                 self.assertFalse(change["speedup_proven"] or change["automatic_patch"])
                 self.assertEqual(change["review_axes"], ["tp", "dp", "pp"])
+                self.assertIsNone(change["work_fraction_delta"]["uncommitted_decode"])
                 for arm in w["arms"].values():
                     self.assertEqual(arm["exposure"]["groups"], len(w["groups"]) * 3)
                 if part == "batches":
@@ -198,6 +200,84 @@ class PairedMsprof(unittest.TestCase):
         self.assertNotIn("request_sha256", json.dumps(data))
         self.assertNotIn("input_ids_sha256", json.dumps(data))
         self.assertEqual(data["probe_sha256"], digest(self.bundle["request"]))
+
+    def test_only_measured_native_primary_work_reaches_each_search_width(self):
+        def encoded(data):
+            profile = diagnosis.planning(self.case, self.plan, data)
+            self.assertEqual(profile["schema"], "switch-rewrite-prior/v2")
+            for w in profile["width_context"]:
+                self.assertIsNone(w["work"]["uncommitted_decode"])
+            return joint.rank.encode(self.case, self.case["baseline"], profile)
+
+        before = encoded(self.data)
+        isolated = deepcopy(self.data)
+        # None of these are valid sources for a native prior.
+        for section in ("coverage", "batches"):
+            for row in isolated["sections"][section]:
+                for name, arm in row["arms"].items():
+                    if section == "coverage" or name == "new_optimized":
+                        del arm["exposure"]["logical_work"]
+        self.assertEqual(encoded(isolated), before)
+        for row in isolated["sections"]["batches"]:
+            work = row["arms"]["new_native"]["exposure"]["logical_work"]
+            self.assertEqual(
+                sum(r["first_output_tokens"] for r in work.values()),
+                row["batch"] * len(row["groups"]) * self.plan["repeats"],
+            )
+
+    def test_equal_walls_different_drafts_change_candidate_interactions(self):
+        def context(drafts):
+            group = _mixed()
+            group["execution"]["ranks"][0]["steps"][1]["slots"][0][2] = drafts
+            view = diagnosis.exposure.analyze(group, [[[], [], []]])
+            return dict(diagnosis._context(dict(exposure=view, uncertainty_ns=0)), batch=2)
+
+        left, right = context(0), context(2)
+        self.assertEqual(left["mixed"], right["mixed"])
+        self.assertEqual(
+            left["work"], dict(continued_input=0.2, mixed_decode=1 / 3, uncommitted_decode=0.0)
+        )
+        self.assertEqual(
+            right["work"], dict(continued_input=0.2, mixed_decode=0.6, uncommitted_decode=0.4)
+        )
+        base = diagnosis.planning(self.case, self.plan, self.data)
+
+        def encoded(cell, **changes):
+            profile = dict(base, width_context=[cell])
+            return joint.rank.encode(self.case, dict(self.case["baseline"], **changes), profile)
+
+        self.assertNotEqual(encoded(left), encoded(right))
+        no_mixed = dict(right, work=dict(right["work"], mixed_decode=left["work"]["mixed_decode"]))
+        self.assertEqual(encoded(left, mtp=0), encoded(no_mixed, mtp=0))
+        self.assertNotEqual(encoded(left, mtp=2), encoded(no_mixed, mtp=2))
+        no_cont = dict(right, work=dict(right["work"], continued_input=0))
+        self.assertNotEqual(encoded(right), encoded(no_cont))
+        for cell in (no_cont, right):
+            profile = dict(base, width_context=[cell])
+            cfg = self.case["baseline"]
+            self.assertEqual(
+                diagnosis.interactions(profile, cfg, chunked=False),
+                diagnosis.interactions(profile, dict(cfg, prefill_chunk=1), chunked=False),
+            )
+        lost = dict(left)
+        del lost["work"]
+        with self.assertRaisesRegex(ValueError, "partial scheduler"):
+            diagnosis.interactions(dict(base, width_context=[right, lost]), cfg)
+        for bad in (True, -1, 1.01, float("nan")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "invalid scheduler"):
+                encoded(dict(left, work=dict(left["work"], mixed_decode=bad)))
+
+    def test_pooled_continuation_is_weighted_by_tokens_and_missing_decode_stays_unknown(self):
+        single = _group([140], _rank(0, 0, 0, 0, (110, 120, [[0, 5, 0, 1]])))
+        first = diagnosis.exposure.analyze(single, [[[]]])
+        work = diagnosis._work(first)
+        self.assertEqual(work, dict(continued_input=0, mixed_decode=None, uncommitted_decode=None))
+        second = diagnosis.exposure.analyze(_mixed(), [[[], [], []]])
+        pooled = diagnosis.exposure.aggregate([first, second])
+        self.assertEqual(
+            diagnosis._work(pooled),
+            dict(continued_input=0.1, mixed_decode=0.6, uncommitted_decode=0.4),
+        )
 
     def test_changing_only_the_csv_rejects_an_unrelated_tied_layout(self):
         swapped = self.root / "swapped"

@@ -86,23 +86,7 @@ def _project(record, arm, cfg, chunk, sample, resources):
                 and digest(base["where"]) == digest(w)
                 and base["clock"] == record["clock_sha256"]
                 and base["source"] == record["worker_pins"]
-                and digest(base["settings"])
-                == digest(
-                    {
-                        k: header["settings"][k]
-                        for k in (
-                            "tp",
-                            "pp",
-                            "dp",
-                            "max_num_seqs",
-                            "max_num_batched_tokens",
-                            "max_model_len",
-                            "prefix_cache",
-                            "mtp",
-                            "chunked_prefill",
-                        )
-                    }
-                )
+                and digest(base["settings"]) == digest(probe.expected_settings(header["settings"]))
                 and state["state_sha256"] == digest([base, None])
                 and state["patch_sha256"] is None
                 and state["quiescent"] is True

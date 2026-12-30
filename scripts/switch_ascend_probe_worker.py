@@ -84,15 +84,53 @@ def _memory(worker):
     return torch.npu.max_memory_reserved(worker.device)
 
 
+def expected_settings(cfg):
+    """Project a reviewed configuration onto the settings visible to each worker."""
+    keys = (
+        "tp",
+        "pp",
+        "dp",
+        "max_num_seqs",
+        "max_num_batched_tokens",
+        "max_model_len",
+        "prefix_cache",
+        "mtp",
+    )
+    chunked = cfg.get("chunked_prefill", True)
+    _check(
+        type(chunked) is bool and all(k in cfg for k in keys),
+        "incomplete or ambiguous rank settings",
+    )
+    settings = {k: cfg[k] for k in keys}
+    settings["chunked_prefill"] = chunked
+    if chunked:
+        threshold = cfg.get("prefill_chunk")
+        _check(
+            type(threshold) is int
+            and type(cfg["max_model_len"]) is int
+            and 0 < threshold <= cfg["max_model_len"],
+            "invalid rank prefill chunk threshold",
+        )
+        settings["prefill_chunk"] = threshold
+    return settings
+
+
 def _effective(worker):
     cfg = worker.vllm_config
     pc, sched = cfg.parallel_config, cfg.scheduler_config
     draft = cfg.speculative_config
+    chunked = getattr(sched, "enable_chunked_prefill", None)
+    threshold = getattr(sched, "long_prefill_token_threshold", None)
     _check(
-        sched.async_scheduling is False and type(sched.enable_chunked_prefill) is bool,
+        sched.async_scheduling is False and type(chunked) is bool,
         "need the verified synchronous v1 scheduler",
     )
-    return dict(
+    # The engine sends exactly zero when disabled, even with a nonzero search setting.
+    _check(
+        type(threshold) is int and (chunked or threshold == 0),
+        "missing or inconsistent worker prefill chunk threshold",
+    )
+    live = dict(
         tp=pc.tensor_parallel_size,
         pp=pc.pipeline_parallel_size,
         dp=pc.data_parallel_size,
@@ -101,8 +139,10 @@ def _effective(worker):
         max_model_len=cfg.model_config.max_model_len,
         prefix_cache=int(cfg.cache_config.enable_prefix_caching),
         mtp=draft.num_speculative_tokens if draft is not None else 0,
-        chunked_prefill=sched.enable_chunked_prefill,
+        chunked_prefill=chunked,
+        prefill_chunk=threshold,
     )
+    return expected_settings(live)
 
 
 def _scheduler(schedule):
@@ -165,7 +205,7 @@ class _Recorder:
         _check(self.clock == contract["clock_sha256"], "rank and frontend clocks differ")
         _check(
             self.where["world"] == contract["devices"]
-            and all(contract["settings"][key] == value for key, value in self.effective.items()),
+            and _digest(expected_settings(contract["settings"])) == _digest(self.effective),
             "effective rank settings drift",
         )
         self.base = dict(

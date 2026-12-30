@@ -27,6 +27,7 @@ CFG = dict(
     max_num_seqs=4,
     max_num_batched_tokens=1024,
     max_model_len=512,
+    prefill_chunk=64,
     mtp=0,
     chunked_prefill=True,
 )
@@ -94,6 +95,7 @@ class Engine:
                     max_num_seqs=4,
                     max_num_batched_tokens=1024,
                     enable_chunked_prefill=True,
+                    long_prefill_token_threshold=CFG["prefill_chunk"],
                     async_scheduling=False,
                 ),
                 model_config=NS(max_model_len=512),
@@ -191,6 +193,8 @@ class Profiling(unittest.TestCase):
         self.addCleanup(engine.pool.shutdown)
         if fault == "conflict":
             engine.members[1]._mst_switch_rank_probe_v1 = object()
+        if fault == "threshold":
+            engine.members[1].vllm_config.scheduler_config.long_prefill_token_threshold += 1
         run = fault or "normal"
         sessions = []
 
@@ -297,6 +301,12 @@ class Profiling(unittest.TestCase):
     def test_worker_source_drift_blocks_installation(self):
         with self.assertRaisesRegex(ValueError, "unreviewed worker"):
             self.collect("source")
+        self.clean()
+        self.assertFalse(self.engine.started or self.engine.events[0])
+
+    def test_one_wrong_rank_chunk_rejects_even_short_prompts_before_capture(self):
+        with self.assertRaisesRegex(ValueError, "different worker host"):
+            self.collect("threshold")
         self.clean()
         self.assertFalse(self.engine.started or self.engine.events[0])
 

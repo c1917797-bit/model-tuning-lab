@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
 MODULES = (
@@ -37,6 +37,7 @@ Quality runs use independent rank inspection. Any separately approved
 candidate patch is restricted to the optimized arm and must be disabled
 and verified before engine shutdown. This archive contains no candidate.
 Verify per-rank activation, scheduler identity, matching samples and exit records.
+Every worker must report the reviewed long-prefill threshold, or zero when disabled.
 Release each probe, check that original methods and flags have been restored,
 and shut down the private engine. On failure retain evidence, verify release
 and restart without the archive. A new process alone does not prove rollback.

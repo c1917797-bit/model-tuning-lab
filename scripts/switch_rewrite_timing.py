@@ -5,6 +5,7 @@ from collections import defaultdict
 from switch_trial import require
 
 
+SCHEMA = "switch-rewrite-timing/v2"
 _PHASES = ("prefill", "decode", "mixed")
 _TOTALS = ("groups", "traced_groups", "wall_ns", "traced_wall_ns")
 _WALL = (
@@ -14,11 +15,18 @@ _WALL = (
     "trailing_gap_ns",
     "internal_gap_ns",
 )
-_WORK = (
-    "steps",
+_TOKENS = (
     "prefill_tokens",
     "draft_tokens",
     "committed_tokens",
+    "first_output_tokens",
+    "decode_committed_tokens",
+    "decode_scheduled_tokens",
+    "continued_prefill_tokens",
+)
+_WORK = (
+    "steps",
+    *_TOKENS,
     "exposure_upper_ns",
     "exclusive_ns",
     "tp_comparisons",
@@ -29,7 +37,7 @@ _SKEW = ("max_start_skew_ns", "max_finish_skew_ns", "max_duration_skew_ns")
 
 def _new():
     return dict(
-        schema="switch-rewrite-timing/v1",
+        schema=SCHEMA,
         **dict.fromkeys((*_TOTALS, *_WALL, *_TAIL), 0),
         phases={
             k: dict(**dict.fromkeys((*_WORK, *_TAIL, *_SKEW), 0), worst_tail=None) for k in _PHASES
@@ -86,6 +94,30 @@ def _nat(x):
     return type(x) is int and 0 <= x < 2**63
 
 
+def _count_tokens(row, batch, emitted):
+    """Track first outputs per logical slot while keeping a mixed window indivisible."""
+    require(len({s[0] for s in batch}) == len(batch), "duplicate timing slot")
+    for slot, inputs, drafts, commits in batch:
+        if inputs:
+            # Even the final prompt chunk has no drafts. It can finish without
+            # a visible output, so count actual commits rather than completions.
+            require(
+                not emitted.get(slot) and not drafts and commits <= 1,
+                "invalid timing prefill",
+            )
+            if slot in emitted:
+                row["continued_prefill_tokens"] += inputs
+            emitted[slot] = bool(commits)
+            row["prefill_tokens"] += inputs
+            row["first_output_tokens"] += commits
+        else:
+            require(emitted.get(slot) and 1 <= commits <= 1 + drafts, "invalid timing decode")
+            row["draft_tokens"] += drafts
+            row["decode_scheduled_tokens"] += 1 + drafts
+            row["decode_committed_tokens"] += commits
+        row["committed_tokens"] += commits
+
+
 def _events(ranks, start, ends, phases):
     replicas = defaultdict(lambda: defaultdict(list))
     numbers, coords = set(), set()
@@ -116,6 +148,7 @@ def _events(ranks, start, ends, phases):
                 all([s["slots"] for s in r["steps"]] == slots for r in lanes),
                 "inconsistent replica steps",
             )
+        emitted = {}
         for i, batch in enumerate(slots):
             require(
                 batch
@@ -126,9 +159,7 @@ def _events(ranks, start, ends, phases):
             phase = "prefill" if prefill == len(batch) else ("mixed" if prefill else "decode")
             row = phases[phase]
             row["steps"] += 1
-            row["prefill_tokens"] += sum(s[1] for s in batch)
-            row["draft_tokens"] += sum(s[2] for s in batch)
-            row["committed_tokens"] += sum(s[3] for s in batch)
+            _count_tokens(row, batch, emitted)
             latest = min(ends[s[0]] for s in batch)
             for lanes in stages.values():
                 for r in lanes:
@@ -198,8 +229,43 @@ def analyze(group):
     return _finish(out)
 
 
+def _check_tokens(phase, row):
+    require(
+        type(row) is dict and all(_nat(row.get(k)) for k in ("steps", *_TOKENS)),
+        "missing or invalid timing tokens",
+    )
+    steps = row["steps"]
+    inputs = row["prefill_tokens"]
+    first = row["first_output_tokens"]
+    decode = row["decode_committed_tokens"]
+    scheduled = row["decode_scheduled_tokens"]
+    # Each live decode slot schedules one base token in addition to its drafts.
+    base = scheduled - row["draft_tokens"]
+    require(
+        row["committed_tokens"] == first + decode
+        and max(first, row["continued_prefill_tokens"]) <= inputs
+        and 0 <= base <= decode <= scheduled
+        and (inputs >= steps if steps and phase != "decode" else not inputs)
+        and (base >= steps if steps and phase != "prefill" else not scheduled),
+        "inconsistent timing tokens",
+    )
+
+
+def empty_work():
+    return {name: dict.fromkeys(("steps", *_TOKENS), 0) for name in _PHASES}
+
+
+def logical_work(phases):
+    """Project logical scheduler counts without attaching wall time to any token."""
+    keys = ("steps", *_TOKENS)
+    require(type(phases) is dict and phases.keys() == set(_PHASES), "incomplete timing phases")
+    for name, row in phases.items():
+        _check_tokens(name, row)
+    return {name: {k: phases[name][k] for k in keys} for name in _PHASES}
+
+
 def aggregate(reports):
-    """Combine non-overlapping batches of one arm. Never extrapolate missing rank windows."""
+    """Combine one arm's batches. Recompute v1 from verified steps before aggregating."""
     out = _new()
     for report in reports:
         require(report.get("schema") == out["schema"], "unexpected timing schema")
@@ -211,6 +277,7 @@ def aggregate(reports):
             out[key] += report[key] or 0
         for phase, row in out["phases"].items():
             source = report["phases"][phase]
+            _check_tokens(phase, source)
             for key in (*_WORK, *_TAIL):
                 row[key] += source[key] or 0
             for key in _SKEW:

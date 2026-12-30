@@ -39,11 +39,12 @@ def _wait(condition):
 class Worker(fx.Worker):
     def __init__(self, index, info):
         super().__init__(index)
-        self.root, self.part, self.pp, speculative, chunked = info
+        self.root, self.part, self.pp, speculative, chunked, threshold = info
         self.step = 0
         self.cfg = self.vllm_config
         self.cfg.speculative_config = NS(**speculative) if speculative else None
         self.cfg.scheduler_config.enable_chunked_prefill = chunked
+        self.cfg.scheduler_config.long_prefill_token_threshold = threshold
         self.cfg.scheduler_config.max_num_seqs = 16
         self.cfg.scheduler_config.max_num_batched_tokens = 512
         self.cfg.parallel_config.pipeline_parallel_size = self.pp
@@ -118,6 +119,7 @@ class Frontend(fx.Engine):
             args.pipeline_parallel_size,
             args.speculative_config,
             args.enable_chunked_prefill,
+            args.long_prefill_token_threshold,
         )
         for i in range(2):
             parent, child = ctx.Pipe()

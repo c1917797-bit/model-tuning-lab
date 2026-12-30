@@ -73,6 +73,7 @@ class Worker:
                 max_num_seqs=2,
                 max_num_batched_tokens=128,
                 enable_chunked_prefill=True,
+                long_prefill_token_threshold=CFG["prefill_chunk"],
                 async_scheduling=False,
             ),
             model_config=NS(max_model_len=256),
@@ -242,6 +243,20 @@ class Plugin:
 
 def pins():
     return dict(worker=rank._file(Worker), runner=rank._file(Runner))
+
+
+def contract(settings):
+    return dict(
+        session="fixture",
+        probe_sha256=rank.code_pin(),
+        sample_sha256=SID,
+        clock_sha256=CLOCK,
+        worker_pins=pins(),
+        devices=2,
+        arm_sha256=digest(ARM),
+        settings_sha256=digest(settings),
+        settings=settings,
+    )
 
 
 class Session:
@@ -443,19 +458,79 @@ class Probe(unittest.TestCase):
                     owner.close()
                     rpc.assert_called_with("abort", owner.session)
 
+    def test_worker_threshold_must_match_at_attach_and_on_every_snapshot(self):
+        obj = Worker(0)
+        scheduler = obj.vllm_config.scheduler_config
+        spec = contract(dict(CFG, chunked_prefill=True))
+        with patch.object(rank, "identity", where):
+            scheduler.long_prefill_token_threshold = 32
+            with self.assertRaisesRegex(ValueError, "settings drift"):
+                rank.dispatch(obj, "attach", SID, (spec, None))
+            self.assertNotIn("execute_model", vars(obj))
+            scheduler.long_prefill_token_threshold = 64
+            attached = rank.dispatch(obj, "attach", SID, (spec, None))
+            try:
+                self.assertEqual(attached["base"]["settings"]["prefill_chunk"], 64)
+                scheduler.long_prefill_token_threshold = 32
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    rank.dispatch(obj, "state", SID, ())
+            finally:
+                rank.dispatch(obj, "abort", SID, ("fixture",))
+            self.assertNotIn("execute_model", vars(obj))
+
+    def test_inspection_binds_each_rank_threshold_and_rejects_malformed_values(self):
+        workers = [Worker(i) for i in range(2)]
+
+        def rpc(method, *, args, timeout):
+            return [method(w, *args) for w in workers]
+
+        engine = NS(collective_rpc=rpc, has_unfinished_requests=lambda: False)
+        scheduler = workers[1].vllm_config.scheduler_config
+        with patch.object(rank, "identity", where):
+            rows = probe.inspect_workers(engine, sample_sha256=SID, worker_pins=pins())
+            self.assertEqual([r["settings"]["prefill_chunk"] for r in rows], [64, 64])
+            scheduler.long_prefill_token_threshold = 32
+            with self.assertRaisesRegex(ValueError, "effective settings"):
+                probe.inspect_workers(engine, sample_sha256=SID, worker_pins=pins())
+            for enabled, values in ((True, (0, True, 64.0, -1, 257)), (False, (False, 0.0, 64))):
+                scheduler.enable_chunked_prefill = enabled
+                for bad in (*values, None):
+                    if bad is None:
+                        del scheduler.long_prefill_token_threshold
+                    else:
+                        scheduler.long_prefill_token_threshold = bad
+                    with self.subTest(enabled=enabled, bad=bad), self.assertRaises(ValueError):
+                        rank.inspect_rank(workers[1], SID, None, "inspect")
+
+    def test_reviewed_threshold_defaults_and_disabled_chunking(self):
+        obj = Worker(0)
+        scheduler = obj.vllm_config.scheduler_config
+        self.assertEqual(rank.expected_settings(CFG), rank._effective(obj))
+        missing = {k: v for k, v in CFG.items() if k != "prefill_chunk"}
+        for bad in (missing, dict(CFG, prefill_chunk=True), dict(CFG, chunked_prefill=1)):
+            with self.subTest(invalid=bad), self.assertRaises(ValueError):
+                rank.expected_settings(bad)
+        scheduler.enable_chunked_prefill = False
+        scheduler.long_prefill_token_threshold = 0
+        disabled = dict(CFG, chunked_prefill=False, prefill_chunk=257)
+        with patch.object(rank, "identity", where):
+            result = rank.dispatch(obj, "attach", SID, (contract(disabled), None))
+            try:
+                actual = result["base"]["settings"]
+                self.assertNotIn("prefill_chunk", actual)
+                self.assertNotIn("batch", actual)
+                self.assertEqual(
+                    actual, rank.expected_settings(dict(missing, chunked_prefill=False))
+                )
+                scheduler.long_prefill_token_threshold = False
+                with self.assertRaises(ValueError):
+                    rank.dispatch(obj, "state", SID, ())
+            finally:
+                rank.dispatch(obj, "abort", SID, ("fixture",))
+
     def test_unrelated_patch_is_not_removed(self):
         obj = Worker(0)
-        spec = dict(
-            session="fixture",
-            probe_sha256=rank.code_pin(),
-            sample_sha256=SID,
-            clock_sha256=CLOCK,
-            worker_pins=pins(),
-            devices=2,
-            arm_sha256=digest(ARM),
-            settings_sha256=digest(CFG),
-            settings=dict(CFG, chunked_prefill=True),
-        )
+        spec = contract(dict(CFG, chunked_prefill=True))
         with patch.object(rank, "identity", where):
             wrapper = NS(worker=obj)
             rank.dispatch(wrapper, "attach", SID, (spec, None))

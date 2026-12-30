@@ -46,6 +46,9 @@ request, reject generation overrides and read the text-only flag from the multim
 Match positive [worker samples](../../../../docs/SWITCH_ASCEND_PROBE.md) to that rank's own
 scheduler step. A missing or invalid rank invalidates the batch. Rebuild runtime identities
 and affected approvals when the host adapter changes.
+Check the long-prefill threshold on every worker, including when all prompts are
+short. Require the exact enabled chunk or integer zero when disabled. Rebuild and
+review the [observer archive](../../../../docs/SWITCH_ASCEND_DELIVERY.md) before reuse.
 Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) and obtain any
 missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.
 Verify both deterministic passes and release before binding the original case.
@@ -330,6 +333,12 @@ Keep [separately priced msprof passes](../../../../docs/SWITCH_REWRITE_MSPROF.md
 out of timing, even if they cover all 357 requests. A profile alone leaves both
 comparisons unmeasured. Use the native profile to guide offline configuration
 search only when the reserved native runtime, tokenizer and settings match.
+For [mixed steps](../../../../docs/SWITCH_REWRITE_TIMING.md) count first outputs,
+continued prompt tokens, decode positions and decode commits by logical slot.
+Keep the mixed clock whole. A missing speculative suffix can reflect a stop.
+Use only the separate native msprof pass for width-specific search features.
+If the verified schedule cannot resolve a chunk, retain the failure and recapture
+under a new grant. Never infer hidden steps from a frontend timestamp.
 For CPU launch, scheduler, queue, sync or graph compilation hypotheses, request
 `--host-events` only with [explicit runtime correlations](../../../../docs/SWITCH_REWRITE_HOST.md).
 Check all tied [critical paths](../../../../docs/SWITCH_CHAIN_BOUNDS.md) and the residual

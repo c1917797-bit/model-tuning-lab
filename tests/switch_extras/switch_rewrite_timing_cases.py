@@ -46,6 +46,15 @@ def _mixed():
     )
 
 
+def _tokens(row):
+    return (
+        row["first_output_tokens"],
+        row["decode_committed_tokens"],
+        row["decode_scheduled_tokens"],
+        row["continued_prefill_tokens"],
+    )
+
+
 class RewriteTiming(unittest.TestCase):
     def test_verified_three_way_phase_overlap_and_solo_tp_exposure(self):
         group = _group([180, 165, 165, 170])
@@ -99,6 +108,9 @@ class RewriteTiming(unittest.TestCase):
         )
         execution.verify(group, cfg, chunked=True, sample=sample, activation=activation, index=0)
         result = timing.analyze(group)
+        self.assertEqual(_tokens(result["phases"]["prefill"]), (3, 0, 0, 0))
+        self.assertEqual(_tokens(result["phases"]["mixed"]), (1, 1, 1, 2))
+        self.assertEqual(_tokens(result["phases"]["decode"]), (0, 2, 2, 0))
         # All three phases are live on [132,140). Do not count this span twice as overlap.
         self.assertEqual((result["active_union_ns"], result["phase_overlap_ns"]), (60, 30))
         self.assertEqual((result["tp_tail_upper_ns"], result["tp_solo_tail_ns"]), (55, 10))
@@ -144,6 +156,8 @@ class RewriteTiming(unittest.TestCase):
         self.assertEqual((p["exposure_upper_ns"], p["exclusive_ns"]), (35, 20))
         self.assertEqual((d["exposure_upper_ns"], d["exclusive_ns"]), (60, 45))
         self.assertEqual((p["steps"], p["prefill_tokens"], d["committed_tokens"]), (2, 8, 2))
+        self.assertEqual(_tokens(p), (2, 0, 0, 0))
+        self.assertEqual(_tokens(d), (0, 2, 2, 0))
         self.assertIsNone(out["tp_tail_upper_ns"])
         self.assertIsNone(p["worst_tail"])
 
@@ -165,9 +179,69 @@ class RewriteTiming(unittest.TestCase):
             (1, 1, 2, 2, 5),
         )
         self.assertEqual(out["phases"]["decode"]["exposure_upper_ns"], 10)
+        # A first output and a decode commit share one window. Two drafts
+        # consumed scheduler budget even though neither was accepted.
+        self.assertEqual(_tokens(mix), (1, 1, 3, 1))
+        self.assertEqual(_tokens(out["phases"]["decode"]), (0, 2, 2, 0))
         group["execution"]["ranks"][0]["steps"][-1]["slots"].append([0, 0, 0, 1])
         with self.assertRaises(ValueError):
             timing.analyze(group)
+
+    def test_multiple_continuations_and_a_zero_output_prompt_across_tp_and_pp(self):
+        steps = (
+            (110, 115, [[0, 3, 0, 0], [1, 3, 0, 0]]),
+            (120, 125, [[0, 3, 0, 1], [1, 3, 0, 0]]),
+            (130, 135, [[0, 0, 2, 2], [1, 2, 0, 0]]),
+        )
+        ranks = [
+            _rank(2 * stage + lane, 0, stage, lane, *steps)
+            for stage in range(2)
+            for lane in range(2)
+        ]
+        result = timing.analyze(_group([140, 140], *ranks))
+        p, m = (result["phases"][k] for k in ("prefill", "mixed"))
+        self.assertEqual((p["prefill_tokens"], m["prefill_tokens"]), (12, 2))
+        self.assertEqual(_tokens(p), (1, 0, 0, 6))
+        self.assertEqual(_tokens(m), (0, 2, 3, 2))
+        self.assertEqual((result["active_union_ns"], m["exclusive_ns"]), (15, 5))
+
+    def test_reused_slots_reset_between_groups_and_v1_requires_replay(self):
+        group = _mixed()
+        a = timing.analyze(group)
+        self.assertEqual(a["schema"], "switch-rewrite-timing/v2")
+        b = timing.analyze(json.loads(json.dumps(group)))
+        self.assertEqual(a, b)
+        total = timing.aggregate([a, b])
+        self.assertEqual(_tokens(total["phases"]["prefill"]), (2, 0, 0, 0))
+        self.assertEqual(_tokens(total["phases"]["mixed"]), (2, 2, 6, 2))
+        self.assertEqual(_tokens(total["phases"]["decode"]), (0, 4, 4, 0))
+        with self.assertRaisesRegex(ValueError, "schema"):
+            timing.aggregate([a, dict(b, schema="switch-rewrite-timing/v1")])
+        for field, value in (
+            ("first_output_tokens", None),
+            ("decode_committed_tokens", True),
+            ("decode_committed_tokens", 0),
+            ("decode_scheduled_tokens", 2),  # Drafts alone omit the base decode token.
+            ("decode_scheduled_tokens", 4),
+            ("continued_prefill_tokens", 2),
+        ):
+            bad = deepcopy(b)
+            bad["phases"]["mixed"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                timing.aggregate([a, bad])
+
+    def test_invalid_prefill_or_speculation_cannot_change_the_token_split(self):
+        for change in (
+            [1, 1, 1, 1],  # Draft on the final prefill chunk.
+            [1, 1, 0, 2],  # Multiple first outputs.
+            [1, 0, 0, 1],  # Decode without a first output.
+            [0, 1, 0, 1],  # Prefill after the first output.
+            [0, 0, 1, 3],  # More committed than scheduled.
+        ):
+            group = _mixed()
+            group["execution"]["ranks"][0]["steps"][1]["slots"][change[0]] = change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                timing.analyze(group)
 
     def test_latest_finish_is_not_a_slow_kernel_and_idle_time_is_not_tail(self):
         # Equal service times, very different starts. [125,140) belongs to nobody.
@@ -230,6 +304,8 @@ class RewriteTiming(unittest.TestCase):
         self.assertEqual((combined["wall_ns"], combined["traced_wall_ns"]), (130, 80))
         self.assertEqual((combined["active_union_ns"], combined["phase_overlap_ns"]), (43, 0))
         self.assertEqual(combined["phases"]["prefill"]["exposure_upper_ns"], 28)
+        self.assertEqual(_tokens(combined["phases"]["prefill"]), (2, 0, 0, 0))
+        self.assertEqual(_tokens(combined["phases"]["mixed"]), (1, 1, 3, 1))
         self.assertEqual(combined, timing.aggregate([timing.aggregate([a, old]), b]))
         self.assertNotIn('"slots"', json.dumps(combined, allow_nan=False))
 

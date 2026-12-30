@@ -15,7 +15,7 @@ python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json -
 python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.2.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.3.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
 [已核对的版本清单](../configs/switch_ascend_images.json)固定两个镜像组合、九个源文件的 SHA-256。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。

@@ -114,10 +114,15 @@ def change(first, second):
     deltas = {k: b["buckets"][k] - v for k, v in a["buckets"].items()}
     require(sum(deltas.values()) == b["wall_ns"] - a["wall_ns"], "lost time in paired profile")
     before, after = first["dominant"], second["dominant"]
+    prior, current = _work(a), _work(b)
     return dict(
         before=before,
         after=after,
         wall_delta_ns=deltas,
+        work_fraction_delta={
+            k: None if value is None or prior[k] is None else value - prior[k]
+            for k, value in current.items()
+        },
         bucket_error_ns=first["uncertainty_ns"] + second["uncertainty_ns"],
         shift=None if "unknown" in (before, after) else before != after,
         review_axes=AXES[after],
@@ -186,6 +191,25 @@ def _signature(row):
     )
 
 
+def _work(view):
+    """Pool counts before forming fractions. A missing opportunity has no measured rate."""
+    counts = view["logical_work"]
+
+    def total(key):
+        return sum(c[key] for c in counts.values())
+
+    inputs = total("prefill_tokens")
+    scheduled = total("decode_scheduled_tokens")
+    committed = total("decode_committed_tokens")
+    drafts = total("draft_tokens")
+    return dict(
+        continued_input=total("continued_prefill_tokens") / inputs if inputs else None,
+        mixed_decode=counts["mixed"]["decode_scheduled_tokens"] / scheduled if scheduled else None,
+        # A stop can truncate a speculative burst. This is not a rejection probability.
+        uncommitted_decode=(scheduled - committed) / scheduled if drafts else None,
+    )
+
+
 def _context(row):
     view = row["exposure"]
     wall = view["wall_ns"]
@@ -196,6 +220,7 @@ def _context(row):
         prefill_compute=parts["prefill"]["buckets"]["compute_ns"] / wall,
         decode_compute=parts["decode"]["buckets"]["compute_ns"] / wall,
         mixed=sum(parts["mixed"]["buckets"].values()) / wall,
+        work=_work(view),
         communication_tail=(view["tp_solo_tail"] or {}).get("comm_ns", 0) / wall,
         coverage_error=min(1.0, row["uncertainty_ns"] / wall),
     )
@@ -238,7 +263,7 @@ def planning(case, plan, data):
         warnings.append("batch_disagreement")
         dominant = "unknown"
     return dict(
-        schema="switch-rewrite-prior/v1",
+        schema="switch-rewrite-prior/v2",
         dominant=dominant,
         features=_signature(native),
         **({"chain_context": chain.features(native)} if "chain" in native else {}),
@@ -275,10 +300,33 @@ def interactions(profile, cfg, *, chunked=True):
         return []
     values = []
     chunk = cfg["prefill_chunk"] if chunked else 0
+    with_work = ["work" in c for c in profile["width_context"]]
+    if profile.get("schema") == "switch-rewrite-prior/v2" or any(with_work):
+        require(with_work and all(with_work), "partial scheduler work context")
     for c in profile["width_context"]:
         fill = min(1.0, c["batch"] / cfg["dp"])
         live = math.ceil(c["batch"] / cfg["dp"])
         confidence = (1 - c["coverage_error"]) / math.sqrt(len(profile["width_context"]))
+        if "work" in c:
+            w = c["work"]
+            require(
+                type(w) is dict
+                and w.keys() == {"continued_input", "mixed_decode", "uncommitted_decode"}
+                and all(v is None or type(v) in (float, int) and 0 <= v <= 1 for v in w.values()),
+                "invalid scheduler work context",
+            )
+            # One frozen native prior per width. Unknown fractions exert no directional
+            # effect. Neither the optimized arm nor formal benchmark clocks enter the GP.
+            mixed = w["mixed_decode"] or 0
+            values.extend(
+                confidence * value
+                for value in (
+                    (w["continued_input"] or 0) * math.log2(1 + chunk) / 12,
+                    mixed * math.log2(1 + live * chunk / cfg["max_num_batched_tokens"]),
+                    mixed * math.log2(1 + live / cfg["max_num_seqs"]),
+                    (w["uncommitted_decode"] or 0) * math.log2(1 + cfg["mtp"]),
+                )
+            )
         if "chain" in c:
             h = c["chain"]
             values.extend(

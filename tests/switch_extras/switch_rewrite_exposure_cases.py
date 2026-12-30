@@ -115,6 +115,15 @@ class RewriteExposure(unittest.TestCase):
         self.assertEqual(result["tp_solo_tail"]["comm_ns"], sched["tp_solo_tail_ns"])
         self.assertEqual(result["phases"]["overlap"]["buckets"]["comm_ns"], 10)
         self.assertEqual(result["phases"]["mixed"]["buckets"]["comm_ns"], 0)
+        # All ten mixed nanoseconds overlap a different replica. Its work still ran once.
+        logical = result["logical_work"]
+        self.assertNotIn("overlap", logical)
+        self.assertEqual(sum(r["first_output_tokens"] for r in logical.values()), 5)
+        self.assertEqual(sum(r["prefill_tokens"] for r in logical.values()), 17)
+        self.assertEqual(logical["mixed"]["continued_prefill_tokens"], 4)
+        self.assertEqual(logical["mixed"]["decode_scheduled_tokens"], 4)
+        self.assertEqual(logical["mixed"]["decode_committed_tokens"], 4)
+        self.assertEqual(logical["mixed"]["first_output_tokens"], 1)
         self.assertEqual(result["hotspots"][0]["label_only_ns"], result["task_union_ns"])
         self.assertLess(result["task_union_ns"], result["hotspots"][0]["task_sum_ns"])
 
@@ -202,6 +211,8 @@ class RewriteExposure(unittest.TestCase):
         second = exposure.analyze(group, [[[], []], [[], []]])
         result = exposure.aggregate(iter([first, second]))
         self.assertEqual(result["groups"], 2)
+        self.assertEqual(result["logical_work"]["decode"]["decode_scheduled_tokens"], 2)
+        self.assertEqual(result["logical_work"]["prefill"]["prefill_tokens"], 6)
         self.assertEqual(result["wall_ns"], 180)
         self.assertEqual(sum(result["buckets"].values()), result["wall_ns"])
         self.assertEqual(result["hotspots"], first["hotspots"])
@@ -211,6 +222,22 @@ class RewriteExposure(unittest.TestCase):
         second["ranks"][0]["lane"] = 1
         with self.assertRaises(ValueError):
             exposure.aggregate([first, second])
+
+    def test_incomplete_or_duplicate_work_cannot_enter_profile(self):
+        row = exposure.analyze(_mixed(), [[[], [], []]])
+        for key in ("first_output_tokens", "decode_scheduled_tokens", "committed_tokens"):
+            bad = deepcopy(row)
+            bad["logical_work"]["mixed"][key] += 1
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "timing tokens"):
+                exposure.aggregate([row, bad])
+        extra = deepcopy(row)
+        extra["logical_work"]["overlap"] = extra["logical_work"]["mixed"]
+        with self.assertRaisesRegex(ValueError, "timing phases"):
+            exposure.aggregate([extra])
+        with self.assertRaisesRegex(ValueError, "exposure schema"):
+            exposure.aggregate([dict(row, schema="switch-rewrite-exposure/v1")])
+        with self.assertRaisesRegex(ValueError, "timing phases"):
+            exposure.aggregate([dict(row, logical_work=None)])
 
     def test_missing_rank_bounds_clipping_and_clock_types_fail(self):
         group, tasks = _tp()

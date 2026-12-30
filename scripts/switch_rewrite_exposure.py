@@ -7,7 +7,7 @@ import switch_rewrite_timing as timing
 from switch_trial import require
 
 
-SCHEMA = "switch-rewrite-exposure/v1"
+SCHEMA = "switch-rewrite-exposure/v2"
 _PHASES = ("prefill", "decode", "mixed", "overlap")
 _CLASSES = ("compute", "comm", "dma", "unknown")
 _BUCKETS = tuple(k + "_ns" for k in _CLASSES) + ("overlap_ns", "unobserved_ns", "gap_ns")
@@ -43,6 +43,7 @@ def _new(ranks, tp):
         **dict.fromkeys(_COUNTS, 0),
         **_bins(tp),
         phases={k: _bins(tp) for k in _PHASES},
+        logical_work=timing.empty_work(),
         ranks=rows,
         hotspots={},
     )
@@ -235,6 +236,7 @@ def analyze(group, aligned):
     tp = sched["tp_tail_upper_ns"] is not None
     out = _new(ranks, tp)
     out.update(groups=1, wall_ns=sched["wall_ns"], active_union_ns=sched["active_union_ns"])
+    out["logical_work"] = timing.logical_work(sched["phases"])
     events = _events(ranks, aligned, out)
     active = _Active()
     workers = [_Active() for _ in ranks]
@@ -300,6 +302,11 @@ def aggregate(reports):
             _merge(dst, src)
         for key in _COUNTS:
             out[key] += report[key]
+        # A concurrent phase overlap is a clock partition, never a fourth source of work.
+        work = timing.logical_work(report.get("logical_work"))
+        for phase, counts in work.items():
+            for k, count in counts.items():
+                out["logical_work"][phase][k] += count
         _merge(out, report)
         for phase in _PHASES:
             _merge(out["phases"][phase], report["phases"][phase])

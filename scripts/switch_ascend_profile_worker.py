@@ -72,7 +72,7 @@ class _Local:
     """Instance-local vLLM runner hook in one worker process. No framework file changes."""
 
     def __init__(self, worker, binding):
-        from switch_ascend_probe_worker import _effective, _file, code_pin
+        from switch_ascend_probe_worker import _effective, _file, code_pin, expected_settings
 
         self.w = worker
         self.settings = _effective(worker)
@@ -92,10 +92,7 @@ class _Local:
             _clock() == binding["clock_sha256"]
             and code_sha256() == binding["code_sha256"]
             and self.rank["world"] == binding["world"]
-            and all(
-                binding["settings"].get(k, True if k == "chunked_prefill" else None) == v
-                for k, v in self.settings.items()
-            )
+            and digest(expected_settings(binding["settings"])) == digest(self.settings)
             and "execute_model" not in vars(self.target),
             "different worker host, code, group or existing hook",
         )

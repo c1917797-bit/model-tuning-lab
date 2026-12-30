@@ -142,14 +142,11 @@ def _profile_capacity(prompts, cfg, chunk, *, vocab_size=None):
 
 
 def _ranks(rows, settings, count):
-    expected = dict(settings, chunked_prefill=settings.get("chunked_prefill", True))
+    expected = digest(probe.expected_settings(settings))
     require(
         len(rows) == count
         and {r["device"] for r in rows} == set(range(count))
-        and all(
-            r["world"] == count and all(expected[k] == v for k, v in r["settings"].items())
-            for r in rows
-        ),
+        and all(r["world"] == count and digest(r["settings"]) == expected for r in rows),
         "rank topology or scheduler drift",
     )
     return [r["activation_sha256"] for r in rows]
