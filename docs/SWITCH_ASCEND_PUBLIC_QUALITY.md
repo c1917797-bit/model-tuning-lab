@@ -34,7 +34,26 @@ result = public.collect(
 
 在仓库根执行 `python -B -I -S scripts/switch_ascend_templates.py OLD NEW`。此步仅读取本地元数据。目标模型的原生和优化臂共享一个模板摘要，旧最优臂按自己的真实模板计算。三臂映射整体写入公开集合同，运行时各自核实。仍可对确实共享模板的旧流程使用单个 `template_sha256`。若同一模型的内嵌模板与独立文件冲突，或授权后文件有漂移，停止执行并重新审核。
 
-本轮对 Qwen3.6 27B 和 Qwen3.8 27B 的真实制品只读检查得到 `same_stop_ids=true`、`shared_template=false`，三臂模板映射摘要为 `17bcde574d8a5e52409319e156fc022326aee234d57d3c5e967d72c7c53e906f`。这是元数据检查，尚未验证实际渲染、推理与评分。
+本轮对 Qwen3.6 27B 和 Qwen3.8 27B 的真实制品只读检查得到 `same_stop_ids=true`、`shared_template=false`，三臂模板映射摘要为 `17bcde574d8a5e52409319e156fc022326aee234d57d3c5e967d72c7c53e906f`。模板文件不同，必须按模型绑定并核对实际生成输入。
+
+### 无卡输入实测与复现
+
+使用两份原始分词器、Tokenizers 0.22.2 和 Jinja 3.1.6，在 CPU 上复用仓内构题、模板渲染和回解逻辑。目标模板原先因 `generation` 标签解析失败，修复后下列三个题集的两个模型各自编码，输入 ID 摘要逐套相同，原题保留且逐题精确回解。两端配置的位置上限均为 262,144。下列数字按关闭思考、未启用 MTP 计算。
+
+| 题集 | 题数 | 输入 token 合计 | 最长输入 | 预留输出 | 最小上下文 | 2,048 超限题数 |
+|---|---:|---:|---:|---:|---:|---:|
+| GSM8K | 1,319 | 151,620 | 242 | 1,024 | 1,266 | 0 |
+| MMLU 五样本 | 14,042 | 9,980,426 | 3,138 | 1 | 3,139 | 375 |
+| HumanEval 原始代码前缀 | 164 | 23,266 | 407 | 1,024 | 1,431 | 0 |
+
+复现时将模型目录和题集原件作为本地路径传入[输入检查器](../scripts/switch_ascend_input_survey.py)。它使用[固定的来源摘要](../scripts/switch_ascend_screen_source.py)，无需已有的报价或评分沙箱。可按需省略数据集参数。LongBench-v2 按原文件顺序流式解析，读取到文件末尾并校验摘要才输出统计。
+
+~~~sh
+python -B -X utf8 scripts/switch_ascend_input_survey.py OLD NEW --gsm8k TEST.jsonl --mmlu MMLU_DATA --humaneval HumanEval.jsonl.gz --longbenchv2 data.json
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_input_survey_cases.py' -v
+~~~
+
+检查各模型的 `errors`、`over_limit` 和按原题顺序计算的 `input_blocks_sha256`。这些统计仅说明输入长度和一致性。实际 MTP 宽度需另加，显存和时限仍需[逐候选预检](SWITCH_ASCEND_CONTEXT.md)。未进行模型推理、精度评分或代码执行。HumanEval 正式判题仍需独立授权的隔离环境。
 
 新流程为每组逐轮记录渲染后文本摘要、实际输入 ID 的逐字回解结果和原题是否完整保留。MMLU 和 HumanEval 还要核对渲染前后原题完全一致。只有双方三轮全部相同时，`text_diagnostic` 才提供文本层面的对照。无法核实则为 `inconclusive`。已核实的文本退化会拦截候选。跨分词器的文本对照不会获得正式同分词器通过标志，不能据此比较 token 速率或替代业务精度。
 

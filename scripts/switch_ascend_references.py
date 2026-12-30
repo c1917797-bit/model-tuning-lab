@@ -16,6 +16,7 @@ import switch_ascend_cohort as groups
 import switch_ascend_cohort_source as source
 import switch_ascend_review as review
 import switch_ascend_screen as screening
+import switch_ascend_screen_source as public_source
 import switch_ascend_templates as templates
 import switch_checkpoint as checkpoint
 import switch_joint_evidence as evidence
@@ -29,7 +30,7 @@ from switch_tuning import bound_sha
 SCHEMA = "switch-native-references/v1"
 
 
-def _slots(cohort):
+def _slots(cohort, *, expected_screen_sha256=None):
     case, texts, slots = (cohort[k] for k in ("case", "prompts", "slots"))
     require(
         cohort["schema"] == "switch-ascend-cohort/v1"
@@ -73,14 +74,65 @@ def _slots(cohort):
         pins == cohort["input_pins"] and len(pins) == sum(demand.values()),
         "inconsistent cohort input pins",
     )
+    if (
+        "screen_source" in cohort
+        or expected_screen_sha256 is not None
+        or any(str(key).startswith(public_source.ID_PREFIX) for key in keys)
+    ):
+        public_source.verify(cohort, expected_screen_sha256=expected_screen_sha256)
     return deepcopy(slots)
 
 
-def prepare(target, cohort, *, image, archive_sha256, hardware_sha256, timeout_s=300):
+def check_case(target, case):
+    """Validate native reference settings without reading weights or launching a host."""
+    require_service_data(case)
+    require(
+        type(case) is dict
+        and all(type(case.get(k)) is dict for k in ("hardware", "baseline", "model", "checkpoints"))
+        and type(case["hardware"].get("devices")) is int
+        and type(case["checkpoints"].get("target")) is dict,
+        "need the full native reference case with hardware, baseline, model and checkpoints",
+    )
+    pin = case["checkpoints"]["target"]
+    require(
+        all(type(pin.get(k)) is str and pin[k].strip() for k in ("name", "revision"))
+        and all(
+            bound_sha(pin.get(k))
+            for k in ("weights_sha256", "manifest_sha256", "tokenizer_bundle_sha256")
+        )
+        and pin["name"] == case["model"].get("name")
+        and bound_sha(case["model"].get("config_sha256")),
+        "missing target checkpoint or model identity",
+    )
+    cfg = deepcopy(case["baseline"])
+    require("chunked_prefill" not in cfg, "chunking must be a top-level case setting")
+    chunked = case.get("chunked_prefill", True)
+    try:
+        devices = cfg["dp"] * cfg["pp"] * cfg["tp"]
+        host.launch.engine_args(target, cfg, chunked, devices)
+    except (KeyError, TypeError) as exc:
+        raise ValueError("incomplete native reference baseline") from exc
+    require(
+        not cfg["prefix_cache"] and not cfg["mtp"] and devices <= case["hardware"]["devices"],
+        "need a fitting uncached non-speculative native reference configuration",
+    )
+    return cfg, chunked, devices
+
+
+def prepare(
+    target,
+    cohort,
+    *,
+    image,
+    archive_sha256,
+    hardware_sha256,
+    timeout_s=300,
+    expected_screen_sha256=None,
+):
     """Build the immutable input before issuing a separate native-reference grant."""
     case = cohort["case"]
-    require_service_data(case)
-    slots = _slots(cohort)
+    cfg, chunked, devices = check_case(target, case)
+    slots = _slots(cohort, expected_screen_sha256=expected_screen_sha256)
     require(
         type(timeout_s) is int
         and 1 <= timeout_s <= 600
@@ -89,16 +141,8 @@ def prepare(target, cohort, *, image, archive_sha256, hardware_sha256, timeout_s
         "invalid deadline or hardware identity",
     )
     native = review._image(image, archive_sha256)
-    cfg = deepcopy(case["baseline"])
-    require("chunked_prefill" not in cfg, "chunking must be a top-level case setting")
-    chunked = case.get("chunked_prefill", True)
-    devices = cfg["dp"] * cfg["pp"] * cfg["tp"]
-    host.launch.engine_args(target, cfg, chunked, devices)
     require(
-        not cfg["prefix_cache"]
-        and not cfg["mtp"]
-        and devices <= case["hardware"]["devices"]
-        and all(
+        all(
             w["input_tokens"] + w["output_tokens"] <= cfg["max_model_len"]
             for w in case["workloads"]
         ),
@@ -130,7 +174,7 @@ def prepare(target, cohort, *, image, archive_sha256, hardware_sha256, timeout_s
                 and digest(ids) == slot["input_ids_sha256"],
                 "target input ID or length drift",
             )
-    return dict(
+    contract = dict(
         schema=SCHEMA,
         source_sha256=cohort["source_sha256"],
         tokenizer=token_pin,
@@ -165,6 +209,10 @@ def prepare(target, cohort, *, image, archive_sha256, hardware_sha256, timeout_s
         temperature=0,
         ignore_eos=False,
     )
+    if expected_screen_sha256 is not None:
+        contract["screen_cohort_sha256"] = expected_screen_sha256
+        contract["scripts"]["ascend_screen_source"] = script_id("switch_ascend_screen_source.py")
+    return contract
 
 
 def _generate(engine, contract, prompts, sample, guard):
@@ -323,6 +371,7 @@ def run(
     archive_sha256,
     release,
     timeout_s=300,
+    expected_screen_sha256=None,
 ):
     """Call only from an authorized Linux supervisor under an __main__ guard."""
     require(
@@ -345,6 +394,7 @@ def run(
         archive_sha256=archive_sha256,
         hardware_sha256=grant["hardware_sha256"],
         timeout_s=timeout_s,
+        expected_screen_sha256=expected_screen_sha256,
     )
     require(
         count == contract["devices"] and digest(contract) == grant["review_sha256"],
@@ -400,7 +450,8 @@ def bind(catalog, cohort, result, *, expected_sha256):
         and contract["source_sha256"] == cohort["source_sha256"]
         and contract["tokenizer"] == cohort["tokenizer"]
         and contract["target"] == case["checkpoints"]["target"]
-        and contract["slots"] == _slots(cohort)
+        and contract["slots"]
+        == _slots(cohort, expected_screen_sha256=contract.get("screen_cohort_sha256"))
         and digest(case["checkpoints"]) == catalog["checkpoints_sha256"]
         and raw["contract_sha256"] == digest(contract)
         and raw["released"] is True

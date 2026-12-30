@@ -25,6 +25,8 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 ## 生成审核输入
 
+独立筛选可使用[冻结的 GSM8K 训练题](SWITCH_ASCEND_SCREEN_SOURCE.md)，按实际分词长度分配槽位，保留独立审批摘要。多进程状态重组可先做[四进程 CPU 回环预检](SWITCH_ASCEND_GLOO_PREFLIGHT.md)。两项均不产生精度得分或上卡授权。
+
 1. 从[独立原文](SWITCH_ASCEND_COHORT.md)构建筛选负载。缺目标参考时，先单独审核并结算[原生参考采集](SWITCH_ASCEND_REFERENCES.md)。再用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。多 Rank 的短样本必须先完成[上游接口核对](SWITCH_ASCEND_TRACE_INTERFACES.md)和[逐次授权与结算](SWITCH_ASCEND_TRACE_HOST.md)。缺证明先保留工单。
 2. 用[审核草案生成器](SWITCH_ASCEND_REVIEW.md)为所有候选绑定镜像、观察包、实际配置和独立四档报价。审核方核实旧最优依据和硬件条件，再冻结正式审核摘要。
 3. 报价册与调度初始分配改变了工单身份。按状态审核说明重建筛选阶段的工单和集成绑定，禁止直接复用报价阶段的证明。只有就绪阶段才交由运行器执行。
@@ -79,6 +81,8 @@ if __name__ == "__main__":
 传入公开题集时，宿主先按候选报价执行[逐题容量与时限预检](SWITCH_ASCEND_CONTEXT.md)，在私有目录保存报告，返回 `quality_preflight` 摘要。可独立指定正整数 `quality_timeout_s` 作为每轮质量采集秒数，默认沿用 `timeout_s`。引擎单次调用仍最多 600 秒。授权请求绑定预检摘要及轮次时限。正式采集前再核实剩余窗口与卡时。超限或无法复核时公开集保留待验，不启动该轮，不截题，不妨碍独立性能步骤。授权方必须独立执行硬截止。
 
 ## 复现和验收范围
+
+整份公开集因上下文或时限无法运行时，宿主支持[独立整套排队与恢复](SWITCH_ASCEND_QUALITY_QUEUE.md)。单套必须单独批准。外部固定的整份合同保持原样，遇到部分不可运行时保留待验。
 
 ```sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend*.py'

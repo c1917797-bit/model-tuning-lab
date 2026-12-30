@@ -18,7 +18,21 @@ def _render(root, config, pin):
     # No filesystem loader, template imports, tokenizer_class imports or auto_map.
     # Consume only the pinned local template and literal token metadata.
     from jinja2 import nodes
+    from jinja2.ext import Extension
     from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+    class Generation(Extension):
+        # Render the body once in caller scope. Only assistant-token masking needs
+        # character offsets. Removing the tags would change whitespace and scope.
+        tags = {"generation"}
+
+        def parse(self, parser):
+            line = next(parser.stream).lineno
+            body = parser.parse_statements(("name:endgeneration",), drop_needle=True)
+            return nodes.CallBlock(self.call_method("emit"), [], [], body).set_lineno(line)
+
+        def emit(self, caller):
+            return caller()
 
     text = public.templates._raw(root, "chat_template.jinja", optional=True)
     if text is None:
@@ -27,7 +41,7 @@ def _render(root, config, pin):
     if not text:
         raise Unverified("missing_chat_template")
     env = ImmutableSandboxedEnvironment(
-        trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols"]
+        trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols", Generation]
     )
     if any(
         env.parse(text).find_all((nodes.Import, nodes.FromImport, nodes.Include, nodes.Extends))

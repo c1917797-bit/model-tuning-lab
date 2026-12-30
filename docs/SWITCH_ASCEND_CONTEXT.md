@@ -4,6 +4,8 @@
 
 ## 调用和审核
 
+离线渲染识别 `{% generation %}…{% endgeneration %}`。它在隔离作用域中执行一次正文，保留原始空白控制、条件分支和消息内容，不生成助手掩码。模板导入、缺失结束标签、未知标签或摘要漂移仍会阻止预检。可运行 [模板反例](../tests/switch_extras/switch_ascend_generation_cases.py) 核对渲染和回解。遇到单独题集超限时，按[分套准入规则](SWITCH_ASCEND_QUALITY_QUEUE.md)核实其余题集。
+
 以下变量由受信任的本地宿主提供。`entries` 取自 `switch_large_dispatch.prepare(... )["reserves"]["entries"]`。每条含已审查的 `plan` 和 `price`。多条报价必须使用同一对模型输入，编一次即可分别核算候选配置。
 
 ~~~python

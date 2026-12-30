@@ -13,6 +13,7 @@ import switch_ascend_delivery as delivery
 import switch_ascend_engine as launch
 import switch_ascend_probe as probe
 import switch_ascend_profile as profile
+import switch_ascend_quality_dispatch as public_dispatch
 import switch_ascend_screen as screening
 from switch_ascend_settlement import Settlement
 import switch_cycle
@@ -47,6 +48,8 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "cohort_source",
                     "context",
                     "context_inputs",
+                    "quality_dispatch",
+                    "quality_queue",
                     "settlement",
                     "lease",
                     "templates",
@@ -623,117 +626,16 @@ class Runtime:
         if not check["feasible"]:
             return check, check["status"]
         require(contract["pending"] == check["pending"], "changed public quality availability")
-        bill = self.billing.assert_released()
-        grant = self.billing.grant
-        if check["estimated_wall_ns"] >= grant["expires_unix_ns"] - time.time_ns():
-            return check, "authorization_window"
-        if check["estimated_card_ns"] > grant["limit_ns"] - bill["settled_card_ns"]:
-            return check, "insufficient_card_time"
-        return check, None
+        return check, public_dispatch.remaining(self, check)
 
     def public_quality(self, result, initial, base, *, write):
-        import switch_ascend_public_quality as public
-        import switch_cycle_quality as quality
-
         if not self.quality_request:
             return None
-        plan, obs = result["plan"], result["performance"]["observation"]
-        request = deepcopy(self.quality_request)
-        require(
-            request["spec"]["environment_sha256"] == digest(self.image),
-            "different public evaluation environment",
-        )
-        contract = public.freeze(plan, obs, request, sandbox=self.sandbox)
-        pin = digest(contract)
-        require(request.get("contract_sha256", pin) == pin, "different public evaluation contract")
-        request["contract_sha256"] = pin
-        folder = base / "public" / pin
-        path = folder / "result.json"
-        # Retain a separate copy of the expected result pin under scheduler control.
-        seal = self.billing.root / ("quality-" + pin + ".sha256")
-        if path.exists():
-            require(not path.is_symlink() and not folder.is_symlink(), "linked public assessment")
-            outcome = json.loads(path.read_bytes())
-            require(
-                seal.is_file()
-                and not seal.is_symlink()
-                and seal.read_text(encoding="ascii")
-                == outcome["sha256"]
-                == digest(outcome["record"])
-                and outcome["record"]["quality"]["contract_sha256"] == pin
-                and (folder / "started").read_text() == pin,
-                "public assessment drift",
-            )
-            panel = outcome["record"]["quality"]
-        else:
-            require(
-                not (folder / "started").exists() and not seal.exists(),
-                "interrupted public quality run, reconcile first",
-            )
-            check, reason = self._quality_admission(contract, request)
-            if reason:
-                return dict(
-                    status="business_pending",
-                    business_pending=True,
-                    passed=False,
-                    veto=False,
-                    scope=plan["scope"],
-                    public_status="pending",
-                    public_quality_pass=False,
-                    pending=deepcopy(contract["pending"]),
-                    datasets={},
-                    comparisons={},
-                    quality_evidence=False,
-                    service_evidence=False,
-                    deployment_permitted=False,
-                    contract_sha256=pin,
-                    reason=reason,
-                    preflight=deepcopy(check),
-                )
-            if write:
-                folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-                cycle._record(folder / "contract.json", contract)
-
-            def allow(op):
-                require(write and op["contract_sha256"] == pin, "unbound public evaluation")
-                req = dict(
-                    op,
-                    review_sha256=self.inputs["review_sha256"],
-                    task_sha256=initial["task_sha256"],
-                    progress_sha256=result["progress_sha256"],
-                    preflight_sha256=check["preflight_sha256"],
-                    quality_timeout_s=self.quality_timeout,
-                )
-                require(self.authorize(req) == digest(req), "public evaluation denied")
-                with (folder / "started").open("x", encoding="ascii") as f:
-                    f.write(pin)
-                    f.flush()
-                    os.fsync(f.fileno())
-                return digest(op)
-
-            callback = quality.bind(
-                self.open_quality, audit=self.audit, timeout_s=self.quality_timeout
-            )
-            outcome = public.collect(
-                plan,
-                obs,
-                request,
-                activate=callback if write else None,
-                authorize=allow,
-                sandbox=self.sandbox,
-            )
-            panel = outcome["quality"]
-            if outcome["evidence"] is not None:
-                self.billing.assert_released()
-                with seal.open("x", encoding="ascii") as f:
-                    f.write(digest(outcome))
-                    f.flush()
-                    os.fsync(f.fileno())
-                cycle._record(path, dict(record=outcome, sha256=digest(outcome)))
+        panel = public_dispatch.dispatch(self, result, initial, base, write=write)
         if panel["veto"] and write:
             folder = self.audit_root / "public-vetoes" / self.inputs["review_sha256"]
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            _, cfg = prep._layout(plan["preflight"]["profiles"], "new_optimized")
+            _, cfg = prep._layout(result["plan"]["preflight"]["profiles"], "new_optimized")
             entry = dict(
                 review_sha256=self.inputs["review_sha256"], quality=panel, config_sha256=digest(cfg)
             )

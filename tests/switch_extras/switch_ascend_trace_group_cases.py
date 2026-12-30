@@ -3,6 +3,7 @@
 from datetime import timedelta
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -15,6 +16,7 @@ import torch.distributed as dist
 import switch_ascend_trace_reader_cases as fx
 
 with patch.object(sys, "path", [fx.SCRIPTS, *sys.path]):
+    import switch_ascend_gloo_preflight as preflight
     import switch_ascend_trace_rpc as rpc
     import switch_state_trace as contract
     from switch_trial import digest
@@ -74,12 +76,16 @@ class StoreExchange(rpc.Gather):
 def _gloo():
     if not dist.is_gloo_available():
         return False
-    try:
-        dist.ProcessGroupGloo.create_device(hostname="127.0.0.1")
-    except RuntimeError as err:
-        if sys.platform == "win32" and "unsupported gloo device" in str(err):
-            return False
-        raise
+    if sys.platform == "win32":
+        try:
+            dist.ProcessGroupGloo.create_device(hostname="127.0.0.1")
+        except RuntimeError as err:
+            if "unsupported gloo device" in str(err):
+                return False
+            raise
+    if sys.platform != "linux":
+        return False
+    preflight.require_loopback()
     return True
 
 
@@ -88,9 +94,11 @@ def _exercise(lane, directory, gloo):
     store = dist.FileStore(str(Path(directory) / "gloo"), 4)
     store.set_timeout(timedelta(seconds=30))
     if gloo:
-        dist.init_process_group(
-            "gloo", store=store, rank=lane, world_size=4, timeout=timedelta(seconds=30)
-        )
+        preflight.require_loopback()
+        with patch.dict(os.environ, preflight.LOOPBACK):
+            dist.init_process_group(
+                "gloo", store=store, rank=lane, world_size=4, timeout=timedelta(seconds=30)
+            )
     try:
         f = fx.ReaderTest()
         f.setUp()
@@ -149,6 +157,16 @@ def _exercise(lane, directory, gloo):
             .contiguous()
         )
         assert record["steps"][-1]["layers"][1]["key"] == rpc.trace._fingerprint(expected)
+        # Exercise the same tensor fixture on both transports. FileStore is never Gloo proof.
+        with torch.inference_mode():
+            fixture = (
+                rpc.Gather(dist.group.WORLD, lane, preflight.LAYOUT, digest("fixture"))
+                if gloo
+                else StoreExchange(
+                    dist.PrefixStore("fixture", store), lane, preflight.LAYOUT, digest("fixture")
+                )
+            )
+            preflight.exercise(fixture, rpc)
         (Path(directory) / str(lane)).write_text(
             json.dumps(
                 dict(run=record["run_id"], steps=digest(record["steps"]), scope=record["scope"])
@@ -165,7 +183,7 @@ class Group(unittest.TestCase):
 
     def test_tp4_gloo_and_inconsistent_layer_order(self):
         if not _gloo():
-            self.skipTest("Gloo device unavailable in this torch build")
+            self.skipTest("requires Linux loopback and Gloo support")
         self._run(True)
 
     def _run(self, gloo):
