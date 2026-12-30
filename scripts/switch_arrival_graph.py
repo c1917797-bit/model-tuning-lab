@@ -83,7 +83,7 @@ def _reach(links, deadlines, nodes, ordered, masks, errors):
     return reached
 
 
-def analyze(batch, devices, ordinal=None):
+def analyze(batch, devices, ordinal=None, *, projection=None):
     """Validate all request paths, then optionally project one dispatch-to-first DAG."""
     doc = batch["arrival_path"]
     rows = steps._ordered(batch["requests"])
@@ -154,4 +154,6 @@ def analyze(batch, devices, ordinal=None):
     result.update(
         labels_complete=len(labels) <= 32, counts=dict(Counter(r["kind"] for r in selected))
     )
+    if projection is not None:
+        projection.extend(selected)
     return result

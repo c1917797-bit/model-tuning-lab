@@ -250,7 +250,8 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
     profiling = _profile_audit is not None
     require(not profiling or "arrival_steps" in case, "arrival profile without steps")
     require(
-        "arrival_path" not in receipt and "arrival_path" not in request, "unexpected arrival path"
+        all("arrival_path" not in obj and "site_calls" not in obj for obj in (receipt, request)),
+        "unexpected arrival path",
     )
     # Historical offline cost replays may have only a case pin. Explicit
     # prefill settings and all service receipts still need both commitments.
@@ -288,7 +289,7 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
         width = case["baseline"]["concurrency"]
         rounds = {k: [] for k in tail.ARMS}
     for (index, work), cell in zip(groups, receipt["cells"]):
-        require("arrival_path" not in cell, "unexpected arrival path")
+        require("arrival_path" not in cell and "site_calls" not in cell, "unexpected arrival path")
         ordered = "arrival_steps" in case or any(
             "arrival_order_sha256" in arm for pair in cell["pairs"] for arm in pair
         )
@@ -304,6 +305,7 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
             order = [name, "control"] if j % 2 else ["control", name]
             require([b["arm"] for b in pair] == order, "wrong paired order")
             for b in pair:
+                require("site_calls" not in b, "gate calls require a separate arrival path")
                 if index is not None:
                     require_fixed_clock(b)
                 arm = "control" if b["arm"] == "control" else "treatment"
@@ -496,6 +498,7 @@ def collect(
     screen_model=None,
     _forecasts=None,
     arrival_profile_root=None,
+    arrival_site_source=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -506,13 +509,20 @@ def collect(
     import switch_joint_rank
 
     audit = None
+    require(arrival_site_source is None or arrival_profile_root is not None, "need arrival profile")
     if arrival_profile_root is not None:
         import switch_arrival_path
+        import switch_rewrite_sites as sites
 
         require(
             "arrival_steps" in case and policy["scope"] == "offline", "need offline arrival steps"
         )
-        audit = switch_arrival_path.Audit(Path(arrival_profile_root))
+        site = None
+        if arrival_site_source is not None:
+            site = sites.freeze(sites.LABEL, switch_arrival_path.local(arrival_site_source))
+        audit = switch_arrival_path.Audit(
+            Path(arrival_profile_root), site=site, model_source=arrival_site_source
+        )
     protocol = tail.PROFILE if audit else jc.protocol_for(case)
 
     blocked = set()
@@ -610,6 +620,7 @@ def collect(
                         "activation changed during capture",
                     )
                 require(rows and proof.get("released") is True, "missing activation rollback")
+                require("site_calls" not in proof, "gate calls require a separate arrival path")
                 if policy["scope"] == "service":
                     switch_memory.require_service_data(proof)
                     require(

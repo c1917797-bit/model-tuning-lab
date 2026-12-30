@@ -34,6 +34,13 @@ host dependencies and clocked rank events in a separate offline pass.
 Use `joint arrival-path` to recheck the timing decision. A profiler
 receipt must never replace a timed one or enter GP training.
 
+Before proposing fusion, [bind the observed gate](../../../../docs/SWITCH_ARRIVAL_SITES.md)
+to the pinned model line, shape, dtype, launch slots and physical tasks.
+Recompute the first-token path separately for each signature. An already
+fused candidate, a shared step or masking by communication vetoes generation.
+Keep the mandatory [fixed batches](../../../../benchmarks/query_rewrite/README.md)
+independent. The initial inventory only needs the Python standard library.
+
 Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
 on every workload. A favorable median can hide a loss over all timed work.
 Keep the first pair and the slowest pair. Check late arrivals before

@@ -4,7 +4,9 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,78 @@ class SwitchRewriteContract(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = routing.catalog()
         cls.rules = json.loads((ROOT / skill_evolution.POLICY).read_bytes())["rules"]
+
+    def test_real_inspect_works_without_optional_packages_and_keeps_the_file_pin(self):
+        def run(*options, isolated=True):
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-X",
+                    "utf8",
+                    *(["-S", "-E"] if isolated else []),
+                    "scripts/switch_loop.py",
+                    "joint",
+                    "rewrite",
+                    *options,
+                    "inspect",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                timeout=30,
+            )
+
+        minimal = run()
+        self.assertEqual(minimal.returncode, 0)
+        regular = run(isolated=False)
+        self.assertEqual(regular.returncode, 0)
+        self.assertEqual(minimal.stdout, regular.stdout)
+        data = json.loads(minimal.stdout)
+        self.assertEqual(data["dataset_sha256"], dataset.SHA256)
+        self.assertEqual(
+            data["workload_sha256"],
+            "9d306bff5f2273b8cfe6ef176a93251fe71b9d3f58a1bb7f35fa18c6c356da01",
+        )
+        self.assertEqual((data["rows"], data["distinct"]), (357, 335))
+        self.assertFalse(data["timing_measured"] or data["device_requested"])
+        self.assertEqual([r["batch"] for r in data["fixed_batch_matrix"]], [1, 5, 8, 16])
+        for row in data["fixed_batch_matrix"]:
+            self.assertEqual((row["required_main"], row["required_tail"]), (320, 37))
+            for arm in ("new_native", "old_best"):
+                self.assertEqual(row[arm], {"status": "unmeasured"})
+        invalid = run("--dataset", "README.md")
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertEqual(invalid.stdout, b"")
+        self.assertIn(b"SHA256 mismatch", invalid.stderr)
+
+    def test_isolated_inventory_rejects_normalized_or_shortened_copy_with_same_name(self):
+        raw = dataset.DATA.read_bytes()
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / dataset.DATA.name
+            command = [
+                sys.executable,
+                "-B",
+                "-S",
+                "-E",
+                "-X",
+                "utf8",
+                str(ROOT / "scripts/switch_loop.py"),
+                "joint",
+                "rewrite",
+                "--dataset=" + str(copy),
+                "inspect",
+            ]
+            copy.write_bytes(raw)
+            result = subprocess.run(
+                command, cwd=folder, capture_output=True, check=True, timeout=30
+            )
+            self.assertEqual(json.loads(result.stdout), dataset.inspect())
+            for corrupted in (raw.replace(b"\r\n", b"\n"), raw[1:], raw[:-1], raw + b"\n"):
+                copy.write_bytes(corrupted)
+                result = subprocess.run(command, cwd=folder, capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                self.assertIn(b"SHA256 mismatch", result.stderr)
 
     def test_original_workload_is_present_and_unmodified(self):
         # Pin independently of the planner. Never log the prompt contents.

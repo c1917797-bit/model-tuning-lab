@@ -28,10 +28,24 @@ KEYS = (
 )
 
 
+def local(path):
+    p = Path(path)
+    require(not str(p).startswith(("//", "\\\\")), "local input required")
+    return p
+
+
 class Audit:
     """One private profiler run. Revalidate every arm, including the excluded warmup."""
 
-    def __init__(self, root, screen=None, ordinal=None):
+    def __init__(self, root, screen=None, ordinal=None, *, site=None, model_source=None):
+        require((site is None) == (model_source is None), "need both site and local source")
+        self.source = model_source
+        self.site = site
+        self.tracker = None
+        if site is not None:
+            import switch_rewrite_sites as sites
+
+            self.tracker = sites.Sites(site, local(model_source))
         self.root = root
         self.screen = screen
         self.ordinal = ordinal
@@ -41,7 +55,7 @@ class Audit:
         self.results = {k: [] for k in tail.ARMS}
 
     def fresh(self):
-        return Audit(self.root)
+        return Audit(self.root, site=self.site, model_source=self.source)
 
     def add(self, batch, arm, j):
         doc = batch["arrival_path"]
@@ -51,6 +65,7 @@ class Audit:
             == set(
                 "schema synthetic sample_id files clocks host device_deps first finishes".split()
             )
+            | ({"site_calls"} if self.tracker else set())
             and doc["schema"] == SCHEMA
             and doc["sample_id"] == batch["sample_id"]
             and type(doc["synthetic"]) is bool
@@ -68,8 +83,14 @@ class Audit:
                 and all(all(a[k] == b[k] for k in KEYS) for a, b in zip(original, current)),
                 "different profiled arrival workload or output",
             )
+        metadata = {} if self.tracker else None
         aligned = devices.align(
-            batch, doc["files"], doc["clocks"], self.root, synthetic=self.synthetic
+            batch,
+            doc["files"],
+            doc["clocks"],
+            self.root,
+            synthetic=self.synthetic,
+            metadata=metadata,
         )
         route = {}
         for file in doc["files"]:
@@ -80,7 +101,14 @@ class Audit:
                 route[link["rank"]] = link["device"]
         require(self.routes.setdefault(arm, route) == route, "arrival rank mapping drift")
         ordinal = self.ordinal if j else None
-        result = graph.analyze(batch, aligned, ordinal)
+        projection = [] if self.tracker else None
+        result = graph.analyze(batch, aligned, ordinal, projection=projection)
+        if self.tracker:
+            import switch_arrival_sites
+
+            calls = switch_arrival_sites.project(
+                self.tracker, batch, aligned, metadata, projection, result
+            )
         if ordinal is not None:
             row = current[ordinal]
             self.results[arm].append(
@@ -89,6 +117,8 @@ class Audit:
                     client_ns=round(row["dispatch_ms"] * 1e6) - round(row["arrival_ms"] * 1e6),
                 )
             )
+            if self.tracker:
+                self.results[arm][-1]["calls"] = calls
 
 
 def _summarize(rows):
@@ -141,12 +171,20 @@ def _change(arms, witness, samples):
     )
 
 
-def replay(bundle, root, *, ledger=rank.ROOT):
+def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, operator_out=None):
     """Regenerate the timing decision first. Only the screen may enter the optimizer."""
     required = set("case policy profile request screen instrumented".split())
     require(
-        type(bundle) is dict and required <= bundle.keys() <= required | {"history", "before"},
+        type(bundle) is dict
+        and required <= bundle.keys() <= required | {"history", "before", "site"},
         "unexpected arrival replay fields",
+    )
+    require(
+        ("site" in bundle) == (model_source is not None)
+        and ("site" not in bundle or bundle["site"] is not None)
+        and (catalog is None) == (operator_out is None)
+        and (catalog is None or model_source is not None),
+        "need paired local source and site, and both catalog and output to generate",
     )
     case, policy, profile, request, screen, instrumented = (
         bundle[k] for k in ("case", "policy", "profile", "request", "screen", "instrumented")
@@ -167,7 +205,9 @@ def replay(bundle, root, *, ledger=rank.ROOT):
     row = planned["observations"][-1]
     require(not row["hard_failures"] and "arrival_witness" in row, "need matched arrival answers")
     witness = row["arrival_witness"]
-    audit = Audit(root, screen, witness["ordinal"])
+    audit = Audit(
+        root, screen, witness["ordinal"], site=bundle.get("site"), model_source=model_source
+    )
     seen = set(planned["verified_ids"])
     profiled = evidence.verify(case, policy, request, instrumented, seen, _profile_audit=audit)
     require(not profiled["hard_failures"], "invalid profiled outputs")
@@ -196,7 +236,7 @@ def replay(bundle, root, *, ledger=rank.ROOT):
             "trial",
         )
     }
-    return dict(
+    result = dict(
         schema="switch-arrival-path-review/v1",
         synthetic=audit.synthetic,
         scope="offline",
@@ -222,19 +262,43 @@ def replay(bundle, root, *, ledger=rank.ROOT):
         device_requested=False,
         deployment_permitted=False,
     )
+    if audit.tracker:
+        import switch_arrival_sites
+
+        result["site_review"] = switch_arrival_sites.review(
+            audit.results,
+            result,
+            local(model_source),
+            catalog,
+            local(operator_out) if operator_out is not None else None,
+        )
+    return result
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--model-source", type=Path, help="trusted local Python source (read as text)")
+    cli.add_argument("--catalog", type=Path, help="reviewed cover costs for offline generation")
+    cli.add_argument(
+        "--operator-out", type=Path, help="new directory for an eligible CPU candidate"
+    )
     cli.add_argument("bundle", type=Path, help="local JSON with a screen and a fresh profiler pass")
     cli.add_argument(
         "--exports", required=True, type=Path, help="local pinned msprof CSV directory"
     )
     args = cli.parse_args(argv)
     try:
-        require(not str(args.bundle).startswith(("//", "\\\\")), "local input required")
-        data = json.loads(args.bundle.read_text(encoding="utf-8"))
-        result = replay(data, args.exports)
+        data = json.loads(local(args.bundle).read_text(encoding="utf-8"))
+        catalog = None
+        if args.catalog is not None:
+            catalog = json.loads(local(args.catalog).read_text(encoding="utf-8"))
+        result = replay(
+            data,
+            args.exports,
+            model_source=args.model_source,
+            catalog=catalog,
+            operator_out=args.operator_out,
+        )
         print(json.dumps(result, sort_keys=True, allow_nan=False, indent=2))
     except (OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError):
         cli.error("Unable to verify private arrival receipts, dependencies or local exports.")

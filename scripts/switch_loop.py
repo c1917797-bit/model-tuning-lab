@@ -9,12 +9,28 @@ import subprocess
 import sys
 from pathlib import Path
 
-import check_skill_acceptance as routing
-import skill_evolution
 from switch_arch import build_architecture
-from switch_planner import cover
-from switch_trial import digest, require, script_id, replay
 from switch_release import verify
+
+
+def _inventory_command(argv):
+    if argv[:2] != ["joint", "rewrite"]:
+        return False
+    args = argv[2:]
+    if args[:1] == ["--dataset"]:
+        args = args[2:]
+    elif args and args[0].startswith("--dataset="):
+        args = args[1:]
+    return args[:1] == ["inspect"]
+
+
+# Library users can release their scripts path immediately after import.
+# Skip the normal controller dependencies only for the standalone inventory.
+if __name__ != "__main__" or not _inventory_command(sys.argv[1:]):
+    import check_skill_acceptance as routing
+    import skill_evolution
+    from switch_planner import cover
+    from switch_trial import digest, require, script_id, replay
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTES = [
@@ -209,7 +225,22 @@ def observe(case, frozen, receipt):
 
 
 def main():
-    import sys
+    # Keep the first inventory available on a clean checkout before installing
+    # optional numerical packages. All measurement routes still use joint.main.
+    if _inventory_command(sys.argv[1:]):
+        from switch_rewrite_dataset import DATA, inspect
+
+        parser = argparse.ArgumentParser(prog="switch_loop.py joint rewrite")
+        parser.add_argument("--dataset", type=Path, default=DATA)
+        parser.add_argument("action", choices=["inspect"])
+        options = parser.parse_args(sys.argv[3:])
+        try:
+            report = inspect(options.dataset)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, indent=2, allow_nan=False))
+        return
+
     if sys.argv[1:2] == ["prefill-state"]:
         from switch_prefill_review import main as prefill_main
         return prefill_main(sys.argv[2:])

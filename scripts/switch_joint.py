@@ -107,6 +107,7 @@ def operator(
     out, profile, model, catalog, config=None, binding=None, effort=None, *, fixture=False
 ):
     """Emit code only when the leading exposed signature matches the selected graph region."""
+    require(profile.get("source") != "arrival_msprof", "replay the arrival site bundle first")
     if profile["dominant"] != "compute" or not profile["hotspots"]:
         return dict(action="configuration_or_diagnosis")
     hot = profile["hotspots"][0]
@@ -220,11 +221,6 @@ def operator(
             graph["source_sha256"] == source["sha256"] and node["line"] == source["line"],
             "hotspot does not match chosen source line",
         )
-    package = out / "operator-0"
-    switch_codegen.generate(chosen, package)
-    result = switch_codegen.verify(package)
-    require(result["rollback"] and result["intentional_corruption_rejected"], "CPU oracle failed")
-    task.update(oracle=result, selection=graph["plan"], generation_task=chosen)
     cpu_example = bool(
         profile.get("source") == "rewrite_msprof"
         and profile.get("site_review")
@@ -233,7 +229,17 @@ def operator(
         and chosen == switch_patch.TASK
         and graph["source_sha256"] == switch_patch.SOURCE
     )
-    if not fixture and not cpu_example and binding is None:
+    return generate_gate(out, graph, chosen, task, binding, fixture=fixture or cpu_example)
+
+
+def generate_gate(out, graph, chosen, task, binding, *, fixture=False):
+    """Render a reviewed, selected graph gap and run the existing CPU rollback oracle."""
+    package = out / "operator-0"
+    switch_codegen.generate(chosen, package)
+    result = switch_codegen.verify(package)
+    require(result["rollback"] and result["intentional_corruption_rejected"], "CPU oracle failed")
+    task.update(oracle=result, selection=graph["plan"], generation_task=chosen)
+    if not fixture and binding is None:
         return dict(task, action="review_patch_binding")
     if binding is not None:
         require(binding["task"] == chosen, "binding does not name this graph")
@@ -243,15 +249,15 @@ def operator(
     # Keep process-specific diagnostics outside the deterministic decision.
     probes = patch.pop("probes")
     save(out / "processes.json", probes)
-    if fixture or cpu_example:
+    if fixture:
         require(
             patch["activated"] and patch["rollback"], "fixture patch did not activate and restore"
         )
     return dict(
         task,
-        action="cpu_patch_checked" if fixture or cpu_example else "static_delivery_review",
+        action="cpu_patch_checked" if fixture else "static_delivery_review",
         patch=patch,
-        source_map_required=not (fixture or cpu_example),
+        source_map_required=not fixture,
     )
 
 

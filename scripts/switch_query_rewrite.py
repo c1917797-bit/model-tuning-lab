@@ -1,23 +1,17 @@
 """Prepare and replay the maintainer's fixed-batch query-rewrite performance matrix."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
 import switch_rewrite_metrics as metrics
 import switch_rewrite_task as task
-from switch_rewrite_dataset import COMMON, DATA, ROWS, SHA256, schedule
+from switch_rewrite_dataset import COMMON, DATA, ROWS, SHA256, _unique, _workload, corpus
 from switch_rewrite_dataset import ROOT as ROOT
+from switch_rewrite_dataset import SCHEMA as SCHEMA
+from switch_rewrite_dataset import empty_matrix, inspect
+from switch_rewrite_dataset import schedule as schedule
 from switch_trial import digest, require
-
-SCHEMA = "switch-rewrite-plan/v1"
-
-
-def _unique(items):
-    result = dict(items)
-    require(len(items) == len(result), "duplicate JSON field")
-    return result
 
 
 def _load(path):
@@ -25,63 +19,9 @@ def _load(path):
         return json.load(src, object_pairs_hook=_unique)
 
 
-def corpus(path=DATA):
-    """Preserve CRLF input identity, raw ChatML, repeated questions and physical line numbers."""
-    raw = Path(path).read_bytes()
-    require(hashlib.sha256(raw).hexdigest() == SHA256, "query_rewrite file SHA256 mismatch")
-    lines = raw.splitlines()
-    require(len(lines) == ROWS, "unexpected query_rewrite length")
-    prompts = {}
-    for i, line in enumerate(lines, start=1):
-        row = json.loads(line.decode("utf-8"), object_pairs_hook=_unique)
-        text = row["question"]
-        require(
-            set(row) == {"question", "answer"}
-            and row["answer"] == ""
-            and text.startswith("<|im_start|>system")
-            and text.endswith("<|im_start|>assistant"),
-            "unexpected ChatML record or label",
-        )
-        prompts[digest([SHA256, i])] = text
-    return prompts
-
-
-def _workload(prompts):
-    primary, tail = schedule(prompts)
-    return dict(
-        schema=SCHEMA,
-        workload="query_rewrite",
-        dataset_sha256=SHA256,
-        prompts={k: hashlib.sha256(v.encode("utf-8")).hexdigest() for k, v in prompts.items()},
-        batches=primary,
-        coverage=tail,
-        prompt_format="raw_chatml",
-        apply_chat_template=False,
-        add_special_tokens=False,
-        prefix_cache=False,
-        arrival_mode="fixed_batch",
-        temperature=0,
-        seed=0,
-        ignore_eos=False,
-        quality_reference=False,
-        deployment_permitted=False,
-        device_requested=False,
-    )
-
-
 def _matrix(*comparisons):
     """Keep the two paired measurements separate, including their two optimized arms."""
-    rows = [
-        dict(
-            batch=width,
-            required_main=COMMON,
-            required_tail=ROWS - COMMON,
-            padding=-(ROWS - COMMON) % width,
-            new_native=dict(status="unmeasured"),
-            old_best=dict(status="unmeasured"),
-        )
-        for width in metrics.WIDTHS
-    ]
+    rows = empty_matrix()
     for primary, tail in comparisons:
         control = primary["control"]
         require(
@@ -117,38 +57,6 @@ def _matrix(*comparisons):
                 },
             )
     return rows
-
-
-def inspect(path=DATA):
-    prompts = corpus(path)
-    design = _workload(prompts)
-    return dict(
-        workload=design["workload"],
-        dataset_sha256=SHA256,
-        workload_sha256=digest(design),
-        rows=len(prompts),
-        distinct=len(set(prompts.values())),
-        answer_labels=0,
-        engine_rank_steps_required=True,
-        prompt_format=design["prompt_format"],
-        prefix_cache=False,
-        timing_measured=False,
-        fixed_batch_matrix=_matrix(),
-        device_requested=False,
-        deployment_permitted=False,
-        batches=[
-            dict(
-                batch=c["batch"],
-                main_requests=COMMON,
-                main_batches=len(c["groups"]),
-                coverage_requests=ROWS - COMMON,
-                coverage_batches=len(t["groups"]),
-                padding=t["padding"],
-                all_requests=ROWS,
-            )
-            for c, t in zip(design["batches"], design["coverage"])
-        ],
-    )
 
 
 def plan(arms, *, path=DATA, scope="offline_engine", max_tokens=512, repeats=3, warmups=1):

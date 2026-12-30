@@ -7,7 +7,7 @@ import switch_rewrite_export as exporter
 from switch_trial import require
 
 
-def align(batch, files, clocks, root, *, synthetic):
+def align(batch, files, clocks, root, *, synthetic, metadata=None):
     """Return sanitized device nodes in the arm's common nanosecond clock.
 
     The caller first validates the stream and steps, then binds the file and
@@ -57,6 +57,8 @@ def align(batch, files, clocks, root, *, synthetic):
                     window["start_ns"] <= a - error and b + error <= window["end_ns"],
                     "uncertain event outside rank step",
                 )
+                if metadata is not None:
+                    metadata[f"d{r}_{idx}"] = raw["metadata"][r][idx]
                 devices.append(
                     dict(
                         id=f"d{r}_{idx}",

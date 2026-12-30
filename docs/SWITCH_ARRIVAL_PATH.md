@@ -1,6 +1,6 @@
 # 后到请求的首字依赖回放
 
-[首字筛选](SWITCH_ARRIVAL_TAIL.md) · [联合寻优](SWITCH_JOINT_CHECKS.md) · [验收状态](SWITCH_READINESS.md)
+[首字筛选](SWITCH_ARRIVAL_TAIL.md) · [源码调用与算子筛选](SWITCH_ARRIVAL_SITES.md) · [联合寻优](SWITCH_JOINT_CHECKS.md) · [验收状态](SWITCH_READINESS.md)
 
 当候选的首字延迟 P95 超限，先确认哪个请求慢了，再用独立的同步轨迹检查可能原因。适用于有计划到达时刻和逐步调度记录的离线回放。原始计时、插桩、CSV 和请求内容留在本地。固定 Batch 的 [query_rewrite](../benchmarks/query_rewrite/README.md) 仍须独立执行。
 

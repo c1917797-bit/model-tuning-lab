@@ -28,6 +28,11 @@ rank events exist, report the union of same-replica intervals, their
 mixed steps and the uncovered time. Seek critical-path evidence before
 assigning a cause or generating an operator. Keep step tracing offline.
 
+Use [per-signature gate bounds](../../../../docs/SWITCH_ARRIVAL_SITES.md) before
+reviewing a native replacement. A large native share cannot establish a
+regression. Compare each paired round against control uncertainty and gaps.
+Keep alternative chains when calculating the time exposed by replacement.
+
 For a traced [arrival tail](../../../../docs/SWITCH_ARRIVAL_PATH.md)
 inspect the same offered request in both arms. Distinguish client
 dispatch delay from measured server queueing. Require slot-preserving

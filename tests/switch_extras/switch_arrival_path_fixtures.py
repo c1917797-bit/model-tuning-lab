@@ -7,9 +7,9 @@ from switch_arrival_devices_cases import export
 import switch_arrival_pipeline_cases as pipeline
 
 
-def _path(root, batch, kind):
+def _path(root, batch, kind, tag="path"):
     ranks = batch["arrival_steps"]["ranks"]
-    files, clocks = export(root, batch, "path", kind, pad_ns=100)
+    files, clocks = export(root, batch, tag, kind, pad_ns=100)
     count = sum(map(len, batch["requests"]))
     first = [[] for _ in range(count)]
     last = [[] for _ in range(count)]
@@ -50,7 +50,7 @@ def _path(root, batch, kind):
     )
 
 
-def build(test, root, kind="comm"):
+def build(test, root, kind="comm", *, site_source=None, decorate=None):
     """Inject only synthetic transport and activation data. Run both real collectors."""
     run = pipeline.ArrivalPipeline()
     test.addCleanup(run.doCleanups)
@@ -67,8 +67,11 @@ def build(test, root, kind="comm"):
             with run.activate(arm, cfg, sid) as proof:
                 yield proof
             if instrument:
-                batch = dict(proof, requests=active.pop("requests"))
-                proof["arrival_path"] = _path(root, batch, "compute" if arm == "control" else kind)
+                batch = dict(proof, requests=active.pop("requests"), arm=arm)
+                batch["arrival_path"] = _path(root, batch, "compute" if arm == "control" else kind)
+                if decorate:
+                    decorate(batch)
+                proof["arrival_path"] = batch["arrival_path"]
 
         def capture(*args):
             rows = run.capture(*args)
@@ -94,6 +97,7 @@ def build(test, root, kind="comm"):
                 profile=f.profile,
                 root=f.root,
                 arrival_profile_root=root if instrument else None,
+                arrival_site_source=site_source if instrument else None,
             )
 
     return dict(
