@@ -188,6 +188,10 @@ out of the 320-row comparison and verify both pairs independently.
 For timed arrivals also hold control-width FIFO cohorts fixed across
 arms. Use the tightest first-token slack in the GP. Report missing
 request clocks on historical means and never invent a queue breakdown.
+Compare [offered arrival groups](../../../../docs/SWITCH_JOINT.md) even at zero
+batch timeout. Check DP fill and first-chunk demand under the same arrival
+clock. Recheck predictions with equal cost and different bursts. Keep these
+estimates separate from measured scheduling, rank skew and capacity checks.
 
 For [late-request diagnosis](../../../../docs/SWITCH_ARRIVAL_PATH.md)
 match the treatment P95 to the same round and FIFO position in its

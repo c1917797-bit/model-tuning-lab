@@ -41,6 +41,34 @@ def waits(case, **overrides):
 
 
 class MixedTraffic(unittest.TestCase):
+    def test_arrival_groups_weight_the_peak_lane_by_request(self):
+        case = scenario([0, 0, 0], [0, 30])
+        case["batch_timeout_ms"] = 0
+        cfg = dict(case["baseline"], dp=2, prefill_chunk=140)
+        # 100,100,100,140 at the same instant occupy two hypothetical lanes
+        # with totals 200 and 240. The late request offers only 140 tokens.
+        a, b = traffic.demand(case, cfg, packing=True)
+        self.assertEqual((a["offered_dp_fill"], a["offered_peak_tokens"]), (1, 240))
+        self.assertEqual((b["offered_dp_fill"], b["offered_peak_tokens"]), (0.75, 190))
+        self.assertEqual((a["weight"], b["weight"]), (0.75, 0.25))
+        case["chunked_prefill"] = False
+        a, b = traffic.demand(case, cfg, packing=True)
+        self.assertEqual([a["offered_peak_tokens"], b["offered_peak_tokens"]], [300, 250])
+        # A one-sequence per replica cap splits the simultaneous burst.
+        rows = traffic.demand(case, dict(cfg, max_num_seqs=1), packing=True)
+        self.assertAlmostEqual(rows[0]["offered_peak_tokens"], 400 / 3)
+        self.assertEqual(rows[1]["offered_peak_tokens"], 200)
+        del case["traffic"]
+        self.assertEqual(traffic.demand(case, cfg, packing=True), traffic.demand(case, cfg))
+
+    def test_equal_deadline_and_fractional_release_share_one_fifo_partition(self):
+        cfg = dict(batch=2, max_num_seqs=2, dp=2, concurrency=2, prefill_chunk=256)
+        case = scenario([0, 100], [10, 110.001])
+        a, b = traffic.demand(case, cfg, packing=True)
+        self.assertEqual([a["offered_dp_fill"], b["offered_dp_fill"]], [0.75, 0.75])
+        self.assertEqual([a["offered_peak_tokens"], b["offered_peak_tokens"]], [150, 200])
+        self.assertEqual([a["queue_p95_ms"], b["queue_p95_ms"]], [10, 10])
+
     def test_follow_up_capture_paid_once_on_candidate_devices(self):
         case = scenario()
         cfg = dict(case["baseline"], tp=1, dp=2, pp=2)

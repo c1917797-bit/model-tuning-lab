@@ -90,13 +90,15 @@ def fits_window(case, timeout_s):
     return positive(timeout_s) and timeout_s <= 3600 and last_ms <= (int(timeout_s * 1e9) - 1) / 1e6
 
 
-def _mixed_waits(mix, width, timeout):
+def _mixed_waits(mix, width, timeout, observe=None):
     """One FIFO, with equal timestamps ordered by workload and then request index."""
     waits = [[] for _ in mix]
     pending = []
 
     def dispatch(elapsed):
         first = pending[0][0]
+        if observe is not None:
+            observe(pending)
         for arrival, index in pending:
             # Subtraction at fractional deadlines can round just outside the interval.
             waits[index].append(max(0, min(timeout, elapsed - (arrival - first))))
@@ -115,7 +117,7 @@ def _mixed_waits(mix, width, timeout):
     return [sorted(times)[math.ceil(0.95 * len(times)) - 1] for times in waits]
 
 
-def demand(case, cfg):
+def demand(case, cfg, *, packing=False):
     """Fixed workload weights. Estimate batching wait under a FIFO timeout, ignoring service."""
     mix = distribution(case)
     require(
@@ -137,11 +139,32 @@ def demand(case, cfg):
     total = sum(w["weight"] for w in case["workloads"])
     timeout = case.get("batch_timeout_ms", 0.0)
     width = cfg["batch"] * cfg["dp"]
+    opportunity = None
     if case.get("traffic") is None:
         delays = [queue_bound(r["arrivals_ms"], width, timeout)["p95_wait_ms"] for r in mix]
     else:
-        width = min(width, cfg["concurrency"], cfg.get("max_num_seqs", cfg["batch"]) * cfg["dp"])
-        delays = _mixed_waits(mix, width, timeout)
+        dp = cfg["dp"]
+        width = min(width, cfg["concurrency"], cfg.get("max_num_seqs", cfg["batch"]) * dp)
+        if packing:
+            inputs = [w["input_tokens"] for w in case["workloads"]]
+            if case.get("chunked_prefill", True):
+                require(_count(cfg.get("prefill_chunk")), "invalid screening prefill chunk")
+                inputs = [min(n, cfg["prefill_chunk"]) for n in inputs]
+            opportunity = [[0, 0] for _ in mix]
+
+            def observe(group):
+                # Offered work only. Rotating the first round-robin lane leaves
+                # its maximum unchanged. Do not assign routes to real requests.
+                active = min(len(group), dp)
+                lanes = [0] * active
+                for pos, (_, i) in enumerate(group):
+                    lanes[pos % dp] += inputs[i]
+                peak = max(lanes)
+                for _, i in group:
+                    opportunity[i][0] += active
+                    opportunity[i][1] += peak
+
+        delays = _mixed_waits(mix, width, timeout, observe if packing else None)
     output = []
     for w, row, delay in zip(case["workloads"], mix, delays):
         output.append(
@@ -155,6 +178,12 @@ def demand(case, cfg):
                 decode=w["output_tokens"],
             )
         )
+    if opportunity is not None:
+        for item, (active, peak) in zip(output, opportunity):
+            item.update(
+                offered_dp_fill=active / (item["concurrency"] * dp),
+                offered_peak_tokens=peak / item["concurrency"],
+            )
     return output
 
 

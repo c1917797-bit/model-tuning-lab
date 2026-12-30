@@ -88,7 +88,7 @@ python -B -X utf8 scripts/verify_main.py
 
 ~~~sh
 python -B -X utf8 -c "import json,pathlib; p=pathlib.Path('configs/switch_cch910.json'); json.dump(json.loads(p.read_bytes())['catalog'],open('../joint-catalog.json','x',encoding='utf-8'),sort_keys=True,indent=2)"
-python -B -X utf8 scripts/switch_loop.py joint plan configs/switch_joint.json --source-config ../switch-device-910/qwen36.json --target-config ../switch-device-910/qwen38.json --implementations ../joint-catalog.json --out ../joint-transition
+python -B -X utf8 scripts/switch_loop.py joint plan configs/switch_joint.json --source-config ../PRIVATE_DIR/qwen36.json --target-config ../PRIVATE_DIR/qwen38.json --implementations ../joint-catalog.json --out ../joint-transition
 ~~~
 
 此检出环境有 Qwen3.6 和 Qwen3.8 的配置与历史索引摘要，未校验完整权重分片。Qwen3、Qwen3.5、Qwen4 的目标制品未从本次输入确认。逐一核实型号、参数量、配置、权重、分词器及版本后才可加入比较。历史 [Qwen3.6 的 BF16 分行反例](../.agents/experiments/exp-20261229-switch-cch910.yaml)中六种切分均产生差异，保留其适用范围，不把它当作另一版模型的结果。
@@ -114,6 +114,24 @@ python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.jso
 回放复采回执时，`--phase` 应匹配 `paired.json` 中的 `reprofile_phase`。含事件时 `--after-events` 的证据摘要必须匹配 `after_attribution_sha256`。旧的纯任务表对照没有阶段回执或主机归因，可继续作为静态对照。对缺少绑定的历史复采记录，先回到原始证据复核，不能猜测缺失字段。
 
 [合成反例](../tests/switch_extras/switch_joint_cases.py)保持各窗口时长不变，仅把 Prefill 从通信改为计算。Decode 不变。全窗口主机关键路径由下发变成排队，下一轮按新的排队归因规划，剩余 3 次预算。全窗口主机归因不能代表 Prefill 单独的瓶颈。这一轮只证明能跟踪变化。通过筛查也不会触发独立的质量或服务达标判定。
+
+## 到达时间如何影响两步选点
+
+当 `batch_timeout_ms=0` 时，分散到达和集中到达的组批等待都可能为零。曾出现一个反例，30 个请求在 30 个时刻到达，或者 29 个同时到达、最后一个在 630 毫秒到达。总量、长度和最晚时刻相同，两种流量在旧预测器下得到完全相同的 TP4 和 TP2×DP2 配置距离及通信提示。
+
+现在[流量估算](../scripts/switch_traffic.py)在同一个先进先出队列中按到达顺序分组。到达时刻恰好等于等待截止点时仍可加入本组。组宽受批大小、副本数、并发上限和每副本序列数约束。对每组 n 个请求、d 个副本，计算两个量。
+
+1. 同组可占用的副本比例为 `min(n,d)/d`。按请求求每类均值，再按业务权重汇总。通信启发式使用这个比例，原有的长度不均衡折扣仍保留。
+2. 轮转分配同组请求，求各副本首步输入令牌总量的最大值。启用分块时每条只计到首块上限。按请求求每类均值，除以候选的每步令牌预算。[预测器](../scripts/switch_joint_rank.py)把该比值的对数变换和未占用副本比例分别乘以对应类别权重的平方根，加入高斯过程特征。
+
+这些估算描述请求刚到达时能否同组。组间服务重叠、真实缓存命中和实际调度顺序仍需回执。加载器不会人为等待来实现预测分组。改变到达分布不会放宽显存、固定批、计价或验收约束。队列首尾都等量平移时，布局距离和相同训练输入下的预测不变，截止时间和卡时仍须重新核对。
+
+离线用以下命令复核同价异时序、权重、分块、时钟平移与两步预测。没有自然服务样本时只能确认特征和预测响应，不能认定预测误差或实际时延下降。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_arrival_burst_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_traffic_cases.py'
+~~~
 
 ## 十项能力与可检查的结果
 

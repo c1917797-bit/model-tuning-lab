@@ -115,7 +115,7 @@ def encode(case, cfg, profile):
             context.get("capacity", 0) * log("kv_cache_gib"),
         )
     )
-    for row in traffic.demand(case, cfg):
+    for row in traffic.demand(case, cfg, packing=True):
         scale = math.sqrt(row["weight"])
         vectors.extend(
             [
@@ -124,6 +124,17 @@ def encode(case, cfg, profile):
                 scale * math.log2(1 + row["queue_p95_ms"]) / 10,
             ]
         )
+        if "offered_dp_fill" in row:
+            # At zero timeout all queue percentiles vanish, even on a burst.
+            # Use layout interactions so the RBF distance can still change.
+            vectors.extend(
+                (
+                    scale * (1 - row["offered_dp_fill"]),
+                    scale
+                    * math.log2(1 + row["offered_peak_tokens"] / cfg["max_num_batched_tokens"])
+                    / 4,
+                )
+            )
     total = sum(w["weight"] for w in case["workloads"])
     visual = switch_visual_tokens.inspect(case)
     replay = switch_hypic.demand(case) if "hypic_replay" in case else None
@@ -216,8 +227,15 @@ def priority(case, cfg, profile, estimate, *, baseline_estimate=None, ordered_le
         return 0 if key in inactive else math.log2(cfg[key] / ref[key])
 
     context = profile.get("attribution", {}).get("features", {})
-    offered = traffic.demand(case, cfg)
+    offered = traffic.demand(case, cfg, packing=True)
     details = {}
+    if case.get("traffic") is not None:
+        fill = sum(row["weight"] * row["offered_dp_fill"] for row in offered)
+        details["offered_packing"] = dict(
+            dp_fill=fill,
+            mean_peak_tokens=sum(row["weight"] * row["offered_peak_tokens"] for row in offered),
+            measured=False,
+        )
     draft = 0.0
     if "speculation" in case:
         current, control = (spec.signals(case, c) for c in (cfg, ref))
