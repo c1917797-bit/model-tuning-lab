@@ -21,6 +21,13 @@ For [mixed batches](../../../../docs/SWITCH_HYPIC_MIX.md), count builds,
 reuses, skips and restored tokens separately. Include the longest concurrent
 rank tail once. A fallback changes the planned mix. Retain its cost, exclude
 the trial from learning and keep the query_rewrite reservations independent.
+Inspect [tail latency](../../../../docs/SWITCH_ARRIVAL_TAIL.md) at
+each fixed width and in each frozen arrival cohort. For a P95 witness,
+split its own first-token time at client dispatch. If synchronized
+rank events exist, report the union of same-replica intervals, their
+mixed steps and the uncovered time. Seek critical-path evidence before
+assigning a cause or generating an operator. Keep step tracing offline.
+
 For [paired screens](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md), compare
 the arm medians and total work per unit time against the same targets.
 Use the tighter throughput margin for search. Charge a failed performance

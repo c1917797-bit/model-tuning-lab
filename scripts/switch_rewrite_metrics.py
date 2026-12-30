@@ -2,6 +2,7 @@
 
 import statistics
 from collections import Counter
+from fractions import Fraction
 
 import switch_rewrite_execution as execution
 import switch_pair_risk as risk
@@ -61,6 +62,7 @@ def _schedule(specs, primary=None):
 
 def check_benchmark_flag(label, value):
     """Instrumented passes have a separate collector, never a timing-plan override."""
+    require(label not in ("arrival_steps", "arrival_tail"), "arrival evidence in fixed batch")
     if label in ("profiling", "instrumented", "msprof", "enable_profiling", "profiler"):
         require(value is False, "instrumentation in benchmark")
     if label in ("mode", "source", "protocol", "purpose", "measurement_purpose"):
@@ -254,7 +256,7 @@ def _distribution(values):
     return dict(n=len(ordered), max=ordered[-1], **ranks)
 
 
-def _run_arm(plan, schedule, arm, name, state, *, purpose="benchmark"):
+def _run_arm(plan, schedule, arm, name, state, *, purpose="benchmark", latency=None):
     traced = execution.required(plan)
     _fields(
         arm,
@@ -314,6 +316,14 @@ def _run_arm(plan, schedule, arm, name, state, *, purpose="benchmark"):
             if count > 1:
                 tpot.append((row["last_ns"] - first) / ((count - 1) * 1e6))
             e2e.append((row["end_ns"] - start) / 1e6)
+            if latency is not None:
+                # Preserve the integer clock and exact per-output denominator
+                # until after order selection and comparison. Never retain IDs.
+                if count:
+                    latency["ttft_p95_ms"].append(first - start)
+                if count > 1:
+                    latency["tpot_p95_ms"].append(Fraction(row["last_ns"] - first, count - 1))
+                latency["e2e_p95_ms"].append(row["end_ns"] - start)
             inputs.append(row["input_tokens"])
             outputs.append(count)
             finishes[row["finish"]] += 1
@@ -383,16 +393,39 @@ def _aggregate(rounds, warmups):
     )
 
 
+def _latency_panel(control, treatment, same):
+    """Pool the measured requests of one fixed width, never the P95s of rounds."""
+    result = {}
+    for key in _LATENCIES:
+        left, right = control[key], treatment[key]
+        if not left or not right or (key == "tpot_p95_ms" and not same):
+            result[key] = None
+            continue
+        x, y = (_distribution(values)["p95"] for values in (left, right))
+        result[key] = dict(
+            control=float(x / 1_000_000),
+            treatment=float(y / 1_000_000),
+            control_count=len(left),
+            treatment_count=len(right),
+            pooled_ratio=float(y / x),
+            latency_margin=float((x - y) / x),
+            relative_pass=y <= x,
+        )
+    return result
+
+
 def _batch(plan, batch, schedule, control, state):
     _fields(batch, "batch rounds")
     require(_nat(batch["batch"]) and batch["batch"] == schedule["batch"], "batch mismatch")
     _array(batch["rounds"], plan["warmups"] + plan["repeats"])
     names = (control, CANDIDATE)
     by_name = {k: [] for k in names}
+    latency = {k: {key: [] for key in _LATENCIES} for k in names}
     for i, pair in enumerate(batch["rounds"]):
         _array(pair, 2)
         for name, arm in zip(names if i % 2 == 0 else names[::-1], pair):
-            by_name[name].append(_run_arm(plan, schedule, arm, name, state))
+            samples = latency[name] if i >= plan["warmups"] and "padding" not in schedule else None
+            by_name[name].append(_run_arm(plan, schedule, arm, name, state, latency=samples))
     arms = {k: _aggregate(v, plan["warmups"]) for k, v in by_name.items()}
     if control == INCUMBENT:
         require(arms[CANDIDATE]["output_consistent"], "candidate changed after front gate")
@@ -422,9 +455,11 @@ def _batch(plan, batch, schedule, control, state):
         if ratios[key] is not None and (y < x if key in _RATES else y > x):
             reasons.append("regression." + key)
     pooled = None
+    pooled_latency = None
     if "padding" not in schedule:
         pooled = risk.rewrite(arms, control, CANDIDATE, same)
-        for key, panel in pooled.items():
+        pooled_latency = _latency_panel(latency[control], latency[CANDIDATE], same)
+        for key, panel in {**pooled, **pooled_latency}.items():
             if panel and not panel["relative_pass"] and "regression." + key not in reasons:
                 reasons.append("pooled_regression." + key)
     evidence = {}
@@ -443,6 +478,7 @@ def _batch(plan, batch, schedule, control, state):
         arms=arms,
         same_tokenizer=same,
         pooled=pooled,
+        pooled_latency=pooled_latency,
         candidate_over_control=ratios,
         reasons=reasons,
         output_consistent=all(x["output_consistent"] for x in arms.values()),

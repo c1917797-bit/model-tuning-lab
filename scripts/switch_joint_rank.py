@@ -462,6 +462,12 @@ def select(
     require(not reserved or price is not None, "rewrite validation requires a screen budget")
     budget = None
     accounting = {}
+    if rows and "arrival_tail" in rows[-1]:
+        from switch_arrival_tail import followup
+
+        review = followup(rows[-1]["arrival_tail"])
+        if review:
+            accounting["arrival_followup"] = review
     if rewrite_recall is not None:
         accounting["rewrite_recall"] = rewrite_recall
     seconds = None

@@ -179,6 +179,36 @@ class MixedTraffic(unittest.TestCase):
         self.assertEqual(item["protocol"]["name"], jc.ARRIVALS)
         self.assertNotIn("arrivals_ms", str(item))
         self.assertNotIn("prompt_sha256", str(item))
+        # A duration called post_dispatch_ms is safe. The absolute dispatch clock stays private.
+        self.assertNotIn("'dispatch_ms':", str(item))
+        self.assertIn("'post_dispatch_ms':", str(item))
+        self.assertNotIn("arrival_steps", str(item))
+        self.assertEqual(
+            item["protocol"]["arrival_tail_sha256"], evidence.tail.pin(item["results"])
+        )
+        for mutation in ("pin", "summary", "bad_delay", "cohort", "request"):
+            altered = deepcopy(item)
+            data = altered["results"]
+            panel = data["arrival_tail"]
+            group = panel["groups"][0]
+            if mutation == "pin":
+                del altered["protocol"]["arrival_tail_sha256"]
+            else:
+                if mutation == "summary":
+                    panel["pooled"][0]["margin"] += 1
+                elif mutation == "bad_delay":
+                    group["control"][0][0][1] = group["control"][0][0][0] + 1
+                elif mutation == "cohort":
+                    group["band"] += 1
+                else:
+                    panel["traced"] = True
+                altered["protocol"]["arrival_tail_sha256"] = evidence.tail.pin(data)
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                switch_memory._samples(altered)
+        stripped = deepcopy(item["results"])
+        del stripped["arrival_tail"]
+        with self.assertRaisesRegex(ValueError, "missing arrival tail"):
+            evidence.proposal(f.case, f.policy, f.profile, scored["requests"][0], stripped)
         self.assertEqual(len(item["artifacts"]), 2)
         # A fabricated wall time can be self-consistent with its own TPS while
         # contradicting the original class windows. Reject even non-median edits.

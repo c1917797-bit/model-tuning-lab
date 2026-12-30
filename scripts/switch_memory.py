@@ -13,6 +13,7 @@ import re
 import statistics
 
 import switch_joint_contract as jc
+import switch_arrival_tail as tail
 import switch_pair_risk as risk
 import lesson_review
 import skill_evolution as lessons
@@ -272,6 +273,9 @@ def attach(record, target, *, gain, matched, evidence):
                 "changed pooled rates or targets",
             )
             risk.constrain(scores, panel)
+        if "arrival_tail_sha256" in protocol or "arrival_tail" in data:
+            require(mixed and matched and "pooled" in data, "unexpected arrival tail")
+            tail.audit(scores, protocol, data)
         passed = matched and min(scores["margins"]) >= 0
         if not matched:
             scores["margins"] = None

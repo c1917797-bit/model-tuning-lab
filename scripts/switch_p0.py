@@ -38,6 +38,8 @@ def identities():
             "switch_tuning.py",
             "switch_memory.py",
             "switch_pair_risk.py",
+            "switch_arrival_tail.py",
+            "switch_arrival_steps.py",
             "switch_p0.py",
             "switch_rewrite.py",
             "switch_delta.py",

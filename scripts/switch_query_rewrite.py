@@ -105,6 +105,7 @@ def _matrix(*comparisons):
                 tail_reasons=extra["reasons"],
                 same_tokenizer=main["same_tokenizer"],
                 pooled=main["pooled"],
+                pooled_latency=main["pooled_latency"],
                 candidate_over_control=main["candidate_over_control"],
                 arms={
                     name: dict(

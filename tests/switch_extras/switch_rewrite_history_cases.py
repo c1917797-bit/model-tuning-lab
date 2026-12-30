@@ -118,13 +118,25 @@ class RewriteHistory(unittest.TestCase):
         record = deepcopy(self.record)
         cell = record["batches"][-1]
         cell["ratios"] = {name: 1.0 for name in cell["ratios"]}
-        cell["pooled_margins"] = dict(tokens_per_s=0.1, requests_per_s=-1e-18)
+        cell["pooled_margins"] = dict.fromkeys(history.metrics._LATENCIES, 0.0)
+        cell["pooled_margins"].update(tokens_per_s=0.1, requests_per_s=-1e-18)
         book = budget.book(self.entries, reviews=[signed(record)])
         self.assertEqual(
             list(book["recall"]["held"].values()), [["old_best.batch16.regression.requests_per_s"]]
         )
         self.assertEqual(
             self.replay(book)["decision"]["request"]["treatment"]["prefill_chunk"], 3072
+        )
+        rates = deepcopy(record)
+        rates["review_code_sha256"] = history._RATES_ONLY
+        with self.assertRaisesRegex(ValueError, "history fields"):
+            budget.book(self.entries, reviews=[signed(rates)])
+        for batch in rates["batches"]:
+            for name in history.metrics._LATENCIES:
+                del batch["pooled_margins"][name]
+        self.assertEqual(
+            budget.book(self.entries, reviews=[signed(rates)])["recall"]["held"],
+            book["recall"]["held"],
         )
         for batch in record["batches"]:
             del batch["pooled_margins"]
@@ -134,6 +146,32 @@ class RewriteHistory(unittest.TestCase):
         self.assertEqual(
             budget.book(self.entries, reviews=[retained(record)])["recall"]["held"], {}
         )
+
+    def test_pooled_latency_only_veto_needs_the_new_review_and_comparable_metric(self):
+        record = deepcopy(self.record)
+        cell = record["batches"][-1]
+        cell["ratios"] = {
+            name: 1.0 if value is not None else None for name, value in cell["ratios"].items()
+        }
+        cell["pooled_margins"] = {
+            name: (0.0 if value is not None else None)
+            for name, value in cell["pooled_margins"].items()
+        }
+        cell["pooled_margins"]["ttft_p95_ms"] = -1e-18
+        book = budget.book(self.entries, reviews=[signed(record)])
+        self.assertEqual(
+            list(book["recall"]["held"].values()), [["old_best.batch16.regression.ttft_p95_ms"]]
+        )
+        self.assertEqual(
+            self.replay(book)["decision"]["request"]["treatment"]["prefill_chunk"], 3072
+        )
+        self.assertEqual(
+            budget.book(self.entries, reviews=[retained(record)])["recall"]["held"], {}
+        )
+        for bad in (None, True, 1.2):
+            cell["pooled_margins"]["ttft_p95_ms"] = bad
+            with self.assertRaisesRegex(ValueError, "pooled margin"):
+                budget.book(self.entries, reviews=[signed(record)])
 
     def test_review_changes_the_screen_without_labels_or_a_second_debit(self):
         fresh = self.replay(budget.book(self.entries))["decision"]

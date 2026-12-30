@@ -19,6 +19,7 @@ from switch_trial import digest, require
 from switch_tuning import _finite, metrics, positive, require_fixed_clock, sha
 
 import switch_arrival_capture as arrival
+import switch_arrival_tail as tail
 import switch_joint_contract as jc
 import switch_traffic as traffic
 
@@ -50,6 +51,7 @@ def _bind_request(case, policy, request):
     # issued step always carries the complete case and policy commitment.
     if (
         "transition_sha256" in policy
+        or "arrival_steps" in case
         or "chunked_prefill" in case
         or {"step", "case_sha256", "policy_sha256", "chunked_prefill"}.intersection(request)
     ):
@@ -82,6 +84,7 @@ def full_lookahead_enabled(policy):
 
 
 def validate_policy(case, profile, policy):
+    tail.check_mode(case, policy)
     adaptive_enabled(policy)
     full_lookahead_enabled(policy)
     if "rewrite_profile_sha256" in case or profile.get("source") == "rewrite_msprof":
@@ -243,10 +246,12 @@ def verify(case, policy, request, receipt, seen):
         "unbound reprofile failures",
     )
     name = request["candidate"]
+    tail.check_mode(case, policy)
     # Historical offline cost replays may have only a case pin. Explicit
     # prefill settings and all service receipts still need both commitments.
     if (
         policy["scope"] == "service"
+        or "arrival_steps" in case
         or "chunked_prefill" in case
         or "chunked_prefill" in request
         or "hypic_replay" in case
@@ -272,6 +277,10 @@ def verify(case, policy, request, receipt, seen):
     first = {}
     values = [{"control": [], "treatment": []} for _ in loads]
     wall = {"control": [], "treatment": []} if case.get("traffic") is not None else None
+    tails = {}
+    if wall is not None:
+        jobs = tail.layout(case)
+        width = case["baseline"]["concurrency"]
     for (index, work), cell in zip(groups, receipt["cells"]):
         if index is not None:
             require_fixed_clock(cell)
@@ -308,10 +317,12 @@ def verify(case, policy, request, receipt, seen):
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
                 scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
+                parts = tail.windows(case, cfg, b)
                 if paths is not None:
                     scores[index][0]["throughput_tps"] = mix.completed_rate(b)
                 if j and wall is not None:
                     wall[arm].append(aggregate)
+                    tail.collect(tails, jobs, width, b["requests"], arm, parts, policy["repeats"])
                 for i, (obs, signature) in scores.items():
                     if obs["quality"] != 1 or signature != first.setdefault(i, signature):
                         reasons.add("reference_or_length")
@@ -374,6 +385,17 @@ def verify(case, policy, request, receipt, seen):
         )
         pooled, _ = risk.joint(summaries, policy, goals, fixed=rates, wall=wall)
         risk.constrain(score, pooled)
+        if wall is not None:
+            tail.constrain(
+                score,
+                summaries,
+                policy,
+                goals,
+                [p["concurrency"] for p in case["traffic"]],
+                width,
+                [tails[k] for k in sorted(tails)],
+                traced="arrival_steps" in case,
+            )
         if policy["scope"] == "service" and rates is not None:
             score["paired_rates"] = rates
     passed = not reasons and not missed and min(score["margins"]) >= 0
@@ -564,6 +586,7 @@ def collect(
                         "output shorter than requested",
                     )
                 batch = dict(arm=arm, requests=rows, released=True, **frozen)
+                tail.windows(case, cfg, batch, proof)
                 if "hypic_replay" in case:
                     # Rank activation is frozen before streaming. Per-request
                     # replay events are available only after the step ran.
@@ -642,6 +665,11 @@ def proposal(case, policy, profile, request, row):
         entry["protocol"]["paired_rates_sha256"] = rates_pin(row)
     if "pooled" in row:
         entry["protocol"]["pooled_sha256"] = digest(row["pooled"])
+    if "step" in request and case.get("traffic") is not None and not row["hard_failures"]:
+        require("arrival_tail" in row, "missing arrival tail check")
+    if "arrival_tail" in row:
+        tail.check_layout(case, row["arrival_tail"])
+        entry["protocol"]["arrival_tail_sha256"] = tail.pin(row)
     return switch_memory.attach(
         entry, target, gain=row["gain"], matched=not row["hard_failures"], evidence=row["evidence"]
     )

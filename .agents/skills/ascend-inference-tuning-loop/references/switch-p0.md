@@ -19,6 +19,14 @@ earlier build on the same replica. Charge fallback and outstanding work after
 the last reply. Never attach a cache-disabled query_rewrite budget to a HYPIC
 screen, even when every configuration knob matches. Run both business pairs
 separately after authorization.
+For [tail latency](../../../../docs/SWITCH_ARRIVAL_TAIL.md), keep both
+the median of round P95s and P95 across measured requests. Check every
+fixed query_rewrite width separately. Keep the 37-row coverage pass
+out of the 320-row comparison and verify both pairs independently.
+For timed arrivals also hold control-width FIFO cohorts fixed across
+arms. Use the tightest first-token slack in the GP. Report missing
+request clocks on historical means and never invent a queue breakdown.
+
 Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
 on every workload. A favorable median can hide a loss over all timed work.
 Keep the first pair and the slowest pair. Check late arrivals before

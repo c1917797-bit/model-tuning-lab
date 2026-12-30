@@ -56,7 +56,16 @@ class PooledRewrite(unittest.TestCase):
             all(v < 1.10 for arm in row["arms"].values() for v in arm["max_over_min"].values())
         )
         keys = ["requests_per_s", "tokens_per_s"] if same else ["requests_per_s"]
-        self.assertCountEqual(row["reasons"], ["pooled_regression." + key for key in keys])
+        clocks = ["ttft_p95_ms", "e2e_p95_ms"] + (["tpot_p95_ms"] if same else [])
+        self.assertCountEqual(row["reasons"], ["pooled_regression." + key for key in keys + clocks])
+        for key in clocks:
+            data = row["pooled_latency"][key]
+            self.assertLess(data["latency_margin"], 0)
+            self.assertEqual(data["control_count"], 960)
+            self.assertEqual(data["treatment_count"], 960)
+            self.assertAlmostEqual(
+                data["pooled_ratio"], 21.6 / 20.71 if key == "e2e_p95_ms" else 1177 / 1090
+            )
         for key in keys:
             self.assertAlmostEqual(row["candidate_over_control"][key], 1090 / 1080)
             data = row["pooled"][key]
