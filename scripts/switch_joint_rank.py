@@ -288,14 +288,21 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     memory = switch_memory.recommend_many(
         targets, root=root, before=before, costs=[policy["cost"]] * len(pool), noise=policy["noise"]
     )
-    links, target_vetoes = {}, {}
+    links, target_vetoes, reviews = {}, {}, {}
     # A renewed review of the same target must preserve applicable failures,
     # even when borrowing gains from other models is disabled.
     if policy["scope"] == "service":
         import switch_joint_transfer
 
         links = switch_joint_transfer.priors(
-            root, case, policy, profile, pool, before=before, _target_vetoes=target_vetoes
+            root,
+            case,
+            policy,
+            profile,
+            pool,
+            before=before,
+            _target_vetoes=target_vetoes,
+            _reviews=reviews,
         )
     items = {}
     for cfg, est, m in zip(pool, estimates, memory):
@@ -320,6 +327,7 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
             estimate=est,
             memory=m,
             transfer=links.get(key) if not m["evidence"] else None,
+            **({"transfer_review": reviews[key]} if key in reviews else {}),
             **traffic.quote(case, cfg, policy["repeats"]),
             **priority(case, cfg, profile, est, baseline_estimate=space["baseline_estimate"]),
         )
@@ -769,6 +777,9 @@ def select(
     # cannot retroactively enter calibration just because the top layout stayed put.
     if chosen["transfer"] or chosen["memory"]["evidence"]:
         request["prior_sha256"] = digest(chosen["transfer"] or chosen["memory"])
+    if "transfer_review" in chosen:
+        # A reviewed exclusion is a dependency, never a numerical prior.
+        request["transfer_review_sha256"] = digest(chosen["transfer_review"])
     if enabled and "raw_gp" in chosen:
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if "lookahead_graph" in common:
@@ -898,6 +909,10 @@ def plan(
         if item["transfer"]:
             past.update(item["transfer"]["evidence"])
             past.update(item["transfer"].get("canonical_evidence", ()))
+        review = item["transfer"] or item.get("transfer_review", {})
+        for field in ("held_sources", "remaining"):
+            for record in review.get(field, ()):
+                past.update(switch_memory._identities(record))
     rows = []
     requests = []
     floor = None

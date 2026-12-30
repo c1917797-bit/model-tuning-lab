@@ -433,6 +433,38 @@ def _paired_sd(control, treatment):
         return float(np.sqrt(np.average((gains - center) ** 2, weights=weights)))
 
 
+def _checkpoint(row):
+    p = row["record"]["protocol"]
+    field = "weights_sha256" if "weights_sha256" in p else "weight_index_sha256"
+    return field, p[field]
+
+
+def _source_holds(rows):
+    """Uncertainty follows the checkpoint across aliases, contexts and feature vectors."""
+    reasons, states = {}, set()
+    for row, *_ in rows:
+        if row.get("unverified_dispersion"):
+            reasons[row["id"]] = "unverified_dispersion"
+        elif row.get("calibration_hold"):
+            reasons[row["id"]] = "source_review"
+        else:
+            continue
+        states.add(_checkpoint(row))
+    return {
+        row["id"]: reasons.get(row["id"], "shared_checkpoint")
+        for row, *_ in rows
+        if _checkpoint(row) in states
+    }
+
+
+def _reference(row):
+    sample = row["sample"]
+    identity = dict(id=row["id"], sha256=row["sha256"], evidence=sample["evidence"])
+    if "canonical_sha256" in sample:
+        identity["canonical_sha256"] = sample["canonical_sha256"]
+    return identity
+
+
 def _observations(rows, noise):
     """Whiten context errors while capping the precision contributed by each checkpoint."""
     clusters = {}
@@ -441,7 +473,7 @@ def _observations(rows, noise):
         p = row["record"]["protocol"]
         # A renamed checkpoint or a new answer set is not another model.
         # Different task features may inform slopes, but share one precision budget.
-        state = p.get("weights_sha256", p["weight_index_sha256"])
+        state = _checkpoint(row)
         key = (state, tuple(vector))
         if key not in clusters:
             clusters[key] = {}
@@ -489,9 +521,25 @@ def _fit(case, policy, group, *, audit=None):
     rows = group["rows"]
     if group["blocked_by"] or group["exact_ids"] or not rows:
         return None
-    if any(row.get("unverified_dispersion") for row, *_ in rows):
+    # Compatibility, exact history and hard vetoes apply to the entire set.
+    # A pending calibration cannot contribute a likelihood or another alias
+    # of the same weights, but is not a failure of an independent checkpoint.
+    held = _source_holds(rows)
+    held_sources = []
+    if held:
         if audit is not None:
-            audit["fit_status"] = "unverified_dispersion"
+            audit["held_sources"] = held
+        held_sources = [
+            dict(_reference(r), reason=held[r["id"]]) for r, *_ in rows if r["id"] in held
+        ]
+        rows = [item for item in rows if item[0]["id"] not in held]
+    if not rows:
+        if audit is not None:
+            audit["fit_status"] = (
+                "unverified_dispersion"
+                if "unverified_dispersion" in held.values()
+                else "source_review"
+            )
         return None
     # The intercept adds len(rows)/variance to a unit prior precision. If the
     # unit term is below floating-point resolution, the normal equations can
@@ -523,10 +571,6 @@ def _fit(case, policy, group, *, audit=None):
         if audit is not None:
             audit["fit_status"] = "insufficient_gain"
         return None
-    if any(row.get("calibration_hold") for row, *_ in rows):
-        if audit is not None:
-            audit["fit_status"] = "source_review"
-        return None
     if audit is not None:
         audit["fit_status"] = "recommended"
     cfg = group["cfg"]
@@ -551,6 +595,7 @@ def _fit(case, policy, group, *, audit=None):
     return dict(
         ids=[r["id"] for r, _, _, _ in rows],
         evidence=[r["sample"]["evidence"] for r, _, _, _ in rows],
+        **({"held_sources": held_sources} if held_sources else {}),
         **({"canonical_evidence": content} if content else {}),
         posterior=fit["posterior"],
         sd=fit["sd"],
@@ -559,7 +604,9 @@ def _fit(case, policy, group, *, audit=None):
     )
 
 
-def priors(root, case, policy, profile, candidates, *, before=None, _target_vetoes=None):
+def priors(
+    root, case, policy, profile, candidates, *, before=None, _target_vetoes=None, _reviews=None
+):
     """Provide a conservative prior for ranking and calibration when exact evidence is absent."""
     target_only = policy.get("allow_transfer") is not True
     if target_only and _target_vetoes is None:
@@ -568,8 +615,9 @@ def priors(root, case, policy, profile, candidates, *, before=None, _target_veto
         return {}
     evidence.validate_policy(case, profile, policy)
     cutoff = date.fromisoformat(before).isoformat() if before is not None else None
+    history = _history(root, cutoff)
     groups = _groups(
-        _history(root, cutoff),
+        history,
         case,
         policy,
         profile,
@@ -593,4 +641,26 @@ def priors(root, case, policy, profile, candidates, *, before=None, _target_veto
                 ]
     if target_only:
         return {}
-    return {key: fit for key, group in groups.items() if (fit := _fit(case, policy, group))}
+    by_id = {r["id"]: r for r in history}
+    result = {}
+    for key, group in groups.items():
+        audit = {}
+        fit = _fit(case, policy, group, audit=audit)
+        if fit is not None:
+            result[key] = fit
+        elif _reviews is not None:
+            # Abstentions and vetoes are still dependencies. Some vetoes
+            # (missing runtime proof or PP layout) have no feature vector.
+            ids = dict.fromkeys(r["id"] for r, *_ in group["rows"])
+            ids.update(dict.fromkeys(group["blocked_by"]))
+            if ids:
+                held = audit.get("held_sources", {})
+                _reviews[key] = dict(
+                    fit_status=audit.get("fit_status", "not_run"),
+                    blocked_by=group["blocked_by"],
+                    held_sources=[
+                        dict(_reference(by_id[k]), reason=reason) for k, reason in held.items()
+                    ],
+                    remaining=[_reference(by_id[k]) for k in ids if k not in held],
+                )
+    return result

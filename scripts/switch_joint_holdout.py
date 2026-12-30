@@ -91,6 +91,7 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
         train_ids=[],
         fit_status="not_run",
         source_audit={},
+        held_sources={},
         blocked_by=[],
         exact_ids=[],
         source_groups=[],
@@ -197,7 +198,7 @@ def _strategy(trials, key):
 
 
 def _common(trials):
-    common = [t for t in trials if len(t["errors"]) == len(STRATEGIES)]
+    common = [t for t in trials if all(k in t["errors"] for k in STRATEGIES)]
     return dict(
         count=len(common),
         mae={k: mean(t["errors"][k] for t in common) if common else None for k in STRATEGIES},
@@ -280,6 +281,40 @@ def _attempt_costs(attempts, key, charged, threshold, *, details=False):
     return result
 
 
+def _review_comparison(trials, *, charged=None, threshold=0.0):
+    """Compare decisions on the same opportunities, never on a cheaper filtered ledger.
+
+    The pooled rule always abstained when any compatible source needed review.
+    Otherwise both rules run the identical fit. The common attempts therefore
+    share predictions and only the added attempts change outcomes.
+    """
+    key = "calibrated"
+    shared, added, pooled = [], [], []
+    for row in trials:
+        held = bool(row.get("held_sources"))
+        if row["attempts"][key]:
+            (added if held else shared).append(row)
+        if held:
+            pooled.append(dict(row, predictions={key: None}, attempts={key: False}, errors={}))
+        else:
+            pooled.append(row)
+
+    def summary(rows):
+        result = _strategy(rows, key)
+        if charged is not None:
+            attempts = [t for t in rows if t["attempts"][key]]
+            result.update(_attempt_costs(attempts, key, charged, threshold, details=True))
+        return result
+
+    return dict(
+        pooled=summary(pooled),
+        grouped=summary(trials),
+        shared=summary(shared),
+        added=summary(added),
+        neither=len(trials) - len(shared) - len(added),
+    )
+
+
 def _dependencies(trial):
     """Direct inputs to the frozen decision, including vetoes without a fit."""
     # Even on abstention we reconstructed the raw nearest neighbor. The
@@ -296,6 +331,7 @@ def _eligibility(trials):
         visible_pairs=sum(dispositions.values()),
         dispositions=dict(dispositions),
         candidate_pairs=sum(len(t.get("candidate_ids", t["train_ids"])) for t in trials),
+        held_source_pairs=sum(len(t.get("held_sources", {})) for t in trials),
         fitted_pairs=sum(len(t["train_ids"]) for t in trials),
         veto_pairs=sum(len(t["blocked_by"]) for t in trials),
         dependency_pairs=sum(len(_dependencies(t)) for t in trials),
@@ -389,6 +425,7 @@ def _budget(trials, bundle, limit, threshold, history_only):
         history_onboarding_hours=_hours(paid_history),
         target_onboarding_hours=_hours(prefix),
         strategies=strategies,
+        review_comparison=_review_comparison(prefix, charged=target_charges, threshold=threshold),
         common=_common(prefix),
         slices=slices.summarize(prefix, charged=target_charges, threshold=threshold),
         split_day=(
@@ -486,6 +523,7 @@ def holdout(
         targets=len(trials),
         eligibility=_eligibility(trials),
         strategies={k: _strategy(trials, k) for k in STRATEGIES},
+        review_comparison=_review_comparison(trials),
         slices=slices.summarize(trials, threshold=cost),
         common=common,
         trials=trials,

@@ -101,6 +101,11 @@ before borrowing evidence. Exclude exact retests from cross-model scoring
 and preserve negative outcomes. Audit [source eligibility and paid attempts](../../../../docs/SWITCH_TRANSFER_ELIGIBILITY.md)
 before interpreting coverage or savings. Separate candidate IDs from actual
 fit inputs. Recheck current runtime approvals even for a backdated live plan.
+For [mixed evidence](../../../../docs/SWITCH_SOURCE_REVIEW.md), keep uncertain
+checkpoints and their aliases out of the fit. Preserve their execution and
+content identities, first-use costs and every applicable veto. Compare the
+added attempts with the previous pooled rule on one paid prefix. Include
+quality failures in negative transfer costs even when MAE is unscorable.
 Keep same-target failures when transfer is disabled. Compare verified rates
 strictly against the cost threshold and preserve the original signed scores.
 Include interactions in [total effort](../../../../docs/SWITCH_PLANNER_ORACLE.md).
