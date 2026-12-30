@@ -1,8 +1,14 @@
 # Model switch P0
 
 When given an old and a new model, start with the
-[two-model intake](../../../../docs/SWITCH_CHECKPOINT.md).
-Run `python -B -X utf8 scripts/switch_pair_intake.py OLD NEW` locally.
+[offline pair workflow](../../../../docs/SWITCH_PAIR_RUN.md).
+Run `python -B -X utf8 scripts/switch_pair_run.py OLD NEW --out PRIVATE_DIR`
+locally. Reuse that private directory for the same study. The workflow includes
+the [two-model intake](../../../../docs/SWITCH_CHECKPOINT.md). It can load both
+supported CPU checkpoints without deriving release identities from their names.
+Keep short numerical checks, labeled probes and the mandatory business workload
+separate. Recheck failures before timing. Use the returned receipt digest with
+`--replay` to audit a run without benchmarking it again.
 Both inputs must be directories or both must be config files. Use independently
 verified names and revisions to produce the draft. Keep its file hashes separate
 from review approval. Supply the original files and reviewed catalog to

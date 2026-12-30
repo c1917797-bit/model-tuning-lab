@@ -1,5 +1,7 @@
 # 换模前核对权重和分词器
 
+若要从两个目录直接运行离线检查、精度比较、性能对照和反馈，使用[双模型一条命令](SWITCH_PAIR_RUN.md)。以下入口用于只生成待审清单或复核单端制品。
+
 [审计结论](SWITCH_READINESS.md) · [准入代码](../scripts/switch_checkpoint.py) · [分片读取](SWITCH_WEIGHTS.md) · [逐层状态](SWITCH_STATE.md)
 
 混合模型另见 [Qwen3 到 Qwen3Next 的 CPU 接入与回放](SWITCH_HYBRID.md)和[张量布局范围](SWITCH_HYBRID_LAYOUT.md)。

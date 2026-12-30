@@ -6,6 +6,10 @@ owning experiment, not in this reusable reference.
 
 For model switches, [check the effective prefill mode and worker calls](../../../../docs/SWITCH_PREFILL_EVIDENCE.md).
 Start with the [local model pair](../../../../docs/SWITCH_CHECKPOINT.md).
+For [CPU comparisons](../../../../docs/SWITCH_PAIR_RUN.md), check uncached
+answers against timed cached decoding. Compare the target to its own native
+path first. Preserve adverse decode results even if first-token latency falls.
+Never count the source CPU default as a reviewed old-best service baseline.
 If a reviewed native baseline passes the frozen objectives, keep it.
 For [one offline follow-up](../../../../docs/SWITCH_ARRIVAL_GUIDANCE.md),
 verify the profile against the previous screen before preferring a single
