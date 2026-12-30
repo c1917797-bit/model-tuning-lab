@@ -131,8 +131,14 @@ def _state(
                 "cycle_engine",
                 "cycle_recovery",
                 "reprofile_recovery",
+                "ascend_baseline",
+                "ascend_profile_settlement",
                 "ascend_recovery",
+                "ascend_resume",
                 "ascend_settlement",
+                "screen_reprofile",
+                "screen_budget",
+                "screen_prefix",
                 "cycle_veto",
                 "large_cycle",
                 "large_dispatch",
@@ -456,22 +462,21 @@ def run(
         review_sha256=review,
     )
     base_path = base / "baseline"
+    baseline_request = dict(
+        header_sha256=digest(header),
+        review_sha256=review,
+        case_sha256=digest(case),
+        runtime_sha256=runtime_pin,
+        profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
+        screen_inputs_sha256=getattr(runtime, "screen_inputs_sha256", None),
+        timeout_s=timeout_s,
+    )
     if log.next() is None:
         if set(quotes) <= blocked:
             return dict(report, action="review_previous_failure")
         if not max_trials:
             return report
-        _permit(
-            runtime,
-            "baseline",
-            header_sha256=digest(header),
-            review_sha256=review,
-            case_sha256=digest(case),
-            runtime_sha256=runtime_pin,
-            profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
-            screen_inputs_sha256=getattr(runtime, "screen_inputs_sha256", None),
-            timeout_s=timeout_s,
-        )
+        _permit(runtime, "baseline", **baseline_request)
         log.put("baseline_started", digest(case))
         observed = _baseline(base_path, case, runtime, runtime_pin, count, timeout_s)
         events = runtime.events(base_path) if model else None
@@ -481,7 +486,33 @@ def run(
     else:
         _refuse_if_changed(log.take("baseline_started"), digest(case))
         if log.next() is None:
-            return dict(report, action="interrupted")
+            repair = getattr(runtime, "recover_baseline", None)
+            # A missing log record never authorizes another launch or a new
+            # attribution pass. Repair only a fully archived and paid capture.
+            if (
+                not max_trials
+                or expected_sha256 != log.pin
+                or allocation is None
+                or model is not None
+                or not callable(repair)
+                or not (base_path / "receipt.json").is_file()
+            ):
+                return dict(report, action="interrupted", screen_sha256=log.pin)
+            observed = profiler._read(base_path)
+            require(
+                (base_path / "receipt.json").read_bytes() == profiler._encode(observed)
+                and observed["plan"]["treatment_sha256"]
+                == digest(joint.activation_settings(case, case["baseline"])),
+                "changed baseline original or treatment",
+            )
+            pin = repair(
+                deepcopy(allocation), deepcopy(observed), dict(baseline_request, action="baseline")
+            )
+            if pin is None:
+                return dict(report, action="interrupted", screen_sha256=log.pin)
+            require(pin == observed["receipt_sha256"], "different baseline recovery")
+            log.put("baseline", dict(pin=pin, events=None))
+            return dict(report, action="baseline_recovered", screen_sha256=log.pin)
         item = log.take("baseline")
         observed = profiler._read(base_path)
         _refuse_if_changed(observed["receipt_sha256"], item["pin"])
@@ -491,6 +522,26 @@ def run(
     report["synthetic_trace"] = profile["synthetic"]
     if profile["synthetic"] and not diagnostic_only:
         return dict(report, action="diagnostic_only", screen_sha256=log.pin)
+    if allocation is not None and callable(getattr(runtime, "after_baseline", None)):
+        # Replay every draw against the same paid baseline, even after more leases
+        # have closed. The study header remains bound to the initial grant.
+        original = allocation[0]
+        source, paid_pin = runtime.after_baseline(deepcopy(allocation), deepcopy(observed))
+        limit = source["header"]["limit_ns"]
+        require(
+            type(limit) is int
+            and 0 <= limit < original["header"]["limit_ns"]
+            and digest(source) == paid_pin
+            and digest(dict(original, header=dict(original["header"], limit_ns=limit))) == paid_pin,
+            "different allocation or missing baseline charge",
+        )
+        report["post_baseline_limit_ns"] = limit
+        if not limit:
+            require(log.next() is None, "screen history after exhausted baseline budget")
+            return dict(report, action="budget_review", remaining=0, screen_sha256=log.pin)
+        allocation = source, paid_pin
+        case[joint.prefix.PIN] = digest(source["header"])
+        _, entry = dispatch._admit(roots, case, inputs["catalog"], inputs.get("screen_integration"))
     if model:
         model = ranking._input(model)
         profile = joint._attributed_after(profile, ranking._events(events), model)
@@ -577,7 +628,9 @@ def run(
         )
         step = None
         if log.next() is not None:
-            _refuse_if_changed(log.take("started"), pin)
+            started = log.take("started")
+            _refuse_if_changed(started["request_sha256"], pin)
+            capture.operator = started["operator_review"]
             status = capture.replay(
                 log,
                 runtime,
@@ -586,12 +639,15 @@ def run(
                 retry_review,
                 request["candidate"] not in blocked and fresh < max_trials,
                 timeout_s,
+                reconcile=bool(max_trials and expected_sha256 == log.pin),
             )
             if status is not None:
                 return status
             attempt = capture.folder
             if log.next() is not None:
                 step = log.take("result")
+            elif capture.recovered_step is not None:
+                step = capture.recovered_step
             else:
                 authorization = capture.approval
                 run_id = authorization["run_id"]
@@ -612,7 +668,6 @@ def run(
             )
             if callable(getattr(runtime, "bind_trial", None)):
                 runtime.bind_trial(deepcopy(request))
-            log.put("started", pin)
             if operator and index == 0 and rank["dominant"] == "compute":
                 require(
                     operator.keys() <= {"catalog", "config", "binding"}, "invalid operator request"
@@ -625,6 +680,9 @@ def run(
                     model,
                     rank["decision"],
                 )
+            log.put(
+                "started", dict(request_sha256=pin, operator_review=fixed._json(capture.operator))
+            )
         if step is None:
             hooks = _callbacks(runtime, run_id, runtime_pin, count)
             settlements = {}
@@ -757,5 +815,14 @@ def run(
                 receipt_sha256=digest(receipt),
             )
         )
+        if capture.recovered_step is not None:
+            capture.register_pair(runtime, receipt, updated)
+            log.put("result", fixed._json(step))
+            return dict(
+                report,
+                action="reprofile_recovered",
+                screen_sha256=log.pin,
+                remaining=updated["remaining"],
+            )
         if step["stop"] or not step["paired"]:
             return dict(report, action=step["stop"] or "review_screen", screen_sha256=log.pin)

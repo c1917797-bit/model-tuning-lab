@@ -313,6 +313,13 @@ For cross-replica skew, verify the full rank prefix, failed frame and exit diges
 Keep these frames out of the training signal. A pending review cannot launch work.
 Rebuild the priced design for ranking, trial and collection. Recheck the charge,
 review and authorization before a capture-only retry. Never reissue the paid screen.
+Deduct the released baseline once from the smaller of the reviewed price ceiling
+and grant before either lookahead step. Preserve the full validation reserve.
+If the host closed a lease before the journal was written, compare the pinned
+tail and original exits using the [recovery procedure](../../../../docs/SWITCH_REPROFILE_RECOVERY.md).
+Rebuild a completed pair from its raw exports before registering it. Preserve
+released failures for independent review. Resume unused approval only with the
+same review, deadline checks, empty attempt path and current exclusive authority.
 Review the [three cost estimates](../../../../docs/SWITCH_COST_REGIME.md)
 on identical paid history. Do not treat failed exports as normal observations.
 Check [negative transfer costs](../../../../docs/SWITCH_TRANSFER_COST_RISK.md)

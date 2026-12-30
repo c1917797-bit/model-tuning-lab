@@ -10,6 +10,8 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[2]
 with patch.object(sys, "path", [str(ROOT / "scripts"), str(Path(__file__).parent), *sys.path]):
     import switch_screen_entry_cases as entry
+    import switch_screen_budget as costs
+    import switch_screen_prefix as prefix
     import switch_screen_reprofile as gate
     from switch_trial import digest
 
@@ -32,6 +34,48 @@ def child(lease, receipt, duration=10**9):
 
 
 class ReprofileGuards(unittest.TestCase):
+    def test_paid_baseline_and_failed_attempts_preserve_only_one_formal_validation(self):
+        # 310 ns before a 20 ns native capture. The screen costs max(50,60)
+        # and a failed 30 ns child is additional. No idle gap is billable.
+        case = dict(
+            price=dict(card_seconds=310e-9, remaining_card_ns=310, reprofile_s=15e-9),
+            screen_allocation_sha256=digest("header"),
+            rewrite_reserves_sha256=digest("quotes"),
+        )
+        lease = dict(
+            start_ns=20,
+            end_ns=70,
+            devices=1,
+            reprofile_failures=[dict(start_ns=80, end_ns=110, devices=1, review={})],
+        )
+        items = {
+            key: dict(
+                candidate=key, card_seconds=cost / 10**9, rewrite_reserve=dict(total_ns=terminal)
+            )
+            for key, cost, terminal in (("paid", 60, 120), ("next", 80, 115), ("last", 95, 25))
+        }
+        row = dict(candidate="paid", hard_failures=[], screen_usage=dict(charged_ns=60))
+        request = dict(treatment=dict(tp=1, pp=1, dp=1))
+        for short in (0, 1):
+            state = prefix._summary(dict(limit_ns=290 - short), [lease], [], 0, [60])
+            budget = costs.Budget(case, items, [row], settlement=state)
+            self.assertEqual((budget.paid, budget.left), (90, 200 - short))
+            first, last = items["next"], items["last"]
+            self.assertTrue(budget.fits(first))
+            self.assertEqual(budget.fits(first, last), not short)
+            self.assertFalse(budget.fits(last, first))
+            decision = dict(
+                action="screen",
+                screen_budget=budget.summary(),
+                rewrite_validation=dict(
+                    available_ns=budget.left - budget.screen(first), total_ns=budget.terminal(first)
+                ),
+            )
+            updated = dict(observations=[row], decision=decision)
+            result = gate.admission(case, request, updated, Mock())
+            self.assertEqual((result["extra_ns"], result["free_ns"]), (5, 5 - short))
+            self.assertEqual(result["reason"], "insufficient_reprofile_budget" if short else None)
+
     def test_strict_child_binding_and_uniqueness(self):
         lease = dict(
             lease_sha256=digest("lease"),

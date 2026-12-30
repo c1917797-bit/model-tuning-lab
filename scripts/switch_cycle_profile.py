@@ -38,6 +38,7 @@ class _Run:
         self.workers, self.exports = [], []
         self.profile_layout = None
         self.failed_frame = self.overlap_failure_sha256 = self.cleanup_error_type = None
+        self.after_profile_sha256 = None
         self.index = self.last_end = self.advanced = 0
 
     @contextmanager
@@ -110,6 +111,11 @@ class _Run:
                             exports=self.exports,
                             releases=exits,
                             **({"layout": self.profile_layout} if self.profile_layout else {}),
+                            **(
+                                {"after_profile_sha256": self.after_profile_sha256}
+                                if self.after_profile_sha256
+                                else {}
+                            ),
                             **(
                                 {"overlap_failure_sha256": self.overlap_failure_sha256}
                                 if self.overlap_failure_sha256
@@ -226,6 +232,26 @@ class _Run:
             return None
         self.overlap_failure_sha256 = digest(proof)
         return proof
+
+    def profile_collected(self, record):
+        """Only the completed collector can bind the analyzed profile to the exit journal."""
+        pin = record["profile"]["evidence_sha256"]
+        require(
+            self.active
+            and not self.capturing
+            and self.after_profile_sha256 is None
+            and self.failed_frame is None
+            and record["status"] == "collected"
+            and record["plan"]["run_id"] == self.run
+            and record["plan"]["identity_sha256"] == self.identity
+            and record["plan"]["treatment_sha256"] == digest(self.front["settings"])
+            and self.advanced == self.index == len(record["windows"])
+            and digest(record.get("layout")) == digest(self.profile_layout)
+            and [r["csv_sha256"] for r in self.exports] == record["raw_sha256"]
+            and bound_sha(pin),
+            "different completed profile or rank exports",
+        )
+        self.after_profile_sha256 = pin
 
     def step(self):
         """switch_reprofile calls this once after each validated non-warmup window."""

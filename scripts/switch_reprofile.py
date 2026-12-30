@@ -575,6 +575,10 @@ def collect(
         record["receipt_sha256"] = _digest(record)
         data = _encode(record)
     _write(root / "receipt.json", data)
+    if record["status"] == "collected" and session is step:
+        completed = getattr(step, "profile_collected", None)
+        if callable(completed):
+            completed(record)
     return record
 
 

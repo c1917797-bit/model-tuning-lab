@@ -125,19 +125,33 @@ def reconcile(meter, folder, request, prior, authorization):
         and meter.state["closed"],
         "missing current released reprofile or different screen prefix",
     )
+    return rebuild(
+        meter,
+        folder,
+        prior,
+        authorization,
+        deepcopy(meter.profile_event),
+        meter.last_screen,
+        live=True,
+    )
+
+
+def rebuild(meter, folder, prior, authorization, event, last_screen, *, live):
+    """Rebuild only a closed child, from a current owner or an independently checked archive."""
     record = meter.state["closed"][-1]
     owner, lease = record["owner"], record["lease"]
-    event = deepcopy(meter.profile_event)
     require(
         record["purpose"] == owner["purpose"] == "reprofile"
-        and owner["pid"] == meter.pid
+        and type(owner["pid"]) is int
+        and owner["pid"] > 0
+        and (not live or owner["pid"] == meter.pid)
         and owner["grant_sha256"] == meter.pin
         and owner["request_sha256"] == digest(authorization)
         and record["proof_sha256"] == digest(event)
         and lease["lease_sha256"] == digest(owner)
         and lease["clock_sha256"] == meter.clock_sha256
         and lease["start_ns"] == owner["start_ns"]
-        and digest(lease) == digest(meter.child),
+        and (not live or digest(lease) == digest(meter.child)),
         "changed reprofile lease, approval or exit",
     )
     folder = Path(folder)
@@ -150,14 +164,13 @@ def reconcile(meter, folder, request, prior, authorization):
     if len(failures) > 1:
         original[recovery.PIN] = digest(failures[:-1])
     require(
-        digest(original) == meter.last_screen
-        and digest(failures[-1]["incident"]) == digest(incident),
+        digest(original) == last_screen and digest(failures[-1]["incident"]) == digest(incident),
         "different released screening receipt",
     )
     return source, closed, event
 
 
-def reviewed(source, req, now):
+def reviewed(source, req, now, screen=None):
     """Compute the proposed reviewed prefix before asking the independent approver."""
     usage._fields(
         req,
@@ -193,6 +206,12 @@ def reviewed(source, req, now):
         2,
     )
     failed["review"] = deepcopy(review)
+    require(
+        type(screen) is dict and not recovery.META.intersection(screen),
+        "missing original settled screen",
+    )
+    receipt = dict(screen, reprofile_failures_sha256=digest(attempts))
+    require(digest(receipt) == req["receipt_sha256"], "different reviewed screening receipt")
     row = dict(
         request_sha256=req["request_sha256"],
         candidate=incident["treatment_sha256"],
@@ -201,7 +220,7 @@ def reviewed(source, req, now):
     seen = {
         parent[k] for k in ("clock_sha256", "hardware_sha256", "lease_sha256", "release_sha256")
     }
-    recovery.verify(parent, row, seen)
+    recovery.verify(parent, row, seen, receipt)
     recovery.verify_chain(result["header"], result["leases"], result["screen_failures"])
     require(digest(result) == req["source_sha256"], "changed reviewed prefix")
     return result

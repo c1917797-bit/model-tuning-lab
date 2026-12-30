@@ -20,7 +20,7 @@ def review_input(log, review, expected, allocation, max_trials):
         and bound_sha(expected)
         and log.pin == expected
         and log.data
-        and log.data[-1]["kind"] == "reprofile_failed"
+        and log.data[-1]["kind"] in ("reprofile_failed", "reprofile_retry")
         and type(review) in (tuple, list)
         and len(review) == 2
         and type(review[0]) is dict
@@ -63,6 +63,7 @@ class Capture:
         self.request, self.prefix, self.phase = request, prefix, phase
         self.rerank = rerank
         self.source = self.receipt = self.approval = self.operator = None
+        self.pair = self.recovered_step = None
 
     def _pending(self, record, source, report):
         updated, receipt, pin = _original(self.folder, source, record, self.request, self.phase)
@@ -122,45 +123,173 @@ class Capture:
         log.put("reprofile_failed", row)
         return dict(outcome, screen_sha256=log.pin)
 
-    def replay(self, log, runtime, report, common, review, can_launch, timeout_s):
+    def _prior(self, row, previous, common):
+        auth = row["authorization"]
+        require(row["operator_review"] == self.operator, "changed operator review")
+        if self.source is None:
+            require(
+                self.prefix is not None
+                and auth["action"] == "screen_and_reprofile"
+                and auth["previous_sha256"] == previous
+                and all(auth[k] == v for k, v in common.items())
+                and row["screen"] is not None,
+                "different failed screening permission",
+            )
+            return dict(self.prefix, leases=[*self.prefix["leases"], row["screen"]])
+        require(
+            digest(auth) == digest(self.approval) and row["screen"] is None,
+            "changed retry or repeated screening",
+        )
+        return self.source
+
+    def _recover_pair(self, runtime, log, common):
+        """Preview an actual completed charge. Do not repair either ledger before reranking."""
+        from switch_query_rewrite import _load
+
+        folder = self.folder
+        names = (
+            "paired.json",
+            "request.json",
+            "stream.json",
+            "reprofile-start.json",
+            "after/receipt.json",
+        )
+        require(
+            not folder.is_symlink()
+            and not (folder / "after").is_symlink()
+            and all((folder / k).is_file() and not (folder / k).is_symlink() for k in names)
+            and not (folder / "reprofile-incident.json").exists()
+            and not (folder / "reprofile-incident.json").is_symlink(),
+            "missing or conflicting paid profile originals",
+        )
+        receipt, request, pending, start, after = [_load(folder / name) for name in names]
+        require(
+            digest(request) == digest(self.request)
+            and receipt["reprofile_phase"] == self.phase
+            and pending.pop(recovery.PENDING) is True
+            and recovery.raw(receipt) == recovery.raw(pending)
+            and (self.receipt is None or digest(pending) == digest(self.receipt)),
+            "different completed stream or capture phase",
+        )
+        previous = log.data[log.index - 1]["previous"]
+        proof = runtime.recover_paired_reprofile(
+            request, receipt, deepcopy(self.source or self.prefix), previous, commit=False
+        )
+        row = dict(proof, operator_review=self.operator)
+        source = self._prior(row, previous, common)
+        run_id = row["authorization"]["run_id"]
+        pricing.extension(row["closed"], digest(source))
+        require(
+            after["plan"]["run_id"] == run_id
+            and start == recovery.mark(request, pending, run_id, self.phase, digest(source))
+            and not pricing.admission(
+                self.case, request, self.rerank(source, pending), runtime.settle_reprofile
+            )["reason"],
+            "different or unfunded paid capture",
+        )
+        self.pair = dict(previous=previous, proof=digest(proof))
+        return dict(
+            request_sha256=digest(request),
+            operator_review=self.operator,
+            receipt_sha256=digest(receipt),
+            paired=True,
+            after_events=str(runtime.events(folder / "after"))
+            if "after_attribution_sha256" in receipt
+            else None,
+            closed=row["closed"],
+            stop=None,
+        )
+
+    def register_pair(self, runtime, receipt, updated):
+        from switch_query_rewrite import _load
+
+        decision = self.folder / "decision.json"
+        require(
+            updated["after"] is not None
+            and updated["after"]["evidence_sha256"] == receipt["after_profile_sha256"]
+            and not decision.is_symlink()
+            and (not decision.exists() or digest(_load(decision)) == updated["result_sha256"]),
+            "different paid decision or paired profile",
+        )
+        committed = runtime.recover_paired_reprofile(
+            deepcopy(self.request),
+            deepcopy(receipt),
+            deepcopy(self.source or self.prefix),
+            self.pair["previous"],
+            commit=True,
+        )
+        require(digest(committed) == self.pair["proof"], "changed paid profile during replay")
+
+    def _interrupted(self, log, runtime, report, common, reconcile):
+        """Reconcile a pinned tail only with a released incident and independent ledger."""
+        path = self.folder / "reprofile-incident.json"
+        recover = getattr(runtime, "recover_failed_reprofile", None)
+        hold = dict(report, action="interrupted", screen_sha256=log.pin)
+        if (
+            reconcile
+            and self.prefix is not None
+            and (self.folder / "paired.json").is_file()
+            and callable(getattr(runtime, "recover_paired_reprofile", None))
+        ):
+            self.recovered_step = self._recover_pair(runtime, log, common)
+            return None
+        if not (
+            reconcile
+            and self.prefix is not None
+            and callable(recover)
+            and not self.folder.is_symlink()
+            and path.is_file()
+            and not path.is_symlink()
+            and joint.load(path).get("released") is True
+        ):
+            return hold
+        previous = log.data[log.index - 1]["previous"]
+        row = recover(
+            self.folder, deepcopy(self.request), deepcopy(self.source or self.prefix), previous
+        )
+        if row is None:
+            return hold
+        row = dict(row, operator_review=self.operator)
+        source = self._prior(row, previous, common)
+        status = self._pending(row, source, report)
+        log.put("reprofile_failed", row)
+        return dict(status, screen_sha256=log.pin)
+
+    def _launch(self, runtime, log, marker, *, recorded):
+        require(
+            not self.folder.exists()
+            and not self.folder.is_symlink()
+            and not marker.exists()
+            and not marker.is_symlink(),
+            "existing retry directory or reservation",
+        )
+        auth = self.approval
+        require(runtime.authorize(deepcopy(auth)) == digest(auth), "unapproved reprofile")
+        if callable(getattr(runtime, "bind_trial", None)):
+            runtime.bind_trial(deepcopy(self.request))
+        if not recorded:
+            log.put("reprofile_retry", auth)
+
+    def replay(self, log, runtime, report, common, review, can_launch, timeout_s, *, reconcile):
         """Consume every old failure and retry. A missing result never implies a release."""
+        lookup = getattr(runtime, "pending_reprofile_retry", None)
         while log.next() == "reprofile_failed":
-            marker = log.data[log.index - 1]
+            previous = log.data[log.index - 1]["previous"]
             record = log.take("reprofile_failed")
-            auth = record["authorization"]
-            if self.source is None:
-                require(
-                    self.prefix is not None
-                    and auth["action"] == "screen_and_reprofile"
-                    and auth["previous_sha256"] == marker["previous"]
-                    and all(auth[k] == v for k, v in common.items())
-                    and record["screen"] is not None,
-                    "different failed screening permission",
-                )
-                self.operator = record["operator_review"]
-                source = dict(self.prefix, leases=[*self.prefix["leases"], record["screen"]])
-            else:
-                require(
-                    auth == self.approval
-                    and record["screen"] is None
-                    and record["operator_review"] == self.operator,
-                    "changed retry or repeated screening",
-                )
-                source = self.source
+            source = self._prior(record, previous, common)
             status = self._pending(record, source, report)
-            if log.next() is None:
+            recorded = log.next() is not None
+            if recorded:
+                previous = log.data[log.index]["previous"]
+                stored = log.take("reprofile_retry")
+                selected = stored["failure_review"]
+            else:
                 if review is None or not can_launch:
                     return status
                 previous = log.pin
-                new = True
-                run_id = uuid.uuid4().hex
+                stored = lookup(digest(self.request), previous) if callable(lookup) else None
                 selected = review
-            else:
-                previous = log.data[log.index]["previous"]
-                stored = log.take("reprofile_retry")
-                new = False
-                run_id = stored["run_id"]
-                selected = stored["failure_review"]
+            run_id = stored["run_id"] if stored is not None else uuid.uuid4().hex
             updated, stream, attempt = _original(
                 self.folder, source, record, self.request, self.phase, selected
             )
@@ -169,7 +298,7 @@ class Capture:
             require(digest(req) == digest(self.request), "retry changed screen request")
             gate = pricing.admission(self.case, req, plan, runtime.settle_reprofile)
             if gate["reason"]:
-                require(new, "recorded retry no longer fits its budget")
+                require(stored is None, "recorded retry no longer fits its budget")
                 return dict(status, action=gate["reason"], reprofile=gate)
             auth = dict(
                 common,
@@ -180,40 +309,52 @@ class Capture:
                 source_sha256=digest(updated),
                 receipt_sha256=digest(stream),
                 run_id=run_id,
-                timeout_s=timeout_s if new else stored["timeout_s"],
+                timeout_s=stored["timeout_s"] if recorded else timeout_s,
                 previous_sha256=previous,
             )
+            if stored is not None:
+                require(digest(auth) == digest(stored), "changed reprofile authorization")
             self.source, self.receipt, self.approval = updated, stream, auth
             n = len(updated["leases"][-1][recovery.FAILURES])
             self.folder = self.base.with_name(f"{self.base.name}.reprofile-{n:04d}")
             marker = recovery.retry_marker(self.base.parent / "attempts", self.request, updated)
-            if new:
-                require(
-                    not self.folder.exists()
-                    and not self.folder.is_symlink()
-                    and not marker.exists()
-                    and not marker.is_symlink(),
-                    "existing retry directory or reservation",
-                )
-                require(runtime.authorize(deepcopy(auth)) == digest(auth), "unapproved reprofile")
-                if callable(getattr(runtime, "bind_trial", None)):
-                    runtime.bind_trial(deepcopy(self.request))
-                log.put("reprofile_retry", auth)
+            if not recorded:
+                self._launch(runtime, log, marker, recorded=False)
                 return None
-            require(digest(auth) == digest(stored), "changed reprofile authorization")
-            if log.next() is not None:
+            if log.next() is None and not marker.exists() and not marker.is_symlink():
+                # No result and no reservation. Only the exact unused approval
+                # on the current host ledger can cross this interruption.
+                if review is None or not can_launch or not callable(lookup):
+                    return dict(status, action="interrupted", screen_sha256=log.pin)
                 require(
-                    marker.is_file()
-                    and not marker.is_symlink()
-                    and marker.read_text(encoding="ascii") == digest(updated) + "\n",
-                    "missing or different reprofile reservation",
+                    reconcile
+                    and digest(selected) == digest(review)
+                    and digest(timeout_s) == digest(auth["timeout_s"])
+                    and digest(lookup(digest(self.request), previous)) == digest(auth),
+                    "missing or changed pending retry approval",
                 )
+                self._launch(runtime, log, marker, recorded=True)
+                return None
+            require(
+                marker.is_file()
+                and not marker.is_symlink()
+                and marker.read_text(encoding="ascii") == digest(updated) + "\n",
+                "missing or different reprofile reservation",
+            )
         if log.next() is None:
-            return dict(report, action="interrupted")
+            return self._interrupted(log, runtime, report, common, reconcile)
         return None
 
     def verify_result(self, step, receipt):
+        require(digest(step["operator_review"]) == digest(self.operator), "changed operator review")
         if self.source is None:
+            require(
+                recovery.PIN not in receipt
+                and (
+                    not step["closed"] or recovery.FAILURES not in step["closed"][0]["leases"][-1]
+                ),
+                "missing reprofile failure and retry history",
+            )
             return
         pricing.extension(step["closed"], digest(self.source))
         mark = recovery.mark(

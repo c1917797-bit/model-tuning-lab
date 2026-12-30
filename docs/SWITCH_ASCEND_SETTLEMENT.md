@@ -37,10 +37,23 @@ allocation = billing.allocation_for(prepared["reserves"])
 - 若遇中断，先停止本次工作并按独立调度权限核实真实进程，然后调用 `billing.abort()` 保留需人工核账的状态。硬中断可留下 `.busy` 原件。启动时不会清空旧锁、根据进程号回收或把未确认释放的占用算作零。由调度方核实所有权、停机、账本末端与实际费用后再处理。不能只删除文件继续。
 - 同一段已结算的完全相同请求可在恢复后再次读取，不会重新执行或重复收费。内容不同、跨主机时钟或缺失原始释放证明时终止复核。摘要链检查分配原件和顺序，仍需外部保存最新摘要以发现整段历史被截断。
 
+## 在首次选点前核清基线
+
+[基线核验](../scripts/switch_ascend_baseline.py)在释放时将原批准、采集摘要、运行编号和已付租约一并落账。按调度总额与审核价格册额度的较小值，扣除基线实际卡纳秒，得到 `post_baseline_limit_ns`。首次选点、两步前瞻、复采和正式登记均用同一个余额起点。重启仍传最初的空账本，禁止用今天的余款重算昨天的决定。后续筛选、失败和成功复采的费用由已关闭的前缀逐笔计入。原分配总额和实际总费用继续保留，形成可复核的两种口径。
+
+[周期反例](../tests/switch_extras/switch_profile_cycle_cases.py)用四个模拟 Rank、合成计价和可控的租约时钟进行精确验算。预留下一次筛选与完整四段业务验证后，复采还需要 8,000,000,000 卡纳秒。可用 7,999,999,999 时，周期在申请授权前返回 `insufficient_reprofile_budget`。余额正好相等时只批准补采。此例使用真实的报价、排序与计费代码，不代表实际设备价格或运行时间。
+
+[成功登记](../scripts/switch_ascend_profile_settlement.py)要求核对已付筛选原件、复核历史、授权、导出摘要、激活、时钟、布局以及独立的完成事件。单独的退出证明只用于核账。缺少采集完成证据、跨副本时间错位或改动原始请求的回执不能转成成功结果。
+
+[中断恢复](SWITCH_REPROFILE_RECOVERY.md)区分补登记和执行新操作。接入宿主时保留同一结算器的 `after_baseline`、`recover_baseline`、`recover_failed_reprofile`、`recover_paired_reprofile` 与 `pending_reprofile_retry`。恢复已释放的工作无需重新创建引擎。独立复核并批准的重试仍须满足现场独占、硬截止和预算条件。
+
 ## 本地验证边界
 
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_settlement_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_baseline_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_profile_settlement_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_profile_cycle_cases.py'
 ~~~
 
 [专项测试](../tests/switch_extras/switch_ascend_settlement_cases.py)用真实子进程争用、关闭、硬中断和系统单调钟验证目录锁和账本。CPU 子进程的单段样例仅缩短准入，用原仓库用量核算器复核观察到的时间窗。四 Rank 筛选采用既有合成会话和受控评分，计量、前缀校验和采集后重新结算均走实际代码。测试没有产生设备用量或正式服务结论。

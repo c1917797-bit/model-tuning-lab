@@ -65,6 +65,10 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "quality_dispatch",
                     "quality_queue",
                     "settlement",
+                    "baseline",
+                    "profile_settlement",
+                    "recovery",
+                    "resume",
                     "lease",
                     "templates",
                 )
@@ -360,6 +364,7 @@ class Runtime:
             not self.audit_root.is_symlink() and (self.audit_root.stat().st_mode & 0o077) == 0,
             "audit path must be private",
         )
+        meter.audit_root = self.audit_root
         self.physical = os.getenv("ASCEND_VISIBLE_DEVICES")
         self.visible = os.getenv("ASCEND_RT_VISIBLE_DEVICES")
         self.count = _mapping(self.physical, self.visible, meter.grant)
@@ -376,7 +381,10 @@ class Runtime:
         self.snapshots = {k: _snapshot(r) for k, r in self.roots.items()}
         self.screen = self.plan = None
         self.authorize, self.register = meter.authorize, meter.register
+        self.after_baseline = meter.after_baseline
+        self.recover_baseline = meter.recover_baseline
         self.failed_reprofile = meter.failed_reprofile
+        self.recover_paired_reprofile = meter.recover_paired_reprofile
         self.settle, self.settle_screen, self.settle_reprofile = (
             meter.settle,
             meter.settle_screen,
@@ -702,6 +710,14 @@ class Runtime:
         pin = digest(record)
         cycle._record(self.audit_root / (pin + ".json"), record)
         return self.billing.observe(record)
+
+    def recover_failed_reprofile(self, folder, request, prefix, previous_sha256):
+        return self.billing.recover_failed_reprofile(
+            folder, request, prefix, previous_sha256, audit_root=self.audit_root
+        )
+
+    def pending_reprofile_retry(self, request_sha256, previous_sha256):
+        return self.billing.pending_reprofile_retry(request_sha256, previous_sha256)
 
     def events(self, path):
         require(callable(self.event_reader), "no matched source events")

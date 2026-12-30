@@ -12,19 +12,24 @@ from switch_tuning import positive
 NS = 10**9
 
 
+def limit_ns(price):
+    """Preserve the exact reviewed remainder even past float nanosecond precision."""
+    require(positive(price["card_seconds"]), "invalid card-second budget")
+    if "remaining_card_ns" in price:
+        exact = price["remaining_card_ns"]
+        require(
+            type(exact) is int and exact > 0 and exact / NS == price["card_seconds"],
+            "remaining screen budget drift",
+        )
+        return exact
+    return math.floor(Fraction(str(price["card_seconds"])) * NS)
+
+
 class Budget:
     def __init__(self, case, items, rows, *, settlement=None, quantile_bp=None, regime=False):
         price = case["price"]
-        require(positive(price["card_seconds"]), "invalid card-second budget")
         self.reserved = "rewrite_reserves_sha256" in case
-        self.limit = math.floor(Fraction(str(price["card_seconds"])) * NS)
-        if "remaining_card_ns" in price:
-            exact = price["remaining_card_ns"]
-            require(
-                type(exact) is int and exact > 0 and exact / NS == price["card_seconds"],
-                "remaining screen budget drift",
-            )
-            self.limit = exact
+        self.limit = limit_ns(price)
         self.charges = []
         for row in rows:
             quote = quote_ns(items[row["candidate"]])

@@ -185,9 +185,13 @@ class Funded(unittest.TestCase):
 
     def runtime(self):
         self.authorize = self.meter.authorize
+        self.after_baseline = self.meter.after_baseline
+        self.recover_failed_reprofile = self.meter.recover_failed_reprofile
+        self.pending_reprofile_retry = self.meter.pending_reprofile_retry
         self.settle_screen = self.meter.settle_screen
         self.settle_reprofile = self.meter.settle_reprofile
         self.failed_reprofile = self.meter.failed_reprofile
+        self.recover_paired_reprofile = self.meter.recover_paired_reprofile
         self.audit = self.meter.observe
 
     def approve(self, request):
@@ -386,14 +390,6 @@ class Funded(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "independent retry review"):
                 self.invoke(max_trials=1, max_sections=0, **invalid)
-        with patch.object(
-            cycle.recovery.pricing,
-            "admission",
-            return_value=dict(reason="insufficient_reprofile_budget"),
-        ):
-            decision = self.invoke(max_trials=1, max_sections=0, **args)
-        self.assertEqual(decision["action"], "insufficient_reprofile_budget")
-        self.assertEqual(decision["screen_sha256"], pending["screen_sha256"])
         with patch.object(self.meter, "approve", return_value=None):
             with self.assertRaisesRegex(ValueError, "unapproved action"):
                 self.invoke(max_trials=1, max_sections=0, **args)
@@ -402,6 +398,243 @@ class Funded(unittest.TestCase):
         self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
         self.assertEqual(self.invoke(max_trials=1, max_sections=0), pending)
         self.assertEqual(self.meter.report(), original)
+
+    def _boundary(self, shortfall):
+        # The calibrated four-section protocol and the next draw are both protected.
+        # Only the lease clock is synthetic. All quotes, decisions and
+        # settlements are produced and replayed by the production path.
+        import switch_ascend_lease as lease
+
+        seconds = dict(baseline=2, screen=44, reprofile=1)
+        next_draw = 175_835_030_642
+        formal = 48_252_147_314_688
+        quote = 8_000_000_000
+        paid = 4 * sum(seconds.values()) * 10**9
+        self.grant.update(
+            limit_ns=paid + next_draw + formal + quote - shortfall,
+            allocation_sha256=digest(["budget boundary", shortfall]),
+        )
+        self.meter = metering.Settlement(
+            self.root, grant=self.grant, grant_sha256=digest(self.grant), approve=self.approve
+        )
+        self.allocation = self.meter.allocation_for(self.book)
+        self.runtime()
+
+        class Clock:
+            time_ns = staticmethod(time.time_ns)
+            get_clock_info = staticmethod(time.get_clock_info)
+            tick = time.perf_counter_ns()
+
+            @classmethod
+            def perf_counter_ns(cls):
+                # Each scored arm spans at least its 6 ms completion floor.
+                active = self.meter.active
+                cls.tick += 8_000_000 if active and active["purpose"] == "screen" else 1000
+                return cls.tick
+
+        def close(proof, **kw):
+            active = self.meter.active
+            end = active["start_ns"] + seconds[active["purpose"]] * 10**9
+            tick = 8_000_000 if active["purpose"] == "screen" else 1000
+            self.assertLess(Clock.tick, end - tick)
+            Clock.tick = end - tick
+            return metering.Settlement.finish(self.meter, proof, **kw)
+
+        self.replace(patch.object(lease, "time", Clock))
+        self.replace(patch.object(metering, "_now", Clock.perf_counter_ns))
+        self.replace(patch.object(self.meter, "finish", close))
+        pending = self._skew()
+        self.assertEqual(self.meter.report()["settled_card_ns"], paid)
+        self.assertEqual(pending["post_baseline_limit_ns"], self.grant["limit_ns"] - 8_000_000_000)
+        self._restart()
+        self.replace(patch.object(self.meter, "finish", close))
+        original = self.meter.report()
+        args = self._review(pending)
+        review = dict(args["reprofile_review"][0], reviewed_ns=Clock.perf_counter_ns())
+        args.update(reprofile_review=(review, digest(review)))
+        result = self.invoke(max_trials=1, max_sections=0, **args)
+        if shortfall:
+            self.assertEqual(result["action"], "insufficient_reprofile_budget")
+            self.assertEqual(result["reprofile"]["free_ns"], quote - shortfall)
+            self.assertEqual(result["reprofile"]["extra_ns"], quote)
+            self.assertEqual(self.meter.report(), original)
+            self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+            self.assertEqual(result["screen_sha256"], pending["screen_sha256"])
+        else:
+            self.assertEqual(len(result["steps"]), 1)
+            self.assertEqual(self.calls[-1], "reprofile_only")
+            self.assertEqual(self.meter.assert_released()["settlements"], 4)
+        return result
+
+    def test_paid_baseline_one_ns_short_stops_retry_before_authorization(self):
+        self._boundary(1)
+
+    def test_paid_baseline_exact_balance_preserves_protocol_and_admits_retry(self):
+        self._boundary(0)
+
+    def _after_crash(self, count):
+        self._restart()
+        original = self.meter.report()
+        self.assertEqual(original["settlements"], count + 2)
+        with patch.object(
+            self, "recover_failed_reprofile", side_effect=AssertionError("read-only")
+        ):
+            hold = self.invoke(max_trials=0, max_sections=0)
+            self.assertEqual(hold["action"], "interrupted")
+            self.assertEqual(self.invoke(max_trials=1, max_sections=0), hold)
+        self.assertEqual(self.meter.report(), original)
+        with patch.object(self, "open_profile", side_effect=AssertionError("work on recovery")):
+            recovered = self.invoke(
+                max_trials=1, max_sections=0, expected_sha256=hold["screen_sha256"]
+            )
+        self.assertEqual(recovered["action"], "reprofile_review")
+        self.assertNotEqual(recovered["screen_sha256"], hold["screen_sha256"])
+        self.assertEqual(recovered["reprofile_failure"]["count"], count)
+        self.assertEqual(
+            recovered["reprofile_failure"]["allocation_sha256"], digest(self.meter._source)
+        )
+        new_cost = self.meter.assert_released()
+        for key in ("settled_card_ns", "by_purpose_card_ns", "settlements"):
+            self.assertEqual(new_cost[key], original[key])
+        self.assertEqual(self.invoke(max_trials=0, max_sections=0), recovered)
+        self.assertEqual(self.meter.report(), new_cost)
+        return recovered
+
+    def test_paid_exit_recovery_before_registration_and_after_retry_registration(self):
+        class PowerLoss(BaseException):
+            pass
+
+        with (
+            patch.object(self, "failed_reprofile", side_effect=PowerLoss),
+            self.assertRaises(PowerLoss),
+        ):
+            self._skew()
+        first = self._after_crash(1)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+        write = cycle.fixed._Log.put
+
+        def stop(log, kind, value):
+            if kind == "reprofile_failed":
+                raise PowerLoss()
+            write(log, kind, value)
+
+        with patch.object(cycle.fixed._Log, "put", stop), self.assertRaises(PowerLoss):
+            self._skew(**self._review(first))
+        second = self._after_crash(2)
+        done = self.invoke(max_trials=1, max_sections=0, **self._review(second))
+        self.assertEqual(len(done["steps"]), 1)
+        self.assertEqual(
+            self.calls, ["baseline", "screen_and_reprofile", "reprofile_only", "reprofile_only"]
+        )
+        self.assertEqual(self.meter.assert_released()["settlements"], 5)
+
+    def test_one_unused_approval_survives_both_sides_of_retry_journal_once(self):
+        class PowerLoss(BaseException):
+            pass
+
+        args = self._review(self._skew())
+        write = cycle.fixed._Log.put
+        signed = []
+
+        def stop(log, kind, value):
+            if kind == "reprofile_retry":
+                signed.append(deepcopy(value))
+                if len(signed) == 1:
+                    raise PowerLoss()
+            write(log, kind, value)
+            if kind == "reprofile_retry":
+                raise PowerLoss()
+
+        with patch.object(cycle.fixed._Log, "put", stop):
+            for _ in range(2):
+                with self.assertRaises(PowerLoss):
+                    self.invoke(max_trials=1, max_sections=0, **args)
+                self._restart()
+                self.assertEqual(self.meter.assert_released()["settlements"], 3)
+                self.assertEqual(self.calls, ["baseline", "screen_and_reprofile", "reprofile_only"])
+                self.assertEqual(len(self.profiles), 2)
+        self.assertEqual(len(signed), 2)
+        self.assertEqual(signed[0], signed[1])
+        status = self.invoke(max_trials=0, max_sections=0)
+        self.assertEqual(status["action"], "interrupted")
+        args["expected_sha256"] = status["screen_sha256"]
+        self.assertEqual(
+            self.invoke(max_trials=1, max_sections=0, expected_sha256=args["expected_sha256"]),
+            status,
+        )
+        with self.assertRaisesRegex(ValueError, "changed pending retry approval"):
+            self.invoke(max_trials=1, max_sections=0, timeout_s=2, **args)
+        with patch.object(self.meter, "approve", side_effect=AssertionError("duplicate approval")):
+            done = self.invoke(max_trials=1, max_sections=0, **args)
+        self.assertEqual(len(done["steps"]), 1)
+        self.assertEqual(self.profiles[-1].run, signed[0]["run_id"])
+        self.assertEqual(self.meter.assert_released()["settlements"], 4)
+        self._restart()
+        self.assertEqual(self.invoke(max_trials=0, max_sections=0), done)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile", "reprofile_only"])
+
+    def _restore_paid_pair(self):
+        self._restart()
+        original = self.meter.report()
+        before = self.invoke(max_trials=0, max_sections=0)
+        self.assertEqual(before["action"], "interrupted")
+        self.assertEqual(self.meter.report(), original)
+        with (
+            patch.object(self, "activate", side_effect=AssertionError("repeated activation")),
+            patch.object(self, "open_profile", side_effect=AssertionError("repeated capture")),
+            patch.object(self.meter, "approve", side_effect=AssertionError("repeated approval")),
+        ):
+            done = self.invoke(
+                max_trials=1, max_sections=0, expected_sha256=before["screen_sha256"]
+            )
+        self.assertEqual(done["action"], "reprofile_recovered")
+        self.assertEqual(len(done["steps"]), 1)
+        settled = self.meter.assert_released()
+        self.assertEqual(original["settled_card_ns"], settled["settled_card_ns"])
+        self.assertEqual(original["settlements"], settled["settlements"])
+        self._restart()
+        replay = self.invoke(max_trials=0, max_sections=0, expected_sha256=done["screen_sha256"])
+        self.assertEqual(replay["steps"], done["steps"])
+        self.assertIn("profile_update_sha256", replay["next_request"])
+        self.assertEqual(self.meter.report(), settled)
+
+    def test_paid_pair_after_exit_requires_raw_proof_before_repairing_both_ledgers(self):
+        with (
+            patch.object(self, "settle_reprofile", side_effect=InterruptedError),
+            self.assertRaises(InterruptedError),
+        ):
+            self.invoke(max_trials=1, max_sections=0)
+        self._restart()
+        cost = self.meter.report()
+        self.assertEqual(cost["settlements"], 3)
+        pin = self.invoke(max_trials=0, max_sections=0)["screen_sha256"]
+        first = self.root / "studies" / "trial" / "trial-0000" / "after" / "raw"
+        path = first / "rank-0" / "kernel_details.csv"
+        raw = path.read_bytes()
+        path.write_bytes(raw.replace(b"AllReduce", b"Broadcast"))
+        with self.assertRaises(ValueError):
+            self.invoke(max_trials=1, max_sections=0, expected_sha256=pin)
+        self.assertEqual(self.meter.report(), cost)
+        path.write_bytes(raw)
+        self._restore_paid_pair()
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+
+    def test_paid_retry_after_registration_only_restores_result(self):
+        args = self._review(self._skew())
+        write = cycle.fixed._Log.put
+
+        def stop(log, kind, value):
+            if kind == "result":
+                raise InterruptedError()
+            write(log, kind, value)
+
+        with patch.object(cycle.fixed._Log, "put", stop), self.assertRaises(InterruptedError):
+            self.invoke(max_trials=1, max_sections=0, **args)
+        cost = self.meter.assert_released()
+        self.assertEqual(cost["settlements"], 4)
+        self._restore_paid_pair()
+        self.assertEqual(self.meter.report(), cost)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile", "reprofile_only"])
 
     def test_paid_screen_changes_layout_and_replays_without_another_charge(self):
         result = self.invoke(max_trials=1, max_sections=0)

@@ -8,8 +8,11 @@ from contextlib import contextmanager
 from copy import deepcopy
 import time
 
+import switch_ascend_baseline as baseline
 from switch_ascend_lease import Meter
+import switch_ascend_profile_settlement as completed
 import switch_ascend_recovery as failed
+import switch_ascend_resume as resume
 from switch_ascend_recovery import verify_failure as verify_failure
 import switch_reprofile_recovery as recovery
 import switch_rewrite_budget as budget
@@ -68,7 +71,9 @@ class Settlement(Meter):
         self.approve = approve
         self.action = self.request = self.pending = self.child = None
         self.profile_event = None
+        self.audit_root = None
         self.initial = None
+        self.screen_limit = self.baseline_verified = None
         self.stamps, self.audit_pins = [], []
         if allocation is not None:
             data, pin = allocation
@@ -94,13 +99,24 @@ class Settlement(Meter):
     def allocation_for(self, reserves):
         """Freeze only the empty prefix. A recovered study replays its own closures."""
         data = self._initial(digest(reserves))
+        cap = baseline.ceiling(self.grant, reserves)
+        expected = data
+        if "baseline" in self.state:
+            expected = baseline.opening(self, data)
+            require(self.state["baseline"]["limit_ns"] == cap, "different baseline budget")
         require(
             self.initial in (None, data)
-            and self.state.get("source", data)["header"] == data["header"],
+            and self.state.get("source", expected)["header"] == expected["header"],
             "different reviewed price book",
         )
+        self.screen_limit = cap
         self.initial = deepcopy(data)
         return data, digest(data)
+
+    def after_baseline(self, allocation, observed):
+        return baseline.reconcile(self, allocation, observed)
+
+    recover_baseline = baseline.recover
 
     @property
     def _source(self):
@@ -125,6 +141,18 @@ class Settlement(Meter):
         reviewed = None
         item = raw["request"] if action == "patched_section" else raw
         require(item["review_sha256"] == self.grant["review_sha256"], "wrong review")
+        if resume.RETRY in self.state:
+            require(action == "reprofile_only", "unconsumed reprofile authorization")
+            saved = self.pending_reprofile_retry(raw["request_sha256"], raw["previous_sha256"])
+            require(digest(raw) == digest(saved), "different signed retry")
+            self.action, self.request = action, saved
+            self.last_screen = saved["receipt_sha256"]
+            self.admission_head = self.head
+            return digest(saved)
+        require(
+            resume.EXIT not in self.state or self.state[resume.EXIT]["registered"],
+            "released reprofile still needs reconciliation",
+        )
         if action in ("benchmark", "patched_section"):
             index = len(self.state["sections"])
             latest = self.state["sections"][-1]["result"] if index else self.state["initial"]
@@ -152,8 +180,24 @@ class Settlement(Meter):
             )
             if action != "open_register":
                 require("initial" not in self.state, "screen after formal handoff")
+            if action == "baseline":
+                require(
+                    self.screen_limit is not None
+                    and not self.state["closed"]
+                    and "source" not in self.state
+                    and "baseline" not in self.state,
+                    "baseline requires a fresh allocation and price book",
+                )
+            elif "baseline" in self.state:
+                require(
+                    self.baseline_verified == self.state["baseline"]["lease_sha256"]
+                    and self._source["header"]["limit_ns"] > 0,
+                    "baseline capture unverified or exhausted the screening budget",
+                )
             if action == "reprofile_only":
-                reviewed = failed.reviewed(self._source, raw, _now())
+                reviewed = failed.reviewed(
+                    self._source, raw, _now(), self.state.get("screen_receipt")
+                )
             elif self._source["leases"]:
                 parent = self._source["leases"][-1]
                 require(
@@ -167,6 +211,12 @@ class Settlement(Meter):
             self.guard()
             require(self.head == head and not self.report()["pending"], "stale failure review")
             self.state["source"] = reviewed
+            self.state[resume.RETRY] = dict(
+                authorization=deepcopy(raw),
+                approved_sha256=digest(raw),
+                index=self.index + 1,
+                exit=self.state.pop(resume.EXIT, None),
+            )
             self._save()
         self.action, self.request = action, item
         self.admission_head = self.head
@@ -245,7 +295,10 @@ class Settlement(Meter):
                 "missing profile releases",
             )
             self.pending = None
-            lease = self.finish(pin)
+            if kind == "baseline":
+                self.finish(pin, commit=lambda row: baseline.seal(self, row, event))
+            else:
+                lease = self.finish(pin, commit=lambda row: resume.seal(self, row, event))
             self.admission_head = self.head
             if kind == "baseline":
                 self.action = None
@@ -304,6 +357,7 @@ class Settlement(Meter):
             self.action == "screen_and_reprofile"
             and self.active["purpose"] == "screen"
             and digest(req) == self.request["request_sha256"] == receipt["request_sha256"]
+            and not recovery.META.intersection(receipt)
             and req[funding.PREFIX] == digest(source)
             and req["step"] == len(source["leases"])
             and self.stamps
@@ -317,6 +371,7 @@ class Settlement(Meter):
                 dict(lease, step=req["step"], activations=deepcopy(self.stamps))
             )
             self.state["source"] = deepcopy(source)
+            self.state["screen_receipt"] = deepcopy(receipt)
 
         self.finish(digest([receipt, self.audit_pins]), commit=close)
         self.admission_head = self.head
@@ -325,61 +380,22 @@ class Settlement(Meter):
 
     def failed_reprofile(self, folder, request, prior, authorization):
         source, closed, event = failed.reconcile(self, folder, request, prior, authorization)
-        self.state["source"] = deepcopy(source)
-        self._save()
-        self.action = self.child = self.profile_event = None
+        resume.register(self, source)
         return closed, event
 
-    def settle_reprofile(self, req, receipt):
-        if "synchronization" in receipt:
-            from switch_profile_feedback import validate
+    def recover_failed_reprofile(
+        self, folder, request, prefix, previous_sha256, *, audit_root=None
+    ):
+        return resume.recover(self, folder, request, prefix, previous_sha256, audit_root)
 
-            data = receipt["synchronization"]
-            validate(data, receipt["after_profile_sha256"])
-            require(
-                self.child and data["lease_sha256"] == self.child["lease_sha256"],
-                "synchronized profile belongs to a different lease",
-            )
-        source = deepcopy(self._source)
-        require(
-            self.child
-            and not self.active
-            and self.action in ("screen_and_reprofile", "reprofile_only")
-            and digest(req) == self.request["request_sha256"] == receipt["request_sha256"]
-            and req["step"] == len(source["leases"]) - 1
-            and "reprofile" not in source["leases"][-1]
-            and receipt["reprofile_phase"] in ("prefill", "decode")
-            and (
-                self.action != "reprofile_only"
-                or receipt["reprofile_phase"] == self.request["phase"]
-            )
-            and bound_sha(receipt["after_profile_sha256"])
-            and digest(
-                {
-                    k: v
-                    for k, v in receipt.items()
-                    if k
-                    not in (
-                        "after_profile_sha256",
-                        "reprofile_phase",
-                        "after_attribution_sha256",
-                        "synchronization",
-                    )
-                }
-            )
-            == self.last_screen,
-            "changed post-screen evidence",
-        )
-        source["leases"][-1]["reprofile"] = dict(
-            self.child,
-            request_sha256=digest(req),
-            reprofile_phase=receipt["reprofile_phase"],
-            after_profile_sha256=receipt["after_profile_sha256"],
-        )
-        self.state["source"] = deepcopy(source)
-        self._save()
-        self.action = self.child = self.profile_event = None
-        return source, digest(source)
+    def pending_reprofile_retry(self, request_sha256, previous_sha256):
+        return resume.pending(self, request_sha256, previous_sha256, _now())
+
+    def settle_reprofile(self, req, receipt):
+        return completed.settle(self, req, receipt)
+
+    def recover_paired_reprofile(self, request, receipt, prefix, previous_sha256, *, commit=False):
+        return completed.recover(self, request, receipt, prefix, previous_sha256, commit=commit)
 
     def register(self, payload):
         self._refresh()
@@ -420,7 +436,7 @@ class Settlement(Meter):
             price_sha256=digest(payload["price"]),
             hardware_sha256=self.grant["hardware_sha256"],
             clock_sha256=self.clock_sha256,
-            limit_ns=self.grant["limit_ns"],
+            limit_ns=self._source["header"]["limit_ns"],
             benchmark_limit_ns=payload["limit_ns"],
             decision_sha256=d,
             screen_ledger_sha256=digest(ledger),

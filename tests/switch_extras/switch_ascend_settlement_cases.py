@@ -60,6 +60,7 @@ class TestCoordinator(unittest.TestCase):
         )
         host.authorize = meter.authorize
         host.audit = meter.observe
+        host.after_baseline = meter.after_baseline
         host.settle_screen = meter.settle_screen
         host.settle_reprofile = meter.settle_reprofile
         profile, activate = host.open_profile, host.activate
@@ -228,6 +229,20 @@ class FailedReprofile(unittest.TestCase):
                 windows=[windows],
             )
             event.update(layout=layout, overlap_failure_sha256=digest(report["overlap_failure"]))
+        if not failed:
+            event.update(
+                after_profile_sha256=digest("after"),
+                exports=[
+                    dict(
+                        run_id=run,
+                        rank=i,
+                        activation_sha256=row["activation_sha256"],
+                        closed=True,
+                        csv_sha256=digest(["csv", run, i]),
+                    )
+                    for i, row in enumerate(ranks)
+                ],
+            )
         m.observe(event)
         if not failed:
             return
@@ -278,6 +293,133 @@ class FailedReprofile(unittest.TestCase):
             source_sha256=digest(self.source),
             receipt_sha256=digest(self.stream),
         )
+
+    def test_crash_after_close_or_after_registration_replays_only_the_durable_tail(self):
+        m = self.meter
+        folder, _ = self.capture(m, "first", failed=True, overlap=True)
+        event = deepcopy(m.profile_event)
+        audit = self.root / "audit"
+        audit.mkdir(mode=0o700)
+        path = audit / (digest(event) + ".json")
+        args = folder, self.req, self.allocation[0], self.auth["previous_sha256"]
+        restarted = self.open(allocation=self.allocation)
+        spent = restarted.report()["settled_card_ns"]
+        head = restarted.head
+        with self.assertRaises(ValueError):
+            restarted.recover_failed_reprofile(*args, audit_root=audit)
+        fx.cycle._record(path, dict(event, exports=["different"]))
+        with self.assertRaises(ValueError):
+            restarted.recover_failed_reprofile(*args, audit_root=audit)
+        path.write_bytes(json.dumps(event, sort_keys=True).encode())
+        for bad in (
+            (folder, self.req, self.source, args[-1]),
+            (folder, self.req, args[2], digest("foreign head")),
+            (folder, dict(self.req, step=1), *args[2:]),
+        ):
+            with self.assertRaises(ValueError):
+                restarted.recover_failed_reprofile(*bad, audit_root=audit)
+        self.assertEqual(self.open().head, head)
+        result = restarted.recover_failed_reprofile(*args, audit_root=audit)
+        self.assertEqual(result["event"], event)
+        self.assertEqual(result["authorization"], self.auth)
+        self.assertEqual(result["screen"], self.source["leases"][-1])
+        self.assertEqual(result["closed"]["lease_sha256"], m.child["lease_sha256"])
+        self.assertTrue(billing.recovery.waiting(restarted.state["source"]["leases"][-1]))
+        self.assertNotEqual(head, restarted.head)
+        again = self.open(allocation=self.allocation)
+        self.assertEqual(again.recover_failed_reprofile(*args, audit_root=audit), result)
+        self.assertEqual(again.head, restarted.head)
+        self.assertEqual(again.report()["settled_card_ns"], spent)
+        self.assertEqual(again.report()["settlements"], 2)
+
+    def test_signed_retry_survives_restart_but_never_opens_a_second_screen_or_child(self):
+        m = self.meter
+        auth = self.retry(m)
+        args = auth["request_sha256"], auth["previous_sha256"]
+        self.assertIsNone(m.pending_reprofile_retry(*args))
+        self.assertEqual(m.authorize(auth), digest(auth))
+        fresh = self.open(allocation=self.allocation)
+        fresh.approve = self.fail
+        saved = fresh.pending_reprofile_retry(*args)
+        self.assertEqual(saved, auth)
+        saved["run_id"] = "other"
+        with self.assertRaises(ValueError):
+            fresh.authorize(saved)
+        with self.assertRaises(ValueError):
+            fresh.pending_reprofile_retry(args[0], digest("foreign head"))
+        self.assertEqual(fresh.authorize(auth), digest(auth))
+        self.assertEqual(fresh.head, m.head)
+        self.assertEqual(fresh.report()["settlements"], 2)
+        with self.assertRaises(ValueError):
+            fresh._start("screen", "repeat")
+        folder, _ = self.capture(fresh, auth["run_id"], failed=True, overlap=True)
+        again = self.open(allocation=self.allocation)
+        self.assertIsNone(again.pending_reprofile_retry(*args))
+        with self.assertRaises(ValueError):
+            again.authorize(auth)
+        result = again.recover_failed_reprofile(folder, self.req, self.source, args[1])
+        self.assertIsNone(result["screen"])
+        self.assertEqual(result["authorization"], auth)
+        self.assertEqual(again.report()["settlements"], 3)
+        self.assertEqual(len(again.state["source"]["leases"][-1]["reprofile_failures"]), 2)
+
+    def test_unsettled_reprofile_cannot_be_recovered_or_started_twice(self):
+        m = self.meter
+        auth = self.retry(m)
+        m.authorize(auth)
+        m._start("reprofile", auth["run_id"])
+        other = self.open(allocation=self.allocation)
+        with self.assertRaises(ValueError):
+            other.pending_reprofile_retry(auth["request_sha256"], auth["previous_sha256"])
+        with self.assertRaises(ValueError):
+            other.recover_failed_reprofile(
+                self.root, self.req, self.source, auth["previous_sha256"]
+            )
+        self.assertTrue(other.report()["pending"])
+        m.abort()
+        with self.assertRaises(ValueError):
+            self.open(allocation=self.allocation)
+
+    def test_signed_retry_requires_the_same_private_exit_archive_and_unexpired_head(self):
+        auth = self.retry(self.meter, overlap=True)
+        self.meter.authorize(auth)
+        m = self.open(allocation=self.allocation)
+        m.approve = self.fail
+        audit = self.root / "audit"
+        audit.mkdir(mode=0o700)
+        m.audit_root = audit
+        args = auth["request_sha256"], auth["previous_sha256"]
+        event = m.state["reprofile_retry"]["exit"]["event"]
+        path = audit / (digest(event) + ".json")
+        with self.assertRaisesRegex(ValueError, "exit audit"):
+            m.authorize(auth)
+        fx.cycle._record(path, event)
+        with patch.object(time, "time_ns", return_value=self.grant["expires_unix_ns"]):
+            with self.assertRaisesRegex(ValueError, "expired"):
+                m.pending_reprofile_retry(*args)
+        self.assertEqual(m.pending_reprofile_retry(*args), auth)
+        # A newer durable journal record cannot resurrect a prior approval.
+        m._save()
+        with self.assertRaisesRegex(ValueError, "stale"):
+            m.authorize(auth)
+
+    def test_existing_decision_or_missing_original_keeps_exit_unregistered(self):
+        m = self.meter
+        folder, _ = self.capture(m, "first", failed=True)
+        fresh = self.open(allocation=self.allocation)
+        args = folder, self.req, self.allocation[0], self.auth["previous_sha256"]
+        start = folder / "reprofile-start.json"
+        raw = start.read_bytes()
+        start.write_text("{}", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            fresh.recover_failed_reprofile(*args)
+        start.write_bytes(raw)
+        (folder / "paired.json").write_text("{}", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            fresh.recover_failed_reprofile(*args)
+        with self.assertRaisesRegex(ValueError, "reconciliation"):
+            fresh.authorize(self.auth)
+        self.assertEqual(self.open().head, m.head)
 
     def test_paid_retry_never_screens_again_and_registers_each_failure_once(self):
         auth = self.retry(self.meter, overlap=True)
