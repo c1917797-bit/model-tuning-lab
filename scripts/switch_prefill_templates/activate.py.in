@@ -1,0 +1,86 @@
+def _model_entry(model):
+    # The GDN guard covers the two inner blocks. Also verify the actual decorated
+    # class entry that the continuation patch will wrap on this model instance.
+    hf = sys.modules[MODULE]
+    generic = sys.modules["transformers.utils.generic"]
+    data = Path(generic.__file__).read_bytes()
+    require(sha(data) == "@DECORATOR@", "unreviewed model entry decorator")
+    code = compile(data, generic.__file__, "exec", dont_inherit=True)
+    decorator = next(c for c in code.co_consts
+                     if isinstance(c, CodeType) and c.co_name == "can_return_tuple")
+    entry = type(model).forward
+    require(
+        type(entry) is FunctionType and entry.__code__ in decorator.co_consts
+        and entry.__globals__ is vars(generic) and entry.__module__ == MODULE
+        and entry.__qualname__ == "Qwen3NextForCausalLM.forward"
+        and entry.__defaults__ is entry.__kwdefaults__ is None
+        and len(entry.__closure__ or ()) == 1
+        and entry.__closure__[0].cell_contents is getattr(entry, "__wrapped__", None),
+        "unreviewed model entry",
+    )
+    source = Path(hf.__file__).read_bytes()
+    require(sha(source) == SOURCE, "unreviewed model entry source")
+    _native(hf, compile(source, hf.__file__, "exec", dont_inherit=True),
+            "Qwen3NextForCausalLM.forward", entry.__wrapped__, (None,) * 9 + (0,))
+    return entry
+
+
+@contextmanager
+def activate(model):
+    from contextlib import nullcontext
+    import torch
+
+    targets, original = _targets(model)
+    model_entry = _model_entry(model)
+    pid = os.getpid()
+    enabled = os.environ.get("@SWITCH@") == "1"
+    stats = dict(pid=pid, active=enabled, restored=False, hit=0, fallback=0, events=[])
+    path = Path(__file__).with_name("kernel.py")
+    source = path.read_bytes()
+    manifest = path.with_name("MANIFEST.json").read_bytes()
+    patch_sha = sha(Path(__file__).read_bytes())
+    payload = json.loads(manifest)["payload"]
+    require(
+        not path.is_symlink() and sha(source) == KERNEL == payload["kernel.py"]
+        and patch_sha == payload["patch.py"], "stale prefill payload",
+    )
+    identity = dict(
+        pid=pid, kind=KIND, role="cpu-worker", manifest_sha256=sha(manifest),
+        patch_sha256=patch_sha, kernel_sha256=KERNEL, source_sha256=SOURCE,
+    )
+
+    def event(tag):
+        stats["events"].append(
+            dict(identity, event="MST_PREFILL_" + tag, hit=stats["hit"], fallback=stats["fallback"])
+        )
+
+    def mark(key):
+        require(running and os.getpid() == pid and torch.get_num_threads() == 1,
+                "prefill used outside its worker or scope")
+        require(key in ("hit", "fallback"), "unknown prefill event")
+        stats[key] += 1
+        if stats[key] == 1:
+            event(key.upper())
+
+    running = False
+    context = nullcontext()
+    if enabled:
+        scope = {"__name__": "mst_prefill_kernel", "__file__": str(path)}
+        exec(compile(source, str(path), "exec", dont_inherit=True), scope)
+        context = scope["installed"](targets.copy(), mark, model=model)
+    try:
+        with context:
+            running = enabled
+            if enabled:
+                event("ACTIVE")
+            try:
+                yield stats
+            finally:
+                running = False
+    finally:
+        current, function = _targets(model)
+        require(os.getpid() == pid and function is original and _model_entry(model) is model_entry
+                and all(a is b for a, b in zip(current, targets)), "prefill ownership changed")
+        stats["restored"] = True
+        if enabled and stats["events"]:
+            event("ROLLBACK")

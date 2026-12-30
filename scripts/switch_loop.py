@@ -210,6 +210,9 @@ def observe(case, frozen, receipt):
 
 def main():
     import sys
+    if sys.argv[1:2] == ["prefill-state"]:
+        from switch_prefill_review import main as prefill_main
+        return prefill_main(sys.argv[2:])
     if sys.argv[1:2] == ["gdn-controls"]:
         from switch_gdn_diagnose import main as controls_main
         return controls_main(sys.argv[2:])
