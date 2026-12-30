@@ -5,13 +5,17 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
 MODULES = (
     "switch_ascend_probe_worker.py",
     "switch_ascend_profile_worker.py",
     "switch_ascend_trace_worker.py",
+    "switch_ascend_trace_merge.py",
+    "switch_ascend_trace_reader.py",
+    "switch_ascend_trace_rpc.py",
+    "switch_ascend_trace_binding.py",
 )
 README = b"""# Ascend worker instrumentation
 
@@ -26,6 +30,9 @@ private runner and collects raw exports under the assigned rank directory.
 The logical-state observer is installed on a separate authorized eager session
 with its own input contract and a trusted logical cache reader. It must not be
 attached to benchmark, screening, or quality workers.
+The TP protocol requires the reviewed V1 0.30.0 sources, an isolated TP CPU
+group, one uncached text request and one controller per exclusive allocation.
+Stop the state observer before releasing any active upstream binding checks.
 Quality runs use independent rank inspection. Any separately approved
 candidate patch is restricted to the optimized arm and must be disabled
 and verified before engine shutdown. This archive contains no candidate.
@@ -75,6 +82,23 @@ def _contents():
             k: dict(versions=row["versions"], sources=row["sources"]) for k, row in images.items()
         },
         controllers=dict(
+            paged_state=dict(
+                module="switch_ascend_trace_rpc",
+                entry="dispatch",
+                start="install",
+                step="sample",
+                stop="release",
+                recovery="abort",
+                release="0.30.0",
+            ),
+            upstream_binding=dict(
+                module="switch_ascend_trace_binding",
+                entry="dispatch",
+                start="install",
+                stop="release",
+                recovery="abort",
+                release="0.30.0",
+            ),
             state=dict(
                 module="switch_ascend_trace_worker",
                 entry="Observer",

@@ -52,7 +52,7 @@ def _mapping(values):
     return type(values) in (tuple, list) and all(type(i) is int and i >= 0 for i in values)
 
 
-def _logical(row, kind, seq, device, occupied):
+def _logical(row, kind, seq, device, occupied, *, gather=None, index=None):
     """Select active physical slices only. No raw padding, free blocks or other request slots."""
     import torch
 
@@ -67,12 +67,21 @@ def _logical(row, kind, seq, device, occupied):
             isinstance(tensor, torch.Tensor)
             and tensor.device == device
             and tensor.layout == torch.strided
-            and tensor.is_contiguous()
             and tensor.numel() > 0,
             "unsupported cache storage",
         )
-        start = tensor.data_ptr()
-        end = start + tensor.element_size() * tensor.numel()
+        # A cache arena may interleave recurrent and convolution slots with padding.
+        # Permit dense transposed rows but never overlapping strides or aliased live slices.
+        width = 1
+        for stride, size in sorted(zip(tensor.stride()[1:], tensor.shape[1:])):
+            if size > 1:
+                _check(stride == width, "overlapping or gapped cache axes")
+                width *= size
+        _check(tensor.stride(0) >= width, "overlapping physical cache rows")
+
+    def claim(value, block):
+        start = value[block].data_ptr()
+        end = start + value.element_size() * value[block].numel()
         _check(
             start > 0 and all(end <= a or start >= b for a, b in occupied), "aliased cache storage"
         )
@@ -96,6 +105,8 @@ def _logical(row, kind, seq, device, occupied):
         )
 
         def select(value):
+            for page in pages:
+                claim(value, page)
             parts = [
                 _host(value[p, : min(size, seq - j * size)], device) for j, p in enumerate(pages)
             ]
@@ -116,22 +127,29 @@ def _logical(row, kind, seq, device, occupied):
         )
 
         def select(value):
+            claim(value, slot)
             return _host(value[slot : slot + 1], device)
 
         mapping = (slot,)
-    return {k: _fingerprint(select(row[k])) for k in roles}, mapping
+    data = {k: select(row[k]) for k in roles}
+    if gather is not None:
+        data = gather(data, kind=kind, index=index, length=seq)
+    return {k: _fingerprint(data[k]) for k in roles}, mapping
 
 
 class Observer:
     """One prompt, one actual model forward per step. No service credentials are produced here."""
 
-    def __init__(self, model, modules, reader, *, spec, prompt_ids, request_id, device):
+    def __init__(
+        self, model, modules, reader, *, spec, prompt_ids, request_id, device, gather=None
+    ):
         import torch
 
         self.device = torch.device(device)
         self.model = model
         self.layers = list(modules)
         self.reader = reader
+        self.gather = gather
         self.spec = deepcopy(spec)
         self.request_id = request_id
         self.expected = list(prompt_ids)
@@ -209,7 +227,9 @@ class Observer:
                 and row["length"] == length,
                 "cache request, layer or logical length drift",
             )
-            state, mapping = _logical(row, kind, length, self.device, occupied)
+            state, mapping = _logical(
+                row, kind, length, self.device, occupied, gather=self.gather, index=i
+            )
             old = self.maps.get(i, ())
             _check(mapping[: len(old)] == old, "cache ownership or block mapping changed")
             self.maps[i] = mapping

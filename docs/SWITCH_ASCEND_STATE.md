@@ -28,7 +28,7 @@ frozen_case = quote["case"]
 
 只有 `review_integration` 进入下列流程。服务采集仍需单独授权。按 [既有适配协议](SWITCH_ADAPTATION.md) 保留 `bindings.json`、被核验的接口源码、`native.trace.json`、`adapted.trace.json`、两臂摘要、`result.json` 与有效的独立 `review.json`。两臂均运行目标权重。每步核对隐藏状态、逻辑 K/V 或卷积与递归状态、末位 logits、生成 token 及缓存交接。物理分页、分片和跨 Rank 合并需要服务侧可信采集器提供正确的逻辑形状。仓内 CPU 采集器的离线输出不能充当此证据。
 
-服务侧可复用[逐层观察器](SWITCH_ASCEND_TRACE.md)的实例挂钩及撤销验证。当前只支持单 Rank 同步 Eager 的完整逻辑状态。尚需对接具体版本的块表读取和服务驱动，禁止将此路径当作 TP4 证据。
+服务侧可复用[逐层观察器](SWITCH_ASCEND_TRACE.md)的实例挂钩及撤销验证。单 Rank 和多 Rank 分开核对。在已审的 0.30.0 镜像中，TP4 使用[专用宿主](SWITCH_ASCEND_TRACE_HOST.md)冻结每个进程和物理映射。服务证据保留逐 Rank 释放记录，禁止用单 Rank 或 CPU 结果代替。
 
 ## 用第一份审核重建筛选工单
 

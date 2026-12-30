@@ -50,8 +50,34 @@ def spec(role):
     )
 
 
+# Exact V1 source bytes and unbound call forms for the reviewed 0.30.0 image.
+# Never whitelist a decorator, package path, class or method name on its own.
+_ASCEND_FORWARDS = {
+    "model": (
+        "qwen3_5.py",
+        "3abeac36180df7bd1bd96b1a7c698a8f212d92c063026420cbdd16d1980e90e6",
+        "Qwen3_5ForConditionalGeneration.forward",
+        ("input_ids", "positions"),
+    ),
+    "graph": (
+        "qwen3_next.py",
+        "4fa5112ac2bf7886d41d9e1f6c3da8793620d1ec49c961b31e9609459a6a7f7a",
+        "Qwen3NextDecoderLayer.forward",
+        ("hidden_states", "residual", "positions"),
+    ),
+}
+
+
+def ascend_specs():
+    return {
+        role: dict(file=file, source_sha256=pin, symbol=symbol, positional=1, keywords=list(keys))
+        for role, (file, pin, symbol, keys) in _ASCEND_FORWARDS.items()
+    }
+
+
 def recognized(record):
-    return any(digest(record) == digest(spec(role)) for role in ROLES)
+    pin = digest(record)
+    return any(pin == digest(slot) for slot in (*map(spec, ROLES), *ascend_specs().values()))
 
 
 def draft(source, target, model_path, costs, *, pins=None):

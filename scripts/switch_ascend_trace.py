@@ -1,4 +1,4 @@
-"""Collect a paired state review on an already authorized, isolated single-rank host."""
+"""Collect paired logical state traces on an authorized, isolated decoder or V1 TP group."""
 
 from copy import deepcopy
 import json
@@ -8,6 +8,7 @@ import secrets
 import switch_adaptation as adaptation
 import switch_ascend_state as state
 import switch_ascend_trace_worker as worker
+import switch_ascend_trace_driver as driver
 import switch_state_trace as contract
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
@@ -110,7 +111,9 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
     spec = work["state_probe"]
     cfg = case["baseline"]
     require(
-        all(type(cfg[k]) is int and cfg[k] == 1 for k in ("tp", "pp", "dp"))
+        type(cfg["tp"]) is int
+        and 1 <= cfg["tp"] <= case["hardware"]["devices"]
+        and all(type(cfg[k]) is int and cfg[k] == 1 for k in ("pp", "dp"))
         and all(cfg[k] == 0 for k in ("graph", "mtp", "prefix_cache"))
         and (not case.get("chunked_prefill", True) or cfg["prefill_chunk"] >= spec["prompt_tokens"])
         and cfg["max_num_batched_tokens"] >= spec["prompt_tokens"]
@@ -118,8 +121,11 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
         and digest(ticket["prompt_ids"]) == spec["input_sha256"]
         and spec["weights_sha256"] == case["checkpoints"]["target"]["weights_sha256"]
         and digest(ticket["state_probe"]) == digest(case["state_probe"]),
-        "need one eager, unsplit, uncached target probe on a single rank",
+        "need one eager, unsplit, uncached target probe on a single TP group",
     )
+    paged = cfg["tp"] > 1
+    layout = driver.shards.make_layout(case)
+    pins = driver.rpc.pins()
     root = Path(folder).absolute()
     require(
         root.is_dir() and root.resolve() == root and not root.is_symlink(),
@@ -135,13 +141,22 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
     adaptation.preflight(root, work, case, bindings)
     pin = worker.code_pin()
     require(pin == script_id("switch_ascend_trace_worker.py"), "different observer code")
-    producer = digest([script_id("switch_ascend_trace.py"), pin])
+    producer = digest(
+        [
+            script_id("switch_ascend_trace.py"),
+            pin,
+            script_id("switch_ascend_trace_driver.py"),
+            pins,
+            layout,
+            paged,
+        ]
+    )
     binding = digest([bindings["active"], bindings["checks"]])
     seen, activations, requests, releases = set(), set(), set(), set()
     exits, traces = [], []
     for arm in ("native", "adapted"):
         doc = dict(
-            schema="switch-state-trace/v1",
+            schema=contract.PAGED_SCHEMA if paged else "switch-state-trace/v1",
             scope="service",
             arm=arm,
             producer_sha256=producer,
@@ -163,6 +178,9 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
                 runtime_sha256=runtime_sha256,
                 weights_sha256=spec["weights_sha256"],
                 worker_sha256=pin,
+                tp=cfg["tp"],
+                layout_sha256=digest(layout),
+                pins=deepcopy(pins),
                 producer_sha256=producer,
                 binding_sha256=doc.get("binding_sha256"),
             )
@@ -174,7 +192,11 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
                     activation not in activations and key not in requests,
                     "reused service activation",
                 )
-                result = _observe(session, permit, ticket)
+                if paged:
+                    require("engine" in session, "TP state needs the metered V1 engine")
+                    result = driver.observe(session, permit, ticket)
+                else:
+                    result = _observe(session, permit, ticket)
                 activations.add(activation)
                 requests.add(key)
             require(
@@ -195,6 +217,8 @@ def collect(folder, ticket, *, ticket_sha256, runtime_sha256, author, authorize,
                     observation=result,
                 )
             )
+        if paged:
+            doc["rank_proof_sha256"] = digest([ticket_sha256, exits[-spec["repeats"] :]])
         summary = contract.summarize(doc, work, case, arm, binding, seen)
         _save(root, arm + ".trace.json", doc)
         _save(root, arm + ".json", summary)

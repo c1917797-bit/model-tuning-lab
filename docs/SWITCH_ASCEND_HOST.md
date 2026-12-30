@@ -11,7 +11,7 @@ python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json -
 python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.1.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.2.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
 [已核对的版本清单](../configs/switch_ascend_images.json)固定两个镜像组合、九个源文件的 SHA-256。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。
@@ -25,7 +25,7 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 ## 生成审核输入
 
-1. 从[独立原文](SWITCH_ASCEND_COHORT.md)构建筛选负载。缺目标参考时，先单独审核并结算[原生参考采集](SWITCH_ASCEND_REFERENCES.md)。再用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。缺证明先保留工单。
+1. 从[独立原文](SWITCH_ASCEND_COHORT.md)构建筛选负载。缺目标参考时，先单独审核并结算[原生参考采集](SWITCH_ASCEND_REFERENCES.md)。再用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。多 Rank 的短样本必须先完成[上游接口核对](SWITCH_ASCEND_TRACE_INTERFACES.md)和[逐次授权与结算](SWITCH_ASCEND_TRACE_HOST.md)。缺证明先保留工单。
 2. 用[审核草案生成器](SWITCH_ASCEND_REVIEW.md)为所有候选绑定镜像、观察包、实际配置和独立四档报价。审核方核实旧最优依据和硬件条件，再冻结正式审核摘要。
 3. 报价册与调度初始分配改变了工单身份。按状态审核说明重建筛选阶段的工单和集成绑定，禁止直接复用报价阶段的证明。只有就绪阶段才交由运行器执行。
 

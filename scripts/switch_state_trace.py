@@ -3,6 +3,8 @@
 from switch_trial import digest, require, script_id
 from validate_monkeypatch_package import digest as sha
 
+PAGED_SCHEMA = "switch-ascend-paged-trace/v1"
+
 
 def freeze(case, layout):
     p = case["state_probe"]
@@ -58,7 +60,7 @@ def cache_digest(layers):
     return digest([{k: v for k, v in layer.items() if k != "hidden"} for layer in layers])
 
 
-def _step(row, i, case, spec, previous):
+def _step(row, i, case, spec, previous, *, paged=False):
     require(
         isinstance(row, dict)
         and set(row) == {"input_sha256", "token_sha256", "logits", "layers", "cache_before_sha256"}
@@ -100,9 +102,11 @@ def _step(row, i, case, spec, previous):
             v = d["linear_num_value_heads"]
             kd, vd = d["linear_key_head_dim"], d["linear_value_head_dim"]
             width = 2 * d["linear_num_key_heads"] * kd + v * vd
-            _tensor(
-                layer["conv"], [1, width, d["linear_conv_kernel_dim"]], (dtype,), label + "conv"
-            )
+            # V1 stores only the causal history with speculation disabled. The offline
+            # reference records a full kernel. Never pad or silently accept either length.
+            history = d["linear_conv_kernel_dim"] - int(paged)
+            require(history > 0, "missing causal history")
+            _tensor(layer["conv"], [1, width, history], (dtype,), label + "conv")
             _tensor(layer["recurrent"], [1, v, kd, vd], (dtype, "FP32"), label + "recurrent")
 
 
@@ -117,6 +121,68 @@ def difference(left, right):
             if a[key] != b[key]:
                 return dict(step=i, layer=None, role=key)
     return None
+
+
+def check_ranks(observation, traces, case):
+    """Replay the paired observer releases against the exact per-arm trace hashes."""
+    spec, tp = case["state_probe"], case["baseline"]["tp"]
+    n = spec["repeats"]
+    ticket = sha(observation["ticket_sha256"], "service ticket")
+    exits = observation["exits"]
+    require(len(exits) == 2 * n and len(traces) == 2 and tp > 1, "incomplete TP observations")
+    seen = set()
+
+    def unique(pin):
+        require(sha(pin, "observation") not in seen, "reused service or TP process observation")
+        seen.add(pin)
+
+    for arm, trace in enumerate(traces):
+        records = exits[arm * n : (arm + 1) * n]
+        require(
+            trace["rank_proof_sha256"] == digest([ticket, records]) and len(trace["runs"]) == n,
+            "changed TP observation or order",
+        )
+        for item, run in zip(records, trace["runs"]):
+            for key in ("permit_sha256", "activation_sha256", "release_sha256"):
+                unique(item[key])
+            data = item["observation"]
+            rows = data["ranks"]
+            unique(data["job_sha256"])
+            require(
+                item["run_sha256"] == digest(run)
+                and data["scope"] == "device_capture"
+                and data["released"] is True
+                and data["complete"] is True
+                and len(rows) == len(data["workers"]) == tp
+                and run["run_id"] == data["run_id"] == digest([r["run_id"] for r in rows]),
+                "missing TP run or process",
+            )
+            unique(rows[0]["request_sha256"])
+            worker = sha(rows[0]["worker_sha256"], "observer")
+            steps = digest(run["steps"])
+            frames = (2 * spec["decode_steps"] + 1) * case["model"]["structure"][
+                "num_hidden_layers"
+            ]
+            require(
+                [r["rank"] for r in rows] == list(range(tp))
+                and {r["device"] for r in rows} == {f"npu:{i}" for i in range(tp)},
+                "missing TP process or device",
+            )
+            for state, r in zip(data["workers"], rows):
+                unique(state)
+                unique(r["run_id"])
+                sha(r["mapping_sha256"], "cache mapping")
+                require(
+                    r["scope"] == "device_capture"
+                    and r["released"] is True
+                    and r["complete"] is True
+                    and r["frames"] == frames
+                    and r["state_sha256"] == state
+                    and r["steps_sha256"] == steps
+                    and r["request_sha256"] == rows[0]["request_sha256"]
+                    and r["worker_sha256"] == worker,
+                    "inconsistent TP release",
+                )
 
 
 def summarize(trace, work, case, arm, binding, seen):
@@ -140,9 +206,23 @@ def summarize(trace, work, case, arm, binding, seen):
     if arm == "adapted":
         keys.add("binding_sha256")
         require(trace.get("binding_sha256") == binding, "wrong active implementation")
+    paged = trace.get("schema") == PAGED_SCHEMA
+    if paged:
+        keys.add("rank_proof_sha256")
+        sha(trace.get("rank_proof_sha256"), "rank proof")
     require(
         set(trace) == keys
-        and trace["schema"] == "switch-state-trace/v1"
+        and (
+            trace["schema"] == "switch-state-trace/v1"
+            or (
+                paged
+                and trace["scope"] == "service"
+                and type(case["baseline"]["tp"]) is int
+                and case["baseline"]["tp"] > 1
+                and all(case["baseline"][key] == 0 for key in ("mtp", "graph", "prefix_cache"))
+                and case["baseline"]["pp"] == case["baseline"]["dp"] == 1
+            )
+        )
         and trace["arm"] == arm
         and trace["request_sha256"] == digest(work)
         and trace["scope"] in ("offline", "service")
@@ -172,7 +252,7 @@ def summarize(trace, work, case, arm, binding, seen):
         seen.add(identity)
         prev = None
         for i, row in enumerate(run["steps"]):
-            _step(row, i, case, spec, prev)
+            _step(row, i, case, spec, prev, paged=paged)
             prev = row
         if num:
             change = difference(runs[0]["steps"], run["steps"])

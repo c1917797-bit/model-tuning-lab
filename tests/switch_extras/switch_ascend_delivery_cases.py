@@ -51,8 +51,11 @@ import json,sys
 sys.path.insert(0,sys.argv[1])
 import switch_ascend_probe_worker as rank, switch_ascend_profile_worker as profile
 import switch_ascend_trace_worker as trace
+import switch_ascend_trace_merge as merge, switch_ascend_trace_reader as reader
+import switch_ascend_trace_rpc as rpc, switch_ascend_trace_binding as binding
 assert not any(k in sys.modules for k in ('torch','torch_npu','vllm','acl','switch_trial'))
-print(json.dumps([rank.code_pin(),profile.code_sha256(),trace.code_pin()]))
+print(json.dumps([rank.code_pin(),profile.code_sha256(),trace.code_pin(),
+                  merge.code_pin(),reader.code_pin(),rpc.code_pin(),binding.code_pin()]))
 """
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", "-c", program, str(archive / pkg.NAME / "scripts")],

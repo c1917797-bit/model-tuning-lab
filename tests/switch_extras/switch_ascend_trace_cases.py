@@ -334,8 +334,17 @@ class AscendTrace(unittest.TestCase):
                     activate=cpu,
                 )
 
-            with self.assertRaisesRegex(ValueError, "single rank"):
+            case["baseline"]["pp"] = 2
+            with self.assertRaisesRegex(ValueError, "single TP group"):
                 collect(digest)
+            case["baseline"]["pp"] = 1
+            with self.assertRaisesRegex(ValueError, "not authorized"):
+                collect(lambda req: None)
+            self.assertFalse(activated)
+            with self.assertRaisesRegex(ValueError, "metered V1"):
+                collect(digest)
+            self.assertEqual(activated, ["native"])
+            activated.clear()
             case["baseline"].update(tp=1, kv_cache_gib=32)
             with self.assertRaisesRegex(ValueError, "not authorized"):
                 collect(lambda req: None)

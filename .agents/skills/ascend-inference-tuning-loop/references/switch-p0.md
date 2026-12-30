@@ -6,6 +6,10 @@ Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) a
 missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.
 Verify both deterministic passes and release before binding the original case.
 Use [logical state capture](../../../../docs/SWITCH_ASCEND_TRACE.md) only within its supported rank layout.
+For 0.30.0 TP4, prepare [source bindings](../../../../docs/SWITCH_ASCEND_TRACE_INTERFACES.md)
+and use the [metered TP host](../../../../docs/SWITCH_ASCEND_TRACE_HOST.md). Recheck worker
+identity, GDN history width, head order, logical pages and every rank release on replay.
+Keep CPU collectives, timing measurements and real service evidence separate.
 Freeze the [state probes](../../../../docs/SWITCH_ASCEND_STATE.md) before constructing the
 [review draft](../../../../docs/SWITCH_ASCEND_REVIEW.md). Rebuild the screening contract after allocation.
 Use both model roots for [public evaluation](../../../../docs/SWITCH_ASCEND_PUBLIC_QUALITY.md).

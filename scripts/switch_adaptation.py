@@ -224,11 +224,14 @@ def _pair(root, work, record, case):
         states.append(digest(phases))
     if traces:
         require(
-            traces[0]["producer_sha256"] == traces[1]["producer_sha256"],
+            traces[0]["schema"] == traces[1]["schema"]
+            and traces[0]["producer_sha256"] == traces[1]["producer_sha256"],
             "different probe producers",
         )
         change = state_trace.difference(*(t["runs"][0]["steps"] for t in traces))
         require(not change, f"first adapted state mismatch {change}")
+        if traces[0]["schema"] == state_trace.PAGED_SCHEMA:
+            state_trace.check_ranks(_load(root, "service-observation.json"), traces, case)
     require(len(ids) == 2 and states[0] == states[1], "reused run or different target states")
     return states[0]
 
