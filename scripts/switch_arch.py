@@ -20,6 +20,9 @@ _TEXT = {
     "qwen3_5": "qwen3_5_text", "qwen3_5_moe": "qwen3_5_moe_text",
     "qwen3_5_text": "qwen3_5_text", "qwen3_5_moe_text": "qwen3_5_moe_text",
 }
+_GDN_DIMS = ("linear_num_key_heads", "linear_num_value_heads", "linear_key_head_dim",
+             "linear_value_head_dim", "linear_conv_kernel_dim")
+_FULL_DIMS = ("num_attention_heads", "num_key_value_heads", "head_dim")
 
 
 def _digest(obj):
@@ -105,9 +108,10 @@ def inspect_config(path):
     nodes = ["model", "attention", "cache", "ffn", "graph"]
     if hybrid:
         nodes.append("linear_attention")
-        for key in ("linear_num_key_heads", "linear_num_value_heads",
-                    "linear_key_head_dim", "linear_value_head_dim", "linear_conv_kernel_dim"):
+        for key in _GDN_DIMS:
             dims[key] = _number(text, key)
+        if dims["linear_num_value_heads"] % dims["linear_num_key_heads"]:
+            raise ValueError("inconsistent GDN key/value heads")
     experts = _number(text, "num_experts", 0, 0)
     if bool(experts) != ("moe" in family or family == "qwen3_next"):
         raise ValueError("missing or inconsistent expert layout")
@@ -138,30 +142,38 @@ def inspect_config(path):
               text.get("dtype"), text.get("torch_dtype"),
               root.get("quantization_config"), text.get("quantization_config")]
 
-    def fields(prefixes, keys=()):
+    def fields(prefixes, keys=(), *, contains=(), omit=()):
         # A wrapper and its text_config may both specify the same setting.
         # Never choose a framework-dependent precedence during offline review.
         def select(cfg):
-            return {k: v for k, v in cfg.items() if k.startswith(prefixes) or k in keys}
+            return {k: v for k, v in cfg.items() if k not in omit and
+                    (k.startswith(prefixes) or k in keys or any(term in k for term in contains))}
         return [select(text), select(root) if root is not text else {}]
 
-    shared = [dims, layout, fields(
+    # Only the reviewed projection dimensions are branch-local. Preserve
+    # unknown head/linear settings and explicit wrapper declarations for review.
+    shared = [layout, fields(
         ("head_", "rope_", "attention_", "linear_"),
-        ("full_attention_interval", "rms_norm_eps"),
+        ("hidden_size", "num_hidden_layers", "layer_types", "full_attention_interval", "rms_norm_eps"),
+        omit=_GDN_DIMS + _FULL_DIMS,
     )]
     attention = [shared, fields(
         ("attn_", "output_gate_", "rotary_"),
-        ("partial_rotary_factor", "sliding_window", "use_sliding_window", "max_window_layers"),
+        _FULL_DIMS + ("partial_rotary_factor", "sliding_window", "use_sliding_window", "max_window_layers"),
     )]
-    linear = [shared, fields(("mamba_", "ssm_", "gdn_", "recurrent_"), ("hidden_act",))]
+    linear = [shared, fields(
+        ("mamba_", "ssm_", "gdn_", "recurrent_"), _GDN_DIMS + ("hidden_act",),
+    )]
     # KV and recurrent state are handed between steps. A new interpretation
     # of either one also invalidates a reused cache or speculative path.
     cache = [attention, linear if hybrid else None, fields(
         ("cache_", "kv_cache_"), ("max_position_embeddings", "use_cache"),
     )]
-    ffn = [{k: v for k, v in text.items()
-            if "expert" in k or "intermediate" in k or k.startswith(("mlp_", "hidden_act"))},
-           fields(("moe_", "router_"), ("decoder_sparse_step", "norm_topk_prob"))]
+    ffn = fields(
+        ("mlp_", "hidden_act", "moe_", "router_"),
+        ("hidden_size", "decoder_sparse_step", "norm_topk_prob"),
+        contains=("expert", "intermediate"),
+    )
     # Draft layers consume the decoder FFN and can share input and output weights.
     # Keep wrapper-level declarations even when absent from the text config.
     mtp_settings = fields(
@@ -174,7 +186,8 @@ def inspect_config(path):
         ("vision_", "visual_", "image_", "video_", "pixel_", "mm_", "multimodal_",
          "multi_modal_", "projector_", "deepstack_", "processor_", "preprocessor_"),
         ("patch_size", "spatial_merge_size", "merge_size", "temporal_patch_size",
-         "in_channels", "num_channels", "tokens_per_second", "second_per_grid_ts"),
+         "in_channels", "num_channels", "tokens_per_second", "second_per_grid_ts",
+         "language_model_only"),
     )
     parts = {
         "model": semantic, "graph": semantic, "attention": attention, "linear_attention": linear,

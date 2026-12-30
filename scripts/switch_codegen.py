@@ -40,6 +40,16 @@ def _read(path):
     return path.read_bytes()
 
 
+def supports_silu_mul_shape(shape):
+    """Keep candidate admission and package rendering on the same shape contract."""
+    return (
+        type(shape) is list
+        and 1 <= len(shape) <= 5
+        and all(type(i) is int and i > 0 for i in shape)
+        and math.prod(shape) <= 4194304
+    )
+
+
 def _render(task):
     if type(task) is dict and task.get("kind") == "rms_norm_gated":
         from switch_gated_norm import render
@@ -63,13 +73,7 @@ def _render(task):
         type(task["graph_sha256"]) is str and re.fullmatch("[a-f0-9]{64}", task["graph_sha256"]),
         "missing graph identity",
     )
-    _check(
-        type(shape) is list
-        and 1 <= len(shape) <= 5
-        and all(type(i) is int and i > 0 for i in shape)
-        and math.prod(shape) <= 4194304,
-        "unsupported shape",
-    )
+    _check(supports_silu_mul_shape(shape), "unsupported shape")
     key = _sha(_json(task))[:16]
     block = min(1024, max(64, 1 << (math.prod(shape) - 1).bit_length()))
     cases = []

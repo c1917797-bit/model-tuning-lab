@@ -4,6 +4,8 @@
 
 ## 先核对输入
 
+“用 query_rewrite 验证换模后 Batch 1/5/8/16”也执行本协议。[性能优化 Skill](../../.agents/skills/ascend-performance-optimization/references/optimization-contract.md)在只改配置、复用框架或[算子超限后改用已有实现](../../docs/SWITCH_GRAPH.md)时保留四档。回退后应重新核对实际运行配置和配对对照，不能沿用旧实现的计时。字节长度压力检查只用于发现算法边界。
+
 在仓库根目录运行 `python -B scripts/verify_main.py` 时，默认检查会核对原文件字节、357 条请求、两份维护者 Skill 和可复制的长期目标。也可以单独运行以下命令。它只需要仓库基础检查环境，无需模型、分词器或设备。
 
 ~~~sh

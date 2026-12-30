@@ -13,11 +13,15 @@
 | 配置变化 | 还要复核的组件（存在时） |
 |---|---|
 | `attn_output_gate`、`output_gate_type`、`partial_rotary_factor`、滑窗设置 | 全注意力、缓存、MTP |
+| `num_attention_heads`、`num_key_value_heads`、`head_dim` | 全注意力、缓存、MTP |
+| GDN 的键值头数、头维度或 `linear_conv_kernel_dim` | 线性注意力、缓存、MTP |
+| `rms_norm_eps`、层序或尚未归类的 `linear_*` 参数 | 两条注意力分支、缓存、MTP |
+| 内外层的 `hidden_act` | 前馈、线性注意力及其缓存、MTP |
 | `mamba_ssm_dtype` 等递归状态设置 | 线性注意力、缓存、MTP |
 | `kv_cache_dtype`、最大位置、缓存开关 | 缓存、MTP |
 | `mtp_use_dedicated_embeddings` | MTP |
 | 文本前馈宽度或专家路由设置 | 前馈、依赖前馈的 MTP |
-| 图像或视频 token ID、视觉投影、合并尺寸 | 视觉 |
+| 图像或视频 token ID、视觉投影、合并尺寸、`language_model_only` 开关 | 视觉 |
 | 仅改变 `transformers_version` 或增加未知字段 | 由模型与图接口复核，未知字段的组件依赖仍需人工确认 |
 
 仅移动配置位置时，根对象及文本对象中的字符串 `_name_or_path` 不改变组件签名。
@@ -27,6 +31,10 @@
 
 外层与内层的 MTP 层数、共享设置、视觉配置和同一视觉 token ID 显式冲突时停止。[差异与反例](../tests/switch_extras/switch_aux_signature_cases.py)覆盖独立复用、缺省和冲突。签名不替代[文件与输入核验](SWITCH_AUXILIARY.md)。
 
+线性注意力的值头数必须是键头数的整数倍。仅对已核实的投影维度和卷积核宽度分开计算依赖。其余共享字段仍保守复核。外层前馈宽度与激活设置也会影响候选筛选。签名不决定同名字段冲突时的优先级，权重核验仍可拒绝配置。
+
+例子见[混合架构反例](../tests/switch_extras/switch_arch_branches_cases.py)。单改线性卷积核宽度 4 到 5，全注意力的投影形状未变。旧版误排除独立的全注意力复用项，最优解估价 4.0 小时。新版选择复用全注意力、适配递归状态和复核接口，合计 2.1 小时。估价来自合成目录，不能用作真实工时或加速结论。后续遇到[算子容量限制](SWITCH_GRAPH.md)仍要保留完整的[四档业务验收](../benchmarks/query_rewrite/README.md)。
+
 ## 离线复核
 
 在仓库根目录使用已安装 SciPy 的 CPU 环境运行下列测试。
@@ -34,6 +42,7 @@
 ```sh
 python -B -m unittest discover -s tests -p 'test_switch_arch.py'
 python -B -m unittest discover -s tests/switch_extras -p 'switch_signature_cases.py'
+python -B -X utf8 tests/switch_extras/switch_arch_branches_cases.py -v
 python -B -m unittest discover -s tests/switch_extras -p 'switch_decisions.py'
 python -B -m unittest discover -s tests/switch_extras -p 'switch_transition_cases.py'
 python -B -m unittest discover -s tests/switch_extras -p 'switch_integration*.py'

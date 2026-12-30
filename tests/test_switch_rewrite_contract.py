@@ -122,8 +122,37 @@ class SwitchRewriteContract(unittest.TestCase):
         self.assertIn("固定 Batch 1、5、8、16", goal)
         self.assertIn("在线并发 1、5、8、16", goal)
 
+    def test_performance_optimizer_keeps_the_workload_after_a_fallback(self):
+        ref = "ascend-performance-optimization/references/optimization-contract.md"
+        text = (ROOT / ".agents/skills" / ref).read_text(encoding="utf-8")
+        for term in (
+            "benchmarks/query_rewrite/README.md",
+            "query_rewrite.jsonl",
+            "fixed Batch 1, 5, 8, 16",
+            "357 physical rows",
+            "320 primary rows",
+            "37 supplemental rows",
+            "new_native",
+            "old_best",
+            "joint rewrite inspect",
+            "joint rewrite report",
+        ):
+            self.assertIn(term, text)
+        loop = ROOT / self.catalog[LOOP]["path"] / "references/switch-p0.md"
+        self.assertIn(ref, loop.read_text(encoding="utf-8"))
+        for task in (
+            "算子回退后用我给定的数据集进行性能测试",
+            "用 query_rewrite 验证换模后 Batch 1/5/8/16",
+        ):
+            self.assertIn(BENCHMARK, routing.select(self.catalog, task, ".agents/skills/" + ref))
+
     def test_performance_requests_reach_both_entry_points(self):
         for task in (
+            "用我给定的数据集进行性能测试这个要求也沉淀到我的维护者skill的代码仓中",
+            "算子回退后用我给定的数据集进行性能测试",
+            "用 query_rewrite 验证换模后 Batch 1/5/8/16",
+            "用 query_rewrite 验证换模后固定 Batch 1、5、8、16",
+            "用 query_rewrite 跑换模后四档",
             "用我给定的数据集进行性能测试",
             "用我给定的数据集做性能测试",
             "换模后跑固定 Batch 1/5/8/16",

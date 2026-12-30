@@ -177,6 +177,32 @@ def operator(
         catalog = costs["catalog"]
     graph = switch_graph.analyze(model, catalog, config_path=config)
     save(out / "graph.json", graph)
+    if graph.get("excluded") and graph["plan"] and not graph["gaps"] and binding is None:
+        # A feasible fallback is a review candidate only for the attributed site.
+        bound = switch_traffic.opportunity(profile, {})
+        source = bound.get("source", {})
+        nodes = {node["id"]: node for node in graph["nodes"]}
+        blocked = {
+            key: reason
+            for key, reason in graph["excluded"].items()
+            if graph["matches"][key]["implementation"] == hot["label"]
+            and graph["matches"][key]["source_line"] == source.get("line")
+            and nodes[graph["matches"][key]["output"]]["shape"] == shape
+        }
+        if (
+            bound.get("exposed")
+            and graph["source_sha256"] == source.get("sha256")
+            and graph["dtype"] == dtype
+            and len({graph["matches"][key]["output"] for key in blocked}) == 1
+        ):
+            return dict(
+                task,
+                action="review_existing_cover",
+                owner="ascend-performance-optimization",
+                source_map_required=False,
+                selection=graph["plan"],
+                excluded=blocked,
+            )
     matches = [
         t
         for t in graph["generation_tasks"]

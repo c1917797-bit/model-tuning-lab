@@ -24,6 +24,24 @@ Record at least:
 | Rollback | Disable/uninstall/restart/cleanup commands and expected proof |
 | Decision | Accepted/rejected/inconclusive/failed plus next materially different hypothesis |
 
+## Model switch performance checks
+
+For every switch, including configuration-only changes and a fallback to
+existing operators, keep the [original query_rewrite.jsonl](../../../../benchmarks/query_rewrite/README.md)
+as the required performance workload. Run `joint rewrite inspect` before
+ranking. Use fixed Batch 1, 5, 8, 16 with all 357 physical rows in each
+arm. Keep the 320 primary rows and 37 supplemental rows separate. Preserve
+duplicates, the final padded batch and the two independent comparisons
+against `new_native` and `old_best`. Verify all four receipts with
+`joint rewrite report`. Mark missing results unmeasured.
+
+When a [generator excludes a shape](../../../../docs/SWITCH_GRAPH.md),
+check its exact tensor, source site and reviewed fallback before planning a
+new treatment. Preserve the full workload even if the fallback is slower.
+Do not infer model token counts from bytes or substitute a profiling run,
+concurrency sweep or operator test for fixed batches. Engine use requires
+separate authorization.
+
 ## Strategy matrix
 
 ### Compute or operator

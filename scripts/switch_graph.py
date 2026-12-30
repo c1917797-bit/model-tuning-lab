@@ -8,11 +8,11 @@ import argparse
 import ast
 import hashlib
 import json
-import math
 from pathlib import Path
 import re
 
 from switch_arch import _cost
+from switch_codegen import supports_silu_mul_shape
 from switch_planner import cover
 from switch_trial import digest, require
 import switch_gated_norm as gated_norm
@@ -352,7 +352,7 @@ def analyze(model_path, catalog, *, config_path=None):
         for edge in node["inputs"]:
             if edge in users:
                 users[edge].add(key)
-    matches, options, by_name = {}, {}, {}
+    matches, options, by_name, excluded = {}, {}, {}, {}
     for name, option in catalog["options"].items():
         require(
             re.fullmatch(r"[a-zA-Z0-9_-]+", name)
@@ -366,7 +366,6 @@ def analyze(model_path, catalog, *, config_path=None):
             match = _match(option["pattern"], root, nodes, users)
             if match:
                 key = name + "@" + root
-                by_name[name].append(key)
                 require(len(matches) < 128, "too many matches")
                 matches[key] = dict(
                     match,
@@ -374,6 +373,17 @@ def analyze(model_path, catalog, *, config_path=None):
                     mode=option["mode"],
                     source_line=node["line"],
                 )
+                # Check each concrete site before expanding fees or exclusions.
+                # An existing implementation can have a different capacity.
+                if option["mode"] == "new" and option["implementation"] == "silu_mul":
+                    exact = _match(["mul", ["silu", "$gate"], "$up"], root, nodes, users)
+                    require(
+                        exact and exact["nodes"] == match["nodes"], "generator boundary mismatch"
+                    )
+                    if not supports_silu_mul_shape(node["shape"]):
+                        excluded[key] = "generator_capacity"
+                        continue
+                by_name[name].append(key)
                 options[key] = [match["nodes"], cost]
     pairs, seen = [], set()
     for a, b, cost in catalog["interactions"]:
@@ -391,23 +401,34 @@ def analyze(model_path, catalog, *, config_path=None):
                     require(len(pairs) < 256, "too many interactions")
                     pairs.append([left, right, cost])
     unpriced = set(nodes) - {n for covered, _ in options.values() for n in covered}
-    gaps = [dict(node=n, op=nodes[n]["op"], reason="no_reviewed_match") for n in sorted(unpriced)]
+    blocked = {n for key in excluded for n in matches[key]["nodes"]}
+    gaps = [
+        dict(node=n, op=nodes[n]["op"], reason="no_reviewed_match")
+        for n in sorted(unpriced - blocked)
+    ]
     plan = None
-    if not gaps:
+    if not unpriced:
         try:
             plan = cover(
                 list(nodes),
                 options,
                 pairs,
                 intervention={
-                    key: {"reuse": 0, "adapt": 2, "new": 4}[match["mode"]]
-                    for key, match in matches.items()
+                    key: {"reuse": 0, "adapt": 2, "new": 4}[matches[key]["mode"]] for key in options
                 },
             )
         except ValueError as exc:
             if str(exc) != "no verified feasible cover":
                 raise
             gaps.append(dict(reason="no_verified_feasible_cover"))
+    if plan is None:
+        affected = {
+            matches[key]["output"]
+            for key in excluded
+            if not unpriced or unpriced.intersection(matches[key]["nodes"])
+        }
+        for root in sorted(affected):
+            gaps.append(dict(node=root, op="silu_mul", reason="generator_capacity"))
     tasks, generation = [], []
     selection = plan["selected"] if plan else []
     owners = {node: key for key in selection for node in matches[key]["nodes"]}
@@ -452,11 +473,6 @@ def analyze(model_path, catalog, *, config_path=None):
                     )
                 )
             if task["implementation"] == "silu_mul":
-                exact = _match(["mul", ["silu", "$gate"], "$up"], root, nodes, users)
-                require(exact and exact["nodes"] == task["nodes"], "generator boundary mismatch")
-                if math.prod(nodes[root]["shape"]) > 4194304:
-                    gaps[-1]["reason"] = "generator_capacity"
-                    continue
                 generation.append(
                     dict(
                         kind="silu_mul",
@@ -471,6 +487,7 @@ def analyze(model_path, catalog, *, config_path=None):
         schema="switch-graph/v1",
         catalog_sha256=digest(catalog),
         matches=matches,
+        **({"excluded": excluded} if excluded else {}),
         plan=plan,
         gaps=gaps,
         framework_tasks=tasks,

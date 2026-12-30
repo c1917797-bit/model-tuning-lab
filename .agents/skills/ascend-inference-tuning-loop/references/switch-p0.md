@@ -6,6 +6,10 @@ Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
 before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
+Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
+or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
+Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)
+before reusing a path. A smaller synthetic shape cannot replace a failed group.
 Run `joint rewrite inspect` and check both paired stages with `joint rewrite report`.
 Before activating a stage, [replay its required receipts in order](../../../../docs/SWITCH_REWRITE_CAPTURE.md).
 The 37-row tail needs its own 320-row primary. Both new-model receipts
