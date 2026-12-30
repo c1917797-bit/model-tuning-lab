@@ -10,7 +10,7 @@ from switch_trial import digest, require, script_id
 VETO = {"quality_veto", "review_truncation", "answer_mismatch", "review_previous_failure"}
 
 
-def _replay(tuning, ctx, history):
+def _replay(tuning, ctx, history, neighbors=()):
     # Reconstruct the measurement order, including reversed warm/measured pairs.
     samples = []
     baseline = dict(threads=ctx["threads"], optimized=False)
@@ -33,6 +33,7 @@ def _replay(tuning, ctx, history):
         large=ctx.get("large", False),
         context_sha256=digest(ctx),
         history=list(app._priors(history)),
+        neighbors=neighbors,
     )
     require(not samples and digest(rebuilt) == digest(tuning), "CPU search result drift")
     return rebuilt
@@ -91,12 +92,18 @@ def _decision(row, history):
         require("tuning" not in row and "business" not in row, "measured despite quality veto")
         app.tune._sample(row["diagnosis"], None)
         return "quality_veto" if not panel["passed"] else "review_truncation"
-    t = _replay(row["tuning"], ctx, history)
+    neighbors = (
+        app.memory.observations(ctx, row["jobs"], row["transfer"]) if ctx.get("cycle") else ()
+    )
+    t = _replay(row["tuning"], ctx, history, neighbors)
     action = t["action"]
     if action in VETO:
         return action
     cfg = t["selected"]
-    if t["performance_pass"] and (cfg["threads"] != ctx["threads"] or not cfg["optimized"]):
+    if t["performance_pass"] and ctx.get("cycle"):
+        if not app.plugin.check(row):
+            return "quality_veto"
+    elif t["performance_pass"] and (cfg["threads"] != ctx["threads"] or not cfg["optimized"]):
         proof = row["confirmation"]
         checked = app.quality.compare(dict(row["answers"], new_optimized=proof["answer"]))
         if not checked["passed"] or not _stopped(proof["stops"], count):

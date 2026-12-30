@@ -225,6 +225,9 @@ def observe(case, frozen, receipt):
 
 
 def main():
+    if sys.argv[1:2] == ["cycle"]:
+        from switch_cycle import main as cycle_main
+        return cycle_main(sys.argv[2:])
     # Keep the first inventory available on a clean checkout before installing
     # optional numerical packages. All measurement routes still use joint.main.
     if _inventory_command(sys.argv[1:]):

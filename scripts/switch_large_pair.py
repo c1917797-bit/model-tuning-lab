@@ -156,7 +156,7 @@ def _action(pair, layouts, tokenizer, entry, result):
     return "review_engine_candidate"
 
 
-def run(src, dst, folder, pair, case, catalog, entry, bundle, pin, replay):
+def run(src, dst, folder, pair, case, catalog, entry, bundle, pin, replay, *, inspect_only=False):
     roots = dict(source=src, target=dst)
     doc = evidence.read(bundle, pin) if bundle is not None else None
     layouts = {k: layout.inspect(p) for k, p in roots.items()}
@@ -212,7 +212,7 @@ def run(src, dst, folder, pair, case, catalog, entry, bundle, pin, replay):
         deployment_permitted=False,
         **result,
     )
-    return feedback.ledger(folder, facts, replay)
+    return feedback.ledger(folder, facts, replay, inspect_only=inspect_only)
 
 
 def summary(stored):

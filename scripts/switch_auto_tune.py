@@ -283,6 +283,7 @@ def optimize(
     large=False,
     journal=None,
     replay=False,
+    neighbors=(),
 ):
     """Use one frozen CPU batch. Reuse a journal only to finish or replay the same run.
 
@@ -304,6 +305,9 @@ def optimize(
     first = _cfg(max_threads, True)
     raw, trials, rankings = [], [], []
     history = list(history)
+    if neighbors:
+        import switch_cycle_memory as memory
+
     previous, blocked = _history(history, max_threads, context_sha256, large)
     log = _Journal(
         journal,
@@ -314,6 +318,7 @@ def optimize(
             short=short,
             max_threads=max_threads,
             history_sha256=digest(history),
+            **({"transfer_sha256": digest(neighbors)} if neighbors else {}),
             scripts={k: script_id("switch_" + k + ".py") for k in ("auto_tune", "planner")},
         )
         if journal is not None
@@ -346,6 +351,7 @@ def optimize(
                 rankings=rankings,
                 history_entry=entry,
                 prior_observations=len(previous),
+                **({"transfer_observations": len(neighbors)} if neighbors else {}),
                 service_evidence=False,
                 service_training=False,
                 deployment_permitted=False,
@@ -391,9 +397,13 @@ def optimize(
         if short:
             return finish("short_budget")
         trial["calibration"] = _fit(previous, cfg, trial)
+        if neighbors:
+            trial["transfer_check"] = memory.calibrate(neighbors, trial)
         if step == 2 or not pool:
             break
         scores = _rank(previous, trials, pool, max_threads, 2 - step)
+        if neighbors:
+            scores = memory.adjust(scores, neighbors, trials, previous)
         rankings.append(scores)
         cfg = scores[0]["config"]
         pool.remove(cfg)

@@ -17,6 +17,8 @@ import switch_auto_quality as quality
 import switch_auto_tune as tune
 import switch_auto_workload as workload
 import switch_checkpoint as checkpoint
+import switch_cycle_memory as memory
+import switch_cycle_patch as plugin
 import switch_large_layout as layout
 import switch_large_search as search
 import switch_large_tokens as tokens
@@ -30,7 +32,7 @@ SCRIPTS = (
     "pair_auto auto_cpu auto_native auto_stream auto_quality auto_workload auto_tune "
     "auto_onboard pair_intake checkpoint weight_files trial planner large_layout "
     "large_search large_tokens rewrite_tokenizer rewrite_dataset hybrid_layout "
-    "quality_pairs rewrite_quality auto_live rewrite_capture"
+    "quality_pairs rewrite_quality auto_live rewrite_capture cycle_memory cycle_patch patch"
 ).split()
 
 
@@ -503,9 +505,17 @@ def _execute(
             return failure
 
         with active as generate:
+            callback = generate
+            if ctx.get("cycle") and name == "new_optimized":
+                spec = plugin.manifest(runner.model, cfg)
+
+                def callback(*args):
+                    with plugin.apply(runner.model, spec, expected=digest(spec), enabled=True):
+                        return generate(*args)
+
             report = workload.resume(
                 name,
-                generate,
+                callback,
                 session_dir / name,
                 binding_sha256=binding,
                 max_tokens=ctx["max_tokens"],
@@ -550,7 +560,12 @@ def _execute(
                 row["fresh_forwards"] = 0
 
                 def measure(cfg):
-                    point = runner.measure(cfg, prompt)
+                    if ctx.get("cycle") and (cfg["optimized"] or cfg["threads"] != threads):
+                        spec = plugin.manifest(runner.model, cfg)
+                        with plugin.apply(runner.model, spec, expected=digest(spec), enabled=True):
+                            point = runner.measure(dict(cfg, optimized=False), prompt)
+                    else:
+                        point = runner.measure(cfg, prompt)
                     row["fresh_forwards"] += 1
                     return point
 
@@ -560,6 +575,9 @@ def _execute(
                     short=ctx["short"],
                     context_sha256=digest(ctx),
                     history=prior,
+                    neighbors=memory.observations(ctx, jobs, row["transfer"])
+                    if ctx.get("cycle")
+                    else (),
                     large=ctx.get("large", False),
                     journal=session_dir / "forwards" if session_dir is not None else None,
                 )
@@ -569,7 +587,12 @@ def _execute(
                 # A changed thread count must also pass the full answer suite.
                 cfg = outcome["selected"]
                 torch.set_num_threads(cfg["threads"])
-                if outcome["performance_pass"] and (
+                if outcome["performance_pass"] and ctx.get("cycle"):
+                    row["confirmation"] = plugin.exercise(runner, row, suite)
+                    if not plugin.check(row):
+                        row["action"] = "quality_veto"
+                        return
+                elif outcome["performance_pass"] and (
                     cfg["threads"] != threads or not cfg["optimized"]
                 ):
                     runner.optimized = cfg["optimized"]
@@ -614,6 +637,7 @@ def run(
     business=False,
     low_peak=False,
     event_timeout_s=None,
+    cycle=False,
     max_groups=None,
     widths=None,
     max_tokens=512,
@@ -633,7 +657,7 @@ def run(
     require(
         type(threads) is int
         and 1 <= threads <= max(1, os.cpu_count() or 1)
-        and type(short) is type(business) is type(low_peak) is bool
+        and type(short) is type(business) is type(low_peak) is type(cycle) is bool
         and (
             event_timeout_s is None
             or (business and type(event_timeout_s) is int and event_timeout_s > 0)
@@ -659,6 +683,8 @@ def run(
     ready = jobs["status"] == "ready_for_local_diagnostic"
     chosen = cpu.choose(pair, backend) if ready else "none"
     context = _context(jobs, chosen, suite, threads, short, business, max_tokens)
+    if cycle:
+        context["cycle"] = True
     if event_timeout_s is not None:
         context["event_timeout_s"] = event_timeout_s
     require(not low_peak or not ready or chosen == "native", "low-peak mode requires native CPU")
@@ -675,6 +701,15 @@ def run(
     )
     folder = base / digest(context)
     history = _records(folder, context)
+    if cycle:
+        import switch_auto_review as review
+
+        for i, item in enumerate(history):
+            cached = item["record"]
+            require(
+                review._decision(cached, history[:i]) == cached["action"],
+                "unreplayable cycle decision",
+            )
     row = dict(
         schema="switch-auto-pair/v1",
         sequence=len(history),
@@ -710,6 +745,8 @@ def run(
     ):
         row["action"] = "review_previous_failure"
         return _store(folder, row)
+    if cycle:
+        row["transfer"] = memory.discover(sys.modules[__name__], base, context, jobs, history)
     start = time.monotonic_ns()
     try:
         with _threads(threads):
@@ -760,6 +797,8 @@ def summary(stored):
         batch_progress={k: v["batches"] for k, v in row.get("progress", {}).items()},
         batch_veto=row.get("batch_veto"),
         prior_observations=tuning.get("prior_observations", 0),
+        transfer_observations=tuning.get("transfer_observations", 0),
+        patch_proof=row.get("confirmation", {}).get("proof"),
         business_measured=bool(row.get("business")),
         service_training=False,
         device_requested=False,

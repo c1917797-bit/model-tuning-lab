@@ -1,5 +1,20 @@
 # Model switch P0
 
+Start a new two-model request with the [cycle entry](../../../../docs/SWITCH_CYCLE.md).
+Use `python -B -X utf8 scripts/switch_loop.py cycle OLD NEW --plan-only` for intake.
+Use small checkpoints to test activation, paired quality, rollback and negative feedback.
+Route approved engine work through `switch_cycle.run(old, new, private, engine=...)`.
+Never infer permission from a host connection, a digest, a quote or a prior CPU run.
+Preserve separate screen and fixed-section pins. Reconcile interrupted leases before retrying.
+Keep configuration changes independent of operator generation. Require a reviewed binding
+and per-rank rollback for any runtime patch. Retain the native model on a quality veto.
+
+Use the [cycle regression cases](../../../../tests/switch_extras/switch_cycle_engine_cases.py)
+when changing dispatch. Separate baseline and post-change capture windows. Two identical
+rank exports must fail even with different run IDs. An interrupted launch does not prove
+release. Read previous vetoes without appending an empty experiment. A pinned quality
+contract must still match on replay, and replay must not regenerate or charge again.
+
 Start implementation with the smallest check that can change the next decision.
 Use local fixtures for routing, event timing, veto, release and recovery. Reserve
 full checkpoints for questions such as actual layout, working set or calibration.

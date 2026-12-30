@@ -235,12 +235,19 @@ class LocalPair(unittest.TestCase):
             search=dict(candidates=[cfg, other]),
             ranking=None,
         )
+        cold = fb.ledger(self.out, facts, None, inspect_only=True)
+        self.assertEqual(cold["previous_runs"], 0)
+        self.assertFalse((self.out / digest(facts["context"])).exists())
         a = fb.ledger(self.out, facts, None)
         later = deepcopy(facts)
         later["performance"]["observation"] = None
         later["action"] = "need_performance_receipts"
+        preview = fb.ledger(self.out, later, None, inspect_only=True)
+        self.assertEqual(preview["withheld_configs"], [digest(cfg)])
         b = fb.ledger(self.out, later, None)
         decision = b["record"]["decision"]
+        self.assertEqual(preview, decision)
+        self.assertEqual(decision["previous_runs"], 1)
         self.assertEqual(decision["available_configs"], [digest(other)])
         self.assertEqual(decision["action"], "review_previous_failure")
         self.assertEqual(fb.ledger(self.out, later, None), b)

@@ -1,0 +1,646 @@
+"""Trusted local orchestration. There are no backend imports, launch commands or device defaults."""
+
+from copy import deepcopy
+import hashlib
+import json
+import uuid
+
+import switch_joint as joint
+import switch_large_cycle as fixed
+import switch_large_dispatch as dispatch
+import switch_large_pair as pair
+import switch_large_rank as ranking
+import switch_reprofile as profiler
+from switch_trial import digest, require, script_id
+from switch_tuning import bound_sha
+
+
+def _permit(runtime, action, **fields):
+    request = dict(action=action, **fields)
+    require(
+        runtime.authorize(deepcopy(request)) == digest(request), "missing exact cycle authorization"
+    )
+
+
+def _callbacks(runtime, run_id, runtime_pin, count):
+    from switch_cycle_profile import bind
+
+    return bind(
+        runtime.open_profile,
+        run_id=run_id,
+        identity_sha256=runtime_pin,
+        expected_ranks=count,
+        journal=runtime.audit,
+    )
+
+
+def _baseline(path, case, runtime, runtime_pin, count, timeout):
+    cfg = joint.activation_settings(case, case["baseline"])
+    key = digest(cfg)
+    run_id = uuid.uuid4().hex
+    hooks = _callbacks(runtime, run_id, runtime_pin, count)
+    result = None
+    with hooks["profile_activation"](deepcopy(cfg)) as proof:
+        require(
+            proof.get("treatment_sha256") == key and proof.get("identity_sha256") == runtime_pin,
+            "wrong baseline engine",
+        )
+        result = profiler.collect(
+            path,
+            run_id=run_id,
+            identity_sha256=runtime_pin,
+            treatment_sha256=key,
+            expected_ranks=count,
+            step=hooks["profile_step"],
+            capture=hooks["profile_capture"],
+            timeout_s=timeout,
+        )
+    require(
+        result
+        and result["status"] == "collected"
+        and proof.get("released") is True
+        and proof.get("treatment_sha256") == key
+        and proof.get("identity_sha256") == runtime_pin
+        and digest(result) == digest(profiler._read(path)),
+        "missing or changed baseline release",
+    )
+    return result
+
+
+def _history(base, inputs, bundle=None):
+    """Reuse the ordinary two-directory evidence ledger for both lookups and decisions."""
+    roots = {k: pair.inventory._local(inputs[k]) for k in ("source", "target")}
+    case, catalog = inputs["case"], inputs["catalog"]
+    inventory, entry = dispatch._admit(roots, case, catalog, inputs.get("integration"))
+    pin = hashlib.sha256(bundle.read_bytes()).hexdigest() if bundle else None
+    result = pair.run(
+        roots["source"],
+        roots["target"],
+        base / "feedback",
+        inventory,
+        case,
+        catalog,
+        entry,
+        bundle,
+        pin,
+        None,
+        inspect_only=bundle is None,
+    )
+    return result if bundle is None else result["record"]["decision"]
+
+
+def _state(folder, inputs, references, policy, study, phase, allocation, expected):
+    require(
+        type(study) is str
+        and study.isascii()
+        and study.replace("-", "").isalnum()
+        and len(study) <= 64,
+        "invalid study name",
+    )
+    root = pair.inventory._local(folder)
+    for k in ("source", "target"):
+        p = pair.inventory._local(inputs[k]).resolve()
+        require(
+            p != root.resolve() and p not in root.resolve().parents, "keep evidence outside models"
+        )
+    base = root / "studies" / study
+    require(all(not p.is_symlink() for p in (root, base.parent, base)), "linked study")
+    if expected is not None:
+        require(bound_sha(expected) and base.is_dir(), "missing pinned study")
+    base.mkdir(exist_ok=True, parents=True)
+    header = dict(
+        schema="switch-engine-cycle/v1",
+        inputs_sha256=digest(fixed._json(inputs)),
+        references_sha256=digest(references),
+        policy=policy,
+        phase=phase,
+        allocation_sha256=digest(allocation),
+        study=study,
+        scripts={
+            k: script_id("switch_" + k + ".py")
+            for k in (
+                "cycle_engine",
+                "large_cycle",
+                "large_dispatch",
+                "large_rank",
+                "joint",
+                "joint_rank",
+                "reprofile",
+                "cycle_profile",
+                "rank_runtime",
+                "cycle_quality",
+                "rewrite_vllm",
+                "rewrite_engine",
+            )
+        },
+    )
+    journal = fixed._Log(base / "screen", header, expected, True)
+    return root, base, header, journal
+
+
+def _refuse_if_changed(stored, current):
+    require(digest(stored) == digest(current), "screen replay drift")
+
+
+def _record(path, value):
+    raw = json.dumps(fixed._json(value), sort_keys=True, allow_nan=False).encode()
+    if not path.exists():
+        with path.open("xb") as f:
+            f.write(raw)
+    require(not path.is_symlink() and path.read_bytes() == raw, "changed private evidence document")
+
+
+def _binding(delivery, inputs, plan):
+    """Tie an independently reviewed patch to just one approved runtime and layout."""
+    if delivery is None:
+        return None
+    binding, pin = delivery
+    arms = plan["arms"]
+    native = arms["new_native"]["runtime_sha256"]
+    candidate = arms["new_optimized"]["runtime_sha256"]
+    cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
+    require(
+        digest(binding) == pin
+        and candidate != native
+        and bound_sha(binding["patch_sha256"])
+        and binding
+        == dict(
+            schema="switch-cycle-patch/v1",
+            review_sha256=inputs["review_sha256"],
+            config_sha256=digest(cfg),
+            native_runtime_sha256=native,
+            runtime_sha256=candidate,
+            patch_sha256=binding["patch_sha256"],
+        ),
+        "different reviewed patch, runtime or settings",
+    )
+    return binding["patch_sha256"]
+
+
+def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
+    from switch_rank_runtime import make_factory
+
+    gate = base / "fixed-input.json"
+    payload = dispatch.replay(**job)
+    patch = _binding(delivery, inputs, payload["plan"])
+    extra = dict(delivery_sha256=delivery[1]) if delivery else {}
+    report.update(extra)
+    if gate.is_file():
+        require(not gate.is_symlink(), "linked register")
+        initial = joint.load(gate)
+    else:
+        _permit(
+            runtime,
+            "open_register",
+            review_sha256=inputs["review_sha256"],
+            decision_sha256=digest(payload["decision"]),
+            plan_sha256=digest(payload["plan"]),
+            limit_ns=payload["limit_ns"],
+            **extra,
+        )
+        initial = runtime.register(deepcopy(payload))
+        _record(gate, initial)
+
+    def authorize(req):
+        if not patch:
+            return runtime.authorize(req)
+        _permit(runtime, "patched_section", request=req, **extra)
+        return digest(req)
+
+    def execute(**kw):
+        return fixed.run(
+            base / "fixed",
+            job=job,
+            initial=initial,
+            settle=runtime.settle,
+            factory=make_factory(runtime.open_session, patch_sha256=patch, journal=runtime.audit),
+            audit=runtime.audit,
+            authorize=authorize,
+            **kw,
+        )
+
+    request = options.get("quality_request")
+    # Validate any supplied pin even on replay. The first call cannot open a quality engine.
+    result = execute(**dict(options, quality_activate=None))
+    contract = result.get("quality_contract")
+    if contract:
+        report["quality_contract_sha256"] = digest(contract)
+    if (
+        contract
+        and options.get("quality_request")
+        and options.get("quality_activate")
+        and options["max_sections"]
+    ):
+        pin = digest(contract)
+        require(request.get("contract_sha256", pin) == pin, "changed quality contract")
+        _permit(
+            runtime,
+            "quality",
+            contract_sha256=pin,
+            progress_sha256=result["progress_sha256"],
+            task_sha256=initial["task_sha256"],
+            review_sha256=inputs["review_sha256"],
+            **extra,
+        )
+        second = dict(
+            options,
+            quality_request=dict(options["quality_request"], contract_sha256=pin),
+            expected_sha256=result["progress_sha256"],
+        )
+        result = execute(**second)
+    report.update(
+        action=result["status"],
+        completed_sections=result["completed_sections"],
+        fixed_sha256=result["progress_sha256"],
+        quality=result["quality"]["status"],
+        performance=result["performance"]["status"],
+        reasons=result["budget_reasons"],
+    )
+    doc = result["evidence"]
+    if doc is not None:
+        path = base / ("assessment-" + digest(doc) + ".json")
+        _record(path, doc)
+        decision = _history(root, inputs, path)
+        report.update(feedback=decision["feedback"], withheld_configs=decision["withheld_configs"])
+        if decision["action"] == "review_previous_failure":
+            report["action"] = "review_previous_failure"
+        if report["action"] == "review_engine_candidate":
+            require(
+                decision["action"] == "review_engine_candidate"
+                and decision["feedback"]["review_candidate"],
+                "unverified final recommendation",
+            )
+    return report
+
+
+def run(
+    folder,
+    *,
+    inputs,
+    runtime,
+    references,
+    policy,
+    study,
+    phase="decode",
+    max_trials=1,
+    max_sections=4,
+    timeout_s=120,
+    model=None,
+    operator=None,
+    allocation=None,
+    expected_sha256=None,
+    quality_request=None,
+    quality_activate=None,
+    fixed_sha256=None,
+    delivery=None,
+    diagnostic_only=False,
+):
+    """One bounded invocation. The host supplies engines and decisions, never a saved winner."""
+    require(
+        type(max_trials) is int
+        and type(diagnostic_only) is bool
+        and 0 <= max_trials <= 64
+        and phase in ("prefill", "decode")
+        and type(max_sections) is int
+        and 0 <= max_sections <= 4
+        and type(timeout_s) in (int, float)
+        and 0 < timeout_s <= 600,
+        "invalid cycle bounds",
+    )
+    inputs, references, policy, allocation, delivery = deepcopy(
+        (inputs, references, policy, allocation, delivery)
+    )
+    if delivery is not None:
+        require(
+            len(delivery) == 2
+            and digest(delivery[0]) == delivery[1]
+            and delivery[0]["review_sha256"] == inputs["review_sha256"]
+            and bound_sha(delivery[0]["patch_sha256"]),
+            "unbound cycle delivery",
+        )
+    require(
+        inputs.keys()
+        <= {
+            "source",
+            "target",
+            "case",
+            "catalog",
+            "review",
+            "review_sha256",
+            "integration",
+            "screen_integration",
+        }
+        and policy.keys()
+        <= {
+            "budget",
+            "repeats",
+            "output_mode",
+            "ttft_ratio",
+            "tpot_ratio",
+            "throughput_ratio",
+            "noise",
+            "cost",
+            "cache_rate_tolerance",
+            "full_lookahead",
+            "adaptive_gp",
+            "local_speedup_scenario",
+            "wall_speedup_goal",
+        },
+        "untrusted dispatch override",
+    )
+    review = inputs["review_sha256"]
+    screen = {k: v for k, v in inputs.items() if k != "screen_integration"}
+    prepared = dispatch.prepare(**screen)
+    case = prepared["screen_case"]
+    if allocation is not None:
+        require(
+            digest(allocation[0]) == allocation[1] and not allocation[0]["leases"],
+            "need the pinned initial screen allocation",
+        )
+        case[joint.prefix.PIN] = digest(allocation[0]["header"])
+    roots = {k: pair.inventory._local(inputs[k]) for k in ("source", "target")}
+    _, entry = dispatch._admit(roots, case, inputs["catalog"], inputs.get("screen_integration"))
+    count = joint.switch_space.enumerate_space(case)["baseline_estimate"]["devices"]
+    runtime_pin = inputs["review"]["new_native"]["runtime_sha256"]
+    refs = list(map(digest, references))
+    require(
+        refs == entry["checkpoints"]["target_references"], "screen references do not match model"
+    )
+    for i, _ in joint.evidence._groups(case):
+        joint.evidence._references(
+            case, dict(references=refs), i, references if i is None else references[i]
+        )
+    root, base, header, log = _state(
+        folder,
+        inputs,
+        references,
+        dict(
+            policy,
+            diagnostic_only=diagnostic_only,
+            model_sha256=hashlib.sha256(ranking._input(model).read_bytes()).hexdigest()
+            if model
+            else None,
+            operator_sha256=digest(fixed._json(operator)),
+            delivery_sha256=delivery[1] if delivery else None,
+        ),
+        study,
+        phase,
+        allocation,
+        expected_sha256,
+    )
+    history = _history(root, inputs)
+    blocked = set(history["withheld_configs"])
+    report = dict(
+        action="need_baseline",
+        steps=[],
+        screen_sha256=log.pin,
+        withheld_configs=sorted(blocked),
+        deployment_permitted=False,
+        service_training=False,
+        review_sha256=review,
+    )
+    base_path = base / "baseline"
+    if log.next() is None:
+        if not max_trials:
+            return report
+        _permit(
+            runtime,
+            "baseline",
+            header_sha256=digest(header),
+            review_sha256=review,
+            case_sha256=digest(case),
+            runtime_sha256=runtime_pin,
+            timeout_s=timeout_s,
+        )
+        log.put("baseline_started", digest(case))
+        observed = _baseline(base_path, case, runtime, runtime_pin, count, timeout_s)
+        events = runtime.events(base_path) if model else None
+        log.put(
+            "baseline", dict(pin=observed["receipt_sha256"], events=str(events) if events else None)
+        )
+    else:
+        _refuse_if_changed(log.take("baseline_started"), digest(case))
+        if log.next() is None:
+            return dict(report, action="interrupted")
+        item = log.take("baseline")
+        observed = profiler._read(base_path)
+        _refuse_if_changed(observed["receipt_sha256"], item["pin"])
+        events = item["events"]
+    require(observed["plan"]["identity_sha256"] == runtime_pin, "runtime drift")
+    profile = observed["profile"]
+    report["synthetic_trace"] = profile["synthetic"]
+    if profile["synthetic"] and not diagnostic_only:
+        return dict(report, action="diagnostic_only", screen_sha256=log.pin)
+    if model:
+        model = ranking._input(model)
+        profile = joint._attributed_after(profile, ranking._events(events), model)
+    opts = dict(joint.defaults(case, profile), runtime_sha256=runtime_pin, references=refs)
+    opts.update(policy)
+    tuning = dict(profile_dir=base_path, events=events, model=model, policy=opts, receipts=[])
+    replay = dict(rewrite_reserves=prepared["reserves"])
+    if allocation is not None:
+        replay.update(screen_allocation=allocation[0], screen_allocation_sha256=allocation[1])
+    fresh = 0
+    while True:
+        index = len(tuning["receipts"])
+        attempt = base / f"trial-{index:04d}"
+        rank = ranking.rank(case, entry, **tuning, **replay)
+        report.update(
+            action=rank["action"],
+            screen_sha256=log.pin,
+            dominant=rank["dominant"],
+            opportunity=rank["opportunity"],
+            remaining=rank["remaining"],
+            best_screened=rank["best_screened"],
+            best_review_candidate=rank["best_review_candidate"],
+        )
+        if rank["action"] != "screen":
+            require(log.next() is None, "unused screen history")
+            if diagnostic_only:
+                return dict(report, action="diagnostic_only", screen_result=rank["action"])
+            if (
+                rank["action"] != "screening_pass"
+                or rank["best_screened"] != rank["best_review_candidate"]
+            ):
+                return report
+            if rank["best_screened"] in blocked:
+                return dict(report, action="review_previous_failure")
+            if not max_sections and not (base / "fixed-input.json").exists():
+                return dict(report, action="ready_for_fixed_review")
+            job = dict(inputs, tuning=tuning)
+            if allocation is not None:
+                job.update(
+                    screen_allocation=replay["screen_allocation"],
+                    screen_allocation_sha256=replay["screen_allocation_sha256"],
+                )
+            if quality_request and quality_activate is None and hasattr(runtime, "open_quality"):
+                from switch_cycle_quality import bind
+
+                quality_activate = bind(
+                    runtime.open_quality, audit=runtime.audit, timeout_s=int(timeout_s)
+                )
+            return _finish(
+                root,
+                base,
+                inputs,
+                job,
+                runtime,
+                report,
+                dict(
+                    max_sections=max_sections,
+                    timeout_s=timeout_s,
+                    expected_sha256=fixed_sha256,
+                    quality_request=quality_request,
+                    quality_activate=quality_activate,
+                ),
+                delivery=delivery,
+            )
+        request = rank["next_request"]
+        pin = digest(request)
+        if log.next() is not None:
+            _refuse_if_changed(log.take("started"), pin)
+            if log.next() is None:
+                return dict(report, action="interrupted")
+            step = log.take("result")
+        else:
+            if request["candidate"] in blocked:
+                return dict(report, action="review_previous_failure")
+            if fresh >= max_trials:
+                return dict(report, action="paused", next_request=request)
+            run_id = uuid.uuid4().hex
+            _permit(
+                runtime,
+                "screen_and_reprofile",
+                header_sha256=digest(header),
+                review_sha256=review,
+                request_sha256=pin,
+                profile_sha256=rank["profile_sha256"],
+                run_id=run_id,
+                timeout_s=timeout_s,
+                previous_sha256=log.pin,
+            )
+            log.put("started", pin)
+            op = None
+            if operator and index == 0 and rank["dominant"] == "compute":
+                require(
+                    operator.keys() <= {"catalog", "config", "binding"}, "invalid operator request"
+                )
+                op = ranking._operator_review(
+                    dict(operator, out=base / "operator"),
+                    case,
+                    profile,
+                    opts,
+                    model,
+                    rank["decision"],
+                )
+            hooks = _callbacks(runtime, run_id, runtime_pin, count)
+            settlements = {}
+            # Let the original funded trial validate extensions. Use the resulting
+            # register to replay the next decision and ultimately the benchmark.
+            latest = {}
+
+            def settle(which):
+                def close(req, receipt):
+                    updated = getattr(runtime, which)(req, receipt)
+                    latest["closed"] = deepcopy(updated)
+                    return updated
+
+                return close
+
+            if allocation is not None:
+                settlements.update(
+                    settle_screen=settle("settle_screen"),
+                    settle_reprofile=settle("settle_reprofile"),
+                )
+            after_paths = []
+
+            def after_events(path):
+                name = runtime.events(path)
+                after_paths.append(str(name))
+                return name
+
+            result = joint.trial(
+                case,
+                rank["policy"],
+                profile,
+                base_path,
+                attempt,
+                history=tuning["receipts"],
+                references=references,
+                activate=runtime.activate,
+                stream=runtime.stream,
+                run_id=run_id,
+                phase=phase,
+                model_path=model,
+                after_events=after_events if model else None,
+                attempt_dir=base / "attempts",
+                timeout_s=timeout_s,
+                **hooks,
+                **settlements,
+                **replay,
+            )
+            paired = result.get("comparison") is not None
+            receipt = joint.load(
+                attempt
+                / (
+                    "paired.json"
+                    if paired
+                    else "screened.json"
+                    if (attempt / "screened.json").is_file()
+                    else "stream.json"
+                )
+            )
+            require(
+                receipt["request_sha256"] == pin and not receipt.get("reprofile_pending"),
+                "unsettled trial",
+            )
+            step = dict(
+                operator_review=op,
+                request_sha256=pin,
+                receipt_sha256=digest(receipt),
+                paired=paired,
+                after_events=after_paths[0] if after_paths else None,
+                closed=latest.get("closed"),
+                stop=result.get("reprofile", {}).get("reason"),
+            )
+            log.put("result", fixed._json(step))
+            fresh += 1
+        if step["operator_review"] is not None:
+            report["operator_review"] = fixed._json(step["operator_review"])
+        require(
+            step["request_sha256"] == pin and digest(joint.load(attempt / "request.json")) == pin,
+            "changed experiment request",
+        )
+        receipt = joint.load(
+            attempt
+            / (
+                "paired.json"
+                if step["paired"]
+                else "screened.json"
+                if (attempt / "screened.json").is_file()
+                else "stream.json"
+            )
+        )
+        require(digest(receipt) == step["receipt_sha256"], "changed screen receipt")
+        if allocation is not None:
+            closed, sha = step["closed"]
+            require(digest(closed) == sha, "different closed screening lease")
+            replay.update(screen_allocation=closed, screen_allocation_sha256=sha)
+        tuning["receipts"].append(receipt)
+        tuning.update(
+            after=attempt / "after" if step["paired"] else None, after_events=step["after_events"]
+        )
+        updated = ranking.rank(case, entry, **tuning, **replay)
+        row = updated["observations"][-1]
+        report["steps"].append(
+            dict(
+                candidate=request["candidate"],
+                gain=row["gain"],
+                hard_failures=row["hard_failures"],
+                calibration=row["calibration"],
+                profile_change=updated["after"],
+                receipt_sha256=digest(receipt),
+            )
+        )
+        if step["stop"] or not step["paired"]:
+            return dict(report, action=step["stop"] or "review_screen", screen_sha256=log.pin)

@@ -75,10 +75,14 @@ def _decision(facts, history):
     )
 
 
-def ledger(folder, facts, replay):
+def ledger(folder, facts, replay, *, inspect_only=False):
     context = digest(facts["context"])
     root = folder / context
-    if replay is None:
+    if inspect_only:
+        require(replay is None and not root.is_symlink(), "invalid feedback lookup")
+        if not root.exists():
+            return _decision(facts, [])
+    elif replay is None:
         root.mkdir(exist_ok=True, parents=True)
     require(root.is_dir() and not root.is_symlink(), "unknown large-model context")
     previous, history = None, []
@@ -115,6 +119,8 @@ def ledger(folder, facts, replay):
         previous = pin
         history.append(expected["decision"]["feedback"])
     require(replay is None, "unknown large-model replay digest")
+    if inspect_only:
+        return _decision(facts, history)
     if history and same:
         return stored
     record = make(facts)

@@ -38,7 +38,7 @@ def _sampling(params, cap, stops):
     )
 
 
-def _observe(item, prompt, previous, cap, stops):
+def _observe(item, prompt, previous, cap, stops, *, speculative):
     actual = _ids(item.prompt_token_ids)
     require(
         actual == prompt
@@ -54,10 +54,12 @@ def _observe(item, prompt, previous, cap, stops):
         type(out.index) is int
         and out.index == 0
         and type(out.text) is str
-        and len(tokens) == len(previous) + 1
-        and tokens[:-1] == previous
+        and len(tokens) > len(previous)
+        and (len(tokens) == len(previous) + 1 or (speculative and bool(previous)))
+        and tokens[: len(previous)] == previous
+        and all(t not in stops for t in tokens[len(previous) : -1])
         and len(tokens) <= cap,
-        "need exactly one new token per visible output",
+        "invalid visible token increment",
     )
     reason = out.finish_reason
     require(
@@ -71,6 +73,11 @@ def _observe(item, prompt, previous, cap, stops):
 
 def bind(engine, sampling_factory, *, encode, sample_sha256, stop_ids):
     """Return a generate callback for one exclusively owned, already checked engine."""
+    return _bind(engine, sampling_factory, encode, sample_sha256, stop_ids, None)
+
+
+def _bind(engine, sampling_factory, encode, sample_sha256, stop_ids, observe_step):
+    """Only the rank driver can reconcile speculative increments with worker steps."""
     add, step = engine.add_request, engine.step
     abort, busy = engine.abort_request, engine.has_unfinished_requests
     stops = _ids(stop_ids)
@@ -157,13 +164,23 @@ def bind(engine, sampling_factory, *, encode, sample_sha256, stop_ids):
                     i = pending[rid]
                     _sampling(samplers[i], cap, stops)
                     tokens, actual, reason, empty = _observe(
-                        item, prompts[i], outputs[i], cap, stops
+                        item,
+                        prompts[i],
+                        outputs[i],
+                        cap,
+                        stops,
+                        speculative=observe_step is not None,
                     )
+                    delta = tokens[len(outputs[i]) :]
+                    if observe_step is not None:
+                        observe_step(i, len(delta))
                     check_time()
                     outputs[i] = tokens
                     if reason is not None:
                         del pending[rid]
-                    yield dict(index=i, token_id=tokens[-1])
+                    for token in delta:
+                        check_time()
+                        yield dict(index=i, token_id=token)
                     if reason is not None:
                         check_time()
                         yield dict(

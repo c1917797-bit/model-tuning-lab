@@ -1,5 +1,7 @@
 # 自进化模型适配 Agent 目前能承担什么
 
+[统一换模入口与十项核对](SWITCH_CYCLE.md)已连接双模型规划、小模型生成、候选筛选、复采、四段性能、独立质量和失败反馈。引擎侧已用合成会话检查接口，仍需现场版本的启动器、Rank 探针和独立授权结算。离线通过不代表 27B 质量、性能或补丁已验收。
+
 [27B 低峰值与两轮反馈](SWITCH_CPU_STUDY.md)补充了真实权重的负收益案例。[双模型入口](SWITCH_PAIR_AUTO.md)新增逐 token 采集与中断恢复。[固定批引擎适配](SWITCH_REWRITE_ENGINE.md)负责调用已授权运行器、校验逐 Rank 激活和退出。尚无该检查点对的正式服务精度、吞吐和回退结论。以下记录保留各自的测量条件。
 
 [换模经验表](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)把接入、调优、反例、证据边界和回退接入维护者 Skill。新增[MTP 与视觉分支核验](SWITCH_AUXILIARY.md)及[目标观测校准](SWITCH_TARGET_UPDATE.md)。[四组 CPU 对照](SWITCH_GDN_CONTROLS.md)仍保留原生。下方各次复核均保留当时的数字和结论。
