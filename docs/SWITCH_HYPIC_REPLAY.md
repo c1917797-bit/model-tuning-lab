@@ -39,6 +39,8 @@ python -B -X utf8 scripts/switch_loop.py joint replay-budget --example-case
 
 ## 逐次核对执行
 
+本节的全命中约束适用于 v1。构建、命中和旁路并存时改用[混合命中协议 v2](SWITCH_HYPIC_MIX.md)。两个版本都在回调释放后生成 `hypic_observation_sha256`，覆盖预热与计时记录。旧版缺少该字段的采集须重新执行，禁止从历史汇总补写。
+
 [采集和复核](../scripts/switch_joint_evidence.py)在请求中保留回放契约摘要。配置身份、采集前的 Rank 激活和采集后的事件分别核对。
 
 1. 预热只允许建立状态。正式计时两臂每次执行都必须提供 `hypic_hits`，按 Rank 字符串编号索引，由激活回调在退出前补齐。各项包含 `replica`、`events`、`trace_sha256`，使用 `switch_hypic.rank_pin` 绑定该次执行。摘要只检查一致性，不能替代独立的原始证据审核。

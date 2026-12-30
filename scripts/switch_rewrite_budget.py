@@ -191,6 +191,7 @@ def _rebuild(data):
 
 def attach(case, policy, items, data, *, before=None):
     """Re-price a private book. Only small summaries appear in public decisions."""
+    require("hypic_replay" not in case, "HYPIC diagnostics cannot reserve query_rewrite trials")
     require(
         isinstance(data, dict)
         and PIN in case
@@ -255,6 +256,13 @@ def attach(case, policy, items, data, *, before=None):
 
 def _handoff(result, plan, price, report, limit_ns, prior=None):
     """Cross-check a replayed joint decision. This does not authenticate its origin."""
+    # Older screens identify a configuration by its settings alone. The fixed
+    # query_rewrite protocol cannot reproduce a separate cache implementation.
+    require(
+        all("hypic_replay_sha256" not in request for request in result["requests"])
+        and all("replay_mix" not in row for row in result["observations"]),
+        "HYPIC diagnostics cannot be handed off as query_rewrite screens",
+    )
     key, quote = _quote(plan, price, report)
     if prior is not None:
         frozen = prior.quotes.get(key)

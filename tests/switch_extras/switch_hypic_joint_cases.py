@@ -69,6 +69,9 @@ class ReplayJoint(unittest.TestCase):
                     )
                     if j:
                         self.attach(batch, index)
+                    batch["hypic_observation_sha256"] = evidence.mix.seal(
+                        batch, digest(request), cell["workload_sha256"], j
+                    )
         return rec
 
     def test_one_token_changes_the_number_of_scheduler_steps(self):
@@ -160,7 +163,7 @@ class ReplayJoint(unittest.TestCase):
         self.collect(False)
         self.collect(True)
 
-    def collect(self, complete):
+    def collect(self, complete, on_release=None):
         req = self.fx.plan()["decision"]["request"]
         released = []
 
@@ -176,7 +179,9 @@ class ReplayJoint(unittest.TestCase):
                 yield proof
             finally:
                 index, offset = divmod(len(released), 8)
-                if complete and offset >= 2:
+                if on_release:
+                    on_release(proof, index, offset)
+                elif complete and offset >= 2:
                     self.attach(proof, index)
                 proof["released"] = True
                 released.append(arm)
@@ -209,6 +214,7 @@ class ReplayJoint(unittest.TestCase):
             rec = call()
             self.assertEqual(len(released), 16)
             self.assertEqual(len(self.fx.plan([rec])["observations"]), 1)
+            return rec
         else:
             with self.assertRaisesRegex(ValueError, "HYPIC"):
                 call()

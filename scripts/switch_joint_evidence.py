@@ -8,6 +8,7 @@ from statistics import median
 import uuid
 
 import switch_hypic
+import switch_hypic_mix as mix
 import switch_memory
 import switch_rebase
 import switch_rewrite_separation as separation
@@ -263,6 +264,7 @@ def verify(case, policy, request, receipt, seen):
     if case.get("traffic") is None:
         require_fixed_clock(receipt)
     groups = _groups(case)
+    paths = dict(control=[], treatment=[]) if mix.mixed(case) else None
     require(len(receipt["cells"]) == len(groups), "missing or extra workload")
     summaries, identity_rows, reasons = [], [], set()
     loads = case["workloads"]
@@ -287,10 +289,26 @@ def verify(case, policy, request, receipt, seen):
                 arm = "control" if b["arm"] == "control" else "treatment"
                 cfg = jc.activation_settings(case, request[arm])
                 check_activation(b, b["sample_id"], cfg, policy["runtime_sha256"], seen)
-                switch_hypic.verify_hits(case, b, cfg, index, warmup=j == 0)
+                counts = switch_hypic.verify_hits(case, b, cfg, index, warmup=j == 0)
+                if paths is not None:
+                    mix.tail_ns(b)
+                    if j:
+                        paths[arm].append(counts)
+                else:
+                    require("hypic_tail_ns" not in b, "unexpected HYPIC drain")
+                if "hypic_replay" in case:
+                    require(
+                        b.get("hypic_observation_sha256")
+                        == mix.seal(b, receipt["request_sha256"], cell["workload_sha256"], j),
+                        "HYPIC events or measured stream changed",
+                    )
+                else:
+                    require("hypic_observation_sha256" not in b, "unexpected HYPIC observation")
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
                 scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
+                if paths is not None:
+                    scores[index][0]["throughput_tps"] = mix.completed_rate(b)
                 if j and wall is not None:
                     wall[arm].append(aggregate)
                 for i, (obs, signature) in scores.items():
@@ -338,8 +356,10 @@ def verify(case, policy, request, receipt, seen):
             }
         summaries.append(summary)
     score = jc.summarize(summaries, policy, goals, wall)
-    passed = not reasons and min(score["margins"]) >= 0
-    if reasons:
+    replay_mix = mix.summarize(paths) if paths is not None else None
+    missed = replay_mix is not None and not replay_mix["matched"]
+    passed = not reasons and not missed and min(score["margins"]) >= 0
+    if reasons or missed:
         score["margins"] = None
     elif policy["scope"] == "service" and wall is None:
         # Preserve arm order within each measured pair, not the alternating
@@ -363,6 +383,7 @@ def verify(case, policy, request, receipt, seen):
         cells=summaries,
         hard_failures=sorted(reasons),
         screening_pass=passed,
+        **({"replay_mix": replay_mix} if replay_mix is not None else {}),
         deployment_permitted=False,
         **score,
         **({"wall": wall} if wall is not None else {}),
@@ -462,6 +483,9 @@ def collect(
     require(len(references) == len(case["workloads"]), "reference set incomplete")
     for i, _ in _groups(case):
         _references(case, policy, i, references if i is None else references[i])
+        if mix.mixed(case):
+            ids = mix.routes(case["workloads"][i], case["hypic_replay"]["workloads"][i])
+            require(ids.keys() == {r["id"] for r in references[i]}, "unbound HYPIC route IDs")
     if case.get("traffic") is not None:
         total = traffic.request_count(case)
         require(
@@ -531,15 +555,22 @@ def collect(
                         "output shorter than requested",
                     )
                 batch = dict(arm=arm, requests=rows, released=True, **frozen)
-                if "hypic_replay" in case and j:
+                if "hypic_replay" in case:
                     # Rank activation is frozen before streaming. Per-request
                     # replay events are available only after the step ran.
                     require(
                         all(proof[k] == v for k, v in frozen.items()),
                         "activation changed at release",
                     )
-                    batch["hypic_hits"] = deepcopy(proof.get("hypic_hits"))
-                    switch_hypic.verify_hits(case, batch, cfg, i, warmup=False)
+                    if j:
+                        batch["hypic_hits"] = deepcopy(proof.get("hypic_hits"))
+                        switch_hypic.verify_hits(case, batch, cfg, i, warmup=False)
+                    if mix.mixed(case):
+                        batch["hypic_tail_ns"] = deepcopy(proof.get("hypic_tail_ns"))
+                        mix.tail_ns(batch)
+                    batch["hypic_observation_sha256"] = mix.seal(
+                        batch, digest(request), digest(w), j
+                    )
                 pair.append(batch)
             pairs.append(pair)
         cells.append(dict(workload_sha256=digest(w), pairs=pairs, reference=refs))

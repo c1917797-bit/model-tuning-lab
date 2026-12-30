@@ -9,6 +9,7 @@ from pathlib import Path
 import switch_aux_trace as aux
 import switch_calibration as gp
 import switch_hypic
+import switch_hypic_mix as mix
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_rebase
@@ -143,7 +144,13 @@ def encode(case, cfg, profile):
         pre = w["input_tokens"]
         dec = w["output_tokens"]
         rows = math.ceil(w["batch"] / cfg["dp"])
-        if replay:
+        if replay and mix.mixed(case):
+            spec_row = case["hypic_replay"]["workloads"][i]
+            vectors.extend(
+                scale * x
+                for x in mix.features(w, spec_row, cfg, replay["replay_tokens"][i], chunked)
+            )
+        elif replay:
             # A one-token width change can admit an entire additional suffix.
             # These are ideal packing bounds, never measured hits or savings.
             size = replay["replay_tokens"][i]
@@ -428,6 +435,11 @@ def select(
     remaining = policy["budget"] - len(rows) - (settlement or {}).get("interrupted_count", 0)
     require(remaining >= 0, "joint budget exceeded")
     seen = {r["candidate"] for r in rows}
+    # A fallback consumes its trial, identity and cost, but it does not
+    # describe the declared mix. Never condition the GP on its timing.
+    training = [r for r in rows if not mix.missed(r)]
+    if rows and mix.missed(rows[-1]):
+        continuation_floor = None
     held = {k: v["memory"]["reasons"] for k, v in items.items() if v["memory"]["route"] == "avoid"}
     if rewrite_recall is not None:
         # Filter before affordability, cold start and both GP lookahead steps.
@@ -592,7 +604,12 @@ def select(
     shortlist = budget.shortlist(ordered, remaining, efficient) if budget else ordered[:12]
     shortlist.sort(key=cold, reverse=True)
     method = "profile_seed"
-    if (efficient or reserved) and len(rows) < 2 and remaining >= 2 and not cold(shortlist[0])[0]:
+    if (
+        (efficient or reserved)
+        and len(training) < 2
+        and remaining >= 2
+        and not cold(shortlist[0])[0]
+    ):
         # With no positive prior or fitted model a profile hint is not a
         # probability. Preserve the option of a second draw after a miss.
         # The two cheapest trials survived truncation whenever a pair fits.
@@ -604,7 +621,7 @@ def select(
             if seed is not None:
                 common["seed_constraint"] = "preserve_affordable_successor"
                 shortlist = [seed] + [item for item in shortlist if item is not seed]
-    if len(rows) >= 2:
+    if len(training) >= 2:
         # Use the same solver for the diverse pool, marginal batches and
         # promoted pool. The audit can change diagnostics but not this choice.
         if adaptive:
@@ -612,8 +629,8 @@ def select(
         else:
             forecast = search
 
-        x = [encode(case, items[r["candidate"]]["settings"], profile) for r in rows]
-        y = [r["margins"] for r in rows]
+        x = [encode(case, items[r["candidate"]]["settings"], profile) for r in training]
+        y = [r["margins"] for r in training]
         if _forecasts is not None:
             scope = digest(
                 [

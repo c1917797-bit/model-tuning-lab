@@ -1,4 +1,4 @@
-"""Opt-in HYPIC v1 scheduling for an offline comparison of two replay layouts.
+"""Opt-in HYPIC scheduling for an offline comparison of two replay layouts.
 
 Both configurations use the declared implementation. An ordinary native
 prefix cache is a different mechanism. No device discovery or runtime calls.
@@ -7,6 +7,7 @@ prefix cache is a different mechanism. No device discovery or runtime calls.
 from collections import Counter
 import re
 
+import switch_hypic_mix as mix
 from switch_trial import digest, require
 
 
@@ -24,7 +25,7 @@ def demand(case):
     require(
         type(spec) is dict
         and set(spec) == {"schema", "implementation_sha256", "workloads"}
-        and spec["schema"] == "switch-hypic-replay/v1"
+        and spec["schema"] in ("switch-hypic-replay/v1", mix.SCHEMA)
         and isinstance(spec["implementation_sha256"], str)
         and re.fullmatch("[0-9a-f]{64}", spec["implementation_sha256"])
         and spec["implementation_sha256"] != "0" * 64
@@ -36,24 +37,32 @@ def demand(case):
     # native cache hit rates nor mixed-arrival trace IDs attest a replay.
     require(
         case.get("traffic") is None
-        and not any(k in case for k in ("speculation", "rewrite_profile_sha256"))
+        and not any(
+            k in case for k in ("speculation", "rewrite_profile_sha256", "rewrite_reserves_sha256")
+        )
         and "vision_config" not in case["model"],
         "HYPIC replay requires a separate fixed text workload",
     )
     floors = []
+    fields = {"workload_sha256", "shared_prefix_tokens", "seam_sink_tokens"}
+    if mix.mixed(case):
+        fields.add("routes")
     for work, row in zip(case["workloads"], spec["workloads"]):
         require(
             type(row) is dict
-            and set(row) == {"workload_sha256", "shared_prefix_tokens", "seam_sink_tokens"}
+            and set(row) == fields
             and row["workload_sha256"] == digest(work)
             and "vision" not in work,
             "misaligned HYPIC replay workload",
         )
-        floors.append(
-            physical_tokens(
-                work["input_tokens"], row["shared_prefix_tokens"], row["seam_sink_tokens"]
-            )
+        size = physical_tokens(
+            work["input_tokens"], row["shared_prefix_tokens"], row["seam_sink_tokens"]
         )
+        if mix.mixed(case):
+            paths = mix.routes(work, row)
+            if not any(r["path"] == "replay" for r in paths.values()):
+                size = 0
+        floors.append(size)
     return dict(
         replay_floor_tokens=max(floors), replay_tokens=floors, hypic_replay_sha256=digest(spec)
     )
@@ -138,6 +147,8 @@ def verify_hits(case, batch, cfg, index, warmup):
         len(counts) == cfg["dp"] and set(counts.values()) == {cfg["tp"] * cfg["pp"]},
         "incomplete HYPIC replica",
     )
+    if mix.mixed(case):
+        return mix.verify_paths(case, batch, cfg, index, replicas)
 
     def valid_id(value):
         return type(value) in (str, int) and bool(str(value).strip())

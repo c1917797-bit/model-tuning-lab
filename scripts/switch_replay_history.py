@@ -388,7 +388,7 @@ def audit(root=ROOT):
     )
 
 
-def example_case(history):
+def example_case(history, *, mixed=False):
     """Project archived lengths onto the repository's synthetic shape fixture."""
     from switch_trial import digest
 
@@ -429,6 +429,20 @@ def example_case(history):
             )
         ],
     )
+    if mixed:
+        import switch_hypic_mix as mix
+
+        contract = case["hypic_replay"]
+        contract.update(schema=mix.SCHEMA, implementation_sha256=digest("offline mixed example"))
+        # A deliberately constructed schedule. No path is inferred from historical totals.
+        contract["workloads"][0]["routes"] = [
+            dict(
+                id=i,
+                path="build" if i == 0 else "replay" if i < 3 else "bypass",
+                prefix_sha256=digest("offline shared prefix") if i < 3 else None,
+            )
+            for i in range(n)
+        ]
     return case
 
 
@@ -467,14 +481,19 @@ def main(argv=None):
         "--example-case", action="store_true", help="emit only the synthetic joint plan input"
     )
     mode.add_argument(
+        "--mixed-case",
+        action="store_true",
+        help="emit a synthetic build, reuse and bypass plan input",
+    )
+    mode.add_argument(
         "--compare", action="store_true", help="compare one-trial selection with ordinary chunking"
     )
     args = parser.parse_args(argv)
     try:
         history = audit()
         result = (
-            example_case(history)
-            if args.example_case
+            example_case(history, mixed=args.mixed_case)
+            if args.example_case or args.mixed_case
             else compare(history)
             if args.compare
             else history

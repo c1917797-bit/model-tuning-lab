@@ -17,6 +17,10 @@ When both layouts require [HYPIC replay](../../../../docs/SWITCH_HYPIC_REPLAY.md
 prune widths below the largest private suffix plus its seam before spending
 the trial allowance. Check per-replica step capacity and hot-path evidence.
 An HTTP success alone does not establish that the plugin restored state.
+For [mixed batches](../../../../docs/SWITCH_HYPIC_MIX.md), count builds,
+reuses, skips and restored tokens separately. Include the longest concurrent
+rank tail once. A fallback changes the planned mix. Retain its cost, exclude
+the trial from learning and keep the query_rewrite reservations independent.
 Before timing a cached multi-token schedule, [compare each prefix](../../../../docs/SWITCH_PREFILL_STATE.md)
 against a fresh control. Discard schedules with state or logit drift even
 when every top-1 token agrees. A failed baseline is a diagnostic control only.

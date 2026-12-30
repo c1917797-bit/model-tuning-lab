@@ -89,6 +89,8 @@ def observe(step, verified):
             trial["calibrated"] = _snapshot(chosen.get("shadow_gp", chosen))
     if verified["hard_failures"]:
         return dict(trial, status="quality_excluded")
+    if verified.get("replay_mix", {}).get("matched") is False:
+        return dict(trial, status="replay_excluded")
     if trial["raw"] is None:
         return dict(trial, status="cold_start")
     actual, raw = verified["margins"], trial["raw"]
@@ -133,7 +135,7 @@ def report(history, *, enabled):
         residuals=sum(r["z"] is not None for r in history),
         evaluated=len(paired),
         cold_start=sum(r["status"] == "cold_start" for r in history),
-        excluded=sum(r["status"] == "quality_excluded" for r in history),
+        excluded=sum(r["status"] in ("quality_excluded", "replay_excluded") for r in history),
         raw=_metrics(paired, "raw"),
         calibrated=_metrics(paired, "calibrated"),
         trials=history,

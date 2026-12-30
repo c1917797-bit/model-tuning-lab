@@ -21,6 +21,7 @@ import switch_memory
 import switch_patch
 import switch_profile
 import switch_space
+import switch_hypic_mix as mix
 import switch_attribution
 import switch_transition
 import switch_reprofile
@@ -517,9 +518,11 @@ def trial(
             save(out / "reprofile-review.json", gate)
             save(out / "decision.json", updated)
             return dict(updated, comparison=None, next_preview=None, reprofile=gate)
-    elif updated["observations"][-1]["hard_failures"] or updated["decision"].get(
-        "screen_budget", {}
-    ).get("overrun_ns"):
+    elif (
+        mix.missed(updated["observations"][-1])
+        or updated["observations"][-1]["hard_failures"]
+        or updated["decision"].get("screen_budget", {}).get("overrun_ns")
+    ):
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
@@ -798,6 +801,7 @@ def run(args, out):
         }
         if "hypic_replay" in case:
             entry["scripts"]["switch_hypic"] = script_id("switch_hypic.py")
+            entry["scripts"]["switch_hypic_mix"] = script_id("switch_hypic_mix.py")
         if adaptive:
             entry["scripts"]["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
         save(out / "transition.json", entry)
@@ -1034,7 +1038,9 @@ def run(args, out):
     comparison = None
     if args.after:
         require(
-            receipts and not result["observations"][-1]["hard_failures"],
+            receipts
+            and not result["observations"][-1]["hard_failures"]
+            and not mix.missed(result["observations"][-1]),
             "need a valid paired screen",
         )
         cfg = result["requests"][-1]["treatment"]
@@ -1184,6 +1190,7 @@ def run(args, out):
     }
     if "hypic_replay" in case:
         code["switch_hypic"] = script_id("switch_hypic.py")
+        code["switch_hypic_mix"] = script_id("switch_hypic_mix.py")
     if adaptive:
         code["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
     if review_audit is not None:
@@ -1318,7 +1325,12 @@ def main(argv=None):
         return rewrite_main(argv[1:])
     cli = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Use joint recover-reprofile --help for failed captures or joint replay-budget --help for HYPIC scheduling.",
+        epilog=(
+            "Run joint rewrite inspect to check the pinned query_rewrite.jsonl workload "
+            "(357 rows at fixed Batch 1, 5, 8, 16). See joint rewrite report --help for "
+            "paired acceptance, joint recover-reprofile --help for failed captures and "
+            "joint replay-budget --help for HYPIC scheduling."
+        ),
     )
     subs = cli.add_subparsers(dest="mode", required=True)
     for mode in ("demo", "plan"):

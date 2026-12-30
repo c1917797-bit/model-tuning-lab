@@ -176,6 +176,8 @@
         "query_rewrite测换模后固定批量",
         "query_rewrite 数据集，固定 Batch 1/5/8/16",
         "query_rewrite 测性能",
+        "query_rewrite 做性能测试",
+        "query_rewrite 进行性能测试",
         "query_rewrite 验证换模后 Batch",
         "query_rewrite 验证换模后固定 Batch",
         "query_rewrite 跑换模后四档",
@@ -449,6 +451,18 @@
     },
     {
       "task": "用 query_rewrite 验证换模后 Batch 1/5/8/16",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用我给的 query_rewrite 做性能测试",
+      "claim": "reuse",
+      "expect": ["switch-first"],
+      "stop": false
+    },
+    {
+      "task": "用 query_rewrite 进行性能测试",
       "claim": "reuse",
       "expect": ["switch-first"],
       "stop": false

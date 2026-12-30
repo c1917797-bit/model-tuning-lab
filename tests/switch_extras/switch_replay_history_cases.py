@@ -98,6 +98,17 @@ class ReplayHistory(unittest.TestCase):
         work = hist.audit(self.root)["workload"]
         with patch.object(sys, "path", [str(hist.ROOT / "scripts"), *sys.path]):
             demo = hist.compare(dict(workload=work))
+            mixed = hist.example_case(dict(workload=work), mixed=True)
+            import switch_space
+
+            space = switch_space.enumerate_space(mixed)
+        contract = mixed["hypic_replay"]
+        self.assertEqual(contract["schema"], "switch-hypic-replay/v2")
+        self.assertEqual(
+            [r["path"] for r in contract["workloads"][0]["routes"]],
+            ["build", "replay", "replay"] + ["bypass"] * 13,
+        )
+        self.assertEqual(space["hypic_replay"]["required_tokens"], [16392])
         self.assertTrue(demo["synthetic"])
         self.assertFalse(demo["measured"])
         self.assertEqual(demo["ordinary"]["budget"], 16384)

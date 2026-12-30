@@ -6,6 +6,7 @@ from statistics import median
 import numpy as np
 
 import switch_joint_contract as jc
+import switch_hypic_mix as mix
 from switch_joint_transfer import _paired_sd
 from switch_trial import digest, require
 from switch_tuning import calibrate as update
@@ -21,7 +22,9 @@ def _fixed_rates(summary, cell):
             score, _ = metrics(
                 dict(requests=batch["requests"]), summary["workload"], cell["reference"]
             )
-            by_arm[arm].append(score["throughput_tps"])
+            by_arm[arm].append(
+                mix.completed_rate(batch) if "hypic_tail_ns" in batch else score["throughput_tps"]
+            )
     return by_arm
 
 
@@ -117,6 +120,8 @@ def replay_noise(row):
 
 def calibrate(row, prior, noise, cost, *, receipt):
     """Internal, after evidence.verify and prior/sample disjointness checks in rank.plan."""
+    if mix.missed(row) and not row["hard_failures"]:
+        return dict(route="review", reason="HYPIC fallback changed the planned mix")
     nominal = update(row, prior, noise, cost)
     if nominal.get("posterior") is None:
         return nominal

@@ -170,6 +170,8 @@ class SwitchRewriteContract(unittest.TestCase):
             "用query_rewrite测换模后固定批量1/5/8/16",
             "模型切换验证必须用给定 query_rewrite 数据集，固定 Batch 1/5/8/16",
             "用 query_rewrite 测性能",
+            "用我给的 query_rewrite 做性能测试",
+            "用 query_rewrite 进行性能测试",
             "复核 query_rewrite 四档历史和筛选实付的先后约束",
             "换模四档回放，确认质量否决何时生效",
             "换模四档预算有没有纳入失败重试",
@@ -194,6 +196,8 @@ class SwitchRewriteContract(unittest.TestCase):
             "用 query_rewrite 做分词",
             "解释固定 Batch 1/5/8/16",
             "只跑在线并发 1、5、8、16",
+            "用 query_rewrite 做精度测试",
+            "用 query_rewrite 进行分词测试",
         ):
             with self.subTest(task=task):
                 for path in (DATASET, "scripts/switch_loop.py", *GUIDES):

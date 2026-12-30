@@ -2,6 +2,7 @@
 
 import math
 
+import switch_hypic_mix as mix
 import switch_rewrite_usage as usage
 from switch_screen_usage import _quantity
 from switch_trial import digest, require
@@ -71,6 +72,7 @@ def admission(case, request, updated, settle_reprofile):
     budget = decision["screen_budget"]
     if (
         updated["observations"][-1]["hard_failures"]
+        or mix.missed(updated["observations"][-1])
         or budget["overrun_ns"]
         or action not in ("screen", "screening_pass")
     ):

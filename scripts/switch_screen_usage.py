@@ -5,6 +5,7 @@ import math
 import sys
 
 import switch_joint_contract as contract
+import switch_hypic_mix as mix
 from switch_trial import digest, require
 
 
@@ -105,6 +106,7 @@ def assess(case, request, receipt, quoted_seconds):
         require(all(type(v) is int and 0 < v < 2**31 for v in shape), "invalid topology")
         cards[name] = math.prod(shape)
     windows = {name: [] for name in names}
+    drains = {name: [] for name in names}
     for index, cell in enumerate(cells):
         require(len(cell["pairs"]) == rounds, "incomplete screen rounds")
         for j, pair in enumerate(cell["pairs"]):
@@ -120,7 +122,9 @@ def assess(case, request, receipt, quoted_seconds):
                 )
                 elapsed = _window(case, index, arm["requests"])
                 require(elapsed > 0, "missing completion clock")
-                windows[name].append(elapsed * cards[name] * 10**6)
+                drain = mix.tail_ns(arm) if mix.mixed(case) else 0
+                drains[name].append(drain * cards[name])
+                windows[name].append((elapsed * 10**6 + drain) * cards[name])
     # Round only the accumulated card times, not every request or every rank.
     observed = math.ceil(sum(sum(rows) for rows in windows.values()))
     setup = _quantity(price["setup_s"]) * rounds * len(cells) * sum(cards.values())
@@ -138,6 +142,7 @@ def assess(case, request, receipt, quoted_seconds):
                 activations=len(rows),
                 observed_floor_ns=math.ceil(sum(rows)),
                 warmup_floor_ns=math.ceil(sum(rows[::rounds])),
+                **({"drain_card_ns": sum(drains[name])} if mix.mixed(case) else {}),
             )
             for name, rows in windows.items()
         },
