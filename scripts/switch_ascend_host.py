@@ -1,0 +1,718 @@
+"""Trusted local Ascend runtime for the model switch cycle. No auto-discovery of grants."""
+
+from contextlib import contextmanager
+from copy import deepcopy
+import json
+from pathlib import Path
+import os
+import sys
+import time
+import uuid
+
+import switch_ascend_delivery as delivery
+import switch_ascend_engine as launch
+import switch_ascend_probe as probe
+import switch_ascend_profile as profile
+import switch_ascend_screen as screening
+from switch_ascend_settlement import Settlement
+import switch_cycle
+import switch_cycle_engine as cycle
+import switch_large_dispatch as dispatch
+import switch_rewrite_preflight as prep
+from switch_trial import digest, require, script_id
+from switch_tuning import bound_sha
+
+
+def identity(image, archive_sha256, patch_sha256=None):
+    """Build the runtime ID before issuing any reviewed candidate or reservation."""
+    require(
+        bound_sha(archive_sha256) and (patch_sha256 is None or bound_sha(patch_sha256)),
+        "missing package binding",
+    )
+    return digest(
+        dict(
+            schema="switch-ascend-runtime/v1",
+            image=image,
+            archive_sha256=archive_sha256,
+            patch_sha256=patch_sha256,
+            scripts={
+                name: script_id("switch_ascend_" + name + ".py")
+                for name in (
+                    "engine",
+                    "host",
+                    "inventory",
+                    "probe",
+                    "profile",
+                    "screen",
+                    "settlement",
+                    "lease",
+                )
+            },
+        )
+    )
+
+
+def candidate_identity(image, archive_sha256, config, chunked, patch_sha256=None):
+    """Bind the effective treatment even for a configuration-only candidate."""
+    require(type(chunked) is bool and type(config) is dict, "ambiguous candidate settings")
+    require(config.get("chunked_prefill", chunked) == chunked, "chunking drift")
+    return digest(
+        dict(
+            schema="switch-ascend-candidate/v1",
+            runtime_sha256=identity(image, archive_sha256, patch_sha256),
+            settings=dict(config, chunked_prefill=chunked),
+        )
+    )
+
+
+def _snapshot(path):
+    values = {}
+    for p in path.iterdir():
+        if p.suffix not in (".safetensors", ".json", ".jinja", ".txt", ".model"):
+            continue
+        if p.name.startswith("."):
+            continue
+        state = p.lstat()
+        require(p.is_file() and not p.is_symlink(), "linked model input")
+        values[p.name] = (
+            state.st_dev,
+            state.st_ino,
+            state.st_size,
+            state.st_mtime_ns,
+            state.st_ctime_ns,
+        )
+    require(
+        "config.json" in values
+        and "tokenizer.json" in values
+        and any(x.endswith(".safetensors") for x in values),
+        "incomplete local model",
+    )
+    return digest(values)
+
+
+def _mapping(physical, visible, grant):
+    require(type(physical) is str and type(visible) is str, "missing explicit physical mapping")
+
+    def numbers(value):
+        parts = value.split(",")
+        require(
+            all(p.isascii() and p.isdecimal() and str(int(p)) == p for p in parts)
+            and len(set(parts)) == len(parts),
+            "ambiguous accelerator map",
+        )
+        return list(map(int, parts))
+
+    outer, inner = numbers(physical), numbers(visible)
+    require(
+        all(i < len(outer) for i in inner) and [outer[i] for i in inner] == grant["resources"],
+        "visible resources differ from scheduler grant",
+    )
+    return len(inner)
+
+
+def _controls(cfg):
+    raw = cfg.copy()
+    chunk = raw.pop("chunked_prefill", True)
+    return raw, chunk
+
+
+def _profile_capacity(prompts, cfg, chunk):
+    """Necessary one-step conditions. Actual rank scheduling is checked during capture."""
+    require(
+        prompts
+        and len(prompts) <= cfg["dp"] * cfg["max_num_seqs"]
+        and sum(map(len, prompts)) <= cfg["dp"] * cfg["max_num_batched_tokens"]
+        and all(
+            1 < len(ids) <= cfg["max_num_batched_tokens"]
+            and len(ids) + 129 <= cfg["max_model_len"]
+            and (not chunk or len(ids) <= cfg["prefill_chunk"])
+            and all(type(i) is int and i >= 0 for i in ids)
+            for ids in prompts
+        ),
+        "profile inputs cannot fit one prefill step and the decode window",
+    )
+
+
+def _ranks(rows, settings, count):
+    expected = dict(settings, chunked_prefill=settings.get("chunked_prefill", True))
+    require(
+        len(rows) == count
+        and {r["device"] for r in rows} == set(range(count))
+        and all(
+            r["world"] == count and all(expected[k] == v for k, v in r["settings"].items())
+            for r in rows
+        ),
+        "rank topology or scheduler drift",
+    )
+    return [r["activation_sha256"] for r in rows]
+
+
+class FixedSession:
+    """Expose the actual launch, active workers, stream and exit to switch_rank_runtime."""
+
+    def __init__(self, host, name, sample):
+        self.host, self.name, self.sample = host, name, sample
+        self.arm = deepcopy(host.plan["arms"][name])
+        case, self.config = prep._layout(host.plan["preflight"]["profiles"], name)
+        self.chunk = case.get("chunked_prefill", True)
+        require(not self.config["prefix_cache"], "prefix caching forbidden in the fixed comparison")
+        self.base = self.owner = None
+
+    def launch(self):
+        host = self.host
+        self.base = host.start(self.name, self.config, self.chunk)
+        self.owner = probe.attach(
+            self.base,
+            sample_sha256=self.sample,
+            arm=self.arm,
+            config=self.config,
+            chunked_prefill=self.chunk,
+            worker_pins=host.pins,
+            timeout_s=host.timeout,
+            patch=host.patch if self.name == "new_optimized" else None,
+        )
+        require(
+            {r["where"]["device"] for r in self.owner.metadata} == set(range(host.count)),
+            "unknown engine device map",
+        )
+        host.audit(dict(rank_activation=self.owner.metadata, process=self.base.ready))
+        self.engine = self.owner.engine
+        self.sampling_factory = self.base.sampling_factory
+        self.encode, self.stop_ids = self.base.encode, self.base.stop_ids
+
+    def workers(self):
+        return self.owner.workers() if self.owner else []
+
+    def state(self):
+        self.base.verify()
+        return dict(
+            arm=deepcopy(self.arm),
+            config=deepcopy(self.config),
+            chunked_prefill=self.chunk,
+            sample_sha256=self.sample,
+            measurement_purpose="benchmark",
+            quiescent=not self.base.has_unfinished_requests(),
+            released=False,
+            prefix_cache=False,
+            profiling=False,
+            apply_chat_template=False,
+            add_special_tokens=False,
+        )
+
+    def release(self):
+        ok = False
+        try:
+            if self.owner:
+                self.owner.close()
+        finally:
+            if self.base:
+                ok = self.base.close()
+        require(ok, "fixed engine not released")
+        return dict(sample_sha256=self.sample, released=True, quiescent=True)
+
+
+class Runtime:
+    def __init__(
+        self,
+        folder,
+        *,
+        inputs,
+        meter,
+        image,
+        package_sha256,
+        profiles,
+        references,
+        prompts,
+        timeout_s,
+        patch=None,
+        patch_sha256=None,
+        event_reader=None,
+    ):
+        require(
+            meter.grant["scope"] == "ascend"
+            and callable(meter.approve)
+            and meter.grant["review_sha256"] == inputs["review_sha256"]
+            and meter.grant["hardware_sha256"] == inputs["review"]["hardware_sha256"]
+            and (patch is None) == (patch_sha256 is None)
+            and (not patch or callable(patch)),
+            "unapproved runtime or patch",
+        )
+        self.billing = meter
+        self.inputs = deepcopy(inputs)
+        self.audit_root = Path(folder)
+        self.audit_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        require(
+            not self.audit_root.is_symlink() and (self.audit_root.stat().st_mode & 0o077) == 0,
+            "audit path must be private",
+        )
+        self.physical = os.getenv("ASCEND_VISIBLE_DEVICES")
+        self.visible = os.getenv("ASCEND_RT_VISIBLE_DEVICES")
+        self.count = _mapping(self.physical, self.visible, meter.grant)
+        self.timeout = timeout_s
+        self.image = deepcopy(image)
+        self.pins = image["worker_pins"]
+        self.patch, self.patch_pin = patch, patch_sha256
+        self.references, self.prompts, self.profiles = deepcopy((references, prompts, profiles))
+        self.profile_inputs_sha256 = digest(self.profiles)
+        self.event_reader = event_reader
+        self.native = identity(image, package_sha256)
+        self.package_sha256 = package_sha256
+        self.roots = {k: Path(inputs[k]).absolute() for k in ("source", "target")}
+        self.snapshots = {k: _snapshot(r) for k, r in self.roots.items()}
+        self.screen = self.plan = None
+        self.authorize, self.register = meter.authorize, meter.register
+        self.settle, self.settle_screen, self.settle_reprofile = (
+            meter.settle,
+            meter.settle_screen,
+            meter.settle_reprofile,
+        )
+        self.case = inputs["case"]
+        self.arms = {}
+        self.stops = {}
+
+    def prepare(self):
+        # Admissions recompute shard, tokenizer, layout and case identities before any launch.
+        data = dispatch.prepare(
+            **{k: v for k, v in self.inputs.items() if k != "screen_integration"}
+        )
+        for entry in data["reserves"]["entries"]:
+            self.bind_plan(entry["plan"], self.patch_pin)
+            for name in ("new_native", "new_optimized"):
+                case, cfg = prep._layout(self.plan["preflight"]["profiles"], name)
+                _profile_capacity(self.profiles, cfg, case.get("chunked_prefill", True))
+        screening._inputs(self.case, self.references, self.prompts)
+        self.plan = None
+        return self.billing.allocation_for(data["reserves"])
+
+    def bind_plan(self, plan, patch):
+        require(
+            patch == self.patch_pin
+            and plan["scope"] == "offline_engine"
+            and plan["preflight"]["engine_inputs_checked"] is True,
+            "unreviewed job",
+        )
+        for name, role in prep.ROLES.items():
+            side = prep.SIDES[role]
+            arm = plan["arms"][name]
+            ref = self.case["checkpoints"][side]
+            case, cfg = prep._layout(plan["preflight"]["profiles"], name)
+            chunk = case.get("chunked_prefill", True)
+            pin = self.native
+            if name == "new_optimized":
+                pin = candidate_identity(self.image, self.package_sha256, cfg, chunk, patch)
+            require(
+                arm["model_sha256"] == ref["weights_sha256"]
+                and arm["tokenizer_sha256"] == ref["tokenizer_bundle_sha256"]
+                and arm["hardware_sha256"] == self.billing.grant["hardware_sha256"]
+                and arm["devices"] == self.count
+                and arm["runtime_sha256"] == pin,
+                "model, tokenizer or runtime identity drift",
+            )
+            launch.engine_args(self.roots[side], cfg, chunk, self.count)
+            stop = json.loads((self.roots[side] / "generation_config.json").read_bytes())[
+                "eos_token_id"
+            ]
+            ids = stop if type(stop) is list else [stop]
+            require(
+                ids
+                and len(ids) == len(set(ids))
+                and all(type(t) is int and t >= 0 for t in ids)
+                and arm.get("stop_contract", {}).get("stop_ids", ids) == ids,
+                "stop contract changed",
+            )
+            self.stops[name] = ids
+            self.arms[name] = deepcopy(arm)
+        self.plan = deepcopy(plan)
+
+    def start(self, name, config, chunk):
+        role = prep.ROLES[name]
+        side = prep.SIDES[role]
+        root = self.roots[side]
+        grant = self.billing.grant
+        self.billing.guard()
+        require(
+            self.billing.active and _snapshot(root) == self.snapshots[side],
+            "no lease or changed model",
+        )
+        opts = launch.engine_args(root, config, chunk, self.count)
+        job = dict(
+            options=opts,
+            resources=grant["resources"],
+            physical=self.physical,
+            visible=self.visible,
+            scope=grant["scope"],
+            expires_unix_ns=grant["expires_unix_ns"],
+            shutdown_s=min(30, self.timeout),
+            image=self.image,
+            release=self.image["versions"]["vllm_ascend"],
+            stops=self.stops[name],
+        )
+        return launch.Engine(self.billing, job, self.timeout).launch()
+
+    def audit(self, record):
+        pin = digest(record)
+        cycle._record(self.audit_root / (pin + ".json"), record)
+        return self.billing.observe(record)
+
+    def events(self, path):
+        require(callable(self.event_reader), "no matched source events")
+        return self.event_reader(path)
+
+    def open_session(self, name, sid):
+        require(self.plan is not None, "no selected plan")
+        return self.billing.session(FixedSession(self, name, sid), name, sid)
+
+    def open_profile(self, run_id, settings):
+        require(digest(self.profiles) == self.profile_inputs_sha256, "profile prompt drift")
+        raw, chunk = _controls(settings)
+        _profile_capacity(self.profiles, raw, chunk)
+
+        def inspect(engine):
+            engine.verify()
+            return dict(settings=deepcopy(settings), identity_sha256=self.native)
+
+        session = profile.Session(
+            run_id,
+            settings,
+            launch=lambda: self.start("new_native", raw, chunk),
+            inspect=inspect,
+            close=lambda engine: engine.close(),
+            prompts=self.profiles,
+            worker_pins=self.pins,
+            timeout_s=self.timeout,
+        )
+        return self.billing.profile(session, run_id)
+
+    @contextmanager
+    def _activate(self, arm, cfg, sid):
+        require(self.screen is None, "overlapping screen")
+        raw, chunk = _controls(cfg)
+        engine = self.start("new_native", raw, chunk)
+        try:
+            ranks = probe.inspect_workers(
+                engine, sample_sha256=sid, worker_pins=self.pins, timeout_s=self.timeout
+            )
+            proofs = _ranks(ranks, cfg, self.count)
+            require(all(r["patch_sha256"] is None for r in ranks), "dirty screening workers")
+            self.audit(dict(sample=sid, arm=arm, workers=ranks, engine=engine.verify()))
+            proof = dict(
+                activation=deepcopy(cfg),
+                sample_id=sid,
+                runtime_sha256=self.native,
+                rank_proofs={str(i): p for i, p in enumerate(proofs)},
+            )
+            with screening.Screen(
+                engine,
+                case=self.case,
+                references=self.references,
+                prompts=self.prompts,
+                sample_id=sid,
+                timeout_s=self.timeout,
+            ) as self.screen:
+                yield proof
+            engine.verify()
+            after = probe.inspect_workers(
+                engine, sample_sha256=sid, worker_pins=self.pins, timeout_s=self.timeout
+            )
+            require(
+                [r["state_sha256"] for r in ranks] == [r["state_sha256"] for r in after],
+                "screen rank state changed",
+            )
+            self.audit(dict(sample=sid, arm=arm, exit_workers=after))
+        finally:
+            self.screen = None
+            require(engine.close(), "screen engine not released")
+        proof["released"] = True
+
+    def activate(self, arm, cfg, sid):
+        return self.billing.screen(self._activate, arm, cfg, sid)
+
+    def stream(self, *args):
+        require(self.screen is not None, "no active stream")
+        return self.screen.stream(*args)
+
+    @contextmanager
+    def _quality(self, name, arm, binding):
+        require(
+            self.plan
+            and arm == self.plan["arms"][name]
+            and binding["arm_sha256"] == digest(arm)
+            and binding["settings_sha256"] == self.plan["preflight"]["settings_sha256"][name]
+            and binding["environment_sha256"] == digest(self.image)
+            and binding["clock_sha256"] == self.billing.clock_sha256,
+            "quality binding drift",
+        )
+        case, raw = prep._layout(self.plan["preflight"]["profiles"], name)
+        chunk = case.get("chunked_prefill", True)
+        sid = digest([binding, uuid.uuid4().hex])
+        start = time.perf_counter_ns()
+        engine = self.start(name, raw, chunk)
+        try:
+            cfg = dict(raw, chunked_prefill=chunk)
+            opts = (
+                dict(patch=self.patch, patch_sha256=self.patch_pin)
+                if name == "new_optimized"
+                else {}
+            )
+            with probe.quality_patch(
+                engine,
+                name=name,
+                sample_sha256=sid,
+                worker_pins=self.pins,
+                timeout_s=self.timeout,
+                **opts,
+            ) as rows:
+                pins = _ranks(rows, cfg, self.count)
+                snap = engine.verify()
+                require(
+                    binding["template_sha256"] == snap["template_sha256"],
+                    "different quality template",
+                )
+                # Independent one-token service check. Never expose labels to the generator.
+                ids = engine.encode("1", add_special_tokens=False)
+                params = engine.sampling_factory(n=1, temperature=0.0, seed=0, max_tokens=1)
+                internal = engine.add_request(sid, {"prompt_token_ids": ids}, params)
+                items = engine.step()
+                require(
+                    len(items) == 1
+                    and items[0].request_id == sid
+                    and items[0].finished
+                    and list(items[0].prompt_token_ids) == list(ids)
+                    and len(items[0].outputs[0].token_ids) == 1
+                    and not engine.has_unfinished_requests(),
+                    "quality canary incomplete",
+                )
+                canary = self.audit(
+                    dict(
+                        sample=sid, internal=internal, ids=ids, output=items[0].outputs[0].token_ids
+                    )
+                )
+                service = self.audit(dict(process=snap, workers=rows, sample=sid))
+                active = dict(
+                    binding,
+                    fresh=True,
+                    released=False,
+                    start_ns=start,
+                    service_sha256=service,
+                    lease_sha256=digest(self.billing.active),
+                    canary_sha256=canary,
+                    rank_proofs=pins,
+                )
+                yield active, engine, engine.sampling_factory, engine, engine.stop_ids
+                engine.verify()
+        finally:
+            require(engine.close(), "quality engine not released")
+        end = time.perf_counter_ns()
+        active.update(
+            released=True,
+            end_ns=end,
+            release_sha256=self.audit(
+                dict(service=service, exit_ns=end, exitcode=engine.proc.exitcode)
+            ),
+        )
+
+    def open_quality(self, name, arm, binding):
+        return self.billing.quality(self._quality, name, arm, binding)
+
+    def public_vetoes(self):
+        path = self.audit_root / "public-vetoes" / self.inputs["review_sha256"]
+        if not path.exists():
+            return []
+        require(not path.is_symlink(), "linked veto history")
+        blocked = set()
+        for file in path.iterdir():
+            require(not file.is_symlink() and file.is_file(), "invalid veto record")
+            row = json.loads(file.read_bytes())
+            require(
+                file.name == digest(row) + ".json"
+                and row["review_sha256"] == path.name
+                and bound_sha(row["config_sha256"])
+                and row["quality"]["veto"] is True,
+                "altered public veto",
+            )
+            blocked.add(row["config_sha256"])
+        return sorted(blocked)
+
+    def public_quality(self, result, initial, base, *, write):
+        import switch_ascend_public_quality as public
+        import switch_cycle_quality as quality
+
+        if not self.quality_request:
+            return None
+        plan, obs = result["plan"], result["performance"]["observation"]
+        request = deepcopy(self.quality_request)
+        require(
+            request["spec"]["environment_sha256"] == digest(self.image),
+            "different public evaluation environment",
+        )
+        contract = public.freeze(plan, obs, request, sandbox=self.sandbox)
+        pin = digest(contract)
+        require(request.get("contract_sha256", pin) == pin, "different public evaluation contract")
+        request["contract_sha256"] = pin
+        folder = base / "public" / pin
+        path = folder / "result.json"
+        # Retain a separate copy of the expected result pin under scheduler control.
+        seal = self.billing.root / ("quality-" + pin + ".sha256")
+        if path.exists():
+            require(not path.is_symlink() and not folder.is_symlink(), "linked public assessment")
+            outcome = json.loads(path.read_bytes())
+            require(
+                seal.is_file()
+                and not seal.is_symlink()
+                and seal.read_text(encoding="ascii")
+                == outcome["sha256"]
+                == digest(outcome["record"])
+                and outcome["record"]["quality"]["contract_sha256"] == pin
+                and (folder / "started").read_text() == pin,
+                "public assessment drift",
+            )
+            panel = outcome["record"]["quality"]
+        else:
+            require(
+                not (folder / "started").exists() and not seal.exists(),
+                "interrupted public quality run, reconcile first",
+            )
+            if write:
+                folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+                cycle._record(folder / "contract.json", contract)
+
+            def allow(op):
+                require(write and op["contract_sha256"] == pin, "unbound public evaluation")
+                req = dict(
+                    op,
+                    review_sha256=self.inputs["review_sha256"],
+                    task_sha256=initial["task_sha256"],
+                    progress_sha256=result["progress_sha256"],
+                )
+                require(self.authorize(req) == digest(req), "public evaluation denied")
+                with (folder / "started").open("x", encoding="ascii") as f:
+                    f.write(pin)
+                    f.flush()
+                    os.fsync(f.fileno())
+                return digest(op)
+
+            callback = quality.bind(self.open_quality, audit=self.audit, timeout_s=self.timeout)
+            outcome = public.collect(
+                plan,
+                obs,
+                request,
+                activate=callback if write else None,
+                authorize=allow,
+                sandbox=self.sandbox,
+            )
+            panel = outcome["quality"]
+            if outcome["evidence"] is not None:
+                self.billing.assert_released()
+                with seal.open("x", encoding="ascii") as f:
+                    f.write(digest(outcome))
+                    f.flush()
+                    os.fsync(f.fileno())
+                cycle._record(path, dict(record=outcome, sha256=digest(outcome)))
+        if panel["veto"] and write:
+            folder = self.audit_root / "public-vetoes" / self.inputs["review_sha256"]
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            _, cfg = prep._layout(plan["preflight"]["profiles"], "new_optimized")
+            entry = dict(
+                review_sha256=self.inputs["review_sha256"], quality=panel, config_sha256=digest(cfg)
+            )
+            cycle._record(folder / (digest(entry) + ".json"), entry)
+        return panel
+
+
+def run(
+    source,
+    target,
+    folder,
+    *,
+    inputs,
+    shared,
+    grant,
+    grant_sha256,
+    approve,
+    archive,
+    archive_sha256,
+    release,
+    profiles,
+    references,
+    prompts,
+    study,
+    policy,
+    timeout_s=300,
+    patch=None,
+    delivery_binding=None,
+    quality_request=None,
+    sandbox=None,
+    event_reader=None,
+    **bounds,
+):
+    """Call from a scheduler-owned, image-local entry point under an __main__ guard."""
+    require(
+        sys.platform == "linux"
+        and grant["scope"] == "ascend"
+        and callable(approve)
+        and type(timeout_s) is int
+        and 1 <= timeout_s <= 600
+        and bounds.keys()
+        <= {
+            "max_trials",
+            "max_sections",
+            "phase",
+            "model",
+            "operator",
+            "expected_sha256",
+            "fixed_sha256",
+        }
+        and not {"source", "target"}.intersection(inputs),
+        "need an authorized Linux session",
+    )
+    meter = Settlement(shared, grant=grant, grant_sha256=grant_sha256, approve=approve)
+    meter.guard()
+    image = launch.audit_image("/", release)
+    delivery.verify(archive, expected_sha256=archive_sha256, scripts=Path(__file__).parent)
+    args = dict(inputs, source=source, target=target)
+    if delivery_binding:
+        require(
+            digest(delivery_binding[0]) == delivery_binding[1]
+            and delivery_binding[0]["review_sha256"] == inputs["review_sha256"],
+            "different reviewed delivery",
+        )
+    host = Runtime(
+        Path(folder) / "runtime",
+        inputs=args,
+        meter=meter,
+        image=image,
+        package_sha256=archive_sha256,
+        profiles=profiles,
+        references=references,
+        prompts=prompts,
+        timeout_s=timeout_s,
+        patch=patch,
+        event_reader=event_reader,
+        patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
+    )
+    host.quality_request = deepcopy(quality_request)
+    host.sandbox = sandbox
+    allocation = host.prepare()
+    try:
+        result = switch_cycle.run(
+            source,
+            target,
+            folder,
+            engine=dict(
+                inputs=inputs,
+                runtime=host,
+                references=references,
+                policy=policy,
+                study=study,
+                timeout_s=timeout_s,
+                allocation=allocation,
+                delivery=delivery_binding,
+                **bounds,
+            ),
+        )
+        result["settlement"] = meter.assert_released()
+        result["deployment_permitted"] = False
+        return result
+    except BaseException:
+        meter.abort()
+        raise

@@ -1,5 +1,10 @@
 # Model switch P0
 
+Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
+For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
+Keep MMLU, GSM8K, HumanEval and LongBench-v2 independent of pending business labels.
+Require explicit current authorization, scheduler handoff and confirmed exclusive access before device work.
+
 Start a new two-model request with the [cycle entry](../../../../docs/SWITCH_CYCLE.md).
 Use `python -B -X utf8 scripts/switch_loop.py cycle OLD NEW --plan-only` for intake.
 Use small checkpoints to test activation, paired quality, rollback and negative feedback.

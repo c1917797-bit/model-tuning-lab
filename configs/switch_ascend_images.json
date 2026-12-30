@@ -1,0 +1,46 @@
+{
+  "0.23.0": {
+    "versions": {
+      "cann": "9.1.0",
+      "python": "3.12.13",
+      "torch": "2.10.0+cpu",
+      "torch_npu": "2.10.0.post4",
+      "transformers": "5.5.4",
+      "vllm": "0.23.0+empty",
+      "vllm_ascend": "0.23.0"
+    },
+    "sources": {
+      "args": "3ade2488897d08b5c1fd4ddb815eb5743169907d59741a47867185caab7f250d",
+      "client": "e41fe15caa59dfd289ae212b3eaefc20c34be87a72e779df03d970f9714b793d",
+      "engine": "2900f6732a1e507f6ced6f75f05f1fcaf2cc2929df0f5066574e9077ad3fbde1",
+      "groups": "df02e5386bc83e6ac644ff46f0297fdd19003bd55584c629840348a5fda8473f",
+      "input": "c5673988c0f7cfec268220e3f044e718702c015a4f236c020937cfd40a793f15",
+      "profiler": "1a04902572383b74a401449e73929b2c4ce728d6c81bb59341876b03c7a82168",
+      "runner": "68c227842c63eda95108358f6fe50fb09585cab7275d8eae0ebb381753dc5405",
+      "scheduler": "36bdfcf50a8f30d9f1c0dbdd3630a0075234f5c9e1a77943a934c45329f25c86",
+      "worker": "c392da56095b255d47fe5ad7ffdfbedd269fe69851690e89a8d2ed44c073f6c3"
+    }
+  },
+  "0.30.0": {
+    "versions": {
+      "cann": "9.2.1",
+      "python": "3.12.16",
+      "torch": "2.10.0+cpu",
+      "torch_npu": "2.10.0.post7",
+      "transformers": "5.14.1",
+      "vllm": "0.30.0+empty",
+      "vllm_ascend": "0.30.0"
+    },
+    "sources": {
+      "args": "ead004ca266419cd25f54a7aefc0e20e1eb046f363b7f5cc977e14f52ee44bb1",
+      "client": "fd6ca0cb7499b3086eef2fc57674b7ace56ef1c648f09e92e144b255b79018f8",
+      "engine": "d4d5fba309db4d3f271ac7479e3ddaa623045499e4c6cfac41c0c7710012413c",
+      "groups": "d9b10ad56833ebc08a753e1a050ef0989c30d4134021b7b7b00150b7bd01adc6",
+      "input": "c8abd8e4e14d99929d45a7ff3b2a74898269c5e2a7fa30b826623ee85e4ce813",
+      "profiler": "1a04902572383b74a401449e73929b2c4ce728d6c81bb59341876b03c7a82168",
+      "runner": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e",
+      "scheduler": "822179da62be4bca0619c8590082ae09123f5c4415f9cc2037be673748239edb",
+      "worker": "9d938de914cb6a8c6366a11ec63b3d3487204bf3d216884e307650e2e2d0c608"
+    }
+  }
+}

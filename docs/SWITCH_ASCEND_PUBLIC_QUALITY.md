@@ -1,0 +1,43 @@
+# 四套公开精度诊断
+
+[公开集协调器](../scripts/switch_ascend_public_quality.py)复用[同步引擎采集器](../scripts/switch_cycle_quality.py)和原有配对评分。完整比较旧模型最优配置、新模型原生和新模型优化三个运行臂，每个数据集每臂独立生成三轮。四套全部可用时共 36 次整集生成。业务集没有参考答案时只用于性能测试，公开集成绩单独保留。
+
+| 数据集键 | 输入 | 评分 |
+|---|---|---|
+| `mmlu` | [原始 MMLU](../scripts/switch_ascend_eval.py) 的 dev 与 test，目录或官方 tar。按 57 科完整覆盖，固定开发集五例，不加聊天模板 | 原题前缀续写一个 token，去掉首尾空白后精确匹配 A 到 D 单字母。按科目和全量统计。分数与四选项对数概率口径分开 |
+| `gsm8k` | 原始测试 JSONL，保留题面与带 `####` 的参考答案 | 仓内固定 HYPIC 构题与评分，保留 `Question` 字符串停止规则 |
+| `humaneval` | 原始 HumanEval JSONL 或压缩包，164 题。仅把原始代码前缀送入模型，不加聊天模板 | 单次生成的 pass@1。三个独立轮次分别报告。每次隔离判题独立授权，超时计失败 |
+| `longbenchv2` | 原始 JSON 数组，保留上下文、选项、难度及长度 | 固定 HYPIC 构题与评分，除总体外另审长度和难度分组 |
+
+## 冻结和采集
+
+宿主在与固定批完全相同的模型、运行时、模板及硬件身份下，从四份原件重建最终旧最优对比观察。先核对公开来源与文件版本。以下变量由已获授权的宿主提供。代码不下载题集、申请设备或替用户批复。
+
+~~~python
+import switch_ascend_public_quality as public
+import switch_cycle_quality as quality
+
+request = public.prepare(
+    paths, environment_sha256=environment_pin, template_sha256=template_pin,
+    thinking=False,
+)
+contract = public.freeze(plan, observation, request, sandbox=judge)
+request["contract_sha256"] = independently_reviewed_contract_digest
+activate = quality.bind(open_quality, audit=private_archive, timeout_s=timeout_s)
+result = public.collect(
+    plan, observation, request,
+    activate=activate, authorize=approve_public_request, sandbox=judge,
+)
+~~~
+
+`paths` 使用表中的四个键。缺文件时只冻结现有完整题集，待验项见 `pending`。确认覆盖清单和 SHA-256，尤其应确认 GSM8K 和 LongBench-v2 属于预定测试版本。采集器只对所冻结文件内的全部题目负责。禁止删题、改题或将子集分数标成全量分数。采集后发现题目、环境、模板、采样或原件漂移，拒绝给出该合同下的判断。
+
+审批回调接收 `action=quality`、`purpose=public_diagnostic`，以及合同、计划、观察、隔离环境和待测集合的标识。宿主还要捆绑当前审查、预算和任务再调用调度方。仅在批准后返回原请求的摘要。缺授权、摘要或激活器时不会生成。原始输入输出、模型回答、测试及判题原件一律在仓外保存。
+
+## 判题和验收边界
+
+- 使用 [RunscSandbox 或 TrustedJudge](../scripts/switch_ascend_eval.py) 执行独立隔离的 HumanEval 判题。单独审核镜像和隔离策略。所有推理运行臂释放后才向判题器提交预测，逐题保留请求、隔离和结果摘要。禁止在宿主直接执行候选代码。
+- `judge=None` 时 HumanEval 标为 `missing_sandbox`，其余有标签的集合继续。运行中隔离证明不可得时标记 `sandbox_unavailable`。不能以静态检查、代码相似度或空值替代测试结果。
+- `default_gates` 对总体和每个分组设置零准确率损失及零截断率上升容限，沿用[三轮配对规则](../scripts/switch_quality_pairs.py)。如需调整，在冻结前以 `gates` 提供有依据的阈值。原生对旧最优的变化单列，新优化同时与新原生和旧最优比较。分词器口径不可比时保留不确定。
+- `quality.datasets` 给出题数、指标名、各臂逐轮分数和判断。`comparisons` 保留配对详情。四套原件在正式可比的引擎条件下都满足门槛，才可获得 `public_quality_pass=True`，仅供候选审核。合成夹具或缺集始终无法取得此标识。独立的 `business_pending=True`、`passed=False` 和 `deployment_permitted=False` 保留业务待验与禁止部署边界。
+- [本地测试](../tests/switch_extras/switch_ascend_public_quality_cases.py)使用微型合成题、同步引擎夹具和隔离判题替身检查控制流，覆盖 18、27、36 次调用、退化、缺授权、身份漂移和释放顺序。测试未执行任何模型生成的程序，也未给真实模型评分。

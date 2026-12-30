@@ -1,0 +1,45 @@
+# vLLM Ascend 工作进程探针
+
+[前端桥接](../scripts/switch_ascend_probe.py)将 [Rank 运行器](SWITCH_RANK_RUNTIME.md) 接到同步 V1 引擎的 `collective_rpc`。[工作进程插件](../scripts/switch_ascend_probe_worker.py)可独立分发。两个模块导入时均不加载框架或查询设备。只在已授权、独占且已完成预检的引擎会话中显式调用 `attach`，不得把此操作用于无授权的软件环境检查。
+
+## 接入位置
+
+核对现场两套解包镜像中的 V1 接口后，使用 `NPUWorker.execute_model` 和独立的 `sample_tokens`。通过 `WorkerWrapperBase` 进入时，只在它持有的实际工作进程对象上安装探针，保留外层缓存处理。对照角色不加载优化补丁，三臂都使用相同观测点。给每个进程提供同一份经审核的插件，保持官方镜像和框架文件不变。
+
+~~~python
+from switch_ascend_probe import attach
+
+# 仅供获准的运行器在已加载的同步引擎中调用
+owner = attach(
+    engine, sample_sha256=sample, arm=observed_arm, config=observed_config,
+    chunked_prefill=actual_chunking, worker_pins=reviewed_sources,
+    timeout_s=30, patch=None,
+)
+~~~
+
+`reviewed_sources` 有 `worker` 和 `runner` 两个字段，分别是预检留存的实际工作进程类和模型运行器类所在文件的 SHA-256。必须由前端独立核实模型、框架、镜像和业务设置。插件在进程中重新读取实际源码，核对清单和入口函数。运行器绑定 `owner.engine`，提供 `owner.workers()`，并将 `owner.metadata` 私有留档。释放时先由 Rank 运行器撤销处理并检查恢复，再在宿主的清理路径调用 `owner.close()`，最终停止引擎并确认进程资源已释放。
+
+## 证据来源
+
+| 检查 | 实际读取位置 |
+|---|---|
+| 拓扑与版本 | 工作进程 PID、设备索引、world、DP、PP、TP 通信组坐标、Worker 与 ModelRunner 源码、当前插件代码 |
+| 运行参数 | 工作进程的并行和调度配置、上下文上限、前缀缓存、推测宽度、分块预填充。要求关闭异步调度与前缀缓存 |
+| 输入身份 | 前端 `add_request` 的内部返回 ID、调度器 `scheduled_new_reqs` 中的实际请求和完整输入 ID 摘要。内部随机后缀按实际返回值一一核对 |
+| 执行步 | 在实际调用前冻结 `num_scheduled_tokens`、草稿数量和新请求。记录完整的 `execute_model` 到 `sample_tokens` 进程时间窗。校验同一 Linux 启动实例和单调时钟域 |
+| 提交数量 | 从前端本步累计结果计算每个请求的增量，只关联包含这次工作进程执行的同步调用。若该 Rank 也持有采样结果，则额外核对两端提交数。拒绝隐藏多步、未知延迟返回、输入变更和未关联提交 |
+| 内存 | 卸载时读取该进程对应设备的 PyTorch NPU 分配器 `max_memory_reserved`。包含自进程启动以来的峰值，不涵盖分配器外部的所有设备内存 |
+
+逐组再交[执行协议](SWITCH_REWRITE_EXECUTION.md)重查槽位、首批并行性、TP 同步、PP 因果、可见 token 时序、草稿上限与调度预算。没有原始工作进程步时不能从 TTFT 或计划配置推算。当前只接受同步、同主机、可取得完整参与进程集合的执行模式。异步引擎核心、未对齐的 PP 微批或缺少部分 DP 副本时保留缺件状态。
+
+## 回退与失败
+
+`patch` 默认关闭。显式传入的独立受审工厂只能在工作进程返回具有 `enable(pin)`、`active_sha256()`、`disable()` 的补丁对象。新优化臂必须回读激活摘要，卸载后恢复空值。探针退出时只移除自己安装的实例方法，复核原方法。检测到第三方替换时停止验收，保留第三方修改。探针卸载、优化补丁回退和引擎资源释放分别检查。
+
+## 本地验证
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p switch_ascend_probe_cases.py -v
+~~~
+
+[测试](../tests/switch_extras/switch_ascend_probe_cases.py)启动两个独立的 CPU 子进程，实际传递 RPC、同步、安装和恢复实例方法，执行两组调度、复核结果、关闭进程，并检查来源和时钟错误、输入变更、越界时间、提交不符及撤销失败。调度载荷、模型输出、设备身份和分配器读数使用夹具。未运行设备推理，不能作为实际 Rank、显存或吞吐证明。

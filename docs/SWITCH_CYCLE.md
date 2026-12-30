@@ -1,5 +1,7 @@
 # 从两个模型到下一轮优化
 
+获准的 Linux 会话可用[Ascend 宿主入口](SWITCH_ASCEND_HOST.md)绑定引擎、Rank 观测、独立采集和结算。公开精度与业务标注分开。按[阶段计划](SWITCH_CAMPAIGN.md)记录证据边界。
+
 维护入口为 [switch_loop.py cycle](../scripts/switch_cycle.py)。同一个 Python 入口接收旧模型、新模型和仓外工作目录。命令行仅开放本地规划和 CPU 诊断。可信运行器可直接调用引擎分支，跳过 CPU 生成。两条路径都不会部署。
 
 ## 先看接入差异
@@ -92,4 +94,4 @@ assert proof["calls"] > 0 and proof["rollback"]
 
 两份[联合实验样例](SWITCH_JOINT.md)均从 768 种组合筛出 28 个可行配置。通信轨迹走配置分支。计算轨迹在示例模型命中 FP32 SiLU 门控，生成 CPU 算子，已检查编译、激活、故意破坏后的拒绝和回退。样例中的 ZIP 仅用于验证交付协议。服务历史跨模型留出检查有 8 组无法比较，可评分为 0，尚无迁移误差估计。
 
-可运行 `python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_cycle*.py'`，并单独运行 `switch_rank_runtime_cases.py` 和 `switch_large_cycle_cases.py`。小权重测试实际执行 CPU 生成。为稳定覆盖打包路径，部分测试控制计时。四 Rank、调度、服务、质量和结算使用合成夹具。仍需绑定现场版本的启动器、Rank 探针和独立授权与计费接口。没有本轮 27B 服务精度、吞吐、补丁验收或跨模型收益结论。
+可运行 `python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_cycle*.py'`，并单独运行 `switch_rank_runtime_cases.py` 和 `switch_large_cycle_cases.py`。小权重测试实际执行 CPU 生成。为稳定覆盖打包路径，部分测试控制计时。四 Rank、调度、服务、质量使用合成夹具。宿主已接入版本检查、启动器、Rank 探针与本地计量，仍需现场调度独占与外部审批，并在对应版本上实测。没有本轮 27B 服务精度、吞吐、补丁验收或跨模型收益结论。

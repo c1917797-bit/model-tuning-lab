@@ -1,0 +1,372 @@
+"""Launch a synchronous V1 engine inside its own spawned Linux process after admission."""
+
+from copy import deepcopy
+import hashlib
+import inspect
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import sys
+import time
+from types import SimpleNamespace
+
+import switch_ascend_inventory as inventory
+from switch_trial import digest, require
+
+REGISTRY = Path(__file__).resolve().parents[1] / "configs/switch_ascend_images.json"
+
+
+def audit_image(root, release):
+    image = inventory.inspect_image(root)
+    record = json.loads(REGISTRY.read_bytes())[release]
+    require(
+        all(image[k] == record[k] for k in ("versions", "sources")),
+        "unreviewed image source or stack",
+    )
+    return image
+
+
+def engine_args(path, cfg, chunked, devices):
+    """No framework import here. Refuse knobs not consumed by this launcher."""
+    fields = set(
+        "tp pp dp max_num_seqs max_num_batched_tokens max_model_len kv_cache_gib prefix_cache graph mtp prefill_chunk batch concurrency gdn".split()
+    )
+    require(
+        not cfg.keys() - fields
+        and type(chunked) is bool
+        and all(
+            type(cfg[k]) is int and cfg[k] > 0
+            for k in (
+                "tp",
+                "pp",
+                "dp",
+                "max_num_seqs",
+                "max_num_batched_tokens",
+                "max_model_len",
+                "prefill_chunk",
+                "batch",
+            )
+        )
+        and cfg["tp"] * cfg["pp"] * cfg["dp"] == devices
+        and cfg.get("gdn", 0) == 0
+        and cfg["graph"] in (0, 1)
+        and cfg["prefix_cache"] in (0, 1)
+        and type(cfg["mtp"]) is int
+        and cfg["mtp"] >= 0
+        and 0 < cfg["kv_cache_gib"] < 1024
+        and cfg.get("concurrency", cfg["batch"]) > 0,
+        "unbound configuration or rank count",
+    )
+    return dict(
+        model=str(path),
+        tokenizer=str(path),
+        trust_remote_code=False,
+        dtype="bfloat16",
+        tensor_parallel_size=cfg["tp"],
+        pipeline_parallel_size=cfg["pp"],
+        data_parallel_size=cfg["dp"],
+        distributed_executor_backend="mp",
+        max_model_len=cfg["max_model_len"],
+        max_num_seqs=cfg["max_num_seqs"],
+        max_num_batched_tokens=cfg["max_num_batched_tokens"],
+        kv_cache_memory_bytes=int(cfg["kv_cache_gib"] * (1 << 30)),
+        long_prefill_token_threshold=cfg["prefill_chunk"] if chunked else 0,
+        enforce_eager=not bool(cfg["graph"]),
+        enable_prefix_caching=bool(cfg["prefix_cache"]),
+        enable_chunked_prefill=chunked,
+        async_scheduling=False,
+        disable_log_stats=True,
+        speculative_config={"method": "mtp", "num_speculative_tokens": cfg["mtp"]}
+        if cfg["mtp"]
+        else None,
+        language_model_only=True,
+        generation_config="vllm",
+    )
+
+
+def observed(engine, options):
+    cfg = engine.vllm_config
+    pc, s, c, m = cfg.parallel_config, cfg.scheduler_config, cfg.cache_config, cfg.model_config
+    spec = cfg.speculative_config
+    actual = dict(
+        model=str(m.model),
+        tokenizer=str(m.tokenizer),
+        trust_remote_code=m.trust_remote_code,
+        dtype=str(m.dtype).removeprefix("torch."),
+        tensor_parallel_size=pc.tensor_parallel_size,
+        pipeline_parallel_size=pc.pipeline_parallel_size,
+        data_parallel_size=pc.data_parallel_size,
+        max_model_len=m.max_model_len,
+        max_num_seqs=s.max_num_seqs,
+        max_num_batched_tokens=s.max_num_batched_tokens,
+        long_prefill_token_threshold=s.long_prefill_token_threshold,
+        kv_cache_memory_bytes=c.kv_cache_memory_bytes,
+        enforce_eager=m.enforce_eager,
+        enable_prefix_caching=c.enable_prefix_caching,
+        enable_chunked_prefill=s.enable_chunked_prefill,
+        async_scheduling=s.async_scheduling,
+        speculative_config=dict(
+            method=spec.method, num_speculative_tokens=spec.num_speculative_tokens
+        )
+        if spec is not None
+        else None,
+    )
+    require(digest(actual) == digest({k: options[k] for k in actual}), "effective V1 config drift")
+    graph = cfg.compilation_config.cudagraph_mode
+    mode = getattr(graph, "name", str(graph).split(".")[-1])
+    require(
+        mode in ("NONE", "FULL", "PIECEWISE", "FULL_DECODE_ONLY", "FULL_AND_PIECEWISE")
+        and (mode == "NONE") == options["enforce_eager"],
+        "effective graph mode changed",
+    )
+    return dict(settings=actual, graph_mode=mode)
+
+
+def _reply(item):
+    return SimpleNamespace(
+        request_id=item.request_id,
+        prompt_token_ids=list(item.prompt_token_ids),
+        num_cached_tokens=item.num_cached_tokens,
+        finished=item.finished,
+        outputs=[
+            SimpleNamespace(
+                index=x.index,
+                text=x.text,
+                token_ids=list(x.token_ids),
+                finish_reason=x.finish_reason,
+                stop_reason=x.stop_reason,
+            )
+            for x in item.outputs
+        ],
+    )
+
+
+def _dispatch(engine, sampler, method, args, kw):
+    if method == "inspect":
+        return observed(engine, args[0])
+    if method == "step":
+        return [_reply(x) for x in engine.step()]
+    if method == "add_request":
+        rid, prompt, params = args
+        requested = vars(params).copy()
+        require(requested.pop("output_kind") == "CUMULATIVE", "not cumulative output")
+        actual = sampler(**requested)
+        require(
+            actual.output_kind.name == "CUMULATIVE"
+            and all(
+                getattr(actual, k) == v or (k == "stop" and not v and not actual.stop)
+                for k, v in requested.items()
+            ),
+            "sampling changed",
+        )
+        return engine.add_request(rid, prompt, actual)
+    if method in ("encode", "decode", "apply_chat_template"):
+        return getattr(engine.get_tokenizer(), method)(*args, **kw)
+    require(
+        method
+        in ("has_unfinished_requests", "abort_request", "reset_prefix_cache", "collective_rpc"),
+        "unknown engine operation",
+    )
+    return getattr(engine, method)(*args, **kw)
+
+
+def _child(pipe, job):
+    engine = None
+    try:
+        # Keep framework, streams, HCCL groups and profiling hooks out of the parent.
+        os.setsid()
+        os.environ.update(
+            HF_HUB_OFFLINE="1",
+            TRANSFORMERS_OFFLINE="1",
+            VLLM_NO_USAGE_STATS="1",
+            VLLM_ENABLE_V1_MULTIPROCESSING="0",
+            VLLM_WORKER_MULTIPROC_METHOD="spawn",
+            VLLM_USE_V2_MODEL_RUNNER="0",
+        )
+        require(
+            job["expires_unix_ns"] > time.time_ns() and job["scope"] == "ascend",
+            "expired execution window",
+        )
+        image = audit_image("/", job["release"])
+        require(
+            image == job["image"] and sys.version.split()[0] == image["versions"]["python"],
+            "different child image",
+        )
+        from vllm.v1.engine.llm_engine import LLMEngine
+        from vllm.engine.arg_utils import EngineArgs
+        from vllm import SamplingParams
+
+        for key, cls in (("engine", LLMEngine), ("args", EngineArgs)):
+            require(
+                hashlib.sha256(Path(inspect.getfile(cls)).read_bytes()).hexdigest()
+                == image["sources"][key],
+                "foreign engine source",
+            )
+        engine = LLMEngine.from_engine_args(
+            EngineArgs(**job["options"]), enable_multiprocessing=False
+        )
+        snap = observed(engine, job["options"])
+        tok = engine.get_tokenizer()
+        require(tok.eos_token_id in job["stops"], "incompatible EOS")
+        pipe.send(
+            (
+                True,
+                dict(
+                    pid=os.getpid(),
+                    observed=snap,
+                    eos=tok.eos_token_id,
+                    template_sha256=digest(tok.chat_template),
+                ),
+            )
+        )
+        while True:
+            method, args, kw = pipe.recv()
+            if method == "close":
+                break
+            require(job["expires_unix_ns"] > time.time_ns(), "lease expired")
+            pipe.send((True, _dispatch(engine, SamplingParams, method, args, kw)))
+        require(not engine.has_unfinished_requests(), "nonempty queue at shutdown")
+        closing, engine = engine, None
+        closing.engine_core.shutdown(timeout=job["shutdown_s"])
+        pipe.send((True, True))
+    except BaseException as exc:
+        try:
+            pipe.send((False, type(exc).__name__))
+        except (BrokenPipeError, OSError):
+            pass
+    finally:
+        if engine is not None:
+            engine.engine_core.shutdown(timeout=job["shutdown_s"])
+        pipe.close()
+
+
+def _group_exited(pid):
+    # The leader creates a private session with setsid(). Never signal other processes.
+    if not hasattr(os, "killpg"):
+        return sys.platform != "linux" or os.name == "nt"
+    try:
+        os.killpg(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    return False
+
+
+class Engine:
+    """One local control pipe, bounded startup and per-call deadlines, no network listener."""
+
+    def __init__(self, meter, job, timeout_s):
+        self.meter, self.job, self.timeout = meter, deepcopy(job), timeout_s
+        self.stop_ids = tuple(job["stops"])
+        self.proc = self.pipe = self.ready = None
+        self.closed = False
+
+    def _recv(self, seconds):
+        remaining = (self.job["expires_unix_ns"] - time.time_ns()) / 1e9
+        if not self.pipe.poll(max(0, min(seconds, remaining))):
+            raise TimeoutError("engine response deadline")
+        ok, reply = self.pipe.recv()
+        if not ok:
+            raise RuntimeError("engine child failure: " + reply)
+        return reply
+
+    def launch(self):
+        grant = self.meter.grant
+        require(
+            sys.platform == "linux"
+            and self.meter.active
+            and self.proc is None
+            and not self.closed
+            and self.job["scope"] == grant["scope"] == "ascend"
+            and grant["expires_unix_ns"] == self.job["expires_unix_ns"]
+            and self.job["resources"] == grant["resources"]
+            and self.job["visible"] == os.environ.get("ASCEND_RT_VISIBLE_DEVICES")
+            and self.job["physical"] == os.environ.get("ASCEND_VISIBLE_DEVICES"),
+            "missing active scheduler ownership or different visibility",
+        )
+        self.meter.guard()
+        ctx = multiprocessing.get_context("spawn")
+        self.pipe, remote = ctx.Pipe()
+        self.proc = ctx.Process(target=_child, args=(remote, self.job))
+        try:
+            self.proc.start()
+            remote.close()
+            self.ready = self._recv(self.timeout)
+            require(self.ready["pid"] == self.proc.pid, "different engine process")
+            return self
+        except BaseException:
+            remote.close()
+            self._stop()
+            raise
+
+    def _stop(self):
+        if self.pipe:
+            self.pipe.close()
+        if self.proc and self.proc.pid:
+            self.proc.join(1)
+            if self.proc.is_alive():
+                self.proc.terminate()
+                self.proc.join(5)
+        self.closed = True
+
+    def close(self):
+        if self.closed or not self.ready:
+            self._stop()
+            return False
+        try:
+            self.pipe.send(("close", (), {}))
+            ok = self._recv(self.job["shutdown_s"])
+            self.proc.join(self.job["shutdown_s"])
+            return ok is True and self.proc.exitcode == 0 and _group_exited(self.proc.pid)
+        finally:
+            self._stop()
+
+    def _call(self, op, *args, **kw):
+        require(not self.closed and self.ready and self.proc.is_alive(), "engine no longer live")
+        self.meter.guard()
+        try:
+            self.pipe.send((op, args, kw))
+            return self._recv(self.timeout)
+        except BaseException:
+            self._stop()
+            raise
+
+    def verify(self):
+        require(
+            self._call("inspect", self.job["options"]) == self.ready["observed"],
+            "live engine settings changed",
+        )
+        return self.ready
+
+    @staticmethod
+    def sampling_factory(**kw):
+        return SimpleNamespace(**dict({"stop": None, "output_kind": "CUMULATIVE"}, **kw))
+
+    def encode(self, *a, **k):
+        return self._call("encode", *a, **k)
+
+    def decode(self, *a, **k):
+        return self._call("decode", *a, **k)
+
+    def apply_chat_template(self, *a, **k):
+        return self._call("apply_chat_template", *a, **k)
+
+    def add_request(self, *a, **k):
+        return self._call("add_request", *a, **k)
+
+    def abort_request(self, ids):
+        return self._call("abort_request", [ids] if isinstance(ids, str) else ids)
+
+    def step(self):
+        return self._call("step")
+
+    def collective_rpc(self, *a, **k):
+        return self._call("collective_rpc", *a, **k)
+
+    def has_unfinished_requests(self):
+        return self._call("has_unfinished_requests")
+
+    def reset_prefix_cache(self):
+        return self._call("reset_prefix_cache")

@@ -9,6 +9,7 @@ from copy import deepcopy
 from datetime import date
 from pathlib import Path
 import time
+import uuid
 
 import switch_auto_quality as labels
 import switch_large_quality as large
@@ -101,7 +102,10 @@ def _score(ds, reply, samples, refs, scorer, cap, tokens, seen):
             and seen.setdefault(("ids", ids), prompt) == prompt,
             "effective quality input drift",
         )
-        if ds == "business":
+        if ds in ("mmlu", "humaneval") and "score_batch" in scorer:
+            # Defer isolated grading until all three engine leases have closed.
+            prediction, correct = text, None
+        elif ds == "business":
             prediction = text.strip()
             correct = prediction == ref
         else:
@@ -124,8 +128,20 @@ def _score(ds, reply, samples, refs, scorer, cap, tokens, seen):
     return rows
 
 
-def _capture(plan, observation, prepared, activate):
+def _capture(plan, observation, prepared, activate, *, datasets_to_collect=quality.DATASETS):
     contract, refs, scorer, prompts, paths = prepared
+    require(
+        datasets_to_collect == quality.DATASETS
+        or (
+            bool(datasets_to_collect)
+            and len(set(datasets_to_collect)) == len(datasets_to_collect)
+            and set(datasets_to_collect) <= {"gsm8k", "longbenchv2", "mmlu", "humaneval"}
+            and set(datasets_to_collect) == set(contract["samples"])
+            and contract["schema"] == "switch-public-diagnostic/v1"
+            and contract["business_pending"] is True
+        ),
+        "partial collection is only available to a public diagnostic",
+    )
     spec, pin = contract["spec"], digest(contract)
     claimed = set(observation["proofs"])
     claimed.update(map(fingerprint, observation["receipts"] + observation["groups"]))
@@ -140,8 +156,15 @@ def _capture(plan, observation, prepared, activate):
         arm = plan["arms"][name]
         tokens = plan["preflight"]["tokens"][prep.ROLES[name]]
         seen = inputs.setdefault(arm["tokenizer_sha256"], {})
+        profile, cfg = prep._layout(plan["preflight"]["profiles"], name)
+        require(
+            prep.settings(cfg, profile.get("chunked_prefill", True))
+            == contract["arms"][name]["settings_sha256"],
+            "different quality engine configuration",
+        )
         binding = dict(
             **contract["arms"][name],
+            mtp=cfg["mtp"],
             scope=contract["scope"],
             contract_sha256=pin,
             collector_sha256=script_id("switch_cycle_quality.py"),
@@ -174,7 +197,7 @@ def _capture(plan, observation, prepared, activate):
             for proof in active["rank_proofs"]:
                 claim(proof)
             initial = deepcopy(active)
-            for ds in quality.DATASETS:
+            for ds in datasets_to_collect:
                 runs = datasets[ds] = []
                 for n in range(1, 4):
                     generation = deepcopy(spec["generation"])
@@ -192,7 +215,9 @@ def _capture(plan, observation, prepared, activate):
                         contract["samples"][ds],
                         refs[ds],
                         scorer,
-                        generation["max_output_tokens"],
+                        generation.get("output_limits", {}).get(
+                            ds, generation["max_output_tokens"]
+                        ),
                         tokens,
                         seen,
                     )
@@ -255,9 +280,26 @@ def _live(deadline):
         raise TimeoutError("quality deadline exceeded")
 
 
-def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, deadline):
-    """GSM8K requires a native string stop, forbidden by the performance callback."""
+def _cumulative(engine, sampler, texts, encode, options, stops, strings, deadline, mtp):
+    """Keep accepted ID increments per slot, never synthesize per-token timing or rank steps."""
     cap = options["max_tokens"]
+    keys = options["request_sha256"]
+    require(
+        type(texts) is tuple
+        and texts
+        and all(type(s) is str and s for s in texts)
+        and type(keys) is tuple
+        and all(map(bound_sha, keys))
+        and len(texts) == len(keys) == len(set(keys))
+        and type(cap) is int
+        and cap > 0
+        and type(options["temperature"]) in (int, float)
+        and options["temperature"] == 0
+        and type(options["seed"]) is int
+        and options["seed"] == 0
+        and options["ignore_eos"] is False,
+        "invalid quality prompts or sampling",
+    )
     expected = dict(
         n=1,
         seed=0,
@@ -266,14 +308,18 @@ def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, d
         min_tokens=0,
         ignore_eos=False,
         detokenize=True,
-        stop=list(strings),
         stop_token_ids=list(stops),
-        include_stop_str_in_output=False,
     )
+    if strings:
+        expected.update(stop=list(strings), include_stop_str_in_output=False)
     pending = {}
     results = [None] * len(texts)
+    prefixes = [()] * len(texts)
+    increments = [[] for _ in texts]
 
     def check_params(params):
+        if not strings:
+            return vllm._sampling(params, cap, stops)
         require(
             getattr(params.output_kind, "name", params.output_kind) == "CUMULATIVE"
             and all(
@@ -284,8 +330,11 @@ def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, d
         )
 
     require(engine.has_unfinished_requests() is False, "quality engine busy")
+    prefix = uuid.uuid4().hex + ":"
     try:
-        for i, rid in enumerate(options["request_sha256"]):
+        for i, key in enumerate(keys):
+            _live(deadline)
+            rid = prefix + key
             ids = encode(texts[i], add_special_tokens=False)
             params = sampler(**deepcopy(expected))
             check_params(params)
@@ -299,13 +348,30 @@ def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, d
             _live(deadline)
             items = engine.step()
             _live(deadline)
+            require(type(items) in (list, tuple), "expected a synchronous quality step")
             seen = set()
             for item in items:
+                _live(deadline)
                 rid = item.request_id
                 require(rid in pending and rid not in seen, "unexpected quality response")
                 seen.add(rid)
                 i, ids, params = pending[rid]
                 check_params(params)
+                previous = prefixes[i]
+                if not strings:
+                    tokens, actual, reason, empty = vllm._observe(
+                        item, ids, previous, cap, stops, speculative=mtp > 0
+                    )
+                    delta = len(tokens) - len(previous)
+                    require(delta <= 1 + mtp, "quality decode exceeds reviewed MTP width")
+                    prefixes[i] = tokens
+                    increments[i].append(delta)
+                    if reason is not None:
+                        results[i] = (actual, tokens, reason, empty, None)
+                        del pending[rid]
+                    continue
+                # String stops may buffer visible text. Audit the cumulative IDs
+                # independently and verify the stripped text only at completion.
                 require(
                     vllm._ids(item.prompt_token_ids) == ids
                     and type(item.num_cached_tokens) is int
@@ -314,18 +380,34 @@ def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, d
                     and len(item.outputs) == 1,
                     "changed quality input or sampling",
                 )
-                if not item.finished:
-                    continue
                 out = item.outputs[0]
                 tokens = vllm._ids(out.token_ids)
                 require(
                     type(out.index) is int
                     and out.index == 0
                     and type(out.text) is str
-                    and len(tokens) <= cap
-                    and not any(t in stops for t in tokens[:-1])
-                    and not any(s in out.text for s in strings)
+                    and len(previous) < len(tokens) <= cap
+                    # Preserve the final-only string-stop response. Once actual
+                    # steps are exposed they must obey the reviewed decode width.
                     and (
+                        (not previous and item.finished)
+                        or len(tokens) - len(previous) <= (1 + mtp if previous else 1)
+                    )
+                    and tokens[: len(previous)] == previous
+                    and not any(t in stops for t in tokens[len(previous) : -1])
+                    and not any(s in out.text for s in strings),
+                    "invalid quality string stop or cumulative prefix",
+                )
+                prefixes[i] = tokens
+                increments[i].append(len(tokens) - len(previous))
+                if not item.finished:
+                    require(
+                        out.finish_reason is None and len(tokens) < cap and tokens[-1] not in stops,
+                        "unterminated quality stop",
+                    )
+                    continue
+                require(
+                    (
                         (out.finish_reason == "length" and len(tokens) == cap)
                         or (
                             out.finish_reason == "stop"
@@ -351,38 +433,8 @@ def _with_string_stop(engine, sampler, texts, encode, options, stops, strings, d
             except Exception:
                 failed = True
         require(not failed, "quality cancellation failed")
-    return results
-
-
-def _events(callback, texts, options, deadline):
-    """Consume the live ID stream; timings here never enter a performance receipt."""
-    tokens = [[] for _ in texts]
-    results = [None] * len(texts)
-    stream = callback(texts, options, deadline)
-    try:
-        for event in stream:
-            _live(deadline)
-            i = event["index"]
-            require(
-                type(i) is int and 0 <= i < len(texts) and results[i] is None,
-                "invalid quality slot",
-            )
-            if "token_id" in event:
-                tokens[i].append(event["token_id"])
-                continue
-            ids, output = vllm._ids(event["input_ids"]), vllm._ids(tokens[i])
-            require(
-                event["prompt_sha256"] == quality.text_pin(texts[i])
-                and event["input_tokens"] == len(ids)
-                and event["cached_tokens"] == 0
-                and event["finish"] in ("stop", "length"),
-                "invalid quality completion",
-            )
-            results[i] = (ids, output, event["finish"], event["empty"], None)
-    finally:
-        stream.close()
     require(all(results), "missing quality completion")
-    return results
+    return results, increments
 
 
 def bind(factory, *, audit, timeout_s):
@@ -394,6 +446,8 @@ def bind(factory, *, audit, timeout_s):
 
     @contextmanager
     def activate(name, arm, binding):
+        mtp = binding.get("mtp", 0)
+        require(type(mtp) is int and mtp >= 0, "invalid quality MTP width")
         with factory(name, arm, binding) as (active, engine, sampler, tokenizer, stop_ids):
             stops = vllm._ids(stop_ids)
             require(
@@ -411,38 +465,51 @@ def bind(factory, *, audit, timeout_s):
             def generate(ds, n, prompts, generation):
                 started = time.perf_counter_ns()
                 deadline = started + timeout_s * 10**9
-                outputs, rows = [], []
+                outputs, rows, increments = [], [], []
                 width = generation["concurrency"]
+                if ds == "mmlu":
+                    require(
+                        generation.get("output_limits", {}).get(ds) == 1
+                        and all(
+                            any(
+                                len(encode(prefix + choice, add_special_tokens=False)) == 1
+                                for prefix in ("", " ")
+                            )
+                            for choice in "ABCD"
+                        ),
+                        "MMLU requires a single-token option for every choice",
+                    )
                 for start in range(0, len(prompts), width):
                     _live(deadline)
                     batch = prompts[start : start + width]
-                    texts = tuple(
-                        tokenizer.apply_chat_template(
-                            [dict(role="user", content=p)],
-                            tokenize=False,
-                            add_generation_prompt=True,
-                            enable_thinking=generation["enable_thinking"],
+                    texts = (
+                        tuple(batch)
+                        if ds in generation.get("raw_prompts", ())
+                        else tuple(
+                            tokenizer.apply_chat_template(
+                                [dict(role="user", content=p)],
+                                tokenize=False,
+                                add_generation_prompt=True,
+                                enable_thinking=generation["enable_thinking"],
+                            )
+                            for p in batch
                         )
-                        for p in batch
                     )
                     sample = digest([active["service_sha256"], ds, n, start])
                     options = dict(
                         request_sha256=tuple(digest([sample, i]) for i in range(len(batch))),
-                        max_tokens=generation["max_output_tokens"],
+                        max_tokens=generation.get("output_limits", {}).get(
+                            ds, generation["max_output_tokens"]
+                        ),
                         temperature=generation["temperature"],
                         seed=generation["seed"],
                         ignore_eos=generation["ignore_eos"],
                     )
                     strings = generation["stop"][ds]
-                    if strings:
-                        result = _with_string_stop(
-                            engine, sampler, texts, encode, options, stops, strings, deadline
-                        )
-                    else:
-                        callback = vllm.bind(
-                            engine, sampler, encode=encode, sample_sha256=sample, stop_ids=stops
-                        )
-                        result = _events(callback, texts, options, deadline)
+                    result, deltas = _cumulative(
+                        engine, sampler, texts, encode, options, stops, strings, deadline, mtp
+                    )
+                    increments.extend(deltas)
                     for prompt, (ids, output, finish, proof, stop) in zip(batch, result):
                         visible = (
                             output[:-1] if finish == "stop" and output[-1] in stops else output
@@ -474,6 +541,7 @@ def bind(factory, *, audit, timeout_s):
                     active=deepcopy(active),
                     rows=rows,
                     output_ids=outputs,
+                    output_increments=increments,
                     stop_ids=list(stops),
                     start_ns=started,
                     end_ns=time.perf_counter_ns(),

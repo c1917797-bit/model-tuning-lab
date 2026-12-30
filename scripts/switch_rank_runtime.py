@@ -1,5 +1,6 @@
 """Own one local, authorized engine session per arm, using explicit worker handles."""
 
+from contextlib import nullcontext
 from copy import deepcopy
 import time
 
@@ -12,6 +13,14 @@ from switch_tuning import bound_sha
 
 _STATE = (adapter._WORKER - {"before_sha256"}) | {"state_sha256", "patch_sha256"}
 _EXIT = {"rank", "activation_sha256", "released", "release_sha256", "peak_bytes"}
+
+
+class SynchronousSteps:
+    """Opt in only for adapters that audit every physical step before exposing any output."""
+
+    def watch_steps(self, review):
+        """Return a context providing a predicate for outputs of the last audited step."""
+        raise NotImplementedError
 
 
 def make_factory(open_session, *, patch_sha256=None, journal=None):
@@ -107,13 +116,15 @@ class _Handle:
         if contract is not None:
             require(digest(stops) == digest(contract["stop_ids"]), "stop IDs differ from runtime")
         owner = self.owner
+        engine = owner.engine
+        self.measured = engine if isinstance(engine, SynchronousSteps) else None
         if self.mtp:
             self.stream = vllm._bind(
-                owner.engine, owner.sampling_factory, owner.encode, self.sample, stops, self._step
+                engine, owner.sampling_factory, owner.encode, self.sample, stops, self._step
             )
         else:
             self.stream = vllm.bind(
-                owner.engine,
+                engine,
                 owner.sampling_factory,
                 encode=owner.encode,
                 sample_sha256=self.sample,
@@ -142,12 +153,29 @@ class _Handle:
         self._guard(idle=True)
         self.increments = [[] for _ in texts]
         stream = self.stream(texts, options, deadline_ns)
-        try:
-            for event in stream:
-                self._guard(idle=False)
-                yield event
-        finally:
-            stream.close()
+        # A synchronous step can yield multiple slots, speculative tokens and finishes.
+        # Keep the per-event deadline, but do expensive state RPCs only at step boundaries.
+        watch = (
+            self.measured.watch_steps(lambda: self._guard(idle=False))
+            if self.measured is not None
+            else nullcontext()
+        )
+        with watch as checked:
+            try:
+                for event in stream:
+                    if self.measured is None:
+                        self._guard(idle=False)
+                    else:
+                        require(
+                            not self.closed
+                            and time.perf_counter_ns() < self.deadline
+                            and self.owner.engine is self.measured
+                            and checked(),
+                            "expired arm or unaudited engine step",
+                        )
+                    yield event
+            finally:
+                stream.close()
         self._guard(idle=True)
 
     def read_execution(self, index):

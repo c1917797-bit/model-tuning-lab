@@ -183,6 +183,8 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
     gate = base / "fixed-input.json"
     payload = dispatch.replay(**job)
     patch = _binding(delivery, inputs, payload["plan"])
+    if callable(getattr(runtime, "bind_plan", None)):
+        runtime.bind_plan(deepcopy(payload["plan"]), patch)
     extra = dict(delivery_sha256=delivery[1]) if delivery else {}
     report.update(extra)
     if gate.is_file():
@@ -256,6 +258,24 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
         performance=result["performance"]["status"],
         reasons=result["budget_reasons"],
     )
+    if (
+        result["completed_sections"] == 4
+        and result["status"] == "need_quality"
+        and result["performance"]["passed"]
+        and request is None
+        and callable(getattr(runtime, "public_quality", None))
+    ):
+        panel = runtime.public_quality(result, initial, base, write=bool(options["max_sections"]))
+        if panel:
+            report["public_quality"] = panel
+            report["business_quality"] = "pending"
+            report["action"] = (
+                "quality_veto"
+                if panel["veto"]
+                else "review_public_candidate"
+                if panel["public_quality_pass"]
+                else "public_quality_pending"
+            )
     doc = result["evidence"]
     if doc is not None:
         path = base / ("assessment-" + digest(doc) + ".json")
@@ -377,6 +397,7 @@ def run(
         dict(
             policy,
             diagnostic_only=diagnostic_only,
+            profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
             model_sha256=hashlib.sha256(ranking._input(model).read_bytes()).hexdigest()
             if model
             else None,
@@ -390,6 +411,8 @@ def run(
     )
     history = _history(root, inputs)
     blocked = set(history["withheld_configs"])
+    if callable(getattr(runtime, "public_vetoes", None)):
+        blocked.update(runtime.public_vetoes())
     report = dict(
         action="need_baseline",
         steps=[],
@@ -410,6 +433,7 @@ def run(
             review_sha256=review,
             case_sha256=digest(case),
             runtime_sha256=runtime_pin,
+            profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
             timeout_s=timeout_s,
         )
         log.put("baseline_started", digest(case))
@@ -548,6 +572,9 @@ def run(
                 return close
 
             if allocation is not None:
+                attempts = base / "attempts"
+                attempts.mkdir(mode=0o700, exist_ok=True)
+                ranking._input(attempts, folder=True)
                 settlements.update(
                     settle_screen=settle("settle_screen"),
                     settle_reprofile=settle("settle_reprofile"),

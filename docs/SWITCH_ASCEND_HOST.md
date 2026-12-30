@@ -1,0 +1,85 @@
+# Ascend 换模运行器
+
+[宿主](../scripts/switch_ascend_host.py)将[换模周期](SWITCH_CYCLE.md)接到[同步 V1 引擎](../scripts/switch_ascend_engine.py)、[Rank 探针](SWITCH_ASCEND_PROBE.md)、[独立采集](SWITCH_ASCEND_PROFILE.md)和[资源结算](SWITCH_ASCEND_SETTLEMENT.md)。命令行默认不申请设备。文档、下载、静态检查、历史使用记录和本地锁都不提供调度授权。
+
+## 上卡前
+
+在源代码根目录运行以下命令。`ROOTFS` 指向只读解包的官方镜像，`PRIVATE_NEW_DIR` 为仓外新目录。库存检查只读元数据和 Python 源文件，不导入被检查的框架。
+
+```sh
+python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json --plan-only
+python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
+python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.0.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+```
+
+[已核对的版本清单](../configs/switch_ascend_images.json)固定两个镜像组合、九个源文件的 SHA-256。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。
+
+| vLLM Ascend | vLLM | Python | CANN | torch_npu | Transformers |
+|---|---|---|---|---|---|
+| 0.23.0 | 0.23.0+empty | 3.12.13 | 9.1.0 | 2.10.0.post4 | 5.5.4 |
+| 0.30.0 | 0.30.0+empty | 3.12.16 | 9.2.1 | 2.10.0.post7 | 5.14.1 |
+
+两者的 torch 元数据均为 2.10.0+cpu。上述检查不能证明驱动可用、设备兼容、加载成功或多 Rank 实际执行。两套目标 27B 权重的索引、张量头和文件大小已核对，各 1,199 个张量。完整身份和布局仍由[派发前检查](SWITCH_LARGE_DISPATCH.md)复算。配置检查和文件头检查均不能代替分片内容校验。
+
+## 生成审核输入
+
+控制端将当前提交的 `scripts` 放入 Python 模块搜索路径。以下片段中的实参由可信宿主传入。准备阶段可在只读镜像上生成身份。使用真实模型目录和独立审核的旧最优证据与报价。审核内容确定后才可签发调度额度。
+
+```python
+import switch_ascend_engine as engine
+import switch_ascend_host as host
+import switch_ascend_public_quality as quality
+from switch_trial import digest
+
+image = engine.audit_image(rootfs, release)
+native_pin = host.identity(image, archive_sha256)
+candidate_pin = host.candidate_identity(
+    image, archive_sha256, candidate_config, chunked_prefill, patch_sha256
+)
+quality_request = quality.prepare(
+    dataset_paths, environment_sha256=digest(image), template_sha256=template_sha256
+)
+```
+
+- 审核表中当前适配器使用相同镜像和观察包执行旧最优及新原生，二者的运行时标识填 `native_pin`。每个新候选独立按其配置、有效 Chunked Prefill 开关与可选补丁摘要计算 `candidate_pin`。纯配置候选的 `patch_sha256` 为 `None`。旧最优需要其他镜像或插件时先适配并重审，不得改写历史身份。
+- `inputs` 按派发协议提供 case、catalog、review、review_sha256 和必要的集成信息。仅收录通过原始业务集校验和容量检查的候选。独立保存模板的 `digest(tokenizer.chat_template)`。模板或环境不一致时中止配对。公开集和业务精度使用不同合同。
+- `profiles` 为每个请求的原始 token ID 序列。先检查同一步 Prefill 和 129 个输出 token 的必要容量条件。固定输入摘要以防跨重启混用等长不同请求。实际调度仍需逐 Rank 验证。`references` 和 `prompts` 是筛选负载逐组的参考记录和原文，各组大小与并发一致。筛选参考与正式业务标注分离。
+- `shared` 必须是外部调度方统一指定的私有持久目录。Linux 主机时钟、分配 ID、总卡时、硬截止、物理资源编号、审核摘要及逐操作审批均由调度方提供。令 `ASCEND_VISIBLE_DEVICES` 为物理编号序列，`ASCEND_RT_VISIBLE_DEVICES` 为该序列中的逻辑下标。映射必须与本次独占授权逐一相同。远端准备完成后仍需核实被监控任务已交接和独占，不能自签授权。
+
+## 授权后的调用
+
+只在已审核的 Linux 镜像内使用。保留主模块保护以便子进程通过 spawn 启动。传入可信对象，禁止把远端输入当作授权函数或补丁代码执行。
+
+```python
+if __name__ == "__main__":
+    result = host.run(
+        old, new, private_study_root, inputs=inputs, shared=shared,
+        grant=grant, grant_sha256=grant_sha256, approve=authorize_operation,
+        archive=archive, archive_sha256=archive_sha256, release=release,
+        profiles=profiles, references=references, prompts=prompts,
+        study=study, policy=policy, phase="decode", timeout_s=300,
+        max_trials=1, max_sections=4, quality_request=quality_request,
+        sandbox=judge, event_reader=read_events, patch=patch,
+        delivery_binding=delivery_binding,
+    )
+```
+
+1. 默认关闭计算补丁，纯配置时 `patch` 与 `delivery_binding` 均传 `None`。优化补丁须额外提供审核绑定和可信工厂，只能在新优化臂显式开启。[观察包](SWITCH_ASCEND_DELIVERY.md)仅含探针与采集插件。
+2. 宿主在确认授权、有效租约及可见性后启动同步子进程，按真实配置创建引擎，核验生效设置。单机同步 V1、文本、BF16、mp 执行器为当前边界。多 DP、MTP、Graph 和其他组合须实际验证，未支持参数直接拒绝。不得因搜索空间包含参数就认定引擎已支持。每次筛选前后比对工作进程状态。固定批按组首尾和每次实际步进审计，保留逐事件超时检查。
+3. 单次超时仅限制调用。调度方还须外部强制执行总时限、预算和独占。正常关闭先排空，核对引擎退出、进程组消失及租约释放。任何异常保留未结标记，核对本任务的残余进程和实际费用后再恢复。禁止清除他人标记或干预其他任务。
+4. 通过性能四段验收后按[四套公开精度](SWITCH_ASCEND_PUBLIC_QUALITY.md)采集。无[隔离判题器](SWITCH_ASCEND_EVAL.md)时令 `judge=None`，HumanEval 待验。回放还要核对调度目录持有的结果摘要。回归进入同审核条件的否决记录。缺业务标签时始终保留业务待验，所有路径禁止自动部署。
+
+## 复现和验收范围
+
+```sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend*.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_cycle*.py'
+python -B -X utf8 scripts/switch_loop.py joint demo --trace communication --out PRIVATE_COMM
+python -B -X utf8 scripts/switch_loop.py joint demo --trace communication --replay PRIVATE_COMM
+python -B -X utf8 scripts/switch_loop.py joint demo --trace compute --out PRIVATE_COMPUTE
+python -B -X utf8 scripts/switch_loop.py joint demo --trace compute --replay PRIVATE_COMPUTE
+python -B -X utf8 scripts/switch_memory.py --cross-model-holdout
+```
+
+离线用真实操作系统进程、管道、时钟、文件锁和独立回放，设备和模型服务部分使用测试替身。通信与计算合成案例各枚举 768 个组合，28 个通过约束，回放复现选点。未据此推断真机性能、精度或节省卡时。完整验收按[阶段目标](SWITCH_CAMPAIGN.md)执行。
