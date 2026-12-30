@@ -50,22 +50,33 @@ def describe(record):
 
 
 def _slice(rows, charged, threshold):
-    from switch_joint_holdout import STRATEGIES, _attempt_costs, _common, _strategy
+    from switch_joint_holdout import STRATEGIES, _added, _attempt_costs, _common, _strategy
 
     strategies = {key: _strategy(rows, key) for key in STRATEGIES}
-    result = dict(targets=len(rows), common=_common(rows), strategies=strategies)
+    added = [r for r in rows if _added(r)]
+    result = dict(
+        targets=len(rows),
+        common=_common(rows),
+        strategies=strategies,
+        added=_strategy(added, "calibrated", opportunities=len(rows)),
+    )
     if charged is not None:
         result["spent_card_ns"] = sum(charged[t["id"]] for t in rows)
-        for key in STRATEGIES:
+
+        def summarize_costs(selected, key):
             # Only card-ns from this verified prefix belong in the slices. Do
             # not duplicate the target IDs, cost evidence or onboarding journals.
             attempts = [
-                dict(t, cost={"onboarding_hours": None}) for t in rows if t["attempts"][key]
+                dict(t, cost={"onboarding_hours": None}) for t in selected if t["attempts"][key]
             ]
             costs = _attempt_costs(attempts, key, charged, threshold)
             costs.pop("paired_targets")
             costs.pop("attempt_onboarding_hours")
-            strategies[key].update(costs)
+            return costs
+
+        for key in STRATEGIES:
+            strategies[key].update(summarize_costs(rows, key))
+        result["added"].update(summarize_costs(added, "calibrated"))
     return result
 
 

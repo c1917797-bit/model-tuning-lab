@@ -180,15 +180,19 @@ def _measured_cost(record):
     return dict(window_card_seconds=seconds, total_card_seconds=None, onboarding_hours=None)
 
 
-def _strategy(trials, key):
+def _strategy(trials, key, *, opportunities=None):
+    # A cohort of attempts still uses all opportunities in the selected
+    # window or slice for coverage. Errors and harm use their own denominators.
+    total = len(trials) if opportunities is None else opportunities
+    require(total >= len(trials), "fewer opportunities than selected trials")
     forecasts = [t for t in trials if t["predictions"][key] is not None]
     errors = [t["errors"][key] for t in forecasts if key in t["errors"]]
     attempts = [t for t in forecasts if t["attempts"][key]]
     harmed = sum(t["unsafe_or_unprofitable"] for t in attempts)
     return dict(
         predicted=len(forecasts),
-        abstained=len(trials) - len(forecasts),
-        coverage=len(forecasts) / len(trials) if trials else None,
+        abstained=total - len(forecasts),
+        coverage=len(forecasts) / total if total else None,
         scored=len(errors),
         mae=mean(errors) if errors else None,
         attempts=len(attempts),
@@ -281,6 +285,10 @@ def _attempt_costs(attempts, key, charged, threshold, *, details=False):
     return result
 
 
+def _added(row):
+    return bool(row.get("held_sources")) and row["attempts"]["calibrated"]
+
+
 def _review_comparison(trials, *, charged=None, threshold=0.0):
     """Compare decisions on the same opportunities, never on a cheaper filtered ledger.
 
@@ -289,18 +297,12 @@ def _review_comparison(trials, *, charged=None, threshold=0.0):
     share predictions and only the added attempts change outcomes.
     """
     key = "calibrated"
-    shared, added, pooled = [], [], []
-    for row in trials:
-        held = bool(row.get("held_sources"))
-        if row["attempts"][key]:
-            (added if held else shared).append(row)
-        if held:
-            pooled.append(dict(row, predictions={key: None}, attempts={key: False}, errors={}))
-        else:
-            pooled.append(row)
+    pooled = [t for t in trials if not t.get("held_sources")]
+    shared = [t for t in pooled if t["attempts"][key]]
+    added = [t for t in trials if _added(t)]
 
     def summary(rows):
-        result = _strategy(rows, key)
+        result = _strategy(rows, key, opportunities=len(trials))
         if charged is not None:
             attempts = [t for t in rows if t["attempts"][key]]
             result.update(_attempt_costs(attempts, key, charged, threshold, details=True))

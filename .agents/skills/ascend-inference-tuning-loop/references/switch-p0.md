@@ -106,6 +106,9 @@ checkpoints and their aliases out of the fit. Preserve their execution and
 content identities, first-use costs and every applicable veto. Compare the
 added attempts with the previous pooled rule on one paid prefix. Include
 quality failures in negative transfer costs even when MAE is unscorable.
+Inspect `budget.slices.by` for added attempts by checkpoint and workload.
+Use all targets in a slice for coverage and paid attempts for cost share.
+Never add expenses across overlapping dimensions.
 Keep same-target failures when transfer is disabled. Compare verified rates
 strictly against the cost threshold and preserve the original signed scores.
 Include interactions in [total effort](../../../../docs/SWITCH_PLANNER_ORACLE.md).
