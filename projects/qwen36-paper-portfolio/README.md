@@ -1,19 +1,19 @@
 # Weave 主线 · Qwen3.8-27B
 
-**当前只验收 `q38_weave 0.3.1rc1`。** 使用一个独立插件覆盖 32K 和 64K。两档都在验证，尚未形成新的交付结论。要复核以前交给测试的版本，请直接看下方的 0.2.0。
+**当前验证 `q38_weave 0.3.1rc1+zone515`。** 同一份 wheel 已通过两档数值和三轮整模性能验证。开源 LongBench v2 全量精度尚未签收，当前构建只用于复验。
 
-[原始候选源码](candidates/q38_weave/0.3.1rc1/plugin/src/q38_weave/) · [原始候选 wheel](candidates/q38_weave/0.3.1rc1/plugin/wheels/q38_weave-0.3.1rc1-py3-none-any.whl) · [逐文件校验值](candidates/q38_weave/0.3.1rc1/plugin/SHA256SUMS) · [在测修复与现场交接](../../.agents/HANDOFF.md)
+[在测源码](candidates/q38_weave/0.3.1rc1+zone515/plugin/src/q38_weave/) · [在测 wheel](candidates/q38_weave/0.3.1rc1+zone515/plugin/wheels/q38_weave-0.3.1rc1+zone515-py3-none-any.whl) · [逐文件校验值](candidates/q38_weave/0.3.1rc1+zone515/plugin/SHA256SUMS) · [原始候选](candidates/q38_weave/0.3.1rc1/plugin/) · [现场交接](../../.agents/HANDOFF.md)
 
 ## 这一轮要证明什么
 
 在同一套 vLLM 和 vLLM-Ascend 0.30.0 上，两组都用 BF16、TP4、原生前缀缓存和 MTP3。A 使用原生服务，B 只多加载 `q38_weave`。插件将混合预填充中的部分投影计算与跨卡通信重叠，沿层传递分片残差，并对支持的 GDN 布局尝试直接写出。需要核实四个进程确实执行了相应路径。
 
-下表属于 `0.3.1rc1+mixed439`。新构建 `+zone515` 的 64K 首轮缺一项状态覆盖。32K 的 128 题诊断中两组得分相同，缓存命中与排批有差异。原题全量结论保留如下。
+下表只列 `+zone515`。`+mixed439` 旧版的 32K 原题退步、64K 三轮未过以及 128 题诊断结果见[历史记录](../../.agents/HANDOFF.md#3-recent-progress)。
 
 | 输入档位 | 候选数值 | 正式整模性能 | 开源 LongBench v2 |
 |---|---|---|---|
-| 32,768 | [统一版四卡数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 三轮中位 +19.24%，通过 | 原模板 67 → 66，相对损失 1.49%，未通过 |
-| 65,536 | [统一版四卡数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 三轮中位 +14.56%，未达 15% | 原模板 85 → 86，完整可判率低，待核查 |
+| 32,768 | [统一版四卡数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 三轮中位 +19.23%，通过 | 待全量复核 |
+| 65,536 | [统一版四卡数值通过](../../.agents/HANDOFF.md#3-recent-progress) | 三轮中位 +15.47%，通过 | 待全量复核 |
 
 性能测试每轮同时放行 32 条请求，各固定输出 512 个 token。三轮正式配对的整模输出吞吐增益中位数要求 **32K ≥10%、64K ≥15%**，同时报告 TTFT、TPOT 和 E2E。两档分别核对全量和达长子集，插件相对精度损失须严格小于 1%。按原生答对数 A 与插件答对数 B 计算 (A−B)/A，要求 A > 0 且 `100*(A−B) < A`。另报准确率百分点差。同时报告 B ≥ A 是否成立，争取逐题零回退。两档共用一个独立 monkeypatch wheel，全部通过后交付一份含两组完整命令的 HTML 报告。逐题退步、自由调度逐 token 差异、同序原生重算和算法实际命中分别记录。
 
