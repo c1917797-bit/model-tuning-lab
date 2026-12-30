@@ -33,6 +33,13 @@ the cumulative debit once against the same parent task. After a restart, replay
 the original service receipts before looking up quality results. Bind every
 quality run to the final service release and reject reused leases. Treat a
 stable measured regression as a veto. Retain unstable controls for diagnosis.
+An authorized Ascend provider may select the [built-in service](../../../../docs/SWITCH_CONCURRENT.md)
+with an explicit `factory=None` in its grant response. A missing response still
+means wait. Rebuild the frontend inventory before pricing. Verify all three
+arms, including the model cards and cold DP1 layouts, before the first lease.
+Start a fresh process for each session. Verify actual worker activation and
+restoration, middleware removal, shutdown and process group release. Quarantine
+an unconfirmed release. CPU process tests provide no device acceptance.
 If only external DP fits, retain the unapproved preview for independent review.
 Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)

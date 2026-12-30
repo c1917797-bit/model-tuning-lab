@@ -1,6 +1,7 @@
 """Join a scheduler-owned serving supervisor to the verified four-section task."""
 
 from copy import deepcopy
+from multiprocessing.reduction import ForkingPickler
 import time
 
 import switch_ascend_lease as leases
@@ -114,6 +115,40 @@ def _unused(parent, grant):
             require(not any(folder.iterdir()), "need the previous service head")
 
 
+def _builtin(host, plan, review, meter):
+    """Prepare inert handles. Only the lease owner may supply the sample and deadline."""
+    from switch_concurrent_process import Session
+
+    specs = host.concurrent_specs(plan, review, meter.grant)
+    patch = host.patch
+    if patch is not None:
+        require(callable(patch), "need a serving patch factory")
+        try:
+            ForkingPickler.dumps(patch)
+        except Exception:
+            raise ValueError("serving patch cannot be spawned") from None
+
+    def create(name, sample, hard):
+        meter.guard()
+        owner = meter.active
+        require(
+            name in specs
+            and owner
+            and owner["purpose"] == online.PURPOSE
+            and owner["grant_sha256"] == meter.pin
+            and sample == online.sample_id(digest(specs[name]["arm"]), "benchmark", digest(owner))
+            and hard == owner["start_ns"] + review["session_s"] * online.S,
+            "unbound serving lease, sample or deadline",
+        )
+        return Session(
+            dict(specs[name], sample_sha256=sample),
+            patch=patch if name == online.CANDIDATE else None,
+            hard_deadline_ns=hard,
+        )
+
+    return create
+
+
 def advance(host, result, *, write):
     require(type(write) is bool, "invalid concurrent dispatch mode")
     parent = host.billing
@@ -168,7 +203,12 @@ def advance(host, result, *, write):
         floor = prior["end_ns"]
     if not write or sessions == 0:
         return proof if head is not None else None
-    require(callable(config["factory"]) and callable(config["approve"]), "need serving supervisor")
+    factory = config["factory"]
+    require(
+        (callable(factory) or factory is None and grant["scope"] == "ascend")
+        and callable(config["approve"]),
+        "need serving supervisor",
+    )
     parent.guard()
     parent_head = parent.assert_released()["head_sha256"]
     next_entry = parent.folder / f"{parent.index:08d}.json"
@@ -179,6 +219,8 @@ def advance(host, result, *, write):
         and time.perf_counter_ns() >= floor,
         "different prior service head, clock or release boundary",
     )
+    if factory is None:
+        factory = _builtin(host, plan, review, meter)
 
     def approved(grant_pin, job):
         require(grant_pin == pin, "different service grant")
@@ -194,9 +236,7 @@ def advance(host, result, *, write):
         )
         return allowed
 
-    report = service.run(
-        plan, review, meter, factory=config["factory"], approve=approved, sessions=sessions
-    )
+    report = service.run(plan, review, meter, factory=factory, approve=approved, sessions=sessions)
     proof["head_sha256"] = report["head_sha256"]
     require(
         bound_sha(proof["head_sha256"])

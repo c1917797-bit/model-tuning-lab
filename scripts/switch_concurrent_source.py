@@ -8,6 +8,12 @@ from pathlib import Path
 # Hashes are over original installed files, including line endings.
 SOURCES = {
     "0.30.0": {
+        "utils/argparse_utils.py": "3c99367eb8a5462d3cfd1c5f41732279ca977bbb57bd6b50d7f337e849b0941e",
+        "engine/arg_utils.py": "ead004ca266419cd25f54a7aefc0e20e1eb046f363b7f5cc977e14f52ee44bb1",
+        "entrypoints/launchers/api_server/routers.py": "c2f1bb2708f44f0fe24f3d8ab8f884c7262e551c6557ebc606263abc4d7b1db1",
+        "entrypoints/launchers/cli_args.py": "859704a8c7d0e0769a7b92c5bdc269bbfc391cb39487c3fb579064a683bd3e34",
+        "entrypoints/launchers/app.py": "1f1ea5b79688cc042d9418435e84a6d04c17a46f6de6a98e560fe2f2ac5eeca4",
+        "entrypoints/launchers/api_server/entry.py": "db689f8486e5d2c9eb59d347e03a27ce837d014f8d3d7f84d55a0e382813ca84",
         "entrypoints/openai/completion/protocol.py": "5f7930635fd3924826015211032fb298206b27c7f04cd6cd2224bb128e4a3a50",
         "entrypoints/openai/completion/api_router.py": "b93b00298a74a62a3f2d8da1c0a9380a2be5823f5ab7ab99a2c911906280d769",
         "entrypoints/openai/completion/serving.py": "75d05ddddf303734a078a3e42fcb173fef58ea56da09bc0b5c7525cb9bbbf527",
@@ -24,6 +30,9 @@ SOURCES = {
         "v1/engine/llm_engine.py": "d4d5fba309db4d3f271ac7479e3ddaa623045499e4c6cfac41c0c7710012413c",
     },
     "0.23.0": {
+        "entrypoints/openai/cli_args.py": "b10da703f00977dcbbd379f6e0898087a8036693258c4d0c066a2a99b19b0334",
+        "utils/argparse_utils.py": "e00efebd4e4f459391769ab8a46af9401e830e3be5226abcacfdfd09a77c6a4d",
+        "engine/arg_utils.py": "3ade2488897d08b5c1fd4ddb815eb5743169907d59741a47867185caab7f250d",
         "entrypoints/openai/completion/protocol.py": "93c720549f2a9ef217d7c2a60710225c862032517520dd9ba693d4820f55365c",
         "entrypoints/openai/completion/api_router.py": "9347872bbdd3f2488b35a9db59bdb85e4dd990a6559a2615145e8a1e5dd3239a",
         "entrypoints/openai/completion/serving.py": "c67bff55fa29c5f89000c3afdc9c7c66305612b13a8a1d85976e5872cee086d7",

@@ -31,6 +31,8 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 独立并发测试额外核对[服务源码、HTTP 收发和异步 Rank](SWITCH_CONCURRENT.md)。用 `python -B -I -S scripts/switch_concurrent_source.py ROOTFS` 只读检查。服务端的流式观测由独立受管入口按场启用，固定批的同步引擎继续使用原有合同。
 
+调度方仅在确认独立许可后返回含 `factory=None` 的生产配置，选择[内置服务](SWITCH_CONCURRENT.md)。无配置时等待。内置入口限 DP1 和冷缓存，预先检查全部三臂。每场单独启动、复核实际 Rank、撤销补丁并关闭引擎。无法证明整组进程释放时停止接续。现场调度方仍须提供外部截止和独占确认。
+
 [引擎适配器](../scripts/switch_ascend_engine.py)在三个位置核验配置。
 
 1. 创建子进程前和子进程导入框架前，先核对 21 个入参的字段集合、单前端限制、TP × PP × DP 与授权资源数、同步调度和启动策略。[外置 DP](SWITCH_ASCEND_REPLICAS.md)可以分别启用旧端对照和目标候选，每个本地引擎仍须满足单前端条件。

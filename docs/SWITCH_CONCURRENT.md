@@ -40,7 +40,7 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 
 ## 在换模周期中接续
 
-在受管宿主 `switch_ascend_host.run` 中传入 `concurrent=provider`。调度方提供的可信函数 `provider(request, *, write)` 在四段回放通过后接收子分配草案、父分配及账本末项摘要、最终任务摘要、时钟、上一笔服务授权摘要、服务进度、已付和剩余卡时。草案本身没有授权效力。以下为接口示例，调度器和服务进程由现场提供。
+在受管宿主 `switch_ascend_host.run` 中传入 `concurrent=provider`。调度方提供的可信函数 `provider(request, *, write)` 在四段回放通过后接收子分配草案、父分配及账本末项摘要、最终任务摘要、时钟、上一笔服务授权摘要、服务进度、已付和剩余卡时。草案本身没有授权效力。以下示例由现场调度器确认授权。显式返回含有 `factory=None` 的配置时，生产宿主选择仓内实现。整个函数返回 `None` 时继续等待。
 
 ~~~python
 def provider(request, *, write):
@@ -51,7 +51,7 @@ def provider(request, *, write):
         grant=approved.grant,
         grant_sha256=approved.grant_sha256,
         head_sha256=approved.settled_head_sha256,
-        factory=supervisor.create if write else None,
+        factory=None,
         approve=scheduler.verify_session if write else None,
         sessions=1 if write else 0,
     )
@@ -86,12 +86,12 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 
 版本 `switch-concurrent/v3` 在 v2 的逐请求收发记录和计时前后 Rank 快照之外，增加引擎客户端源码及四种请求顺序。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
 
-在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。下表为原清单加上[镜像登记表](../configs/switch_ascend_images.json)中 `v1/engine/core_client.py` 后，在本地计算的预期清单摘要。不能用这些公开摘要代替本轮现场检查。
+在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。下表在[镜像登记表](../configs/switch_ascend_images.json)的基础上同时校验引擎、参数解析、路由和应用初始化。两版已在只读解包目录重算。升级清单后必须重新审核，不接受仅绑定旧路由的输入。不能用这些公开摘要代替本轮现场检查。
 
 | vLLM Ascend | 核对文件数 | 源码清单摘要 |
 | --- | ---: | --- |
-| 0.30.0 | 14 | `cb25723aadcb0cf682423bbfa3d8e214b975658a4708f3fddb0453486bc5fcc1` |
-| 0.23.0 | 13 | `ad0927cda2a9062575dd0f545aa210f76ffa62fb45fe7c9c3818bb3d3e41d94d` |
+| 0.30.0 | 20 | `cc23042c46219ee8b24581b9d0fdf7275ddcbc3a4a198eadd8049e13d9a80944` |
+| 0.23.0 | 16 | `10ef98f3dcda8ad14de80cbfb700a8690363faede60b396051769c49e5122000` |
 
 ### 请求顺序与归因
 
@@ -100,6 +100,14 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 按对照臂、并发度和同一重复轮次比较正式段，预热另验。报告 `request_order` 中各阶段的位置差异数、首个差异及两侧顺序摘要。行号和位置从 0 开始。即便顺序相同，也不能据此断言设备实际排批相同。发生截断或答案漂移时保留失败，先复查无补丁原生端的顺序敏感性，再结合调度记录和逐层对照归因。中断时未封存的片段缺少完整顺序证据。
 
 两版 completions 路由都支持首块返回 `prompt_token_ids`，后续返回增量 `token_ids` 和汇总 usage。两版的调度间隔默认是 1，实际启动后仍要回读。MTP、流式合并或传输缓冲若使一个观测包含多个生成 token，标为 `unsupported_stream`，不能插值。0.23.0 即使开启详情也会省略值为零的缓存命中数。0.30.0 可以显式返回零。保留缺报次数，另查实际缓存配置。
+
+### 内置服务的适用范围
+
+1. [宿主](../scripts/switch_ascend_host.py)在首场租约前检查三臂的版本、镜像、权重文件快照、物理卡映射、配置和模型卡。只支持同机 Linux、DP1、显式 TP 与 PP、mp 后端、权重完整驻留 NPU、关闭前缀缓存和异步调度。内置模型卡的 id 和 root 都用模型绝对路径，parent 留空，长度取实际设置。生成的计划与账本留在私有目录。需要多副本或其他服务布局时先拒绝此路径，不能悄悄改为单副本计分。
+2. [进程管理器](../scripts/switch_concurrent_process.py)用 spawn 启动每场独立的进程组。现场入口须能由子进程重新导入，主函数须受 `if __name__ == "__main__"` 保护。补丁工厂须能序列化，所有进程均可导入同一版 scripts。父子分别监控硬截止，父进程失联也会中止。外部调度仍须独立保证截止和独占。
+3. [应用](../scripts/switch_concurrent_app.py)在子进程中重新核对镜像和模型，调用相应版本的官方 AsyncLLM 和 OpenAI 应用入口。只在本机回环地址的动态端口、观察器启用期间处理模型列表和 completions。父进程负责实际发送与计时，子进程用原始文件重建请求，封存时交叉核对每行输入和流式摘要。只经控制管道传递行标识和摘要。服务内的请求和响应仍含原文，需在隔离环境运行。
+4. [工作进程检查](../scripts/switch_concurrent_workers.py)通过真实引擎的异步 RPC，核对空闲状态、每个 Rank 的实际模型、设备、配置、进程和源码。先读取未修改状态，仅对获准的新优化臂应用同一补丁。正式计时前后复查。撤销补丁后读取峰值和恢复状态，等待服务、引擎、子进程退出及进程组释放。无法确认恢复或进程退出时拒绝签发成功回执，调度方应隔离该分配并核查残留。
+5. 已有自管服务可继续传入可调用的 `factory`。必须提供同进程服务对象供仓内观察器核验。只有内置进程管理器使用跨进程观测，任意外部句柄提供的同名方法不生效。禁止跳过固定批对照、授权回调或单独的服务结算。
 
 ### 生产调用约定
 
@@ -116,4 +124,6 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 
 基线 `6c119cc21` 在并发 1、第 3 条正式输入 token 被替换时，仍会发完 357 条正式请求。修正后，含 1 条预热在内共调用 4 次，2 条正式完成，下一条停止，结算和回放均保留 `input_drift`。见 `test_bad_third_measured_input_stops_at_four_calls_including_warmup`。这只验证停止行为，不表示实测节省了相同比例的卡时。
 
-测试在内存中走过异步 RPC、ASGI 分块与处理链恢复。尚未启动真实服务，也未验证跨进程启动、授权交接和实际运行时开销。必须先按短样本核实所有权、工作进程、服务清理和精度，再比较性能。回退时停止本任务派发，确认观察器已卸载、服务资源已结清，必要时撤回此项独立提交。保留旧回执及对应提交，不修改官方框架。
+基线 `66cb1a5ff` 仍须由外部实现整套服务工厂。上方命令中的 `switch_concurrent_factory_cases` 覆盖授权和三臂预检，`switch_concurrent_process_cases` 在本地实际创建子进程，验证 357 行摘要、父子超时和失败清理。`switch_concurrent_app_cases` 和 `switch_concurrent_workers_cases` 在 CPU 上使用引擎与服务替身验证启动、空闲、撤销、异常和退出。启动失败、关闭失败和无法核实的 Rank 均不能出具通过证明。
+
+尚未在真实 Linux 设备上验收进程组、引擎、服务、授权交接或开销。必须先按短样本核实所有权、工作进程、服务清理和精度，再比较性能。回退时停止本任务派发，确认观察器已卸载、服务资源已结清，必要时撤回此项独立提交。保留旧回执及对应提交，不修改官方框架。

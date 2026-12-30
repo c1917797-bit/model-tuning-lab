@@ -28,8 +28,8 @@ class Source(unittest.TestCase):
     def test_inventory_pins_and_fixed_image_agree(self):
         images = json.loads(adapter.REGISTRY.read_bytes())
         for version, fingerprint in (
-            ("0.30.0", "cb25723aadcb0cf682423bbfa3d8e214b975658a4708f3fddb0453486bc5fcc1"),
-            ("0.23.0", "ad0927cda2a9062575dd0f545aa210f76ffa62fb45fe7c9c3818bb3d3e41d94d"),
+            ("0.30.0", "cc23042c46219ee8b24581b9d0fdf7275ddcbc3a4a198eadd8049e13d9a80944"),
+            ("0.23.0", "10ef98f3dcda8ad14de80cbfb700a8690363faede60b396051769c49e5122000"),
         ):
             table = sources.SOURCES[version]
             self.assertEqual(images[version]["sources"]["engine"], table[sources.ENGINE])

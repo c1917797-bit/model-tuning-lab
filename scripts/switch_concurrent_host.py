@@ -283,7 +283,12 @@ def _session(matrix, meter, job, previous, prompts, factory, approve):
         patch = rule["patch_sha256"] if name == CANDIDATE else None
         if meter.grant["scope"] == "ascend":
             body["frontend"] = None
-            monitor = frontend.observe(
+            from switch_concurrent_process import Session
+
+            # Only the built-in child can proxy the reviewed middleware. Other
+            # factories still expose a real in-process app to our own observer.
+            observe = Session.observe if type(handle) is Session else frontend.observe
+            monitor = observe(
                 handle,
                 rule["source"],
                 body["start"],

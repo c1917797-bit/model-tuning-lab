@@ -972,6 +972,68 @@ class Runtime:
     def advance_concurrent(self, result, *, write):
         return concurrent_dispatch.advance(self, result, write=write)
 
+    def concurrent_specs(self, plan, review, grant):
+        """Check all three arms before the first built-in service lease."""
+        import switch_concurrent_source as sources
+
+        parent = self.billing.grant
+        require(
+            grant["scope"] == parent["scope"] == review["scope"] == "ascend"
+            and grant["resources"] == parent["resources"]
+            and grant["hardware_sha256"] == parent["hardware_sha256"]
+            and grant["review_sha256"] == digest(review)
+            and review["plan_sha256"] == self.plan_pin == digest(self.plan) == digest(plan)
+            and review["patch_sha256"] == self.patch_pin
+            and (self.patch is None) == (self.patch_pin is None)
+            and self.physical == os.getenv("ASCEND_VISIBLE_DEVICES")
+            and self.visible == os.getenv("ASCEND_RT_VISIBLE_DEVICES")
+            and _mapping(self.physical, self.visible, grant) == self.count,
+            "changed service allocation, plan or visibility",
+        )
+        release = self.image["versions"]["vllm_ascend"]
+        require(
+            review["source"]["version"] == release
+            and sources.inventory("/") == review["source"]
+            and launch.audit_image("/", release) == self.image
+            and identity(self.image, self.package_sha256) == self.native
+            and all(_snapshot(root) == self.snapshots[k] for k, root in self.roots.items()),
+            "changed serving frontend, image or checkpoint",
+        )
+        self.bind_plan(plan, self.patch_pin)
+        specs = {}
+        for name, role in prep.ROLES.items():
+            side = prep.SIDES[role]
+            model = str(self.roots[side])
+            case, cfg = prep._layout(plan["preflight"]["profiles"], name)
+            chunk = case.get("chunked_prefill", True)
+            launch._require_sync(launch.engine_args(model, cfg, chunk, self.count))
+            card = dict(id=model, root=model, parent=None, max_model_len=cfg["max_model_len"])
+            require(
+                review["aliases"][name] == digest(card)
+                and plan["preflight"]["settings_sha256"][name] == prep.settings(cfg, chunk),
+                "changed service alias or effective configuration",
+            )
+            specs[name] = dict(
+                name=name,
+                arm=self.arms[name],
+                config=cfg,
+                chunked_prefill=chunk,
+                source=review["source"],
+                model_path=model,
+                model=model,
+                patch_sha256=self.patch_pin if name == "new_optimized" else None,
+                cleanup_s=review["cleanup_s"],
+                timeout_s=review["timeout_s"],
+                max_tokens=plan["max_tokens"],
+                image=self.image,
+                physical=self.physical,
+                visible=self.visible,
+                resources=grant["resources"],
+                snapshot_sha256=self.snapshots[side],
+                expires_unix_ns=grant["expires_unix_ns"],
+            )
+        return deepcopy(specs)
+
     def public_quality(self, result, initial, base, *, write):
         if not self.quality_request:
             return None
