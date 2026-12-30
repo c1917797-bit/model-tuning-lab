@@ -409,6 +409,7 @@ def select(
     _numerics=None,
     _context=None,
     _forecasts=None,
+    _guidance=None,
 ):
     require(_forecasts is None or type(_forecasts) is ForecastReplay, "invalid forecast replay")
     adaptive = evidence.adaptive_enabled(policy)
@@ -792,9 +793,26 @@ def select(
                         **common, action="efficiency_stop", method=method, ranking=shortlist
                     )
             else:
-                shortlist = sorted(shortlist, key=rate, reverse=True)[:12]
+                shortlist = sorted(shortlist, key=rate, reverse=True)
         else:
-            shortlist = sorted(shortlist, key=chance, reverse=True)[:12]
+            shortlist = sorted(shortlist, key=chance, reverse=True)
+    if _guidance is not None:
+        from switch_arrival_guidance import prioritize
+
+        metric = None if method == "profile_seed" else EFFICIENCY if efficient else method
+        if "continuation_floor" in common:
+            metric = "continuation_value"
+        shortlist, common["arrival_guidance"] = prioritize(
+            shortlist,
+            items[rows[-1]["candidate"]]["settings"],
+            _guidance,
+            method,
+            metric,
+            remaining,
+            budget,
+            cold,
+        )
+    shortlist = shortlist[:12]
     if quantile is not None:
         shortlist = [
             dict(v, screen_cost_forecast=budget.forecasts[v["candidate"]]) for v in shortlist
@@ -833,6 +851,10 @@ def select(
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if "lookahead_graph" in common:
         request["lookahead_graph_sha256"] = common["lookahead_graph"]["graph_sha256"]
+    if _guidance is not None:
+        from switch_arrival_guidance import PIN
+
+        request[PIN] = digest(common["arrival_guidance"])
     if reserved:
         request["rewrite_reserve_sha256"] = digest(common["rewrite_validation"])
         if rewrite_recall is not None:
@@ -862,6 +884,7 @@ def plan(
     screen_allocation_sha256=None,
     screen_diagnostic=None,
     screen_model=None,
+    arrival_guidance=None,
     screen_cost_audit_bp=None,
     _cost_audit=None,
     _review_audit=None,
@@ -874,6 +897,12 @@ def plan(
     if _forecasts is None:
         _forecasts = ForecastReplay()
     require(len(receipts) <= policy["budget"], "joint budget exceeded")
+    focus = None
+    sources = {}
+    if arrival_guidance is not None:
+        import switch_arrival_guidance as guidance
+
+        sources = guidance.entries(arrival_guidance, len(receipts), case, policy)
     enabled = policy.get("gp_calibration", False)
     require(
         type(enabled) is bool and type(calibration_audit) is bool, "invalid GP calibration flag"
@@ -995,6 +1024,7 @@ def plan(
                 rewrite_recall=recall,
                 _context=context if final else None,
                 _forecasts=_forecasts,
+                _guidance=focus,
             )
             if shadow is not None:
                 # Only the shared prefix precedes a paired follow-up. Later
@@ -1032,6 +1062,11 @@ def plan(
                 audit_bp, items, rows, step["screen_budget"]["settlement"]
             ).shadow(items[req["candidate"]], regime=regime)
         row = evidence.verify(case, policy, req, receipt, seen)
+        # A capture expires after one choice. Its identities stay consumed even
+        # though none of its instrumented clocks enter the observation history.
+        focus = None
+        if len(rows) in sources:
+            focus = guidance.verify(case, policy, req, receipt, row, seen, past, sources[len(rows)])
         separation.check_screen(profile, seen)
         if case.get("price") is not None:
             row["screen_usage"] = switch_screen_usage.assess(
@@ -1095,6 +1130,7 @@ def plan(
                 rewrite_recall=recall,
                 _numerics=params,
                 _forecasts=_forecasts,
+                _guidance=focus,
             )
 
         _decision_audit.update(

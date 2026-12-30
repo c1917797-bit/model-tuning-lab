@@ -6,6 +6,30 @@
 
 若声明 MTP 或视觉分支，先按[辅助分支检查](SWITCH_AUXILIARY.md)准备独立布局参考。两端都需核对。缺失整支时可能没有任何未核验的物理张量，仍会停在 `review_checkpoint`。
 
+## 两个模型一起准备
+
+用[双模型入口](../scripts/switch_pair_intake.py)一次扫描两个本地目录。它只读本地文件，不导入模型目录中的代码，也不会生成算子、启动推理或批准上线。清单放在模型目录和工作树之外。指定 `--out` 时只创建新文件，已有文件保持不变。
+
+~~~sh
+python -B -X utf8 scripts/switch_pair_intake.py OLD_CONFIG.json NEW_CONFIG.json
+python -B -X utf8 scripts/switch_pair_intake.py OLD_DIR NEW_DIR
+python -B -X utf8 scripts/switch_pair_intake.py OLD_DIR NEW_DIR --source-id OLD_NAME OLD_REVISION --target-id NEW_NAME NEW_REVISION --out ../pair-review.json
+~~~
+
+按材料选择其中一条。每次都先核对[指定的 357 行原文](../benchmarks/query_rewrite/README.md)，生成固定 Batch 1、5、8、16 的空验收表。新模型原生与新优化版、老模型最优与新优化版要独立测量。预检时八项均为未测，不能据此签发质量或速度结论。
+
+| 现有材料 | 可得到的结果 | 仍需核验 |
+|---|---|---|
+| 两个配置文件 | `need_checkpoints`，报告组件签名变化、删除和两端的辅助分支要求 | 完整权重、分词器和版本来源。组件签名相同只说明值得检查复用 |
+| 两个完整目录 | `need_identities`，检查权重内容、关键形状、分词器和辅助分支，比较权重内容是否相同 | 从独立发布记录核实名称和修订版本 |
+| 目录及两个身份声明 | `draft.case` 中含两端清单摘要和目标模型字段，`draft.catalog` 中含两个配置摘要与配对摘要 | 优先处理布局缺口和分词器变化。即使检查通过，仍需独立确认来源与实现清单 |
+
+不能把旧目录和新配置文件混用。目录内缺少材料或分片损坏时直接失败，不会自动降为配置比较。名称和版本是调用者的声明，`reviewed` 与 `release_identity_verified` 固定为假。
+
+**如何进入联合流程** 在独立复核材料后，将草稿的 `case.checkpoints` 和 `case.model` 对应字段放入工单，按实际情况另填框架、硬件约束、工作负载和目标。将 `draft.catalog` 的三个摘要与独立审核的实现目录逐项核对。不要沿用旧模型的批准状态。运行 [joint plan](SWITCH_JOINT.md) 时传入原始双目录，仍会重新核对文件和选择最小代价的可用方案。已有审核材料时可直接使用联合入口，避免重复扫描大型权重。缺少框架绑定时先查上游支持，只有确认实现缺口才进入算子开发。
+
+[回归用例](../tests/switch_extras/switch_pair_intake_cases.py)覆盖完整权重、切换分词器、缺失身份、分片损坏及改名冒认的边界。以下保留单端清单命令供复查。
+
 ## 复现一次完整的 CPU 检查
 
 在仓库根使用已有 CPU 测试环境。小模型演示另需本机的 Transformers、tokenizers 和 safetensors。使用新的私有输出目录，不下载模型。

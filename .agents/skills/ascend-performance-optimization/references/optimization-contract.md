@@ -5,6 +5,13 @@ optimization candidate. Keep machine-specific paths and measured values in the
 owning experiment, not in this reusable reference.
 
 For model switches, [check the effective prefill mode and worker calls](../../../../docs/SWITCH_PREFILL_EVIDENCE.md).
+Start with the [local model pair](../../../../docs/SWITCH_CHECKPOINT.md).
+If a reviewed native baseline passes the frozen objectives, keep it.
+For [one offline follow-up](../../../../docs/SWITCH_ARRIVAL_GUIDANCE.md),
+verify the profile against the previous screen before preferring a single
+changed setting within the declared search tolerance. Keep the original GP
+scores for prediction and calibration. Respect prior exclusions, action stops,
+budget and continuation quotes. Measure both business pairs independently.
 With chunking off, ignore block length when explaining an optimization.
 Keep same-target failures when only that inactive length changed. Check
 per-step TP calls before proposing a single-shape operator, and rerun both

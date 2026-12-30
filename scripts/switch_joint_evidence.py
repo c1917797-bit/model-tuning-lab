@@ -499,6 +499,7 @@ def collect(
     _forecasts=None,
     arrival_profile_root=None,
     arrival_site_source=None,
+    arrival_guidance=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -539,6 +540,7 @@ def collect(
         screen_allocation_sha256=screen_allocation_sha256,
         screen_diagnostic=screen_diagnostic,
         screen_model=screen_model,
+        arrival_guidance=arrival_guidance,
         _blocked=blocked,
         _forecasts=_forecasts,
     )

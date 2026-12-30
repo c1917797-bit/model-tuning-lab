@@ -1,5 +1,14 @@
 # Model switch P0
 
+When given an old and a new model, start with the
+[two-model intake](../../../../docs/SWITCH_CHECKPOINT.md).
+Run `python -B -X utf8 scripts/switch_pair_intake.py OLD NEW` locally.
+Both inputs must be directories or both must be config files. Use independently
+verified names and revisions to produce the draft. Keep its file hashes separate
+from review approval. Supply the original files and reviewed catalog to
+`joint plan`. Check the native path before any optimization. Stop on missing
+identity, layout or quality evidence. Never infer a generation from a filename.
+
 Apply the [reviewed switch lessons](switch-lessons.md) before choosing an
 implementation or interpreting a gain. Recheck the experiment and claim.
 Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
@@ -47,6 +56,11 @@ Only the owning replica executes an arrival. Verify that replica's TP lanes
 and pipeline stages on every repeat, including when ownership changes.
 Keep all other ranks in the coverage audit. If a checked native gate gets
 shorter but the first token does not, review the competing critical path.
+For an [offline follow-up](../../../../docs/SWITCH_ARRIVAL_GUIDANCE.md),
+use `joint arrival-path --guide-next` with the original timing and a fresh
+diagnostic capture. Recheck both before the next draw. Compare against the
+profiled treatment as well as the original control. A profile can guide one
+offline choice. It contributes no extra timing labels or service approval.
 
 Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
 on every workload. A favorable median can hide a loss over all timed work.

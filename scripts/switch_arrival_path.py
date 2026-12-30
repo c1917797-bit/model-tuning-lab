@@ -190,7 +190,7 @@ def _change(arms, witness, samples):
     )
 
 
-def _next_search(case, decision, axes):
+def _next_search(case, decision, axes, previous=None):
     """Audit the optimizer's actual shortlist, without unblocking or reordering trials."""
     base = case["baseline"]
 
@@ -221,7 +221,7 @@ def _next_search(case, decision, axes):
             status = "axes_not_open"
         else:
             status = "absent_from_shortlist"
-    return dict(
+    result = dict(
         status=status,
         planner_action=action,
         remaining_trials=decision["remaining"],
@@ -235,9 +235,28 @@ def _next_search(case, decision, axes):
         overrode_request=False,
         device_requested=False,
     )
+    if previous is not None:
+        from switch_arrival_guidance import changes, isolated
+
+        result.update(
+            reference="original_control",
+            changes_from_profiled=changes(previous, request["treatment"]) if ranking else [],
+            isolated_from_profiled=sum(isolated(previous, r["settings"], axes) for r in ranking),
+        )
+    return result
 
 
-def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, operator_out=None):
+def replay(
+    bundle,
+    root,
+    *,
+    ledger=rank.ROOT,
+    model_source=None,
+    catalog=None,
+    operator_out=None,
+    guide_next=False,
+    arrival_guidance=None,
+):
     """Regenerate the timing decision first. Only the screen may enter the optimizer."""
     required = set("case policy profile request screen instrumented".split())
     require(
@@ -258,24 +277,84 @@ def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, o
     require("arrival_steps" in case and policy["scope"] == "offline", "need offline arrival steps")
     history = bundle.get("history", [])
     require(type(history) is list, "invalid screen history")
+    require(type(guide_next) is bool, "invalid guidance switch")
+    require(not guide_next or catalog is None, "separate planning from operator generation")
+    space = switch_space.enumerate_space(case)
     planned = rank.plan(
         case,
-        switch_space.enumerate_space(case),
+        space,
         profile,
         policy,
         [*history, screen],
         root=ledger,
         before=bundle.get("before"),
+        arrival_guidance=arrival_guidance,
     )
     require(digest(planned["requests"][-1]) == digest(request), "unscheduled profiling request")
     row = planned["observations"][-1]
+    source = dict(step=len(history), instrumented=instrumented, root=root)
+    if model_source is not None:
+        source.update(site=bundle["site"], model_source=model_source)
+    result = diagnose(
+        case,
+        policy,
+        request,
+        screen,
+        row,
+        set(planned["verified_ids"]),
+        source,
+        catalog=catalog,
+        operator_out=operator_out,
+    )
+    diagnosis = digest(result) if guide_next else None
+    result["bundle_sha256"] = digest(bundle)
+    handoff = result.get("site_review", {}).get("handoff", {})
+    if handoff.get("repeated_shift"):
+        result["next_search"] = _next_search(
+            case, planned["decision"], handoff["inspect_axes"], request["treatment"]
+        )
+    if guide_next:
+        guided = rank.plan(
+            case,
+            space,
+            profile,
+            policy,
+            [*history, screen],
+            root=ledger,
+            before=bundle.get("before"),
+            arrival_guidance=[*(arrival_guidance or ()), source],
+        )["decision"]
+        if guided["action"] == "screen":
+            require(
+                guided["arrival_guidance"]["diagnosis_sha256"] == diagnosis,
+                "profile changed while issuing next request",
+            )
+        result["guided"] = {
+            k: guided[k]
+            for k in (
+                "action",
+                "method",
+                "request",
+                "remaining",
+                "arrival_guidance",
+            )
+            if k in guided
+        }
+    return result
+
+
+def diagnose(case, policy, request, screen, row, seen, source, *, catalog=None, operator_out=None):
+    """Recheck the capture against the scheduled step and its timed, verified witness."""
+    root = local(source["root"])
+    model_source = source.get("model_source")
     require(not row["hard_failures"] and "arrival_witness" in row, "need matched arrival answers")
     witness = row["arrival_witness"]
     audit = Audit(
-        root, screen, witness["ordinal"], site=bundle.get("site"), model_source=model_source
+        root, screen, witness["ordinal"], site=source.get("site"), model_source=model_source
     )
-    seen = set(planned["verified_ids"])
-    profiled = evidence.verify(case, policy, request, instrumented, seen, _profile_audit=audit)
+    profiled = evidence.verify(
+        case, policy, request, source["instrumented"], seen, _profile_audit=audit
+    )
     require(not profiled["hard_failures"], "invalid profiled outputs")
     arms = {arm: _summarize(samples) for arm, samples in audit.results.items()}
     scripts = {
@@ -308,8 +387,8 @@ def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, o
         scope="offline",
         case_sha256=digest(case),
         request_sha256=digest(request),
-        bundle_sha256=digest(bundle),
         screen_sha256=row["content_sha256"],
+        profile_identity=profiled["evidence"],
         profile_sha256=profiled["content_sha256"],
         scripts=scripts,
         candidate=row["candidate"],
@@ -339,14 +418,16 @@ def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, o
             local(operator_out) if operator_out is not None else None,
             warmup=audit.warmup,
         )
-        handoff = result["site_review"]["handoff"]
-        if handoff["repeated_shift"]:
-            result["next_search"] = _next_search(case, planned["decision"], handoff["inspect_axes"])
     return result
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--guide-next",
+        action="store_true",
+        help="plan one offline follow-up from the reverified profile",
+    )
     cli.add_argument("--model-source", type=Path, help="trusted local Python source (read as text)")
     cli.add_argument("--catalog", type=Path, help="reviewed cover costs for offline generation")
     cli.add_argument(
@@ -365,6 +446,7 @@ def main(argv=None):
         result = replay(
             data,
             args.exports,
+            guide_next=args.guide_next,
             model_source=args.model_source,
             catalog=catalog,
             operator_out=args.operator_out,

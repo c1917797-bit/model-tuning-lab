@@ -416,6 +416,7 @@ def trial(
     settle_screen=None,
     settle_reprofile=None,
     resume_reprofile=False,
+    arrival_guidance=None,
 ):
     """Run a single scheduled comparison using caller-owned actions, then reprofile separately.
 
@@ -454,6 +455,7 @@ def trial(
     space = switch_space.enumerate_space(case)
     replay = dict(
         _forecasts=rank.ForecastReplay(),
+        arrival_guidance=arrival_guidance,
         root=root,
         before=before,
         rewrite_reserves=rewrite_reserves,

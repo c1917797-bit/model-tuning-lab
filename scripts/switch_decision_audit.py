@@ -11,6 +11,10 @@ SCHEMA = "switch-decision-audit/v1"
 def _metric(step):
     if "continuation_floor" in step:
         return "continuation_value"
+    if "arrival_guidance" in step:
+        from switch_arrival_guidance import SCORE
+
+        return SCORE
     return EFFICIENCY if step.get("objective") == EFFICIENCY else step["method"]
 
 
