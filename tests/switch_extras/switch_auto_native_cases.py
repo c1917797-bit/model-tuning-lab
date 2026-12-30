@@ -53,6 +53,21 @@ class NativeBudget(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "memory"):
                 check(5, 192, 512)
 
+    def test_fixed_business_widths_for_longest_verified_request(self):
+        # The observed length is a token count, not the prompt. Size all four
+        # widths without allocating model weights or claiming a measured peak.
+        text_bytes = 4 * 26_895_998_464
+        gib = 1 << 30
+        widths = (1, 5, 8, 16)
+        with patch.object(cpu, "_available", return_value=512 * gib):
+            totals = [(text_bytes + self.runner.preflight(b, 3986, 512)) / gib for b in widths]
+        self.assertEqual([round(x, 3) for x in totals], [115.333, 171.885, 214.298, 327.402])
+        with patch.object(cpu, "_available", return_value=256 * gib - text_bytes):
+            for batch in widths[:-1]:
+                self.runner.preflight(batch, 3986, 512)
+            with self.assertRaisesRegex(ValueError, "memory"):
+                self.runner.preflight(16, 3986, 512)
+
     def test_invalid_budget_precedes_memory_query(self):
         with patch.object(cpu, "_available") as available:
             for args in (
