@@ -1,5 +1,7 @@
 # Query Rewrite 固定批容量预检
 
+带[异步筛选](SWITCH_ASCEND_ONBOARD.md)的 27B 工单须先核验目标清单与四组冷请求。单臂 `inspect` 仍拒绝直接传入时序。预检阶段为新模型的固定批单独计算容量，记录固定输入的 `case_sha256`、完整筛选工单的 `screen_case_sha256` 和时序的 `screen_traffic_sha256`。计价时三者都要核对。固定批可以在有路由证明时逐副本核算，异步筛选不能沿用固定槽位分配。
+
 [单臂检查](../scripts/switch_rewrite_capacity.py)在执行前审查 [固定批计划](../benchmarks/query_rewrite/README.md) 能否容纳 357 条原始请求。每个批宽都检查前 320 行和补测 37 行。补位沿用开头 0、3、3、11 行，会实际占用对应档的批内位置、预填充和缓存预算。补位不增加独立请求数。
 
 ```python

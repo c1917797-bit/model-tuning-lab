@@ -213,6 +213,10 @@ def attach(case, policy, items, data, *, before=None):
         plan = entry["plan"]
         p = plan["preflight"]
         profiles = p["profiles"]
+        if "traffic" in profiles["new"] or (
+            "traffic" in case and "checkpoints" in case and p["engine_inputs_checked"]
+        ):
+            prep.capacity.same_screen(case, profiles["new"])
         ctrl, base = prep._layout(profiles, metrics.CONTROL)
         new, cfg = prep._layout(profiles, metrics.CANDIDATE)
         tag = plan["arms"][metrics.CANDIDATE].get("operator_sha256")

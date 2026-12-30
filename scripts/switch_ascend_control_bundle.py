@@ -60,9 +60,11 @@ def _screen(roots, draft, manifests, *, coordinated_dp=False, target_replicas=Fa
 def _contracts(plan, root, cohort, bindings, timeout_s):
     cfg = plan["preflight"]["profiles"]["configs"][control.TREATMENT]
     inventory = plan["preflight"]["manifests"]["target"]
+    counterpart = control.prep.capacity.fixed_profile(bindings["case"])
     require(
         (cfg["dp"] > 1) is bindings["coordinated_dp"]
-        and cohort["case"].get("coordinated_dp", False) is bindings["coordinated_dp"],
+        and cohort["case"].get("coordinated_dp", False) is bindings["coordinated_dp"]
+        and digest(counterpart) == digest(plan["preflight"]["profiles"]["old"]),
         "different control mode in contract inputs",
     )
     results = {}
@@ -72,7 +74,7 @@ def _contracts(plan, root, cohort, bindings, timeout_s):
             root,
             cohort,
             name=name,
-            old=bindings["case"],
+            old=counterpart,
             image=bindings["image"],
             archive_sha256=bindings["archive_sha256"],
             hardware_sha256=bindings["hardware_sha256"],

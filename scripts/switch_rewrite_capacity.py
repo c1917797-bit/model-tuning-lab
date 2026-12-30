@@ -4,13 +4,93 @@ import switch_query_rewrite
 import switch_rewrite_execution as execution
 import switch_rewrite_metrics
 import switch_space
-from switch_rewrite_dataset import check_token_bindings
+from switch_rewrite_dataset import WIDTHS, check_token_bindings
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 
 def _count(value):
     return type(value) is int and 0 < value < 2**31
+
+
+def screen_trace(case):
+    """Validate the timed target cohort shared with four separately calibrated groups."""
+    if "traffic" not in case:
+        require(not case.get("batch_timeout_ms"), "batch timeout requires screening traffic")
+        return None
+    from switch_traffic import distribution, fits_window
+
+    require(
+        type(case["traffic"]) is list
+        and not {
+            "arrival_steps",
+            "arrival_path",
+            "arrival_tail",
+            "speculation",
+            "hypic_replay",
+            "hypic_replay_sha256",
+            "control_study",
+        }.intersection(case),
+        "expected standalone target screening traffic",
+    )
+    trace = distribution(case)
+    # Even the largest allowed engine cycle cannot dispatch at its deadline.
+    require(fits_window(case, 600), "arrival window exceeds maximum cycle timeout")
+    loads = case["workloads"]
+    require(
+        tuple(w["batch"] for w in loads) == WIDTHS
+        and all(
+            w.keys() == {"input_tokens", "output_tokens", "weight", "batch"}
+            and _count(w["input_tokens"])
+            and _count(w["output_tokens"])
+            and w["output_tokens"] >= 2
+            and type(w["weight"]) in (int, float)
+            and 0 < w["weight"] <= 2**31
+            and row.keys() == {"workload_sha256", "concurrency", "cache_hit_rate", "arrivals_ms"}
+            and row["concurrency"] == w["batch"]
+            and row["cache_hit_rate"] == 0
+            for w, row in zip(loads, trace)
+        ),
+        "need four cold screening groups matching the calibration widths",
+    )
+    return digest([loads, trace, case.get("batch_timeout_ms", 0)])
+
+
+def fixed_profile(case):
+    """Use only for an independent fixed run. Keep the original in the screening contract."""
+    if screen_trace(case) is None:
+        return case
+    return {k: v for k, v in case.items() if k not in ("traffic", "batch_timeout_ms")}
+
+
+def same_screen(case, priced):
+    """Only bookkeeping added after pricing can differ from a reviewed timed screen."""
+    pins = {"rewrite_reserves_sha256", "screen_allocation_sha256", "rewrite_profile_sha256"}
+    same = digest(priced) == digest({k: v for k, v in case.items() if k not in pins})
+    if "traffic" in priced or "traffic" in case:
+        require(same, "different priced target screening traffic or case")
+    return same
+
+
+def check_target(case, manifest):
+    """A fixed projection of a timed case requires the actual target inventory."""
+    from switch_large_layout import TEXT
+
+    pin = case.get("checkpoints", {}).get("target", {})
+    model = case["model"]
+    require(
+        manifest is not None
+        and pin.get("manifest_sha256") == digest(manifest)
+        and pin.get("weights_sha256") == manifest["weights_sha256"]
+        and pin.get("tokenizer_bundle_sha256") == manifest["tokenizer_bundle_sha256"]
+        and model["config_sha256"] == manifest["config_sha256"]
+        and model["architecture"] == manifest["architecture"] == "qwen3_5"
+        and model.get("layer_types") == TEXT["layer_types"]
+        and model["structure"]["hidden_size"] == TEXT["hidden_size"]
+        and model["max_position_embeddings"] == TEXT["max_position_embeddings"]
+        and model["dtype"] == manifest["dtype"] == "BF16",
+        "timed screening requires the pinned 27B target",
+    )
 
 
 def _lengths(plan, tokens, case):

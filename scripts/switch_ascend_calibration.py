@@ -24,6 +24,7 @@ PURPOSE = "quote_calibration"
 WIDTHS = refs.dataset.WIDTHS
 SCRIPTS = (
     "space",
+    "traffic",
     "rewrite_capacity",
     "ascend_calibration",
     "ascend_calibration_capture",
@@ -40,6 +41,21 @@ SCRIPTS = (
     "rewrite_engine",
     "rank_runtime",
 )
+
+
+def _target_slots(case, slots, limits):
+    """The screen quote counts the target tokenizer's full requests, including late arrivals."""
+    loads = case["workloads"]
+    require(
+        tuple(map(len, slots)) == WIDTHS
+        and digest(limits) == digest([w["output_tokens"] for w in loads])
+        and all(
+            type(s["input_tokens"]) is int and s["input_tokens"] == w["input_tokens"]
+            for w, group in zip(loads, slots)
+            for s in group
+        ),
+        "different target arrival tokens or limits in calibration",
+    )
 
 
 def prepare(
@@ -106,6 +122,7 @@ def _contract(
         "invalid calibration target, cohort or timeout",
     )
     case = cohort["case"]
+    trace = review.screen_roles(case, old)
     require(
         bound_sha(hardware_sha256)
         and hardware_sha256 != digest(["unbound", case["hardware"]])
@@ -212,6 +229,8 @@ def _contract(
         "different calibration checkpoint or position limit",
     )
     screen_check.encode(root, profile, ref, side, cohort, slots, settings, caps)
+    if trace is not None and role == "new":
+        _target_slots(case, slots, caps)
     # The coordinated capture verifies these exact ordered slots on every rank.
     routed = coordinated_dp and prep.capacity.routed(profile, name)
     capacity = screen_check.estimate(
@@ -568,6 +587,8 @@ def run(
 
 def _screen_price(costs, remaining_card_ns, reprofile_s):
     # The quoted rates are planning bounds, not a transfer of an earlier allocation.
+    # switch_traffic.quote charges a mixed trace once per arm, including the last
+    # arrival offset, warmup and repeats. Keep that offset out of lifecycle setup.
     require(
         type(remaining_card_ns) is int
         and 0 < remaining_card_ns < 2**63
@@ -628,6 +649,7 @@ def draft(
         and 3 <= len(results) <= 131,
         "different calibration selection",
     )
+    trace = review.screen_roles(case, old)
     incumbent = quote.verify_incumbent(
         old_original,
         expected_sha256=selection["old_best_evidence_sha256"],
@@ -706,6 +728,8 @@ def draft(
             "calibration runtime or profile drift",
         )
         if role == "new":
+            if trace is not None:
+                _target_slots(case, c["slots"], c["output_limits"])
             current = digest([c["slots"], c["output_limits"], c["stop_ids"]])
             if target is None:
                 target = current

@@ -82,6 +82,19 @@ def _bindings(plan, price, identity):
         case, cfg = prep._layout(p["profiles"], name)
         settings = prep.settings(cfg, case.get("chunked_prefill", True))
         report = p["capacity"][name]
+        if "traffic" in case:
+            require(
+                role == "new"
+                and report.get("screen_case_sha256") == digest(case)
+                and report.get("screen_traffic_sha256") == prep.capacity.screen_trace(case),
+                "mismatched target screening trace",
+            )
+            case = prep.capacity.fixed_profile(case)
+        else:
+            require(
+                not {"screen_traffic_sha256", "screen_case_sha256"}.intersection(report),
+                "unexpected screening trace",
+            )
         require(
             report["feasible"] is True
             and report["reasons"] == []

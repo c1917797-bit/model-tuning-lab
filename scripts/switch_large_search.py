@@ -207,13 +207,12 @@ def _priced_dispatch(case, reserves):
     # rebuilds every entry and validates the common controls and manifests.
     pre = entries[0]["plan"]["preflight"]
     target = pre["manifests"]["target"]
-    pins = {"rewrite_reserves_sha256", "screen_allocation_sha256", "rewrite_profile_sha256"}
+    matched = capacity.same_screen(case, pre["profiles"]["new"])
     return (
         target["architecture"] == model["architecture"]
         and target["config_sha256"] == model["config_sha256"]
         and digest(target) == case["checkpoints"]["target"]["manifest_sha256"]
-        and digest(pre["profiles"]["new"])
-        == digest({k: v for k, v in case.items() if k not in pins})
+        and matched
     )
 
 
@@ -252,9 +251,16 @@ def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     if layout.get("status") not in ("config_only", "index_keys_match"):
         return dict(result, reason=layout.get("status", "missing_layout"))
     case = json.loads(TEMPLATE.read_bytes()) if case is None else deepcopy(case)
+    if "traffic" in case:
+        if manifest is None or tokens is None or layout["status"] != "index_keys_match":
+            return dict(result, reason="standalone_text_only")
+        capacity.check_target(case, manifest)
+        result["screen_traffic_sha256"] = capacity.screen_trace(case)
+        # _fixed replaces the workloads with the 357-row grouping. Never
+        # attach its derived route assumptions to the original timed cohort.
+        case = capacity.fixed_profile(case)
     if (
-        case.get("traffic") is not None
-        or case.get("batch_timeout_ms")
+        case.get("batch_timeout_ms")
         or {"speculation", "hypic_replay"}.intersection(case)
         or any("vision" in w for w in case["workloads"])
     ):

@@ -66,7 +66,24 @@ def _image(image, archive_sha256):
     return host.identity(image, archive_sha256)
 
 
+def screen_roles(case, old):
+    """Only the new model can have an arrival clock for candidate screening."""
+    require(prep.capacity.screen_trace(old) is None, "incumbent requires fixed screening groups")
+    trace = prep.capacity.screen_trace(case)
+    if trace is not None:
+        require(
+            all(
+                type(profile["baseline"].get("prefix_cache")) is int
+                and profile["baseline"]["prefix_cache"] == 0
+                for profile in (case, old)
+            ),
+            "arrival screening requires cold controls",
+        )
+    return trace
+
+
 def _bindings(case, catalog, old, hardware, evidence):
+    screen_roles(case, old)
     require(
         bound_sha(hardware)
         and bound_sha(evidence)

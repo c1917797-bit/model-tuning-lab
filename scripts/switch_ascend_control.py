@@ -18,6 +18,7 @@ NATIVE, TREATMENT = pricing.ARMS
 def control_case(case, old, *, coordinated_dp=False):
     """Use the source in both measured arms. The other checkpoint is never activated."""
     review.require_service_data(case, old)
+    review.screen_roles(case, old)
     pick.check_mode(old, coordinated_dp)
     refs = case["checkpoints"]
     require(
@@ -99,7 +100,9 @@ def prepare(
     profiles = deepcopy(
         dict(
             new=base,
-            old=case,
+            # The target is only an inactive placeholder in this reversed
+            # source study. Its independent screening clock must not run here.
+            old=prep.capacity.fixed_profile(case),
             configs={NATIVE: old["baseline"], TREATMENT: config, "old_best": case["baseline"]},
         )
     )

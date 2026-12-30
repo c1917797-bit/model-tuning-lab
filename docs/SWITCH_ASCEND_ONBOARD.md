@@ -40,6 +40,36 @@ python -B -X utf8 scripts/switch_ascend_onboard.py OLD NEW \
 
 Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=paths)` 使用相同流程。两份清单值为 bytes，路径映射值为 Path。默认使用[这对配置的已审选项](../configs/switch_qwen36_qwen38.json)，其他同布局版本需传入与两端配置摘要匹配的独立选项表。拒绝把旧的检查点审批、价格或引用带入新工单。
 
+## 可选的 27B 异步筛选
+
+在保存上述策略前，可以给新模型加一份到达轨迹。下面用合成时刻演示同时到达和延迟到达，时间单位为毫秒。运行示例时将仓库的 `scripts` 目录加入 Python 模块搜索路径。先用[独立筛选集](SWITCH_ASCEND_SCREEN_SOURCE.md)确定两端能完整编码的长度，再绑定轨迹。更改长度、输出上限或权重后重算每组摘要。
+
+~~~python
+from switch_trial import digest
+
+policy["traffic"] = [
+    dict(
+        workload_sha256=digest(w),
+        concurrency=w["batch"],
+        cache_hit_rate=0,
+        arrivals_ms=[(i + 2) * (j // 2) for j in range(w["batch"])],
+    )
+    for i, w in enumerate(policy["workloads"])
+]
+policy["batch_timeout_ms"] = 2.5
+~~~
+
+- 四组分别提供 1、5、8、16 个不同的筛选输入。每组 `concurrency` 表示该组提交的请求数。每臂在同一时钟上调度全部 30 条请求，客户端在途上限由候选配置的 `concurrency` 决定。可选的 `batch_timeout_ms` 用于估计批等待特征。实测按单调钟和实际下发时刻计算，不人为给每条请求增加等待。
+- 每组到达时间非负且不递减。每个槽与原请求、输入长度和输出上限绑定。当前 27B 校准只支持冷缓存。独立诊断批仍按[复采流程](SWITCH_PROFILE_BATCH.md)选取。同一轨迹下的筛选结果不能代替四档正式并发结果，也不能填充固定批验收表。
+- 末条请求必须在单臂超时之前可下发。整轮上限为 600 秒，实用超时还需留出生成和收尾时间。筛选预留按两臂各自卡数、一次启动、全部输入输出及最晚到达时间计算，另计暖机、重复和复采。固定批和旧端校准仍按各自的四组计算。
+- 按[交接流程](SWITCH_ASCEND_HANDOFF.md)复核目标时序。修改时间、命中目标、权重、等待参数或删除轨迹会使原工单失效。保留已付账本，重建受影响的合同与报价，重新审核。回退时同步恢复控制器和配套工单，禁止复用过期授权。
+
+用以下命令离线复核接入、交接、计费与两轮选点回放。测试使用 CPU 进程、模拟引擎和受控价格。第一轮改变候选，重启后第二轮使用复采结果，复读已经结清的历史不再发起采集。没有真机分数。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_arrival_*_cases.py'
+~~~
+
 ## 如何使用输出
 
 `source_control` 和 `target_control` 分别给出两端的首个待测配置、分组调度下界和暂不可启动的配置。`capacity` 保留多 DP 方案供后续联合寻优。后续运行需核对工单中的 vLLM、vLLM Ascend 和 CANN 版本及所需的 18 个接口签名。见[从两套模型接续旧端基线](SWITCH_ASCEND_CONTROL_BUNDLE.md)。

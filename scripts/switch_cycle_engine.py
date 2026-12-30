@@ -13,6 +13,7 @@ import switch_large_dispatch as dispatch
 import switch_large_pair as pair
 import switch_large_rank as ranking
 import switch_reprofile as profiler
+import switch_traffic as traffic
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -405,6 +406,11 @@ def run(
         "untrusted dispatch override",
     )
     review = inputs["review_sha256"]
+    if max_trials and inputs["case"].get("traffic") is not None:
+        require(
+            traffic.fits_window(inputs["case"], timeout_s),
+            "arrival window exceeds cycle timeout before baseline",
+        )
     screen = {k: v for k, v in inputs.items() if k != "screen_integration"}
     prepared = dispatch.prepare(**screen)
     case = prepared["screen_case"]

@@ -84,6 +84,12 @@ def request_count(case):
     return sum(_schedule(case)[0])
 
 
+def fits_window(case, timeout_s):
+    """The last release must be dispatchable before the collector's exclusive ns deadline."""
+    _, _, last_ms = _schedule(case)
+    return positive(timeout_s) and timeout_s <= 3600 and last_ms <= (int(timeout_s * 1e9) - 1) / 1e6
+
+
 def _mixed_waits(mix, width, timeout):
     """One FIFO, with equal timestamps ordered by workload and then request index."""
     waits = [[] for _ in mix]

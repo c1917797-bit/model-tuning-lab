@@ -277,7 +277,20 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
     if case.get("traffic") is None:
         require_fixed_clock(receipt)
     groups = _groups(case)
-    observed_cache = any(
+    # Older generic adapters could omit order pins. A priced checkpoint
+    # trace always has them, even if every arm has lost the field.
+    priced_trace = (
+        case.get("traffic") is not None
+        and {"checkpoints", "price", "rewrite_reserves_sha256"} <= case.keys()
+    )
+    # Only the funded Ascend host with a reviewed profile batch promises
+    # per-slot cache archives. Other adapters can still supply them optionally.
+    host_trace = (
+        priced_trace
+        and {"profile_batch_sha256", "profile_prompts_sha256", "screen_allocation_sha256"}
+        <= case.keys()
+    )
+    observed_cache = host_trace or any(
         "screen_cache" in arm for cell in receipt["cells"] for pair in cell["pairs"] for arm in pair
     )
     if observed_cache:
@@ -296,8 +309,10 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
         rounds = {k: [] for k in tail.ARMS}
     for (index, work), cell in zip(groups, receipt["cells"]):
         require("arrival_path" not in cell and "site_calls" not in cell, "unexpected arrival path")
-        ordered = "arrival_steps" in case or any(
-            "arrival_order_sha256" in arm for pair in cell["pairs"] for arm in pair
+        ordered = (
+            priced_trace
+            or "arrival_steps" in case
+            or any("arrival_order_sha256" in arm for pair in cell["pairs"] for arm in pair)
         )
         if index is not None:
             require_fixed_clock(cell)
@@ -583,7 +598,7 @@ def collect(
     if case.get("traffic") is not None:
         total = traffic.request_count(case)
         require(
-            max(r["arrivals_ms"][-1] for r in case["traffic"]) < 1000 * timeout_s
+            traffic.fits_window(case, timeout_s)
             and all(min(request[k]["concurrency"], total) <= 128 for k in ("control", "treatment")),
             "arrival window or worker budget exceeded",
         )

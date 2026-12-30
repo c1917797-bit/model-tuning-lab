@@ -5,6 +5,7 @@ from fractions import Fraction
 
 import switch_ascend_engine as engine
 import switch_ascend_screen_check as screening
+import switch_rewrite_capacity as capacity
 import switch_rewrite_dataset as dataset
 import switch_space
 from switch_trial import digest, require, script_id
@@ -70,6 +71,10 @@ def check_mode(profile, coordinated_dp):
 def propose(profile, space, tokens, *, coordinated_dp=False):
     """Compare a single native frontend with either a sync or a coordinated treatment."""
     check_mode(profile, coordinated_dp)
+    require(
+        space.get("screen_traffic_sha256") == capacity.screen_trace(profile),
+        "different control screening traffic",
+    )
     base = profile["baseline"]
     native = options(profile, base)
     work = dataset._workload(dataset.corpus())

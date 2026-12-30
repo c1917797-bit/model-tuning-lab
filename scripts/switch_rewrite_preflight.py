@@ -195,13 +195,23 @@ def _build(plan, profiles, tokens, manifests):
     reports, pins = {}, {}
     for name, side in ROLES.items():
         case, cfg = _layout(profiles, name)
+        timed = "traffic" in case
+        if timed:
+            require(
+                side == "new" and manifests is not None and not diagnostics,
+                "screening traffic only belongs to the verified engine target",
+            )
+            capacity.check_target(case, manifests["target"])
         reports[name] = capacity.inspect(
             plan,
             tokens[side],
-            case,
+            capacity.fixed_profile(case) if timed else case,
             cfg,
             arm=name if manifests is not None and not diagnostics else None,
         )
+        if timed:
+            reports[name]["screen_traffic_sha256"] = capacity.screen_trace(case)
+            reports[name]["screen_case_sha256"] = digest(case)
         pins[name] = settings(cfg, case.get("chunked_prefill", True))
     feasible = all(r["feasible"] for r in reports.values())
     return dict(
@@ -229,6 +239,7 @@ def _build(plan, profiles, tokens, manifests):
                 "arch",
                 "auxiliary",
                 "weight_files",
+                *(("traffic", "large_layout") if "traffic" in profiles["new"] else ()),
             )
         },
         settings_sha256=pins,
@@ -284,9 +295,14 @@ def summary(plan):
     p = plan["preflight"]
     base = {k: v for k, v in plan.items() if k != "preflight"}
     profiles = p["profiles"]
+
+    def fixed_layout(name):
+        case, cfg = _layout(profiles, name)
+        return capacity.fixed_profile(case), cfg
+
     advice = {
         name: switch_rewrite_search.suggest(
-            base, p["tokens"][side], *_layout(profiles, name), p["capacity"][name]
+            base, p["tokens"][side], *fixed_layout(name), p["capacity"][name]
         )
         for name, side in ROLES.items()
     }

@@ -36,14 +36,16 @@ _FIELDS = {
 
 def _inputs(policy, listings):
     refs.require_service_data(policy)
+    timed = {"traffic", "batch_timeout_ms"} if "traffic" in policy else set()
     require(
-        policy.keys() == _FIELDS | {"models", "framework"}
+        policy.keys() - timed == _FIELDS | {"models", "framework"}
         and policy["models"].keys() == listings.keys() == set(SIDES)
         and type(policy["framework"]) is str
         and policy["framework"].strip()
         and [w["batch"] for w in policy["workloads"]] == list(pair.dataset.WIDTHS),
         "need the two model snapshots, unpriced search settings and four screening widths",
     )
+    pair.search.capacity.screen_trace(policy)
     screen.cohort._demand(policy, False)
     ids = {}
     for side in SIDES:
@@ -75,6 +77,9 @@ def _profiles(roots, report, policy):
     shared = dict(schema="switch-space/v1", **{k: policy[k] for k in _FIELDS})
     old = deepcopy(dict(shared, model=old_model))
     case = deepcopy(dict(shared, **report["draft"]["case"]))
+    for field in ("traffic", "batch_timeout_ms"):
+        if field in policy:
+            case[field] = deepcopy(policy[field])
     for profile in (old, case):
         model = profile["model"]
         model["framework"] = policy["framework"]
@@ -204,7 +209,8 @@ def _replica_preview(root, report, case, tokens, ordinary):
     if not any(n > 1 for n in case["space"]["dp"]):
         return dict(preview, status="no_candidate", reasons=["external_dp_not_in_space"])
     routed = dict(case, target_replicas=True)
-    if not pair.search.capacity.routed(routed, "new_optimized"):
+    fixed = pair.search.capacity.fixed_profile(routed)
+    if not pair.search.capacity.routed(fixed, "new_optimized"):
         return dict(preview, status="unsupported", reasons=["unverified_replica_routing"])
     space = pair.search.search(
         routed,

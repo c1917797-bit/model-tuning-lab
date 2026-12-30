@@ -4,6 +4,14 @@ Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three alg
 For the supported 27B pair use [Ascend onboarding](../../../../docs/SWITCH_ASCEND_ONBOARD.md)
 to compare both snapshots and freeze the unpriced case. Check both fixed-batch peaks,
 the screening groups and the native scheduler before accepting a token budget.
+For a [timed 27B screen](../../../../docs/SWITCH_ASCEND_ONBOARD.md), first verify the
+target's four cold arrival groups with 1, 5, 8 and 16 distinct inputs. Run them
+on one clock per arm. Check that the last release fits the cycle timeout before
+charging the baseline. Keep the source comparison and calibration groups fixed.
+Keep the target clock in the reviewed case, candidate book and every replay.
+If the trace changes, reprice before selecting a candidate. Compare the per-slot
+cache and admission evidence after release. Preserve independent four-width
+query_rewrite tests and separate online concurrency results.
 If only external DP fits, retain the unapproved preview for independent review.
 Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)

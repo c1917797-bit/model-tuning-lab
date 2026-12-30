@@ -93,6 +93,7 @@ def _replay(plan, doc):
 
 
 def _bind(plan, case, old, image, archive_sha256, hardware_sha256):
+    review.screen_roles(case, old)
     pre = plan["preflight"]
     profiles = pre["profiles"]
     previous = profiles["new"]

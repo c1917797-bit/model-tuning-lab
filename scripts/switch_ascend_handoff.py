@@ -206,8 +206,36 @@ def prepare(
     )
 
 
+def _check_roles(packet):
+    """Rejoin every calibration to the exact target clock and the fixed incumbent."""
+    case, old, cohort = packet["case"], packet["old"], packet["cohort"]
+    calibration.review.screen_roles(case, old)
+    target, source = digest(case), digest(old)
+    contracts = packet["contracts"]
+    require(
+        target == cohort["case_sha256"] == digest(cohort["case"])
+        and digest(cohort) == packet["cohort_sha256"]
+        and len(contracts) >= 3
+        and contracts[0]["name"] == "new_native"
+        and contracts[-1]["name"] == "old_best"
+        and all(c["name"] == "new_optimized" for c in contracts[1:-1])
+        and list(map(digest, contracts)) == packet["contract_sha256"]
+        and all(
+            c["case_sha256"] == target
+            and c["old_sha256"] == source
+            and c["cohort_sha256"] == packet["cohort_sha256"]
+            and c["checkpoint"]
+            == case["checkpoints"]["source" if c["name"] == "old_best" else "target"]
+            for c in contracts
+        ),
+        "changed handoff cohort, profiles or calibration contracts",
+    )
+
+
 def launch_args(packet, contract, old_original):
     """The same arguments must reconstruct each reviewed contract at launch."""
+    _check_roles(packet)
+    require(digest(contract) in packet["contract_sha256"], "foreign calibration contract")
     source = contract["name"] == "old_best"
     extra = _launch_mode(packet, contract["name"], contract["config"], old_original)
     require(
@@ -232,17 +260,16 @@ def assess(packet, *, expected_sha256, results, result_pins):
         and packet["schema"] == SCHEMA
         and packet["action"] == "review_calibrations"
         and packet["source_sha256"] == script_id("switch_ascend_handoff.py")
-        and digest(packet["cohort"]) == packet["cohort_sha256"]
         and packet["remaining_card_ns"]
         == packet["limit_card_ns"]
         - packet["source_calibration_card_ns"]
         - packet["source_comparison_card_ns"]
-        and list(map(digest, packet["contracts"])) == packet["contract_sha256"]
         and digest(packet["profile_plan"])
         == digest(batch.from_contracts(packet["case"], packet["contracts"]))
         and len(results) == len(result_pins) <= len(packet["contracts"]),
         "changed handoff, amount or result count",
     )
+    _check_roles(packet)
     end = packet["source_end_ns"]
     captures = []
     for row, pin, expected in zip(results, result_pins, packet["contract_sha256"]):
