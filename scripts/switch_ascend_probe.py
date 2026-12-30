@@ -284,6 +284,9 @@ class _Owner:
     def workers(self):
         return [_Worker(self, i) for i in range(self.n)]
 
+    def trace(self, raw):
+        return _trace(raw, self.engine)
+
     def consume(self, rank, index):
         require(
             not self.closed
@@ -322,7 +325,7 @@ class _Owner:
                     sample_sha256=self.sample,
                     activation_sha256=pin,
                     group_index=index,
-                    rank=_trace(raw, self.engine),
+                    rank=self.trace(raw),
                 )
             self.queue = staged
             self.read_failed = False
@@ -375,6 +378,7 @@ def attach(
     )
     try:
         replies = owner.call("attach", contract, patch)
+        owner.contract = deepcopy(contract)
         owner.metadata = sorted(replies, key=lambda r: r["where"]["rank"])
         ranks = [r["where"] for r in owner.metadata]
         _ordered(ranks, n)

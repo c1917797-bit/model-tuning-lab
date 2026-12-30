@@ -21,7 +21,7 @@ python -B -X utf8 scripts/switch_ascend_control_bundle.py "$OLD" "$NEW" \
 
 令单条输入长度为 L、分块阈值为 C。开启分块时每组取组内最大 `ceil(L/C)`，关闭分块时取 1。各档分别求和。该量给出无缓存、无抢占、忽略对齐和额外停顿时提交整组 Prefill 所需的最少调度轮数。用精确分数先最小化四档主测相对基线的最坏比例，再比较比例之和、改动字段数和预计显存余量。相同分值用稳定摘要打破平局。尾部只校验覆盖，不能参与速度排名。这个规则只决定优先测哪一项。取得真实 Profiling 后继续走[联合优化](SWITCH_JOINT.md)。
 
-容量可行仍可能无法在当前运行器执行。当前同步 V1 每次只创建一个前端。0.30.0 的 `v1/engine/llm_engine.py` 第 75 至 86 行在关闭多进程前端时为多 DP 建立进程组。`config/parallel.py` 中的 `stateless_init_dp_group` 需要所有 DP 前端到齐。用 TP 或 PP 的工作进程数替代 DP 前端会导致初始化等待。多 DP 候选保留在 `capacity`，并在 `deferred` 中给出 `dp_frontends_required`，待具备协调启动、分发、逐 Rank 核对和结清能力后另验。同步运行器还会拒绝继承的 DP 组规模或 Rank 漂移、低于序列数的令牌预算、关闭分块但预算不足整段上下文，以及大于上下文上限的分块阈值。
+容量可行仍可能无法在当前运行器执行。默认同步 V1 每次只创建一个前端。0.30.0 的 `v1/engine/llm_engine.py` 第 75 至 86 行在关闭多进程前端时为多 DP 建立进程组。`config/parallel.py` 中的 `stateless_init_dp_group` 需要所有 DP 前端到齐。用 TP 或 PP 的工作进程数替代 DP 前端会导致初始化等待。多 DP 候选保留在 `capacity`，并在 `deferred` 中给出 `dp_frontends_required`，可在[外置 DP 模式](SWITCH_ASCEND_REPLICAS.md)下单独选择和核验。同步运行器还会拒绝继承的 DP 组规模或 Rank 漂移、低于序列数的令牌预算、关闭分块但预算不足整段上下文，以及大于上下文上限的分块阈值。
 
 ### 两个 27B 版本的实际离线复核
 

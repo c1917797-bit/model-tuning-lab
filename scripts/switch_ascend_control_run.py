@@ -175,6 +175,8 @@ def _collect(runtime, payload, output):
         grant=meter.grant,
         owners=[item["owner"] for item in meter.state["closed"]],
     )
+    if getattr(runtime, "coordinated_dp", False):
+        doc["replicas"] = deepcopy(runtime.replica_evidence)
     return dict(plan=plan, evidence=doc)
 
 
@@ -313,6 +315,8 @@ def replay(plan, doc):
     )
     executions = budget.separation.Executions()
     executions.formal(doc["receipts"], ledger, None, groups=True)
+    if plan["preflight"]["profiles"]["new"].get("coordinated_dp", False) or "replicas" in doc:
+        host.replica_probe.verify_control(plan, doc)
     _history(plan, doc)
     return report["primary"]["batches"], dict(
         report_sha256=digest(report), evidence_sha256=digest(doc), charged_ns=task["charged_ns"]
@@ -339,12 +343,14 @@ def run(
     selection_sha256,
     auxiliary_layouts=None,
     timeout_s=300,
+    coordinated_dp=False,
 ):
     """Scheduler-owned Linux entry under its external deadline, never activated by prepare."""
     require(
         sys.platform == "linux"
         and grant["scope"] == "ascend"
         and callable(approve)
+        and type(coordinated_dp) is bool
         and type(timeout_s) is int
         and 1 <= timeout_s <= 600,
         "need an authorized Linux control comparison",
@@ -360,6 +366,7 @@ def run(
         case=case,
         old=old,
         config=config,
+        coordinated_dp=coordinated_dp,
         image=image,
         archive_sha256=archive_sha256,
         hardware_sha256=grant["hardware_sha256"],
@@ -402,6 +409,7 @@ def run(
         references={},
         prompts=[],
         timeout_s=timeout_s,
+        coordinated_dp=coordinated_dp,
     )
     require(
         snapshots == [runtime.snapshots[k] for k in ("target", "source")], "changed source pair"

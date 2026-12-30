@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 
 import switch_ascend_inventory as inventory
+import switch_ascend_pipeline as pipeline
 from switch_trial import digest, require
 
 REGISTRY = Path(__file__).resolve().parents[1] / "configs/switch_ascend_images.json"
@@ -115,15 +116,102 @@ def _require_sync(options):
         require(os.getenv(key, expected) == expected, "conflicting DP environment: " + key)
 
 
+def mapped_devices(physical, visible, resources):
+    """Translate the ordered runtime mask through the unchanged container mask."""
+    require(type(physical) is str and type(visible) is str, "missing explicit physical mapping")
+
+    def numbers(value):
+        parts = value.split(",")
+        require(
+            all(p.isascii() and p.isdecimal() and str(int(p)) == p for p in parts)
+            and len(set(parts)) == len(parts),
+            "ambiguous accelerator map",
+        )
+        return list(map(int, parts))
+
+    outer, inner = numbers(physical), numbers(visible)
+    require(
+        type(resources) is list
+        and all(type(i) is int for i in resources)
+        and all(i < len(outer) for i in inner)
+        and [outer[i] for i in inner] == resources,
+        "visible resources differ from scheduler grant",
+    )
+    return inner
+
+
+def _partitions(job, replicas):
+    options = job["options"]
+    tp, pp = options["tensor_parallel_size"], options["pipeline_parallel_size"]
+    logical = mapped_devices(job["physical"], job["visible"], job["resources"])
+    require(
+        type(replicas) is int
+        and replicas > 1
+        and all(type(n) is int and n > 0 for n in (tp, pp))
+        and tp * pp * replicas == len(logical),
+        "invalid external DP topology",
+    )
+    width = tp * pp
+    result = []
+    for replica in range(replicas):
+        group = slice(replica * width, (replica + 1) * width)
+        result.append(
+            dict(
+                replica=replica,
+                replicas=replicas,
+                visible=",".join(map(str, logical[group])),
+                resources=job["resources"][group],
+            )
+        )
+    return result
+
+
+def partition_jobs(job):
+    """Plan independent synchronous frontends without changing the common grant or parent."""
+    require("partition" not in job, "nested external DP partition")
+    partitions = _partitions(job, job["options"]["data_parallel_size"])
+    jobs = []
+    for part in partitions:
+        child = deepcopy(job)
+        child["options"]["data_parallel_size"] = 1
+        child["partition"] = part
+        jobs.append(child)
+    return jobs
+
+
+def _require_visibility(job):
+    if "partition" in job:
+        require(
+            os.getenv("ASCEND_VISIBLE_DEVICES") == job["physical"]
+            and os.getenv("ASCEND_RT_VISIBLE_DEVICES") == job["partition"]["visible"],
+            "changed external DP device visibility",
+        )
+
+
 def _require_launch(job):
     """Reject a changed execution policy or worker count before starting a process."""
     opts = job["options"]
     require(opts.keys() == set(inventory.FIELDS), "unreviewed V1 argument set")
     _require_sync(opts)
     tp, pp, dp = (opts[name + "_parallel_size"] for name in ("tensor", "pipeline", "data"))
+    resources = job["resources"]
+    if "partition" in job:
+        part = job["partition"]
+        require(
+            type(part) is dict
+            and type(part.get("replica")) is int
+            and type(part.get("replicas")) is int
+            and 0 <= part["replica"] < part["replicas"]
+            and part == _partitions(job, part["replicas"])[part["replica"]]
+            and all(type(i) is int for i in part["resources"])
+            and os.getenv("ASCEND_VISIBLE_DEVICES") == job["physical"]
+            and os.getenv("ASCEND_RT_VISIBLE_DEVICES") == job["visible"],
+            "unbound external DP partition",
+        )
+        resources = part["resources"]
     require(
         all(type(n) is int and n > 0 for n in (tp, pp, dp))
-        and tp * pp * dp == len(job["resources"])
+        and tp * pp * dp == len(resources)
         and opts["model"] == opts["tokenizer"]
         and opts["trust_remote_code"] is False
         and opts["distributed_executor_backend"] == "mp"
@@ -213,6 +301,9 @@ def _dispatch(engine, sampler, method, args, kw):
         return observed(engine, args[0])
     if method == "step":
         return [_reply(x) for x in engine.step()]
+    if method == "pipeline_step":
+        rows, event = pipeline.step(engine)
+        return [_reply(x) for x in rows], event
     if method == "add_request":
         rid, prompt, params = args
         requested = vars(params).copy()
@@ -255,14 +346,22 @@ def _child(pipe, job):
             "expired execution window",
         )
         _require_launch(job)
+        if "partition" in job:
+            # Only the spawned child narrows visibility. All worker processes
+            # will inherit this mask before importing the device backend.
+            require(sys.modules.get("torch_npu") is None, "device backend already loaded")
+            os.environ["ASCEND_RT_VISIBLE_DEVICES"] = job["partition"]["visible"]
         image = audit_image("/", job["release"])
         require(
             image == job["image"] and sys.version.split()[0] == image["versions"]["python"],
             "different child image",
         )
+        _require_visibility(job)
         from vllm.v1.engine.llm_engine import LLMEngine
         from vllm.engine.arg_utils import EngineArgs
         from vllm import SamplingParams
+
+        _require_visibility(job)
 
         for key, cls in (("engine", LLMEngine), ("args", EngineArgs)):
             require(
@@ -273,6 +372,7 @@ def _child(pipe, job):
         # EngineArgs may normalize nested speculative options. Never pass the
         # approved MTP reference to framework code by alias.
         args = EngineArgs(**deepcopy(job["options"]))
+        _require_visibility(job)
         requested = {k: getattr(args, k) for k in inventory.FIELDS}
         _require_sync(requested)
         require(
@@ -282,25 +382,29 @@ def _child(pipe, job):
         )
         engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
         snap = observed(engine, job["options"])
+        if "partition" in job and job["options"]["pipeline_parallel_size"] > 1:
+            pipeline.validate(engine, job["options"]["pipeline_parallel_size"])
         tok = engine.get_tokenizer()
         require(tok.eos_token_id in job["stops"], "incompatible EOS")
-        pipe.send(
-            (
-                True,
-                dict(
-                    pid=os.getpid(),
-                    observed=snap,
-                    eos=tok.eos_token_id,
-                    template_sha256=digest(tok.chat_template),
-                ),
-            )
+        ready = dict(
+            pid=os.getpid(),
+            observed=snap,
+            eos=tok.eos_token_id,
+            template_sha256=digest(tok.chat_template),
         )
+        _require_visibility(job)
+        if "partition" in job:
+            ready["partition"] = job["partition"]
+        pipe.send((True, ready))
         while True:
             method, args, kw = pipe.recv()
+            _require_visibility(job)
             if method == "close":
                 break
             require(job["expires_unix_ns"] > time.time_ns(), "lease expired")
-            pipe.send((True, _dispatch(engine, SamplingParams, method, args, kw)))
+            reply = _dispatch(engine, SamplingParams, method, args, kw)
+            _require_visibility(job)
+            pipe.send((True, reply))
         require(not engine.has_unfinished_requests(), "nonempty queue at shutdown")
         closing, engine = engine, None
         closing.engine_core.shutdown(timeout=job["shutdown_s"])
@@ -334,6 +438,7 @@ class Engine:
 
     def __init__(self, meter, job, timeout_s):
         self.meter, self.job, self.timeout = meter, deepcopy(job), timeout_s
+        self._partition_pin = digest(job.get("partition"))
         self.stop_ids = tuple(job["stops"])
         self.proc = self.pipe = self.ready = None
         self.closed = False
@@ -363,6 +468,7 @@ class Engine:
         )
         self.meter.guard()
         _require_launch(self.job)
+        require(digest(self.job.get("partition")) == self._partition_pin, "changed DP partition")
         ctx = multiprocessing.get_context("spawn")
         self.pipe, remote = ctx.Pipe()
         self.proc = ctx.Process(target=_child, args=(remote, self.job))
@@ -371,6 +477,7 @@ class Engine:
             remote.close()
             self.ready = self._recv(self.timeout)
             require(self.ready["pid"] == self.proc.pid, "different engine process")
+            self._verify_partition()
             return self
         except BaseException:
             remote.close()
@@ -409,11 +516,18 @@ class Engine:
             self._stop()
             raise
 
+    def _verify_partition(self):
+        require(
+            digest(self.ready.get("partition")) == self._partition_pin,
+            "different engine partition",
+        )
+
     def verify(self):
         require(
             self._call("inspect", self.job["options"]) == self.ready["observed"],
             "live engine settings changed",
         )
+        self._verify_partition()
         return self.ready
 
     @staticmethod
@@ -436,6 +550,9 @@ class Engine:
         return self._call("abort_request", [ids] if isinstance(ids, str) else ids)
 
     def step(self):
+        if "partition" in self.job and self.job["options"]["pipeline_parallel_size"] > 1:
+            rows, self.last_pipeline = self._call("pipeline_step")
+            return rows
         return self._call("step")
 
     def collective_rpc(self, *a, **k):

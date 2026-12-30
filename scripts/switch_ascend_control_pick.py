@@ -50,8 +50,26 @@ def _order(entry, base):
     )
 
 
-def propose(profile, space, tokens):
-    """Keep the wider DP space for a coordinated driver. Only nominate a viable sync arm."""
+def check_mode(profile, coordinated_dp):
+    """Only explicit source comparisons can use the reviewed dense multi-frontend mode."""
+    require(type(coordinated_dp) is bool, "need an explicit control mode")
+    if coordinated_dp:
+        model = profile["model"]
+        require(
+            profile["baseline"]["dp"] == 1
+            and model["architecture"] == "qwen3_5"
+            and model["framework"]
+            in (
+                "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1",
+                "vllm=0.30.0+empty|vllm_ascend=0.30.0|cann=9.2.1",
+            ),
+            "coordinated control requires a native DP1 baseline on the reviewed 0.30.0 stack",
+        )
+
+
+def propose(profile, space, tokens, *, coordinated_dp=False):
+    """Compare a single native frontend with either a sync or a coordinated treatment."""
+    check_mode(profile, coordinated_dp)
     base = profile["baseline"]
     native = options(profile, base)
     work = dataset._workload(dataset.corpus())
@@ -79,7 +97,14 @@ def propose(profile, space, tokens):
     for cfg, cost in zip(space["candidates"], space["estimates"]):
         args = options(profile, cfg)
         changes = sorted(k for k in args if args[k] != native[k])
-        issues = engine.sync_issues(args)
+        if coordinated_dp:
+            # Keep the global topology for capacity, distinctness and pricing.
+            # Each independent local engine must still satisfy every sync limit.
+            issues = engine.sync_issues(dict(args, data_parallel_size=1))
+            if cfg["dp"] <= 1:
+                issues.append("coordinated_dp_required")
+        else:
+            issues = engine.sync_issues(args)
         if not changes:
             issues.append("same_engine")
         if (

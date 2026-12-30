@@ -15,15 +15,16 @@ from switch_tuning import bound_sha
 NATIVE, TREATMENT = pricing.ARMS
 
 
-def control_case(case, old):
+def control_case(case, old, *, coordinated_dp=False):
     """Use the source in both measured arms. The other checkpoint is never activated."""
     review.require_service_data(case, old)
+    pick.check_mode(old, coordinated_dp)
     refs = case["checkpoints"]
     require(
         refs.keys() == {"source", "target"}
         and digest(case["hardware"]) == digest(old["hardware"])
         and case.get("max_tokens", 512) == old.get("max_tokens", 512)
-        and not any("control_study" in obj for obj in (case, old)),
+        and not any({"control_study", "coordinated_dp"}.intersection(obj) for obj in (case, old)),
         "different control hardware, output cap or direction",
     )
     for profile, side in ((case, "target"), (old, "source")):
@@ -34,13 +35,16 @@ def control_case(case, old):
             and "chunked_prefill" not in profile["baseline"],
             "different control model or chunk override",
         )
-    return deepcopy(
+    result = deepcopy(
         dict(
             old,
             control_study=pricing.PURPOSE,
             checkpoints=dict(source=refs["target"], target=refs["source"]),
         )
     )
+    if coordinated_dp:
+        result["coordinated_dp"] = True
+    return result
 
 
 def prepare(
@@ -54,9 +58,10 @@ def prepare(
     archive_sha256,
     hardware_sha256,
     auxiliary_layouts=None,
+    coordinated_dp=False,
 ):
     """Read both directories once. Neither an old winner nor a price is required."""
-    base = control_case(case, old)
+    base = control_case(case, old, coordinated_dp=coordinated_dp)
     refs = base["checkpoints"]
     review.require_framework(image, case, old)
     native = review._image(image, archive_sha256)
@@ -85,10 +90,10 @@ def prepare(
             (screen["baseline_estimate"] or {}).get("feasible") is True,
             "unverified source control or treatment outside checked 27B capacity",
         )
-        choices = pick.propose(old, screen, tokens["new"])
+        choices = pick.propose(old, screen, tokens["new"], coordinated_dp=coordinated_dp)
         if config is None:
             config = choices["selected"]
-        require(config is not None, "no synchronous control candidate")
+        require(config is not None, "no compatible control candidate")
     require(type(config) is dict, "need a source configuration")
     profiles = deepcopy(
         dict(
@@ -154,6 +159,8 @@ def _rates(plan, results, selection, selection_sha256, image, archive_sha256):
     )
     profiles = plan["preflight"]["profiles"]
     review.require_framework(image, profiles["new"], profiles["old"])
+    coordinated_dp = profiles["new"].get("coordinated_dp", False)
+    pick.check_mode(profiles["new"], coordinated_dp)
     prices = {}
     target = None
     for name in pricing.ARMS:
@@ -161,9 +168,12 @@ def _rates(plan, results, selection, selection_sha256, image, archive_sha256):
         contract = sample["contract"]
         profile, cfg = prep._layout(profiles, name)
         arm = plan["arms"][name]
+        coordinated = coordinated_dp and name == TREATMENT
         require(
             expected.keys() == {"contract_sha256", "result_sha256"}
             and contract["name"] == name
+            and contract.get("coordinated_dp", False) is coordinated
+            and (profile["model"]["architecture"] != "qwen3_5" or (cfg["dp"] > 1) is coordinated)
             and contract["patch_sha256"] is None
             and contract["checkpoint"] == profile["checkpoints"]["target"]
             and contract["arm"] == {k: v for k, v in arm.items() if k != "stop_contract"}

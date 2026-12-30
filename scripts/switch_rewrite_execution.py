@@ -20,6 +20,8 @@ def check_group(plan, name, group, sample, activation, index):
 
     require("preflight" in plan, "execution trace needs preflight")
     case, cfg = _layout(plan["preflight"]["profiles"], name)
+    if case.get("coordinated_dp") is True and cfg["dp"] > 1:
+        verify_routes(group, cfg["dp"])
     return verify(
         group,
         cfg,
@@ -28,6 +30,15 @@ def check_group(plan, name, group, sample, activation, index):
         activation=activation,
         index=index,
     )
+
+
+def verify_routes(group, replicas):
+    """Only for the explicit external round-robin controller, including idle replicas."""
+    for rank in group["execution"]["ranks"]:
+        steps = rank["steps"]
+        expected = list(range(rank["replica"], len(group["requests"]), replicas))
+        actual = [slot[0] for slot in steps[0]["slots"]] if steps else []
+        require(actual == expected, "different external replica assignment")
 
 
 def _int(value, minimum=0):

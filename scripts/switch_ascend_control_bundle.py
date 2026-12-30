@@ -14,7 +14,7 @@ from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
 
-def _screen(roots, draft, manifests):
+def _screen(roots, draft, manifests, *, coordinated_dp=False):
     case, old = draft["case"], draft["old"]
     report = dict(
         architectures={k: onboard.switch_arch.inspect_config(p) for k, p in roots.items()},
@@ -25,7 +25,9 @@ def _screen(roots, draft, manifests):
     screens = onboard._capacity(roots, report, old, case, tokens)
     require(digest(screens) == digest(draft["capacity"]), "changed capacity screen")
     return {
-        label: control.pick.propose(profile, screens[key], tokens[key])
+        label: control.pick.propose(
+            profile, screens[key], tokens[key], coordinated_dp=coordinated_dp and label == "source"
+        )
         for label, key, profile in (("source", "old", old), ("target", "new", case))
     }
 
@@ -33,8 +35,14 @@ def _screen(roots, draft, manifests):
 def _contracts(plan, root, cohort, bindings, timeout_s):
     cfg = plan["preflight"]["profiles"]["configs"][control.TREATMENT]
     inventory = plan["preflight"]["manifests"]["target"]
+    require(
+        (cfg["dp"] > 1) is bindings["coordinated_dp"]
+        and cohort["case"].get("coordinated_dp", False) is bindings["coordinated_dp"],
+        "different control mode in contract inputs",
+    )
     results = {}
     for name in control.pricing.ARMS:
+        coordinated = bindings["coordinated_dp"] and name == control.TREATMENT
         receipt = control.calibration._contract(
             root,
             cohort,
@@ -47,9 +55,12 @@ def _contracts(plan, root, cohort, bindings, timeout_s):
             expected_cohort_sha256=digest(cohort),
             inventory=inventory,
             timeout_s=timeout_s,
+            **({"coordinated_dp": True} if coordinated else {}),
         )
         require(
             receipt["capacity"]["feasible"] is True
+            and receipt.get("coordinated_dp", False) is coordinated
+            and (receipt["config"]["dp"] > 1) is coordinated
             and receipt["arm"]
             == {k: v for k, v in plan["arms"][name].items() if k != "stop_contract"}
             and receipt["case_sha256"] == digest(plan["preflight"]["profiles"]["new"]),
@@ -71,6 +82,7 @@ def prepare(
     review=None,
     expected_review_sha256=None,
     timeout_s=120,
+    coordinated_dp=False,
 ):
     """Before independent approval reuse pinned manifests only for unpriced preparation."""
     require(
@@ -78,6 +90,7 @@ def prepare(
         and digest(draft) == expected_draft_sha256
         and (review is None) == (expected_review_sha256 is None)
         and (hardware_sha256 is None or bound_sha(hardware_sha256))
+        and type(coordinated_dp) is bool
         and type(timeout_s) is int
         and 1 <= timeout_s <= 600,
         "need the pinned original draft and paired review inputs",
@@ -112,8 +125,8 @@ def prepare(
             expected_review_sha256=expected_review_sha256,
         )
     before = onboard._snapshot(roots)
-    choices = _screen(roots, draft, manifests)
-    base = control.control_case(case, old)
+    base = control.control_case(case, old, coordinated_dp=coordinated_dp)
+    choices = _screen(roots, draft, manifests, coordinated_dp=coordinated_dp)
     cohort = onboard.screen.build(roots["source"], paths, case=base)
     cohort_pin = digest(cohort)
     require(cohort["case_sha256"] == digest(base), "different source screening case")
@@ -152,6 +165,7 @@ def prepare(
         bindings = dict(
             case=case,
             old=old,
+            coordinated_dp=coordinated_dp,
             image=image,
             archive_sha256=archive,
             hardware_sha256=hardware_sha256,
@@ -191,6 +205,11 @@ def main(argv=None):
     cli.add_argument("--review", type=Path)
     cli.add_argument("--review-sha256")
     cli.add_argument("--hardware-sha256")
+    cli.add_argument(
+        "--coordinated-dp",
+        action="store_true",
+        help="only nominate a multi-frontend source treatment against the original DP1 control",
+    )
     args = cli.parse_args(argv)
     out = onboard.screen._output(args.out)
     require(
@@ -217,6 +236,7 @@ def main(argv=None):
         review=raw(args.review) if args.review else None,
         expected_review_sha256=args.review_sha256,
         hardware_sha256=args.hardware_sha256,
+        coordinated_dp=args.coordinated_dp,
     )
     data = json.dumps(result, sort_keys=True, allow_nan=False).encode()
     with os.fdopen(os.open(out, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:

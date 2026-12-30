@@ -49,6 +49,7 @@ def prepare(
     hardware_sha256,
     expected_cohort_sha256,
     config=None,
+    coordinated_dp=False,
     patch_sha256=None,
     timeout_s=120,
 ):
@@ -63,6 +64,7 @@ def prepare(
         hardware_sha256=hardware_sha256,
         expected_cohort_sha256=expected_cohort_sha256,
         config=config,
+        coordinated_dp=coordinated_dp,
         patch_sha256=patch_sha256,
         timeout_s=timeout_s,
     )
@@ -79,6 +81,7 @@ def _contract(
     hardware_sha256,
     expected_cohort_sha256,
     config=None,
+    coordinated_dp=False,
     patch_sha256=None,
     timeout_s=120,
     inventory=None,
@@ -134,6 +137,21 @@ def _contract(
         "different calibration budget or unchanged treatment",
     )
     review.require_framework(image, case, old)
+    require(type(coordinated_dp) is bool, "ambiguous calibration replica switch")
+    if "control_study" in case:
+        require(
+            coordinated_dp is (candidate and case.get("coordinated_dp", False)),
+            "different source calibration replica mode",
+        )
+    if coordinated_dp:
+        require(
+            candidate
+            and settings["dp"] > 1
+            and profile["model"]["architecture"] == "qwen3_5"
+            and image["versions"]["vllm_ascend"] == "0.30.0",
+            "unsupported coordinated calibration",
+        )
+        args = dict(args, data_parallel_size=1)
     if profile["model"]["architecture"] == "qwen3_5":
         require(not host.launch.sync_issues(args), "unsupported synchronous calibration")
     native = review._image(image, archive_sha256)
@@ -171,6 +189,7 @@ def _contract(
     )
     return dict(
         schema=SCHEMA,
+        coordinated_dp=coordinated_dp,
         capacity=capacity,
         purpose=PURPOSE,
         name=name,
@@ -284,6 +303,9 @@ def _settlement(result):
     pin = digest(grant)
     _check(grant, pin)
     contract, lease, bill = (result[k] for k in ("contract", "lease", "settlement"))
+    if contract.get("coordinated_dp"):
+        raw = result["original"]
+        host.replica_probe.verify_binding(raw["replicas"], raw["start"], grant["resources"])
     proof = digest(result["original"])
     require(
         grant["scope"] == bill["scope"]
@@ -395,6 +417,7 @@ def run(
     old,
     expected_cohort_sha256,
     config=None,
+    coordinated_dp=False,
     patch=None,
     patch_sha256=None,
     timeout_s=120,
@@ -441,6 +464,7 @@ def run(
         hardware_sha256=meter.grant["hardware_sha256"],
         expected_cohort_sha256=expected_cohort_sha256,
         config=config,
+        coordinated_dp=coordinated_dp,
         patch_sha256=patch_sha256,
         timeout_s=timeout_s,
     )
@@ -476,12 +500,14 @@ def run(
             visible=visible,
             stops=contract["stop_ids"],
             timeout=timeout_s,
+            coordinated_dp=coordinated_dp,
         )
 
     def audit(row):
         host.cycle._record(folder / (digest(row) + ".json"), row)
 
     controller = SimpleNamespace(
+        replica_evidence={},
         plan=dict(arms={name: contract["arm"]}, preflight=dict(profiles=profiles)),
         count=count,
         pins=image["worker_pins"],
@@ -576,6 +602,7 @@ def draft(
         name = c["name"]
         require(
             expected.keys() == {"contract_sha256", "result_sha256"}
+            and c.get("coordinated_dp", False) is False
             and c["cohort_sha256"] == selection["cohort_sha256"]
             and c["case_sha256"] == digest(case)
             and c["old_sha256"] == digest(old)

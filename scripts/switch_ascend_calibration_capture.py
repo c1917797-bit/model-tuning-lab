@@ -9,6 +9,7 @@ from switch_rewrite_dataset import WIDTHS
 import switch_rewrite_engine as engine
 import switch_rewrite_execution as execution
 import switch_rewrite_timing as timing
+import switch_ascend_replica_probe as replica_probe
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -22,6 +23,11 @@ def _positive(value):
 
 def _contract(c, sample):
     patch, vocab, stops = c.get("patch_sha256"), c["vocab_size"], c["stop_ids"]
+    mode = c.get("coordinated_dp", False)
+    require(
+        type(mode) is bool and (not mode or c["name"] == "new_optimized" and c["config"]["dp"] > 1),
+        "invalid calibration replica mode",
+    )
     require(
         bound_sha(sample)
         and c["name"] in ("new_native", "new_optimized", "old_best")
@@ -64,6 +70,11 @@ def _keys(c, sample, i):
 
 def _opened(c, raw, sample):
     start = raw["start"]
+    require(("replicas" in raw) is c.get("coordinated_dp", False), "unexpected replica mode")
+    if "replicas" in raw:
+        proof = raw["replicas"]
+        resources = [i for member in proof["probes"] for i in member["partition"]["resources"]]
+        replica_probe.verify_binding(proof, start, resources)
     seen = {digest(c)}
     engine._launch(
         start, c["arm"], sample, engine.settings(c["config"], c["chunked_prefill"]), seen
@@ -146,6 +157,8 @@ def _verify_group(c, sample, start, i, group, outputs, previous):
         activation=start["activation_sha256"],
         index=i,
     )
+    if c.get("coordinated_dp"):
+        execution.verify_routes(group, c["config"]["dp"])
     require(
         engine._coordinates(group["execution"]["ranks"]) == engine._coordinates(start["ranks"])
         and timing.analyze(group)["status"] == "complete",
@@ -245,6 +258,8 @@ def capture(factory, contract, prompts, sample, guard):
     try:
         live = handle.start()
         raw["start"] = deepcopy(live)
+        if c.get("coordinated_dp"):
+            raw["replicas"] = deepcopy(handle.owner.replica_evidence[sample])
         raw["active_ranks"] = deepcopy(handle.active)
         require(
             handle.patch == c.get("patch_sha256")

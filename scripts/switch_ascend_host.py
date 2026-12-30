@@ -12,6 +12,8 @@ import uuid
 import switch_ascend_delivery as delivery
 import switch_ascend_engine as launch
 import switch_ascend_probe as probe
+import switch_ascend_replica_probe as replica_probe
+from switch_ascend_replicas import Replicas
 import switch_ascend_profile as profile
 import switch_ascend_quality_dispatch as public_dispatch
 import switch_ascend_screen as screening
@@ -43,6 +45,9 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "host",
                     "inventory",
                     "probe",
+                    "replica_probe",
+                    "replicas",
+                    "pipeline",
                     "profile",
                     "screen",
                     "cohort_source",
@@ -98,23 +103,7 @@ def _snapshot(path):
 
 
 def _mapping(physical, visible, grant):
-    require(type(physical) is str and type(visible) is str, "missing explicit physical mapping")
-
-    def numbers(value):
-        parts = value.split(",")
-        require(
-            all(p.isascii() and p.isdecimal() and str(int(p)) == p for p in parts)
-            and len(set(parts)) == len(parts),
-            "ambiguous accelerator map",
-        )
-        return list(map(int, parts))
-
-    outer, inner = numbers(physical), numbers(visible)
-    require(
-        all(i < len(outer) for i in inner) and [outer[i] for i in inner] == grant["resources"],
-        "visible resources differ from scheduler grant",
-    )
-    return len(inner)
+    return len(launch.mapped_devices(physical, visible, grant["resources"]))
 
 
 def _controls(cfg):
@@ -154,7 +143,9 @@ def _ranks(rows, settings, count):
     return [r["activation_sha256"] for r in rows]
 
 
-def _launch(meter, *, root, options, image, physical, visible, stops, timeout):
+def _launch(
+    meter, *, root, options, image, physical, visible, stops, timeout, coordinated_dp=False
+):
     """Only for a caller that already acquired and audited a private physical lease."""
     grant = meter.grant
     meter.guard()
@@ -176,6 +167,15 @@ def _launch(meter, *, root, options, image, physical, visible, stops, timeout):
         release=image["versions"]["vllm_ascend"],
         stops=stops,
     )
+    require(type(coordinated_dp) is bool, "ambiguous replica switch")
+    if coordinated_dp:
+        require(
+            job["release"] == "0.30.0"
+            and options["data_parallel_size"] > 1
+            and not launch.sync_issues(dict(options, data_parallel_size=1)),
+            "unsupported coordinated fixed engine",
+        )
+        return Replicas(meter, job, timeout).launch()
     return launch.Engine(meter, job, timeout).launch()
 
 
@@ -193,7 +193,10 @@ class FixedSession:
     def launch(self):
         host = self.host
         self.base = host.start(self.name, self.config, self.chunk)
-        self.owner = probe.attach(
+        coordinated = isinstance(self.base, Replicas)
+        require(coordinated == (self.config["dp"] > 1), "different fixed replica mode")
+        module = replica_probe if coordinated else probe
+        self.owner = module.attach(
             self.base,
             sample_sha256=self.sample,
             arm=self.arm,
@@ -208,6 +211,11 @@ class FixedSession:
             "unknown engine device map",
         )
         host.audit(dict(rank_activation=self.owner.metadata, process=self.base.ready))
+        if coordinated:
+            require(self.sample not in host.replica_evidence, "repeated replica activation")
+            host.replica_evidence[self.sample] = deepcopy(self.owner.evidence)
+            self.replica_evidence = host.replica_evidence
+            host.audit(dict(replica_binding=self.owner.evidence))
         self.engine = self.owner.engine
         self.sampling_factory = self.base.sampling_factory
         self.encode, self.stop_ids = self.base.encode, self.base.stop_ids
@@ -259,6 +267,7 @@ class Runtime:
         patch=None,
         patch_sha256=None,
         event_reader=None,
+        coordinated_dp=False,
     ):
         require(
             meter.grant["scope"] == "ascend"
@@ -299,6 +308,19 @@ class Runtime:
             meter.settle_reprofile,
         )
         self.case = inputs["case"]
+        require(
+            type(coordinated_dp) is bool
+            and self.case.get("coordinated_dp", False) is coordinated_dp
+            and (
+                not coordinated_dp
+                or self.case.get("control_study")
+                and self.case["model"]["architecture"] == "qwen3_5"
+                and image["versions"]["vllm_ascend"] == "0.30.0"
+            ),
+            "unreviewed or unsupported multi-frontend control",
+        )
+        self.coordinated_dp = coordinated_dp
+        self.replica_evidence = {}
         self.arms = {}
         self.stops = {}
 
@@ -370,6 +392,11 @@ class Runtime:
 
     def bind_plan(self, plan, patch):
         require(
+            plan["preflight"]["profiles"]["new"].get("coordinated_dp", False)
+            is self.coordinated_dp,
+            "replica control approval changed",
+        )
+        require(
             patch == self.patch_pin
             and plan["scope"] == "offline_engine"
             and plan["preflight"]["engine_inputs_checked"] is True,
@@ -418,6 +445,11 @@ class Runtime:
             "no lease or changed model",
         )
         opts = launch.engine_args(root, config, chunk, self.count)
+        coordinated = self.coordinated_dp and name == "new_optimized" and config["dp"] > 1
+        require(
+            not coordinated or self.billing.active["purpose"] == "benchmark",
+            "multi-frontend control requires the fixed benchmark lease",
+        )
         return _launch(
             self.billing,
             root=root,
@@ -427,6 +459,7 @@ class Runtime:
             image=self.image,
             timeout=self.timeout,
             stops=self.stops[name],
+            coordinated_dp=coordinated,
         )
 
     def audit(self, record):

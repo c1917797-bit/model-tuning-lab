@@ -11,6 +11,11 @@ With no comparable record, prepare a [source-only comparison](../../../../docs/S
 Use [control preparation and accounting](../../../../docs/SWITCH_ASCEND_CONTROL_BUNDLE.md)
 to recompute the source cohort, check the exact stack and keep both captures under the same ceiling.
 Keep coordinated DP layouts in the search space. A single synchronous frontend cannot start them.
+For an explicitly selected [external DP comparison](../../../../docs/SWITCH_ASCEND_REPLICAS.md),
+use the same `--coordinated-dp` setting from preview through review. Keep the native
+arm on DP1. Cross-check per-replica visibility, local worker activation, round-robin slots
+and PP queue delivery. Charge the whole allocation including idle ranks and cleanup.
+Keep three-arm service, quality and profiling acceptance pending until independently supported.
 Check the scheduler and settlement ledger before retrying an arm with missing evidence.
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.

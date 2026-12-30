@@ -41,6 +41,8 @@ def assess(
         "changed source plan or missing controls",
     )
     profiles = plan["preflight"]["profiles"]
+    coordinated_dp = profiles["new"].get("coordinated_dp", False)
+    control.pick.check_mode(profiles["new"], coordinated_dp)
     control.review.require_framework(bundle["image"], profiles["new"], profiles["old"])
     control.review._image(bundle["image"], bundle["archive_sha256"])
     control.prep.check(plan, execution=True)
@@ -57,6 +59,12 @@ def assess(
             and contract["arm"] == expected
             and expected["hardware_sha256"] == bundle["hardware_sha256"]
             and contract["config"] == cfg
+            and contract.get("coordinated_dp", False)
+            is (coordinated_dp and name == control.TREATMENT)
+            and (
+                profile["model"]["architecture"] != "qwen3_5"
+                or (cfg["dp"] > 1) is (coordinated_dp and name == control.TREATMENT)
+            )
             and contract["chunked_prefill"] is profile.get("chunked_prefill", True)
             and contract["patch_sha256"] is None
             and contract["case_sha256"] == digest(profiles["new"])
@@ -160,7 +168,11 @@ def run(
         "source comparison not covered by the remaining allowance and grant",
     )
     profiles = bundle["plan"]["preflight"]["profiles"]
-    old = {k: v for k, v in profiles["new"].items() if k not in ("control_study", "checkpoints")}
+    old = {
+        k: v
+        for k, v in profiles["new"].items()
+        if k not in ("control_study", "checkpoints", "coordinated_dp")
+    }
     return runner.run(
         source,
         target,
@@ -174,6 +186,7 @@ def run(
         release=bundle["image"]["versions"]["vllm_ascend"],
         case=profiles["old"],
         old=old,
+        coordinated_dp=profiles["new"].get("coordinated_dp", False),
         config=profiles["configs"][control.TREATMENT],
         results=results,
         selection=selection,
