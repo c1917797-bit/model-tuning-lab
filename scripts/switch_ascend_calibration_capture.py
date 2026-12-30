@@ -24,8 +24,15 @@ def _positive(value):
 def _contract(c, sample):
     patch, vocab, stops = c.get("patch_sha256"), c["vocab_size"], c["stop_ids"]
     mode = c.get("coordinated_dp", False)
+    selected = c["name"] == "old_best" and mode
     require(
-        type(mode) is bool and (not mode or c["name"] == "new_optimized" and c["config"]["dp"] > 1),
+        type(mode) is bool
+        and (not mode or (selected or c["name"] == "new_optimized") and c["config"]["dp"] > 1)
+        and (
+            bound_sha(c.get("old_best_evidence_sha256"))
+            if selected
+            else "old_best_evidence_sha256" not in c
+        ),
         "invalid calibration replica mode",
     )
     require(

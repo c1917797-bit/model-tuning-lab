@@ -30,6 +30,7 @@ def read(path, sha256):
             "profiles",
             "receipts",
             "accounting",
+            "replica_activations",
             "freeze_quality",
             "quality",
             "tuning",
@@ -39,6 +40,68 @@ def read(path, sha256):
         "expected the pinned engine inputs or tuning request, never a saved verdict",
     )
     return doc
+
+
+def coordinated(plan):
+    """Only the old comparison arm can carry the external DP incumbent."""
+    profiles = plan["preflight"].get("profiles", {})
+    old = profiles.get("old") or {}
+    flag = old.get("coordinated_dp", False)
+    require(type(flag) is bool, "ambiguous incumbent replica flag")
+    if (
+        "control_study" not in profiles.get("new", {})
+        and old.get("model", {}).get("architecture") == "qwen3_5"
+    ):
+        require(
+            flag == (profiles["configs"]["old_best"]["dp"] > 1),
+            "different incumbent replica mode",
+        )
+    return flag
+
+
+def verify_replicas(plan, doc):
+    """Replay the two paid incumbent sections from the private exported evidence."""
+    required = coordinated(plan) and len(doc.get("receipts", [])) > 2
+    require(("replica_activations" in doc) == required, "missing or unexpected replica activations")
+    if not required:
+        return
+    import switch_large_cycle as cycle
+
+    events = doc["replica_activations"]
+    receipts, account = doc["receipts"], doc["accounting"]
+    final = account["task_manifest"]
+    ledger = account["ledger"]
+    require(
+        type(events) is list
+        and len(events) == 2
+        and len(ledger["leases"]) == len(receipts) == 4
+        and digest(final) == account["task_sha256"]
+        and final["ledger_sha256"] == digest(ledger)
+        and final["plan_sha256"] == digest(plan)
+        and all(r["purpose"] == "benchmark" for r in final["leases"][-4:]),
+        "unbound replica cycle ledger",
+    )
+    seen = set()
+    common = None
+    for i, section in enumerate(events, 2):
+        prefix = dict(
+            ledger,
+            leases=ledger["leases"][:i],
+            receipts_sha256=digest(list(map(digest, receipts[:i]))),
+        )
+        manifest = dict(final, leases=final["leases"][: i - 4], ledger_sha256=digest(prefix))
+        task = digest(manifest)
+        owner = cycle._activations(plan, receipts[i], section, task, seen, manifest=manifest)
+        cycle._replica_release(owner, receipts[i], section, task, ledger["leases"][i])
+        request = next(e["replica_binding"]["request"] for e in section if e["name"] == "old_best")
+        key = digest(
+            [owner["grant_sha256"], request["old_best_sha256"], request["receipts_sha256"]]
+        )
+        require(
+            request["section"] == list(cycle.budget.STEPS[i]) and common in (None, key),
+            "changed incumbent, screen or grant across replica sections",
+        )
+        common = key
 
 
 def draft(pair, case, catalog, entry, tokens, ranking):
@@ -202,6 +265,7 @@ def evaluate(doc, case, catalog, entry, roots, tokens):
     require(set(tokens) == set(prep.SIDES), "need both verified tokenizers")
     plan = result["plan"] = _plan(doc, case, catalog, entry, roots, tokens)
     _screened(result, plan)
+    verify_replicas(plan, doc)
     if "receipts" in doc or "accounting" in doc:
         require(doc.get("receipts") and doc.get("accounting"), "incomplete performance evidence")
         result["performance"] = metrics.assess(plan, doc["receipts"], doc["accounting"])

@@ -163,7 +163,7 @@ def _child(pipe, job):
 
 
 class Joined(unittest.TestCase):
-    def run_group(self, pp):
+    def run_group(self, pp, *, incumbent=False):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
@@ -188,12 +188,15 @@ class Joined(unittest.TestCase):
             sources=dict(engine=pin, args=pin),
         )
         test = caps.Capture()
-        plugin = digest("removable test plugin")
-        test.setup_arm("new_optimized", mtp=1, pin=plugin)
+        plugin = None if incumbent else digest("removable test plugin")
+        test.setup_arm("old_best" if incumbent else "new_optimized", mtp=1, pin=plugin)
         name = test.c["name"]
         arm = dict(test.c["arm"], devices=4)
         test.c.update(config=cfg, arm=arm, timeout_s=30, coordinated_dp=True)
-        profiles = dict(new=dict(chunked_prefill=True), configs={name: cfg})
+        if incumbent:
+            test.c["old_best_evidence_sha256"] = digest("independent test source")
+        profiles = dict(configs={name: cfg})
+        profiles["old" if incumbent else "new"] = dict(chunked_prefill=True, coordinated_dp=True)
         plan = dict(arms={name: arm}, preflight=dict(profiles=profiles))
         activations = []
 

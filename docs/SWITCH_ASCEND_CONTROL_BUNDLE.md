@@ -62,7 +62,7 @@ report = resume.assess(**inputs)
 
 取得复核结果后用 `resume.assess(**inputs, selection=selection, selection_sha256=pin)` 重放。正式两段总需求加两次已结清短测必须不超过总额。只有在外部许可、现场独占、硬截止、卡时和清理都已核实后，受控调度进程才可调用 `resume.run(source, target, folder, **inputs, selection=selection, selection_sha256=pin, grant=grant, grant_sha256=grant_pin, shared=shared, approve=approve, archive=archive)`。新分配不能大于剩余额度或小于正式报价。随后按[旧端选择器](SWITCH_ASCEND_INCUMBENT.md)重放已结清的原件。未达各档一致胜出的门槛，保留失败边界，不能宣称已取得旧最优。
 
-回退时弃用新工单和依赖它的报价，在原提交复核历史原件。程序不改镜像、框架或模型文件，不安装优化补丁，无法通过回退免除已产生的资源费用。
+结清后将同一组 `inputs`、`selection` 和 `selection_sha256` 作为 `control_state` 传给[换模接续器](SWITCH_ASCEND_HANDOFF.md)，继续核对新模型三臂合同。回退时弃用新工单和依赖它的报价，在原提交复核历史原件。程序不改镜像、框架或模型文件，不安装优化补丁，无法通过回退免除已产生的资源费用。
 
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_control*_cases.py' -v

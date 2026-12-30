@@ -193,6 +193,7 @@ def _replay(plan, doc):
         and digest(doc["profiles"]) == digest(plan["preflight"]["profiles"]),
         "need four original sections and matching plan",
     )
+    large.verify_replicas(plan, doc)
     report, obs = history.observe(
         plan, *receipts[2:], prior=receipts[0], prior_coverage=receipts[1], accounting=account
     )
@@ -288,6 +289,14 @@ def prepare(
         hardware_sha256=hardware_sha256,
     )
     rates, obs = _replay(plan, doc)
+    if profiles["old"].get("coordinated_dp"):
+        # Replay checked the complete sections and their shared grant.
+        # The independent selection must name that same source comparison.
+        first = next(e for e in doc["replica_activations"][0] if e["name"] == "old_best")
+        require(
+            first["replica_binding"]["request"]["old_best_sha256"] == incumbent,
+            "different historical replica incumbent",
+        )
     quotes = dict(
         old_best=rates["old_best"],
         new_native=rates["new_native"],
@@ -295,7 +304,7 @@ def prepare(
             dict(config=profiles["configs"]["new_optimized"], batches=rates["new_optimized"])
         ],
     )
-    draft = review.draft(
+    draft = review._draft(
         profiles["new"],
         catalog,
         old=profiles["old"],

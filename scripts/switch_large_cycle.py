@@ -89,13 +89,15 @@ def _advance(payload, receipts, prior, bill, closed):
     return state, checked
 
 
-def _activations(plan, receipt, events, task, seen):
+def _activations(plan, receipt, events, task, seen, *, manifest=None, request=None):
     """Match the independently delivered lifecycle events with every receipt arm."""
     seen.update([digest(plan), task, *plan["preflight"]["settings_sha256"].values()])
     for spec in plan["arms"].values():
         seen.update(v for k, v in spec.items() if k.endswith("_sha256") and type(v) is str)
     arms = list(budget.usage._arms([receipt]))
     require(len(events) == len(arms) > 0, "missing lifecycle events")
+    owner = None
+    coordinated = evidence.coordinated(plan)
     for event, (_, _, _, arm) in zip(events, arms):
         name = arm["name"]
         require(
@@ -107,6 +109,33 @@ def _activations(plan, receipt, events, task, seen):
             "different activation or task",
         )
         start = event["start"]
+        replicated = coordinated and name == "old_best"
+        require(("replica_binding" in event) == replicated, "unexpected or missing replica binding")
+        if replicated:
+            from switch_ascend_replica_probe import verify_fixed
+            from switch_rewrite_execution import verify_routes
+
+            binding = event["replica_binding"]
+            require(
+                manifest is not None
+                and digest(manifest) == task
+                and start["sample_sha256"] not in seen,
+                "reused replica sample or missing task",
+            )
+            verify_fixed(binding, start, manifest, expected_request=request)
+            require(
+                owner is None or digest(owner) == digest(binding["owner"]),
+                "changed replica owner inside benchmark section",
+            )
+            owner = binding["owner"]
+            # A different valid TP/PP permutation is still not this worker set.
+            coords = dispatch.engine._coordinates(start["ranks"])
+            for group in arm["groups"]:
+                verify_routes(group, start["config"]["dp"])
+                require(
+                    dispatch.engine._coordinates(group["execution"]["ranks"]) == coords,
+                    "replica rank movement after activation",
+                )
         proof = dispatch.engine._launch(
             start,
             plan["arms"][name],
@@ -119,6 +148,32 @@ def _activations(plan, receipt, events, task, seen):
             arm["activation_sha256"] == proof["activation_sha256"] and peaks == arm["peak_bytes"],
             "different activation identity or peak",
         )
+    return owner
+
+
+def _replica_release(owner, receipt, events, task, lease):
+    """Rebuild the digest charged by Settlement.settle, including all arm events."""
+    proof = digest([digest([task, digest(receipt)]), list(map(digest, events))])
+    require(
+        owner is not None
+        and lease["lease_sha256"] == digest(owner)
+        and lease["start_ns"] == owner["start_ns"]
+        and lease["release_sha256"] == digest([digest(owner), proof, lease["end_ns"]]),
+        "different replica lease or activation release",
+    )
+
+
+def _request(job, state, bill):
+    return dict(
+        review_sha256=job["review_sha256"],
+        old_best_sha256=job["review"]["old_best"]["evidence_sha256"],
+        plan_sha256=bill["plan_sha256"],
+        decision_sha256=bill["decision_sha256"],
+        task_sha256=state["task_sha256"],
+        section=bill["next_section"],
+        budget_sha256=digest(bill),
+        receipts_sha256=list(map(digest, job["tuning"]["receipts"])),
+    )
 
 
 def _issue(log, job, state, receipts, bill, factory, audit, authorize, timeout_s):
@@ -280,6 +335,7 @@ def run(
     )
     log = _Log(folder, header, expected_sha256, max_sections > 0)
     receipts, seen = [], set()
+    replica_activations = []
     result = dict(
         plan=plan,
         status="paused",
@@ -300,19 +356,7 @@ def run(
         if log.next() == "issued":
             req = log.take("issued")
             require(
-                digest(req)
-                == digest(
-                    dict(
-                        review_sha256=job["review_sha256"],
-                        old_best_sha256=job["review"]["old_best"]["evidence_sha256"],
-                        plan_sha256=bill["plan_sha256"],
-                        decision_sha256=bill["decision_sha256"],
-                        task_sha256=state["task_sha256"],
-                        section=bill["next_section"],
-                        budget_sha256=digest(bill),
-                        receipts_sha256=list(map(digest, job["tuning"]["receipts"])),
-                    )
-                ),
+                digest(req) == digest(_request(job, state, bill)),
                 "changed authorization basis",
             )
             events = []
@@ -341,7 +385,16 @@ def run(
             if denied:
                 result.update(status="blocked")
             break
-        _activations(plan, receipt, events, state["task_sha256"], seen)
+        task = state["task_sha256"]
+        owner = _activations(
+            plan,
+            receipt,
+            events,
+            task,
+            seen,
+            manifest=state["task_manifest"],
+            request=_request(job, state, bill),
+        )
         while log.next() == "settlement_failed":
             require(log.take("settlement_failed") == digest(receipt), "different pending receipt")
         prefix = [*receipts, receipt]
@@ -371,6 +424,9 @@ def run(
                 result.update(status="settlement_pending")
                 break
             log.put("closed", closed)
+        if len(receipts) >= 2 and evidence.coordinated(plan):
+            _replica_release(owner, receipt, events, task, closed["ledger"]["leases"][-1])
+            replica_activations.append(events)
         receipts = prefix
         if set(bill["reasons"]) - {"front_failed", "invalid_outputs"}:
             result.update(status="blocked")
@@ -389,6 +445,9 @@ def run(
                 receipts=receipts,
                 accounting=_json(accounting),
             )
+            if replica_activations:
+                doc["replica_activations"] = deepcopy(replica_activations)
+                evidence.verify_replicas(plan, doc)
             result.update(performance=perf, evidence=doc)
             if not perf["passed"] and perf["status"] != "needs_old_best":
                 result.update(status="performance_veto" if perf["veto"] else "review_performance")

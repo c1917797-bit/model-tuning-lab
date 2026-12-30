@@ -150,6 +150,79 @@ def verify_binding(record, start, resources):
     require(digest(expected) == digest(start["ranks"]), "different global replica activation")
 
 
+def verify_fixed(binding, start, manifest, *, expected_request=None):
+    """Match one private incumbent activation to its actual scheduler allocation."""
+    from switch_ascend_lease import _check
+
+    require(
+        type(binding) is dict and binding.keys() == {"record", "grant", "owner", "request"},
+        "missing fixed replica evidence",
+    )
+    grant, owner, request = (binding[k] for k in ("grant", "owner", "request"))
+    _check(grant, owner["grant_sha256"])
+    require(
+        grant["scope"] == "ascend"
+        and grant["hardware_sha256"] == start["arm"]["hardware_sha256"]
+        and all(
+            grant[k] == manifest[k] for k in ("hardware_sha256", "allocation_sha256", "limit_ns")
+        )
+        and owner.keys()
+        == {"pid", "grant_sha256", "purpose", "request_sha256", "nonce", "start_ns"}
+        and owner["purpose"] == "benchmark"
+        and owner["request_sha256"] == digest(request)
+        and request.keys()
+        == {
+            "review_sha256",
+            "old_best_sha256",
+            "plan_sha256",
+            "decision_sha256",
+            "task_sha256",
+            "section",
+            "budget_sha256",
+            "receipts_sha256",
+        }
+        and request["review_sha256"] == grant["review_sha256"]
+        and request["plan_sha256"] == manifest["plan_sha256"]
+        and request["decision_sha256"] == manifest["decision_sha256"]
+        and request["task_sha256"] == digest(manifest)
+        and request["section"] in (["comparison", "batches"], ["comparison", "coverage"])
+        and all(bound_sha(request[k]) for k in ("budget_sha256", "old_best_sha256"))
+        and type(request["receipts_sha256"]) is list
+        and request["receipts_sha256"]
+        and all(map(bound_sha, request["receipts_sha256"]))
+        and (expected_request is None or digest(request) == digest(expected_request)),
+        "different replica approval, allocation or benchmark lease",
+    )
+    verify_binding(binding["record"], start, grant["resources"])
+
+
+def capture_fixed(handle, start, manifest):
+    """Snapshot the live metered session before allowing any old_best prompts."""
+    session = getattr(handle, "owner", None)
+    sample = start["sample_sha256"]
+    require(
+        start["config"]["dp"] > 1
+        and getattr(session, "kind", None) == "benchmark"
+        and session.sid == sample
+        and session.base.meter is session.meter
+        and sample in getattr(session, "replica_evidence", {}),
+        "missing metered replica activation",
+    )
+    meter = session.meter
+    meter.guard()
+    binding = deepcopy(
+        dict(
+            record=session.replica_evidence[sample],
+            grant=meter.grant,
+            owner=meter.active,
+            request=meter.request,
+        )
+    )
+    require(binding["owner"]["grant_sha256"] == meter.pin, "different live replica grant")
+    verify_fixed(binding, start, manifest)
+    return binding
+
+
 def verify_control(plan, doc):
     profiles = plan["preflight"]["profiles"]
     require(profiles["new"].get("coordinated_dp") is True, "unrequested replica evidence")

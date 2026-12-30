@@ -29,6 +29,7 @@ SCRIPTS = (
     "ascend_screen_check",
     "ascend_quote",
     "ascend_incumbent",
+    "ascend_review",
     "ascend_references",
     "rewrite_capture",
     "rewrite_execution",
@@ -50,6 +51,8 @@ def prepare(
     expected_cohort_sha256,
     config=None,
     coordinated_dp=False,
+    old_original=None,
+    old_best_evidence_sha256=None,
     patch_sha256=None,
     timeout_s=120,
 ):
@@ -65,6 +68,8 @@ def prepare(
         expected_cohort_sha256=expected_cohort_sha256,
         config=config,
         coordinated_dp=coordinated_dp,
+        old_original=old_original,
+        old_best_evidence_sha256=old_best_evidence_sha256,
         patch_sha256=patch_sha256,
         timeout_s=timeout_s,
     )
@@ -82,6 +87,8 @@ def _contract(
     expected_cohort_sha256,
     config=None,
     coordinated_dp=False,
+    old_original=None,
+    old_best_evidence_sha256=None,
     patch_sha256=None,
     timeout_s=120,
     inventory=None,
@@ -138,14 +145,34 @@ def _contract(
     )
     review.require_framework(image, case, old)
     require(type(coordinated_dp) is bool, "ambiguous calibration replica switch")
+    selected = name == "old_best" and review.coordinated_old(old, image)
     if "control_study" in case:
         require(
-            coordinated_dp is (candidate and case.get("coordinated_dp", False)),
+            role == "new" and coordinated_dp is (candidate and case.get("coordinated_dp", False)),
             "different source calibration replica mode",
+        )
+    else:
+        require("coordinated_dp" not in case, "unexpected target replica mode")
+    if selected:
+        require(
+            coordinated_dp and old_original is not None, "missing old-best replica authorization"
+        )
+        quote.verify_incumbent(
+            old_original,
+            expected_sha256=old_best_evidence_sha256,
+            old=old,
+            case=case,
+            image=image,
+            archive_sha256=archive_sha256,
+            hardware_sha256=hardware_sha256,
+        )
+    else:
+        require(
+            old_original is None and old_best_evidence_sha256 is None, "unexpected source proof"
         )
     if coordinated_dp:
         require(
-            candidate
+            (candidate or selected)
             and settings["dp"] > 1
             and profile["model"]["architecture"] == "qwen3_5"
             and image["versions"]["vllm_ascend"] == "0.30.0",
@@ -190,6 +217,7 @@ def _contract(
     return dict(
         schema=SCHEMA,
         coordinated_dp=coordinated_dp,
+        **({"old_best_evidence_sha256": old_best_evidence_sha256} if selected else {}),
         capacity=capacity,
         purpose=PURPOSE,
         name=name,
@@ -418,6 +446,8 @@ def run(
     expected_cohort_sha256,
     config=None,
     coordinated_dp=False,
+    old_original=None,
+    old_best_evidence_sha256=None,
     patch=None,
     patch_sha256=None,
     timeout_s=120,
@@ -465,6 +495,8 @@ def run(
         expected_cohort_sha256=expected_cohort_sha256,
         config=config,
         coordinated_dp=coordinated_dp,
+        old_original=old_original,
+        old_best_evidence_sha256=old_best_evidence_sha256,
         patch_sha256=patch_sha256,
         timeout_s=timeout_s,
     )
@@ -482,6 +514,8 @@ def run(
     role = prep.ROLES[name]
     cfg, chunk = contract["config"], contract["chunked_prefill"]
     profiles = {role: dict(chunked_prefill=chunk), "configs": {name: cfg}}
+    if coordinated_dp:
+        profiles[role]["coordinated_dp"] = True
 
     def start(actual, settings, chunked):
         require(
@@ -596,13 +630,20 @@ def draft(
     leases = set()
     grants = set()
     native = review._image(image, archive_sha256)
+    coordinated_old = review.coordinated_old(old, image)
     target = None
     for result, expected in zip(results, selection["captures"]):
         c = result["contract"]
         name = c["name"]
+        selected = name == "old_best" and coordinated_old
         require(
             expected.keys() == {"contract_sha256", "result_sha256"}
-            and c.get("coordinated_dp", False) is False
+            and c.get("coordinated_dp", False) is selected
+            and (
+                c.get("old_best_evidence_sha256") == incumbent
+                if selected
+                else "old_best_evidence_sha256" not in c
+            )
             and c["cohort_sha256"] == selection["cohort_sha256"]
             and c["case_sha256"] == digest(case)
             and c["old_sha256"] == digest(old)
@@ -672,7 +713,7 @@ def draft(
         selection["remaining_card_ns"],
         selection["reprofile_s"],
     )
-    review_body = review.draft(
+    review_body = review._draft(
         new,
         catalog,
         old=old,

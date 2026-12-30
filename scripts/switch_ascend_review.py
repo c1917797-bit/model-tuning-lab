@@ -96,13 +96,36 @@ def _bindings(case, catalog, old, hardware, evidence):
         )
 
 
+def coordinated_old(old, image):
+    """Only the independently selected 0.30.0 source can carry the external DP flag."""
+    marked = "coordinated_dp" in old
+    dense = old["model"]["architecture"] == "qwen3_5"
+    if marked or dense:
+        require(
+            "control_study" not in old
+            and dense
+            and (old["baseline"]["dp"] > 1) is marked
+            and (
+                not marked
+                or old["coordinated_dp"] is True
+                and image["versions"]["vllm_ascend"] == "0.30.0"
+            ),
+            "different old-best replica layout or image",
+        )
+    return marked
+
+
 def _settings(profile, config, batches, devices, label, index=None):
     # Use the same override and fallback as Runtime.bind_plan, including case-level False.
     role = prep.ROLES[label]
     effective, cfg = prep._layout({role: profile, "configs": {label: config}}, label)
     chunk = effective.get("chunked_prefill", True)
     require(cfg["prefix_cache"] == 0, "fixed-batch cache must be disabled")
-    launch.engine_args(profile["model"]["name"], cfg, chunk, devices)
+    options = launch.engine_args(profile["model"]["name"], cfg, chunk, devices)
+    if profile["model"]["architecture"] == "qwen3_5":
+        if label == "old_best" and profile.get("coordinated_dp") is True:
+            options = dict(options, data_parallel_size=1)
+        require(not launch.sync_issues(options), "unsupported synchronous dispatch settings")
     if index is not None:
         label = f"{label}[{index}]"
     require(
@@ -128,11 +151,56 @@ def draft(
     old_best_evidence_sha256,
     quotes,
     patch_sha256=None,
+    old_original=None,
 ):
-    """Return only the dispatch review body. No approval, lease, device or synthetic rates."""
+    """Manual DP quotes also need the independently pinned source comparison."""
+    if "coordinated_dp" in old or old_original is not None:
+        from switch_ascend_incumbent import verify_incumbent
+
+        require(old_original is not None, "missing source comparison original")
+        verify_incumbent(
+            old_original,
+            expected_sha256=old_best_evidence_sha256,
+            old=old,
+            case=case,
+            image=image,
+            archive_sha256=archive_sha256,
+            hardware_sha256=hardware_sha256,
+        )
+    return _draft(
+        case,
+        catalog,
+        old=old,
+        image=image,
+        archive_sha256=archive_sha256,
+        hardware_sha256=hardware_sha256,
+        old_best_evidence_sha256=old_best_evidence_sha256,
+        quotes=quotes,
+        patch_sha256=patch_sha256,
+    )
+
+
+def _draft(
+    case,
+    catalog,
+    *,
+    old,
+    image,
+    archive_sha256,
+    hardware_sha256,
+    old_best_evidence_sha256,
+    quotes,
+    patch_sha256,
+):
+    """Assemble an unapproved review after the caller has checked source evidence."""
     try:
         _bindings(case, catalog, old, hardware_sha256, old_best_evidence_sha256)
         require_framework(image, case, old)
+        coordinated_old(old, image)
+        require(
+            not {"control_study", "coordinated_dp"}.intersection(case),
+            "source study cannot become a target dispatch",
+        )
         native = _image(image, archive_sha256)
         require(
             quotes.keys() == {"old_best", "new_native", "candidates"}
@@ -192,6 +260,7 @@ def main(argv=None):
     for label in ("hardware", "old-best-evidence", "archive"):
         cli.add_argument("--" + label + "-sha256", required=True)
     cli.add_argument("--patch-sha256")
+    cli.add_argument("--old-original", type=Path)
     cli.add_argument("--source", type=Path)
     cli.add_argument("--target", type=Path)
     cli.add_argument("--integration", type=Path)
@@ -207,6 +276,7 @@ def main(argv=None):
         archive_sha256=a.archive_sha256,
         hardware_sha256=a.hardware_sha256,
         old_best_evidence_sha256=a.old_best_evidence_sha256,
+        old_original=a.old_original,
         quotes=_read(a.quotes),
         patch_sha256=a.patch_sha256,
     )

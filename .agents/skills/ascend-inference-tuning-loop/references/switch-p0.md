@@ -15,7 +15,12 @@ For an explicitly selected [external DP comparison](../../../../docs/SWITCH_ASCE
 use the same `--coordinated-dp` setting from preview through review. Keep the native
 arm on DP1. Cross-check per-replica visibility, local worker activation, round-robin slots
 and PP queue delivery. Charge the whole allocation including idle ranks and cleanup.
-Keep three-arm service, quality and profiling acceptance pending until independently supported.
+After a settled pair, [carry the winning configuration into the switch](../../../../docs/SWITCH_ASCEND_HANDOFF.md).
+Subtract both short runs and both paid sections. Read the private calibration journal in order.
+Bind the original comparison when the old winner needs replicas. Only the two comparison
+sections and separately leased quality sessions may use that old-model layout. Recheck
+its actual worker activations and owner releases on replay. Keep the target screen on
+a single frontend and require independent profiling, service and quality evidence.
 Check the scheduler and settlement ledger before retrying an arm with missing evidence.
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.

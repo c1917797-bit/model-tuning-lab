@@ -205,10 +205,15 @@ def collect_next(*, factory, audit, plan, **inputs):
         require(callable(release), "missing engine cleanup")
         proof = None
         completed = False
+        extra = {}
         try:
             live = handle.start()
             start = deepcopy(live)
             proof = _launch(start, spec, sid, pins[name], seen)
+            if name == "old_best" and plan["preflight"]["profiles"]["old"].get("coordinated_dp"):
+                from switch_ascend_replica_probe import capture_fixed
+
+                extra["replica_binding"] = capture_fixed(handle, start, inputs["task_manifest"])
             stream, proof["read_execution"] = _callbacks(handle, live, start)
             yield proof, stream
             completed = True
@@ -227,6 +232,7 @@ def collect_next(*, factory, audit, plan, **inputs):
                         completed=completed,
                         start=start,
                         end=end,
+                        **extra,
                     )
                 )
 

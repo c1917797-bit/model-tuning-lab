@@ -82,6 +82,8 @@ quality_request = quality.prepare(
 
 ## 授权后的调用
 
+已复核的旧端多副本配置按[旧端对照接续](SWITCH_ASCEND_HANDOFF.md)在下方调用中另传 `coordinated_dp=True, old_original=comparison_path`。运行器在筛选前重放旧模型获胜原件，重新绑定生效配置和资源。新模型筛选和复采保持单前端。
+
 只在已审核的 Linux 镜像内使用。保留主模块保护以便子进程通过 spawn 启动。传入可信对象，禁止把远端输入当作授权函数或补丁代码执行。
 
 ```python

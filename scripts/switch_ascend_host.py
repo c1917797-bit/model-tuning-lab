@@ -13,6 +13,7 @@ import switch_ascend_delivery as delivery
 import switch_ascend_engine as launch
 import switch_ascend_probe as probe
 import switch_ascend_replica_probe as replica_probe
+import switch_ascend_replica_quality as replica_quality
 from switch_ascend_replicas import Replicas
 import switch_ascend_profile as profile
 import switch_ascend_quality_dispatch as public_dispatch
@@ -46,6 +47,7 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "inventory",
                     "probe",
                     "replica_probe",
+                    "replica_quality",
                     "replicas",
                     "pipeline",
                     "profile",
@@ -175,6 +177,8 @@ def _launch(
             and not launch.sync_issues(dict(options, data_parallel_size=1)),
             "unsupported coordinated fixed engine",
         )
+        if isinstance(meter.active, dict) and meter.active.get("purpose") == "quality":
+            return replica_quality.QualityReplicas(meter, job, timeout).launch()
         return Replicas(meter, job, timeout).launch()
     return launch.Engine(meter, job, timeout).launch()
 
@@ -251,6 +255,54 @@ class FixedSession:
         return dict(sample_sha256=self.sample, released=True, quiescent=True)
 
 
+def _replica_arm(inputs, image, package_sha256, enabled, old_original):
+    """Re-open the winning pair before funding a cross-model run, never for a source study."""
+    case, review = inputs["case"], inputs["review"]
+    old = review.get("old", {})
+    require(
+        type(enabled) is bool
+        and digest(review) == inputs["review_sha256"]
+        and not ("coordinated_dp" in case and "coordinated_dp" in old),
+        "ambiguous or changed replica review",
+    )
+    if not enabled:
+        require(
+            old_original is None and "coordinated_dp" not in case and "coordinated_dp" not in old,
+            "replica review requires explicit opt-in",
+        )
+        return None
+    require(image["versions"]["vllm_ascend"] == "0.30.0", "unsupported replica release")
+    if "control_study" in case:
+        from switch_ascend_control_cost import PURPOSE
+
+        require(
+            case["control_study"] == PURPOSE
+            and case.get("coordinated_dp") is True
+            and case["model"]["architecture"] == "qwen3_5"
+            and not old
+            and old_original is None,
+            "unreviewed multi-frontend source study",
+        )
+        return "new_optimized"
+    from switch_ascend_incumbent import verify_incumbent
+    from switch_ascend_review import coordinated_old
+
+    require(
+        old_original is not None and "coordinated_dp" not in case and coordinated_old(old, image),
+        "missing winning old model or replica configuration",
+    )
+    verify_incumbent(
+        old_original,
+        expected_sha256=review["old_best"]["evidence_sha256"],
+        old=old,
+        case=case,
+        image=image,
+        archive_sha256=package_sha256,
+        hardware_sha256=review["hardware_sha256"],
+    )
+    return "old_best"
+
+
 class Runtime:
     def __init__(
         self,
@@ -268,6 +320,7 @@ class Runtime:
         patch_sha256=None,
         event_reader=None,
         coordinated_dp=False,
+        old_original=None,
     ):
         require(
             meter.grant["scope"] == "ascend"
@@ -307,17 +360,9 @@ class Runtime:
             meter.settle_screen,
             meter.settle_reprofile,
         )
-        self.case = inputs["case"]
-        require(
-            type(coordinated_dp) is bool
-            and self.case.get("coordinated_dp", False) is coordinated_dp
-            and (
-                not coordinated_dp
-                or self.case.get("control_study")
-                and self.case["model"]["architecture"] == "qwen3_5"
-                and image["versions"]["vllm_ascend"] == "0.30.0"
-            ),
-            "unreviewed or unsupported multi-frontend control",
+        self.case = self.inputs["case"]
+        self.replica_arm = _replica_arm(
+            self.inputs, self.image, package_sha256, coordinated_dp, old_original
         )
         self.coordinated_dp = coordinated_dp
         self.replica_evidence = {}
@@ -391,11 +436,22 @@ class Runtime:
         return self.billing.allocation_for(data["reserves"])
 
     def bind_plan(self, plan, patch):
+        profiles = plan["preflight"]["profiles"]
         require(
-            plan["preflight"]["profiles"]["new"].get("coordinated_dp", False)
-            is self.coordinated_dp,
+            (self.replica_arm is not None) is self.coordinated_dp
+            and profiles["new"].get("coordinated_dp", False)
+            is (self.replica_arm == "new_optimized")
+            and profiles["old"].get("coordinated_dp", False) is (self.replica_arm == "old_best"),
             "replica control approval changed",
         )
+        if self.replica_arm == "old_best":
+            old = self.inputs["review"]["old"]
+            require(
+                digest(self.inputs["review"]) == self.billing.grant["review_sha256"]
+                and digest(old) == digest(profiles["old"])
+                and digest(old["baseline"]) == digest(profiles["configs"]["old_best"]),
+                "different winning source profile",
+            )
         require(
             patch == self.patch_pin
             and plan["scope"] == "offline_engine"
@@ -419,7 +475,13 @@ class Runtime:
                 and arm["runtime_sha256"] == pin,
                 "model, tokenizer or runtime identity drift",
             )
-            launch.engine_args(self.roots[side], cfg, chunk, self.count)
+            opts = launch.engine_args(self.roots[side], cfg, chunk, self.count)
+            require(
+                (cfg["dp"] > 1) is (name == self.replica_arm)
+                and not cfg["prefix_cache"]
+                and not launch.sync_issues(dict(opts, data_parallel_size=1)),
+                "incompatible fixed engine or replica role",
+            )
             stop = json.loads((self.roots[side] / "generation_config.json").read_bytes())[
                 "eos_token_id"
             ]
@@ -434,6 +496,41 @@ class Runtime:
             self.stops[name] = ids
             self.arms[name] = deepcopy(arm)
         self.plan = deepcopy(plan)
+        self.plan_pin = digest(self.plan)
+
+    def _guard_replicas(self, name, config, chunk):
+        meter = self.billing
+        active, req = meter.active, meter.request
+        purpose = active["purpose"]
+        source = name == "old_best"
+        require(
+            self.plan is not None
+            and self.coordinated_dp
+            and name == self.replica_arm
+            and config["dp"] > 1
+            and digest(self.plan) == self.plan_pin
+            and purpose == meter.action
+            and active["grant_sha256"] == meter.pin == digest(meter.grant)
+            and active["request_sha256"] == digest(req)
+            and req["review_sha256"] == meter.grant["review_sha256"]
+            and (
+                purpose == "benchmark"
+                and req["plan_sha256"] == self.plan_pin
+                and req["section"]
+                in [
+                    ["comparison" if source else "front", section]
+                    for section in ("batches", "coverage")
+                ]
+                or source
+                and purpose == "quality"
+            ),
+            "unapproved multi-frontend role, plan or lease",
+        )
+        layout, expected = prep._layout(self.plan["preflight"]["profiles"], name)
+        require(
+            digest(config) == digest(expected) and chunk is layout.get("chunked_prefill", True),
+            "changed reviewed replica settings",
+        )
 
     def start(self, name, config, chunk):
         role = prep.ROLES[name]
@@ -445,11 +542,9 @@ class Runtime:
             "no lease or changed model",
         )
         opts = launch.engine_args(root, config, chunk, self.count)
-        coordinated = self.coordinated_dp and name == "new_optimized" and config["dp"] > 1
-        require(
-            not coordinated or self.billing.active["purpose"] == "benchmark",
-            "multi-frontend control requires the fixed benchmark lease",
-        )
+        coordinated = name == self.replica_arm
+        if coordinated or config["dp"] > 1:
+            self._guard_replicas(name, config, chunk)
         return _launch(
             self.billing,
             root=root,
@@ -562,6 +657,22 @@ class Runtime:
         sid = digest([binding, uuid.uuid4().hex])
         start = time.perf_counter_ns()
         engine = self.start(name, raw, chunk)
+        if isinstance(engine, Replicas):
+            with replica_quality.session(
+                engine,
+                name=name,
+                arm=arm,
+                binding=binding,
+                settings=dict(raw, chunked_prefill=chunk),
+                sample_sha256=sid,
+                start_ns=start,
+                meter=self.billing,
+                audit=self.audit,
+                worker_pins=self.pins,
+                timeout_s=self.timeout,
+            ) as value:
+                yield value
+            return
         try:
             cfg = dict(raw, chunked_prefill=chunk)
             opts = (
@@ -701,6 +812,8 @@ def run(
     quality_timeout_s=None,
     sandbox=None,
     event_reader=None,
+    coordinated_dp=False,
+    old_original=None,
     **bounds,
 ):
     """Call from a scheduler-owned, image-local entry point under an __main__ guard."""
@@ -747,6 +860,8 @@ def run(
         timeout_s=timeout_s,
         patch=patch,
         event_reader=event_reader,
+        coordinated_dp=coordinated_dp,
+        old_original=old_original,
         patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
     )
     host.quality_request = deepcopy(quality_request)

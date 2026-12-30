@@ -23,6 +23,7 @@ class Host(unittest.TestCase):
         self.root = Path(private.name)
         h = self.host = host.Runtime.__new__(host.Runtime)
         h.coordinated_dp = False
+        h.replica_arm = None
         h.image = {"versions": {"vllm_ascend": "0.30.0"}}
         h.patch_pin = None
         h.package_sha256 = digest("observer archive")

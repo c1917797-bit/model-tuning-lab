@@ -82,6 +82,7 @@ def _replay(plan, doc):
         and digest(doc["profiles"]) == digest(plan["preflight"]["profiles"]),
         "need matching incumbent comparison originals",
     )
+    large.verify_replicas(plan, doc)
     prior = dict(prior=receipts[0], prior_coverage=receipts[1]) if len(receipts) == 4 else {}
     report, obs = history.observe(plan, *receipts[-2:], accounting=doc["accounting"], **prior)
     require(report["valid_outputs"], "invalid incumbent outputs")
@@ -111,6 +112,13 @@ def _bind(plan, case, old, image, archive_sha256, hardware_sha256):
         "different incumbent checkpoint, hardware, scope or protocol",
     )
     review.require_framework(image, case, old, previous)
+    coordinated = previous.get("coordinated_dp", False)
+    if "coordinated_dp" in previous:
+        from switch_ascend_control_cost import marked
+        from switch_ascend_control_pick import check_mode
+
+        require(coordinated is True and marked(plan), "need an independent replica comparison")
+        check_mode(previous, coordinated)
     native = review._image(image, archive_sha256)
     devices = case["baseline"]["tp"] * case["baseline"]["dp"] * case["baseline"]["pp"]
     actual = set()
@@ -118,6 +126,11 @@ def _bind(plan, case, old, image, archive_sha256, hardware_sha256):
         layout, cfg = prep._layout(profiles, name)
         chunk = layout.get("chunked_prefill", True)
         arm = plan["arms"][name]
+        if previous["model"]["architecture"] == "qwen3_5":
+            require(
+                (cfg["dp"] > 1) is (coordinated and name == TREATMENT),
+                "different incumbent replica mode",
+            )
         runtime = (
             native
             if name == NATIVE
@@ -168,6 +181,20 @@ def _check_old(plan, old, cfg, chunk):
 def select(path, *, expected_sha256, case, old, image, archive_sha256, hardware_sha256):
     """Return a proposed control for this exact historical pair, never a global best."""
     plan, doc = _read(path, expected_sha256)
+    return _select(
+        plan,
+        doc,
+        expected_sha256=expected_sha256,
+        case=case,
+        old=old,
+        image=image,
+        archive_sha256=archive_sha256,
+        hardware_sha256=hardware_sha256,
+    )
+
+
+def _select(plan, doc, *, expected_sha256, case, old, image, archive_sha256, hardware_sha256):
+    """Use one pinned _read result for both source selection and settlement."""
     try:
         _bind(plan, case, old, image, archive_sha256, hardware_sha256)
         name, obs = _replay(plan, doc)
@@ -175,6 +202,12 @@ def select(path, *, expected_sha256, case, old, image, archive_sha256, hardware_
         chunk = layout.get("chunked_prefill", True)
         _check_old(plan, old, cfg, chunk)
         profile = deepcopy(old)
+        profile.pop("coordinated_dp", None)
+        if name == TREATMENT and layout.get("coordinated_dp") is True:
+            # Recheck locks against the original native control even when
+            # verifying an already selected profile with a replaced baseline.
+            _check_old(plan, dict(old, baseline=layout["baseline"]), cfg, chunk)
+            profile["coordinated_dp"] = True
         profile["baseline"] = cfg
         profile["chunked_prefill"] = chunk
         if profile["model"]["architecture"] == "qwen3_5" and plan["max_tokens"] != 512:
@@ -199,7 +232,8 @@ def verify_incumbent(path, *, expected_sha256, old, **context):
     chosen = report["old"]
     require(
         prep.settings(old["baseline"], old.get("chunked_prefill", True))
-        == prep.settings(chosen["baseline"], chosen["chunked_prefill"]),
+        == prep.settings(chosen["baseline"], chosen["chunked_prefill"])
+        and review.coordinated_old(old, context["image"]) is chosen.get("coordinated_dp", False),
         "different incumbent configuration",
     )
     return expected_sha256

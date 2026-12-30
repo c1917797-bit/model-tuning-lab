@@ -19,6 +19,7 @@ class Replicas:
     """
 
     sampling_factory = staticmethod(launch.Engine.sampling_factory)
+    _limit = 16
 
     def __init__(self, meter, job, timeout):
         self.meter, self.job, self.timeout = meter, deepcopy(job), timeout
@@ -148,6 +149,9 @@ class Replicas:
             )
             return bool(active)
 
+    def _route(self):
+        return len(self.routes) % len(self.engines)
+
     def add_request(self, rid, prompt, *args, **kw):
         with self._operation():
             require(
@@ -157,10 +161,10 @@ class Replicas:
                 and type(rid) is str
                 and rid
                 and rid not in self._used
-                and len(self.routes) < 16,
+                and len(self.routes) < self._limit,
                 "duplicate, late or excess replica admission",
             )
-            index = len(self.routes) % len(self.engines)
+            index = self._route()
             self.routes[rid] = index
             self._pending[rid] = tuple(prompt["prompt_token_ids"])
             actual = self.engines[index].add_request(rid, prompt, *args, **kw)
