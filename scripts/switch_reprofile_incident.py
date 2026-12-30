@@ -86,7 +86,7 @@ def _stream(receipt, pin, request=None):
 
     # A mode is shared by both arms and committed separately from the raw knob ID.
     def knobs(cfg):
-        return {k: v for k, v in cfg.items() if k != "chunked_prefill"}
+        return {k: v for k, v in cfg.items() if k not in ("chunked_prefill", "hypic_replay_sha256")}
 
     treatment = configs[candidate]
     control = configs["control"]

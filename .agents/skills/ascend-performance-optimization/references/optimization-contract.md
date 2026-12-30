@@ -13,6 +13,10 @@ Before rescreening a failed configuration, [check the reason](../../../../docs/S
 Changing a speed limit or the diagnosed bottleneck leaves an output failure
 in force for the same execution and reference answers. Use old batch summaries
 for diagnosis only. Keep them out of the service predictor and the four results.
+When both layouts require [HYPIC replay](../../../../docs/SWITCH_HYPIC_REPLAY.md),
+prune widths below the largest private suffix plus its seam before spending
+the trial allowance. Check per-replica step capacity and hot-path evidence.
+An HTTP success alone does not establish that the plugin restored state.
 Before timing a cached multi-token schedule, [compare each prefix](../../../../docs/SWITCH_PREFILL_STATE.md)
 against a fresh control. Discard schedules with state or logit drift even
 when every top-1 token agrees. A failed baseline is a diagnostic control only.

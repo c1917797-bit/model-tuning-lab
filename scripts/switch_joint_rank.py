@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import switch_aux_trace as aux
 import switch_calibration as gp
+import switch_hypic
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_rebase
@@ -122,6 +123,7 @@ def encode(case, cfg, profile):
         )
     total = sum(w["weight"] for w in case["workloads"])
     visual = switch_visual_tokens.inspect(case)
+    replay = switch_hypic.demand(case) if "hypic_replay" in case else None
     if "speculation" in case:
         signal = spec.signals(case, cfg)
         contrast = spec.compare(case, cfg, signal, spec.signals(case, case["baseline"]))
@@ -141,6 +143,16 @@ def encode(case, cfg, profile):
         pre = w["input_tokens"]
         dec = w["output_tokens"]
         rows = math.ceil(w["batch"] / cfg["dp"])
+        if replay:
+            # A one-token width change can admit an entire additional suffix.
+            # These are ideal packing bounds, never measured hits or savings.
+            size = replay["replay_tokens"][i]
+            width_tokens = cfg["max_num_batched_tokens"]
+            slots = min(width_tokens // size, cfg["batch"], cfg["max_num_seqs"], rows)
+            require(slots > 0, "cannot encode infeasible replay layout")
+            vectors.extend(
+                (scale * math.ceil(rows / slots) / rows, scale * slots * size / width_tokens)
+            )
         if visual and visual[i]:
             v = visual[i]
             active = min(cfg["max_num_seqs"], cfg["concurrency"])
@@ -276,6 +288,13 @@ def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
 
 def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     evidence.validate_policy(case, profile, policy)
+    if "hypic_replay" in case:
+        import switch_space
+
+        require(
+            digest(space) == digest(switch_space.enumerate_space(case)),
+            "HYPIC replay search space drift",
+        )
     spec.validate(case, before=before, policy=policy)
     held = switch_rebase.held(case, policy)
     pool, estimates = list(space["candidates"]), list(space["estimates"])
@@ -767,6 +786,7 @@ def select(
         )
     request = dict(
         step=len(rows),
+        **({"hypic_replay_sha256": digest(case["hypic_replay"])} if "hypic_replay" in case else {}),
         **({"chunked_prefill": case["chunked_prefill"]} if "chunked_prefill" in case else {}),
         policy_sha256=digest(policy),
         case_sha256=digest(case),

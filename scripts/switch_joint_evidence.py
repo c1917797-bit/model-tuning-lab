@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import median
 import uuid
 
+import switch_hypic
 import switch_memory
 import switch_rebase
 import switch_rewrite_separation as separation
@@ -34,6 +35,15 @@ def _service(case, policy, *records):
 
 
 def _bind_request(case, policy, request):
+    if "hypic_replay" in case or "hypic_replay_sha256" in request:
+        require(
+            "hypic_replay" in case
+            and request.get("hypic_replay_sha256") == digest(case["hypic_replay"])
+            and request.get("policy_sha256") == digest(policy)
+            and request.get("case_sha256") == digest(case)
+            and policy["scope"] == "offline",
+            "unbound HYPIC request",
+        )
     # Legacy hand-reviewed summaries may not have a planner request. An
     # issued step always carries the complete case and policy commitment.
     if (
@@ -83,7 +93,13 @@ def validate_policy(case, profile, policy):
         )
     loads = case["workloads"]
     if jc.uses_auxiliary(case):
-        require(policy["scope"] == "offline", "vision and speculation require offline scope")
+        require(
+            policy["scope"] == "offline",
+            "vision and speculation require offline scope, as does HYPIC",
+        )
+    if "hypic_replay" in case:
+        switch_hypic.demand(case)
+        require("operator_sha256" not in policy, "test the replay layout and operator separately")
     jc.validate_goals(case)
     jc.transition_keys(policy)
     if "checkpoints" in case and ("transition_sha256" in policy or policy["scope"] == "service"):
@@ -227,7 +243,13 @@ def verify(case, policy, request, receipt, seen):
     name = request["candidate"]
     # Historical offline cost replays may have only a case pin. Explicit
     # prefill settings and all service receipts still need both commitments.
-    if policy["scope"] == "service" or "chunked_prefill" in case or "chunked_prefill" in request:
+    if (
+        policy["scope"] == "service"
+        or "chunked_prefill" in case
+        or "chunked_prefill" in request
+        or "hypic_replay" in case
+        or "hypic_replay_sha256" in request
+    ):
         _bind_request(case, policy, request)
     require(
         receipt["protocol"] == jc.protocol_for(case)
@@ -265,6 +287,7 @@ def verify(case, policy, request, receipt, seen):
                 arm = "control" if b["arm"] == "control" else "treatment"
                 cfg = jc.activation_settings(case, request[arm])
                 check_activation(b, b["sample_id"], cfg, policy["runtime_sha256"], seen)
+                switch_hypic.verify_hits(case, b, cfg, index, warmup=j == 0)
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
                 scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
@@ -329,7 +352,7 @@ def verify(case, policy, request, receipt, seen):
         candidate=name,
         **(
             {"profile_treatment_sha256": digest(jc.activation_settings(case, request["treatment"]))}
-            if "chunked_prefill" in case
+            if "chunked_prefill" in case or "hypic_replay" in case
             else {}
         ),
         scope=receipt["scope"],
@@ -507,7 +530,17 @@ def collect(
                         or all(s[0] == case["workloads"][idx]["output_tokens"] for s in signature),
                         "output shorter than requested",
                     )
-                pair.append(dict(arm=arm, requests=rows, released=True, **frozen))
+                batch = dict(arm=arm, requests=rows, released=True, **frozen)
+                if "hypic_replay" in case and j:
+                    # Rank activation is frozen before streaming. Per-request
+                    # replay events are available only after the step ran.
+                    require(
+                        all(proof[k] == v for k, v in frozen.items()),
+                        "activation changed at release",
+                    )
+                    batch["hypic_hits"] = deepcopy(proof.get("hypic_hits"))
+                    switch_hypic.verify_hits(case, batch, cfg, i, warmup=False)
+                pair.append(batch)
             pairs.append(pair)
         cells.append(dict(workload_sha256=digest(w), pairs=pairs, reference=refs))
     receipt = dict(

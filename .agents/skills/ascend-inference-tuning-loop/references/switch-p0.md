@@ -10,6 +10,10 @@ Run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` before
 allocating any budget. Keep both pairs unmeasured until their own receipts
 pass. Check [reviewed failures](../../../../docs/SWITCH_QUALITY_VETO.md)
 before scheduling. New speed targets cannot repair wrong outputs.
+For long inputs with an explicitly declared HYPIC path, check the
+[private suffix and seam budget](../../../../docs/SWITCH_HYPIC_REPLAY.md).
+Check actual per-request hits on each participating rank before accepting
+timings. Keep native prefix caching and historical plugin results separate.
 For [prefill and TP attribution](../../../../docs/SWITCH_PREFILL_EVIDENCE.md),
 verify each active rank and step in both the primary and tail groups. A missing
 call or mismatched TP signature leaves the operator under diagnosis. Do not

@@ -5,6 +5,7 @@ from itertools import product
 import math
 import re
 
+import switch_hypic
 import switch_speculation
 import switch_vision_layout
 import switch_visual_tokens
@@ -60,6 +61,7 @@ def _config(cfg):
 
 def _validate(case):
     _check(isinstance(case, dict) and case.get("schema") == "switch-space/v1", "schema")
+    _check("hypic_replay_sha256" not in case, "supply the replay declaration, not just its hash")
     _check(type(case.get("chunked_prefill", True)) is bool, "chunked_prefill")
     for key in ("model", "hardware", "limits"):
         _check(isinstance(case.get(key), dict), key)
@@ -160,6 +162,7 @@ def _validate(case):
         length=max(w["input_tokens"] + w["output_tokens"] for w in loads),
         tower=tower,
         visual=visual,
+        **(switch_hypic.demand(case) if "hypic_replay" in case else {}),
     )
 
 
@@ -271,6 +274,19 @@ def token_floor(case, cfg, longest_input):
 
 def _estimate(case, cfg, demand):
     hw, limits, model = case["hardware"], case["limits"], case["model"]
+    replay = {}
+    if "replay_floor_tokens" in demand:
+        floor = demand["replay_floor_tokens"]
+        replay = dict(
+            replay_floor_tokens=floor, replay_headroom_tokens=cfg["max_num_batched_tokens"] - floor
+        )
+        if replay["replay_headroom_tokens"] < 0:
+            return dict(replay, feasible=False, reason="replay_budget")
+        if cfg["prefix_cache"] or cfg["mtp"]:
+            return dict(
+                feasible=False,
+                reason="replay_native_cache" if cfg["prefix_cache"] else "replay_mtp",
+            )
     d = model["structure"]
     tp, dp, pp = cfg["tp"], cfg["dp"], cfg["pp"]
     for key in _TOPOLOGY:
@@ -311,7 +327,7 @@ def _estimate(case, cfg, demand):
         return dict(info, feasible=False, reason="kv_capacity")
     if info["headroom_gib"] < 0:
         return dict(info, feasible=False, reason="hbm")
-    return dict(info, feasible=True)
+    return dict(info, feasible=True, **replay)
 
 
 def estimate(case, cfg):
@@ -398,10 +414,24 @@ def enumerate_space(case):
         value = base[i] if base[i] in domains[i] else min(domains[i])
         domains[i] = [value]
         base = base[:i] + (value,) + base[i + 1 :]
+    audit = {}
+    if "replay_floor_tokens" in demand:
+        # A miss here is known before any capped sampling. Preserve the
+        # original domain count and report analytic exclusions separately.
+        original_size = math.prod(map(len, domains)) - int(
+            all(x in d for x, d in zip(base, domains))
+        )
+        skipped = switch_hypic.reduce_domains(AXES, domains, demand["replay_floor_tokens"])
+        audit["hypic_replay"] = dict(
+            original_alternatives=original_size,
+            pruned=skipped,
+            required_tokens=demand["replay_tokens"],
+            contract_sha256=demand["hypic_replay_sha256"],
+        )
     size = math.prod(map(len, domains))
     alternatives = size - int(all(x in d for x, d in zip(base, domains)))
     seen, valid, rejected = set(), {}, Counter()
-    for row in _design(domains, base, size):
+    for row in _design(domains, base, size) if alternatives else ():
         if len(seen) >= min(alternatives, case["max_trials"]):
             break
         if row == base or row in seen:
@@ -417,6 +447,7 @@ def enumerate_space(case):
         candidates=[dict(zip(AXES, row)) for row in selected],
         estimates=[valid[row] for row in selected],
         baseline_estimate=baseline,
+        **audit,
         **({"visual_workloads": demand["visual"]} if demand["visual"] else {}),
         space_size=alternatives,
         evaluated=len(seen),

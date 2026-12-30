@@ -796,6 +796,8 @@ def run(args, out):
                 "validate_monkeypatch_package",
             )
         }
+        if "hypic_replay" in case:
+            entry["scripts"]["switch_hypic"] = script_id("switch_hypic.py")
         if adaptive:
             entry["scripts"]["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
         save(out / "transition.json", entry)
@@ -1180,6 +1182,8 @@ def run(args, out):
             "switch_arch",
         )
     }
+    if "hypic_replay" in case:
+        code["switch_hypic"] = script_id("switch_hypic.py")
     if adaptive:
         code["switch_adaptive_gp"] = script_id("switch_adaptive_gp.py")
     if review_audit is not None:
@@ -1205,7 +1209,7 @@ def run(args, out):
                 rollback=activation_settings(case, req["control"]),
                 **(
                     {"activation": activation_settings(case, req["treatment"])}
-                    if "chunked_prefill" in case
+                    if "chunked_prefill" in case or "hypic_replay" in case
                     else {}
                 ),
                 request_sha256=digest(req),
@@ -1230,6 +1234,7 @@ def run(args, out):
         operator=op,
         shards=shards,
         enumerated=space["evaluated"],
+        **({"hypic_replay": space["hypic_replay"]} if "hypic_replay" in space else {}),
         feasible=len(space["candidates"]),
         rejected=space["rejected"],
         after=comparison,
@@ -1287,6 +1292,10 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["recover-reprofile"]:
         return recovery.main(argv[1:])
+    if argv[:1] == ["replay-budget"]:
+        from switch_replay_history import main as replay_main
+
+        return replay_main(argv[1:])
     if argv[:1] == ["rewrite"]:
         if argv[1:2] == ["review-impact"]:
             from switch_rewrite_impact import main as impact_main
@@ -1309,7 +1318,7 @@ def main(argv=None):
         return rewrite_main(argv[1:])
     cli = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Use joint recover-reprofile --help to reconcile a failed post-screen capture.",
+        epilog="Use joint recover-reprofile --help for failed captures or joint replay-budget --help for HYPIC scheduling.",
     )
     subs = cli.add_subparsers(dest="mode", required=True)
     for mode in ("demo", "plan"):

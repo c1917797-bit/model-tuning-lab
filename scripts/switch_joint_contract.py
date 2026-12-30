@@ -4,6 +4,7 @@ from fractions import Fraction
 import math
 import re
 from statistics import median
+import switch_hypic
 from switch_trial import digest, require
 
 PROTOCOL = "joint-stream/v1"
@@ -11,13 +12,18 @@ ARRIVALS = "joint-arrivals/v1"
 LIMITS = ("ttft_ratio", "tpot_ratio", "throughput_ratio")
 KEYS = ("ttft_ms", "tpot_ms", "throughput_tps")
 BOUNDS = ("max_ttft_ms", "max_tpot_ms", "min_throughput_tps")
-_AUX_PINS = ("vision_config_sha256", "speculation_sha256", "auxiliary_trace_sha256")
+_AUX_PINS = (
+    "vision_config_sha256",
+    "speculation_sha256",
+    "auxiliary_trace_sha256",
+    "hypic_replay_sha256",
+)
 
 
 def uses_auxiliary(case):
     """Recognize extensions in a case or serialized protocol, even if explicitly empty."""
     return (
-        any(k in case for k in ("speculation", "vision_config", *_AUX_PINS))
+        any(k in case for k in ("speculation", "vision_config", "hypic_replay", *_AUX_PINS))
         or any(k in case.get("model", {}) for k in ("vision_config", "visual_processor_sha256"))
         or any("vision" in w for w in case.get("workloads", ()))
     )
@@ -28,10 +34,20 @@ def _auxiliary_pins(case, policy):
         return {}
     require(policy["scope"] == "offline", "auxiliary planning is offline only")
     require(
-        not any(k in case for k in ("vision_config", "vision_config_sha256", "speculation_sha256")),
+        not any(
+            k in case
+            for k in (
+                "vision_config",
+                "vision_config_sha256",
+                "speculation_sha256",
+                "hypic_replay_sha256",
+            )
+        ),
         "misplaced auxiliary identity",
     )
     pins = {}
+    if "hypic_replay" in case:
+        pins["hypic_replay_sha256"] = switch_hypic.demand(case)["hypic_replay_sha256"]
     if "auxiliary_trace_sha256" in case:
         pins["auxiliary_trace_sha256"] = case["auxiliary_trace_sha256"]
     if "visual_processor_sha256" in case["model"]:
@@ -158,6 +174,22 @@ def prefill_mode(case):
 def activation_settings(scope, cfg):
     """Keep the original candidate ID but bind an explicitly selected mode at activation."""
     require("chunked_prefill" not in cfg, "ambiguous chunked_prefill configuration")
+    require("hypic_replay_sha256" not in cfg, "ambiguous HYPIC configuration")
+    if "hypic_replay" in scope or "hypic_replay_sha256" in scope:
+        require(
+            not ("hypic_replay" in scope and "hypic_replay_sha256" in scope),
+            "ambiguous HYPIC contract",
+        )
+        pin = (
+            digest(scope["hypic_replay"])
+            if "hypic_replay" in scope
+            else scope["hypic_replay_sha256"]
+        )
+        require(
+            isinstance(pin, str) and re.fullmatch("[a-f0-9]{64}", pin) and pin != "0" * 64,
+            "invalid HYPIC activation",
+        )
+        cfg = dict(cfg, hypic_replay_sha256=pin)
     if "chunked_prefill" in scope:
         return dict(cfg, chunked_prefill=prefill_mode(scope))
     return cfg
@@ -262,6 +294,7 @@ def target_for(model, protocol):
         )
         require(
             "speculation" not in p
+            and "hypic_replay" not in p
             and "vision_config" not in p
             and all(
                 isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v) and v != "0" * 64
