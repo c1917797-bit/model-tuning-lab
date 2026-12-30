@@ -27,6 +27,13 @@ For timed arrivals also hold control-width FIFO cohorts fixed across
 arms. Use the tightest first-token slack in the GP. Report missing
 request clocks on historical means and never invent a queue breakdown.
 
+For [late-request diagnosis](../../../../docs/SWITCH_ARRIVAL_PATH.md)
+match the treatment P95 to the same round and FIFO position in its
+control. Verify warmup position and the requested activation. Capture
+host dependencies and clocked rank events in a separate offline pass.
+Use `joint arrival-path` to recheck the timing decision. A profiler
+receipt must never replace a timed one or enter GP training.
+
 Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
 on every workload. A favorable median can hide a loss over all timed work.
 Keep the first pair and the slowest pair. Check late arrivals before

@@ -1302,6 +1302,10 @@ def manifest(folder):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["arrival-path"]:
+        from switch_arrival_path import main as arrival_main
+
+        return arrival_main(argv[1:])
     if argv[:1] == ["recover-reprofile"]:
         return recovery.main(argv[1:])
     if argv[:1] == ["replay-budget"]:
@@ -1334,7 +1338,8 @@ def main(argv=None):
             "Run joint rewrite inspect to check the pinned query_rewrite.jsonl workload "
             "(357 rows at fixed Batch 1, 5, 8, 16). See joint rewrite report --help for "
             "paired acceptance, joint recover-reprofile --help for failed captures and "
-            "joint replay-budget --help for HYPIC scheduling."
+            "joint replay-budget --help for HYPIC scheduling. Use joint arrival-path --help "
+            "to replay host and device dependencies for a late request."
         ),
     )
     subs = cli.add_subparsers(dest="mode", required=True)

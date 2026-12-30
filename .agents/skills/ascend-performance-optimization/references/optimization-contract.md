@@ -28,6 +28,13 @@ rank events exist, report the union of same-replica intervals, their
 mixed steps and the uncovered time. Seek critical-path evidence before
 assigning a cause or generating an operator. Keep step tracing offline.
 
+For a traced [arrival tail](../../../../docs/SWITCH_ARRIVAL_PATH.md)
+inspect the same offered request in both arms. Distinguish client
+dispatch delay from measured server queueing. Require slot-preserving
+dependencies, rank clocks and complete first-token paths. Hold any
+setting suggestion if a repeat does not reproduce the slowdown or the
+uncertainty bounds admit a competing bottleneck.
+
 For [paired screens](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md), compare
 the arm medians and total work per unit time against the same targets.
 Use the tighter throughput margin for search. Charge a failed performance

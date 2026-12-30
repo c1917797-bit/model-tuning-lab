@@ -238,7 +238,7 @@ def _measure(case, policy, cfg, index, requests, refs, warmup):
     return {index: metrics(dict(requests=requests), case["workloads"][index], refs)}, None
 
 
-def verify(case, policy, request, receipt, seen):
+def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
     """Recompute all scores. Never accept a caller's aggregate in lieu of paired samples."""
     require("reprofile_pending" not in receipt, "unsettled reprofile stream")
     require(
@@ -247,6 +247,11 @@ def verify(case, policy, request, receipt, seen):
     )
     name = request["candidate"]
     tail.check_mode(case, policy)
+    profiling = _profile_audit is not None
+    require(not profiling or "arrival_steps" in case, "arrival profile without steps")
+    require(
+        "arrival_path" not in receipt and "arrival_path" not in request, "unexpected arrival path"
+    )
     # Historical offline cost replays may have only a case pin. Explicit
     # prefill settings and all service receipts still need both commitments.
     if (
@@ -259,7 +264,7 @@ def verify(case, policy, request, receipt, seen):
     ):
         _bind_request(case, policy, request)
     require(
-        receipt["protocol"] == jc.protocol_for(case)
+        receipt["protocol"] == (tail.PROFILE if profiling else jc.protocol_for(case))
         and receipt["request_sha256"] == digest(request)
         and receipt["scope"] == policy["scope"]
         and receipt["candidate"] == name,
@@ -281,7 +286,12 @@ def verify(case, policy, request, receipt, seen):
     if wall is not None:
         jobs = tail.layout(case)
         width = case["baseline"]["concurrency"]
+        rounds = {k: [] for k in tail.ARMS}
     for (index, work), cell in zip(groups, receipt["cells"]):
+        require("arrival_path" not in cell, "unexpected arrival path")
+        ordered = "arrival_steps" in case or any(
+            "arrival_order_sha256" in arm for pair in cell["pairs"] for arm in pair
+        )
         if index is not None:
             require_fixed_clock(cell)
         refs = cell["reference"]
@@ -317,12 +327,31 @@ def verify(case, policy, request, receipt, seen):
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
                 scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
-                parts = tail.windows(case, cfg, b)
+                parts = tail.windows(case, cfg, b, profiling=profiling)
+                if ordered:
+                    require(
+                        index is None
+                        and b.get("arrival_order_sha256")
+                        == tail.order_pin(
+                            b,
+                            receipt["request_sha256"],
+                            cell["workload_sha256"],
+                            j,
+                            receipt["protocol"],
+                        ),
+                        "unbound or reordered arrival sample",
+                    )
+                if profiling:
+                    _profile_audit.add(b, arm, j)
                 if paths is not None:
                     scores[index][0]["throughput_tps"] = mix.completed_rate(b)
                 if j and wall is not None:
                     wall[arm].append(aggregate)
-                    tail.collect(tails, jobs, width, b["requests"], arm, parts, policy["repeats"])
+                    rounds[arm].append(
+                        tail.collect(
+                            tails, jobs, width, b["requests"], arm, parts, policy["repeats"]
+                        )
+                    )
                 for i, (obs, signature) in scores.items():
                     if obs["quality"] != 1 or signature != first.setdefault(i, signature):
                         reasons.add("reference_or_length")
@@ -396,6 +425,8 @@ def verify(case, policy, request, receipt, seen):
                 [tails[k] for k in sorted(tails)],
                 traced="arrival_steps" in case,
             )
+            if not profiling:
+                score["arrival_witness"] = tail.witness(score["arrival_tail"], jobs, rounds)
         if policy["scope"] == "service" and rates is not None:
             score["paired_rates"] = rates
     passed = not reasons and not missed and min(score["margins"]) >= 0
@@ -464,6 +495,7 @@ def collect(
     screen_diagnostic=None,
     screen_model=None,
     _forecasts=None,
+    arrival_profile_root=None,
 ):
     """One bounded step. Callbacks are Python objects, never imported from a report.
     activate(arm, config, sample_id) yields a mutable activation record. Its owner
@@ -472,6 +504,16 @@ def collect(
     """
     case, policy, request, references = deepcopy((case, policy, request, references))
     import switch_joint_rank
+
+    audit = None
+    if arrival_profile_root is not None:
+        import switch_arrival_path
+
+        require(
+            "arrival_steps" in case and policy["scope"] == "offline", "need offline arrival steps"
+        )
+        audit = switch_arrival_path.Audit(Path(arrival_profile_root))
+    protocol = tail.PROFILE if audit else jc.protocol_for(case)
 
     blocked = set()
     planned = switch_joint_rank.plan(
@@ -586,7 +628,13 @@ def collect(
                         "output shorter than requested",
                     )
                 batch = dict(arm=arm, requests=rows, released=True, **frozen)
-                tail.windows(case, cfg, batch, proof)
+                tail.windows(case, cfg, batch, proof, profiling=audit is not None)
+                if i is None:
+                    batch["arrival_order_sha256"] = tail.order_pin(
+                        batch, digest(request), digest(w), j, protocol
+                    )
+                    if audit:
+                        audit.add(batch, "control" if arm == "control" else "treatment", j)
                 if "hypic_replay" in case:
                     # Rank activation is frozen before streaming. Per-request
                     # replay events are available only after the step ran.
@@ -608,12 +656,12 @@ def collect(
         cells.append(dict(workload_sha256=digest(w), pairs=pairs, reference=refs))
     receipt = dict(
         scope=policy["scope"],
-        protocol=jc.protocol_for(case),
+        protocol=protocol,
         request_sha256=digest(request),
         candidate=name,
         cells=cells,
     )
-    verify(case, policy, request, receipt, set())
+    verify(case, policy, request, receipt, set(), _profile_audit=audit.fresh() if audit else None)
     return receipt
 
 
@@ -633,6 +681,9 @@ def proposal(case, policy, profile, request, row):
         "offline or mismatched results cannot enter the registry",
     )
     switch_memory.require_service_data(request, row)
+    if "arrival_witness" in row:
+        # A matched ordinal explains a private decision, never a service label.
+        row = {k: v for k, v in row.items() if k != "arrival_witness"}
     if "step" in request and not row["hard_failures"]:
         require("pooled" in row, "missing pooled throughput check")
     if "step" in request and case.get("traffic") is None and not row["hard_failures"]:

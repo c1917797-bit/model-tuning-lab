@@ -465,7 +465,7 @@ def select(
     if rows and "arrival_tail" in rows[-1]:
         from switch_arrival_tail import followup
 
-        review = followup(rows[-1]["arrival_tail"])
+        review = followup(rows[-1]["arrival_tail"], rows[-1]["arrival_witness"])
         if review:
             accounting["arrival_followup"] = review
     if rewrite_recall is not None:

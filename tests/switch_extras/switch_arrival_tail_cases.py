@@ -194,7 +194,7 @@ class PhysicalWindows(unittest.TestCase):
         self.assertEqual(groups[2, 0]["treatment"][0][0], [5, 0, 0, 0, 0, 5])
 
     def test_followup_requires_observed_steps_and_does_not_assign_causality(self):
-        control = dict(queue_ms=0, post_dispatch_ms=1, **dict.fromkeys(tail.PHASES, 0))
+        control = dict(ttft_ms=1, queue_ms=0, post_dispatch_ms=1, **dict.fromkeys(tail.PHASES, 0))
         for traced, k, focus in [
             (False, 0, "collect_step_clocks"),
             (True, 0, "check_prefill_schedule"),
@@ -202,10 +202,13 @@ class PhysicalWindows(unittest.TestCase):
             (True, 2, "check_decode_overlap"),
             (True, 3, "review_unclassified_time"),
         ]:
-            treatment = dict(control, post_dispatch_ms=5)
+            treatment = dict(control, ttft_ms=5, post_dispatch_ms=5)
             treatment[tail.PHASES[k]] = 4
             worst = dict(workload=0, band=None, margin=-1, control=control, treatment=treatment)
-            note = tail.followup(dict(traced=traced, worst=worst))
+            panel = dict(traced=traced, worst=worst)
+            with self.assertRaisesRegex(ValueError, "matched witness"):
+                tail.followup(panel)
+            note = tail.followup(panel, dict(control=control, treatment=treatment))
             self.assertEqual(note["focus"], focus)
             self.assertFalse(note["causal"])
 

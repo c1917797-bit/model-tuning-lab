@@ -242,7 +242,7 @@ def _read(path, identity, pin, devices, records, flags):
         require(idle or records[rank], "active rank missing device events")
 
 
-def load(root, files):
+def load(root, files, *, capture_id=None):
     """Load one all-device CSV or one local CSV per rank. Preserve raw clock domains."""
     records, flags, used = {}, set(), set()
     try:
@@ -256,6 +256,12 @@ def load(root, files):
                 require(pin not in used, "reused active rank export")
                 used.add(pin)
         require(used and len(flags) == 1, "missing activity or mixed synthetic provenance")
+        if capture_id is not None:
+            tags = dict(next(iter(flags))[1])
+            require(
+                bound_sha(capture_id) and tags.get("captureid") == capture_id,
+                "different or missing activation capture ID",
+            )
         require(
             digest(files) == manifest
             and all(_plain_file(path) == identity for path, identity, _, _ in declared),

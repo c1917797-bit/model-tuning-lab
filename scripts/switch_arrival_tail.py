@@ -8,10 +8,15 @@ import math
 from switch_trial import digest, require
 
 ARMS = ("control", "treatment")
+PROFILE = "switch-arrival-profile/v1"
 PHASES = ("prefill_only_ms", "mixed_ms", "other_decode_only_ms", "unclassified_ms")
 
 
 def check_mode(case, policy):
+    require(
+        "arrival_path" not in case and "arrival_path" not in policy,
+        "separate arrival profile required",
+    )
     if "arrival_steps" in case:
         import switch_arrival_steps as steps
 
@@ -28,9 +33,32 @@ def check_mode(case, policy):
         )
 
 
-def windows(case, cfg, batch, proof=None):
+def order_pin(batch, request_sha256, workload_sha256, j, protocol):
+    return digest(
+        [
+            "switch-arrival-order/v1",
+            protocol,
+            request_sha256,
+            workload_sha256,
+            j,
+            {k: v for k, v in batch.items() if k != "arrival_order_sha256"},
+        ]
+    )
+
+
+def windows(case, cfg, batch, proof=None, *, profiling=False):
     """Freeze caller-supplied synchronized rank events only after activation release."""
     source = proof if proof is not None else batch
+    require(("arrival_path" in source) == profiling, "missing or unexpected arrival path")
+    if profiling:
+        require("arrival_steps" in case, "arrival profile requires step clocks")
+        if proof is not None:
+            batch["arrival_path"] = deepcopy(proof["arrival_path"])
+        doc = batch["arrival_path"]
+        require(
+            type(doc) is dict and doc.get("sample_id") == batch["sample_id"],
+            "different profile activation",
+        )
     if "arrival_steps" not in case:
         require("arrival_steps" not in source, "unexpected arrival steps")
         return None
@@ -117,6 +145,7 @@ def collect(groups, jobs, width, requests, arm, parts, repeats):
                 events[b] -= 1
         clocks = {k: _clock(v) for k, v in changes.items()}
     bins = defaultdict(list)
+    ordered = []
     for pos, (i, j) in enumerate(jobs):
         r = requests[i][j]
         first = r["first_ms"]
@@ -125,6 +154,7 @@ def collect(groups, jobs, width, requests, arm, parts, repeats):
             part = parts[pos]
             point.extend(_exposure(r, part, clocks[part["replica"]]))
         bins[pos // width, i].append(point)
+        ordered.append(point)
     for (band, i), points in bins.items():
         group = groups.setdefault(
             (band, i), dict(band=band, workload=i, count=len(points), control=[], treatment=[])
@@ -132,6 +162,7 @@ def collect(groups, jobs, width, requests, arm, parts, repeats):
         # P95 is element N//20 in descending order, using zero-based ranks.
         keep = 1 + len(requests[i]) * repeats // 20
         group[arm].append(sorted(points, reverse=True)[:keep])
+    return ordered
 
 
 def _p95(points, count):
@@ -289,18 +320,49 @@ def audit(score, protocol, data):
     require(digest(panel) == digest(score["arrival_tail"]), "changed arrival tail summary")
 
 
-def followup(panel):
+def witness(panel, jobs, rounds):
+    """Match the treatment P95 to the exact same ordinal of the paired control.
+
+    The quantile contrast remains between distributions. No raw request,
+    absolute clock or off-tail identity needs to enter the ledger.
+    """
+    worst = panel["worst"]
+    band = worst["band"]
+    matches = [
+        (point, j, pos)
+        for j, points in enumerate(rounds["treatment"])
+        for pos, point in enumerate(points)
+        if jobs[pos][0] == worst["workload"]
+        and (band is None or pos // panel["width"] == band)
+        and point[0] == worst["treatment"]["ttft_ms"]
+    ]
+    require(matches, "missing arrival P95 witness")
+    point, j, pos = max(matches, key=lambda item: item[0])
+    require(_p95([point], 1) == worst["treatment"], "different arrival P95 witness")
+    return dict(
+        round_index=j + 1,
+        ordinal=pos,
+        ties=len(matches),
+        control=_p95([rounds["control"][j][pos]], 1),
+        treatment=worst["treatment"],
+    )
+
+
+def followup(panel, pair=None):
     """Suggest what to inspect; scheduler overlap does not establish a cause."""
     from switch_rewrite_diagnosis import AXES
 
     worst = panel["worst"]
     if worst["margin"] >= 0:
         return None
-    c, t = worst["control"], worst["treatment"]
+    require(pair is not None, "arrival follow-up needs a matched witness")
+    c, t = pair["control"], pair["treatment"]
     queue = t["queue_ms"] - c["queue_ms"]
     post = t["post_dispatch_ms"] - c["post_dispatch_ms"]
     focus, axes = "collect_step_clocks", "unknown"
-    if queue > max(0, post):
+    if t["ttft_ms"] <= c["ttft_ms"]:
+        focus = "review_absolute_target_or_tail_order"
+    elif queue > max(0, post):
         focus, axes = "check_client_dispatch", "queue"
     elif panel["traced"]:
         delta = [t[k] - c[k] for k in PHASES]
@@ -316,5 +378,7 @@ def followup(panel):
         axes=AXES[axes],
         queue_delta_ms=queue,
         post_dispatch_delta_ms=post,
+        matched_pair=pair,
+        next_audit="joint arrival-path" if panel["traced"] else "capture_ordered_steps",
         causal=False,
     )
