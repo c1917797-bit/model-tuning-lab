@@ -8,6 +8,14 @@ directory for the same study. No caller-authored case or measured records
 are required to start. Record the three answer panels, actual stop counts,
 measured profile, vetoes and next decision. A short run cannot select a winner.
 Do not silently enable a full CPU workload, launch a service or probe devices.
+When CPU benchmarking is requested, run the fixed widths independently with
+`--business-cpu`. Use `--low-peak` for the CPU tiled path on both arms when
+memory is tight. Keep the actual batch width, the original inputs and output
+cap. Record precise work completed per width and whether it is warmup.
+Use `--max-groups` per arm and `--widths` to advance a subset, preserving the
+same output directory. Recover partial journals before repeating measurements.
+Never block small widths on a larger one, promote incomplete business results,
+or compare low-peak timings as if they were the original eager implementation.
 Use [offline intake](../../../../docs/SWITCH_PAIR_RUN.md) for other supported
 architectures and [service evidence review](../../../../docs/SWITCH_LARGE_PAIR.md)
 when the independent service records become available.

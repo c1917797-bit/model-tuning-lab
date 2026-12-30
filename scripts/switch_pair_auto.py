@@ -123,6 +123,23 @@ def _records(folder, context):
             and row["deployment_permitted"] is False,
             "changed CPU experiment history",
         )
+        require(row["session"] == _session(records), "different CPU session")
+        if row.get("progress"):
+            directory = folder / f"study-{row['session']:08d}"
+            for arm, snapshot in row["progress"].items():
+                require(arm in workload.ARMS, "different CPU progress arm")
+                # Check that every retained prefix is present. A process killed
+                # after publishing a group can leave newer valid entries.
+                index = snapshot["last_index"]
+                require(
+                    type(index) is int
+                    and index >= 0
+                    and not directory.is_symlink()
+                    and not (directory / arm).is_symlink(),
+                    "invalid CPU progress directory",
+                )
+                _, pin = workload._read(directory / arm / f"{index:08d}.json")
+                require(pin == snapshot["progress_sha256"], "changed CPU progress prefix")
         if row.get("quality"):
             require(
                 digest(quality.compare(row["answers"])) == digest(row["quality"]), "quality drift"
@@ -185,7 +202,37 @@ def _business_settings(outcome, threads):
     return dict(old_native=native, new_native=native, new_optimized=candidate)
 
 
-def _execute(roots, pair, jobs, audits, identities, suite, row, history, notify):
+def _session(history):
+    # A full fixed-batch pass may span many CLI invocations. The timing journal
+    # belongs to that pass, not to the individual invocation or the next study.
+    if history and history[-1]["record"]["action"] in ("business_partial", "business_blocked"):
+        return history[-1]["record"]["session"]
+    return len(history)
+
+
+def _business_action(progress):
+    if any(p["status"] == "blocked" for p in progress.values()):
+        return "business_blocked"
+    if any(p["status"] != "complete" for p in progress.values()):
+        return "business_partial"
+    return "complete"
+
+
+def _execute(
+    roots,
+    pair,
+    jobs,
+    audits,
+    identities,
+    suite,
+    row,
+    history,
+    notify,
+    *,
+    session_dir=None,
+    max_groups=None,
+    widths=None,
+):
     import torch
 
     ctx = row["context"]
@@ -201,12 +248,14 @@ def _execute(roots, pair, jobs, audits, identities, suite, row, history, notify)
         notify("loading_" + side)
         manifest = pair["manifests"][side]
         with cpu.open_model(
-            roots[side], manifest, audits[side], backend, identities[side]
+            roots[side],
+            manifest,
+            audits[side],
+            backend,
+            identities[side],
+            low_peak=ctx.get("low_peak", False),
         ) as runner:
             counters = models.setdefault(side, runner.model.metadata.copy())
-            if ctx["business"]:
-                longest = max(r["input_tokens"] for r in audits[side]["requests"].values())
-                runner.model.preflight(16, longest, ctx["max_tokens"])
             try:
                 yield runner
             finally:
@@ -224,7 +273,25 @@ def _execute(roots, pair, jobs, audits, identities, suite, row, history, notify)
             cfg, weights_sha256=jobs["arms"][name]["model_sha256"]
         )
         notify("fixed_" + name)
-        raw[name] = workload.acquire(name, runner.generate, max_tokens=ctx["max_tokens"])
+        # Runner.generate preflights the actual padded width and output cap
+        # inside each call. A failed width never stops other widths.
+        binding = digest([ctx, name, row["business_settings"][name], runner.model.metadata])
+        report = workload.resume(
+            name,
+            runner.generate,
+            session_dir / name,
+            binding_sha256=binding,
+            max_tokens=ctx["max_tokens"],
+            max_calls=max_groups,
+            widths=widths,
+        )
+        result = report.pop("record")
+        if result is not None:
+            raw[name] = result
+        index = max(int(p.stem) for p in (session_dir / name).glob("*.json"))
+        row.setdefault("progress", {})[name] = dict(
+            report, binding_sha256=binding, last_index=index
+        )
 
     for side in ("source", "target"):
         manifest = pair["manifests"][side]
@@ -250,12 +317,21 @@ def _execute(roots, pair, jobs, audits, identities, suite, row, history, notify)
                     row["action"] = "quality_veto" if not panel["passed"] else "review_truncation"
                     return
                 notify("tuning")
+                row["fresh_forwards"] = 0
+
+                def measure(cfg):
+                    point = runner.measure(cfg, prompt)
+                    row["fresh_forwards"] += 1
+                    return point
+
                 outcome = row["tuning"] = tune.optimize(
-                    lambda cfg: runner.measure(cfg, prompt),
+                    measure,
                     max_threads=threads,
                     short=ctx["short"],
                     context_sha256=digest(ctx),
                     history=prior,
+                    large=ctx.get("large", False),
+                    journal=session_dir / "forwards" if session_dir is not None else None,
                 )
                 row["action"] = outcome["action"]
                 if row["action"] in ("answer_mismatch", "review_previous_failure"):
@@ -283,6 +359,10 @@ def _execute(roots, pair, jobs, audits, identities, suite, row, history, notify)
         torch.set_num_threads(threads)
         with load("source") as runner:
             fixed(runner, "old_native", settings["old_native"])
+        status = _business_action(row["progress"])
+        if status != "complete":
+            row["action"] = status
+            return
         row["raw_business"] = raw
         row["business"] = workload.compare(raw)
         if not row["business"]["consistent_speedup"]:
@@ -298,6 +378,9 @@ def run(
     threads=4,
     short=False,
     business=False,
+    low_peak=False,
+    max_groups=None,
+    widths=None,
     max_tokens=512,
     labels=None,
     dataset_name="business",
@@ -315,7 +398,18 @@ def run(
     require(
         type(threads) is int
         and 1 <= threads <= max(1, os.cpu_count() or 1)
-        and type(short) is type(business) is bool
+        and type(short) is type(business) is type(low_peak) is bool
+        and (max_groups is None or (business and type(max_groups) is int and max_groups > 0))
+        and (
+            widths is None
+            or (
+                business
+                and type(widths) in (tuple, list)
+                and widths
+                and all(type(b) is int and b in dataset.WIDTHS for b in widths)
+                and len(set(widths)) == len(widths)
+            )
+        )
         and type(max_tokens) is int
         and 1 <= max_tokens <= 2048,
         "invalid CPU budget",
@@ -326,11 +420,24 @@ def run(
     ready = jobs["status"] == "ready_for_local_diagnostic"
     chosen = cpu.choose(pair, backend) if ready else "none"
     context = _context(jobs, chosen, suite, threads, short, business, max_tokens)
+    require(not low_peak or not ready or chosen == "native", "low-peak mode requires native CPU")
+    context.update(
+        low_peak=low_peak,
+        large=bool(
+            ready and threads >= 3 and pair["manifests"]["target"]["parameter_count"] >= 10**9
+        ),
+        runtime_threads={
+            k: os.environ.get(k)
+            for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+        },
+        affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
+    )
     folder = base / digest(context)
     history = _records(folder, context)
     row = dict(
         schema="switch-auto-pair/v1",
         sequence=len(history),
+        session=_session(history),
         context=context,
         previous=history[-1]["sha256"] if history else None,
         jobs=jobs,
@@ -365,7 +472,20 @@ def run(
     start = time.monotonic_ns()
     try:
         with _threads(threads):
-            _execute(roots, pair, jobs, audits, identities, suite, row, history, notify)
+            _execute(
+                roots,
+                pair,
+                jobs,
+                audits,
+                identities,
+                suite,
+                row,
+                history,
+                notify,
+                session_dir=folder / f"study-{row['session']:08d}",
+                max_groups=max_groups,
+                widths=widths,
+            )
     except Exception as error:
         row.update(action="incomplete", error=type(error).__name__)
         _store(folder, row)
@@ -391,6 +511,9 @@ def summary(stored):
         stops=row.get("stops"),
         selected=tuning.get("selected") if row["action"] == "cpu_candidate_only" else None,
         measured_forwards=tuning.get("forward_calls", 0),
+        fresh_forwards=row.get("fresh_forwards", 0),
+        low_peak=row["context"].get("low_peak", False),
+        batch_progress={k: v["batches"] for k, v in row.get("progress", {}).items()},
         prior_observations=tuning.get("prior_observations", 0),
         business_measured=bool(row.get("business")),
         service_training=False,
@@ -416,6 +539,23 @@ def main(argv=None):
         help="expensive 357-row four-width CPU generation",
     )
     cli.add_argument("--max-tokens", type=int, default=512, help="business generation cap")
+    cli.add_argument(
+        "--low-peak",
+        action="store_true",
+        help="tile native CPU attention and output projection without splitting batches",
+    )
+    cli.add_argument(
+        "--max-groups",
+        type=int,
+        help="business batch attempts per arm this invocation, including warmup",
+    )
+    cli.add_argument(
+        "--widths",
+        type=int,
+        choices=dataset.WIDTHS,
+        nargs="+",
+        help="business widths to advance this invocation",
+    )
     cli.add_argument("--labels", type=Path)
     cli.add_argument(
         "--dataset",

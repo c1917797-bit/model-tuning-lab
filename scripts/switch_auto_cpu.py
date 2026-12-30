@@ -94,9 +94,13 @@ def _stops(generation, end, encoder):
 
 
 @contextmanager
-def open_model(root, manifest, audit, backend, identities):
+def open_model(root, manifest, audit, backend, identities, *, low_peak=False):
     import torch
 
+    require(
+        type(low_peak) is bool and (not low_peak or backend == "native"),
+        "low-peak mode requires the native CPU backend",
+    )
     require(files._inventory(root) == identities, "model files changed before CPU execution")
     meta, hashes = checkpoint._read(root)
     require(
@@ -126,7 +130,7 @@ def open_model(root, manifest, audit, backend, identities):
     if backend == "native":
         from switch_auto_native import Native
 
-        model = Native(root, manifest)
+        model = Native(root, manifest, low_peak=low_peak)
     else:
         from switch_auto_stream import Model
 

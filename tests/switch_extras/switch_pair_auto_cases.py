@@ -205,7 +205,109 @@ class ActivePair(unittest.TestCase):
         self.assertEqual(row["action"], "quality_veto")
         self.assertEqual(opened.call_count, 2)
         self.assertEqual(row["models"]["target"]["prefill_calls"], 3)
-        runner.model.preflight.assert_called_with(16, 42, 36)
+        runner.model.preflight.assert_not_called()
+        runner.generate.assert_not_called()
+
+    def test_partial_business_resumes_per_width_and_reuses_timing_journal(self):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        import switch_auto_review as review
+
+        app = self.app
+        for d, seed in ((self.src, 723), (self.dst, 724)):
+            fx.make_bundle(d, seed=seed)
+        widths = []
+        allow = False
+        measures = []
+
+        class Fake:
+            generations = prefills = decodes = 0
+
+            def acquire(self, name, suite):
+                answers = {r["prompt"]: r["answer"] for r in suite}
+                return app.quality.acquire(name, suite, lambda p, limit: answers[p]), dict(
+                    requests=12, natural_stops=12
+                )
+
+            def measure(self, cfg, prompt):
+                measures.append(cfg)
+                return dict(
+                    latency_ns=900 if cfg["optimized"] else 1000,
+                    profile_ns=dict(lm_head=200),
+                    answers_sha256="b" * 64,
+                )
+
+            def generate(self, prompts, cap):
+                widths.append(len(prompts))
+                if len(prompts) == 16 and not allow:
+                    raise MemoryError("isolated width")
+                return [dict(text="ok", token_count=1, stop=True, first_ns=1) for _ in prompts]
+
+        @contextmanager
+        def opened(root, manifest, audit, backend, identities, *, low_peak=False):
+            self.assertTrue(low_peak)
+            runner = Fake()
+            runner.model = SimpleNamespace(
+                metadata=dict(weights_sha256=manifest["weights_sha256"], low_peak=low_peak)
+            )
+            yield runner
+
+        def run(**opts):
+            return app.run(
+                self.src, self.dst, self.out, business=True, low_peak=True, threads=1, **opts
+            )
+
+        with (
+            patch.object(app.cpu, "choose", return_value="native"),
+            patch.object(app.cpu, "open_model", opened),
+        ):
+            one = run(max_groups=4)
+            self.assertEqual(one["record"]["action"], "business_blocked")
+            self.assertEqual(widths, [1, 5, 8, 16] * 3)
+            self.assertEqual(len(measures), 8)
+            self.assertEqual(one["record"]["fresh_forwards"], 8)
+            self.assertFalse(app.summary(one)["business_measured"])
+            self.assertEqual(list(app._priors([one])), [])
+            allow = True
+            two = run(max_groups=1, widths=[16])
+            self.assertEqual(two["record"]["action"], "business_partial")
+            self.assertEqual(two["record"]["fresh_forwards"], 0)
+            self.assertEqual(widths[-3:], [16, 16, 16])
+            self.assertEqual(len(measures), 8)
+            for report in two["record"]["progress"].values():
+                self.assertEqual([x["completed_groups"] for x in report["batches"]], [1] * 4)
+                self.assertEqual(report["attempts"][0]["group"], 0)
+            folder = next(self.out.iterdir())
+            self.assertEqual(
+                review.review(folder, expect=two["sha256"])["records"][1]["action"],
+                "business_partial",
+            )
+            live = folder / "study-00000000" / "new_native"
+            summary = review.batch_progress(
+                live, expect=two["record"]["progress"]["new_native"]["progress_sha256"]
+            )
+            self.assertEqual(summary["batches"][-1]["sections"]["warmup_primary"]["slots"], 16)
+            self.assertEqual(summary["status"], "partial")
+            self.assertFalse(summary["performance_evidence"])
+            with self.assertRaisesRegex(ValueError, "progress pin"):
+                review.batch_progress(
+                    live, expect=one["record"]["progress"]["new_native"]["progress_sha256"]
+                )
+            # Losing a whole tail after the last stored receipt must not reset a width.
+            (folder / "study-00000000" / "new_native" / "00000005.json").unlink()
+            with self.assertRaises((ValueError, OSError)):
+                run(max_groups=1)
+
+    def test_budget_and_width_validation_before_intake(self):
+        for opts in (
+            dict(max_groups=1),
+            dict(widths=[16]),
+            dict(business=True, widths=[5, 5]),
+            dict(business=True, widths=[True]),
+            dict(business=True, max_groups=0),
+        ):
+            with self.subTest(opts=opts), self.assertRaisesRegex(ValueError, "invalid CPU budget"):
+                self.app.run(self.src, self.dst, self.out, **opts)
 
     def test_memory_and_stop_contracts(self):
         cpu = self.app.cpu

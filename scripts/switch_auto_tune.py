@@ -1,12 +1,17 @@
 """Adaptive paired CPU measurements for one model and one frozen batch."""
 
 from copy import deepcopy
+import json
 import math
+import os
+from pathlib import Path
 import statistics
+import tempfile
 
 from switch_planner import search, transfer
-from switch_trial import digest, require
+from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
+import switch_weight_files as files
 
 SCHEMA = "switch-auto-tune/v1"
 
@@ -15,8 +20,11 @@ def _cfg(n, optimized):
     return dict(threads=n, optimized=optimized)
 
 
-def _pool(limit):
-    return [_cfg(n, mode) for n in sorted({1, limit // 2} - {limit, 0}) for mode in (False, True)]
+def _pool(limit, large=False):
+    sizes = {(limit + 1) // 2, (3 * limit + 3) // 4} if large else {1, limit // 2}
+    return [
+        _cfg(n, mode) for n in sorted(sizes) if int(large) < n < limit for mode in (False, True)
+    ]
 
 
 def _sample(row, phases):
@@ -90,7 +98,7 @@ def _review(raw, short, reference):
     )
 
 
-def _history(entries, limit, context):
+def _history(entries, limit, context, large=False):
     observations = []
     seen = set()
     blocked = False
@@ -100,6 +108,7 @@ def _history(entries, limit, context):
             and entry["context_sha256"] == context
             and type(entry["max_threads"]) is int
             and entry["max_threads"] == limit
+            and entry.get("large", False) is large
             and type(entry["short"]) is bool
             and entry["sha256"] == digest({k: v for k, v in entry.items() if k != "sha256"}),
             "different CPU history context or changed entry",
@@ -118,7 +127,7 @@ def _history(entries, limit, context):
             )
             allowed.remove(raw["config"])
             if not i:
-                allowed = _pool(limit)
+                allowed = _pool(limit, large)
             review = _review(raw, entry["short"], reference)
             if not review["answer_match"]:
                 blocked = True
@@ -171,19 +180,145 @@ def _rank(previous, current, pool, limit, remaining):
     return sorted(ranked, key=lambda s: (s["two"], s["prior"], s["one"]), reverse=True)
 
 
-def optimize(measure, *, max_threads, history=(), short=False, context_sha256=None):
-    """Call measure(config) with the same input batch throughout one local run."""
+class _Journal:
+    """Single-writer local snapshots. Persist each validated forward before starting another."""
+
+    def __init__(self, path, replay, protocol):
+        require(not replay or path is not None, "replay requires a forward journal")
+        self.path = None
+        self.cursor = 0
+        self.replay = replay
+        self.body = dict(
+            schema="switch-auto-forwards/v1", protocol=protocol, rows=[], result_sha256=None
+        )
+        if path is None:
+            return
+        require(
+            bound_sha(protocol["context_sha256"]), "bind model, workload and host before resuming"
+        )
+        require(not os.fspath(path).replace("\\", "/").startswith("//"), "local journal required")
+        self.path = Path(os.path.abspath(path))
+        for folder in reversed(self.path.parents):
+            if folder.exists():
+                require(
+                    files._plain(folder.lstat()) and not folder.is_symlink(),
+                    "linked journal folder",
+                )
+        if self.path.is_symlink():
+            raise ValueError("linked journal")
+        if self.path.exists():
+            identity = files._identity(self.path.lstat())
+            require(0 < identity[2] <= files.MAX_JSON, "invalid forward journal length")
+            with files._reader(self.path, identity) as f:
+                stored = json.loads(f.read(), object_pairs_hook=files._unique)
+            body = stored["body"]
+            require(
+                stored.keys() == {"body", "sha256"}
+                and digest(body) == stored["sha256"]
+                and body.keys() == self.body.keys()
+                and body["schema"] == self.body["schema"]
+                and digest(body["protocol"]) == digest(protocol)
+                and type(body["rows"]) is list
+                and len(body["rows"]) <= 24,
+                "changed forward journal or protocol",
+            )
+            self.body = body
+        require(
+            not replay or bound_sha(self.body["result_sha256"]), "missing complete forward journal"
+        )
+
+    def _save(self):
+        if self.path is None:
+            return
+        require(not self.replay, "cannot modify a replay")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = dict(body=self.body, sha256=digest(self.body))
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self.path.parent, delete=False, suffix=".tmp"
+        ) as f:
+            json.dump(payload, f, allow_nan=False, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f.name, self.path)
+
+    def sample(self, measure, config, phases, trial, round_index, arm):
+        request = dict(
+            index=self.cursor,
+            trial=trial,
+            round=round_index,
+            arm=arm,
+            warmup=round_index == 0,
+            config=config,
+        )
+        rows = self.body["rows"]
+        if self.cursor < len(rows):
+            row = rows[self.cursor]
+            require(digest(row["request"]) == digest(request), "changed CPU forward order")
+            sample = _sample(row["measurement"], phases)
+        else:
+            require(not self.replay and self.body["result_sha256"] is None, "missing CPU forward")
+            sample = _sample(deepcopy(measure(config.copy())), phases)
+            rows.append(dict(request=request, measurement=sample))
+            self._save()
+        self.cursor += 1
+        return sample
+
+    def finish(self, result):
+        require(self.cursor == len(self.body["rows"]), "extra CPU forward")
+        if self.body["result_sha256"] is None:
+            self.body["result_sha256"] = digest(result)
+            self._save()
+        else:
+            require(self.body["result_sha256"] == digest(result), "changed CPU tuning result")
+        return result
+
+
+def optimize(
+    measure,
+    *,
+    max_threads,
+    history=(),
+    short=False,
+    context_sha256=None,
+    large=False,
+    journal=None,
+    replay=False,
+):
+    """Use one frozen CPU batch. Reuse a journal only to finish or replay the same run.
+
+    With large=True, full search needs at least three available threads. The
+    caller supplies a context digest binding model, input, backend and host.
+    A fresh independent experiment requires a fresh journal path.
+    """
     require(
         type(max_threads) is int
         and 0 < max_threads < 2**31
         and type(short) is bool
+        and type(large) is bool
+        and type(replay) is bool
+        and (not large or short or max_threads >= 3)
         and (context_sha256 is None or bound_sha(context_sha256)),
         "invalid CPU budget",
     )
     native = _cfg(max_threads, False)
     first = _cfg(max_threads, True)
     raw, trials, rankings = [], [], []
-    previous, blocked = _history(history, max_threads, context_sha256)
+    history = list(history)
+    previous, blocked = _history(history, max_threads, context_sha256, large)
+    log = _Journal(
+        journal,
+        replay,
+        dict(
+            context_sha256=context_sha256,
+            large=large,
+            short=short,
+            max_threads=max_threads,
+            history_sha256=digest(history),
+            scripts={k: script_id("switch_" + k + ".py") for k in ("auto_tune", "planner")},
+        )
+        if journal is not None
+        else {},
+    )
 
     def finish(action, choice=None):
         entry = None
@@ -195,30 +330,34 @@ def optimize(measure, *, max_threads, history=(), short=False, context_sha256=No
                 short=short,
                 trials=raw,
             )
+            if large:
+                entry["large"] = True
             entry["sha256"] = digest(entry)
-        return dict(
-            scope="cpu_diagnostic",
-            action=action,
-            short=short,
-            selected=choice or native,
-            performance_pass=choice is not None,
-            margin_order=["median_latency", "pooled_latency", "maximum_latency"],
-            forward_calls=sum(2 * len(t["rounds"]) for t in raw),
-            trials=trials,
-            rankings=rankings,
-            history_entry=entry,
-            prior_observations=len(previous),
-            service_evidence=False,
-            service_training=False,
-            deployment_permitted=False,
-            device_requested=False,
+        return log.finish(
+            dict(
+                scope="cpu_diagnostic",
+                action=action,
+                short=short,
+                selected=choice or native,
+                performance_pass=choice is not None,
+                margin_order=["median_latency", "pooled_latency", "maximum_latency"],
+                forward_calls=sum(2 * len(t["rounds"]) for t in raw),
+                trials=trials,
+                rankings=rankings,
+                history_entry=entry,
+                prior_observations=len(previous),
+                service_evidence=False,
+                service_training=False,
+                deployment_permitted=False,
+                device_requested=False,
+            )
         )
 
     if blocked:
         return finish("review_previous_failure")
     pool = [
         c
-        for c in _pool(max_threads)
+        for c in _pool(max_threads, large)
         if not any(r["config"] == c and r["gain"] <= 0 for r in previous)
     ]
     cfg = first
@@ -233,7 +372,7 @@ def optimize(measure, *, max_threads, history=(), short=False, context_sha256=No
                 order.reverse()
             row = {}
             for arm, setting in order:
-                row[arm] = _sample(deepcopy(measure(setting.copy())), phases)
+                row[arm] = log.sample(measure, setting, phases, step, i, arm)
                 if reference is None:
                     reference = row[arm]["answers_sha256"]
                     phases = row[arm]["profile_ns"].keys()

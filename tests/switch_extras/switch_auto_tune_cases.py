@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -149,3 +150,131 @@ class Tuning(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 tune.optimize(lambda _: dict(sample(100), **bad), max_threads=1)
+
+    def test_large_adaptive_thread_floor_and_legacy_history(self):
+        key = digest("input")
+        for limit in (3, 4, 8, 33, 48, 128):
+            with self.subTest(limit=limit):
+                self.measurements.clear()
+                run = tune.optimize(self.measure, max_threads=limit, context_sha256=key, large=True)
+                self.assertEqual(len(self.measurements), 24)
+                self.assertEqual(len(run["rankings"]), 2)
+                self.assertTrue(
+                    all(
+                        max(2, (limit + 1) // 2) <= m["threads"] <= limit for m in self.measurements
+                    )
+                )
+                allowed = {n for n in ((limit + 1) // 2, (3 * limit + 3) // 4) if n < limit}
+                self.assertEqual(
+                    {
+                        (s["config"]["threads"], s["config"]["optimized"])
+                        for s in run["rankings"][0]
+                    },
+                    {(n, b) for n in allowed for b in (True, False)},
+                )
+                self.assertTrue(run["history_entry"]["large"])
+                with self.assertRaises(ValueError):
+                    tune.optimize(
+                        None, max_threads=limit, context_sha256=key, history=[run["history_entry"]]
+                    )
+        for limit in (1, 2):
+            with self.assertRaises(ValueError):
+                tune.optimize(None, max_threads=limit, large=True)
+        old = tune.optimize(self.measure, max_threads=4, context_sha256=key)
+        self.assertNotIn("large", old["history_entry"])
+        self.assertEqual({c["config"]["threads"] for c in old["rankings"][0]}, {1, 2})
+        with self.assertRaises(ValueError):
+            tune.optimize(
+                None, max_threads=4, context_sha256=key, large=True, history=[old["history_entry"]]
+            )
+
+    def test_each_forward_is_durable_and_interrupted_search_resumes_exactly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run" / "forwards.json"
+            args = dict(max_threads=48, large=True, context_sha256=digest("job"))
+            expected = tune.optimize(self.measure, **args)
+            calls = self.measurements[:]
+            self.measurements.clear()
+
+            def partial(cfg):
+                if len(self.measurements) == 13:
+                    raise RuntimeError("interrupted")
+                return self.measure(cfg)
+
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                tune.optimize(partial, journal=path, **args)
+            snapshot = path.read_bytes()
+            rows = json.loads(snapshot)["body"]["rows"]
+            self.assertEqual([x["request"]["config"] for x in rows], calls[:13])
+            self.assertEqual([x["request"]["index"] for x in rows], list(range(13)))
+            self.assertEqual(
+                [i for i, x in enumerate(rows) if x["request"]["warmup"]], [0, 1, 8, 9]
+            )
+            for drift in (
+                dict(replay=True),
+                dict(context_sha256=digest("other")),
+                dict(large=False),
+                dict(short=True),
+                dict(max_threads=24),
+                dict(history=[expected["history_entry"]]),
+            ):
+                with self.assertRaises(ValueError):
+                    tune.optimize(
+                        lambda _: self.fail("measured"), journal=path, **dict(args, **drift)
+                    )
+            self.assertEqual(path.read_bytes(), snapshot)
+            actual = tune.optimize(self.measure, journal=path, **args)
+            self.assertEqual(self.measurements, calls)
+            self.assertEqual(actual, expected)
+            sealed = path.read_bytes()
+            self.assertEqual(tune.optimize(None, replay=True, journal=path, **args), expected)
+            self.assertEqual(tune.optimize(None, journal=path, **args), expected)
+            self.assertEqual(path.read_bytes(), sealed)
+
+    def test_tampering_with_journal_measurement_selection_or_final_seal_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "local.json"
+            args = dict(max_threads=8, large=True, context_sha256=digest("job"), journal=path)
+            tune.optimize(self.measure, **args)
+            saved = json.loads(path.read_bytes())
+            for fault in ("time", "order", "extra", "missing", "seal"):
+                doc = deepcopy(saved)
+                rows = doc["body"]["rows"]
+                if fault == "time":
+                    rows[0]["measurement"]["latency_ns"] += 1
+                elif fault == "order":
+                    rows[11]["request"]["config"]["threads"] = 1
+                elif fault == "extra":
+                    rows.append(rows[0])
+                elif fault == "missing":
+                    rows.pop()
+                else:
+                    doc["body"]["result_sha256"] = digest("different")
+                if fault != "time":
+                    doc["sha256"] = digest(doc["body"])
+                path.write_text(json.dumps(doc))
+                with self.subTest(fault=fault), self.assertRaises(ValueError):
+                    tune.optimize(None, replay=True, **args)
+
+    def test_short_and_answer_failure_are_replayable_but_not_approved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for short in (True, False):
+                path = Path(tmp) / ("short" if short else "wrong")
+                args = dict(
+                    max_threads=8,
+                    large=True,
+                    context_sha256=digest("job"),
+                    journal=path,
+                    short=short,
+                )
+
+                def check(cfg):
+                    return sample(
+                        100, answer="native" if short or not cfg["optimized"] else "different"
+                    )
+
+                result = tune.optimize(check, **args)
+                self.assertEqual(result["action"], "short_budget" if short else "answer_mismatch")
+                self.assertEqual(result["forward_calls"], 4 if short else 2)
+                self.assertFalse(result["performance_pass"] or result["deployment_permitted"])
+                self.assertEqual(tune.optimize(None, replay=True, **args), result)

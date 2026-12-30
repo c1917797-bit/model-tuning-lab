@@ -10,7 +10,11 @@ import switch_weight_files as files
 from switch_trial import require
 
 
-def _reserve(cfg, batch, width, span):
+QUERY_BLOCK = 64
+HEAD_BLOCK = 32
+
+
+def _reserve(cfg, batch, width, span, *, low_peak=False):
     """Conservative FP32 headroom after loading weights, not a measured peak."""
     from switch_auto_cpu import _available
 
@@ -35,12 +39,27 @@ def _reserve(cfg, batch, width, span):
     dense = width * (8 * cfg.hidden_size + 4 * cfg.intermediate_size)
     padded = ((width + 63) // 64) * 64
     gdn = padded * heads * (8 * (dk + dv) + 4 * 64)
-    needed = 4 * batch * (kv + states + logits + eager + dense + gdn) + (1 << 30)
+    if low_peak:
+        # We keep KV/state for all layers, but only one layer's temporary arrays.
+        # HF can still build a full shared causal/padding mask. Budget its creation
+        # plus layer residuals, repeated GQA keys/values and an SDPA math fallback.
+        shared = 4 * width * span + 4 * width * cfg.hidden_size
+        qkv = (8 * width + 2 * span) * cfg.num_attention_heads * cfg.head_dim
+        scores = 4 * cfg.num_attention_heads * min(width, QUERY_BLOCK) * span
+        recurrence = gdn + 4 * heads * dk * dv
+        backbone = shared + max(qkv + scores, recurrence, dense)
+        # After the backbone returns, only hidden states, cache and one logits
+        # block are live. Include the last-token copy on both arms.
+        output = width * cfg.hidden_size + (min(width, HEAD_BLOCK) + 1) * cfg.vocab_size
+        scratch = max(backbone, output)
+    else:
+        scratch = logits + eager + dense + gdn
+    needed = 4 * batch * (kv + states + scratch) + (1 << 30)
     require(_available() >= needed, "insufficient CPU memory for padded FP32 forward")
     return needed
 
 
-def _text(root, manifest):
+def _text(root, manifest, *, low_peak=False):
     import torch
     from safetensors import safe_open
     from transformers.models.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
@@ -61,7 +80,7 @@ def _text(root, manifest):
         "unsupported CPU model configuration",
     )
     cfg = Qwen3_5TextConfig.from_dict(text)
-    cfg._attn_implementation = "eager"
+    cfg._attn_implementation = "sdpa" if low_peak else "eager"
     with torch.device("meta"):
         model = Qwen3_5ForCausalLM(cfg)
     # Strict parameter loading alone leaves nonpersistent RoPE buffers on meta.
@@ -100,22 +119,153 @@ def _text(root, manifest):
     return model.eval().requires_grad_(False)
 
 
+def _tiles(
+    query,
+    key,
+    value,
+    attn_mask=None,
+    dropout_p=0.0,
+    is_causal=False,
+    *,
+    scale=None,
+    enable_gqa=False,
+):
+    """Bound even CPU SDPA's math fallback. The full key sequence is always visible."""
+    import torch
+    from torch.nn.functional import scaled_dot_product_attention
+
+    require(
+        all(
+            t.ndim == 4 and t.device.type == "cpu" and t.dtype == torch.float32
+            for t in (query, key, value)
+        )
+        and key.shape == value.shape
+        and key.shape[0] == query.shape[0]
+        and key.shape[-1] == query.shape[-1]
+        and dropout_p == 0,
+        "unsupported CPU SDPA inputs",
+    )
+    batch, heads, length, _ = query.shape
+    span = key.shape[2]
+    require(
+        (not is_causal or (attn_mask is None and span == length))
+        and (
+            attn_mask is None
+            or (
+                attn_mask.ndim in (2, 4)
+                and attn_mask.shape[-1] == span
+                and attn_mask.shape[-2] in (1, length)
+                and (
+                    attn_mask.ndim == 2
+                    or (attn_mask.shape[0] in (1, batch) and attn_mask.shape[1] == 1)
+                )
+            )
+        ),
+        "unsupported CPU SDPA mask",
+    )
+    if key.shape[1] != heads:
+        require(enable_gqa and heads % key.shape[1] == 0, "unsupported CPU GQA")
+        groups = heads // key.shape[1]
+        key = key.repeat_interleave(groups, dim=1)
+        value = value.repeat_interleave(groups, dim=1)
+    output = torch.empty_like(query)
+    for start in range(0, length, QUERY_BLOCK):
+        end = min(start + QUERY_BLOCK, length)
+        mask = attn_mask
+        if is_causal:
+            # A local is_causal=True would incorrectly reset query positions
+            # to zero at every tile. Use the original absolute row indices.
+            mask = (
+                torch.arange(span, device="cpu") <= torch.arange(start, end, device="cpu")[:, None]
+            )
+        elif mask is not None and mask.shape[-2] != 1:
+            mask = mask[..., start:end, :]
+        output[:, :, start:end] = scaled_dot_product_attention(
+            query[:, :, start:end], key, value, attn_mask=mask, scale=scale
+        )
+    return output
+
+
+def _bounded(model, options, optimized, span):
+    """One official backbone pass. Scope dispatch to this thread and this call."""
+    import torch
+
+    batch, width = options["input_ids"].shape
+    cfg = model.config
+    require(
+        cfg._attn_implementation == "sdpa" and not torch.is_autocast_enabled("cpu"),
+        "expected low-peak FP32 SDPA execution",
+    )
+
+    class Dispatch(torch.overrides.TorchFunctionMode):
+        calls = 0
+
+        def __torch_function__(self, func, types, args=(), kwargs=None):
+            kwargs = kwargs or {}
+            if func is torch.nn.functional.scaled_dot_product_attention:
+                q = args[0] if args else kwargs["query"]
+                k = args[1] if len(args) > 1 else kwargs["key"]
+                require(
+                    q.shape == (batch, cfg.num_attention_heads, width, cfg.head_dim)
+                    and k.shape[-2] == span,
+                    "different SDPA batch or cache span",
+                )
+                self.calls += 1
+                return _tiles(*args, **kwargs)
+            return func(*args, **kwargs)
+
+    dispatch = Dispatch()
+    with dispatch:
+        out = model.model(**options)
+    require(
+        dispatch.calls == cfg.layer_types.count("full_attention") > 0,
+        "inactive bounded CPU attention",
+    )
+    hidden = out.last_hidden_state
+    require(
+        hidden.shape == (batch, width, cfg.hidden_size) and hidden.dtype == torch.float32,
+        "different CPU hidden states",
+    )
+    start = width - 1 if optimized else 0
+    for offset in range(start, width, HEAD_BLOCK):
+        end = min(offset + HEAD_BLOCK, width)
+        scores = model.lm_head(hidden[:, offset:end])
+        require(
+            scores.shape == (batch, end - offset, cfg.vocab_size)
+            and scores.dtype == torch.float32
+            and scores.device.type == "cpu",
+            "different CPU output projection",
+        )
+        if end == width:
+            last = scores[:, -1, :].clone()
+        del scores
+    return last, out
+
+
 class Native:
     """One model at a time. Generation and profile collection always use the CPU."""
 
-    def __init__(self, path, manifest):
+    low_peak = False
+
+    def __init__(self, path, manifest, *, low_peak=False):
         import torch
 
         require(torch.__version__.endswith("+cpu"), "CPU-only torch required")
         import transformers
 
         root = Path(path)
-        self.model = _text(root, manifest)
+        require(type(low_peak) is bool, "boolean low-peak CPU switch required")
+        self.low_peak = low_peak
+        self.model = _text(root, manifest, low_peak=low_peak)
         self.metadata = dict(
             backend="transformers_qwen3_5_cpu",
             torch=str(torch.__version__),
             transformers=transformers.__version__,
             compute="fp32",
+            low_peak=low_peak,
+            attention="cpu_sdpa_tiles" if low_peak else "eager",
+            query_block=QUERY_BLOCK if low_peak else None,
+            projection_block=HEAD_BLOCK if low_peak else None,
             implementation_sha256=hashlib.sha256(
                 Path(
                     __import__(type(self.model).__module__, fromlist=["__file__"]).__file__
@@ -134,7 +284,7 @@ class Native:
         require(
             type(width) is int and type(limit) is int and limit > 0, "invalid CPU generation cap"
         )
-        return _reserve(self.model.config, batch, width, width + limit)
+        return _reserve(self.model.config, batch, width, width + limit, low_peak=self.low_peak)
 
     def close(self):
         self.model = None
@@ -179,10 +329,10 @@ class Native:
                 len(mask) == len(input_ids) and all(len(row) == span for row in mask),
                 "invalid CPU mask shape",
             )
-        _reserve(self.model.config, len(input_ids), width, span)
+        _reserve(self.model.config, len(input_ids), width, span, low_peak=self.low_peak)
         batch = torch.tensor(input_ids, dtype=torch.long, device="cpu")
         require(batch.ndim == 2 and 0 < batch.shape[1] <= self.limit, "invalid CPU input length")
-        options = dict(input_ids=batch, use_cache=cached, logits_to_keep=1 if optimized else 0)
+        options = dict(input_ids=batch, use_cache=cached)
         if mask is not None:
             options["attention_mask"] = torch.tensor(mask, dtype=torch.long, device="cpu")
         if cache is not None:
@@ -190,12 +340,15 @@ class Native:
         handles = self._hooks() if profile else []
         try:
             with torch.inference_mode():
-                out = self.model(**options)
-                require(
-                    out.logits.shape[1] == (1 if optimized else batch.shape[1]),
-                    "inactive logits selection",
-                )
-                last = out.logits[:, -1, :].clone()
+                if self.low_peak:
+                    last, out = _bounded(self.model, options, optimized, span)
+                else:
+                    out = self.model(**options, logits_to_keep=1 if optimized else 0)
+                    require(
+                        out.logits.shape[1] == (1 if optimized else batch.shape[1]),
+                        "inactive logits selection",
+                    )
+                    last = out.logits[:, -1, :].clone()
                 require(
                     last.device.type == "cpu" and torch.isfinite(last).all().item(),
                     "nonfinite or non-CPU logits",

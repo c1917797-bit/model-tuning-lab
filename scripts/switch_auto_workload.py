@@ -7,7 +7,11 @@ truncation and device placement are not established by this interface.
 
 from fractions import Fraction
 import hashlib
+import json
+import os
+from pathlib import Path
 import statistics
+import tempfile
 import time
 
 import switch_pair_risk as risk
@@ -237,6 +241,212 @@ def acquire(arm, generate, *, max_tokens=512):
             ]
         )
     return _report(arm, workload, max_tokens, measurements)
+
+
+def _publish(folder, index, body):
+    """Atomic no-clobber publication. Windows rename rejects an existing target."""
+    pin = digest(body)
+    tmp = tempfile.NamedTemporaryFile(dir=folder, prefix=".pending-", delete=False)
+    path = Path(tmp.name)
+    try:
+        with tmp:
+            tmp.write(json.dumps(dict(body, sha256=pin), allow_nan=False).encode())
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        target = folder / f"{index:08}.json"
+        if os.name == "nt":
+            os.rename(path, target)
+        else:
+            os.link(path, target)
+    finally:
+        path.unlink(missing_ok=True)
+    return pin
+
+
+def _read(path):
+    require(
+        not path.is_symlink() and path.is_file() and path.stat().st_size <= 65536,
+        "invalid CPU progress file",
+    )
+    obj = json.loads(path.read_bytes(), object_pairs_hook=dataset._unique)
+    require(type(obj) is dict, "invalid CPU progress object")
+    pin = obj.pop("sha256", None)
+    require(pin == digest(obj), "changed CPU progress")
+    return obj, pin
+
+
+def _position(index, pin, width, count, workload):
+    i = dataset.WIDTHS.index(width)
+    main = workload["batches"][i]["groups"]
+    groups = main + workload["coverage"][i]["groups"]
+    turn, group = divmod(count, len(groups))
+    require(turn <= REPEATS, "excess CPU groups")
+    keys = groups[group]
+    return dict(
+        index=index,
+        previous_sha256=pin,
+        batch=width,
+        round=turn,
+        group=group,
+        section="primary" if group < len(main) else "coverage",
+        keys_sha256=digest(keys),
+    ), keys
+
+
+_ERRORS = ("MemoryError", "RuntimeError", "ValueError", "TimeoutError", "CallbackError")
+
+
+def _attempt(position, error, measurement):
+    rows = measurement["rows"] if measurement else []
+    return dict(
+        **position,
+        error_type=error,
+        wall_ns=measurement["wall_ns"] if measurement else None,
+        first_ns=[r["first_ns"] for r in rows],
+        token_counts=[r["token_count"] for r in rows],
+        output_tokens=sum(r["token_count"] for r in rows) if measurement else None,
+        stopped=sum(r["stop"] for r in rows) if measurement else None,
+    )
+
+
+def resume(
+    arm,
+    generate,
+    folder,
+    *,
+    binding_sha256,
+    max_tokens=512,
+    max_calls=None,
+    widths=None,
+    expected_sha256=None,
+):
+    """Resume one arm in a private local directory. Budget counts attempts, including failures.
+
+    The caller pins the runner, checkpoint, tokenizer and settings in binding_sha256.
+    Pin the previous progress_sha256 externally to detect rollback or wholesale replacement.
+    With max_calls=0 only inspect an existing journal. No result is service evidence.
+    """
+    allowed = dataset.WIDTHS if widths is None else widths
+    require(
+        arm in ARMS
+        and type(max_tokens) is int
+        and 0 < max_tokens < 2**31
+        and (max_calls is None or (type(max_calls) is int and max_calls >= 0))
+        and (max_calls == 0 or callable(generate))
+        and bound_sha(binding_sha256)
+        and (expected_sha256 is None or bound_sha(expected_sha256))
+        and type(allowed) in (tuple, list)
+        and allowed
+        and all(type(w) is int and w in dataset.WIDTHS for w in allowed)
+        and len(allowed) == len(set(allowed)),
+        "invalid CPU progress parameters",
+    )
+    allowed = set(allowed)
+    prompts = dataset.corpus()
+    workload = dataset._workload(prompts)
+    header = dict(
+        schema="switch-cpu-progress/v1",
+        arm=arm,
+        binding_sha256=binding_sha256,
+        max_tokens=max_tokens,
+        dataset_sha256=dataset.SHA256,
+        workload_sha256=digest(workload),
+        script_sha256=script_id("switch_auto_workload.py"),
+        repeats=REPEATS,
+        warmups=1,
+    )
+    folder = Path(folder)
+    require(
+        not str(folder).startswith(("//", "\\\\")) and not folder.is_symlink(),
+        "expected private local CPU progress folder",
+    )
+    if max_calls != 0 and expected_sha256 is None:
+        folder.mkdir(parents=True, exist_ok=True)
+    require(folder.is_dir(), "missing CPU progress folder")
+    entries = sorted(p for p in folder.iterdir() if not p.name.startswith(".pending-"))
+    require(
+        all(p.name == f"{i:08}.json" for i, p in enumerate(entries)),
+        "missing or unexpected CPU progress entry",
+    )
+    if entries:
+        _, pin = _read(entries[0])
+        require(pin == digest(header), "CPU binding, script or workload changed")
+    else:
+        require(max_calls != 0 and expected_sha256 is None, "missing CPU progress header")
+        pin = _publish(folder, 0, header)
+
+    groups = {w: [] for w in dataset.WIDTHS}
+    errors = dict.fromkeys(groups)
+    totals = {w: ((dataset.ROWS + w - 1) // w) * (1 + REPEATS) for w in groups}
+    cursor = 0
+    for index, path in enumerate(entries[1:], 1):
+        body, next_pin = _read(path)
+        w = body.get("batch")
+        require(type(w) is int and w in groups, "invalid CPU progress batch")
+        position, _ = _position(index, pin, w, len(groups[w]), workload)
+        error, measurement = body.pop("error_type", False), body.pop("measurement", False)
+        require(digest(body) == digest(position), "CPU batch prefix, round or slot mismatch")
+        if error is None:
+            _check(measurement, w, max_tokens)
+            groups[w].append(measurement)
+        else:
+            require(error in _ERRORS and measurement is None, "invalid CPU failure")
+        errors[w] = error
+        cursor = dataset.WIDTHS.index(w) + 1
+        pin = next_pin
+    require(expected_sha256 is None or pin == expected_sha256, "CPU progress pin mismatch")
+
+    attempts = []
+    while max_calls is None or len(attempts) < max_calls:
+        order = dataset.WIDTHS[cursor:] + dataset.WIDTHS[:cursor]
+        w = next((w for w in order if w in allowed and len(groups[w]) < totals[w]), None)
+        if w is None:
+            break
+        index = max(len(entries), 1) + len(attempts)
+        position, keys = _position(index, pin, w, len(groups[w]), workload)
+        try:
+            measurement = _capture(generate, [prompts[k] for k in keys], max_tokens)
+        except Exception as exc:
+            # Never persist arbitrary exception text or an untrusted class name.
+            name = type(exc).__name__
+            errors[w] = name if name in _ERRORS else "CallbackError"
+            measurement = None
+            allowed.remove(w)
+        else:
+            errors[w] = None
+            groups[w].append(measurement)
+        body = dict(position, error_type=errors[w], measurement=measurement)
+        pin = _publish(folder, index, body)
+        attempts.append(_attempt(position, errors[w], measurement))
+        cursor = dataset.WIDTHS.index(w) + 1
+
+    batches, measurements = [], []
+    for w, done in groups.items():
+        count = totals[w] // (1 + REPEATS)
+        measurements.append([done[i : i + count] for i in range(0, len(done), count)])
+        batches.append(
+            dict(
+                batch=w,
+                completed_groups=len(done),
+                total_groups=totals[w],
+                complete=len(done) == totals[w],
+                error_type=errors[w],
+            )
+        )
+    complete = all(b["complete"] for b in batches)
+    return dict(
+        arm=arm,
+        scope="cpu_diagnostic",
+        status="complete" if complete else ("blocked" if any(errors.values()) else "partial"),
+        calls=len(attempts),
+        attempts=attempts,
+        batches=batches,
+        progress_sha256=pin,
+        record=_report(arm, workload, max_tokens, measurements) if complete else None,
+        service_evidence=False,
+        performance_evidence=False,
+        deployment_permitted=False,
+    )
 
 
 def _pair(left, right, *, same_model):

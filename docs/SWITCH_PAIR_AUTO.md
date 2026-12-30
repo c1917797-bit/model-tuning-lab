@@ -32,9 +32,29 @@ python -B -X utf8 scripts/switch_pair_auto.py OLD_DIR NEW_DIR --out ../pair-priv
 
 `business` 使用含 `question`、独立 `answer` 的 JSONL，可附 `category` 和 `sensitive`。支持 `sft` 的 messages 或 instruction/output、`gsm8k` 的带标注 JSONL 和 `longbenchv2` 的带标注数组。后两项复用已有评分器。外部问题按约定格式化后直接送入模型，答案不送入生成器。缺少业务标签时只报告内置题结果，禁止从模型输出推造真值。
 
-[业务计时器](../scripts/switch_auto_workload.py)严格读取仓库内的 [query_rewrite.jsonl](../benchmarks/query_rewrite/query_rewrite.jsonl)，原文 357 行，335 个不同提示，重复行保留，答案字段为空。两个模型每次都做全量分词，完整 CPU 生成须显式选择 `--business-cpu`。先检查最长请求和 Batch 16 的内存，再检查质量。对旧原生、新原生和新候选分别跑 Batch 1、5、8、16，每档预热一轮、测量三轮。前 320 条计主结果，后 37 条及补位单独核对。一共 5,964 次批调用，尚未计入每步 Decode。大模型成本很高。
+[业务计时器](../scripts/switch_auto_workload.py)严格读取仓库内的 [query_rewrite.jsonl](../benchmarks/query_rewrite/query_rewrite.jsonl)，原文 357 行，335 个不同提示，重复行保留，答案字段为空。两个模型每次都做全量分词，完整 CPU 生成须显式选择 `--business-cpu`。每批生成前检查本批内存。对旧原生、新原生和新候选分别跑 Batch 1、5、8、16，每档预热一轮、测量三轮。前 320 条计主结果，后 37 条及补位单独核对。一共 5,964 次批调用，尚未计入每步 Decode。大模型成本很高。
 
 统计请求和输出 token 吞吐、批内首 token 墙钟时间和整批尾延迟，检查空回答、截断、不同批次输出漂移和重复测量波动。批量是同步生成宽度。首 token 时间按批内统一观察点计算，不能替代在线并发、逐请求到达时钟、TPOT 或多 Rank 证据。搜索未选出赢家时仍单独测试末位投影，并记录实际线程、优化开关和权重摘要。
+
+## 逐档采集与低峰值模式
+
+使用 `--business-cpu` 执行完整原文。在计算资源有限时可把一次调用限制为每组配置四个批次，正常顺序为 1、5、8、16。下次沿用同一输出目录和运行参数。可以只改变 `--max-groups` 和 `--widths`，例如先补小批次。去掉这两个选项会继续全部未完成的批次。
+
+~~~sh
+python -B -X utf8 scripts/switch_pair_auto.py OLD_DIR NEW_DIR --out ../pair-private --backend native --threads 32 --business-cpu --low-peak --max-groups 4
+python -B -X utf8 scripts/switch_pair_auto.py OLD_DIR NEW_DIR --out ../pair-private --backend native --threads 32 --business-cpu --low-peak --max-groups 3 --widths 1 5 8
+~~~
+
+- **分档隔离。** 质量通过后才生成。每个批次按实际填充长度和输出上限单独预检。内存或生成失败时记录具体档位、轮次、请求组与错误类别，本次跳过这档，继续其余档。下次从失败的原组重试，不跳过任何物理行。预算包含预热和失败的尝试。完整执行单臂分别需要 1,428、288、180、92 组，共 1,988 组。
+- **内存优化。** `--low-peak` 是默认关闭的进程内开关。只在该次 CPU 前向中通过 PyTorch 的局部分发机制按 64 个查询位置分块，每块保留完整 KV 历史和原始因果及填充掩码。每层仍接收完整批次。完整投影臂每次处理最多 32 个连续位置，候选可只计算末位。工作区按生命周期取峰值。两臂同时使用同一分块模式，不能把这里的完整投影当成未改动的 eager 基线。离开作用域后分发自动恢复，去掉开关并重启即可回退。原模型、镜像和框架保持原状。
+- **断点与复核。** 每个成功或失败的批次用独立文件原子保存。进程被杀时，只能保证已发布的批次仍可复用。在单写者模式下再次运行，先检查上下文与进度链。上下文绑定权重、代码、CPU 线程设置、分词器和数据。单次进度用 `business_partial` 或 `business_blocked` 标识。所有臂、档位、预热、三轮主测及补测齐全后才合并。缺项不算性能通过，已测数据不补填其他配置。
+- **自主搜索。** 至少十亿参数且线程预算不低于 3 时，在线程预算、约一半和约四分之三预算上探索投影方案，实际控制 PyTorch 线程数。外部 BLAS 线程池可能独立，需保持对应环境设置。预算是一组固定配对和最多两组按多任务预测、两步前瞻选择的配对，每组四对、八次前向。不会为了用完预算重复已被历史否决的配置。每次前向保存请求顺序、预热标记、配置、输出摘要和分段计时。相同研究续跑时重放历史并只补缺项，`fresh_forwards` 是本次新执行的次数。已完成且通过相应门槛的独立试验才进入下一轮先验，业务尚未收齐时不能将短题收益登记为业务收益。
+
+跨进程查看单臂的已发布进度无需权重。将下方路径替换为实际研究目录中的相应配置目录。预热、正式、主测和补测分开显示，`slots` 包含补位。可选 `--expect` 传入另存的最新进度摘要。全程保留整个上下文目录，包括 `study-*` 子目录。
+
+~~~sh
+python -B -X utf8 scripts/switch_auto_review.py ../pair-private/CONTEXT_SHA256/study-00000000/new_native --batch-progress
+~~~
 
 ## 不加载权重的独立复核
 
@@ -97,7 +117,7 @@ python -B -X utf8 scripts/switch_auto_review.py ../pair-private/CONTEXT_SHA256 -
 
 原始复测记录的摘要为 `7c091539f88417804ac18090bae1f306ab8a04325bd521807e270c5a4f2a7e61`。本地从每对原始时钟重算了收益、答案匹配和阶段占比。用现有校准器对这一组做独立计算，无历史、噪声下限 1%、成本取零，得到约 2.48% 的模型收益下界。该值对噪声假设敏感，不能解释为服务收益保证。复测单独留存，未改动首轮结论或写入跨模型训练。这里比较的都是新模型，不能据此比较代际性能。
 
-### 业务批次的内存限制
+### 早期 eager 路径的内存限制
 
 按实际文本 FP32 权重和最长 3,986 个输入 token、最多生成 512 个 token，使用 [原生后端预算函数](../scripts/switch_auto_native.py)计算。Batch 1、5、8、16 的保守内存预算分别为 **115.33、171.89、214.30、327.40 GiB**。其中合计了生命周期可能不重叠的工作区，实际峰值需单独测量。Batch 16 超出本次 256 GiB 的内存上限，完整四档不满足预检。没有截短、缩批或用四题时延代替业务请求吞吐。四档实测、最佳旧方案、独立业务质量集、GSM8K、LongBench-v2 和服务侧验收仍缺。
 

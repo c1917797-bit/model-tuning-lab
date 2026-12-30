@@ -30,6 +30,7 @@ def _replay(tuning, ctx, history):
         measure,
         max_threads=ctx["threads"],
         short=ctx["short"],
+        large=ctx.get("large", False),
         context_sha256=digest(ctx),
         history=list(app._priors(history)),
     )
@@ -100,15 +101,32 @@ def _decision(row, history):
         checked = app.quality.compare(dict(row["answers"], new_optimized=proof["answer"]))
         if not checked["passed"] or not _stopped(proof["stops"], count):
             return "quality_veto"
-    require(("business" in row) == ctx["business"], "different fixed-batch protocol")
+    require(("progress" in row) == ctx["business"], "different fixed-batch protocol")
     if ctx["business"]:
         settings = app._business_settings(t, ctx["threads"])
+        require(set(row["progress"]) == set(settings), "missing CPU progress arm")
         for arm, setting in settings.items():
             setting = dict(setting, weights_sha256=row["jobs"]["arms"][arm]["model_sha256"])
             require(digest(setting) == digest(row["business_settings"][arm]), "different CPU arm")
+            model = row["models"][row["jobs"]["arms"][arm]["side"]]
+            metadata = {
+                k: v
+                for k, v in model.items()
+                if k not in ("generations", "prefill_calls", "decode_calls")
+            }
+            require(
+                digest([ctx, arm, setting, metadata]) == row["progress"][arm]["binding_sha256"],
+                "different CPU batch binding",
+            )
+        status = app._business_action(row["progress"])
+        if status != "complete":
+            require("business" not in row and "raw_business" not in row, "partial business result")
+            return status
         require(row["business"]["max_tokens"] == ctx["max_tokens"], "different generation cap")
         if not row["business"]["consistent_speedup"]:
             return "retain_native"
+    elif "business" in row:
+        raise ValueError("unexpected fixed batches")
     return action
 
 
@@ -156,13 +174,62 @@ def review(directory, *, expect=None):
     )
 
 
+def batch_progress(directory, *, expect=None):
+    """Read an arm's published groups without invoking the generator or creating files."""
+    folder = app.inventory._local(directory)
+    require(folder.is_dir() and not folder.is_symlink(), "expected local CPU progress folder")
+    header, _ = app.workload._read(folder / "00000000.json")
+    result = app.workload.resume(
+        header["arm"],
+        None,
+        folder,
+        binding_sha256=header["binding_sha256"],
+        max_tokens=header["max_tokens"],
+        max_calls=0,
+        expected_sha256=expect,
+    )
+    # Keep stopped/empty totals and separate warmup from timed groups. Never
+    # extrapolate incomplete groups into a full-workload throughput.
+    batches = {b["batch"]: dict(b, sections={}) for b in result["batches"]}
+    pin = digest(header)
+    for path in sorted(folder.glob("*.json"))[1:]:
+        item, pin = app.workload._read(path)
+        if item["error_type"] is not None:
+            continue
+        batch = batches[item["batch"]]
+        key = ("warmup_" if item["round"] == 0 else "measured_") + item["section"]
+        part = batch["sections"].setdefault(
+            key, dict(groups=0, slots=0, stopped=0, empty=0, output_tokens=0, wall_ns=0)
+        )
+        observation = item["measurement"]
+        rows = observation["rows"]
+        part["groups"] += 1
+        part["slots"] += len(rows)
+        part["output_tokens"] += sum(r["token_count"] for r in rows)
+        part["stopped"] += sum(r["stop"] for r in rows)
+        part["empty"] += sum(r["empty"] for r in rows)
+        part["wall_ns"] += observation["wall_ns"]
+    require(pin == result["progress_sha256"], "CPU progress changed during inspection")
+    result.pop("record")
+    result.pop("attempts")
+    return dict(
+        result, batches=list(batches.values()), source_authenticated=False, model_reexecuted=False
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument(
+        "--batch-progress",
+        action="store_true",
+        help="inspect one arm's checkpoint directory, even before a receipt exists",
+    )
     parser.add_argument("--expect", help="independently retained last receipt SHA-256")
     args = parser.parse_args()
     try:
-        print(json.dumps(review(**vars(args)), indent=2, allow_nan=False))
+        inspect = batch_progress if args.batch_progress else review
+        print(json.dumps(inspect(args.directory, expect=args.expect), indent=2, allow_nan=False))
     except (ValueError, KeyError, TypeError, OSError, ArithmeticError, IndexError) as error:
         parser.error(type(error).__name__ + " during private CPU history review")
 

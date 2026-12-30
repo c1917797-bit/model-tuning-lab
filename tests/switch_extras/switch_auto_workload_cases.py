@@ -5,6 +5,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -149,6 +150,157 @@ class AutoWorkload(unittest.TestCase):
         self.assertTrue(raw["passed"])
         for b in raw["batches"]:
             self.assertGreater(b["pooled"]["measured_ns"], 0)
+
+    def test_round_robin_restart_exact_reassembly_and_complete_comparison(self):
+        f = Generator()
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(auto, "time", SimpleNamespace(perf_counter_ns=lambda: f.tick)),
+        ):
+            opts = dict(binding_sha256="b" * 64)
+            for width in auto.dataset.WIDTHS:
+                one = auto.resume("new_native", f, folder, max_calls=1, **opts)
+                self.assertEqual((one["calls"], one["status"]), (1, "partial"))
+                self.assertIsNone(one["record"])
+                a = one["attempts"][0]
+                self.assertEqual((a["batch"], a["round"], a["group"]), (width, 0, 0))
+                self.assertEqual((a["wall_ns"], a["output_tokens"]), (99_999, 2 * width))
+                self.assertEqual(a["first_ns"], [49_999] * width)
+                opts["expected_sha256"] = one["progress_sha256"]
+            # Stop after all of Batch 16 plus part of each other schedule.
+            partial = auto.resume("new_native", f, folder, max_calls=364, **opts)
+            self.assertEqual([x["completed_groups"] for x in partial["batches"]], [92] * 4)
+            self.assertTrue(partial["batches"][-1]["complete"])
+            self.assertEqual(partial["attempts"][-1]["section"], "coverage")
+            self.assertIsNone(partial["record"])
+            with self.assertRaises(ValueError):
+                auto.compare(dict(self.data, new_native=partial))
+            opts["expected_sha256"] = partial["progress_sha256"]
+            final = auto.resume("new_native", f, folder, **opts)
+            self.assertEqual((final["calls"], final["status"]), (1988 - 368, "complete"))
+            self.assertEqual(final["record"], self.data["new_native"])
+            self.assertTrue(auto.compare(dict(self.data, new_native=final["record"]))["passed"])
+            self.assertEqual(sum(f.widths.values()), 1988)
+            for w in auto.dataset.WIDTHS:
+                self.assertEqual(
+                    [a for a in f.inputs if len(a) == w],
+                    [a for a in self.control.inputs if len(a) == w],
+                )
+            checked = auto.resume("new_native", None, folder, binding_sha256="b" * 64, max_calls=0)
+            self.assertEqual(checked["record"], final["record"])
+            self.assertEqual(checked["progress_sha256"], final["progress_sha256"])
+            self.assertEqual(checked["calls"], 0)
+
+    def test_failure_isolated_and_retried_without_advancing_failed_slots(self):
+        f = Generator()
+
+        def faulty(prompts, cap):
+            if len(prompts) == 5:
+                raise MemoryError("private-message")
+            if len(prompts) == 8:
+                return []
+            return f(prompts, cap)
+
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(auto, "time", SimpleNamespace(perf_counter_ns=lambda: f.tick)),
+        ):
+            opts = dict(binding_sha256="c" * 64)
+            first = auto.resume("old_native", faulty, folder, max_calls=6, **opts)
+            self.assertIsNone(first["record"])
+            self.assertEqual(first["status"], "blocked")
+            self.assertEqual([a["batch"] for a in first["attempts"]], [1, 5, 8, 16, 1, 16])
+            self.assertEqual(
+                [a["error_type"] for a in first["batches"]],
+                [None, "MemoryError", "ValueError", None],
+            )
+            self.assertEqual([a["completed_groups"] for a in first["batches"]], [2, 0, 0, 2])
+            for path in Path(folder).iterdir():
+                data = path.read_text(encoding="utf-8")
+                for text in ("private-message", "private-output-only", "<|im_start|>"):
+                    self.assertNotIn(text, data)
+            step = auto.resume("old_native", f, folder, max_calls=2, widths=[8, 5], **opts)
+            self.assertEqual(step["status"], "partial")
+            self.assertEqual([a["batch"] for a in step["attempts"]], [5, 8])
+            for bad, good in zip(first["attempts"][1:3], step["attempts"]):
+                self.assertIsNone(bad["wall_ns"])
+                self.assertEqual(bad["keys_sha256"], good["keys_sha256"])
+            self.assertEqual([a["completed_groups"] for a in step["batches"]], [2, 1, 1, 2])
+
+    def test_interruption_keeps_last_committed_group_without_partial_publication(self):
+        f = Generator()
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(auto, "time", SimpleNamespace(perf_counter_ns=lambda: f.tick)),
+        ):
+            opts = dict(binding_sha256="d" * 64, max_calls=2)
+
+            def interrupted(prompts, cap):
+                if len(prompts) == 5:
+                    raise KeyboardInterrupt
+                return f(prompts, cap)
+
+            with self.assertRaises(KeyboardInterrupt):
+                auto.resume("new_optimized", interrupted, folder, **opts)
+            Path(folder, ".pending-incomplete").write_bytes(b"{")
+            with patch.object(auto.os, "fsync", side_effect=OSError("write failed")):
+                with self.assertRaises(OSError):
+                    auto.resume("new_optimized", f, folder, **opts)
+            self.assertFalse(Path(folder, "00000002.json").exists())
+            result = auto.resume("new_optimized", f, folder, **opts)
+            self.assertEqual([a["batch"] for a in result["attempts"]], [5, 8])
+            self.assertEqual([a["completed_groups"] for a in result["batches"]], [1, 1, 1, 0])
+
+    def test_pin_binding_shape_and_index_gaps_rejected_before_callback(self):
+        f = Generator()
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(auto, "time", SimpleNamespace(perf_counter_ns=lambda: f.tick)),
+        ):
+            opts = dict(arm="new_native", binding_sha256="b" * 64, max_calls=3, folder=folder)
+            initial = auto.resume(generate=f, **opts)
+            for change in (
+                dict(arm="old_native"),
+                dict(binding_sha256="c" * 64),
+                dict(max_tokens=511),
+                dict(expected_sha256="a" * 64),
+                dict(max_calls=True),
+                dict(max_calls=-1),
+                dict(widths=[True]),
+                dict(widths=[5, 5]),
+                dict(widths=[3]),
+                dict(widths=[]),
+            ):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    auto.resume(generate=f, **dict(opts, **change))
+            path = Path(folder, "00000002.json")
+            original = path.read_bytes()
+            path.unlink()
+            with self.assertRaises(ValueError):
+                auto.resume(generate=f, **opts)
+            for bad in ("measurement", "slot", "previous", "repeat", "checksum", "duplicate"):
+                data = json.loads(original)
+                data.pop("sha256")
+                if bad == "measurement":
+                    data["measurement"]["rows"].pop()
+                elif bad == "slot":
+                    data["keys_sha256"] = "e" * 64
+                elif bad == "previous":
+                    data["previous_sha256"] = "1" * 64
+                elif bad == "repeat":
+                    data["round"] += 1
+                data["sha256"] = auto.digest(data) if bad != "checksum" else "2" * 64
+                public = json.dumps(data)
+                if bad == "duplicate":
+                    public = '{"round":0,' + public[1:]
+                path.write_text(public, encoding="utf-8")
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    auto.resume(generate=f, **opts)
+            path.write_bytes(original)
+            Path(folder, "00000003.json").unlink()
+            with self.assertRaises(ValueError):
+                auto.resume(generate=f, **opts, expected_sha256=initial["progress_sha256"])
+            self.assertEqual(sum(f.widths.values()), 3)
 
 
 if __name__ == "__main__":
