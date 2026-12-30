@@ -3,6 +3,14 @@
 Use this runbook with `AGENTS.md`, `.agents/HANDOFF.md`, the relevant
 branch-local workstream handoff, and the narrow maintainer skills.
 
+**Every model switch** requires the [original query_rewrite.jsonl](../benchmarks/query_rewrite/README.md).
+Start locally with `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`.
+At each fixed batch size **1, 5, 8, 16**, run all 357 rows per arm in order.
+Report the first 320 and the remaining 37 separately. Use `joint rewrite report`
+for both comparisons, first against the new native model and then against the
+best previous model. Online concurrency tests and older corrected copies of
+the dataset cannot fill these cells. Device runs require separate authorization.
+
 ## 1. Start a maintenance session
 
 Read [AGENTS.md](../AGENTS.md), the [handoff](../.agents/HANDOFF.md) and

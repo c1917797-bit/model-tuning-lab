@@ -10,6 +10,22 @@ ROWS = 357
 COMMON = 320
 
 
+def check_token_bindings(prompts, requests):
+    """Check one tokenizer across the entire corpus, including the supplemental rows."""
+    if requests.keys() != prompts.keys():
+        raise ValueError("incomplete prompt coverage")
+    encoded, decoded = {}, {}
+    for key, prompt in prompts.items():
+        row = requests[key]
+        count, ids = row["input_tokens"], row.get("input_ids_sha256")
+        if encoded.setdefault(prompt, (count, ids)) != (count, ids):
+            raise ValueError("duplicate prompt token drift")
+        # Capacity-only estimates can have lengths without sequences. Equal lengths
+        # alone say nothing about identity. A reversible sequence has one decoding.
+        if ids is not None and decoded.setdefault(ids, (prompt, count)) != (prompt, count):
+            raise ValueError("token sequence reused for a different prompt or length")
+
+
 def schedule(row_ids):
     """Keep ordered line identities, including equal prompts with different line numbers."""
     keys = list(row_ids)

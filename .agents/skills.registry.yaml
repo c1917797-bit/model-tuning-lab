@@ -45,6 +45,9 @@ skills:
       - audit interrupted evaluation or a normalized model-switch comparison
       - 复核模型切换、长矩阵干扰和中断的精度测试
       - query_rewrite 固定批量性能验证
+      - query_rewrite测换模后固定批量
+      - query_rewrite 数据集，固定 Batch 1/5/8/16
+      - query_rewrite 测性能
       - query_rewrite.jsonl
       - 换模后固定批量性能验证
       - 换模性能测试
@@ -58,6 +61,8 @@ skills:
       - 给定的数据集做性能测试
       - 给定的数据集测性能
       - 用我给的数据集测性能
+      - 用我给的数据集进行性能测试
+      - 用我给的数据集做性能测试
       - 指定的数据集做性能测试
       - 指定数据集做性能测试
       - 指定数据集进行性能测试
@@ -76,6 +81,8 @@ skills:
       - docs/SWITCH_P0.md
       - docs/SWITCH_GOAL.md
       - docs/SWITCH_JOINT.md
+      - docs/RUNBOOK.md
+      - docs/QWEN_MODEL_SWITCH_TESTING_LESSONS.md
       - benchmarks/query_rewrite/**
       - .agents/skills/ascend-benchmark-evidence/**
       - docs/SWITCH_REWRITE_*.md

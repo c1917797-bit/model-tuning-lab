@@ -1,5 +1,6 @@
 """Keep the designated workload in verify_main without requiring an ML stack."""
 
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -19,6 +20,7 @@ finally:
 DATASET = "benchmarks/query_rewrite/query_rewrite.jsonl"
 BENCHMARK = "ascend-benchmark-evidence"
 LOOP = "ascend-inference-tuning-loop"
+GUIDES = ("docs/RUNBOOK.md", "docs/QWEN_MODEL_SWITCH_TESTING_LESSONS.md")
 
 
 class SwitchRewriteContract(unittest.TestCase):
@@ -61,6 +63,44 @@ class SwitchRewriteContract(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "distinct physical"):
                 dataset.schedule(broken)
 
+    def test_one_tokenizer_cannot_collapse_different_original_requests(self):
+        # Use the actual repeat pattern with synthetic, opaque sequence IDs.
+        prompts = {
+            i: hashlib.sha256(json.loads(line)["question"].encode()).hexdigest()
+            for i, line in enumerate(dataset.DATA.read_bytes().splitlines(), 1)
+        }
+        requests = {
+            i: dict(input_tokens=32, input_ids_sha256=hashlib.sha256(text.encode()).hexdigest())
+            for i, text in prompts.items()
+        }
+        dataset.check_token_bindings(prompts, requests)
+        self.assertEqual(len({r["input_ids_sha256"] for r in requests.values()}), 335)
+        collapsed = dict.fromkeys(prompts, requests[1])
+        with self.assertRaisesRegex(ValueError, "token sequence"):
+            dataset.check_token_bindings(prompts, collapsed)
+        counts = Counter(prompts.values())
+        repeated = next(i for i, text in prompts.items() if counts[text] > 1)
+        requests[repeated]["input_tokens"] += 1
+        with self.assertRaisesRegex(ValueError, "duplicate prompt"):
+            dataset.check_token_bindings(prompts, requests)
+
+    def test_handoff_and_previous_concurrency_guide_point_to_current_fixed_batches(self):
+        for path in GUIDES:
+            text = (ROOT / path).read_text(encoding="utf-8").split("## ", 1)[0].lower()
+            for term in (
+                "../benchmarks/query_rewrite/README.md",
+                "query_rewrite.jsonl",
+                "fixed batch",
+                "1, 5, 8, 16",
+                "357",
+                "320",
+                "37",
+                "joint rewrite inspect",
+                "joint rewrite report",
+                "online concurrency",
+            ):
+                self.assertIn(term.lower(), text, path)
+
     def test_both_maintainers_keep_the_paired_protocol(self):
         for name in (BENCHMARK, LOOP):
             path = ROOT / self.catalog[name]["path"] / "SKILL.md"
@@ -89,6 +129,11 @@ class SwitchRewriteContract(unittest.TestCase):
             "换模后跑固定 Batch 1/5/8/16",
             "模型切换后跑固定 Batch 1、5、8、16",
             "每次换模性能验收",
+            "用我给的数据集进行性能测试",
+            "用我给的数据集做性能测试",
+            "用query_rewrite测换模后固定批量1/5/8/16",
+            "模型切换验证必须用给定 query_rewrite 数据集，固定 Batch 1/5/8/16",
+            "用 query_rewrite 测性能",
         ):
             with self.subTest(task=task):
                 advice = skill_evolution.match(self.rules, task, "reuse")
@@ -96,18 +141,21 @@ class SwitchRewriteContract(unittest.TestCase):
                 self.assertEqual(advice[0]["skill"], LOOP)
                 for item in ("query_rewrite.jsonl", "1、5、8、16", "357"):
                     self.assertIn(item, advice[0]["action"])
-                for path in (DATASET, "docs/SWITCH_GOAL.md", "scripts/switch_loop.py"):
+                for path in (DATASET, "docs/SWITCH_GOAL.md", "scripts/switch_loop.py", *GUIDES):
                     self.assertIn(BENCHMARK, routing.select(self.catalog, task, path), path)
 
     def test_other_requests_do_not_select_fixed_batch_measurement(self):
         for task in (
             "用我给定的数据集做精度测试",
             "给定的数据集做分词检查",
+            "给定 query_rewrite 数据集做精度测试",
+            "用 query_rewrite 做分词",
             "解释固定 Batch 1/5/8/16",
             "只跑在线并发 1、5、8、16",
         ):
             with self.subTest(task=task):
-                self.assertNotIn(BENCHMARK, routing.select(self.catalog, task, DATASET))
+                for path in (DATASET, "scripts/switch_loop.py", *GUIDES):
+                    self.assertNotIn(BENCHMARK, routing.select(self.catalog, task, path), path)
                 self.assertNotIn(
                     "switch-first",
                     [a["id"] for a in skill_evolution.match(self.rules, task, "reuse")],

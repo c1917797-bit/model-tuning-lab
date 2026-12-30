@@ -44,6 +44,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite tokenize OLD_DIR
 | 8 | 40 | 5 | 3 | 357 |
 | 16 | 20 | 3 | 11 | 357 |
 
+同一分词器下，357 行请求应保留 335 种不同的输入序列。[预检与回放](../../docs/SWITCH_REWRITE_PREFLIGHT.md)会同时核对原文、输入长度和序列摘要。如果不同原文对应同一串 token，即使行号齐全也要停止并检查分词。22 条重复请求照原顺序执行。新旧分词器分别核对。
+
 ## 冻结可比条件
 
 先核对实际权重、分词器、运行配置、插件版本和硬件拓扑。准备本地 `arms.json`，顶层为 `new_native`、`new_optimized`、`old_best` 三个对象。每个对象都要有真实的 `model_sha256`、`tokenizer_sha256`、`runtime_sha256`、`hardware_sha256` 和正整数 `devices`。三臂硬件与卡数相同，新模型两臂的权重和分词器相同，运行摘要覆盖实际生效参数且能区分优化。老模型必须有不同的权重身份。无可信制品时保留缺件状态，禁止填虚拟摘要当作实测。

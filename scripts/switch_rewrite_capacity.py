@@ -3,6 +3,7 @@
 import switch_query_rewrite
 import switch_rewrite_metrics
 import switch_space
+from switch_rewrite_dataset import check_token_bindings
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -43,7 +44,8 @@ def _lengths(plan, tokens, case):
         require(
             tokens["config_sha256"] == case["model"].get("config_sha256"), "tokenizer config drift"
         )
-    lengths, seen = {}, {}
+    lengths = {}
+    empty_ids = digest([])
     for i, key in enumerate(keys, 1):
         row = tokens["requests"][key]
         prompt = plan["prompts"][key]
@@ -52,13 +54,14 @@ def _lengths(plan, tokens, case):
             and _count(row.get("input_tokens"))
             and (not official or {"prompt_sha256", "input_ids_sha256"} <= row.keys())
             and row.get("prompt_sha256", prompt) == prompt
-            and ("input_ids_sha256" not in row or bound_sha(row["input_ids_sha256"])),
+            and (
+                "input_ids_sha256" not in row
+                or (bound_sha(row["input_ids_sha256"]) and row["input_ids_sha256"] != empty_ids)
+            ),
             "invalid tokenizer record",
         )
-        n = row["input_tokens"]
-        signature = (n, row.get("input_ids_sha256"))
-        require(seen.setdefault(prompt, signature) == signature, "duplicate prompt token drift")
-        lengths[key] = (i, n)
+        lengths[key] = (i, row["input_tokens"])
+    check_token_bindings(plan["prompts"], tokens["requests"])
     return lengths
 
 

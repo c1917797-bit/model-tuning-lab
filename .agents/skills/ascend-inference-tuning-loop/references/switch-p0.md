@@ -11,6 +11,10 @@ Before activating a stage, [replay its required receipts in order](../../../../d
 The 37-row tail needs its own 320-row primary. Both new-model receipts
 must pass before starting the old-model comparison. Never skip a width,
 deduplicate requests or count padding as additional samples.
+During [preflight](../../../../docs/SWITCH_REWRITE_PREFLIGHT.md), check all 357
+rows together for each tokenizer. Keep 335 distinct inputs and 22 repeated
+requests. Stop if two different prompts share a token sequence, even when
+the recorded row counts and rank traces agree.
 Review [per-width regressions](../../../../docs/SWITCH_REWRITE_METRICS.md) for
 both controls. In particular, keep any `old_best.main_reasons` even after
 the four receipts form a complete chain. List affected batches individually.

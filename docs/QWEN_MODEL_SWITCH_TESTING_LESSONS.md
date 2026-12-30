@@ -1,5 +1,13 @@
 # Qwen model-switch benchmark: maintainer lessons and trusted test gates
 
+**Current requirement for every switch.** Use the [original query_rewrite.jsonl](../benchmarks/query_rewrite/README.md).
+Run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` locally.
+Each arm must cover all 357 rows at each fixed batch size **1, 5, 8, 16**.
+Use `joint rewrite report` to check the first 320 rows and the final 37 separately
+against the new native model, then against the best previous model. The historical
+online concurrency matrix below and older corrected copies of the dataset cannot
+replace either comparison. Device runs require separate authorization.
+
 This runbook captures the successful patterns, failure modes, and evidence gates learned while evaluating whether a production Qwen3-32B deployment should move to Qwen3.8-27B on Ascend/vLLM. Its main goal is to prevent expensive but non-actionable benchmark runs: protocol credibility must be proven before long performance or quality matrices are allowed to consume hours of NPU time.
 
 ## Decision boundary
