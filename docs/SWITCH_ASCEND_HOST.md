@@ -84,6 +84,8 @@ quality_request = quality.prepare(
 
 ## 授权后的调用
 
+完整换模验收应在定价前冻结 `case["concurrent_validation"]`，再向下方的 `host.run` 额外传入 [`concurrent=provider`](SWITCH_CONCURRENT.md)。固定性能通过后，宿主联系调度方核对独立服务授权，按已结算的进度接续。原有固定批单项工单不自动扩大测试范围。缺服务证据时不得据此宣称完整换模通过。
+
 已复核的旧端多副本配置按[旧端对照接续](SWITCH_ASCEND_HANDOFF.md)在下方调用中另传 `coordinated_dp=True, old_original=comparison_path`。运行器在筛选前重放旧模型获胜原件，重新绑定生效配置和资源。新模型默认使用单前端。已审核[新模型多副本候选](SWITCH_ASCEND_TARGET.md)时独立传入 `target_replicas=True`。
 
 只在已审核的 Linux 镜像内使用。保留主模块保护以便子进程通过 spawn 启动。传入可信对象，禁止把远端输入当作授权函数或补丁代码执行。

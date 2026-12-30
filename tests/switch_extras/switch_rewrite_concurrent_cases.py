@@ -145,18 +145,20 @@ class Service:
         )
 
 
-def observation(matrix, *, regress=False):
-    """Deterministic timestamps exercise the reducer, never the meter or network."""
+def observation(matrix, *, regress=False, issued=None):
+    """Deterministic token timestamps for reducer and private CPU journal tests."""
     job = matrix.next_job()
     name, width = job["arm"], job["concurrency"]
     plan = matrix.plan
     arm = plan["arms"][name]
     pos = len(matrix.charges)
-    pin = digest(["illustration", pos])
+    pin = digest(issued if issued is not None else ["illustration", pos])
     sid = online.sample_id(digest(arm), "benchmark", pin)
     service = Service(plan, name, sid, None)
-    start = matrix.last + 1
+    start = issued["start_ns"] if issued is not None else matrix.last + 1
     step = 2000 if (name == online.CANDIDATE) == regress else 1000
+    if issued is not None:
+        step //= 100
     side = prep.ROLES[name]
     refs = plan["preflight"]["tokens"][side]["requests"]
 

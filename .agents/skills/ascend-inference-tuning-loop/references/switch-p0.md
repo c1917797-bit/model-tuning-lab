@@ -27,7 +27,12 @@ Before pricing the combined study, freeze `concurrent_validation` on the target
 case and check `joint rewrite concurrent reserve PLAN`. Protect the service
 reserve in addition to the four fixed sections. At `need_concurrent`, keep
 service verification pending and do not promote the configuration. Preserve
-the independent service grant and settlement for replay.
+the independent service grant and settlement for replay. Use the approved
+host provider to resume from the independently pinned service head. Reconcile
+the cumulative debit once against the same parent task. After a restart, replay
+the original service receipts before looking up quality results. Bind every
+quality run to the final service release and reject reused leases. Treat a
+stable measured regression as a veto. Retain unstable controls for diagnosis.
 If only external DP fits, retain the unapproved preview for independent review.
 Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)

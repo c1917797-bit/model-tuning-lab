@@ -630,7 +630,7 @@ os._exit(16)
         with self.assertRaisesRegex(ValueError, "exhausted"):
             self.open(grant).begin("cpu_test", {})
 
-    def _register(self, *, serving=False):
+    def _register(self, *, serving=False, plan=None):
         meter = self.open()
         allocation, _ = meter.allocation_for({})
         review = self.grant["review_sha256"]
@@ -641,7 +641,10 @@ os._exit(16)
 
         @contextmanager
         def screen(name, config, sid):
-            proof = dict(sample_id=sid, rank_proofs={"0": digest(time.perf_counter_ns())})
+            proof = dict(
+                sample_id=sid,
+                rank_proofs={str(i): digest([sid, i]) for i in range(meter._count)},
+            )
             yield proof
             proof["released"] = True
 
@@ -650,19 +653,17 @@ os._exit(16)
         stream = dict(request_sha256=digest(req), cells=[dict(pairs=[[proof]])])
         meter.settle_screen(req, stream)
         spec = dict(hardware_sha256=self.grant["hardware_sha256"], devices=1)
-        plan = dict(scope="fixture", arms=dict(new_native=spec), warmups=0)
+        plan = plan or dict(scope="fixture", arms=dict(new_native=spec), warmups=0)
         bill = dict(eligible_for_review=True, outstanding_ns=1)
         if serving:
-            import switch_rewrite_concurrent as concurrent
-
             plan.update(
                 repeats=1, arms=dict.fromkeys(("old_best", "new_native", "new_optimized"), spec)
             )
             settings = dict(aliases={}, session_s=3, cleanup_s=1, timeout_s=2)
             plan["preflight"] = dict(profiles=dict(new=dict(concurrent_validation=settings)))
-            bill.update(concurrent.commitment(plan))
-            bill["outstanding_ns"] += bill["concurrent_reserve_ns"]
-        payload = dict(plan=plan, decision={}, price={}, limit_ns=10**11)
+        bill.update(billing.concurrent.commitment(plan))
+        bill["outstanding_ns"] += bill.get("concurrent_reserve_ns", 0)
+        payload = dict(plan=plan, decision={}, price={}, limit_ns=self.grant["limit_ns"])
         common = dict(plan_sha256=digest(plan), decision_sha256=digest({}), review_sha256=review)
         meter.authorize(dict(common, action="open_register", limit_ns=payload["limit_ns"]))
         # A one-slot CPU test cannot pass the full workload gate. Only shorten admission.
@@ -684,6 +685,151 @@ os._exit(16)
         )
         with self.assertRaisesRegex(ValueError, "need_concurrent"):
             self.open(approve=self.fail).authorize(request)
+
+    def _paid_sections(self, meter, initial):
+        manifest = initial["task_manifest"]
+        for i in range(4):
+            meter.begin("benchmark", dict(section=i))
+            lease = meter.finish(digest(i))
+            manifest = dict(
+                manifest,
+                leases=[*manifest["leases"], billing._slot(lease, "benchmark")],
+                ledger_sha256=digest(lease),
+            )
+            result = dict(task_manifest=manifest, task_sha256=digest(manifest))
+            meter.state["sections"].append(dict(result=result))
+            meter._save()
+        return manifest
+
+    def test_child_charge_is_cumulative_and_persisted_after_failure(self):
+        import switch_concurrent_budget_cases as data
+
+        cls = data.ConcurrentBudget
+        cls.setUpClass()
+        plan = cls.entry["plan"]
+        self.grant.update(
+            hardware_sha256=plan["arms"]["new_native"]["hardware_sha256"],
+            resources=[3, 1, 2, 0],
+        )
+        parent, initial, common, _ = self._register(plan=plan)
+        manifest = self._paid_sections(parent, initial)
+        before = parent.report()["settled_card_ns"]
+        grant = dict(
+            self.grant,
+            allocation_sha256=billing.link.allocation(plan, manifest),
+            review_sha256=digest(cls.approval),
+            limit_ns=cls.service,
+        )
+        proof = dict(root=str(self.root), grant=grant, grant_sha256=digest(grant))
+        child = billing.Meter(self.root, grant=grant, grant_sha256=digest(grant))
+
+        def capture(fault=None):
+            report = data.online.host.run(
+                plan,
+                cls.approval,
+                child,
+                factory=lambda *args: data.online.Service(plan, *args, fault=fault),
+                approve=lambda *args: True,
+            )
+            return dict(proof, head_sha256=report["head_sha256"])
+
+        for wrong in (
+            dict(grant, resources=sorted(grant["resources"])),
+            dict(grant, expires_unix_ns=grant["expires_unix_ns"] + 1),
+            dict(grant, limit_ns=grant["limit_ns"] + 1),
+        ):
+            with self.assertRaises(ValueError):
+                parent.check_concurrent(plan, wrong, digest(wrong))
+        self.assertEqual(
+            parent.check_concurrent(plan, grant, digest(grant)), (manifest, cls.approval)
+        )
+        first = capture()
+        with self.assertRaises(ValueError):
+            parent.reconcile_concurrent(plan, dict(first, root=str(self.root.parent)), write=True)
+        preview = parent.reconcile_concurrent(plan, first, write=False)
+        self.assertEqual(parent.report()["settled_card_ns"], before)
+        self.assertEqual(preview["status"], "pending")
+        self.assertEqual(parent.reconcile_concurrent(plan, first, write=True), preview)
+        self.assertEqual(
+            self.open().report()["settled_card_ns"], before + preview["settled_card_ns"]
+        )
+        second = capture("timeout")
+        failed = parent.reconcile_concurrent(plan, second, write=True)
+        self.assertEqual((failed["status"], failed["sessions"]), ("failed", 2))
+        head = parent.head
+        restarted = self.open()
+        self.assertEqual(restarted.reconcile_concurrent(plan, second, write=True), failed)
+        self.assertEqual(restarted.head, head)
+        self.assertEqual(
+            restarted.report()["settled_card_ns"], before + child.report()["settled_card_ns"]
+        )
+        with self.assertRaises(ValueError):
+            restarted.reconcile_concurrent(plan, first, write=True)
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            restarted.authorize(
+                dict(
+                    common,
+                    action="quality",
+                    task_sha256=initial["task_sha256"],
+                    contract_sha256=digest("quality"),
+                    concurrent_sha256=digest(failed),
+                )
+            )
+
+    def test_quality_requires_durable_payment_and_fresh_verified_summary(self):
+        # Exercise admission with a stub verifier. CPU observations never return a pass.
+        with patch.object(billing.concurrent, "review", return_value=dict(session_s=3)):
+            parent, initial, common, plan = self._register(serving=True)
+        manifest = self._paid_sections(parent, initial)
+        hold = parent.state["concurrent_commitment"]
+        grant = dict(
+            self.grant,
+            allocation_sha256=digest("separate"),
+            review_sha256=hold["concurrent_review_sha256"],
+            limit_ns=hold["concurrent_reserve_ns"],
+        )
+        proof = dict(
+            root=str(self.root), grant=grant, grant_sha256=digest(grant), head_sha256=digest("last")
+        )
+        summary = dict(
+            status="passed",
+            end_ns=time.perf_counter_ns(),
+            task_sha256=digest(manifest),
+            review_sha256=grant["review_sha256"],
+            grant_sha256=digest(grant),
+            head_sha256=proof["head_sha256"],
+            report_sha256=digest("report"),
+            settled_card_ns=100,
+            sessions=16,
+            required_sessions=16,
+            failure=None,
+            comparisons=[],
+        )
+        request = dict(
+            common,
+            action="quality",
+            contract_sha256=digest("quality"),
+            task_sha256=initial["task_sha256"],
+            concurrent_sha256=digest(summary),
+        )
+        with patch.object(billing.link, "verify", return_value=summary):
+            parent.reconcile_concurrent(plan, proof, write=False)
+            with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                parent.authorize(request)
+            parent.reconcile_concurrent(plan, proof, write=True)
+            with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                parent.authorize(dict(request, concurrent_sha256=digest("other")))
+            self.assertEqual(parent.authorize(request), digest(request))
+            fresh = self.open()
+            with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                fresh.authorize(request)
+            fresh.reconcile_concurrent(plan, proof, write=False)
+            self.assertEqual(fresh.authorize(request), digest(request))
+            fresh.require_concurrent(plan, summary)
+            with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                fresh.require_concurrent(plan, dict(summary, sessions=1))
+            with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                fresh.require_concurrent(dict(plan, changed=True), summary)
 
     def test_subprocess_activation_actual_clock_native_usage_and_idempotent_close(self):
         meter, initial, common, plan = self._register()

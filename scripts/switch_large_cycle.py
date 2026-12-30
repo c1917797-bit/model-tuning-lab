@@ -6,6 +6,7 @@ from pathlib import Path
 
 import switch_large_dispatch as dispatch
 import switch_large_evidence as evidence
+import switch_concurrent_gate as gate
 import switch_rewrite_budget as budget
 import switch_rewrite_concurrent as concurrent
 from switch_auto_workload import _publish
@@ -319,6 +320,7 @@ def run(
     freeze_quality=None,
     quality_request=None,
     quality_activate=None,
+    advance_concurrent=None,
 ):
     """Replay all sealed prefixes and attempt at most max_sections fresh authorized sections."""
     require(
@@ -466,9 +468,8 @@ def run(
     if len(receipts) == 4 and result["performance"]["passed"]:
         pending = _commitment(plan, bill)
         if pending:
-            # A fixed-batch receipt cannot stand in for an independently settled service run.
             result.update(status="need_concurrent", **pending)
-        else:
+        if not pending or gate.stage(log, result, advance_concurrent, write=max_sections > 0):
             result.update(status="need_quality")
             _quality(
                 log,

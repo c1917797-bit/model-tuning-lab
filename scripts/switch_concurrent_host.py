@@ -49,7 +49,7 @@ def _records(root, grant):
     return Path(root) / ("concurrent-" + grant["allocation_sha256"])
 
 
-def _restore(matrix, grant, root, state, clock):
+def _restore(matrix, grant, root, state, clock, *, snapshot=None):
     """Match progress against every durable charge, including a failed last session."""
     _binding(matrix, grant)
     folder = _records(root, grant)
@@ -83,6 +83,8 @@ def _restore(matrix, grant, root, state, clock):
             "changed service record, chain or lease",
         )
         matrix.add(receipt, lease)
+        if snapshot is not None:
+            snapshot(i)
         spent += matrix.charges[-1]["card_ns"]
         previous = pin
     return previous
@@ -101,7 +103,9 @@ def _settled(matrix, head):
     return dict(result, head_sha256=head)
 
 
-def replay(plan, approval, grant, grant_sha256, root, *, head_sha256):
+def replay(
+    plan, approval, grant, grant_sha256, root, *, head_sha256, _audit=None, _prior_head=None
+):
     """Read an exported private settlement on any machine. Never acquire a new lease."""
     _check(grant, grant_sha256)
     folder = Path(root) / grant["allocation_sha256"]
@@ -115,7 +119,7 @@ def replay(plan, approval, grant, grant_sha256, root, *, head_sha256):
     paths = sorted(folder.iterdir())
     require(paths, "missing service history")
     previous = clock = None
-    closed = []
+    closed, heads = [], []
     for i, path in enumerate(paths):
         require(
             path.name == f"{i:08d}.json" and path.is_file() and not path.is_symlink(),
@@ -137,11 +141,28 @@ def replay(plan, approval, grant, grant_sha256, root, *, head_sha256):
             "missing or changed settlement",
         )
         previous, clock, closed = pin, row["clock"], state["closed"]
+        heads.append(pin)
     require(previous == head_sha256, "changed settlement head")
     matrix = Matrix(plan, approval)
-    _restore(matrix, grant, root, row["state"], row["clock"])
+
+    def snapshot(index):
+        # Capture the verified prefix during the same replay. Later updates
+        # append to both the comparison and charge lists.
+        if heads[index] == _prior_head:
+            _audit["prior"] = deepcopy(_settled(matrix, heads[index]))
+
+    _restore(
+        matrix,
+        grant,
+        root,
+        row["state"],
+        row["clock"],
+        snapshot=snapshot if _audit is not None else None,
+    )
     result = _settled(matrix, head_sha256)
     require(result["settled_card_ns"] <= grant["limit_ns"], "over-budget settlement")
+    if _audit is not None:
+        _audit["leases"] = [record["lease"] for record in closed]
     return result
 
 

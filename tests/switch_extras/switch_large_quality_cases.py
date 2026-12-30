@@ -58,6 +58,49 @@ class LargeQuality(unittest.TestCase):
     def score(self, evidence):
         return large.assess(self.plan, self.record, evidence)
 
+    def test_quality_must_follow_service_and_cannot_reuse_a_service_lease(self):
+        import switch_rewrite_preflight as prep
+
+        plan = deepcopy(self.plan)
+        p = plan.pop("preflight")
+        p["profiles"]["new"]["concurrent_validation"] = dict(
+            aliases={name: digest(["test", name]) for name in plan["arms"]},
+            session_s=30,
+            cleanup_s=5,
+            timeout_s=2,
+        )
+        plan["preflight"] = prep._build(plan, p["profiles"], p["tokens"], p["manifests"])
+        fixed = dict(self.record, plan_sha256=digest(plan))
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            large.freeze(plan, fixed, self.spec, self.paths)
+        obs = dict(
+            fixed,
+            concurrent_sha256=digest("fixture service"),
+            fixed_released_ns=fixed["released_ns"],
+            released_ns=fixed["released_ns"] + 1000,
+            proofs=[*fixed["proofs"], large.fingerprint(digest("service lease"))],
+        )
+        contract = large.freeze(plan, obs, self.spec, self.paths)
+        row = dict(
+            contract=contract,
+            contract_sha256=digest(contract),
+            paths=self.paths,
+            execution=_execution(plan, obs, contract),
+        )
+        result = large.assess(plan, obs, row)
+        self.assertEqual(result["status"], "diagnostic_only")
+        self.assertFalse(result["passed"])
+        with self.assertRaisesRegex(ValueError, "different quality plan"):
+            large.assess(plan, dict(obs, concurrent_sha256=digest("different service")), row)
+        for change in (
+            dict(start_ns=obs["released_ns"]),
+            dict(lease_sha256=digest("service lease")),
+        ):
+            stale = deepcopy(row)
+            stale["execution"]["arms"]["new_native"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                large.assess(plan, obs, stale)
+
     def test_missing_and_synthetic_never_approve_or_veto_production(self):
         report = large.assess(None, None)
         self.assertEqual(report["status"], "missing")

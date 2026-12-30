@@ -21,6 +21,7 @@ import switch_ascend_profile as profile
 import switch_ascend_profile_batch as batch
 import switch_profile_chunks as chunks
 import switch_ascend_quality_dispatch as public_dispatch
+import switch_concurrent_dispatch as concurrent_dispatch
 import switch_ascend_screen as screening
 from switch_ascend_settlement import Settlement
 import switch_cycle
@@ -346,6 +347,7 @@ class Runtime:
         coordinated_dp=False,
         target_replicas=False,
         old_original=None,
+        concurrent=None,
     ):
         require(
             meter.grant["scope"] == "ascend"
@@ -357,6 +359,8 @@ class Runtime:
             "unapproved runtime or patch",
         )
         self.billing = meter
+        self.concurrent = concurrent_dispatch.options(concurrent)
+        self.concurrent_head_sha256 = None
         self.inputs = deepcopy(inputs)
         self.audit_root = Path(folder)
         self.audit_root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -965,6 +969,9 @@ class Runtime:
         require(contract["pending"] == check["pending"], "changed public quality availability")
         return check, public_dispatch.remaining(self, check)
 
+    def advance_concurrent(self, result, *, write):
+        return concurrent_dispatch.advance(self, result, write=write)
+
     def public_quality(self, result, initial, base, *, write):
         if not self.quality_request:
             return None
@@ -1008,6 +1015,7 @@ def run(
     coordinated_dp=False,
     target_replicas=False,
     old_original=None,
+    concurrent=None,
     **bounds,
 ):
     """Call from a scheduler-owned, image-local entry point under an __main__ guard."""
@@ -1058,6 +1066,7 @@ def run(
         coordinated_dp=coordinated_dp,
         target_replicas=target_replicas,
         old_original=old_original,
+        concurrent=concurrent,
         patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
     )
     host.quality_request = deepcopy(quality_request)
@@ -1082,6 +1091,8 @@ def run(
             ),
         )
         result["settlement"] = meter.assert_released()
+        if host.concurrent_head_sha256 is not None:
+            result["concurrent_head_sha256"] = host.concurrent_head_sha256
         if host.profile_plan is not None:
             result["profile_plan"] = deepcopy(host.profile_plan)
         if host.quality_plans:

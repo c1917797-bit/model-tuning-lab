@@ -73,6 +73,8 @@ def _collect(host, job, initial, folder, seal, contract, request, check, write, 
             preflight_sha256=check["preflight_sha256"],
             quality_timeout_s=host.quality_timeout,
         )
+        if "concurrent_sha256" in job["performance"]["observation"]:
+            req["concurrent_sha256"] = digest(job["concurrent"])
         if parent is not None:
             require(op["datasets"] == [check["next_dataset"]], "different queued suite")
             req.update(
@@ -202,11 +204,20 @@ def _advance(host, job, initial, folder, contract, request, check, panel, write)
 
 def dispatch(host, job, initial, base, *, write):
     plan, obs = job["plan"], job["performance"]["observation"]
-    require(
-        "concurrent_commitment" not in getattr(host.billing, "state", {})
-        and not concurrent.commitment(plan),
-        "need_concurrent",
-    )
+    if "concurrent_commitment" in getattr(host.billing, "state", {}) or concurrent.commitment(plan):
+        summary = job.get("concurrent")
+        require(
+            type(summary) is dict
+            and summary.get("status") == "passed"
+            and obs.get("task_sha256") == summary.get("task_sha256")
+            and obs.get("concurrent_sha256") == digest(summary)
+            and obs.get("released_ns") == summary.get("end_ns")
+            and summary.get("proofs")
+            and set(summary["proofs"]).issubset(obs.get("proofs", ()))
+            and callable(getattr(host.billing, "require_concurrent", None)),
+            "need_concurrent",
+        )
+        host.billing.require_concurrent(plan, summary)
     request = deepcopy(host.quality_request)
     require(
         request["spec"]["environment_sha256"] == digest(host.image),

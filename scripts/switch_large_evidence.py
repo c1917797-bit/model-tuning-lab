@@ -5,7 +5,7 @@ import hashlib
 import json
 
 import switch_checkpoint
-import switch_large_feedback as feedback
+import switch_concurrent_gate as gate
 import switch_large_metrics as metrics
 import switch_large_quality as quality
 from switch_pair_intake import _local
@@ -32,6 +32,7 @@ def read(path, sha256):
             "profiles",
             "receipts",
             "accounting",
+            "concurrent_proof",
             "replica_activations",
             "freeze_quality",
             "quality",
@@ -276,6 +277,12 @@ def evaluate(doc, case, catalog, entry, roots, tokens):
     if "receipts" in doc or "accounting" in doc:
         require(doc.get("receipts") and doc.get("accounting"), "incomplete performance evidence")
         result["performance"] = metrics.assess(plan, doc["receipts"], doc["accounting"])
+    if "concurrent_proof" in doc:
+        require(result["performance"]["passed"], "service requires a completed fixed task")
+        proof = doc["concurrent_proof"]
+        service = gate.bind(result, doc["accounting"], proof)
+        require(service["status"] != "pending", "partial service cannot be archived")
+        result["concurrent_link"] = dict(proof=proof, manifest=doc["accounting"]["task_manifest"])
     require(
         not ("freeze_quality" in doc and "quality" in doc),
         "freeze the quality contract before evaluation",
@@ -283,7 +290,10 @@ def evaluate(doc, case, catalog, entry, roots, tokens):
     for name in ("freeze_quality", "quality"):
         if name not in doc:
             continue
-        require(not feedback.needs_concurrent(plan), "need_concurrent")
+        require(
+            not gate.requested(plan) or result.get("concurrent", {}).get("status") == "passed",
+            "need_concurrent",
+        )
         row = doc[name]
         for path in row["paths"].values():
             _local(path)

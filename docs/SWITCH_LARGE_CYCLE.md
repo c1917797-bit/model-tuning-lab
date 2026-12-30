@@ -47,6 +47,8 @@ result = cycle.run(private_dir, **args, **adapters, expected_sha256=checked["pro
 
 ## 质量与回放
 
+当目标 case 含 `concurrent_validation` 时，四段通过还须完成[独立服务核验](SWITCH_CONCURRENT.md)。受管宿主自动传入 `advance_concurrent`。固定周期只封存终态服务头，部分进度由独立账本及父账保存。使用同一固定周期重放时还需保留私有服务原件。质量合同使用服务释放后的时间边界及服务摘要，旧的固定批质量合同不能替用。
+
 只有四段正式性能均通过才可进入质量采集。给 `run` 传
 `quality_request=dict(spec=spec, paths=paths)`，可另带 `sensitive_categories`。
 在 `need_quality` 时核对返回的 `quality_contract` 并独立固化其摘要。

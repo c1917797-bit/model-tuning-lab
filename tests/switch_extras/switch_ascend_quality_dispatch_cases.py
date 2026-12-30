@@ -143,6 +143,39 @@ class Dispatch(unittest.TestCase):
             self.dispatch(False)
         self.assertEqual(len(self.auth), 1)
 
+    def test_service_bound_public_contract_and_queue_need_the_same_observation(self):
+        # Isolate dispatch from the independent service verifier.
+        original = self.job["performance"]["observation"]
+        end = original["released_ns"] + 1
+        summary = dict(
+            status="passed",
+            end_ns=end,
+            task_sha256=original["task_sha256"],
+            proofs=[fx.digest("child lease"), fx.digest("child release")],
+        )
+        self.job["concurrent"] = summary
+        self.host.billing.state = dict(concurrent_commitment={"fixture": True})
+        self.host.billing.require_concurrent = lambda plan, row: self.assertEqual(row, summary)
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            self.dispatch()
+        obs = self.job["performance"]["observation"] = dict(
+            original,
+            fixed_released_ns=original["released_ns"],
+            released_ns=end,
+            concurrent_sha256=fx.digest(summary),
+        )
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            self.dispatch()
+        obs["proofs"] = sorted([*obs["proofs"], *summary["proofs"]])
+        self.provider = fx.fx.Fixture(obs)
+        report = self.dispatch()
+        self.assertNotEqual(report["contract_sha256"], self.parent)
+        self.assertEqual(self.auth[0]["concurrent_sha256"], fx.digest(summary))
+        obs["released_ns"] -= 1
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            self.dispatch(False)
+        self.assertEqual(len(self.auth), 1)
+
     def test_capacity_block_runs_exactly_one_complete_suite_and_replays(self):
         preview = self.dispatch(False)
         self.assertEqual(preview["queue"]["next_dataset"], "gsm8k")

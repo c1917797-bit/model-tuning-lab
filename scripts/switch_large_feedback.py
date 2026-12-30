@@ -3,14 +3,10 @@
 import json
 
 import switch_checkpoint
+import switch_concurrent_gate as gate
 from switch_trial import digest, require
 
 SCHEMA = "switch-large-pair/v1"
-
-
-def needs_concurrent(plan):
-    # A saved success flag or a fixed-batch receipt cannot settle a service grant.
-    return "concurrent_validation" in plan["preflight"]["profiles"].get("new", {})
 
 
 def _feedback(facts):
@@ -20,7 +16,9 @@ def _feedback(facts):
         return None
     plan = facts["plan"]
     cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
-    return dict(
+    service = gate.feedback(facts) if gate.requested(plan) else None
+    hold = gate.action(service) if gate.requested(plan) else None
+    row = dict(
         config_sha256=digest({k: v for k, v in cfg.items() if k != "chunked_prefill"}),
         runtime_sha256=plan["arms"]["new_optimized"]["runtime_sha256"],
         plan_sha256=digest(plan),
@@ -29,9 +27,26 @@ def _feedback(facts):
         quality=quality["status"],
         rates=performance["checks"],
         reasons=performance["reasons"],
-        veto=performance["veto"] or quality["veto"],
-        review_candidate=performance["passed"] and quality["passed"] and not needs_concurrent(plan),
+        veto=performance["veto"] or quality["veto"] or hold == "concurrent_veto",
+        review_candidate=performance["passed"] and quality["passed"] and hold is None,
     )
+    if service:
+        row.update(
+            concurrent_sha256=digest(service),
+            concurrent_status=service["status"],
+            concurrent_failure=service["failure"],
+            concurrent_card_ns=service["settled_card_ns"],
+            concurrent_rates=[
+                dict(
+                    control=p["control"],
+                    concurrency=p["concurrency"],
+                    ratios=p["comparison"]["candidate_over_control"],
+                    reasons=p["comparison"]["reasons"],
+                )
+                for p in service["comparisons"]
+            ],
+        )
+    return row
 
 
 def _decision(facts, history):
@@ -54,8 +69,8 @@ def _decision(facts, history):
             "need_quality",
             "review_quality",
             "review_engine_candidate",
-        ) and needs_concurrent(plan):
-            action = "need_concurrent"
+        ) and gate.requested(plan):
+            action = gate.action(facts.get("concurrent") if feedback else None) or action
         cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
         if digest({k: v for k, v in cfg.items() if k != "chunked_prefill"}) in blocked and not (
             feedback and feedback["veto"]

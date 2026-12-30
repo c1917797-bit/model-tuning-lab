@@ -3,6 +3,7 @@
 import json
 
 import switch_large_evidence as evidence
+import switch_concurrent_gate as gate
 import switch_large_feedback as feedback
 import switch_large_layout as layout
 import switch_large_search as search
@@ -16,7 +17,7 @@ CATALOG = search.TEMPLATE.with_name("switch_qwen36_qwen38.json")
 SCRIPTS = (
     "pair_run pair_intake large_pair large_evidence large_feedback large_layout large_search "
     "large_metrics large_quality large_tokens large_rank rewrite_dataset rewrite_preflight "
-    "rewrite_capacity rewrite_execution "
+    "rewrite_capacity rewrite_execution concurrent_gate concurrent_link "
     "rewrite_tokenizer rewrite_history rewrite_quality rewrite_metrics checkpoint weight_files "
     "transition adaptation arch auxiliary hybrid_layout space planner trial"
 ).split()
@@ -152,8 +153,10 @@ def _action(pair, layouts, tokenizer, entry, result):
             needs_old_best="need_old_best",
             regression="performance_veto",
         ).get(perf["status"], "review_performance")
-    if feedback.needs_concurrent(result["plan"]):
-        return "need_concurrent"
+    if gate.requested(result["plan"]):
+        reason = gate.action(result.get("concurrent"))
+        if reason:
+            return reason
     if not quality["passed"]:
         return "need_quality" if quality["status"] == "missing" else "review_quality"
     return "review_engine_candidate"

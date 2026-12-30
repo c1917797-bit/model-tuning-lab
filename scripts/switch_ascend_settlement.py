@@ -6,14 +6,16 @@ locks prevent double admission by local clients sharing its private directory.
 
 from contextlib import contextmanager
 from copy import deepcopy
+from pathlib import Path
 import time
 
 import switch_ascend_baseline as baseline
-from switch_ascend_lease import Meter
+from switch_ascend_lease import Meter, _check
 import switch_ascend_profile_settlement as completed
 import switch_ascend_recovery as failed
 import switch_ascend_resume as resume
 from switch_ascend_recovery import verify_failure as verify_failure
+import switch_concurrent_link as link
 import switch_reprofile_recovery as recovery
 import switch_rewrite_budget as budget
 import switch_rewrite_concurrent as concurrent
@@ -75,6 +77,7 @@ class Settlement(Meter):
         self.audit_root = None
         self.initial = None
         self.screen_limit = self.baseline_verified = None
+        self.concurrent_verified = None
         self.stamps, self.audit_pins = [], []
         if allocation is not None:
             data, pin = allocation
@@ -127,6 +130,108 @@ class Settlement(Meter):
     def _count(self):
         return len(self.grant["resources"])
 
+    def report(self):
+        # Child charges are cumulative. Keep their original lease chain separate.
+        bill = super().report()
+        if "concurrent" in self.state:
+            paid = self.state["concurrent"]
+            ns = paid["settled_card_ns"]
+            bill["by_purpose_card_ns"][concurrent.PURPOSE] = ns
+            bill["settled_card_ns"] += ns
+            bill["overrun_card_ns"] = max(0, bill["settled_card_ns"] - self.grant["limit_ns"])
+            bill["settlements"] += paid["sessions"]
+        return bill
+
+    def _concurrent_parent(self, grant, pin):
+        self._refresh()
+        bill = super().report()
+        hold = self.state.get("concurrent_commitment")
+        previous = self.state.get("concurrent")
+        require(
+            hold
+            and len(self.state["sections"]) == 4
+            and type(grant) is dict
+            and not bill["pending"]
+            and self.pending is None
+            and self.child is None,
+            "need four settled sections before concurrent validation",
+        )
+        _check(grant, pin)
+        final = self.state["sections"][-1]["result"]
+        manifest = final["task_manifest"]
+        paid = [
+            _slot(r["lease"], "benchmark")
+            for r in self.state["closed"]
+            if r["purpose"] == "benchmark"
+        ]
+        costs = bill["by_purpose_card_ns"]
+        require(
+            final["task_sha256"] == digest(manifest)
+            and manifest["allocation_sha256"] == self.grant["allocation_sha256"]
+            and manifest["clock_sha256"] == self.clock_sha256
+            and len(paid) == 4
+            and paid == manifest["leases"][-4:]
+            and all(grant[k] == self.grant[k] for k in ("resources", "hardware_sha256", "scope"))
+            and grant["expires_unix_ns"] <= self.grant["expires_unix_ns"]
+            and grant["review_sha256"] == hold["concurrent_review_sha256"]
+            and grant["limit_ns"] == hold["concurrent_reserve_ns"]
+            and grant["limit_ns"] + bill["settled_card_ns"] - costs.get("quality", 0)
+            <= self.grant["limit_ns"]
+            and (previous is None or previous["grant_sha256"] == pin)
+            and all(
+                previous
+                and previous["status"] == "passed"
+                and previous["end_ns"] <= r["lease"]["start_ns"]
+                for r in self.state["closed"]
+                if r["purpose"] == "quality"
+            ),
+            "different concurrent grant, parent, charge or quality order",
+        )
+        return deepcopy(manifest)
+
+    def check_concurrent(self, plan, grant, grant_sha256):
+        manifest = self._concurrent_parent(grant, grant_sha256)
+        return manifest, link.check_grant(plan, manifest, grant, grant_sha256)
+
+    def reconcile_concurrent(self, plan, proof, *, write):
+        """Only a verified append to the same child can replace the cumulative debit."""
+        self.concurrent_verified = None
+        proof = deepcopy(proof)
+        require(
+            type(write) is bool
+            and type(proof) is dict
+            and proof.keys() == {"root", "grant", "grant_sha256", "head_sha256"}
+            and type(proof["root"]) is str
+            and Path(proof["root"]) == self.root,
+            "different concurrent lock directory or proof",
+        )
+        manifest = self._concurrent_parent(proof["grant"], proof["grant_sha256"])
+        head, prior = self.head, self.state.get("concurrent")
+        result = link.verify(plan, manifest, proof, previous=prior)
+        self._refresh()
+        require(
+            self.head == head
+            and not self.report()["pending"]
+            and result["end_ns"] <= _now()
+            and not (self.root / (proof["grant"]["allocation_sha256"] + ".busy")).exists(),
+            "stale concurrent reconciliation",
+        )
+        if write and result != prior:
+            self.state["concurrent"] = deepcopy(result)
+            self._save()
+        if (write or result == prior) and result["status"] == "passed":
+            self.concurrent_verified = digest(result)
+        return result
+
+    def require_concurrent(self, plan, summary):
+        self._refresh()
+        require(
+            self.concurrent_verified is not None
+            and self.concurrent_verified == digest(summary) == digest(self.state.get("concurrent"))
+            and digest(plan) == self.state["initial"]["task_manifest"]["plan_sha256"],
+            "need_concurrent",
+        )
+
     def authorize(self, req):
         """Never grant by hash alone. Recheck the approved action at its actual start."""
         require(
@@ -167,7 +272,14 @@ class Settlement(Meter):
             )
             action = "benchmark"
         elif action == "quality":
-            require("concurrent_commitment" not in self.state, "need_concurrent")
+            if "concurrent_commitment" in self.state:
+                require(
+                    self.concurrent_verified is not None
+                    and self.concurrent_verified
+                    == item.get("concurrent_sha256")
+                    == digest(self.state.get("concurrent")),
+                    "need_concurrent",
+                )
             require(
                 len(self.state["sections"]) == 4
                 and self.state["initial"]["task_sha256"] == item["task_sha256"]

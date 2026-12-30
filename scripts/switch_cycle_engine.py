@@ -246,6 +246,7 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
             factory=make_factory(runtime.open_session, patch_sha256=patch, journal=runtime.audit),
             audit=runtime.audit,
             authorize=authorize,
+            advance_concurrent=getattr(runtime, "advance_concurrent", None),
             **kw,
         )
 
@@ -254,8 +255,10 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
     result = execute(**dict(options, quality_activate=None))
     if result["completed_sections"] == 4 and result["performance"]["passed"]:
         pending = fixed._commitment(payload["plan"], result)
-        if pending:
-            # No quality authorization, saved assessment or positive feedback until service replay.
+        if "concurrent" in result:
+            report["concurrent"] = deepcopy(result["concurrent"])
+            extra["concurrent_sha256"] = digest(result["concurrent"])
+        if pending and result["status"] == "need_concurrent":
             return dict(
                 report,
                 action="need_concurrent",
@@ -265,6 +268,13 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
                 performance=result["performance"]["status"],
                 reasons=result["budget_reasons"],
                 **pending,
+            )
+        if pending and result["status"] not in ("concurrent_veto", "review_concurrent"):
+            require(
+                result.get("concurrent", {}).get("status") == "passed"
+                and result["performance"]["observation"]["concurrent_sha256"]
+                == extra["concurrent_sha256"],
+                "need_concurrent",
             )
     contract = result.get("quality_contract")
     if contract:
@@ -292,6 +302,11 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
             expected_sha256=result["progress_sha256"],
         )
         result = execute(**second)
+        if "concurrent_sha256" in extra:
+            require(
+                digest(result["concurrent"]) == extra["concurrent_sha256"],
+                "changed service result before quality settlement",
+            )
     report.update(
         action=result["status"],
         completed_sections=result["completed_sections"],

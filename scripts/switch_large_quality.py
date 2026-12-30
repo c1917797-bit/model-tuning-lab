@@ -8,6 +8,7 @@ service. This module never starts an engine or certifies service provenance.
 from datetime import date
 
 import switch_rewrite_history as history
+import switch_concurrent_gate as gate
 import switch_rewrite_quality as quality
 from switch_rewrite_metrics import CONTROL, CANDIDATE, INCUMBENT
 from switch_rewrite_separation import fingerprint
@@ -34,6 +35,7 @@ def _check(plan, observation):
         and len(observation["receipts"]) == 4,
         "need the final reconciled old_best chain",
     )
+    gate.check_quality(plan, observation)
     pins = [observation[k] for k in ("account_sha256", "report_sha256", "task_sha256")]
     for key in ("receipts", "groups", "proofs"):
         require(type(observation.get(key)) is list and observation[key], "missing execution IDs")

@@ -36,7 +36,32 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 
 运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent reserve "$PLAN"`，核对输出的 `concurrent_review_sha256` 和 `concurrent_reserve_ns`。预留按各场卡数乘单场上限求和，启动、预热与清理包含在上限内。例如测试夹具 48 场、每场 4 卡、每场上限 30 秒，合计预留 5,760 卡秒，实付以逐场结算为准。四段固定批的 `total_ns` 保持原口径。两步选点、赢家交接、复采和历史回放均保护独立预留，不能靠后段省下的费用掩盖早先的超支。
 
-启用此配置后，固定批通过会进入 `need_concurrent`。当前版本可以独立回放服务账本，尚未把完整服务回放接入主周期自动放行。此时保留固定批回执，暂停该候选的质量派发和正向反馈。不能用旧的质量结果或手工通过标志跳过检查。独立服务预算仍需调度方授权。
+启用此配置后，四段固定批通过才进入[服务派发](../scripts/switch_concurrent_dispatch.py)。没有独立授权或仍有场次未完成时返回 `need_concurrent`。主周期保留已结算的前缀，不启动质量采集或写入正向反馈。通过完整服务重放才进入 `need_quality`，质量须另行授权。
+
+## 在换模周期中接续
+
+在受管宿主 `switch_ascend_host.run` 中传入 `concurrent=provider`。调度方提供的可信函数 `provider(request, *, write)` 在四段回放通过后接收子分配草案、父分配及账本末项摘要、最终任务摘要、时钟、上一笔服务授权摘要、服务进度、已付和剩余卡时。草案本身没有授权效力。以下为接口示例，调度器和服务进程由现场提供。
+
+~~~python
+def provider(request, *, write):
+    approved = scheduler.resolve_service(request, write=write)
+    if approved is None:
+        return None
+    return dict(
+        grant=approved.grant,
+        grant_sha256=approved.grant_sha256,
+        head_sha256=approved.settled_head_sha256,
+        factory=supervisor.create if write else None,
+        approve=scheduler.verify_session if write else None,
+        sessions=1 if write else 0,
+    )
+~~~
+
+- 第一次分配须有独立审核且无历史，`head_sha256` 为 `None`。调度方须从已核实的固定任务重新确认草案。`allocation_sha256` 由 [allocation](../scripts/switch_concurrent_link.py) 绑定父分配、最后四笔固定账和服务审核。子授权要求同卡、同机、同启动时钟、同锁目录，上限等于此前的完整预留，截止不能超过父授权。单次可仅派发一场。无授权保持等待。
+- 调度方独立保存返回的 `concurrent_head_sha256` 和 `fixed_sha256`。重启后提交同一子授权及最新已结清服务头。已有历史时缺头、换头或跨任务复用均拒绝。`max_sections=0` 不派发测试。服务首错保留实付，不自动重试。若多场调用被撤销，已结清的独立记录可能领先父账，必须先从受信调度方找回并核对完整前缀。启动后失去释放证明须先处理遗留资源。
+- [父账](../scripts/switch_ascend_settlement.py)用已核实的子账累计实付替换上次金额，重复读同一头不会再次收费。固定四段与服务原账保持独立。后续质量阶段按父账含服务实付的剩余额度判断。首次只读看到的额外费用在写入复核前不能解锁质量。
+- 完成时封存原件位置、独立授权及账本末项摘要。重放必须重新读取原始记录。质量合同加入完整服务结果摘要，质量开始时间必须晚于最后释放，租约和释放凭证均不得复用。业务标签待验时只报告公共题集结果。修改源码或审核输入后重建合同，不沿用旧许可。
+- [反馈](../scripts/switch_large_feedback.py)保留各臂各并发档指标比、原因、实付和结论。稳定对照下确认退化时返回 `concurrent_veto`，该配置进入暂缓列表。只出现截断、超时或对照不稳时返回 `review_concurrent`，保留失败记录并复查归因。两种情况下都不能推荐该候选。
 
 ## 受管执行和重放
 
@@ -84,6 +109,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 - 首错诊断在停止单请求时钟后、补发下一条前执行。核对输入 ID、输出长度和同一模型的答案稳定性。回执保留阶段、出错请求摘要、已领取和已完成数。多条共同超时且无法唯一定位时不猜行号。在途请求只做取消和清理，不能追加样本或复用半轮成绩。
 
 ### 失败样例和回退
+
+基线 `9dfcb0f69` 在固定四段后总是停留于 `need_concurrent`。按本页离线命令运行 `switch_concurrent_link_cases`、`switch_concurrent_dispatch_cases` 和 `switch_concurrent_gate_cases`。本地测试使用真实账本代码及内存服务，检查一次派发后的剩余 47 场、旧账头、重复结算、跨任务复用和异常释放。成功转入质量的分支使用隔离的核验替身，CPU 账本不能签发生产通过。这里没有真机得分或加速结论。
 
 基线 `e02c512b6` 可把内嵌 30 秒的计划按 31 秒另行审核，且独立服务缺测时仍可能产生一条正向经验。修复后拒绝时限漂移，相同反例回放为零条正向经验，负向记录仍会阻止复用。离线用例见 `Reserved`、`ConcurrentSelection` 和 `ConcurrentBudget`。顺序反例只交换两条记录的提交位置，其余阶段顺序相同。回放应报告提交阶段两处不同，不能由此判定优化是否有害。
 
