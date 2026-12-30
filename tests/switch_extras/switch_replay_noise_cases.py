@@ -144,11 +144,32 @@ class ReplayNoise(unittest.TestCase):
         f, request, record = self.make()
         record["results"].pop("paired_rates", None)
         record["protocol"].pop("paired_rates_sha256", None)
+        record["results"].pop("pooled")
+        record["protocol"].pop("pooled_sha256")
+        # A pre-pooling archive only had the median margins.
+        data = record["results"]
+        data.update(joint.evidence.jc.summarize(data["cells"], record["protocol"]["limits"]))
         self.adopt(f, record)
         advice = memory.recommend(record["environment"], root=f.root)
         self.assertEqual(advice["route"], "review")
         self.assertIsNone(advice["net_lower"])
         self.assertEqual(self.peer(f, request), {})
+
+    def test_pooled_gain_and_pins_are_rederived_from_verified_repeats(self):
+        for mixed in (False, True):
+            f, _, record = self.make(mixed=mixed)
+            for change in ("gain", "cells", "pin"):
+                edited = deepcopy(record)
+                panel = edited["results"]["pooled"]
+                if change == "gain":
+                    panel["gain"] = 10
+                if change == "cells":
+                    panel["cells"][0]["ratios"].reverse()
+                edited["protocol"]["pooled_sha256"] = (
+                    digest("old") if change == "pin" else digest(panel)
+                )
+                with self.assertRaisesRegex(ValueError, "pooled"):
+                    memory._samples(edited)
 
     def test_old_rejection_and_exact_cost_veto_are_not_downgraded(self):
         for rejected, cost in ((True, 0), (False, 0.6)):

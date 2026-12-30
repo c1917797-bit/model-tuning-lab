@@ -104,6 +104,7 @@ def _matrix(*comparisons):
                 main_reasons=main["reasons"],
                 tail_reasons=extra["reasons"],
                 same_tokenizer=main["same_tokenizer"],
+                pooled=main["pooled"],
                 candidate_over_control=main["candidate_over_control"],
                 arms={
                     name: dict(

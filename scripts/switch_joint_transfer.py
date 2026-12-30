@@ -435,6 +435,15 @@ def _groups(
         if target_only:
             record_reason(identity, "transfer_disabled")
             continue
+        # A newly discovered throughput reversal in a median-only archive
+        # applies to its exact target above. Isolate that checkpoint here,
+        # without turning a retrospective check into a reviewed rejection
+        # for every compatible model. Keep all original vetoes intact.
+        if blocked and "pooled_fraction" in row and "pooled" not in record["results"]:
+            previous = {k: v for k, v in row.items() if k != "pooled_fraction"}
+            if not memory._unsafe(previous, sample, policy["cost"]):
+                row = dict(row, calibration_hold=True)
+                blocked = False
         vector, exclusion = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
             record_reason(identity, exclusion)

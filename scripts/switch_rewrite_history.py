@@ -20,6 +20,7 @@ _FIELDS = (
 )
 _PREVIOUS = "c23b245be86962d1553c9b71bb2c07918eed28041d5550cb434b6703f6842374"
 _UNCOSTED = "67279022e0af96c68aa4e1edeae6b66540aa5f2db9b1cba653b00994f95c9bae"
+_MEDIAN_ONLY = "efd644562a5416301bc1d917a62369b9af1883e92e7cce0fb80a6dfa2e27db5a"
 
 
 def _fields(obj, names):
@@ -27,7 +28,12 @@ def _fields(obj, names):
 
 
 def _version():
-    return script_id("switch_rewrite_history.py")
+    return digest(
+        [
+            script_id("switch_" + name + ".py")
+            for name in ("rewrite_history", "rewrite_metrics", "pair_risk")
+        ]
+    )
 
 
 def observe(
@@ -82,7 +88,14 @@ def observe(
             dict(
                 batch=row["batch"],
                 ratios=row["candidate_over_control"],
-                stable=all(code.startswith("regression.") for code in reasons),
+                # Preserve the sign even when 1 + a tiny loss rounds to 1.
+                pooled_margins={
+                    key: item["throughput_margin"] if item else None
+                    for key, item in row["pooled"].items()
+                },
+                stable=all(
+                    code.startswith(("regression.", "pooled_regression.")) for code in reasons
+                ),
             )
         )
     record = dict(
@@ -111,10 +124,13 @@ def observe(
 
 def _regressions(record):
     rows = record["batches"]
+    current = record["review_code_sha256"] == _version()
     require(type(rows) is list and len(rows) == len(metrics.WIDTHS), "missing fixed batch")
     flags = []
     for width, row in zip(metrics.WIDTHS, rows):
-        _fields(row, "batch ratios stable")
+        _fields(row, "batch ratios stable" + (" pooled_margins" if current else ""))
+        if current:
+            _fields(row["pooled_margins"], " ".join(metrics._RATES))
         require(
             type(row["stable"]) is bool and type(row["batch"]) is int and row["batch"] == width,
             "wrong batch width or stability",
@@ -122,6 +138,7 @@ def _regressions(record):
         ratios = row["ratios"]
         _fields(ratios, " ".join(metrics._METRICS))
         for name in metrics._METRICS:
+            pooled_loss = False
             ratio = ratios[name]
             comparable = record["same_tokenizer"] or name in (
                 "requests_per_s",
@@ -130,7 +147,16 @@ def _regressions(record):
             )
             if not comparable:
                 require(ratio is None, "incomparable token metric in history")
+                if current and name in metrics._RATES:
+                    require(row["pooled_margins"][name] is None, "incomparable pooled rate")
                 continue
+            if current and name in metrics._RATES:
+                total = row["pooled_margins"][name]
+                require(
+                    (total is None and not row["stable"]) or (_finite(total) and total >= -1),
+                    "invalid pooled rate in history",
+                )
+                pooled_loss = total is not None and total < 0
             if ratio is None:
                 require(not row["stable"], "missing stable metric")
                 continue
@@ -138,7 +164,7 @@ def _regressions(record):
             if (
                 record["valid_outputs"]
                 and row["stable"]
-                and (ratio < 1 if name in metrics._RATES else ratio > 1)
+                and (pooled_loss or (ratio < 1 if name in metrics._RATES else ratio > 1))
             ):
                 flags.append(f"{record['control']}.batch{width}.regression.{name}")
     return flags
@@ -168,7 +194,7 @@ def _checked(entry, claimed):
     _fields(entry, "observation review review_sha256" + (" quality" if "quality" in entry else ""))
     record, review, pin = entry["observation"], entry["review"], entry["review_sha256"]
     version = record.get("review_code_sha256")
-    legacy, costed = version == _PREVIOUS, version == _version()
+    legacy, costed = version == _PREVIOUS, version in (_MEDIAN_ONLY, _version())
     fields = _FIELDS if legacy else _FIELDS + " clock_sha256 released_ns"
     _fields(record, fields + (" section_costs" if costed else ""))
     cutoff.validate(review)

@@ -229,6 +229,7 @@ class Separation(unittest.TestCase):
                         reasons=[],
                         arms={control: stats, "new_optimized": stats},
                         same_tokenizer=False,
+                        pooled=dict(tokens_per_s=None, requests_per_s=dict(pooled_ratio=1 / ms)),
                         candidate_over_control=dict(tokens_per_s=None),
                     )
                 )
@@ -253,6 +254,8 @@ class Separation(unittest.TestCase):
                 self.assertEqual(row[name]["arms"]["new_optimized"]["median"]["ttft_p95_ms"], ms)
                 self.assertEqual(row[name]["tail_reasons"], ["tail-only"])
                 self.assertIsNone(row[name]["candidate_over_control"]["tokens_per_s"])
+                self.assertIsNone(row[name]["pooled"]["tokens_per_s"])
+                self.assertEqual(row[name]["pooled"]["requests_per_s"]["pooled_ratio"], 1 / ms)
         second[1]["main_sha256"] = first[0]["receipt_sha256"]
         with self.assertRaisesRegex(ValueError, "mismatched matrix"):
             paid.q._matrix(first, second)

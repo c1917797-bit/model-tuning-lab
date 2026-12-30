@@ -142,6 +142,8 @@ def book(entries, *, reviews=None, before=None, reserve_history=False):
                 "query_rewrite",
                 "rewrite_dataset",
                 "rewrite_capture",
+                "rewrite_metrics",
+                "pair_risk",
                 "rewrite_cost",
                 "rewrite_budget",
                 "rewrite_variance",

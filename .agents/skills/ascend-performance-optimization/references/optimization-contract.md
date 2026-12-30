@@ -21,6 +21,11 @@ For [mixed batches](../../../../docs/SWITCH_HYPIC_MIX.md), count builds,
 reuses, skips and restored tokens separately. Include the longest concurrent
 rank tail once. A fallback changes the planned mix. Retain its cost, exclude
 the trial from learning and keep the query_rewrite reservations independent.
+For [paired screens](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md), compare
+the arm medians and total work per unit time against the same targets.
+Use the tighter throughput margin for search. Charge a failed performance
+screen and keep it distinct from a quality failure. Never add overlapping
+arrival windows or let a good workload cancel a failing one.
 Before timing a cached multi-token schedule, [compare each prefix](../../../../docs/SWITCH_PREFILL_STATE.md)
 against a fresh control. Discard schedules with state or logit drift even
 when every top-1 token agrees. A failed baseline is a diagnostic control only.

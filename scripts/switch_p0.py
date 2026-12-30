@@ -37,6 +37,7 @@ def identities():
             "switch_planner.py",
             "switch_tuning.py",
             "switch_memory.py",
+            "switch_pair_risk.py",
             "switch_p0.py",
             "switch_rewrite.py",
             "switch_delta.py",

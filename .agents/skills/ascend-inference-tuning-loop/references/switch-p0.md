@@ -19,6 +19,10 @@ earlier build on the same replica. Charge fallback and outstanding work after
 the last reply. Never attach a cache-disabled query_rewrite budget to a HYPIC
 screen, even when every configuration knob matches. Run both business pairs
 separately after authorization.
+Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
+on every workload. A favorable median can hide a loss over all timed work.
+Keep the first pair and the slowest pair. Check late arrivals before
+attributing an improvement or regression to an operator.
 For [prefill and TP attribution](../../../../docs/SWITCH_PREFILL_EVIDENCE.md),
 verify each active rank and step in both the primary and tail groups. A missing
 call or mismatched TP signature leaves the operator under diagnosis. Do not

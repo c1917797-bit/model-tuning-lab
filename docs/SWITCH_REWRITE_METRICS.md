@@ -70,6 +70,7 @@ if (
 1. 含预热在内，逐请求的新优化与新原生输出摘要、长度、结束原因和空回答标志完全一致，所有请求都自然停止并且回答非空。
 2. 五项指标都可计算，每臂各指标实测重复中的最大值与最小值之比不高于 1.10。
 3. 新优化的输出吞吐、请求吞吐均未下降，三项延迟均未升高。
+4. [合并吞吐](SWITCH_PAIRED_THROUGHPUT.md)也满足不退化要求。分别累加全部正式轮的工作量与计时，再除得两臂速率。查看主测的 `pooled.requests_per_s` 和可比的 `pooled.tokens_per_s`。中位数已退化的指标只报一次，尾部补测的 `pooled` 为 null。
 
 在 `batches[i].arms[name]` 中查看 `runs`、`warmups`、`median`、`max_over_min` 和 `peak_bytes`。各档 `reasons` 列出无法判定、漂移、退化或不稳定的原因。`candidate_over_control` 表示两臂中位数之比。跨模型时保留各臂实际输入和输出长度，分词器不同就不计算 token 吞吐和 TPOT 比值，优先看请求吞吐与 E2E。同一旧模型只检查自身输出重复性，无需复制新模型的回答。
 

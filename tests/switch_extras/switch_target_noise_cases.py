@@ -10,7 +10,9 @@ import switch_joint_transfer_cases as transfer
 
 digest = joint.digest
 CONTROL = (1600, 160, 16)
-TREATMENT = (2000, 100, 80)
+# For uncertainty-only tests keep both medians and total work favorable.
+# The original reversal is tested separately below.
+TREATMENT = (1500, 100, 80)
 
 
 def paired_oracle():
@@ -62,6 +64,23 @@ class TargetNoise(unittest.TestCase):
         self.addCleanup(f.doCleanups)
         f.setUp()
         return f
+
+    def test_original_noisy_fixture_loses_on_total_work(self):
+        for mixed in (False, True):
+            f = self.fixture()
+            rec = example(f, mixed=mixed, treatment=(2000, 100, 80))
+            row = f.plan([rec])["observations"][0]
+            self.assertAlmostEqual(row["gain"], 0.6)
+            self.assertAlmostEqual(row["pooled"]["gain"], 1776 / 2180 - 1)
+            self.assertAlmostEqual(row["margins"][2], 1776 / 2180 - f.policy["throughput_ratio"])
+            self.assertFalse(row["screening_pass"])
+            self.assertFalse(row["relative_pass"])
+            self.assertFalse(row["hard_failures"])
+            self.assertAlmostEqual(
+                row["calibration"]["target_noise"]["paired_sd"], 0.5905520423109555
+            )
+            if mixed:
+                self.assertEqual(row["pooled"]["wall"]["losses"], [0, 2])
 
     def test_equal_medians_different_target_uncertainty(self):
         for mixed in (False, True):

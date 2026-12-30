@@ -61,6 +61,8 @@ class TransferIsolation(unittest.TestCase):
         if kind == "unverified_dispersion":
             item["results"].pop("paired_rates")
             item["protocol"].pop("paired_rates_sha256")
+            item["results"].pop("pooled")
+            item["protocol"].pop("pooled_sha256")
         if kind == "source_review":
             self.assertEqual(row["calibration"]["route"], "review")
             self.assertGreater(row["gain"], 0)

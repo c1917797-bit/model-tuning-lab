@@ -4,6 +4,7 @@ import statistics
 from collections import Counter
 
 import switch_rewrite_execution as execution
+import switch_pair_risk as risk
 import switch_rewrite_feedback as feedback
 import switch_rewrite_timing
 from switch_rewrite_dataset import WIDTHS
@@ -420,6 +421,12 @@ def _batch(plan, batch, schedule, control, state):
         # open the front gate. Tail and incomparable metrics have no ratio.
         if ratios[key] is not None and (y < x if key in _RATES else y > x):
             reasons.append("regression." + key)
+    pooled = None
+    if "padding" not in schedule:
+        pooled = risk.rewrite(arms, control, CANDIDATE, same)
+        for key, panel in pooled.items():
+            if panel and not panel["relative_pass"] and "regression." + key not in reasons:
+                reasons.append("pooled_regression." + key)
     evidence = {}
     if execution.required(plan):
         evidence["phase_comparison"] = feedback.compare(
@@ -435,6 +442,7 @@ def _batch(plan, batch, schedule, control, state):
         padding=schedule.get("padding", 0),
         arms=arms,
         same_tokenizer=same,
+        pooled=pooled,
         candidate_over_control=ratios,
         reasons=reasons,
         output_consistent=all(x["output_consistent"] for x in arms.values()),

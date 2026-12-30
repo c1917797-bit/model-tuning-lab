@@ -1,5 +1,6 @@
 """Use paired repeats from a verified joint receipt for one target update."""
 
+from fractions import Fraction
 import math
 from statistics import median
 
@@ -7,6 +8,7 @@ import numpy as np
 
 import switch_joint_contract as jc
 import switch_hypic_mix as mix
+import switch_pair_risk as risk
 from switch_joint_transfer import _paired_sd
 from switch_trial import digest, require
 from switch_tuning import calibrate as update
@@ -75,7 +77,8 @@ def _dispersion(row, receipt):
         "different target receipt",
     )
     if receipt["protocol"] == jc.ARRIVALS:
-        return replay_noise(row)
+        _, gain = risk.joint(row["cells"], dict(throughput_ratio=1), wall=row["wall"])
+        return replay_noise(row), gain
     cells = receipt["cells"]
     require(
         receipt["protocol"] == jc.PROTOCOL and len(cells) == len(row["cells"]),
@@ -88,7 +91,8 @@ def _dispersion(row, receipt):
     )
     verified = dict(row, paired_rates=rates)
     check_rates(verified, len(cells[0]["pairs"]) - 1)
-    return replay_noise(verified)
+    _, gain = risk.joint(row["cells"], dict(throughput_ratio=1), fixed=rates)
+    return replay_noise(verified), gain
 
 
 def replay_noise(row):
@@ -127,7 +131,7 @@ def calibrate(row, prior, noise, cost, *, receipt):
         return nominal
     try:
         with np.errstate(over="raise", divide="raise", invalid="raise"):
-            obs = _dispersion(row, receipt)
+            obs, pooled_gain = _dispersion(row, receipt)
         if not math.isfinite(obs["paired_sd"]):
             raise FloatingPointError
     except ArithmeticError:
@@ -146,6 +150,8 @@ def calibrate(row, prior, noise, cost, *, receipt):
     # source prior. Increased target uncertainty may never undo a rejection.
     if nominal["route"] != "review_candidate" and fit["route"] == "review_candidate":
         fit.update(route="review", reason="rejected at configured target noise")
+    if fit["route"] == "review_candidate" and pooled_gain <= Fraction(str(cost)):
+        fit.update(route="review", reason="pooled throughput did not clear cost")
     fit["target_noise"] = dict(
         **obs,
         configured=noise,

@@ -13,6 +13,7 @@ import re
 import statistics
 
 import switch_joint_contract as jc
+import switch_pair_risk as risk
 import lesson_review
 import skill_evolution as lessons
 from switch_planner import transfer
@@ -257,6 +258,20 @@ def attach(record, target, *, gain, matched, evidence):
         scores = jc.summarize(
             rows, protocol["limits"], protocol.get("baseline_goals"), data.get("wall")
         )
+        if "pooled_sha256" in protocol or "pooled" in data:
+            require(matched and "pooled" in data, "unverified pooled results")
+            panel, _ = risk.joint(
+                rows,
+                protocol["limits"],
+                protocol.get("baseline_goals"),
+                fixed=data.get("paired_rates"),
+                wall=data.get("wall"),
+            )
+            require(
+                digest(data["pooled"]) == protocol.get("pooled_sha256") == digest(panel),
+                "changed pooled rates or targets",
+            )
+            risk.constrain(scores, panel)
         passed = matched and min(scores["margins"]) >= 0
         if not matched:
             scores["margins"] = None
@@ -456,7 +471,7 @@ def known_before(row, day):
     return row["dated"] and max(row["available"], row["date"]) < day <= row["review_by"]
 
 
-def _joint_uncertainty(data):
+def _joint_uncertainty(data, protocol):
     """Only verified repeats can support a precision estimate. Preserve negative reviews."""
     meta = {}
     if "calibration" in data:
@@ -477,6 +492,18 @@ def _joint_uncertainty(data):
         return meta
     from switch_target_update import replay_noise
 
+    # Older approvals used only arm medians. Recheck the underlying repeats
+    # before allowing an optimistic source to influence a different target.
+    pooled, pooled_gain = risk.joint(
+        data["cells"],
+        protocol["limits"],
+        protocol.get("baseline_goals"),
+        fixed=data.get("paired_rates"),
+        wall=data.get("wall"),
+    )
+    if pooled["throughput_margin"] < 0:
+        meta["calibration_hold"] = True
+    meta["pooled_fraction"] = [pooled_gain.numerator, pooled_gain.denominator]
     try:
         sd = replay_noise(data)["paired_sd"]
         if not _finite(sd) or sd < 0:
@@ -570,7 +597,7 @@ def inventory(root=ROOT, *, _archive_at=None):
                     rec["results"], paired_stream=protocol == "paired-stream-v1"
                 )
                 if protocol in (jc.PROTOCOL, jc.ARRIVALS):
-                    row.update(_joint_uncertainty(rec["results"]))
+                    row.update(_joint_uncertainty(rec["results"], rec["protocol"]))
             if decision == "rejected":
                 row.update(category="negative", reason="reviewed rejection")
             elif row["samples"]:
@@ -648,6 +675,8 @@ def gain_flags(row, sample, cost):
     matched = sample["matched"]
     if matched and "comparison_rates" in row:
         gain = jc.comparison_gain(row["comparison_rates"])
+        if "pooled_fraction" in row:
+            gain = min(gain, Fraction(*row["pooled_fraction"]))
         cost = Fraction(str(cost))
     else:
         gain = sample["gain"]
@@ -1019,7 +1048,10 @@ def main():
     elif args.holdout or args.cross_model_holdout:
         output = holdout(cross_model_only=args.cross_model_holdout)
     else:
-        rows = [{k: v for k, v in r.items() if k != "comparison_rates"} for r in inventory()]
+        rows = [
+            {k: v for k, v in r.items() if k not in ("comparison_rates", "pooled_fraction")}
+            for r in inventory()
+        ]
         output = dict(counts=dict(Counter(r["category"] for r in rows)), experiments=rows)
     print(json.dumps(output, allow_nan=False, ensure_ascii=False, indent=2))
 

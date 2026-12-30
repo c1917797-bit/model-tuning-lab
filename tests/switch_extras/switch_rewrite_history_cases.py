@@ -114,6 +114,27 @@ class RewriteHistory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new-model fixed-batch checks"):
             paid.q._require_front(self.plan, *self.chain[:2])
 
+    def test_reviewed_pooled_only_loss_survives_recall_and_legacy_stays_separate(self):
+        record = deepcopy(self.record)
+        cell = record["batches"][-1]
+        cell["ratios"] = {name: 1.0 for name in cell["ratios"]}
+        cell["pooled_margins"] = dict(tokens_per_s=0.1, requests_per_s=-1e-18)
+        book = budget.book(self.entries, reviews=[signed(record)])
+        self.assertEqual(
+            list(book["recall"]["held"].values()), [["old_best.batch16.regression.requests_per_s"]]
+        )
+        self.assertEqual(
+            self.replay(book)["decision"]["request"]["treatment"]["prefill_chunk"], 3072
+        )
+        for batch in record["batches"]:
+            del batch["pooled_margins"]
+        with self.assertRaisesRegex(ValueError, "history fields"):
+            budget.book(self.entries, reviews=[signed(record)])
+        record["review_code_sha256"] = history._MEDIAN_ONLY
+        self.assertEqual(
+            budget.book(self.entries, reviews=[retained(record)])["recall"]["held"], {}
+        )
+
     def test_review_changes_the_screen_without_labels_or_a_second_debit(self):
         fresh = self.replay(budget.book(self.entries))["decision"]
         result = self.replay(self.book)
@@ -262,6 +283,9 @@ class RewriteHistory(unittest.TestCase):
         self.assertEqual(first["history_reserve"]["margin_ns"], 0)
         self.assertEqual(other["history_reserve"]["matched"], 0)
         legacy = dict(self.record, review_code_sha256=history._UNCOSTED)
+        legacy["batches"] = deepcopy(legacy["batches"])
+        for cell in legacy["batches"]:
+            del cell["pooled_margins"]
         del legacy["section_costs"]
         old = budget.book([self.original], reviews=[retained(legacy)], **opts)
         self.assertEqual(old["recall"]["records"][0]["status"], "retain")

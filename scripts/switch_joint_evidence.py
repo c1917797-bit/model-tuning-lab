@@ -10,6 +10,7 @@ import uuid
 import switch_hypic
 import switch_hypic_mix as mix
 import switch_memory
+import switch_pair_risk as risk
 import switch_rebase
 import switch_rewrite_separation as separation
 import switch_space
@@ -358,16 +359,24 @@ def verify(case, policy, request, receipt, seen):
     score = jc.summarize(summaries, policy, goals, wall)
     replay_mix = mix.summarize(paths) if paths is not None else None
     missed = replay_mix is not None and not replay_mix["matched"]
-    passed = not reasons and not missed and min(score["margins"]) >= 0
     if reasons or missed:
         score["margins"] = None
-    elif policy["scope"] == "service" and wall is None:
-        # Preserve arm order within each measured pair, not the alternating
-        # execution order. No warmups, prompts, answer keys or per-request data.
-        score["paired_rates"] = [
-            {arm: [r["throughput_tps"] for r in results] for arm, results in cell.items()}
-            for cell in values
-        ]
+    else:
+        # Output counts were checked against the same per-request signatures.
+        # Exclude warmups and never add the durations of overlapping cohorts.
+        rates = (
+            None
+            if wall is not None
+            else [
+                {arm: [r["throughput_tps"] for r in results] for arm, results in cell.items()}
+                for cell in values
+            ]
+        )
+        pooled, _ = risk.joint(summaries, policy, goals, fixed=rates, wall=wall)
+        risk.constrain(score, pooled)
+        if policy["scope"] == "service" and rates is not None:
+            score["paired_rates"] = rates
+    passed = not reasons and not missed and min(score["margins"]) >= 0
     return dict(
         candidate=name,
         **(
@@ -601,6 +610,8 @@ def proposal(case, policy, profile, request, row):
         "offline or mismatched results cannot enter the registry",
     )
     switch_memory.require_service_data(request, row)
+    if "step" in request and not row["hard_failures"]:
+        require("pooled" in row, "missing pooled throughput check")
     if "step" in request and case.get("traffic") is None and not row["hard_failures"]:
         require("paired_rates" in row, "missing verified paired rates")
     target = memory_target(case, policy, profile, request["treatment"])
@@ -629,6 +640,8 @@ def proposal(case, policy, profile, request, row):
         from switch_target_update import rates_pin
 
         entry["protocol"]["paired_rates_sha256"] = rates_pin(row)
+    if "pooled" in row:
+        entry["protocol"]["pooled_sha256"] = digest(row["pooled"])
     return switch_memory.attach(
         entry, target, gain=row["gain"], matched=not row["hard_failures"], evidence=row["evidence"]
     )

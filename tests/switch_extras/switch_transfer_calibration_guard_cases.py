@@ -116,12 +116,12 @@ class ObservationNoise(unittest.TestCase):
         self.f.cfg["operator_sha256"] = digest("other operator")
         self.assertIsNone(self.fit(target))
 
-    def vary_pairs(self, key):
+    def vary_pairs(self, key, *, first_ms=1500):
         # Preserve arm medians and cells while changing the verified paired spread.
         path = self.f.dest / (key + ".yaml")
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
         results = doc["results"]
-        for arm, durations in (("control", [1600, 160, 16]), ("treatment", [2000, 100, 80])):
+        for arm, durations in (("control", [1600, 160, 16]), ("treatment", [first_ms, 100, 80])):
             for j, ms in enumerate(durations):
                 results["wall"][arm][j].update(wall_ms=ms, throughput_tps=16000 / ms)
                 results["cells"][0]["trace"][arm][j].update(end_ms=ms, throughput_tps=16000 / ms)
@@ -139,7 +139,17 @@ class ObservationNoise(unittest.TestCase):
         trial = self.data.report(cases=[self.data.cases[target]])["trials"][-1]
         self.assertAlmostEqual(trial["raw_nearest"], 0.6)
         self.assertEqual(trial["abstention"], "uncertain_gain")
-        self.assertAlmostEqual(trial["source_groups"][0]["paired_sd"], 0.5905520423109556)
+        self.assertAlmostEqual(trial["source_groups"][0]["paired_sd"], 0.5750277489444218)
+
+    def test_legacy_median_win_and_pooled_loss_cannot_be_a_positive_source(self):
+        source = self.data.add(1, "A", mixed=True)
+        target = self.data.add(4, "Target", mixed=True)
+        self.assertGreater(self.fit(target)["net_lower"], 0)
+        self.vary_pairs(source, first_ms=2000)
+        self.assertIsNone(self.fit(target))
+        trial = self.data.report(cases=[self.data.cases[target]])["trials"][-1]
+        self.assertEqual(trial["source_groups"], [])
+        self.assertEqual(trial["held_sources"], {source: "source_review"})
 
     def test_bootstrap_oracle_preserves_pair_order_and_ratio_of_medians(self):
         for a, b in [([10, 100, 1000], [8, 160, 200]), ([90, 100, 110, 120], [100, 130, 101, 150])]:
@@ -159,7 +169,7 @@ class ObservationNoise(unittest.TestCase):
         self.vary_pairs(b)
         fit = self.fit(target)
         # Same design x=(1, 0.15, 0, ...), two unequal observation variances.
-        precision = 1 / 0.1**2 + 1 / 0.5905520423109556**2
+        precision = 1 / 0.1**2 + 1 / 0.5750277489444218**2
         q = precision / (1 + (1 + 0.15**2) * precision)
         self.assertAlmostEqual(fit["posterior"], 0.6 * q)
         self.assertAlmostEqual(fit["sd"] ** 2, 1 - q)
