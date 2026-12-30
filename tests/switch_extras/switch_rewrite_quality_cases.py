@@ -205,6 +205,35 @@ class QualityReplay(unittest.TestCase):
             self.assertEqual(step["screen_budget"]["spent_ns"], 0)
             self.assertFalse(result["observations"])
 
+    def test_quality_veto_releases_after_both_services_before_another_candidate(self):
+        import switch_screen_prefix_cases as funding
+
+        day = "2025-01-05"
+        entry = reviewed(self.record, self.proof)
+        book = budget.book(self.entries, reviews=[entry], before=day)
+        source = funding.allocation(book)
+        test = fx.RewriteHistory()
+        test.plan = self.plan
+        test.setUp()
+        self.addCleanup(test.doCleanups)
+        test.f.case[funding.prefix.PIN] = digest(source["header"])
+
+        def replay(data):
+            return test.replay(
+                book, before=day, screen_allocation=data, screen_allocation_sha256=digest(data)
+            )["decision"]["request"]
+
+        req = replay(source)
+        self.assertEqual(req["treatment"]["prefill_chunk"], 3072)
+        arms = self.proof["execution"]["arms"]
+        end = max(row["end_ns"] for row in arms.values())
+        self.assertGreater(end, self.record["released_ns"])
+        for start in (self.record["released_ns"], end - 1):
+            with self.assertRaisesRegex(ValueError, "interruption"):
+                replay(dict(source, screen_failures=[funding.interrupt(req, start, 4)]))
+        retry = replay(dict(source, screen_failures=[funding.interrupt(req, end, 4)]))
+        self.assertEqual(retry["step"], 0)
+
     def test_no_veto_on_tie_or_inconclusive_or_changed_statistics(self):
         raw = deepcopy(self.raw)
         runs = raw["arms"]["new_optimized"]["datasets"]["business"]

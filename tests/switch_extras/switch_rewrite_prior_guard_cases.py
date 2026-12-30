@@ -70,7 +70,7 @@ class PriorGuard(unittest.TestCase):
         self.plan["preflight"] = dict(
             engine_inputs_checked=False, settings_sha256={self.name: settings}, tokens={"new": {}}
         )
-        args = dict(plan=self.plan, price={}, limit_ns=10)
+        args = dict(plan=self.plan, price={}, limit_ns=10, history_reserves={"reviews": []})
         manifest = tasks.register(args, 10)
         quote = dict(
             stage_ns={key: dict(batches=1, coverage=1) for key in ("front", "comparison")},

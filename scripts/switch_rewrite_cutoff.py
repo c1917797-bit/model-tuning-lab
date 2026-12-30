@@ -74,3 +74,36 @@ def require_visible(reviews, *, before, today=None):
         reviews is None or (selected is not None and len(selected) == len(reviews)),
         "fixed-batch reviews outside historical holdout, rebuild reserves with --before",
     )
+
+
+def releases(reviews):
+    """Earliest valid start per monotonic clock, only after book/recall verification.
+
+    All visible reviews can change a draw, including vetoes on a different
+    candidate. Legacy observations without a clock contribute no numeric bound.
+    """
+    floors = {}
+    for row in reviews:
+        observation = row["observation"]
+        clock = observation.get("clock_sha256")
+        if clock is None:
+            continue
+        end = observation["released_ns"]
+        if "quality" in row:
+            # rejection() already checked both service lifetimes on this clock.
+            arms = row["quality"]["execution"]["arms"]
+            end = max(end, *(arm["end_ns"] for arm in arms.values()))
+        floors[clock] = max(floors.get(clock, 0), end)
+    return floors
+
+
+def check_starts(floors, leases, *, clock=None):
+    """Verify bound leases. Independent diagnostics can predate the decision."""
+    for lease in leases:
+        if lease.get("purpose") == "diagnostic":
+            continue
+        source = lease["clock_sha256"] if clock is None else clock
+        require(
+            lease["start_ns"] >= floors.get(source, 0),
+            "execution precedes a previous fixed-batch release or the reviewed prefix",
+        )

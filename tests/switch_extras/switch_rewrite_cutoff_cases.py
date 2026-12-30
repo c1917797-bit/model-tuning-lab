@@ -38,6 +38,27 @@ def dated(record, observed="2024-02-28", reviewed="2024-02-29"):
 
 
 class ReviewWindow(unittest.TestCase):
+    def test_strictly_visible_reviews_group_by_clock_with_no_legacy_guess(self):
+        a, b = digest("local"), digest("other")
+        # Isolate the time join. Actual claim checks run on the private book.
+        prior = [dated(dict(clock_sha256=a, released_ns=end)) for end in (60, 200, 150)]
+        prior.extend(
+            [
+                dated(dict(clock_sha256=b, released_ns=900)),
+                dated(dict(charged_ns=1000000)),
+                dated(dict(clock_sha256=a, released_ns=500), reviewed=DAY),
+            ]
+        )
+        floors = cutoff.releases(cutoff.visible(prior, before=DAY))
+        self.assertEqual(floors, {a: 200, b: 900})
+        for purpose in ("screen", "screen_failure", "benchmark", "failure"):
+            lease = dict(purpose=purpose, start_ns=199)
+            with self.assertRaisesRegex(ValueError, "previous fixed-batch"):
+                cutoff.check_starts(floors, [lease], clock=a)
+            cutoff.check_starts(floors, [dict(lease, start_ns=200)], clock=a)
+            cutoff.check_starts(floors, [lease], clock=digest("external"))
+        cutoff.check_starts(floors, [dict(purpose="diagnostic", start_ns=1)], clock=a)
+
     def test_strict_window_and_private_passthrough(self):
         record = {"scope": "fixture"}
         visible = dated(record, "2024-02-29")

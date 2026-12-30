@@ -353,6 +353,85 @@ class RewriteHistory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomparable"):
             budget.book(self.entries, reviews=[signed(bad)])
 
+    def test_first_paid_and_interrupted_screens_follow_reviewed_releases(self):
+        import switch_screen_prefix_cases as funding
+
+        day = "2024-03-01"
+        book = budget.book(
+            [self.original], reviews=[retained(self.record)], before=day, reserve_history=True
+        )
+        source = funding.allocation(book)
+        edge = self.record["released_ns"]
+        self.assertEqual(self.record["clock_sha256"], source["header"]["clock_sha256"])
+        self.f.case[funding.prefix.PIN] = digest(source["header"])
+
+        def replay(data, rows=()):
+            return self.replay(
+                book,
+                rows,
+                screen_allocation=data,
+                screen_allocation_sha256=digest(data),
+                before=day,
+            )["decision"]
+
+        step = replay(source)
+        request = step["request"]
+        raw = self.f.simulate(request)
+        for start in (edge - 1, edge):
+            closed = funding.close(self.plan, self.f, step, raw, start=start)
+            failed = funding.interrupt(request, start, 4)
+            success = dict(source, leases=[closed])
+            interrupted = dict(source, screen_failures=[failed])
+            if start < edge:
+                with self.assertRaisesRegex(ValueError, "overlap"):
+                    replay(success, [raw])
+                with self.assertRaisesRegex(ValueError, "interruption"):
+                    replay(interrupted)
+            else:
+                self.assertEqual(replay(success, [raw])["action"], "screening_pass")
+                retry = replay(interrupted)
+                self.assertEqual(retry["action"], "screen")
+                self.assertEqual(retry["screen_budget"]["settlement"]["settled_spent_ns"], 4)
+
+    def test_handoff_checks_legacy_screen_chronology_and_new_proofs(self):
+        import switch_screen_prefix_cases as funding
+
+        book = budget.book([self.original], reviews=[retained(self.record)])
+        request = self.replay(book)["decision"]["request"]
+        passed = self.replay(book, [self.f.simulate(request)])
+        cap = passed["decision"]["screen_budget"]["limit_ns"]
+        args = dict(
+            **self.original,
+            decision=passed,
+            history_reserves=book,
+            limit_ns=passed["decision"]["screen_budget"]["remaining_ns"],
+        )
+        edge = self.record["released_ns"]
+
+        def run(start, *, other=False, failed=None, reused=False):
+            clock = digest("different clock") if other else self.record["clock_sha256"]
+            screens = tasks.screening.example_screen_ledger(
+                self.plan, passed, clock_sha256=clock, start_ns=start
+            )
+            if reused:
+                old = self.bill["ledger"]["leases"][0]
+                screens["leases"][0]["release_sha256"] = old["release_sha256"]
+            params = dict(args, screen_ledger=screens)
+            register = tasks.register(params, cap, interrupted=failed)
+            register["clock_sha256"] = clock
+            return tasks.run(params, register)
+
+        with self.assertRaisesRegex(ValueError, "previous fixed-batch"):
+            run(edge - 1)
+        with self.assertRaisesRegex(ValueError, "previous fixed-batch"):
+            run(edge + 10, failed=[funding.interrupt(request, edge - 1, 4)])
+        with self.assertRaisesRegex(ValueError, "previous fixed-batch"):
+            run(edge, reused=True)
+        self.assertTrue(run(edge)["fits_full_protocol"])
+        self.assertTrue(run(1, other=True)["fits_full_protocol"])
+        ok = run(edge + 10, failed=[funding.interrupt(request, edge, 4)])
+        self.assertEqual(ok["task"]["actual_by_purpose_ns"]["screen_failure"], 4)
+
     def test_followup_handoff_needs_exact_history_and_fresh_executions(self):
         keep = budget.book([self.original], reviews=[signed(self.record, decision="retain")])
         req = self.replay(keep)["decision"]["request"]

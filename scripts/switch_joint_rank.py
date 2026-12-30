@@ -816,6 +816,7 @@ def plan(
     screen_cost_audit_bp=None,
     _cost_audit=None,
     _review_audit=None,
+    _review_floors=None,
     _decision_audit=None,
     _blocked=None,
     _forecasts=None,
@@ -840,6 +841,7 @@ def plan(
     items = prepare(case, space, profile, policy, root=root, before=before)
     recall = None
     previous_runs = None
+    floors = {}
     if "rewrite_reserves_sha256" in case or rewrite_reserves is not None:
         from switch_rewrite_budget import attach, control_pin
 
@@ -847,9 +849,10 @@ def plan(
         if recall is not None:
             from switch_rewrite_history import PriorExecutions
 
-            from switch_rewrite_cutoff import require_visible
+            from switch_rewrite_cutoff import releases, require_visible
 
             require_visible(rewrite_reserves["reviews"], before=before)
+            floors = releases(rewrite_reserves["reviews"])
             previous_runs = PriorExecutions(rewrite_reserves)
         if profile.get("source") == "rewrite_msprof":
             require(
@@ -885,6 +888,12 @@ def plan(
         screen_diagnostic,
         screen_model,
     )
+    if funding is not None:
+        clock = funding.header["clock_sha256"]
+        funding.after = max(funding.after, floors.get(clock, 0))
+    if _review_floors is not None:
+        require(shadow is not None and not _review_floors, "need a fresh review clock index")
+        _review_floors.update(floors)
     active_bp = risk.validate(policy[risk.KEY]) if risk.KEY in policy else None
     regime = risk.regime_enabled(policy)
     audit_bp = active_bp if screen_cost_audit_bp is None else risk.validate(screen_cost_audit_bp)
@@ -939,6 +948,10 @@ def plan(
                 _forecasts=_forecasts,
             )
             if shadow is not None:
+                # Only the shared prefix precedes a paired follow-up. Later
+                # actions on the observed path must not shift this boundary.
+                if _review_floors is not None and funding is not None and not shadow.diverged:
+                    _review_floors[clock] = funding.after
                 shadow.capture(
                     actual,
                     lambda: select(

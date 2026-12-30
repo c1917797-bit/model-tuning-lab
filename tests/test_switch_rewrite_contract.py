@@ -134,6 +134,9 @@ class SwitchRewriteContract(unittest.TestCase):
             "用query_rewrite测换模后固定批量1/5/8/16",
             "模型切换验证必须用给定 query_rewrite 数据集，固定 Batch 1/5/8/16",
             "用 query_rewrite 测性能",
+            "复核 query_rewrite 四档历史和筛选实付的先后约束",
+            "换模四档回放，确认质量否决何时生效",
+            "换模四档预算有没有纳入失败重试",
         ):
             with self.subTest(task=task):
                 advice = skill_evolution.match(self.rules, task, "reuse")

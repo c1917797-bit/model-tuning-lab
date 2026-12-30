@@ -73,6 +73,10 @@ python -B -X utf8 ../private/pack-day.py ../private/run-03 ../private/reserves.j
 
 ## 4. 汇总和解读
 
+复测包也要通过[同钟时序核验](SWITCH_REWRITE_CUTOFF.md)。`chronology=same_clock_checked` 表示存在同一时钟的已核实边界。检查的是新任务首次筛选、中断和正式计时的开始时间。只比较最后释放会漏过两次执行重叠的情况。`date_only` 表示没有可比较的单调时刻，只能依据外部审核日期和身份核验。每个时钟单独判断，不能据此推断其他来源也在同一时间轴。
+
+若当日两条策略共同经历筛选失败，后续复测应晚于这次失败的审核时刻。两条策略第一次分叉后，仅在一条路径上发生的中断和开销不能改变已冻结的对照。原始时钟摘要与时刻留在私有输入中。
+
 每个 `OBJ_SHA` 位置都填对应文件的独立对象摘要。使用 [switch_trial.digest](../scripts/switch_trial.py) 对解析后的 JSON 计算，不能用文件字节摘要。打包示例打印的值供核对，来源、日期、签发人和记录完整性仍须外部确认。
 
 ~~~sh
@@ -89,3 +93,20 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite review-impact --day ../pr
 只有分叉双方都具备四份完整的 `offline_engine` 回执时才计入 `paired_days`。以卡纳秒计，`formal_delta_ns` 和 `failure_delta_ns` 分别为审核分支减去基准分支的正式测量、失败尝试实际占用差。缺少配对时差值为 `null`。它们不含筛选和诊断，不能推算全程节省，`actual_savings_ns` 始终为 `null`。夹具合成时钟只能检验流程，不与正式测量混算。
 
 关闭审计只需在新规划中省略 `--review-audit`。若还要停用历史过滤，重新建册时不传 `--history` 及关联的质量材料，更新 case 和策略绑定后另起一轮，保留原记录。
+
+## 5. 当时的报价能否支持后续四档实测
+
+不增加新的输入。同一条 `review-impact` 命令先重放当日选点，再从复测原件核对正式与失败费用。每个结果中的 `reservation` 使用当日冻结的 [四段报价及预留](SWITCH_REWRITE_RESERVE.md)。后续复测即使使用了更宽松的单价或总额，也不能改写当日的报价。只核对独立复测对预留的要求，不能把缺口当作实际节省或实际中断。
+
+1. 在每个段落交接处，累计已经结束的正式测量和此前的失败费用，包括本段重试前已用的费用。加上当日尚未执行各段的报价。将四段全部完成时的实付也列入比较。取最大值 `peak_required_ns`，并记录此时已完成的段数 `peak_after_sections`。整项筛选与诊断费用按原任务另行核对。
+2. 计算相对原始报价的 `unprotected_gap_ns` 和相对实际预留的 `observed_gap_ns`。任何已见前缀超出预留都记为 `shortfall`。只有完整四段都足额才记为 `covered`。仅有第一组且尚无缺口，记为 `unknown`。
+3. 读取 `reservation_coverage`。每天取最后一次可比决策中两个策略提出的候选并去重。无候选不进入分母。没有独立复测的候选计入 `missing`，只有两段的计入 `incomplete`。所有缺测以及暂未超支的部分复测合为 `unresolved`。下界 `min_shortfalls` 只含已证实缺口，上界 `max_shortfalls` 再加入全部未决项。两者是次数范围。它们不代表未执行实验的费用上限，也不涵盖从未提交的选点日期。
+
+例如三个候选日中，一次缺测，一次完成前两段并发现缺口，一次仅有前两段且暂时足额。则有一次已知缺口，两次未决，最终可能有一至三次缺口。未审核或预算不足的总账留在原任务，不得改写成完成的复测标签。
+
+以下离线回归使用原始 357 行排批和模拟时钟。运行时无需设备。
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite_impact_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite_*_cases.py' -k switch_rewrite_history -k switch_rewrite_quality -k switch_rewrite_cutoff
+~~~

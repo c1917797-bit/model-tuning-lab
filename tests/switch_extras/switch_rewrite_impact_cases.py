@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 from copy import deepcopy
 from io import StringIO
+from itertools import product
 import json
 import sys
 import tempfile
@@ -24,6 +25,7 @@ def separate(record):
     # A previous synthetic review. Its receipt, lease, group and task IDs are
     # distinct from all the later originals that the outcome verifier replays.
     old = deepcopy(record)
+    old["clock_sha256"] = digest("prior independent clock")
     for k in ("account_sha256", "report_sha256", "task_sha256"):
         old[k] = digest(["earlier", old[k]])
     for k in ("receipts", "groups", "proofs"):
@@ -91,6 +93,7 @@ class DatedReplay(unittest.TestCase):
         self.assertTrue(result["days"][1]["missing_baseline_outcome"])
         labelled = self.measure([early, late], [self.label])
         self.assertEqual(labelled["counts"]["possible_false_hold"], 1)
+        self.assertEqual(labelled["days"][1]["baseline_outcome"]["chronology"], "date_only")
         for i in range(2):
             self.assertEqual(result["days"][i]["draws"], labelled["days"][i]["draws"])
         self.assertEqual(labelled["paired_days"], 0)
@@ -99,6 +102,58 @@ class DatedReplay(unittest.TestCase):
         text = json.dumps(labelled)
         for private in (self.clean["proofs"][0], self.prior["review_sha256"], '"request"'):
             self.assertNotIn(private, text)
+
+    def test_label_must_start_after_history_on_the_same_clock(self):
+        manifest = self.label["accounting"]["task_manifest"]
+        first = manifest["leases"][0]["start_ns"]
+        for offset in (0, 1):
+            old = dict(
+                self.prior["observation"],
+                clock_sha256=manifest["clock_sha256"],
+                released_ns=first + offset,
+            )
+            book = budget.book(self.entries, reviews=[dated(old)], before=DAY)
+            day, _, _ = self.day(book)
+            if offset:
+                with self.assertRaisesRegex(ValueError, "previous fixed-batch"):
+                    self.measure([day], [self.label])
+            else:
+                result = self.measure([day], [self.label])
+                verdict = result["days"][0]["baseline_outcome"]
+                self.assertEqual(verdict["chronology"], "same_clock_checked")
+                self.assertEqual(verdict["status"], "possible_false_hold")
+                self.assertNotIn(manifest["clock_sha256"], json.dumps(result))
+
+    def test_later_costs_score_frozen_prices_without_changing_either_decision(self):
+        price = fx.paid.example_price(
+            self.plan,
+            prefill_tps=2640000,
+            decode_tps=2640000,
+            startup_ns=0,
+            release_ns=0,
+            group_ns=0,
+        )
+        entries = [dict(plan=self.plan, price=price)]
+        for guarded in (False, True):
+            book = budget.book(entries, reviews=[self.prior], before=DAY, reserve_history=guarded)
+            day, _, audit = self.day(book)
+            before = self.measure([day])
+            self.assertEqual(before["reservation_coverage"]["unresolved"], 1)
+            self.assertEqual(before["reservation_coverage"]["max_shortfalls"], 1)
+            after = self.measure([day], [self.label])
+            row = after["days"][0]
+            self.assertEqual(row["draws"], audit["draws"])
+            self.assertEqual(row["draws"], before["days"][0]["draws"])
+            result = row["baseline_outcome"]["reservation"]
+            self.assertEqual(result["quoted_ns"], 329329244544)
+            self.assertEqual(result["peak_after_sections"], 3)
+            self.assertEqual(result["peak_required_ns"], 330062572624)
+            self.assertEqual(result["unprotected_gap_ns"], 733328080)
+            self.assertEqual(result["observed_gap_ns"], 0 if guarded else 733328080)
+            self.assertEqual(after["reservation_coverage"]["min_shortfalls"], int(not guarded))
+            self.assertEqual(after["reservation_coverage"]["max_shortfalls"], int(not guarded))
+            self.assertIsNone(row["baseline_outcome"]["formal_ns"])
+            self.assertIsNone(after["actual_savings_ns"])
 
     def test_verified_gp_prefix_until_first_divergence_without_decision_drift(self):
         chunks = [128, 256, 512, 1024, 2048, 3072, 4096]
@@ -167,6 +222,37 @@ class DatedReplay(unittest.TestCase):
         self.assertEqual(first["remaining_ns"] - retry["remaining_ns"], fee)
         self.assertEqual(self.measure([day])["days"][0]["draws"], audit["draws"])
 
+    def test_followup_waits_for_shared_review_but_not_for_a_future_branch(self):
+        manifest = self.label["accounting"]["task_manifest"]
+        first = manifest["leases"][0]["start_ns"]
+        for held in (False, True):
+            book = self.book if held else budget.book(self.entries)
+            source = paid_prefix.allocation(book)
+            self.f.case[paid_prefix.prefix.PIN] = digest(source["header"])
+
+            def replay():
+                return self.day(
+                    book, screen_allocation=source, screen_allocation_sha256=digest(source)
+                )
+
+            _, start, _ = replay()
+            # Timeout ends just before the label starts. The review lands on
+            # its first tick and must precede another draw on the same path.
+            failed = paid_prefix.interrupt(start["decision"]["request"], first - 2, 4)
+            self.assertEqual(failed["reviewed_ns"], first)
+            source["screen_failures"].append(failed)
+            day, _, audit = replay()
+            self.assertEqual(audit["diverged"], held)
+            if not held:
+                with self.assertRaisesRegex(ValueError, "reviewed prefix"):
+                    self.measure([day], [self.label])
+            else:
+                # The failure belongs only to the alternative candidate and
+                # occurs after the first divergence. It cannot retime the draw.
+                self.assertEqual(audit["draws"][-1]["interrupted"], 0)
+                labelled = self.measure([day], [self.label])
+                self.assertEqual(labelled["counts"]["possible_false_hold"], 1)
+
     def test_all_held_is_not_a_free_replacement(self):
         book = budget.book(self.entries[:1], reviews=[self.prior], before=DAY)
         data, result, audit = self.day(book)
@@ -212,6 +298,99 @@ class DatedReplay(unittest.TestCase):
 
 
 class Costs(unittest.TestCase):
+    def test_followups_cannot_share_screen_or_diagnostic_proofs(self):
+        # Isolate the cross-outcome join. Reconciliation emits fresh formal
+        # identities and one auxiliary proof, alongside reusable task metadata.
+        registry = {
+            k + "_sha256": digest(k) for k in ("hardware", "clock", "allocation", "plan", "price")
+        }
+        book = dict(quotes={"k": {"plan_sha256": digest({})}}, entries=[dict(plan={})])
+        seen = set()
+
+        def replay(tag, proof, forbidden=()):
+            def evaluate(entry, receipts, accounting, **kwargs):
+                accounting["_blocked"].update([*registry.values(), digest(tag), digest(proof)])
+                return dict(matched_reasons=[])
+
+            label = dict(
+                expected={}, receipts=[{}] * 4, accounting=dict(price={}, task_manifest=registry)
+            )
+            with (
+                patch.object(impact, "_claim"),
+                patch.object(impact.outcome, "evaluate", side_effect=evaluate),
+            ):
+                return impact._score(book, "k", label, set(forbidden), seen)
+
+        replay("first", "diagnostic lease")
+        replay("second", "screen release")
+        for proof in ("diagnostic lease", "screen release"):
+            with self.assertRaisesRegex(ValueError, "reused review"):
+                replay("distinct", proof)
+        with self.assertRaisesRegex(ValueError, "reused review"):
+            replay("third", "same as draw", [impact.separation.fingerprint(digest("same as draw"))])
+        self.assertEqual(len(seen), 4)
+
+    def test_reservation_grid_matches_actual_task_admission(self):
+        # Compare three separate paths. Planning maximizes a frozen reserve,
+        # reconciliation checks previous starts plus the present balance, and
+        # the later review scores the observed trajectory without replanning.
+        checked = 0
+        for n in (2, 4):
+            for amounts, closed, losses in product(
+                product((1, 5), repeat=4),
+                product((1, 6), repeat=n),
+                product((0, 3), repeat=min(n + 1, 4)),
+            ):
+                failed = list(losses) + [0] * (4 - len(losses))
+                costs = dict(closed_ns=closed, failed_ns=failed, other_ns=10**14)
+                quote = dict(total_ns=sum(amounts), plan_sha256="fixture")
+                prior = dict(observation=dict(plan_sha256="fixture", section_costs=costs))
+                fx.history.protect(quote, amounts, [prior])
+                bill = dict(
+                    usage=dict(receipts=[dict(card_ns=x) for x in closed]),
+                    failures=dict(
+                        attempts=[dict(step=i, card_ns=x) for i, x in enumerate(failed) if x]
+                    ),
+                )
+                for cap in (sum(amounts), quote["total_ns"], quote["total_ns"] - 1):
+                    now = sum(closed) + sum(failed) + sum(amounts[n:]) - cap
+                    gap = max(budget.task._prefix(bill, amounts, cap), now)
+                    result = impact._shortfall(amounts, cap, costs)
+                    self.assertEqual(result["peak_required_ns"], quote["total_ns"])
+                    self.assertEqual(result["observed_gap_ns"], gap)
+                    status = "shortfall" if gap else ("covered" if n == 4 else "unknown")
+                    self.assertEqual(result["status"], status)
+                    checked += 1
+        self.assertEqual(checked, 13824)
+
+    def test_unknown_suffix_and_early_failures_bound_missing_shortfalls(self):
+        def replay(closed, lost):
+            observed = dict(closed_ns=closed, failed_ns=lost, other_ns=10**10)
+            return impact._shortfall([10] * 4, 45, observed)
+
+        partial = replay([5, 6], [0, 0, 0, 0])
+        known = replay([5, 6], [0, 0, 16, 0])
+        later = replay([5, 6, 12, 24], [0, 0, 0, 0])
+        self.assertEqual(partial["status"], "unknown")
+        for row, boundary in ((known, 2), (later, 4)):
+            self.assertEqual(row["status"], "shortfall")
+            self.assertEqual(row["peak_after_sections"], boundary)
+            self.assertEqual(row["observed_gap_ns"], 2)
+
+        def day(key, check):
+            draw = dict(baseline=dict(candidate=key), reviewed=dict(candidate=key))
+            result = dict(complete=False, reservation=check) if check else None
+            return dict(draws=[draw], baseline_outcome=result, reviewed_outcome=result)
+
+        stats = impact._coverage(
+            [day("a", known), day("a", partial), day("b", None), day(None, None)]
+        )
+        self.assertEqual(
+            (stats["candidate_days"], stats["missing"], stats["incomplete"]), (3, 1, 2)
+        )
+        self.assertEqual((stats["min_shortfalls"], stats["max_shortfalls"]), (1, 3))
+        self.assertEqual(stats["unresolved"], 2)
+
     def test_quality_protocol_drift_cannot_mask_a_separate_performance_issue(self):
         # Isolate the protocol join. Both labels have already been classified
         # by the original-receipt validator in switch_rewrite_outcome_cases.

@@ -25,6 +25,10 @@ both new-model variants on labelled data. Review [paired losses by category](../
 even on an aggregate tie. A digest alone cannot veto a candidate.
 For a historical replay, [filter by observation and review date](../../../../docs/SWITCH_REWRITE_CUTOFF.md)
 before creating the reserves. Use the same exclusive cutoff for planning.
+On the same clock, keep screens, interruptions and follow-ups after the latest
+visible lease or quality service release. For independent clocks rely on the
+reviewed dates. In `review-impact`, check `reservation_coverage` for missing
+or partial follow-ups before drawing conclusions about the fixed-batch budget.
 When checking whether past deferrals helped, [compare choices on identical paid prefixes](../../../../docs/SWITCH_REWRITE_IMPACT.md).
 Enable `joint plan --review-audit` for the dated replay. Stop the comparison
 at the first different action. Use `joint rewrite review-impact` with

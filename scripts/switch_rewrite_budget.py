@@ -417,8 +417,11 @@ def account(
         inventory=inventory,
         check_groups=prior is not None,
     )
+    floors = {}
     if prior is not None:
         prior.audit(inventory)
+        floors = cutoff.releases(history_reserves["reviews"])
+        cutoff.check_starts(floors, inventory["formal"].leases)
         if _admission is not None:
             # Keep reviewed fingerprints private and separate from raw blocked IDs.
             _admission["previous_runs"] = prior
@@ -479,6 +482,9 @@ def account(
         service_evidence=False,
         quality_evidence=False,
     )
+    # A legacy handoff had no settled screen leases at ranking time. Recheck
+    # releases and interrupted attempts once their original register is bound.
+    task_proofs = set() if prior is not None else _blocked
     allocation = task.reconcile(
         plan,
         result,
@@ -491,8 +497,13 @@ def account(
         ledger=ledger,
         failures=failures,
         previous_account=previous_account,
-        blocked=_blocked,
+        blocked=task_proofs,
     )
+    if prior is not None and allocation is not None:
+        prior.check(task_proofs)
+        cutoff.check_starts(floors, task_manifest["leases"], clock=task_manifest["clock_sha256"])
+        if _blocked is not None:
+            _blocked.update(task_proofs)
     result["task"] = allocation
     timeline_inputs = (task_journal, task_clock, task_clock_sha256)
     if any(value is not None for value in timeline_inputs):
@@ -534,8 +545,9 @@ def account(
         result["incremental_paid_ns"] = _continue_account(previous_account, result)
         result["previous_account_sha256"] = digest(previous_account)
     if _admission is not None and allocation is not None:
-        _admission["not_before_ns"] = _not_before_ns(
-            task_manifest, failures, screen_ledger, inventory["diagnostic"]
+        _admission["not_before_ns"] = max(
+            floors.get(task_manifest["clock_sha256"], 0),
+            _not_before_ns(task_manifest, failures, screen_ledger, inventory["diagnostic"]),
         )
     return result
 

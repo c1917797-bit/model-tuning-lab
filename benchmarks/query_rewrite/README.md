@@ -108,6 +108,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 把本轮结果带到下一次离线选点
 
+复盘换模四档预算时，先按[日期和时钟](../../docs/SWITCH_REWRITE_CUTOFF.md)排除发生顺序冲突的记录。再用[后续独立账本](../../docs/SWITCH_REWRITE_IMPACT.md)逐段核对原报价是否足够，保留缺测和已知缺口。后续实际测量不能改变当时的推荐。
+
 从 `joint rewrite budget` 的 `cost_variance` 查看四档主测和补测各自的低估及高估。若有同一计划已复核的分段费用，可[在选点前复算每段剩余预算](../../docs/SWITCH_REWRITE_RESERVE.md)。换模型、换分词器或调整配置后要重新报价。任何费用记录都不能填入性能表。
 
 若四档计时均正常，但独立精度检查发现退化，先在有标注的数据上[复算新模型原生版和优化版的三轮回答](../../docs/SWITCH_REWRITE_QUALITY.md)。即使总体准确率相同，仍需检查业务敏感类别和 LongBench-v2 难度分组。单独的摘要不能否决方案。用历史数据回放选点时，先[按实验和审核日期筛选](../../docs/SWITCH_REWRITE_CUTOFF.md)，避免用后来才知道的结果影响早期决策。

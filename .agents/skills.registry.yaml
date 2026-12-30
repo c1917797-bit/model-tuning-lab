@@ -48,6 +48,9 @@ skills:
       - query_rewrite测换模后固定批量
       - query_rewrite 数据集，固定 Batch 1/5/8/16
       - query_rewrite 测性能
+      - query_rewrite 四档
+      - 换模四档回放
+      - 换模四档预算
       - query_rewrite.jsonl
       - 换模后固定批量性能验证
       - 换模性能测试

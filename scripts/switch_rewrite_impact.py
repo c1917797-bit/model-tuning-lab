@@ -7,11 +7,13 @@ from pathlib import Path
 
 import switch_joint_rank as rank
 import switch_query_rewrite as workload
+import switch_rewrite_cost as cost
 import switch_rewrite_cutoff as cutoff
 import switch_rewrite_history as history
 import switch_rewrite_outcome as outcome
 import switch_rewrite_separation as separation
 import switch_space
+from switch_rewrite_budget import STEPS
 from switch_trial import digest, require, script_id
 
 _OPTIONS = {
@@ -41,7 +43,7 @@ def _replay(day, root):
     case, book = day["case"], day["reserves"]
     opts = day["options"]
     require(type(opts) is dict and opts.keys() <= _OPTIONS, "unexpected replay options")
-    shadow, blocked = {}, set()
+    shadow, blocked, floors = {}, set(), {}
     result = rank.plan(
         case,
         switch_space.enumerate_space(case),
@@ -52,6 +54,7 @@ def _replay(day, root):
         before=day["before"],
         rewrite_reserves=book,
         _review_audit=shadow,
+        _review_floors=floors,
         _blocked=blocked,
         **_paths(opts, {"screen_diagnostic", "screen_model"}),
     )
@@ -62,14 +65,18 @@ def _replay(day, root):
     forbidden.update(map(separation.fingerprint, blocked.union(result.get("verified_ids", []))))
     for prior in book.get("reviews", []):
         _claim(prior, forbidden)
-    return dict(
-        before=day["before"],
-        scope=next(iter(scopes)),
-        audit_sha256=digest(shadow),
-        draws=shadow["draws"],
-        diverged=shadow["diverged"],
-        change=shadow["draws"][-1]["change"],
-    ), forbidden
+    return (
+        dict(
+            before=day["before"],
+            scope=next(iter(scopes)),
+            audit_sha256=digest(shadow),
+            draws=shadow["draws"],
+            diverged=shadow["diverged"],
+            change=shadow["draws"][-1]["change"],
+        ),
+        forbidden,
+        floors,
+    )
 
 
 def _quality_key(proof):
@@ -84,9 +91,12 @@ def _score(book, candidate, label, forbidden, used):
     identities = set()
     _claim(expected, identities)
     require(identities.isdisjoint(used | forbidden), "reused review, screen, or outcome evidence")
-    used.update(identities)
     reasons = book.get("recall", {}).get("held", {}).get(candidate, [])
     accounting = _paths(label["accounting"], {"diagnostic", "diagnostic_model"})
+    # Observe() signs benchmark and failure identities. Capture the preceding
+    # screen and diagnostic proofs from the very same reconciled task as well.
+    blocked = set()
+    accounting["_blocked"] = blocked
     actual = dict(plan=entry["plan"], price=accounting["price"])
     scored = outcome.evaluate(
         actual,
@@ -95,6 +105,15 @@ def _score(book, candidate, label, forbidden, used):
         expected=expected,
         reasons=reasons,
     )
+    if blocked:
+        manifest = accounting["task_manifest"]
+        for field in ("hardware", "clock", "plan", "price", "allocation"):
+            blocked.discard(manifest[field + "_sha256"])
+        identities.update(map(separation.fingerprint, blocked))
+        require(
+            identities.isdisjoint(used | forbidden), "reused review, screen, or outcome evidence"
+        )
+    used.update(identities)
     # The envelope is tied to a new observation, but the quality protocol and
     # actual checked models, labels, stop conditions and gates must match.
     if _QUALITY in scored["matched_reasons"]:
@@ -132,13 +151,84 @@ def _pair(base, other):
     )
 
 
+def _shortfall(amounts, reserve, observed):
+    """Replay the dated quote against one later paid trajectory, including aborts."""
+    paid = peak = 0
+    boundary = None
+    closed = observed["closed_ns"]
+    for i, amount in enumerate(amounts):
+        paid += observed["failed_ns"][i]
+        need = paid + sum(amounts[i:])
+        if need > peak:
+            peak, boundary = need, i
+        if i >= len(closed):
+            break
+        paid += closed[i]
+    if paid > peak:
+        peak, boundary = paid, len(closed)
+    full = len(closed) == len(amounts)
+    missing = max(0, peak - reserve)
+    return dict(
+        status="shortfall" if missing else ("covered" if full else "unknown"),
+        completed_sections=len(closed),
+        quoted_ns=sum(amounts),
+        reserved_ns=reserve,
+        peak_after_sections=boundary,
+        peak_required_ns=peak,
+        observed_failure_ns=sum(observed["failed_ns"]),
+        unprotected_gap_ns=max(0, peak - sum(amounts)),
+        observed_gap_ns=missing,
+    )
+
+
+def _forecast(book, candidate, record):
+    # Reprice using exactly what was known at the draw. The independently
+    # replayed outcome can have a different price and a larger actual budget.
+    frozen = book["quotes"][candidate]
+    entry = next(r for r in book["entries"] if digest(r["plan"]) == frozen["plan_sha256"])
+    report = cost.estimate(**entry)
+    amounts = [report["stage_ns"][stage][part] for stage, part in STEPS]
+    return _shortfall(amounts, frozen["total_ns"], record["section_costs"])
+
+
+def _coverage(rows):
+    """Count each proposed candidate once per day, even when both policies agree."""
+    n = missing = partial = unknown = short = 0
+    for day in rows:
+        last = day["draws"][-1]
+        seen = set()
+        for side in ("baseline", "reviewed"):
+            key = last[side]["candidate"]
+            if key is None or key in seen:
+                continue
+            seen.add(key)
+            n += 1
+            label = day[side + "_outcome"]
+            if label is None:
+                missing += 1
+                continue
+            check = label["reservation"]
+            partial += int(not label["complete"])
+            short += int(check["status"] == "shortfall")
+            unknown += int(check["status"] == "unknown")
+    return dict(
+        candidate_days=n,
+        missing=missing,
+        incomplete=partial,
+        covered=n - missing - short - unknown,
+        unresolved=missing + unknown,
+        min_shortfalls=short,
+        max_shortfalls=short + missing + unknown,
+    )
+
+
 def measure(days, labels=(), *, root=rank.ROOT):
     """Use exactly one frozen opportunity per day. Future labels never enter rank.plan."""
     require(days, "need a dated screening opportunity")
     dates = [cutoff._day(day["before"]) for day in days]
     require(dates == sorted(set(dates)), "need strictly increasing unique audit days")
     opportunities = [_replay(day, root) for day in days]
-    scopes = {row["scope"] for row, _ in opportunities}
+    scopes = {row["scope"] for row, _, _ in opportunities}
     require(len(scopes) == 1, "cannot aggregate fixture and engine histories")
     # Keep one original task at a time. Store only its checked classification.
     by_day = {
@@ -146,8 +236,9 @@ def measure(days, labels=(), *, root=rank.ROOT):
             day["reserves"],
             {q["plan_sha256"]: k for k, q in day["reserves"]["quotes"].items()},
             forbidden,
+            floors,
         )
-        for day, (_, forbidden) in zip(days, opportunities)
+        for day, (_, forbidden, floors) in zip(days, opportunities)
     }
     grouped, used = defaultdict(dict), set()
     for label in labels:
@@ -156,13 +247,23 @@ def measure(days, labels=(), *, root=rank.ROOT):
         require(cutoff.validate(envelope["review"]) is not None, "undated later observation")
         day, key = envelope["review"]["observed_on"], envelope["observation"]["plan_sha256"]
         require(day in by_day, "unpaired day")
-        book, keys, forbidden = by_day[day]
+        book, keys, forbidden, floors = by_day[day]
         require(key in keys, "outcome outside checked plans")
         candidate = keys[key]
         require(candidate not in grouped[day], "ambiguous outcome")
-        grouped[day][candidate] = _score(book, candidate, label, forbidden, used)
+        result = _score(book, candidate, label, forbidden, used)
+        # _score replays the originals and pins the task register independently.
+        # A later release cannot excuse an experiment started before a decision.
+        task = label["accounting"]["task_manifest"]
+        clock = task["clock_sha256"]
+        cutoff.check_starts(floors, task["leases"], clock=clock)
+        grouped[day][candidate] = dict(
+            result,
+            chronology="same_clock_checked" if floors.get(clock) else "date_only",
+            reservation=_forecast(book, candidate, envelope["observation"]),
+        )
     rows = []
-    for row, _ in opportunities:
+    for row, _, _ in opportunities:
         last, observed = row["draws"][-1], grouped[row["before"]]
         base = observed.get(last["baseline"]["candidate"])
         other = observed.get(last["reviewed"]["candidate"])
@@ -181,9 +282,11 @@ def measure(days, labels=(), *, root=rank.ROOT):
         schema="switch-rewrite-impact/v1",
         scope=next(iter(scopes)),
         scripts={
-            n: script_id("switch_rewrite_" + n + ".py") for n in ("impact", "shadow", "outcome")
+            n: script_id("switch_rewrite_" + n + ".py")
+            for n in ("impact", "shadow", "outcome", "cutoff", "budget", "cost")
         },
         days=rows,
+        reservation_coverage=_coverage(rows),
         counts={
             key: counts[key]
             for key in ("repeat_failure", "possible_false_hold", "unscored", "no_direct_hold")
