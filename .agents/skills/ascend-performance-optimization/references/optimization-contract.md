@@ -31,6 +31,11 @@ the same token on private copies of both prefix states with each executor.
 Treat inconsistent crossed effects as unresolved. Logical cache size is
 different from bytes transferred. A shorter first step can still increase
 end-to-end time when a prompt split adds work.
+Use [constrained CPU retests](../../../../docs/SWITCH_FEASIBLE.md) to check
+whether a choice repeats under the same prefix and decode limits. Never let
+a faster option with a decode veto disqualify one that passed. Historical
+CPU windows can price diagnostic repeats only. Preserve both full 357-row
+comparisons at every fixed batch, including all tail requests.
 
 ## Candidate ledger
 

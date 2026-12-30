@@ -79,4 +79,6 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_onset_*
 
 ### 适用范围
 
+后续选择用[资格筛选与独立复测](SWITCH_FEASIBLE.md)。保留原始时间和旧决策，先检查对原生的解码约束，再对合格方案排名。先前报告中的 `inspect_reversal` 仅记录当时的决策。
+
 原始时钟与归档留在本地，版本和摘要见[本轮记录](SWITCH_READINESS.md)。本轮使用微型模型、合成 token 和 CPU。没有启动服务，未获得独立精度、吞吐、TTFT 或 TPOT 证据。正式比较仍要按[指定业务数据协议](../benchmarks/query_rewrite/README.md)在固定 Batch 1、5、8、16 的每一档执行原始 357 行，包括主测和补测。先配对新原生与新优化，再配对老最优与重新运行的新优化。交叉计时计入的正式业务请求数为零。

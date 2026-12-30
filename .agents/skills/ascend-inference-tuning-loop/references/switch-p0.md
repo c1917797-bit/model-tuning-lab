@@ -33,6 +33,10 @@ For a slow first step, [cross the fixed prefix state with the executor](../../..
 on the pinned CPU model. Keep the token, weights and state source constant
 when attributing executor cost. Compare split-tail changes against both
 the original schedule and native execution over the entire continuation.
+[Reject ineligible schedules before ranking](../../../../docs/SWITCH_FEASIBLE.md).
+Only compare two alternatives for priority if both clear native in both
+prompt families. Independently retest the survivor. Leave all eight paired
+business cells unmeasured until the original query_rewrite receipts arrive.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)
