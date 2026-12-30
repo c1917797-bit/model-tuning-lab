@@ -149,6 +149,13 @@ class SwitchRewriteContract(unittest.TestCase):
     def test_performance_requests_reach_both_entry_points(self):
         for task in (
             "用我给定的数据集进行性能测试这个要求也沉淀到我的维护者skill的代码仓中",
+            "给定数据集的性能测试沉淀到维护者 Skill 代码仓中",
+            "复核我给定的数据集的性能测试结果",
+            "用给定数据集进行性能测试",
+            "用给定数据集做性能测试",
+            "用给定数据集测性能",
+            "审核指定数据集的性能测试",
+            "用指定的数据集进行性能测试",
             "算子回退后用我给定的数据集进行性能测试",
             "用 query_rewrite 验证换模后 Batch 1/5/8/16",
             "用 query_rewrite 验证换模后固定 Batch 1、5、8、16",
@@ -179,6 +186,9 @@ class SwitchRewriteContract(unittest.TestCase):
     def test_other_requests_do_not_select_fixed_batch_measurement(self):
         for task in (
             "用我给定的数据集做精度测试",
+            "给定数据集的精度测试",
+            "指定数据集的分词检查",
+            "用给定数据集只测在线并发 1、5、8、16",
             "给定的数据集做分词检查",
             "给定 query_rewrite 数据集做精度测试",
             "用 query_rewrite 做分词",

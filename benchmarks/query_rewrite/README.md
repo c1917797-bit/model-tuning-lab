@@ -4,6 +4,16 @@
 
 ## 先核对输入
 
+在维护者 Skill 中说“用给定数据集进行性能测试”即可找到这套流程。用下列命令离线检查两个入口和原始数据约束。
+
+~~~sh
+python -B -X utf8 scripts/check_skill_acceptance.py --route "用给定数据集进行性能测试" --path benchmarks/query_rewrite/query_rewrite.jsonl
+python -B -X utf8 scripts/skill_evolution.py --task "用给定数据集进行性能测试" --claim reuse
+python -B -X utf8 -m unittest discover -s tests -p "test_switch_rewrite_contract.py"
+~~~
+
+已有实验只供[核对适用条件和失败原因](../../docs/SWITCH_QUALITY_VETO.md)。旧实验即使批量相同也不能代填本次成绩。若只修改了性能门槛，先检查同一执行条件下是否已有答案不符的记录。
+
 [离线切分复测](../../docs/SWITCH_FEASIBLE.md)也会从本文件对应的原始数据重建四档表，验证数据和排批约定。即使 CPU 复测选出了候选，两个对照列的八个单元格仍须保持 `unmeasured`。仅在授权后，按以下流程采集正式结果。
 
 “用 query_rewrite 验证换模后 Batch 1/5/8/16”也执行本协议。[性能优化 Skill](../../.agents/skills/ascend-performance-optimization/references/optimization-contract.md)在只改配置、复用框架或[算子超限后改用已有实现](../../docs/SWITCH_GRAPH.md)时保留四档。回退后应重新核对实际运行配置和配对对照，不能沿用旧实现的计时。字节长度压力检查只用于发现算法边界。

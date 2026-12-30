@@ -9,6 +9,10 @@ With chunking off, ignore block length when explaining an optimization.
 Keep same-target failures when only that inactive length changed. Check
 per-step TP calls before proposing a single-shape operator, and rerun both
 paired stages on the original 357 requests at fixed batch 1, 5, 8 and 16.
+Before rescreening a failed configuration, [check the reason](../../../../docs/SWITCH_QUALITY_VETO.md).
+Changing a speed limit or the diagnosed bottleneck leaves an output failure
+in force for the same execution and reference answers. Use old batch summaries
+for diagnosis only. Keep them out of the service predictor and the four results.
 Before timing a cached multi-token schedule, [compare each prefix](../../../../docs/SWITCH_PREFILL_STATE.md)
 against a fresh control. Discard schedules with state or logit drift even
 when every top-1 token agrees. A failed baseline is a diagnostic control only.

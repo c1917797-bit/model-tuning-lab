@@ -6,6 +6,10 @@ Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
 before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
+Run `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect` before
+allocating any budget. Keep both pairs unmeasured until their own receipts
+pass. Check [reviewed failures](../../../../docs/SWITCH_QUALITY_VETO.md)
+before scheduling. New speed targets cannot repair wrong outputs.
 For [prefill and TP attribution](../../../../docs/SWITCH_PREFILL_EVIDENCE.md),
 verify each active rank and step in both the primary and tail groups. A missing
 call or mismatched TP signature leaves the operator under diagnosis. Do not

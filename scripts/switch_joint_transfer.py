@@ -289,13 +289,22 @@ def _runtime_proof(case, policy, protocol, before, *, live=False):
     return digest([bundle[old], bundle[new]]) if a and a == b else None
 
 
-def _target_veto(source, target, p, case, policy):
+def _target_veto(source, target, p, case, policy, *, quality_profile=None):
     """Preserve failures across a new review of the unchanged implementation.
 
     Never use a relaxed identity to borrow a positive gain. A newly supplied
     layer order also cannot erase a rejection from a legacy, untyped PP run.
     """
     normalized = dict(p)
+    if quality_profile is not None:
+        # Changing a performance objective or a profiling diagnosis cannot
+        # repair an output mismatch. Keep every execution and reference pin.
+        # This temporary projection is never used to fit or transfer gains.
+        normalized["limits"] = {k: policy[k] for k in jc.LIMITS}
+        normalized["dominant"] = quality_profile["dominant"]
+        normalized.pop("baseline_goals", None)
+        if "baseline_goals" in case:
+            normalized["baseline_goals"] = case["baseline_goals"]
     # Missing metadata may preserve a veto, never enable a positive prior.
     normalized.setdefault("chunked_prefill", jc.prefill_mode(case))
     if _same_mix(p, case):
@@ -374,6 +383,7 @@ def _groups(
             continue
         group = groups.get(digest(p["treatment"]))
         blocked = memory._unsafe(row, sample, policy["cost"])
+        quality_profile = profile if sample["matched"] is False else None
         # A disabled block length is only a placeholder. Changing it on either
         # arm must not turn a rejected target into an untried experiment. Keep
         # all raw pins for positive transfer and never rewrite the source row.
@@ -389,7 +399,14 @@ def _groups(
                     continue
                 normalized = dict(p, control=case["baseline"], treatment=peer["cfg"])
                 target = evidence.memory_target(case, policy, profile, peer["cfg"])
-                if _target_veto(sample["target"], target, normalized, case, policy):
+                if _target_veto(
+                    sample["target"],
+                    target,
+                    normalized,
+                    case,
+                    policy,
+                    quality_profile=quality_profile,
+                ):
                     peer["blocked_by"].append(identity)
                     peer["target_vetoes"].append(row)
                     vetoed |= group is None or peer is group
@@ -408,7 +425,9 @@ def _groups(
             if blocked:
                 group["blocked_by"].append(identity)
             continue
-        if blocked and _target_veto(sample["target"], target, p, case, policy):
+        if blocked and _target_veto(
+            sample["target"], target, p, case, policy, quality_profile=quality_profile
+        ):
             group["blocked_by"].append(identity)
             record_reason(identity, "target_veto")
             group["target_vetoes"].append(row)
