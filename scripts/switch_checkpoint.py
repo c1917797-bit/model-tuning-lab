@@ -81,6 +81,80 @@ def _read(root):
     return files, hashes
 
 
+_AUTO = ("add_bos_token", "add_eos_token", "add_special_tokens", "split_special_tokens")
+
+
+def _raw_stops(src):
+    """A raw ChatML probe cannot override or synthesize token boundaries."""
+    require(
+        all(src.get(k, False) is False for k in (*_AUTO, "ignore_eos"))
+        and all(src.get(k) in (None, 0) for k in ("min_length", "min_new_tokens"))
+        and all(
+            src.get(k) is None
+            for k in (
+                "forced_bos_token_id",
+                "forced_eos_token_id",
+                "forced_decoder_ids",
+                "decoder_start_token_id",
+                "suppress_tokens",
+                "begin_suppress_tokens",
+                "bad_words_ids",
+                "stop_strings",
+                "stop_tokens",
+                "stop_token_ids",
+            )
+        ),
+        "implicit special tokens or competing stop policy",
+    )
+
+
+def _chat_eos(files, text, ids):
+    """Recognize only Qwen3.5's explicit end-of-text plus ChatML stop pair."""
+    config, tc = files["config.json"], files["tokenizer_config.json"]
+    shared = text.get("eos_token_id")
+
+    def named(value):
+        return value.get("content") if type(value) is dict else value
+
+    if not (
+        config.get("model_type") == "qwen3_5"
+        and text.get("model_type") == "qwen3_5_text"
+        and type(shared) is int
+        and type(text.get("bos_token_id")) is int
+        and text["bos_token_id"] == shared
+        and ids.get(shared) == "<|endoftext|>"
+        and named(tc.get("eos_token")) == "<|im_end|>"
+    ):
+        return None
+    generation = files.get("generation_config.json", {})
+    stops = generation.get("eos_token_id")
+    require(
+        named(tc.get("pad_token")) == ids[shared]
+        and type(stops) is list
+        and len(stops) == 2
+        and all(type(i) is int for i in stops)
+        and {ids.get(i) for i in stops} == {ids[shared], "<|im_end|>"}
+        and all(
+            type(generation.get(k)) is int and generation[k] == shared
+            for k in ("bos_token_id", "pad_token_id")
+        ),
+        "inconsistent eos id or incomplete Qwen3.5 generation stops",
+    )
+    chat = next(i for i in stops if i != shared)
+    special = files.get("special_tokens_map.json", {})
+    for src in (text, config, tc, special, generation, files["tokenizer.json"]["model"]):
+        _raw_stops(src)
+        expected = chat if src is tc or src is special else shared
+        value = src.get("eos_token_id")
+        require(
+            (src is generation or value is None or (type(value) is int and value == expected))
+            and (src.get("eos_token") is None or named(src["eos_token"]) == ids[expected])
+            and src.get("eos_token_ids") is None,
+            "inconsistent eos id across token roles",
+        )
+    return chat
+
+
 def _tokenizer(files, text, n):
     tok, tc = files["tokenizer.json"], files["tokenizer_config.json"]
     base = tok["model"]["vocab"]
@@ -110,6 +184,7 @@ def _tokenizer(files, text, n):
         require(i.isdecimal() and str(int(i)) == i, "invalid added token id")
         add(row["content"], int(i))
     config = files["config.json"]
+    chat_eos = _chat_eos(files, text, ids)
     for role in ("bos", "eos", "pad", "unk"):
         name = role + "_token"
         expected = set()
@@ -121,6 +196,9 @@ def _tokenizer(files, text, n):
                 expected.add(vocab[token])
         require(len(expected) <= 1, "inconsistent " + role + " token")
         for src in (text, config, tc, files.get("generation_config.json", {})):
+            if role == "eos" and chat_eos is not None and (src is text or src is config):
+                # The text model's boundary was checked separately from the chat decoder.
+                continue
             value = src.get(name + "_id")
             if value is None:
                 continue

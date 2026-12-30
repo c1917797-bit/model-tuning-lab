@@ -56,15 +56,18 @@ VISION = dict(
 PREFIXES = {"text": ("model.language_model.", "model."), **auxiliary.PREFIXES}
 
 
-def _read(path, cap):
+def _read(path, cap, *, index=False):
     identity = files._identity(path.lstat())
     require(0 < identity[2] <= cap, "unexpected metadata size")
     with files._reader(path, identity) as stream:
         raw = stream.read(identity[2])
     require(len(raw) == identity[2], "short metadata")
-    data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=checkpoint._unique)
-    require(type(data) is dict, "need a JSON object")
-    digest(data)  # Reject non-finite numbers even in unused metadata.
+    if index:
+        data = files._index_object(raw)
+    else:
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=checkpoint._unique)
+        require(type(data) is dict, "need a JSON object")
+        digest(data)  # Reject non-finite numbers even in unused metadata.
     return data, hashlib.sha256(raw).hexdigest()
 
 
@@ -106,7 +109,7 @@ def _prefix(names, role, shapes):
 
 
 def _index(path, groups, optional):
-    index, sha = _read(path, files.MAX_JSON)
+    index, sha = _read(path, files.MAX_JSON, index=True)
     entries, meta = index["weight_map"], index.get("metadata", {})
     require(type(entries) is dict and entries and type(meta) is dict, "invalid index")
     require(

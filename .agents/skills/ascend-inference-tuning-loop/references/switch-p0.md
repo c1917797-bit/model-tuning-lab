@@ -1,11 +1,16 @@
 # Model switch P0
 
-When given an old and a new model, start with the
-[offline pair workflow](../../../../docs/SWITCH_PAIR_RUN.md).
-Run `python -B -X utf8 scripts/switch_pair_run.py OLD NEW --out PRIVATE_DIR`
-locally. Reuse that private directory for the same study.
-For Qwen3.6 27B to Qwen3.8 27B use the automatic
-[large-model workflow](../../../../docs/SWITCH_LARGE_PAIR.md).
+For two dense Qwen3.5-family text checkpoints, including the Qwen3.6 27B
+to Qwen3.8 27B study, first run the [automatic CPU comparison](../../../../docs/SWITCH_PAIR_AUTO.md).
+Use `python -B -X utf8 scripts/switch_pair_auto.py OLD NEW --out PRIVATE_DIR`
+where both weights already reside, on a CPU-only build. Reuse the private
+directory for the same study. No caller-authored case or measured records
+are required to start. Record the three answer panels, actual stop counts,
+measured profile, vetoes and next decision. A short run cannot select a winner.
+Do not silently enable a full CPU workload, launch a service or probe devices.
+Use [offline intake](../../../../docs/SWITCH_PAIR_RUN.md) for other supported
+architectures and [service evidence review](../../../../docs/SWITCH_LARGE_PAIR.md)
+when the independent service records become available.
 The small CPU forward limit does not apply to checkpoint inventory, capacity
 search, profile replay or engine receipt evaluation. Preserve the raw configs,
 verify actual tokenizer stops and distinguish inferred layouts from checked

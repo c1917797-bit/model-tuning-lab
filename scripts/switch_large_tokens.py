@@ -10,6 +10,56 @@ from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 
+_AUDIO_FIRST = 248070
+_AUDIO_TAIL = (
+    "<|audio_start|>",
+    "<|audio_end|>",
+    "<tts_pad>",
+    "<tts_text_bos>",
+    "<tts_text_eod>",
+    "<tts_text_bos_single>",
+    "<|audio_pad|>",
+)
+
+
+def _restore_tail(encoder, decoder, ids):
+    """Some exports declare the final seven added tokens only in the decoder."""
+    from tokenizers import AddedToken
+
+    size = encoder.get_vocab_size()
+    if size == len(ids):
+        return
+    require(
+        size == _AUDIO_FIRST
+        and len(ids) == size + len(_AUDIO_TAIL)
+        and min(ids) == 0
+        and max(ids) == len(ids) - 1,
+        "unexpected tokenizer tail or non-contiguous vocabulary",
+    )
+    pending = []
+    for i, word in enumerate(_AUDIO_TAIL, size):
+        expected = dict(
+            content=word,
+            lstrip=False,
+            normalized=False,
+            rstrip=False,
+            single_word=False,
+            special=True,
+        )
+        declared = decoder.get(str(i))
+        require(
+            ids[i] == word
+            and digest(declared) == digest(expected)
+            and encoder.token_to_id(word) is None
+            and encoder.id_to_token(i) is None,
+            "unverified or conflicting audio token declaration",
+        )
+        pending.append(AddedToken(**declared))
+    require(encoder.add_special_tokens(pending) == len(pending), "failed to append audio tokens")
+    for i, word in enumerate(_AUDIO_TAIL, size):
+        require(_atomic(encoder, decoder, word) == i, "audio token ID drift")
+
+
 def _atomic(encoder, decoder, token):
     i = encoder.token_to_id(token)
     mark = encoder.get_added_tokens_decoder().get(i)
@@ -56,37 +106,19 @@ def _contract(files, text, ids, encoder, generation_sha):
     )
     forbidden = {i for i, t in encoder.get_added_tokens_decoder().items() if t.special}
     aliases = {}
-    auto = ("add_bos_token", "add_eos_token", "add_special_tokens", "split_special_tokens")
+    chat_eos = checkpoint._chat_eos(files, text, ids)
+    special = files.get("special_tokens_map.json", {})
     for src in (
         text,
         files["config.json"],
         generation,
         tc,
-        files.get("special_tokens_map.json", {}),
+        special,
         files["tokenizer.json"]["model"],
     ):
-        require(
-            all(src.get(k, False) is False for k in (*auto, "ignore_eos"))
-            and all(src.get(k) in (None, 0) for k in ("min_length", "min_new_tokens"))
-            and all(
-                src.get(k) is None
-                for k in (
-                    "forced_bos_token_id",
-                    "forced_eos_token_id",
-                    "forced_decoder_ids",
-                    "decoder_start_token_id",
-                    "suppress_tokens",
-                    "begin_suppress_tokens",
-                    "bad_words_ids",
-                    "stop_strings",
-                    "stop_tokens",
-                    "stop_token_ids",
-                )
-            ),
-            "implicit special tokens or competing stop policy",
-        )
+        checkpoint._raw_stops(src)
         for key, value in src.items():
-            if value is None or key in auto:
+            if value is None or key in checkpoint._AUTO:
                 continue
             require(not key.endswith("_token_ids"), "unreviewed alternate special token IDs")
             if key.endswith("_token"):
@@ -104,8 +136,11 @@ def _contract(files, text, ids, encoder, generation_sha):
                 "unknown special token ID",
             )
             if role == "eos":
+                expected = (
+                    chat_eos if chat_eos is not None and (src is tc or src is special) else shared
+                )
                 require(
-                    shared in values
+                    expected in values
                     and set(values) <= set(stop)
                     and len(values) == len(set(values)),
                     "inconsistent EOS metadata",
@@ -154,6 +189,7 @@ def _encode(files, hashes, text, prompts):
         )
     except Exception:
         raise ValueError("invalid native tokenizer JSON") from None
+    _restore_tail(encoder, files["tokenizer_config.json"].get("added_tokens_decoder", {}), ids)
     require(
         encoder.truncation is None
         and encoder.padding is None
@@ -165,6 +201,8 @@ def _encode(files, hashes, text, prompts):
     contract, markers, forbidden = _contract(
         files, text, ids, encoder, hashes.get("generation_config.json")
     )
+    if prompts is None:
+        return encoder
     requests = {
         key: native._request(i, prompt, encoder, ids, markers, forbidden)
         for i, (key, prompt) in enumerate(prompts.items(), 1)
@@ -192,10 +230,19 @@ def _encode(files, hashes, text, prompts):
 
 def inspect(root, prompts):
     """Keep the original route for every model without this exact metadata conflict."""
-    require(not os.fspath(root).startswith(("//", "\\\\")), "need a local tokenizer")
     require(
         type(prompts) is dict and prompts and all(map(bound_sha, prompts)), "request digest map"
     )
+    return _validated(root, prompts)
+
+
+def encoder(root):
+    """Return the same in-memory shared-boundary tokenizer used for preflight."""
+    return _validated(root, None)
+
+
+def _validated(root, prompts):
+    require(not os.fspath(root).startswith(("//", "\\\\")), "need a local tokenizer")
     root = Path(os.path.abspath(root))
     try:
         checkpoint._inventory(root)
@@ -209,6 +256,7 @@ def inspect(root, prompts):
             and type(text.get("eos_token_id")) is int
             and text["bos_token_id"] == text["eos_token_id"]
         ):
+            require(prompts is not None, "CPU encoder requires shared Qwen3.5 BOS/EOS")
             del files
             return native.inspect(root, prompts)
         require(

@@ -1114,6 +1114,19 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_prefill
 | 计算补丁对照 | `0a85e869e3327c81e40fe71ec73c3e2d7aa2d6ed744b51cdc3aaccd4171fc83e` |
 | 自适应 GP、决策审计和两步前瞻 | `15f125b54ef37e37e7cffd411ab1ec463bb5f89e2f3203b201fd72ff5a627b45` |
 
+## 从两个 27B 目录直接采集 CPU 结果
+
+[自动 CPU 换模](SWITCH_PAIR_AUTO.md)新增一条直接使用检查点的路径。已经按实际配置查验两套完整权重，每套 27,781,427,952 个参数，1,199 个张量。原版 357 行数据两端均逐条编码，最长 3,986 个 token。检查点目录名不能独立证明发布身份。下文保留此前仅有配置时的历史记录。
+
+更新索引和分词器校验后，重新生成并回放了四组离线对照。真实配置的接入计划仍为 `review_integration`。后三组使用合成轨迹，各有 28 个可行项，计算路径通过 CPU 补丁检查，通信和自适应组转配置或诊断。均未授权部署。
+
+| 离线对照 | report.json SHA-256 |
+|---|---|
+| 接入 | `b428d14d6825dcb139ba254f3d563f7c97d07605f6fed15ff4ccf44cadc5fdff` |
+| 通信 | `f3470e991fb57e1a80f3b67ddb4802618fc92497a059c2537c67c967a281f064` |
+| 计算 | `16bb3c637f78ee8f3f1938636e35fa349df0d4a18a154a22d005063242606389` |
+| 自适应 | `d1a86b072feaeb4047464609b2feca090f8d39b28b5a46ac0ec01e72feb26e56` |
+
 ## Qwen3.6 27B → Qwen3.8 27B 离线核对
 
 [大模型入口与原始证据回放](SWITCH_LARGE_PAIR.md)已独立于微型模型前向上限。对本地两份真实配置直接运行并回放。覆盖解为 `reuse-kv`、`reuse-unchanged`、`verify-runtime`，仅模型和图接口需要进一步核对，估计 1.6 人时。历史已审记录保留为参照，未将已否决的第 3 层 K/V 切分当作加速候选。8 个跨模型留出样本没有合格的迁移预测。

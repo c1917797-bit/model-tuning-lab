@@ -1,0 +1,151 @@
+"""Deterministic CPU optimizer counterexamples, no model files or performance claims."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]):
+    import switch_auto_tune as tune
+    from switch_trial import digest
+
+
+def sample(latency, optimized=False, answer="answers"):
+    head = latency // 4 if optimized else 3 * latency // 4
+    return dict(
+        latency_ns=latency,
+        profile_ns=dict(lm_head=head, attention=latency - head),
+        answers_sha256=digest(answer),
+    )
+
+
+class Tuning(unittest.TestCase):
+    def setUp(self):
+        self.measurements = []
+        self.scale = 100
+
+    def measure(self, cfg):
+        self.measurements.append(cfg.copy())
+        scale = self.scale
+        if cfg["optimized"]:
+            scale = scale * 3 // 4
+        if cfg["threads"] < 4:
+            scale *= 2
+        return sample(scale, cfg["optimized"])
+
+    def test_native_first_warmup_and_paired_budget(self):
+        calls = []
+
+        def measure(cfg):
+            calls.append(cfg)
+            if len(calls) <= 2:
+                return sample(1 if not cfg["optimized"] else 10000)
+            return sample(100 if not cfg["optimized"] else 75, cfg["optimized"])
+
+        result = tune.optimize(measure, max_threads=1)
+        self.assertEqual(
+            [x["optimized"] for x in calls], [False, True, True, False, False, True, True, False]
+        )
+        self.assertEqual(result["action"], "cpu_candidate_only")
+        self.assertEqual(result["trials"][0]["gain"], 0.25)
+        self.assertTrue(result["trials"][0]["profiles"]["shifted"])
+        self.assertTrue(result["performance_pass"])
+        self.assertFalse(result["deployment_permitted"] or result["service_evidence"])
+        self.assertEqual(result, json.loads(json.dumps(result, allow_nan=False)))
+
+    def test_replan_from_measurements_and_withhold_regressions(self):
+        key = digest("batch")
+        a = tune.optimize(self.measure, max_threads=4, context_sha256=key)
+        self.assertEqual(len(self.measurements), 24)
+        self.assertEqual(a["selected"], dict(threads=4, optimized=True))
+        self.assertEqual(len(a["rankings"]), 2)
+        self.assertTrue(any(r["two"] > r["one"] for r in a["rankings"][0]))
+        self.assertTrue(all(r["two"] == r["one"] for r in a["rankings"][1]))
+        self.assertEqual(
+            [x["config"] for x in a["trials"][1:]],
+            [scores[0]["config"] for scores in a["rankings"]],
+        )
+        self.scale = 108
+        previous = [a["history_entry"]] * 2
+        b = tune.optimize(self.measure, max_threads=4, context_sha256=key, history=previous)
+        self.assertEqual(b["prior_observations"], 3)
+        fit = b["trials"][0]["calibration"]
+        self.assertEqual(fit["history_runs"], 1)
+        self.assertGreater(fit["prior"], 0)
+        denied = [t["config"] for t in a["trials"] if t["gain"] <= 0]
+        self.assertTrue(denied)
+        self.assertFalse(any(t["config"] in denied for t in b["trials"]))
+
+    def test_short_budget_never_awards_a_pass_or_supplies_a_gain(self):
+        a = tune.optimize(self.measure, max_threads=4, short=True)
+        self.assertEqual(len(self.measurements), 4)
+        self.assertEqual(a["action"], "short_budget")
+        self.assertFalse(a["selected"]["optimized"] or a["performance_pass"])
+        b = tune.optimize(self.measure, max_threads=4, history=[a["history_entry"]])
+        self.assertEqual(b["prior_observations"], 0)
+        self.assertEqual(b["trials"][0]["calibration"]["history_runs"], 0)
+
+    def test_any_answer_mismatch_vetoes_and_blocks_repeated_forward(self):
+        for at in (2, 4, 9):
+            count = 0
+
+            def wrong(cfg):
+                nonlocal count
+                count += 1
+                return sample(100, answer="first" if count < at else "different")
+
+            with self.subTest(at=at):
+                a = tune.optimize(wrong, max_threads=4)
+                self.assertEqual(a["action"], "answer_mismatch")
+                self.assertFalse(a["performance_pass"])
+                self.assertEqual(count, at + at % 2)
+                b = tune.optimize(
+                    lambda _: self.fail("unexpected new timing"),
+                    max_threads=4,
+                    history=[a["history_entry"]],
+                )
+                self.assertEqual(b["action"], "review_previous_failure")
+                self.assertFalse(b["performance_pass"])
+                self.assertIsNone(b["history_entry"])
+
+    def test_powerless_or_unstable_improvement_and_prior_loss(self):
+        for wait in ((100, 100, 100), (99, 99, 99), (50, 110, 50)):
+            times = iter([90, *wait])
+            result = tune.optimize(
+                lambda c: sample(next(times) if c["optimized"] else 100), max_threads=1
+            )
+            self.assertEqual(result["action"], "retain_native")
+        prev = tune.optimize(lambda c: sample(135 if c["optimized"] else 100), max_threads=1)
+        now = tune.optimize(self.measure, max_threads=1, history=[prev["history_entry"]])
+        self.assertLess(now["trials"][0]["calibration"]["prior"], 0)
+        self.assertEqual(now["action"], "retain_native")
+
+    def test_no_changed_input_or_history_clock(self):
+        key = digest("context")
+        a = tune.optimize(self.measure, max_threads=1, context_sha256=key)
+        entry = a["history_entry"]
+        tampered = deepcopy(entry)
+        tampered["trials"][0]["rounds"][1]["native"]["latency_ns"] += 1
+        for row, threads, context in [
+            (entry, 2, key),
+            (entry, 1, digest("other")),
+            (tampered, 1, key),
+        ]:
+            with self.assertRaises(ValueError):
+                tune.optimize(
+                    lambda _: self.fail("new call"),
+                    max_threads=threads,
+                    history=[row],
+                    context_sha256=context,
+                )
+        for bad in [
+            dict(latency_ns=0),
+            dict(latency_ns=True),
+            dict(answers_sha256="x"),
+            dict(profile_ns={"cpu": 101}),
+            dict(profile_ns={"cpu": -1}),
+        ]:
+            with self.assertRaises(ValueError):
+                tune.optimize(lambda _: dict(sample(100), **bad), max_threads=1)

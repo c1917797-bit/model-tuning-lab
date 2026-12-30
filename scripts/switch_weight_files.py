@@ -1,6 +1,7 @@
 """Verify local safetensors storage without instantiating a model or decoding tensor data."""
 
 from contextlib import contextmanager
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import os
@@ -57,6 +58,34 @@ def _invalid(_):
 def _object(raw):
     obj = json.loads(raw.decode("utf8"), object_pairs_hook=_unique, parse_constant=_invalid)
     require(isinstance(obj, dict), "expected safetensors JSON object")
+    return obj
+
+
+def _index_object(raw):
+    """Keep the original numeric lexeme exact, including decimal and exponent forms."""
+    try:
+        obj = json.loads(
+            raw.decode("utf8"),
+            object_pairs_hook=_unique,
+            parse_constant=_invalid,
+            parse_float=Decimal,
+            parse_int=Decimal,
+        )
+    except InvalidOperation as exc:
+        raise ValueError("invalid index number") from exc
+    require(type(obj) is dict, "expected safetensors JSON object")
+    meta = obj.get("metadata", {})
+    if type(meta) is dict and "total_size" in meta:
+        value = meta["total_size"]
+        # Bound before int() so a huge exponent cannot expand into a huge integer.
+        require(
+            type(value) is Decimal
+            and value.is_finite()
+            and 0 <= value <= sys.maxsize
+            and value == value.to_integral_value(),
+            "invalid declared tensor bytes",
+        )
+        meta["total_size"] = int(value)
     return obj
 
 
@@ -227,16 +256,14 @@ def _inspect(root):
             require(0 < entries[INDEX][2] <= MAX_JSON, "invalid weight index length")
             raw = stream.read(entries[INDEX][2])
             index_sha = hashlib.sha256(raw).hexdigest()
-            index = _object(raw)
+            index = _index_object(raw)
         metadata = index.get("metadata", {})
         mapping = index.get("weight_map")
         require(
             isinstance(mapping, dict) and mapping and isinstance(metadata, dict),
             "invalid weight index",
         )
-        if "total_size" in metadata:
-            declared = metadata["total_size"]
-            require(type(declared) is int and declared >= 0, "invalid declared tensor bytes")
+        declared = metadata.get("total_size")
         for name, file in mapping.items():
             require(
                 isinstance(file, str) and file in entries and file != INDEX,
