@@ -83,17 +83,26 @@ def _stream(receipt, pin, request=None):
                     "invalid screen topology",
                 )
                 joint.check_activation(arm, arm["sample_id"], cfg, runtime, seen)
+
+    # A mode is shared by both arms and committed separately from the raw knob ID.
+    def knobs(cfg):
+        return {k: v for k, v in cfg.items() if k != "chunked_prefill"}
+
+    treatment = configs[candidate]
+    control = configs["control"]
     require(
-        digest(configs[candidate]) == candidate and digest(configs["control"]) != candidate,
+        digest(knobs(treatment)) == candidate
+        and digest(knobs(control)) != candidate
+        and digest(contract.activation_settings(control, knobs(treatment))) == digest(treatment),
         "different treatment activation",
     )
     if request is not None:
         require(
-            digest(configs["control"]) == digest(request["control"])
+            digest(control) == digest(contract.activation_settings(request, request["control"]))
             and request.get("runtime_sha256", runtime) == runtime,
             "different screen control or runtime",
         )
-    return runtime, candidate, math.prod(configs[candidate][k] for k in ("tp", "pp", "dp"))
+    return runtime, digest(treatment), math.prod(treatment[k] for k in ("tp", "pp", "dp"))
 
 
 def _collected(raw, plan):

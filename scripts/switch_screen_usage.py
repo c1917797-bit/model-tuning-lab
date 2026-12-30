@@ -113,7 +113,8 @@ def assess(case, request, receipt, quoted_seconds):
                 require(
                     arm["arm"] == ("control" if name == "control" else request["candidate"])
                     and arm["released"] is True
-                    and arm["activation"] == request[name]
+                    and digest(arm["activation"])
+                    == digest(contract.activation_settings(case, request[name]))
                     and len(arm["rank_proofs"]) == cards[name],
                     "screen arm or card drift",
                 )

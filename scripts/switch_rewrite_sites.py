@@ -119,8 +119,6 @@ class Sites:
             )
             rank, step = location.pop()
             slots = group["execution"]["ranks"][rank]["steps"][step]["slots"]
-            count = sum(s[1] > 0 for s in slots)
-            phase = "prefill" if count == len(slots) else "mixed" if count else "decode"
             rows.append(
                 dict(
                     line=line,
@@ -128,7 +126,8 @@ class Sites:
                     shape=call["shape"],
                     dtype=call["dtype"],
                     rank=rank,
-                    phase=phase,
+                    step=step,
+                    phase=_phase(slots),
                     segments=len(ids),
                     execution="split" if split else "fused_label",
                 )
@@ -139,6 +138,53 @@ class Sites:
             "unmapped target device task",
         )
         return rows, seen
+
+
+def _phase(slots):
+    count = sum(s[1] > 0 for s in slots)
+    return "prefill" if count == len(slots) else "mixed" if count else "decode"
+
+
+def coverage(group, calls):
+    """Compare logical calls within one active TP group. Never pool replicas or steps."""
+    per_step = defaultdict(Counter)
+    for call in calls:
+        key = call["rank"], call["step"]
+        per_step[key][tuple(call["shape"]), call["dtype"]] += 1
+    peers = defaultdict(list)
+    phases = {p: Counter() for p in ("prefill", "mixed", "decode")}
+    for rank in group["execution"]["ranks"]:
+        for index, step in enumerate(rank["steps"]):
+            observed = per_step.pop((rank["rank"], index), Counter())
+            phase = _phase(step["slots"])
+            peers[rank["replica"], rank["stage"], index, phase].append(observed)
+            counts = phases[phase]
+            counts["active_steps"] += 1
+            counts["missing_steps"] += int(not observed)
+            counts["calls"] += sum(observed.values())
+    require(not per_step, "site outside active rank steps")
+    for (_, _, _, phase), lanes in peers.items():
+        if len(lanes) > 1:
+            phases[phase]["tp_groups"] += 1
+            phases[phase]["tp_disagreements"] += int(any(r != lanes[0] for r in lanes[1:]))
+    return phases
+
+
+def coverage_summary(samples):
+    """The measured groups carry counts only. Coverage is a gate, never a gain label."""
+    keys = ("active_steps", "missing_steps", "calls", "tp_groups", "tp_disagreements")
+    phases = {
+        phase: {k: sum(s["site_coverage"][phase][k] for s in samples) for k in keys}
+        for phase in ("prefill", "mixed", "decode")
+    }
+    totals = {k: sum(p[k] for p in phases.values()) for k in keys}
+    return dict(
+        **totals,
+        phases=phases,
+        complete=bool(totals["active_steps"])
+        and not totals["missing_steps"]
+        and not totals["tp_disagreements"],
+    )
 
 
 def summary(samples, graph):
@@ -185,7 +231,8 @@ def opportunity(data, control):
     cells = [r["arms"][control] for r in data["sections"]["batches"]]
     for cell in [native, *cells]:
         if (
-            cell["dominant"] != "compute"
+            not cell["site_coverage"]["complete"]
+            or cell["dominant"] != "compute"
             or len(cell["runtime_sites"]) != 1
             or not cell["hotspots"]
             or cell["hotspots"][0]["label"] != LABEL
@@ -200,6 +247,14 @@ def opportunity(data, control):
         ):
             return None
     row = native["runtime_sites"][0]
+    # Supplemental groups may veto a single-shape route, never increase its credit.
+    for width in data["sections"]["coverage"]:
+        tail = width["arms"][control]
+        if not tail["site_coverage"]["complete"] or len(tail["runtime_sites"]) != 1:
+            return None
+        site = tail["runtime_sites"][0]
+        if any(site[k] != row[k] for k in ("sha256", "line", "shape", "dtype")):
+            return None
     if data["overrun_ns"] or row["ranks"] != len(native["exposure"]["ranks"]):
         return None
     return dict(

@@ -13,6 +13,7 @@ import tempfile
 import switch_aux_trace as aux
 import switch_codegen
 import switch_graph
+from switch_joint_contract import activation_settings
 import switch_joint_evidence as evidence
 import switch_joint_rank as rank
 import switch_loop
@@ -437,7 +438,7 @@ def trial(
     require(policy["same_device_count"], "paired reprofile needs the same device count")
     base = switch_reprofile._read(baseline_dir)
     require(
-        base["plan"]["treatment_sha256"] == digest(case["baseline"])
+        base["plan"]["treatment_sha256"] == digest(activation_settings(case, case["baseline"]))
         and base["plan"]["identity_sha256"] == policy["runtime_sha256"]
         and all(profile[k] == v for k, v in base["profile"].items() if k != "dominant")
         and profile.get("device_dominant", profile["dominant"]) == base["profile"]["dominant"],
@@ -522,11 +523,14 @@ def trial(
         save(out / "decision.json", updated)
         return dict(updated, comparison=None, next_preview=None)
     comparison = None
-    expected = request["candidate"], policy["runtime_sha256"]
+    settings = activation_settings(case, request["treatment"])
+    expected = digest(settings), policy["runtime_sha256"]
 
     def active(proof):
         return (
-            proof.get("treatment_sha256") == digest(request["treatment"]) == expected[0]
+            proof.get("treatment_sha256")
+            == digest(activation_settings(case, request["treatment"]))
+            == expected[0]
             and proof.get("identity_sha256") == policy["runtime_sha256"] == expected[1]
         )
 
@@ -546,7 +550,7 @@ def trial(
     stage = "activation"
     proof = None
     try:
-        with profile_activation(deepcopy(request["treatment"])) as proof:
+        with profile_activation(deepcopy(settings)) as proof:
             require(active(proof), "wrong profile activation")
             stage = "collect"
             comparison = switch_reprofile.reprofile(
@@ -554,7 +558,7 @@ def trial(
                 out / "after",
                 run_id=run_id,
                 identity_sha256=policy["runtime_sha256"],
-                treatment_sha256=request["candidate"],
+                treatment_sha256=expected[0],
                 step=profile_step,
                 capture=profile_capture,
                 target=phase,
@@ -856,7 +860,7 @@ def run(args, out):
         profile = switch_rewrite_msprof.profile(case, source, model_path=args.model)
         require(profile["observed_ranks"] == count, "different rewrite topology")
     else:
-        profile = trace(source, count, case["baseline"])
+        profile = trace(source, count, activation_settings(case, case["baseline"]))
     events = switch_attribution.DEMO if fixture and args.trace == "compute" else args.events
     if events:
         data = switch_attribution.attribute(profile, events, model_path=args.model)
@@ -1032,7 +1036,7 @@ def run(args, out):
             "need a valid paired screen",
         )
         cfg = result["requests"][-1]["treatment"]
-        after = trace(args.after, cfg["tp"] * cfg["dp"] * cfg["pp"], cfg)
+        after = trace(args.after, cfg["tp"] * cfg["dp"] * cfg["pp"], activation_settings(case, cfg))
         after = _paired_profile(
             after,
             receipts[-1],
@@ -1191,13 +1195,19 @@ def run(args, out):
             k: dict(previous=req["control"].get(k), value=v)
             for k, v in req["treatment"].items()
             if v != req["control"].get(k)
+            and (k != "prefill_chunk" or case.get("chunked_prefill", True))
         }
         save(
             out / "change.json",
             dict(
                 settings=differences,
                 delivery="monkeypatch" if "operator_sha256" in differences else "configuration",
-                rollback=req["control"],
+                rollback=activation_settings(case, req["control"]),
+                **(
+                    {"activation": activation_settings(case, req["treatment"])}
+                    if "chunked_prefill" in case
+                    else {}
+                ),
                 request_sha256=digest(req),
                 deployment_permitted=False,
             ),

@@ -99,6 +99,7 @@ def _proposal(trial, archive):
                     "control",
                     "treatment",
                     "pipeline",
+                    "chunked_prefill",
                     "dominant",
                     "implementation_sha256",
                     "runtime_sha256",

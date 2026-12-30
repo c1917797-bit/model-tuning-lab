@@ -1,5 +1,7 @@
 # 从设备时间线到主机与依赖归因
 
+申报单一形状的源码热点时，先[逐秩核对原始区间与 TP 调用](SWITCH_PREFILL_EVIDENCE.md)。若只有局部依赖图，可保留诊断，省略没有完整时间证据的源码声明。
+
 [switch_profile](SWITCH_PROFILE.md) 统计每秩观测时间。要回答“哪次主机下发与哪次执行有关”，还需同一轮的事件记录、时钟校准和依赖证据。[归因工具](../scripts/switch_attribution.py)读取离线侧车，复用 [flow_rank30](../projects/qwen38-stable30-20261221/analysis/flow_rank30.py) 的区间并集覆盖、秩间离差与最近秩分位数计算。它不访问设备、不采集系统日志。
 
 在仓库根目录执行以下示例。示例 CSV 和 [事件侧车](../examples/switch_attribution/compute.json) 均为人工构造的数据。fixture 函数只接受与本地合成样例完全一致的报告，并使用本地检出的 CSV 字节摘要，兼容不同系统换行。

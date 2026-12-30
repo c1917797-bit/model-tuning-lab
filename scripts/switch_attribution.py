@@ -96,6 +96,25 @@ def _phase_evidence(profile, tasks, rows, span):
     return {label: summary}
 
 
+def _bind_source_window(profile, source, rows, span):
+    """A phase-free single-shape declaration still owes every interval on every rank."""
+    label = source["label"]
+    timing = profile.get("phase_timing", {}).get(label)
+    require(timing and timing["span_ns"] == span, "unbound source phase window or rank clocks")
+    events = [e for e in rows if e["kind"] == "compute" and e["label"] == label]
+    if any("phase" in e for e in events):
+        require(
+            all(e.get("phase") in profile["included_phases"] for e in events),
+            "partial or unknown source phases",
+        )
+        intervals = [(e["rank"], e["phase"], e["start_ns"], e["end_ns"]) for e in events]
+        expected = timing["events_sha256"]
+    else:
+        intervals = [(e["rank"], e["start_ns"], e["end_ns"]) for e in events]
+        expected = timing.get("intervals_sha256")
+    require(digest(sorted(intervals)) == expected, "changed source phase task intervals")
+
+
 def _sources(sources, tasks, calls, critical, span, model_path=None, profile=None):
     result, known = [], set()
     for source in sources:
@@ -297,6 +316,8 @@ def attribute(profile: dict, path: Path, *, model_path=None) -> dict:
     critical = {k: b["min_ns"] for k, b in bounds["by_label"].items()}
     sources = _sources(doc.get("sources", []), tasks, calls, critical, span, model_path, profile)
     for source in sources:
+        if not isinstance(source["shape"], dict):
+            _bind_source_window(profile, source, rows, span)
         b = bounds["by_label"][source["label"]]
         source.update(critical_fraction_max=b["max_ns"] / span, removable_ns=b["removable_ns"])
         if source["label"] in paired:

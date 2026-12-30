@@ -74,6 +74,7 @@ def _aligned(group, raw, audits, index, record=None, *, tracker=None, memory=Non
             # explicitly associated task segments into a logical source operation.
             chain.host.build(group, devices, evidence)
             result["sites"], ids = tracker.verify(group, evidence, devices, metadata, calls)
+            result["site_coverage"] = sites.coverage(group, result["sites"])
             for key in ids:
                 i, r, step, ordinal = positions[key]
                 start, end, family, _ = aligned[r][step][ordinal]

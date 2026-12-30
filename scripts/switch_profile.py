@@ -266,14 +266,16 @@ def _rank(events, steps):
     return by_phase
 
 
-def _phase_timing(timelines, bounds):
-    """Commit to exact gated-norm intervals without exporting worker clock readings."""
+def _phase_timing(timelines, bounds, phases, key):
+    """Commit to the exact selected intervals without publishing worker clock readings."""
     origin = stop = None
     tasks = []
     for rank, worker in enumerate(sorted(timelines)):
         windows = sorted(
-            w for w in bounds[worker].values() if w[2] in ("prefill", "decode")
+            w for w in bounds.get(worker, {}).values() if (w[2] or "unlabeled") in phases
         )
+        if not windows:
+            return None
         if origin is None:
             origin = windows[0][0]
             stop = windows[-1][1]
@@ -283,7 +285,7 @@ def _phase_timing(timelines, bounds):
         stop = max(stop, windows[-1][1])
         ends = [w[1] for w in windows]
         for start, end, family, name in timelines[worker]:
-            if (family, name) != ("compute", "rms_norm_gated"):
+            if (family, name) != key:
                 continue
             i = bisect_right(ends, start)
             if i == len(windows) or windows[i][0] >= end:
@@ -291,9 +293,17 @@ def _phase_timing(timelines, bounds):
             lo, hi, phase, _ = windows[i]
             if not lo <= start < end <= hi or len(tasks) >= 100000:
                 return None
-            tasks.append((rank, phase, start - origin, end - origin))
-    data = json.dumps(sorted(tasks), separators=(",", ":")).encode()
-    return dict(span_ns=stop - origin, events_sha256=hashlib.sha256(data).hexdigest())
+            tasks.append((rank, phase or "unlabeled", start - origin, end - origin))
+
+    def fingerprint(rows):
+        data = json.dumps(sorted(rows), separators=(",", ":")).encode()
+        return hashlib.sha256(data).hexdigest()
+
+    return dict(
+        span_ns=stop - origin,
+        events_sha256=fingerprint(tasks),
+        intervals_sha256=fingerprint((r, a, b) for r, _, a, b in tasks),
+    )
 
 
 def _fraction(ranks, key):
@@ -432,19 +442,17 @@ def analyze(folder: Path, *, expected_ranks: int):
     selected_phases = [phase for phase in phases if phase not in {"warmup", "verify"}]
     if not selected_phases:
         raise ValueError("only warmup or verification windows")
+    aliases = _aliases(observed, selected_phases)
     report = _summary(
-        [sum((rank[p] for p in selected_phases), Counter()) for rank in ranks],
-        _aliases(observed, selected_phases),
+        [sum((rank[p] for p in selected_phases), Counter()) for rank in ranks], aliases
     )
-    report["phases"] = {
-        p: _summary([r[p] for r in ranks], _aliases(observed, [p])) for p in phases
-    }
-    if set(selected_phases) == {"prefill", "decode"} and any(
-        h["label"] == "rms_norm_gated" and not h["shape"] for h in report["hotspots"]
-    ):
-        timing = _phase_timing(timelines, bounds)
-        if timing is not None:
-            report["phase_timing"] = {"rms_norm_gated": timing}
+    report["phases"] = {p: _summary([r[p] for r in ranks], _aliases(observed, [p])) for p in phases}
+    for label in ("silu_mul", "rms_norm_gated"):
+        keys = [k for k in aliases if (k[1] == "rms_norm_gated") == (label == "rms_norm_gated")]
+        if len(keys) == 1 and any(h["label"] == label for h in report["hotspots"]):
+            timing = _phase_timing(timelines, bounds, selected_phases, keys[0])
+            if timing is not None:
+                report.setdefault("phase_timing", {})[label] = timing
     if report["dominant"] == "unknown":
         warnings.append("rank_disagreement_or_ambiguous_time")
     if any(w in warnings for w in ("rank_count_mismatch", "incomplete_task_timing")):

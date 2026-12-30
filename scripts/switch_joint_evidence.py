@@ -36,9 +36,16 @@ def _service(case, policy, *records):
 def _bind_request(case, policy, request):
     # Legacy hand-reviewed summaries may not have a planner request. An
     # issued step always carries the complete case and policy commitment.
-    if "transition_sha256" in policy or {"step", "case_sha256", "policy_sha256"}.intersection(
-        request
+    if (
+        "transition_sha256" in policy
+        or "chunked_prefill" in case
+        or {"step", "case_sha256", "policy_sha256", "chunked_prefill"}.intersection(request)
     ):
+        require(
+            request.get("chunked_prefill") is case.get("chunked_prefill")
+            and ("chunked_prefill" in request) == ("chunked_prefill" in case),
+            "different chunked_prefill request",
+        )
         require(
             request.get("policy_sha256") == digest(policy)
             and request.get("case_sha256") == digest(case),
@@ -218,6 +225,10 @@ def verify(case, policy, request, receipt, seen):
         "unbound reprofile failures",
     )
     name = request["candidate"]
+    # Historical offline cost replays may have only a case pin. Explicit
+    # prefill settings and all service receipts still need both commitments.
+    if policy["scope"] == "service" or "chunked_prefill" in case or "chunked_prefill" in request:
+        _bind_request(case, policy, request)
     require(
         receipt["protocol"] == jc.protocol_for(case)
         and receipt["request_sha256"] == digest(request)
@@ -227,7 +238,6 @@ def verify(case, policy, request, receipt, seen):
     )
     if policy["scope"] == "service":
         _service(case, policy, request, receipt)
-        _bind_request(case, policy, request)
     if case.get("traffic") is None:
         require_fixed_clock(receipt)
     groups = _groups(case)
@@ -253,7 +263,7 @@ def verify(case, policy, request, receipt, seen):
                 if index is not None:
                     require_fixed_clock(b)
                 arm = "control" if b["arm"] == "control" else "treatment"
-                cfg = request[arm]
+                cfg = jc.activation_settings(case, request[arm])
                 check_activation(b, b["sample_id"], cfg, policy["runtime_sha256"], seen)
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
@@ -317,6 +327,11 @@ def verify(case, policy, request, receipt, seen):
         ]
     return dict(
         candidate=name,
+        **(
+            {"profile_treatment_sha256": digest(jc.activation_settings(case, request["treatment"]))}
+            if "chunked_prefill" in case
+            else {}
+        ),
         scope=receipt["scope"],
         request_sha256=receipt["request_sha256"],
         # Keep the identity independent of timing edits and follow-up annotations.
@@ -450,6 +465,7 @@ def collect(
             pair = []
             for arm in order:
                 cfg = request["control"] if arm == "control" else request["treatment"]
+                cfg = jc.activation_settings(case, cfg)
                 sid = digest(uuid.uuid4().hex)
                 require(sid not in seen, "stale activation or sample")
                 separation.check_screen(profile, (sid,))

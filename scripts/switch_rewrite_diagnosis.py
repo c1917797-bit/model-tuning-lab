@@ -94,6 +94,7 @@ def summarize(samples):
         result.update(chain=joined, device_dominant=leader, dominant=joined["dominant"])
         if "sites" in samples[0]:
             result["runtime_sites"] = sites.summary(samples, joined)
+            result["site_coverage"] = sites.coverage_summary(samples)
         if "allocations" in samples[0]:
             waits = [w for s in samples for w in s["allocations"]]
             result["allocation"] = dict(
@@ -245,6 +246,7 @@ def planning(case, plan, data):
         **(
             {
                 "runtime_sites": native["runtime_sites"],
+                "site_coverage": native["site_coverage"],
                 "site_review": sites.opportunity(data, CONTROL),
             }
             if "runtime_sites" in native
@@ -267,11 +269,12 @@ def planning(case, plan, data):
     )
 
 
-def interactions(profile, cfg):
+def interactions(profile, cfg, *, chunked=True):
     """Unitless, width-specific GP interactions. Never feed an arm's speedup or output."""
     if profile.get("source") != "rewrite_msprof":
         return []
     values = []
+    chunk = cfg["prefill_chunk"] if chunked else 0
     for c in profile["width_context"]:
         fill = min(1.0, c["batch"] / cfg["dp"])
         live = math.ceil(c["batch"] / cfg["dp"])
@@ -283,7 +286,7 @@ def interactions(profile, cfg):
                 for value in (
                     h["launch"] * cfg["graph"],
                     h["compile"] * cfg["graph"],
-                    h["schedule"] * math.log2(1 + cfg["prefill_chunk"]) / 6,
+                    h["schedule"] * math.log2(1 + chunk) / 6,
                     h["schedule"] * math.log2(1 + cfg["max_num_batched_tokens"]) / 12,
                     h["queue"] * live / cfg["max_num_seqs"],
                     h["sync"] * math.log2(cfg["tp"] * cfg["pp"]),
@@ -298,9 +301,8 @@ def interactions(profile, cfg):
                 c["communication"] * math.log2(cfg["tp"]) * fill,
                 c["communication_tail"] * math.log2(cfg["tp"] * cfg["pp"]),
                 c["memory"] * live / cfg["kv_cache_gib"],
-                c["prefill_compute"] * math.log2(1 + cfg["prefill_chunk"]) / 6,
-                c["mixed"]
-                * math.log2(1 + live * cfg["prefill_chunk"] / cfg["max_num_batched_tokens"]),
+                c["prefill_compute"] * math.log2(1 + chunk) / 6,
+                c["mixed"] * math.log2(1 + live * chunk / cfg["max_num_batched_tokens"]),
                 c["decode_compute"] * cfg["mtp"],
             )
         )

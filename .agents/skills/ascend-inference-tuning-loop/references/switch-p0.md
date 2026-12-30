@@ -6,6 +6,15 @@ Run the [service receipt checks](../../../../docs/SWITCH_SERVICE_SCOPE.md)
 before using service evidence. Do not mix fixed batches and timed arrivals.
 Before comparing models, read the [required query_rewrite benchmark](../../../../benchmarks/query_rewrite/README.md).
 Use the tracked original at fixed batch 1, 5, 8 and 16, retaining all 357 rows.
+For [prefill and TP attribution](../../../../docs/SWITCH_PREFILL_EVIDENCE.md),
+verify each active rank and step in both the primary and tail groups. A missing
+call or mismatched TP signature leaves the operator under diagnosis. Do not
+give the tail or padding any credit toward speedup. Preserve the explicit
+chunked-prefill mode through activation, rollback and the next profile.
+For a cached multi-token continuation, [compare each prefix to a fresh run](../../../../scripts/switch_prefill_probe.py).
+Check hidden outputs, KV, convolution and recurrent state before reusing a path.
+Single-token decode can pass while the second prefill block fails. Keep this
+[tiny CPU counterexample](../../../../docs/SWITCH_READINESS.md) out of service scores.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)

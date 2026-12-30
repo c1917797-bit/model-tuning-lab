@@ -153,15 +153,20 @@ class DirectEvidence(unittest.TestCase):
             self.assertTrue(
                 all(x["arms"]["new_native"]["runtime_sites"] for x in data["sections"][part])
             )
-        for fault in ("overrun", "parallel", "shape"):
+        for fault in ("overrun", "parallel", "shape", "tail_shape", "tail_missing"):
             altered = deepcopy(data)
             local = altered["sections"]["batches"][0]["arms"]["new_native"]["runtime_sites"][0]
+            tail = altered["sections"]["coverage"][-1]["arms"]["new_native"]
             if fault == "overrun":
                 altered["overrun_ns"] = 1
             if fault == "parallel":
                 local["removable_lower_ns"] = 0
             if fault == "shape":
                 local["shape"] = [99, 64]
+            if fault == "tail_shape":
+                tail["runtime_sites"][0]["shape"] = [99, 64]
+            if fault == "tail_missing":
+                tail["site_coverage"]["complete"] = False
             self.assertIsNone(link.sites.opportunity(altered, "new_native"))
 
     def test_cli_rechecks_source_before_offline_generation_and_cpu_rollback(self):

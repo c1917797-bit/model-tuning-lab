@@ -63,6 +63,8 @@ def _features(case, policy, profile, cfg, record):
     }
     if not fields <= p.keys() or p["scope"] != "service":
         return None, "incomplete_service_protocol"
+    if "chunked_prefill" in p and jc.prefill_mode(p) != jc.prefill_mode(case):
+        return None, "chunked_prefill_mismatch"
     # Legacy MTP records have no reviewed layer-reuse contract. The same
     # draft width on different physical depths is not the same intervention.
     steps = (case["baseline"].get("mtp"), cfg.get("mtp"))
@@ -294,6 +296,8 @@ def _target_veto(source, target, p, case, policy):
     layer order also cannot erase a rejection from a legacy, untyped PP run.
     """
     normalized = dict(p)
+    # Missing metadata may preserve a veto, never enable a positive prior.
+    normalized.setdefault("chunked_prefill", jc.prefill_mode(case))
     if _same_mix(p, case):
         normalized["workloads"] = case["workloads"]
     if "weights_sha256" in p and "weights_sha256" in policy:
@@ -313,11 +317,17 @@ def _target_veto(source, target, p, case, policy):
     return memory._same_joint_target(target_for(model, normalized), target)
 
 
+def _without_chunk(cfg):
+    return digest({k: v for k, v in cfg.items() if k != "prefill_chunk"})
+
+
 def _groups(
     history, case, policy, profile, candidates, before, *, live=False, target_only=False, audit=None
 ):
     """One compatibility and failure gate for live ranking and chronological replay."""
     groups = {}
+    idle = {}
+    whole_prompt = not jc.prefill_mode(case)
     for cfg in candidates:
         key = digest(cfg)
         require(key not in groups, "duplicate transfer candidate")
@@ -330,6 +340,8 @@ def _groups(
             target_vetoes=[],
             pipeline_exclusions={},
         )
+        if whole_prompt:
+            idle.setdefault(_without_chunk(cfg), []).append(groups[key])
     # A holdout asks about one frozen treatment. Never construct a Cartesian
     # product of candidates and history when ranking live.
     if audit is not None:
@@ -361,10 +373,32 @@ def _groups(
             record_reason(identity, "protocol_mismatch")
             continue
         group = groups.get(digest(p["treatment"]))
+        blocked = memory._unsafe(row, sample, policy["cost"])
+        # A disabled block length is only a placeholder. Changing it on either
+        # arm must not turn a rejected target into an untried experiment. Keep
+        # all raw pins for positive transfer and never rewrite the source row.
+        if (
+            blocked
+            and whole_prompt
+            and p.get("chunked_prefill") is not True
+            and _without_chunk(p["control"]) == _without_chunk(case["baseline"])
+        ):
+            vetoed = False
+            for peer in idle.get(_without_chunk(p["treatment"]), ()):
+                if peer is group and digest(p["control"]) == digest(case["baseline"]):
+                    continue
+                normalized = dict(p, control=case["baseline"], treatment=peer["cfg"])
+                target = evidence.memory_target(case, policy, profile, peer["cfg"])
+                if _target_veto(sample["target"], target, normalized, case, policy):
+                    peer["blocked_by"].append(identity)
+                    peer["target_vetoes"].append(row)
+                    vetoed |= group is None or peer is group
+            if vetoed:
+                record_reason(identity, "target_veto")
+                continue
         if group is None:
             record_reason(identity, "treatment_mismatch")
             continue
-        blocked = memory._unsafe(row, sample, policy["cost"])
         target = evidence.memory_target(case, policy, profile, group["cfg"])
         if sample["target"] == target:
             # prepare() gives exact memory precedence, even if its own gain
@@ -385,6 +419,11 @@ def _groups(
         vector, exclusion = _features(case, policy, profile, group["cfg"], record)
         if vector is None:
             record_reason(identity, exclusion)
+            continue
+        if "chunked_prefill" not in p:
+            record_reason(identity, "chunked_prefill_unknown")
+            if blocked:
+                group["blocked_by"].append(identity)
             continue
         pipeline = jc.pipeline_compatibility(case, group["cfg"], p)
         if pipeline != "compatible":

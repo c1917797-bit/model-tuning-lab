@@ -29,6 +29,8 @@ STRATEGIES = ("zero", "nearest", "calibrated")
 def _query(protocol, env, cases, noise, cost):
     """Construct a one-candidate ranking query solely from pre-measurement descriptors."""
     p = protocol
+    if "chunked_prefill" not in p:
+        return None  # The legacy workload signature did not distinguish enabled and disabled.
     if p["name"] == jc.ARRIVALS:
         # A redacted traffic digest cannot reconstruct the arrival schedule.
         case = cases.get(p["case_sha256"])
@@ -52,7 +54,11 @@ def _query(protocol, env, cases, noise, cost):
         if "pipeline" in p:
             model["layer_types"] = p["pipeline"]["layer_types"]
         case = dict(
-            model=model, hardware=p["hardware"], workloads=p["workloads"], baseline=p["control"]
+            model=model,
+            hardware=p["hardware"],
+            workloads=p["workloads"],
+            baseline=p["control"],
+            chunked_prefill=jc.prefill_mode(p),
         )
         if "baseline_goals" in p:
             case["baseline_goals"] = p["baseline_goals"]
@@ -105,7 +111,11 @@ def _forecast(history, day, protocol, env, cases, noise, cost, runtime_reviews):
         attempts=dict(zero=False, nearest=False, calibrated=False),
     )
     if query is None:
-        output["abstention"] = "missing_executed_traffic_case"
+        output["abstention"] = (
+            "chunked_prefill_unknown"
+            if "chunked_prefill" not in protocol
+            else "missing_executed_traffic_case"
+        )
         output["source_audit"] = dict.fromkeys((r["id"] for r in history), output["abstention"])
         return output
     cfg = protocol["treatment"]

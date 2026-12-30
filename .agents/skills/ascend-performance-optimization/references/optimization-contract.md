@@ -4,6 +4,12 @@ Use this reference to turn profiling or benchmark evidence into one bounded
 optimization candidate. Keep machine-specific paths and measured values in the
 owning experiment, not in this reusable reference.
 
+For model switches, [check the effective prefill mode and worker calls](../../../../docs/SWITCH_PREFILL_EVIDENCE.md).
+With chunking off, ignore block length when explaining an optimization.
+Keep same-target failures when only that inactive length changed. Check
+per-step TP calls before proposing a single-shape operator, and rerun both
+paired stages on the original 357 requests at fixed batch 1, 5, 8 and 16.
+
 ## Candidate ledger
 
 Record at least:

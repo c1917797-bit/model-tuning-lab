@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 import switch_reprofile_incident as incident
+from switch_joint_contract import activation_settings
 import switch_rewrite_usage as usage
 from switch_trial import digest, require
 from switch_tuning import bound_sha
@@ -123,7 +124,7 @@ def verify(parent, row, seen, receipt=None):
             and all(usage._number(v) for v in (start, end, cards))
             and after <= start < end
             and cards == record["devices"] == row["screen_usage"]["by_arm"]["treatment"]["cards"]
-            and record["treatment_sha256"] == row["candidate"]
+            and record["treatment_sha256"] == row.get("profile_treatment_sha256", row["candidate"])
             and all(attempt[k] == parent[k] for k in ("clock_sha256", "hardware_sha256")),
             "failed capture scope, order or lease mismatch",
         )
@@ -224,6 +225,7 @@ def recover(folder, source, source_pin, closed, closed_pin, review=None):
     row = dict(
         request_sha256=digest(request),
         candidate=request["candidate"],
+        profile_treatment_sha256=digest(activation_settings(request, request["treatment"])),
         screen_usage=dict(by_arm=dict(treatment=dict(cards=record["devices"]))),
     )
     verify(

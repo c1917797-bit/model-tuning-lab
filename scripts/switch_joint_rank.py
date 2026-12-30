@@ -75,7 +75,8 @@ def encode(case, cfg, profile):
 
     tp, dp, pp = (log(k) for k in ("tp", "dp", "pp"))
     graph = int(cfg["graph"] > 0)
-    chunk = log("prefill_chunk") / 6
+    chunked = case.get("chunked_prefill", True)
+    chunk = log("prefill_chunk") / 6 if chunked else 0
     width = log("max_num_batched_tokens") / 12
     vectors = [
         tp,
@@ -154,7 +155,7 @@ def encode(case, cfg, profile):
         vectors.extend(
             scale * x
             for x in (
-                math.log2(1 + pre / cfg["prefill_chunk"]) / 4,
+                math.log2(1 + pre / cfg["prefill_chunk"]) / 4 if chunked else 0,
                 math.log2(1 + rows * pre / cfg["max_num_batched_tokens"]) / 4,
                 math.log2(1 + dec) * cfg["mtp"] / 12,
                 math.log2(rows + 1) * tp * f["communication"] / 5,
@@ -166,14 +167,15 @@ def encode(case, cfg, profile):
     if profile.get("source") == "rewrite_msprof":
         from switch_rewrite_diagnosis import interactions
 
-        vectors.extend(interactions(profile, cfg))
+        vectors.extend(interactions(profile, cfg, chunked=chunked))
     return vectors
 
 
 def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
     """Explainable cold-start hypotheses, not predicted gains."""
     ref = case["baseline"]
-    changes = sorted(k for k in cfg if ref.get(k) != cfg[k])
+    inactive = set() if case.get("chunked_prefill", True) else {"prefill_chunk"}
+    changes = sorted(k for k in cfg if k not in inactive and ref.get(k) != cfg[k])
     layouts = {"dp", "tp", "pp"}
     mechanisms = len(set(changes) - layouts) + int(bool(set(changes) & layouts))
     f = profile["features"]
@@ -190,7 +192,7 @@ def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
     fill = sum(w["weight"] * min(1, w["batch"] / cfg["dp"]) for w in loads) / total
 
     def shift(key):
-        return math.log2(cfg[key] / ref[key])
+        return 0 if key in inactive else math.log2(cfg[key] / ref[key])
 
     context = profile.get("attribution", {}).get("features", {})
     offered = traffic.demand(case, cfg)
@@ -527,11 +529,14 @@ def select(
         from switch_rewrite_diagnosis import AXES
 
         family = profile["dominant"]
+        axes = [
+            k for k in AXES[family] if k != "prefill_chunk" or case.get("chunked_prefill", True)
+        ]
         if family in ("queue", "sync"):
             return dict(
                 **common,
                 action="profile_review",
-                review_axes=AXES[family],
+                review_axes=axes,
                 reason="check_arrivals_or_synchronization",
             )
         mechanism = {
@@ -551,7 +556,7 @@ def select(
             return dict(
                 **common,
                 action="profile_review",
-                review_axes=AXES[family],
+                review_axes=axes,
                 reason="no_directional_candidate",
             )
     options.sort(key=cold, reverse=True)
@@ -762,6 +767,7 @@ def select(
         )
     request = dict(
         step=len(rows),
+        **({"chunked_prefill": case["chunked_prefill"]} if "chunked_prefill" in case else {}),
         policy_sha256=digest(policy),
         case_sha256=digest(case),
         previous=[dict(identity=r["evidence"], content=r["content_sha256"]) for r in rows],

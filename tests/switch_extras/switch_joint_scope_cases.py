@@ -55,6 +55,8 @@ class JointScope(unittest.TestCase):
             self.assertFalse(jc.uses_auxiliary(case))
             cfg = dict(self.f.cfg, mtp=1)
             p = jc.contract(case, self.f.policy, self.f.profile, cfg)
+            # Reconstruct the original v1 wire layout. New records bind the mode.
+            self.assertIs(p.pop("chunked_prefill"), True)
             old = digest(
                 [
                     p["name"],

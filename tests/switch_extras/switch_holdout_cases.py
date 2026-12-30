@@ -119,6 +119,8 @@ class JointHoldout(unittest.TestCase):
             case_sha256=digest(case),
             policy_sha256=digest(policy),
         )
+        if "chunked_prefill" in case:
+            request["chunked_prefill"] = case["chunked_prefill"]
         record = evidence.proposal(case, policy, f.profile, request, row)
         if row["screening_pass"]:
             record["decision"] = "accepted"

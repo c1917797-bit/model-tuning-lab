@@ -395,7 +395,7 @@ def enumerate_space(case):
         # Collapse an inactive axis before trial counting and diversity scoring.
         # Keep a legal domain value even when the baseline lies outside it.
         i = AXES.index("prefill_chunk")
-        value = base[i] if base[i] in domains[i] else domains[i][0]
+        value = base[i] if base[i] in domains[i] else min(domains[i])
         domains[i] = [value]
         base = base[:i] + (value,) + base[i + 1 :]
     size = math.prod(map(len, domains))

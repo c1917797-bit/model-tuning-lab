@@ -148,6 +148,21 @@ def traffic_contract(case, policy):
     )
 
 
+def prefill_mode(case):
+    """Unspecified current cases use the planner default. Archived absence is unverified."""
+    mode = case.get("chunked_prefill", True)
+    require(type(mode) is bool, "invalid chunked_prefill mode")
+    return mode
+
+
+def activation_settings(scope, cfg):
+    """Keep the original candidate ID but bind an explicitly selected mode at activation."""
+    require("chunked_prefill" not in cfg, "ambiguous chunked_prefill configuration")
+    if "chunked_prefill" in scope:
+        return dict(cfg, chunked_prefill=prefill_mode(scope))
+    return cfg
+
+
 def _hybrid_pipeline(model, control, treatment):
     dims = model["structure"]
     if not (dims["linear_layers"] and dims["full_layers"]):
@@ -211,6 +226,7 @@ def contract(case, policy, profile, cfg):
         hardware=case["hardware"],
         control=case["baseline"],
         treatment=cfg,
+        chunked_prefill=prefill_mode(case),
         workloads=case["workloads"],
         weight_index_sha256=case["model"]["weight_index_sha256"],
         config_sha256=case["model"]["config_sha256"],
@@ -282,6 +298,7 @@ def target_for(model, protocol):
             *transition_keys(p).values(),
             *([auxiliary] if auxiliary else []),
             *([p["pipeline"]] if "pipeline" in p else []),
+            *([{"chunked_prefill": prefill_mode(p)}] if "chunked_prefill" in p else []),
         ]
     )
     cfg = p["treatment"]

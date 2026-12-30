@@ -908,5 +908,15 @@
     "state": "adopted",
     "reviewed_on": "2026-12-29",
     "review_by": "2027-06-24"
+  },
+  "docs/SWITCH_PREFILL_EVIDENCE.md": {
+    "sha256": "4d30d10b16ec14756d8d289b5241c5c0524443ce727350669e9d2f5e09bcd314",
+    "skills": [
+      "ascend-inference-tuning-loop",
+      "ascend-performance-optimization"
+    ],
+    "reason": "待复核分块模式、失效块长变更与逐步 TP 调用覆盖的离线反例。只用于回放和评审，不作服务训练样本或四档达标证据。",
+    "state": "pending",
+    "review_by": "2027-06-24"
   }
 }

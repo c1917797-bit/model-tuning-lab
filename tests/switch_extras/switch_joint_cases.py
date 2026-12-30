@@ -293,6 +293,14 @@ class Decisions(unittest.TestCase):
         self.assertEqual(self.plan()["decision"]["action"], "profile_review")
 
     def test_capture_callback_activation_and_budget(self):
+        self._activation_round()
+
+    def test_explicit_disabled_prefill_survives_reprofile_and_rebase(self):
+        self.case["chunked_prefill"] = False
+        self.space = switch_space.enumerate_space(self.case)
+        self._activation_round()
+
+    def _activation_round(self):
         # Local workloads differ from the historical archive. Also replay via the public CLI.
         self.case["evidence"] = {}
         self.policy["case_sha256"] = digest(self.case)
@@ -302,6 +310,7 @@ class Decisions(unittest.TestCase):
 
         @contextmanager
         def activate(arm, cfg, sid):
+            self.assertIs(cfg.get("chunked_prefill"), self.case.get("chunked_prefill"))
             arms[sid] = arm
             proof = dict(
                 activation=cfg,
@@ -401,6 +410,7 @@ class Decisions(unittest.TestCase):
 
         @contextmanager
         def profile_activation(cfg):
+            self.assertIs(cfg.get("chunked_prefill"), self.case.get("chunked_prefill"))
             proof = dict(
                 identity_sha256=self.policy["runtime_sha256"], treatment_sha256=digest(cfg)
             )
@@ -415,7 +425,7 @@ class Decisions(unittest.TestCase):
             base,
             run_id="base",
             identity_sha256=self.policy["runtime_sha256"],
-            treatment_sha256=digest(self.case["baseline"]),
+            treatment_sha256=digest(joint.activation_settings(self.case, self.case["baseline"])),
             expected_ranks=4,
             capture=capture,
             step=step,
@@ -467,6 +477,15 @@ class Decisions(unittest.TestCase):
         self.assertEqual(nxt["observations"], [])
         self.assertEqual(nxt["decision"]["remaining"], 3)
         self.assertEqual(nxt["decision"]["request"]["control"], trial["requests"][-1]["treatment"])
+        self.assertIs(
+            nxt["decision"]["request"].get("chunked_prefill"), self.case.get("chunked_prefill")
+        )
+        if "chunked_prefill" in self.case:
+            self.assertEqual(
+                trial["comparison"]["after_treatment_sha256"],
+                digest(dict(request["treatment"], chunked_prefill=False)),
+            )
+            return
         follow = joint.load(self.root / "try" / "next-policy.json")
         self.assertEqual(follow["profile_sha256"], saved["after_profile_sha256"])
         self.assertNotEqual(follow["profile_sha256"], self.policy["profile_sha256"])

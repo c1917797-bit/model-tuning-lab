@@ -111,6 +111,8 @@ class EventCases(unittest.TestCase):
                             self.evaluate()
 
     def test_no_invented_host_or_capacity_cost(self):
+        # A partial DAG can isolate capacity without claiming a complete operator site.
+        self.sample["sources"] = []
         self.sample["events"] = [
             dict(id="f", deps=[], kind="compute", start_ns=0, end_ns=1000, label="silu_mul", rank=0)
         ]
