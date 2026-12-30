@@ -1,6 +1,12 @@
 # Model switch P0
 
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
+For local compute patches, require [paired TP state evidence](../../../../docs/SWITCH_PATCH_STATE.md)
+before calibration, screening and formal timing. Check each candidate on the same
+configuration with the patch disabled, enabled and removed after restart. Stop
+on the first divergence. Preserve all charges, including failed attempts.
+Freeze the concurrent supervisor before pricing. The built-in option requires
+DP1 on every arm. Multi-replica studies need a reviewed external provider.
 For the supported 27B pair use [Ascend onboarding](../../../../docs/SWITCH_ASCEND_ONBOARD.md)
 to compare both snapshots and freeze the unpriced case. Check both fixed-batch peaks,
 the screening groups and the native scheduler before accepting a token budget.

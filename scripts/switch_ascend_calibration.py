@@ -270,11 +270,21 @@ def _contract(
     )
 
 
-def _operation(contract, grant_sha256):
-    return dict(action=PURPOSE, contract=contract, grant_sha256=grant_sha256)
+def _operation(contract, grant_sha256, patch_state=None):
+    op = dict(action=PURPOSE, contract=contract, grant_sha256=grant_sha256)
+    if patch_state is not None:
+        op["patch_state_sha256"] = patch_state[1]
+    return op
 
 
-def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None):
+def _request(contract, patch_state):
+    request = dict(contract_sha256=digest(contract))
+    if patch_state is not None:
+        request["patch_state_sha256"] = patch_state[1]
+    return request
+
+
+def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None, patch_state=None):
     """Quarantine an incomplete run, retaining the release journal separately."""
     require(
         not meter.state["closed"]
@@ -282,7 +292,10 @@ def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None):
         and meter.head is None
         and (
             meter.grant["scope"] == "cpu_test"
-            or approval_sha256 == digest(_operation(contract, meter.pin))
+            or (
+                (contract["patch_sha256"] is None) == (patch_state is None)
+                and approval_sha256 == digest(_operation(contract, meter.pin, patch_state))
+            )
         )
         and not meter.report()["pending"]
         and digest(contract) == meter.grant["review_sha256"]
@@ -291,7 +304,7 @@ def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None):
         "unreviewed or previously used calibration allocation",
     )
     try:
-        sample = meter.begin(PURPOSE, dict(contract_sha256=digest(contract)))
+        sample = meter.begin(PURPOSE, _request(contract, patch_state))
         require(
             meter.head is None and not meter.state["closed"], "concurrent calibration settlement"
         )
@@ -317,6 +330,8 @@ def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None):
         owner=deepcopy(meter.state["closed"][0]["owner"]),
         approval_sha256=approval_sha256,
     )
+    if patch_state is not None:
+        result["patch_state"] = patch_state
     pin = _publish(folder, 1, result)
     _flush(folder)
     return result, pin
@@ -364,13 +379,36 @@ def _settlement(result):
         raw = result["original"]
         host.replica_probe.verify_binding(raw["replicas"], raw["start"], grant["resources"])
     proof = digest(result["original"])
+    pair = result.get("patch_state")
+    if contract["patch_sha256"] is not None and grant["scope"] == "ascend":
+        from switch_patch_evidence import parent_check
+
+        parent_check(
+            pair,
+            grant=grant,
+            clock_sha256=bill["clock_sha256"],
+            start_ns=lease["start_ns"],
+            runtime_sha256=contract["arm"]["runtime_sha256"],
+            patch_sha256=contract["patch_sha256"],
+        )
+        reviewed = pair[0]["contract"]
+        require(
+            reviewed["ticket"]["case"]["checkpoints"]["target"] == contract["checkpoint"]
+            and reviewed["settings"]
+            == dict(contract["config"], chunked_prefill=contract["chunked_prefill"])
+            and reviewed["image_sha256"] == contract["image_sha256"]
+            and reviewed["archive_sha256"] == contract["archive_sha256"],
+            "different patch calibration inputs",
+        )
+    else:
+        require(pair is None, "unexpected patch-state proof")
     require(
         grant["scope"] == bill["scope"]
         and grant["review_sha256"] == digest(contract)
         and grant["allocation_sha256"] == bill["allocation_sha256"]
-        and result.get("approval_sha256") == digest(_operation(contract, pin))
+        and result.get("approval_sha256") == digest(_operation(contract, pin, pair))
         and owner["grant_sha256"] == pin
-        and owner["request_sha256"] == digest(dict(contract_sha256=digest(contract)))
+        and owner["request_sha256"] == digest(_request(contract, pair))
         and owner["purpose"] == PURPOSE
         and owner["start_ns"] == lease["start_ns"]
         and digest(owner) == lease["lease_sha256"],
@@ -414,10 +452,21 @@ def check_allocations(results, *, grant=None, clock_sha256=None):
     allocations = set() if grant is None else {grant["allocation_sha256"]}
     leases = set()
     approvals = set()
-    previous = 0
+    intervals = []
     total = 0
     for row in sorted(samples, key=lambda r: r["lease"]["start_ns"]):
         source, lease = row["grant"], row["lease"]
+        if "patch_state" in row:
+            proof = row["patch_state"][0]
+            extra = proof["grant"]["allocation_sha256"]
+            require(extra not in allocations, "repeated patch-state allocation")
+            allocations.add(extra)
+            for record in proof["closed"]:
+                prior = record["lease"]
+                require(prior["lease_sha256"] not in leases, "repeated patch lease")
+                leases.add(prior["lease_sha256"])
+                intervals.append((prior["start_ns"], prior["end_ns"]))
+            total += proof["settlement"]["settled_card_ns"]
         allocation = row["settlement"]["allocation_sha256"]
         require(
             allocation not in allocations
@@ -432,11 +481,16 @@ def check_allocations(results, *, grant=None, clock_sha256=None):
             source["resources"] == reference["resources"]
             and source["hardware_sha256"] == reference["hardware_sha256"]
             and lease["clock_sha256"] == clock
-            and previous <= lease["start_ns"] < lease["end_ns"],
+            and 0 <= lease["start_ns"] < lease["end_ns"],
             "different resources, boot clock or overlapping calibration leases",
         )
-        previous = lease["end_ns"]
+        intervals.append((lease["start_ns"], lease["end_ns"]))
         total += row["settlement"]["settled_card_ns"]
+    intervals.sort()
+    require(
+        all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
+        "overlapping calibration leases",
+    )
     return total
 
 
@@ -479,6 +533,7 @@ def run(
     old_best_evidence_sha256=None,
     patch=None,
     patch_sha256=None,
+    patch_state=None,
     timeout_s=120,
 ):
     """One independently granted Linux run, inside the existing external hard deadline."""
@@ -534,7 +589,25 @@ def run(
         "unreviewed calibration contract",
     )
     require(contract["capacity"]["feasible"] is True, "infeasible calibration layout or memory")
-    operation = _operation(contract, grant_sha256)
+    require((patch is None) == (patch_state is None), "patch-state proof required only for a patch")
+    if patch is not None:
+        from switch_patch_evidence import admit
+
+        patch_state = deepcopy(patch_state)
+        admit(
+            patch_state,
+            parent=meter,
+            target=root,
+            case=cohort["case"],
+            config=contract["config"],
+            chunked_prefill=contract["chunked_prefill"],
+            patch_sha256=patch_sha256,
+            image=image,
+            archive_sha256=archive_sha256,
+            physical=physical,
+            visible=visible,
+        )
+    operation = _operation(contract, grant_sha256, patch_state)
     approval = approve(deepcopy(operation))
     require(approval == digest(operation), "independent calibration denied")
     meter.guard()
@@ -582,7 +655,15 @@ def run(
     factory = runtime.make_factory(
         lambda n, s: host.FixedSession(controller, n, s), patch_sha256=patch_sha256, journal=audit
     )
-    return _sample(meter, folder, contract, cohort["prompts"], factory, approval_sha256=approval)
+    return _sample(
+        meter,
+        folder,
+        contract,
+        cohort["prompts"],
+        factory,
+        approval_sha256=approval,
+        patch_state=patch_state,
+    )
 
 
 def _screen_price(costs, remaining_card_ns, reprofile_s):
@@ -766,8 +847,25 @@ def draft(
         quotes=quotes,
         patch_sha256=patch_sha256,
     )
+    extra = {}
+    if patch_sha256 is not None:
+        extra["delivery_draft"] = dict(
+            schema="switch-cycle-patch/v2",
+            review_sha256=digest(review_body),
+            native_runtime_sha256=native,
+            patch_sha256=patch_sha256,
+            candidates={
+                row["contract"]["arm"]["runtime_sha256"]: dict(
+                    config_sha256=digest(row["contract"]["source_config"]),
+                    patch_state_sha256=row["patch_state"][1],
+                )
+                for row in results
+                if row["contract"]["name"] == "new_optimized"
+            },
+        )
     return dict(
         status="draft",
+        **extra,
         **({"profile_plan": expected} if profile_plan is not None else {}),
         case=new,
         review=review_body,

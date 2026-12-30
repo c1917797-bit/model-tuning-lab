@@ -88,6 +88,8 @@ with apply(model, manifest, expected=manifest_pin, enabled=True) as proof:
 assert proof["calls"] > 0 and proof["rollback"]
 ```
 
+新生成的补丁绑定为 `switch-cycle-patch/v2`，按运行时逐项固定配置和[三组逐层对照](SWITCH_PATCH_STATE.md)摘要。进入快筛前检查整张候选表，正式计时前重验胜出候选。旧 v1 只支持单一配置，同样需要独立原件。
+
 纯配置变化无需代码补丁。正式引擎如需补丁，传 `engine["delivery"] = (binding, reviewed_pin)`。绑定字段由[校验函数](../scripts/switch_cycle_engine.py)定义，包含 `schema=switch-cycle-patch/v1`、`review_sha256`、`config_sha256`、`native_runtime_sha256`、`runtime_sha256` 和 `patch_sha256`。审核摘要、优化运行时与候选配置须一致。只有新优化臂可启用，实际包由已授权宿主按摘要提供。逐 Rank 检查激活、释放和原状态恢复。质量会话独立核实相同运行时。
 
 ## 本轮证据范围

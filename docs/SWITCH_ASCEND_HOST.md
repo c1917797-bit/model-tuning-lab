@@ -15,7 +15,7 @@ python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json -
 python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.5.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.6.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
 [已核对的版本清单](../configs/switch_ascend_images.json)固定了 0.23.0 的 9 份和 0.30.0 的 16 份源文件摘要。后者额外核对 V1 引擎核心、调度器实现、调度输出、前端输出处理器、缓存、图编译和 VllmConfig 源码。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。0.30.0 旧的九文件库存不能直接沿用，须重新生成并审核合同、镜像与观察包摘要。
@@ -102,11 +102,11 @@ if __name__ == "__main__":
         study=study, policy=policy, phase="decode", timeout_s=300,
         max_trials=1, max_sections=4, quality_request=quality_request,
         sandbox=judge, event_reader=read_events, patch=patch,
-        delivery_binding=delivery_binding,
+        delivery_binding=delivery_binding, patch_states=patch_states,
     )
 ```
 
-1. 默认关闭计算补丁，纯配置时 `patch` 与 `delivery_binding` 均传 `None`。优化补丁须额外提供审核绑定和可信工厂，只能在新优化臂显式开启。[观察包](SWITCH_ASCEND_DELIVERY.md)含 Rank 探针、Profiling 和逐层状态观察器。新版本必须重新冻结运行时摘要。
+1. 默认关闭计算补丁，纯配置时 `patch`、`delivery_binding` 与 `patch_states` 均传 `None`。优化补丁须额外提供审核绑定、[逐候选对照原件](SWITCH_PATCH_STATE.md)和可信工厂，只能在新优化臂显式开启。[观察包](SWITCH_ASCEND_DELIVERY.md)含 Rank 探针、Profiling 和逐层状态观察器。新版本必须重新冻结运行时摘要。
 2. 宿主在确认授权、有效租约及可见性后启动同步子进程，按真实配置创建引擎，核验生效设置。单机同步 V1、文本、BF16、mp 执行器为当前边界。多 DP、MTP、Graph 和其他组合须实际验证，未支持参数直接拒绝。不得因搜索空间包含参数就认定引擎已支持。每次筛选前后比对工作进程状态。固定批按组首尾和每次实际步进审计，保留逐事件超时检查。
 3. 单次超时仅限制调用。调度方还须外部强制执行总时限、预算和独占。正常关闭先排空，核对引擎退出、进程组消失及租约释放。任何异常保留未结标记，核对本任务的残余进程和实际费用后再恢复。禁止清除他人标记或干预其他任务。
 4. 通过性能四段验收后按[四套公开精度](SWITCH_ASCEND_PUBLIC_QUALITY.md)采集。无[隔离判题器](SWITCH_ASCEND_EVAL.md)时令 `judge=None`，HumanEval 待验。回放还要核对调度目录持有的结果摘要。回归进入同审核条件的否决记录。缺业务标签时始终保留业务待验，所有路径禁止自动部署。

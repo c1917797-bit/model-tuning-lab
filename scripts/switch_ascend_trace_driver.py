@@ -36,7 +36,7 @@ def _step(engine, rid, ids, tokens, total):
     return tokens[-1]
 
 
-def _workers(session, sample, tp):
+def _workers(session, sample, tp, patch=None, settings=None):
     rows = probe.inspect_workers(
         session["engine"],
         sample_sha256=sample,
@@ -51,7 +51,8 @@ def _workers(session, sample, tp):
             r["stage"] == r["replica"] == 0
             and r["lane"] == r["rank"] == i
             and r["world"] == tp
-            and r["patch_sha256"] is None
+            and r["patch_sha256"] == patch
+            and (settings is None or digest(r["settings"]) == digest(settings))
             for i, r in enumerate(rows)
         ),
         "invalid TP process group",
@@ -85,6 +86,52 @@ def _call(session, action, job, count, runs=None, token=None):
 
 
 def observe(session, permit, ticket):
+    """The original integration review never admits a local compute patch."""
+    require(
+        permit["arm"] in ("native", "adapted")
+        and "patch_sha256" not in permit
+        and "patch_sha256" not in ticket
+        and ticket.get("schema") != "switch-patch-state/v1",
+        "unexpected patch in integration observation",
+    )
+    return _observe(session, permit, ticket)
+
+
+def observe_patch(session, permit, ticket):
+    """Observe one already authorized activation, without enabling or disabling its patch."""
+    arm, pin = permit["arm"], ticket.get("patch_sha256")
+    case = ticket["case"]
+    cfg = case["baseline"]
+    spec, ids = ticket["integration_request"]["state_probe"], ticket["prompt_ids"]
+    chunked = case.get("chunked_prefill", True)
+    require(
+        ticket.get("schema") == "switch-patch-state/v1"
+        and bound_sha(pin)
+        and bound_sha(permit["runtime_sha256"])
+        and arm in ("disabled", "enabled", "restarted")
+        and "patch_sha256" in permit
+        and permit["patch_sha256"]
+        == permit["binding_sha256"]
+        == (pin if arm == "enabled" else None)
+        and permit["weights_sha256"] == spec["weights_sha256"]
+        and case["model"]["dtype"] == "BF16"
+        and cfg["tp"] > 1
+        and cfg["dp"] == cfg["pp"] == 1
+        and all(cfg[k] == 0 for k in ("graph", "mtp", "prefix_cache"))
+        and cfg["max_num_batched_tokens"] >= spec["prompt_tokens"]
+        and (not chunked or cfg["prefill_chunk"] >= spec["prompt_tokens"])
+        and type(ids) is list
+        and len(ids) == spec["prompt_tokens"]
+        and all(type(i) is int and 0 <= i < spec["vocab_size"] for i in ids)
+        and digest(ids) == spec["input_sha256"]
+        and digest(contract.freeze(case, spec["layer_types"])) == digest(spec),
+        "unbound patch-state ticket, arm, deterministic input or candidate configuration",
+    )
+    settings = probe.expected_settings(dict(cfg, chunked_prefill=chunked))
+    return _observe(session, permit, ticket, settings)
+
+
+def _observe(session, permit, ticket, settings=None):
     case = ticket["case"]
     layout = shards.make_layout(case)
     spec = ticket["integration_request"]["state_probe"]
@@ -109,7 +156,8 @@ def observe(session, permit, ticket):
         "unbound state activation or observer",
     )
     sample = digest(permit)
-    workers = _workers(session, sample, tp)
+    patch = permit.get("patch_sha256")
+    workers = _workers(session, sample, tp, patch, settings)
     params = engine.sampling_factory(
         n=1,
         temperature=0,
@@ -137,6 +185,8 @@ def observe(session, permit, ticket):
             prompt_ids=ids,
             spec=spec,
         )
+        if settings is not None:
+            job.update(permit=permit, patch_sha256=ticket["patch_sha256"])
         opened = _call(session, "install", job, 0)
         runs = [r["run_id"] for r in opened]
         for i in range(total):
@@ -170,7 +220,7 @@ def observe(session, permit, ticket):
                 and bound_sha(r["mapping_sha256"])
                 for i, r in enumerate(records)
             )
-            and _workers(session, sample, tp) == workers,
+            and _workers(session, sample, tp, patch, settings) == workers,
             "incomplete TP release or changed workers",
         )
     except BaseException:
@@ -188,6 +238,7 @@ def observe(session, permit, ticket):
         workers=workers,
         ranks=records,
         job_sha256=digest(job),
+        **({"internal": internal} if settings is not None else {}),
         complete=True,
         released=True,
     )

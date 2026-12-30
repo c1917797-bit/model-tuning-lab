@@ -277,6 +277,12 @@ def _draft(
             "explicit prices for both controls and one to 129 candidates required",
         )
         cfg = case["baseline"]
+        if "concurrent_validation" in case:
+            from switch_concurrent_plan import check_supervisor
+
+            check_supervisor(
+                service, [old["baseline"], cfg, *(item["config"] for item in quotes["candidates"])]
+            )
         devices = cfg["tp"] * cfg["dp"] * cfg["pp"]
         require(devices <= case["hardware"]["devices"], "insufficient devices")
         _settings(old, old["baseline"], quotes["old_best"], devices, "old_best")

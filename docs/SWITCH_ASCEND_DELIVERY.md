@@ -1,6 +1,6 @@
 # Ascend 观测插件的独立交付
 
-[打包工具](../scripts/switch_ascend_delivery.py)复用维护者的确定性 ZIP 格式。版本 `1.5.0` 包含[工作进程探针](../scripts/switch_ascend_probe_worker.py)、[独立采集插件](../scripts/switch_ascend_profile_worker.py)、[逐层状态观察器](../scripts/switch_ascend_trace_worker.py)、[物理页读取](SWITCH_ASCEND_TRACE_READER.md)、[分片合并](SWITCH_ASCEND_TRACE_MERGE.md)、[Rank 通信](../scripts/switch_ascend_trace_rpc.py)、[上游调用核对](../scripts/switch_ascend_trace_binding.py)、[分块调度核验](../scripts/switch_profile_chunks.py)、`README.md` 和 `MANIFEST.json`。清单固定脚本、说明、[已核对的软件版本及源码摘要](../configs/switch_ascend_images.json)和每个入口。仅在原审阅版本构建。变更脚本后应重新构建、独立核对和批准整包摘要。
+[打包工具](../scripts/switch_ascend_delivery.py)复用维护者的确定性 ZIP 格式。版本 `1.6.0` 包含[工作进程探针](../scripts/switch_ascend_probe_worker.py)、[独立采集插件](../scripts/switch_ascend_profile_worker.py)、[逐层状态观察器](../scripts/switch_ascend_trace_worker.py)、[物理页读取](SWITCH_ASCEND_TRACE_READER.md)、[分片合并](SWITCH_ASCEND_TRACE_MERGE.md)、[Rank 通信](../scripts/switch_ascend_trace_rpc.py)、[上游调用核对](../scripts/switch_ascend_trace_binding.py)、[分块调度核验](../scripts/switch_profile_chunks.py)、`README.md` 和 `MANIFEST.json`。清单固定脚本、说明、[已核对的软件版本及源码摘要](../configs/switch_ascend_images.json)和每个入口。仅在原审阅版本构建。变更脚本后应重新构建、独立核对和批准整包摘要。
 
 ## 构建和核对
 
@@ -8,10 +8,10 @@
 
 ```sh
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.5.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.6.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
-构建机清单与审核机清单均应在同一提交下重建。接收方核对外部摘要及逐字节重建结果后，才可在私有临时目录使用包内 `mst-ascend-observers-1.5.0/scripts`，或复核现有脚本目录中同名的八个源文件。修改文件、追加入口、摘要不符或符号链接均须停止。核验不接入设备，也不签发运行授权。不要覆盖框架、安装全局导入钩子或将分析目录和原始输出写入 Git。
+构建机清单与审核机清单均应在同一提交下重建。接收方核对外部摘要及逐字节重建结果后，才可在私有临时目录使用包内 `mst-ascend-observers-1.6.0/scripts`，或复核现有脚本目录中同名的八个源文件。修改文件、追加入口、摘要不符或符号链接均须停止。核验不接入设备，也不签发运行授权。不要覆盖框架、安装全局导入钩子或将分析目录和原始输出写入 Git。
 
 ## 授权后的使用边界
 

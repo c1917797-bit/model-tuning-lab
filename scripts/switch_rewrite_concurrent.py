@@ -68,10 +68,18 @@ def _settings(plan):
     required = {"aliases", "session_s", "cleanup_s", "timeout_s"}
     require(
         type(settings) is dict
-        and required <= settings.keys() <= required | {"source", "patch_sha256", "stop_ids"},
+        and required
+        <= settings.keys()
+        <= required | {"source", "patch_sha256", "stop_ids", "supervisor"},
         "invalid concurrent validation settings",
     )
-    frozen = dict({"source": None, "patch_sha256": None, "stop_ids": None}, **settings)
+    if "supervisor" in settings:
+        from switch_concurrent_plan import check_supervisor
+
+        check_supervisor(settings, plan["preflight"]["profiles"]["configs"].values())
+    frozen = dict(
+        {"source": None, "patch_sha256": None, "stop_ids": None, "supervisor": None}, **settings
+    )
     aliases = frozen["aliases"]
     if type(aliases) is dict and type(aliases.get(CANDIDATE)) is dict:
         from switch_concurrent_plan import resolve
@@ -145,7 +153,16 @@ def commitment(plan):
 
 
 def review(
-    plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch_sha256=None, stop_ids=None
+    plan,
+    aliases,
+    *,
+    session_s,
+    cleanup_s,
+    timeout_s,
+    source=None,
+    patch_sha256=None,
+    stop_ids=None,
+    supervisor=None,
 ):
     """Freeze a separate approval boundary. An alias pin is an observed /v1/models card."""
     fixed.check(plan)
@@ -155,7 +172,10 @@ def review(
     if embedded is not None:
         if stop_ids is None:
             stop_ids = embedded["stop_ids"]
+        if supervisor is None:
+            supervisor = embedded["supervisor"]
         supplied = dict(
+            supervisor=supervisor,
             stop_ids=stop_ids,
             aliases=aliases,
             source=source,
@@ -165,6 +185,8 @@ def review(
             timeout_s=timeout_s,
         )
         require(digest(embedded) == digest(supplied), "changed reserved service protocol")
+    else:
+        require(supervisor is None, "supervisor must be reserved before pricing")
     if plan["scope"] == "offline_engine":
         sources.checked(source)
         require(patch_sha256 is None or bound_sha(patch_sha256), "unbound treatment")
@@ -225,6 +247,7 @@ def review(
         plan_sha256=digest(plan),
         aliases=dict(aliases),
         stop_ids=_stops(plan, stop_ids),
+        supervisor=supervisor,
         source=source,
         patch_sha256=patch_sha256,
         images_sha256=digest(fixed._load(fixed.ROOT / "configs/switch_ascend_images.json")),

@@ -36,6 +36,8 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 
 也可在候选定价前显式提供 `concurrent_validation`，预检后的路径为 `preflight.profiles.new.concurrent_validation`。必填字段为三臂模型卡摘要映射 `aliases`、单场上限 `session_s`、清理时间 `cleanup_s` 和单请求超时 `timeout_s`。生产计划还需绑定下文的 `source` 清单。自动工单写入 `stop_ids.old` 和 `stop_ids.new`。手工工单省略时仍须从两端实际分词审计和权重清单中还原。启用补丁时传入审核过的 `patch_sha256`。独立审核与嵌入计划的字段必须一致。旧的固定批计划仍可单独使用。
 
+自动计划默认指定 `supervisor=builtin`，定价前核对新原生、旧最优和所有候选均为 DP1。多副本须在计划中指定 `supervisor=external` 并提供独立审核的运行器。前者在派发时传 `factory=None`，后者需显式传入可调用的工厂。已有手工计划未指定模式时保留兼容性。续跑不得换模式，已付记录仍可只读核账。
+
 运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent reserve "$PLAN"`，核对输出的 `concurrent_review_sha256` 和 `concurrent_reserve_ns`。预留按各场卡数乘单场上限求和，启动、预热与清理包含在上限内。例如测试夹具 48 场、每场 4 卡、每场上限 30 秒，合计预留 5,760 卡秒，实付以逐场结算为准。四段固定批的 `total_ns` 保持原口径。两步选点、赢家交接、复采和历史回放均保护独立预留，不能靠后段省下的费用掩盖早先的超支。
 
 启用此配置后，四段固定批通过才进入[服务派发](../scripts/switch_concurrent_dispatch.py)。没有独立授权或仍有场次未完成时返回 `need_concurrent`。主周期保留已结算的前缀，不启动质量采集或写入正向反馈。通过完整服务重放才进入 `need_quality`，质量须另行授权。

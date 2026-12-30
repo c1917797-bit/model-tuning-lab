@@ -187,6 +187,28 @@ def _binding(delivery, inputs, plan):
     native = arms["new_native"]["runtime_sha256"]
     candidate = arms["new_optimized"]["runtime_sha256"]
     cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
+    if binding.get("schema") == "switch-cycle-patch/v2":
+        rows = binding.get("candidates")
+        require(
+            type(rows) is dict
+            and candidate in rows
+            and digest(binding) == pin
+            and candidate != native
+            and bound_sha(binding["patch_sha256"])
+            and binding
+            == dict(
+                schema="switch-cycle-patch/v2",
+                review_sha256=inputs["review_sha256"],
+                native_runtime_sha256=native,
+                patch_sha256=binding["patch_sha256"],
+                candidates=rows,
+            )
+            and rows[candidate].keys() == {"config_sha256", "patch_state_sha256"}
+            and rows[candidate]["config_sha256"] == digest(cfg)
+            and bound_sha(rows[candidate]["patch_state_sha256"]),
+            "different reviewed patch candidate or state",
+        )
+        return binding["patch_sha256"]
     require(
         digest(binding) == pin
         and candidate != native
@@ -205,6 +227,50 @@ def _binding(delivery, inputs, plan):
     return binding["patch_sha256"]
 
 
+def _gate(runtime, delivery, inputs, plan):
+    patch = _binding(delivery, inputs, plan)
+    if patch is None:
+        return {}
+    verify = getattr(runtime, "admit_patch", None)
+    require(callable(verify), "missing independent patch-state verifier")
+    candidate = plan["arms"]["new_optimized"]["runtime_sha256"]
+    summary = verify(deepcopy(plan), patch)
+    pin = summary["patch_state_sha256"]
+    require(
+        bound_sha(pin)
+        and summary["runtime_sha256"] == candidate
+        and (
+            "candidates" not in delivery[0]
+            or delivery[0]["candidates"][candidate]["patch_state_sha256"] == pin
+        ),
+        "different patch-state approval",
+    )
+    return dict(delivery_sha256=delivery[1], patch_state_sha256=pin)
+
+
+def _patch_book(runtime, delivery, inputs, entries):
+    if delivery is None:
+        return {}
+    plans = [entry["plan"] for entry in entries]
+    ids = [plan["arms"]["new_optimized"]["runtime_sha256"] for plan in plans]
+    require(
+        ids
+        and len(ids) == len(set(ids))
+        and (
+            set(delivery[0]["candidates"]) == set(ids)
+            if "candidates" in delivery[0]
+            else len(ids) == 1
+        ),
+        "need patch evidence for the entire candidate book before screening",
+    )
+    pins = {
+        key: _gate(runtime, delivery, inputs, plan)["patch_state_sha256"]
+        for key, plan in zip(ids, plans)
+    }
+    require(len(set(pins.values())) == len(ids), "shared patch-state proof")
+    return dict(patch_states_sha256=digest(pins))
+
+
 def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
     from switch_rank_runtime import make_factory
 
@@ -213,7 +279,7 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
     patch = _binding(delivery, inputs, payload["plan"])
     if callable(getattr(runtime, "bind_plan", None)):
         runtime.bind_plan(deepcopy(payload["plan"]), patch)
-    extra = dict(delivery_sha256=delivery[1]) if delivery else {}
+    extra = _gate(runtime, delivery, inputs, payload["plan"])
     report.update(extra)
     if gate.is_file():
         require(not gate.is_symlink(), "linked register")
@@ -442,6 +508,7 @@ def run(
         )
     screen = {k: v for k, v in inputs.items() if k != "screen_integration"}
     prepared = dispatch.prepare(**screen)
+    patch_book = _patch_book(runtime, delivery, inputs, prepared["reserves"]["entries"])
     case = prepared["screen_case"]
     if allocation is not None:
         require(
@@ -476,6 +543,7 @@ def run(
             else None,
             operator_sha256=digest(fixed._json(operator)),
             delivery_sha256=delivery[1] if delivery else None,
+            **patch_book,
         ),
         study,
         phase,

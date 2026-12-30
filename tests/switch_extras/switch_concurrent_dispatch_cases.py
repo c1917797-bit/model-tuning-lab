@@ -7,11 +7,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-with patch.object(
-    sys,
-    "path",
-    [str(Path(__file__).resolve().parents[2] / "scripts"), str(Path(__file__).parent), *sys.path],
-):
+SCRIPTS = str(Path(__file__).resolve().parents[2] / "scripts")
+with patch.object(sys, "path", [SCRIPTS, str(Path(__file__).parent), *sys.path]):
     import switch_ascend_host as host
     import switch_ascend_settlement_cases as billing
     import switch_concurrent_budget_cases as data
@@ -20,7 +17,9 @@ with patch.object(
     from switch_trial import digest
 
 
-class Dispatch(unittest.TestCase):
+class _Coordinator(unittest.TestCase):
+    supervisor = None
+
     @classmethod
     def setUpClass(cls):
         class Inputs(data.ConcurrentBudget):
@@ -31,6 +30,14 @@ class Dispatch(unittest.TestCase):
         cls.hold = dict(
             concurrent_review_sha256=digest(Inputs.approval), concurrent_reserve_ns=Inputs.service
         )
+        if cls.supervisor is not None:
+            p = cls.plan.pop("preflight")
+            p["profiles"]["new"]["concurrent_validation"]["supervisor"] = cls.supervisor
+            cls.plan["preflight"] = data.online.prep._build(
+                cls.plan, p["profiles"], p["tokens"], p["manifests"]
+            )
+            with patch.object(sys, "path", [SCRIPTS, *sys.path]):
+                cls.hold = dispatch.online.commitment(cls.plan)
 
     def setUp(self):
         f = self.fixture = billing.TestLeases()
@@ -98,6 +105,34 @@ class Dispatch(unittest.TestCase):
             self.result if result is None else result, write=write
         )
 
+
+class Builtin(_Coordinator):
+    supervisor = "builtin"
+
+    def test_external_factory_cannot_replace_builtin_before_first_lease(self):
+        with self.assertRaisesRegex(ValueError, "different serving supervisor"):
+            self.advance()
+        self.assertFalse(self.handles)
+        self.assertFalse((self.fixture.root / self.grant["allocation_sha256"]).exists())
+        self.assertEqual(self.controller.billing.report()["settled_card_ns"], self.fixed_ns)
+
+
+class External(_Coordinator):
+    supervisor = "external"
+
+    def test_restart_can_replay_but_cannot_switch_to_builtin(self):
+        proof = self.advance()
+        charged = self.controller.billing.report()
+        restart = dict(self.options, head_sha256=proof["head_sha256"], factory=None)
+        self.controller = self.instance(self.fixture.open(), restart)
+        self.assertEqual(self.advance(write=False), proof)
+        with self.assertRaisesRegex(ValueError, "different serving supervisor"):
+            self.advance()
+        self.assertEqual(len(self.handles), 1)
+        self.assertEqual(self.controller.billing.report(), charged)
+
+
+class Dispatch(_Coordinator):
     def test_partial_restart_exact_pin_and_read_only(self):
         h = self.controller
         before = set(self.fixture.root.iterdir())

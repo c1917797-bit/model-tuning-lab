@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
 MODULES = (

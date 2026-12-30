@@ -62,7 +62,7 @@ class Engine:
         ]
 
     def workers(self, *args, **kwargs):
-        return [
+        rows = [
             dict(
                 pid=10 + i,
                 device=i,
@@ -71,15 +71,24 @@ class Engine:
                 lane=i,
                 rank=i,
                 world=4,
-                patch_sha256=None,
+                patch_sha256=getattr(self, "active", None),
+                settings=getattr(self, "settings", None),
                 state_sha256=digest(["worker", i, self.trial]),
             )
             for i in range(4)
         ]
+        if self.corrupt == "patch":
+            rows[1]["patch_sha256"] = digest("foreign")
+        if self.corrupt == "settings":
+            rows[2]["settings"] = {}
+        if self.steps and self.corrupt == "restart":
+            rows[3]["state_sha256"] = digest("replaced process")
+        return rows
 
     def collective_rpc(self, method, *, args, timeout):
         assert method is driver.rpc.dispatch and timeout == 30
         action, job, token = args
+        self.job = deepcopy(job)
         if action == "abort":
             self.aborted = True
             return [True] * 4
@@ -259,6 +268,115 @@ class Driver(unittest.TestCase):
                 self.observe(0, bad)
             self.assertTrue(self.engine.aborted)
             self.assertFalse(self.engine.pending)
+
+    def candidate(self, arm, bad=None, *, alter=None, legacy=False):
+        cfg = self.case["baseline"]
+        cfg.update(max_num_batched_tokens=16, max_num_seqs=4, kv_cache_gib=1, prefill_chunk=16)
+        ticket = dict(
+            self.ticket,
+            schema="switch-patch-state/v1",
+            patch_sha256=digest("patch"),
+            integration_request=dict(state_probe=self.spec),
+        )
+        active = ticket["patch_sha256"] if arm == "enabled" else None
+        common = dict(
+            arm=arm,
+            runtime_sha256=digest(["runtime", arm]),
+            weights_sha256=self.spec["weights_sha256"],
+            binding_sha256=active,
+        )
+        permit = dict(
+            common,
+            tp=4,
+            pins=driver.rpc.pins(),
+            patch_sha256=active,
+            ticket_sha256=digest(ticket),
+            layout_sha256=digest(driver.shards.make_layout(self.case)),
+        )
+        if alter:
+            alter(ticket, permit)
+            permit["ticket_sha256"] = digest(ticket)
+        self.engine = Engine(0, bad)
+        self.engine.active = active
+        self.engine.settings = driver.probe.expected_settings(cfg)
+        session = dict(
+            common,
+            engine=self.engine,
+            timeout_s=30,
+            request_id="unit",
+            fresh=True,
+            released=False,
+            activation_sha256=digest(["activate", arm]),
+            worker_pins={},
+        )
+        action = driver.observe if legacy else driver.observe_patch
+        with patch.object(driver.probe, "inspect_workers", self.engine.workers):
+            return action(session, permit, ticket)
+
+    def test_patch_ticket_and_runtime_gate_preserve_legacy_isolation(self):
+        jobs = set()
+        for arm in ("disabled", "enabled", "restarted"):
+            result = self.candidate(arm)
+            job = self.engine.job
+            self.assertEqual(result["job_sha256"], digest(job))
+            self.assertEqual(job["sample"], digest(job["permit"]))
+            self.assertEqual(job["permit"]["arm"], arm)
+            self.assertEqual(job["patch_sha256"], digest("patch"))
+            self.assertEqual(len(result["ranks"]), 4)
+            self.assertEqual(len(result["steps"]), 2)
+            jobs.add(result["job_sha256"])
+            with self.assertRaises(ValueError):
+                self.candidate(arm, legacy=True)
+        self.assertEqual(len(jobs), 3)
+        for change in (
+            lambda t, p: t.update(schema="switch-integration/v1"),
+            lambda t, p: t.update(patch_sha256=digest("other")),
+            lambda t, p: t.update(prompt_ids=[3, 2, 1]),
+            lambda t, p: p.update(patch_sha256=None),
+            lambda t, p: p.update(binding_sha256=None),
+        ):
+            with self.assertRaises(ValueError):
+                self.candidate("enabled", alter=change)
+            self.assertFalse(self.engine.pending)
+        with self.assertRaises(ValueError):
+            self.candidate("native")
+        for bad in ("patch", "settings", "restart", "missing", "disagree", "prefix", "leak"):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                self.candidate("enabled", bad)
+            self.assertFalse(self.engine.pending)
+            self.assertEqual(self.engine.aborted, bad not in ("patch", "settings"))
+        with self.assertRaises(ValueError):
+            self.observe(0, "patch")
+
+    def test_worker_checks_each_sample_owner_and_actual_plugin_pin(self):
+        rpc = driver.rpc
+        for arm in ("enabled", "disabled", "restarted"):
+            self.candidate(arm)
+            job = self.engine.job
+            active = self.engine.active
+            worker = NS()
+            state = self.engine.workers()[0]
+            if active:
+                setattr(worker, rpc.rank._QUALITY, ((job["sample"], "session"), object()))
+
+            def sample(value):
+                local = NS(run_id=digest("rank"), steps=[{}], sample=lambda token: None)
+                setattr(worker, rpc._ATTR, (digest(value), local))
+                return rpc.dispatch(worker, "sample", value, 2)
+
+            with patch.object(rpc.rank, "inspect_rank", return_value=state):
+                self.assertEqual(sample(job)["owner"], digest(job))
+                other = deepcopy(job)
+                other["permit"]["runtime_sha256"] = digest("another")
+                with self.assertRaises(ValueError):
+                    sample(other)
+                state["patch_sha256"] = None if active else digest("patch")
+                with self.assertRaises(ValueError):
+                    sample(job)
+                state["patch_sha256"] = active
+                setattr(worker, rpc.rank._QUALITY, ((digest("foreign"), "session"), object()))
+                with self.assertRaises(ValueError):
+                    sample(job)
 
     def test_pinned_source_mismatch_fails_before_service(self):
         with tempfile.TemporaryDirectory() as td:

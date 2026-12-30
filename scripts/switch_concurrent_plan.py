@@ -11,6 +11,23 @@ from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 
+def check_supervisor(settings, configs):
+    """Validate all physical layouts before any per-frontend DP normalization."""
+    require(type(settings) is dict, "invalid concurrent supervisor settings")
+    if "supervisor" not in settings:
+        return None  # Older hand-authored reviews did not select a supervisor.
+    mode = settings["supervisor"]
+    require(type(mode) is str and mode in ("builtin", "external"), "invalid concurrent supervisor")
+    if mode == "builtin":
+        for cfg in configs:
+            require(
+                type(cfg) is dict and type(cfg.get("dp")) is int and cfg["dp"] == 1,
+                "builtin service requires DP1 on every arm and candidate. "
+                "Multi-replica layouts need an explicitly reviewed external supervisor",
+            )
+    return mode
+
+
 def resolve(aliases, max_model_len):
     """Select the candidate card for this plan while retaining a common price-book case."""
     require(
@@ -96,6 +113,7 @@ def prepare(
     session_s,
     cleanup_s,
     timeout_s,
+    supervisor="builtin",
     patch_sha256=None,
     manifests=None,
 ):
@@ -141,6 +159,9 @@ def prepare(
         "need two distinct local service checkpoints",
     )
     try:
+        check_supervisor(
+            {"supervisor": supervisor}, [old["baseline"], case["baseline"], *candidates]
+        )
         review.require_service_data(case, old)
         review.require_framework(image, case, old)
         review.screen_roles(case, old)
@@ -191,6 +212,7 @@ def prepare(
             new_optimized=table if len(table) > 1 else next(iter(table.values())),
         )
         spec = dict(
+            supervisor=supervisor,
             aliases=aliases,
             source=deepcopy(frontend),
             stop_ids=stop_ids,

@@ -376,6 +376,8 @@ class Runtime:
         self.image = deepcopy(image)
         self.pins = image["worker_pins"]
         self.patch, self.patch_pin = patch, patch_sha256
+        self.patch_states = {}
+        self.verified_patches = {}
         self.references, self.prompts, self.profiles = deepcopy((references, prompts, profiles))
         self.profile_inputs_sha256 = self.profile_plan = None
         self.event_reader = event_reader
@@ -581,6 +583,35 @@ class Runtime:
             self.arms[name] = deepcopy(arm)
         self.plan = deepcopy(plan)
         self.plan_pin = digest(self.plan)
+
+    def admit_patch(self, plan, patch):
+        from switch_patch_evidence import admit
+
+        key = plan["arms"]["new_optimized"]["runtime_sha256"]
+        require(
+            patch == self.patch_pin and callable(self.patch) and key in self.patch_states,
+            "need independent evidence for each patch configuration",
+        )
+        profile, cfg = prep._layout(plan["preflight"]["profiles"], "new_optimized")
+        summary = admit(
+            self.patch_states[key],
+            parent=self.billing,
+            target=self.roots["target"],
+            case=self.case,
+            config=cfg,
+            chunked_prefill=profile.get("chunked_prefill", True),
+            patch_sha256=patch,
+            image=self.image,
+            archive_sha256=self.package_sha256,
+            physical=self.physical,
+            visible=self.visible,
+        )
+        require(
+            summary["runtime_sha256"] == key and self.verified_patches.get(key, summary) == summary,
+            "changed patch evidence after screening",
+        )
+        self.verified_patches[key] = summary
+        return deepcopy(summary)
 
     def _reviewed(self, cfg, chunk):
         review = self.inputs["review"]
@@ -1078,6 +1109,7 @@ def run(
     timeout_s=300,
     patch=None,
     delivery_binding=None,
+    patch_states=None,
     quality_request=None,
     quality_timeout_s=None,
     sandbox=None,
@@ -1140,6 +1172,12 @@ def run(
         patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
     )
     host.quality_request = deepcopy(quality_request)
+    require(
+        (patch is None and patch_states is None)
+        or (callable(patch) and type(patch_states) is dict and patch_states),
+        "patch states are mandatory for patched runs only",
+    )
+    host.patch_states = deepcopy(patch_states or {})
     host.quality_timeout = timeout_s if quality_timeout_s is None else quality_timeout_s
     host.sandbox = sandbox
     allocation = host.prepare()
@@ -1161,6 +1199,8 @@ def run(
             ),
         )
         result["settlement"] = meter.assert_released()
+        if host.verified_patches:
+            result["patch_state_evidence"] = deepcopy(host.verified_patches)
         if host.concurrent_head_sha256 is not None:
             result["concurrent_head_sha256"] = host.concurrent_head_sha256
         if host.profile_plan is not None:

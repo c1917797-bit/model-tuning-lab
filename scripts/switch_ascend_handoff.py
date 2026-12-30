@@ -42,6 +42,14 @@ def _shortlist(packet, screens, enabled):
 def _launch_mode(packet, name, cfg, original):
     if name == "old_best":
         return _proof(packet["old"], original, packet["old_best_evidence_sha256"])
+    if name == "new_optimized" and packet.get("patch_sha256") is not None:
+        require(
+            cfg["dp"] == cfg["pp"] == 1
+            and cfg["tp"] > 1
+            and not any(cfg[k] for k in ("mtp", "graph", "prefix_cache")),
+            "unsupported patch probe layout",
+        )
+        return dict(patch_sha256=packet["patch_sha256"])
     if name == "new_optimized" and packet["case"].get("target_replicas") and cfg["dp"] > 1:
         return dict(coordinated_dp=True)
     return {}
@@ -117,11 +125,21 @@ def prepare(
     timeout_s=120,
     target_replicas=False,
     concurrent=None,
+    patch_sha256=None,
 ):
     """Rebuild the target cohort. Never carry the source study's tokens or timings forward."""
     require(type(max_candidates) is int and 1 <= max_candidates <= 129, "invalid candidate budget")
     require(type(target_replicas) is bool, "ambiguous target replica switch")
     packet = _source(draft, control_state, old_original, old_best_evidence_sha256)
+    if patch_sha256 is not None:
+        require(
+            bound_sha(patch_sha256)
+            and not target_replicas
+            and packet["image"]["versions"]["vllm_ascend"] == "0.30.0"
+            and packet["case"]["model"]["dtype"] == "BF16",
+            "unsupported patch handoff",
+        )
+        packet["patch_sha256"] = patch_sha256
     if packet["remaining_card_ns"] <= 0:
         return dict(packet, action="stop_budget")
     roots = dict(source=Path(source).absolute(), target=Path(target).absolute())
@@ -140,7 +158,8 @@ def prepare(
     if concurrent is not None:
         require(
             type(concurrent) is dict
-            and concurrent.keys() == {"rootfs", "session_s", "cleanup_s", "timeout_s"},
+            and concurrent.keys() - {"supervisor"}
+            == {"rootfs", "session_s", "cleanup_s", "timeout_s"},
             "need an extracted service image and independent time limits",
         )
         packet["case"] = service_plan.prepare(
@@ -151,9 +170,20 @@ def prepare(
             image=packet["image"],
             frontend=service_plan.sources.inventory(concurrent["rootfs"]),
             manifests=manifests,
+            supervisor=concurrent.get("supervisor", "builtin"),
+            patch_sha256=patch_sha256,
             **{k: concurrent[k] for k in ("session_s", "cleanup_s", "timeout_s")},
         )
         packet["service_planner_sha256"] = script_id("switch_concurrent_plan.py")
+    elif "concurrent_validation" in packet["case"]:
+        service_plan.check_supervisor(
+            packet["case"]["concurrent_validation"],
+            [
+                packet["old"]["baseline"],
+                packet["case"]["baseline"],
+                *(r["config"] for r in candidates),
+            ],
+        )
     cohort = bundle_api.onboard.screen.build(roots["target"], paths, case=packet["case"])
     require(
         digest(cohort["case"]) == cohort["case_sha256"] == digest(packet["case"]),
@@ -227,11 +257,22 @@ def prepare(
 
 
 def _service(packet, contracts):
+    settings = packet["case"].get("concurrent_validation", {})
+    require(
+        (not settings or settings.get("patch_sha256") == packet.get("patch_sha256"))
+        and all(
+            c.get("patch_sha256")
+            == (packet.get("patch_sha256") if c["name"] == "new_optimized" else None)
+            for c in contracts
+        ),
+        "different service or calibration patch",
+    )
+    mode = service_plan.check_supervisor(settings, (c["config"] for c in contracts))
     if "service_planner_sha256" not in packet:
         return
-    settings = packet["case"]["concurrent_validation"]
     require(
-        packet["service_planner_sha256"] == script_id("switch_concurrent_plan.py")
+        mode is not None
+        and packet["service_planner_sha256"] == script_id("switch_concurrent_plan.py")
         and all(
             digest(c["stop_ids"])
             == digest(settings["stop_ids"]["old" if c["name"] == "old_best" else "new"])
@@ -321,6 +362,8 @@ def assess(packet, *, expected_sha256, results, result_pins):
             "foreign, reused or overlapping capture",
         )
         calibration.rates(row, expected_sha256=pin, expected_contract_sha256=expected)
+        if "patch_state" in row:
+            _patch_cost(packet, results[: len(captures)], row["patch_state"])
         captures.append(dict(contract_sha256=expected, result_sha256=pin))
         end = row["lease"]["end_ns"]
     paid = (
@@ -343,6 +386,7 @@ def assess(packet, *, expected_sha256, results, result_pins):
             status,
             action="review_next_calibration",
             next_contract_sha256=packet["contract_sha256"][len(results)],
+            needs_patch_state=packet["contracts"][len(results)].get("patch_sha256") is not None,
         )
     subject = dict(
         old_best_evidence_sha256=packet["old_best_evidence_sha256"],
@@ -352,6 +396,90 @@ def assess(packet, *, expected_sha256, results, result_pins):
         schema="switch-ascend-calibration-selection/v1",
     )
     return dict(status, action="review_captures", subject=subject)
+
+
+def _patch_cost(packet, results, pair):
+    proof, pin = pair
+    allocation = proof["grant"]["allocation_sha256"]
+    prior = results[-1]["lease"]["end_ns"] if results else packet["source_end_ns"]
+    require(
+        digest(proof) == pin
+        and proof["closed"][0]["lease"]["start_ns"] >= prior
+        and allocation not in packet["allocations"]
+        and all(
+            allocation != row["grant"]["allocation_sha256"]
+            and (
+                "patch_state" not in row
+                or allocation != row["patch_state"][0]["grant"]["allocation_sha256"]
+            )
+            for row in results
+        ),
+        "reused or overlapping handoff probe",
+    )
+    return proof["settlement"]["settled_card_ns"]
+
+
+def patch_request(packet, *, expected_sha256, results, result_pins):
+    """Derive the next probe from the frozen candidate and released handoff prefix."""
+    status = assess(
+        packet, expected_sha256=expected_sha256, results=results, result_pins=result_pins
+    )
+    require(status.get("needs_patch_state") is True, "no pending patch probe")
+    c = packet["contracts"][len(results)]
+    return dict(
+        case=deepcopy(packet["case"]),
+        config=deepcopy(c["config"]),
+        chunked_prefill=c["chunked_prefill"],
+        patch_sha256=c["patch_sha256"],
+        archive_sha256=c["archive_sha256"],
+        timeout_s=c["timeout_s"],
+    ), status["remaining_card_ns"]
+
+
+def run_probe(
+    target,
+    *,
+    packet,
+    expected_sha256,
+    results,
+    result_pins,
+    shared,
+    grant,
+    grant_sha256,
+    approve,
+    archive,
+    patch,
+    prompt_ids=None,
+):
+    """Spend only a separate grant from the remaining handoff budget. No calibration launch."""
+    from switch_ascend_patch_state import run
+
+    args, remaining = patch_request(
+        packet, expected_sha256=expected_sha256, results=results, result_pins=result_pins
+    )
+    _check(grant, grant_sha256)
+    require(
+        grant["scope"] == "ascend"
+        and grant["hardware_sha256"] == packet["hardware_sha256"]
+        and grant["resources"] == packet["resources"]
+        and grant["allocation_sha256"] not in packet["allocations"]
+        and grant["limit_ns"] < remaining
+        and _clock("ascend") == packet["clock_sha256"],
+        "need independent patch probe funding with calibration credit left",
+    )
+    calibration.check_allocations(results, grant=grant, clock_sha256=packet["clock_sha256"])
+    return run(
+        target,
+        shared=shared,
+        grant=grant,
+        grant_sha256=grant_sha256,
+        approve=approve,
+        archive=archive,
+        release=packet["image"]["versions"]["vllm_ascend"],
+        patch=patch,
+        prompt_ids=prompt_ids,
+        **args,
+    )
 
 
 def run_next(
@@ -369,6 +497,8 @@ def run_next(
     grant_sha256,
     approve,
     archive,
+    patch=None,
+    patch_state=None,
 ):
     """Run exactly one approved contract. Never issue, extend or reuse a hardware grant."""
     status = assess(
@@ -391,6 +521,18 @@ def run_next(
         calibration.check_allocations(results, grant=grant, clock_sha256=clock)
     contract = packet["contracts"][len(results)]
     side, kwargs = launch_args(packet, contract, old_original)
+    if contract.get("patch_sha256") is not None:
+        require(callable(patch) and patch_state is not None, "missing patch or state receipt")
+        spent = _patch_cost(packet, results, patch_state)
+        require(
+            type(spent) is int
+            and spent > 0
+            and grant["limit_ns"] + spent <= status["remaining_card_ns"],
+            "patch probe and calibration exceed remaining budget",
+        )
+        kwargs.update(patch=patch, patch_state=patch_state)
+    else:
+        require(patch is None and patch_state is None, "unexpected patch at handoff")
     return calibration.run(
         source if side == "source" else target,
         packet["cohort"],
@@ -438,6 +580,7 @@ def draft(
     return calibration.draft(
         results,
         profile_plan=packet["profile_plan"],
+        patch_sha256=packet.get("patch_sha256"),
         selection=selection,
         selection_sha256=selection_sha256,
         case=packet["case"],

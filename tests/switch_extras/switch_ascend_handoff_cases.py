@@ -117,9 +117,25 @@ class Transition(unittest.TestCase):
             patch.object(src, "inventory", return_value=pins),
             patch.object(handoff.service_plan, "_model", return_value=(131072, [1])),
         ):
-            packet = handoff.prepare(**self.args, concurrent=options)
+            with patch.object(handoff.calibration, "_contract") as contract:
+                with self.assertRaisesRegex(ValueError, "DP1"):
+                    handoff.prepare(**self.args, concurrent=options)
+                contract.assert_not_called()
+            packet = handoff.prepare(**self.args, concurrent=dict(options, supervisor="external"))
         handoff._check_roles(packet)
         settings = packet["case"]["concurrent_validation"]
+        self.assertEqual(settings["supervisor"], "external")
+        self.assertGreater(packet["contracts"][-1]["config"]["dp"], 1)
+        settings["supervisor"] = "builtin"
+        with self.assertRaisesRegex(ValueError, "DP1"):
+            handoff._check_roles(packet)
+        del settings["supervisor"]
+        with self.assertRaisesRegex(ValueError, "generation policy"):
+            handoff._check_roles(packet)
+        legacy = dict(packet)
+        del legacy["service_planner_sha256"]
+        handoff._service(legacy, packet["contracts"])
+        settings["supervisor"] = "external"
         self.assertNotIn("concurrent_validation", self.args["draft"]["case"])
         self.assertEqual(settings["stop_ids"]["old"], packet["contracts"][-1]["stop_ids"])
         self.assertEqual(settings["stop_ids"]["new"], packet["contracts"][0]["stop_ids"])
@@ -207,6 +223,78 @@ class Transition(unittest.TestCase):
         stop = assess([one])
         self.assertEqual(stop["action"], "stop_budget")
         self.assertNotIn("next_contract_sha256", stop)
+
+    def test_probe_charges_cannot_be_spent_again_on_the_candidate(self):
+        pin = digest("approved treatment")
+        packet = handoff.prepare(**self.args, patch_sha256=pin)
+        controls = packet["contracts"]
+        self.assertEqual([c["patch_sha256"] for c in controls], [None, pin, None])
+        one = dict(self.sample(5, 400, 410), contract=controls[0])
+        args = dict(
+            packet=packet, expected_sha256=digest(packet), results=[one], result_pins=[digest(one)]
+        )
+        self.enter(patch.object(fx.cal, "rates", return_value=[]))
+        request, remaining = handoff.patch_request(**args)
+        self.assertEqual(remaining, 160)
+        self.assertEqual(request["patch_sha256"], pin)
+        self.assertEqual(request["config"], controls[1]["config"])
+        grant = dict(
+            self.doc["grant"],
+            schema="switch-ascend-grant/v1",
+            scope="ascend",
+            allocation_sha256=digest("fresh"),
+            review_sha256=digest(controls[1]),
+            expires_unix_ns=10**18,
+            limit_ns=160,
+        )
+        receipt = dict(
+            grant=dict(allocation_sha256=digest("probe")),
+            closed=[dict(lease=dict(start_ns=410))],
+            settlement=dict(settled_card_ns=20),
+        )
+        self.enter(patch.object(handoff, "_clock", return_value=digest("clock")))
+        launch = self.enter(patch.object(fx.cal, "run"))
+        with self.assertRaisesRegex(ValueError, "funding"):
+            handoff.run_probe(
+                self.args["target"],
+                **args,
+                shared=None,
+                grant=grant,
+                grant_sha256=digest(grant),
+                approve=self.fail,
+                archive=None,
+                patch=self.fail,
+            )
+
+        def attempt(proof):
+            handoff.run_next(
+                self.args["source"],
+                self.args["target"],
+                self.root,
+                **args,
+                old_original=self.path,
+                shared=None,
+                grant=grant,
+                grant_sha256=digest(grant),
+                approve=None,
+                archive=None,
+                patch=self.fail,
+                patch_state=(proof, digest(proof)) if proof else None,
+            )
+
+        with self.assertRaisesRegex(ValueError, "missing patch"):
+            attempt(None)
+        grant["limit_ns"] = 141
+        with self.assertRaisesRegex(ValueError, "remaining budget"):
+            attempt(receipt)
+        grant["limit_ns"] = 140
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            attempt(dict(receipt, closed=[dict(lease=dict(start_ns=409))]))
+        launch.assert_not_called()
+        attempt(receipt)
+        launch.assert_called_once()
+        self.assertEqual(launch.call_args.kwargs["patch_state"][1], digest(receipt))
+        self.assertEqual(launch.call_args.kwargs["patch_sha256"], pin)
 
     def test_exact_grant_rebuild_and_repricing_cannot_restore_spent_credit(self):
         packet = handoff.prepare(**self.args)

@@ -2,6 +2,7 @@
 
 import hashlib
 from pathlib import Path
+import re
 
 import switch_ascend_probe_worker as rank
 import switch_ascend_trace_worker as trace
@@ -128,6 +129,41 @@ def _group():
     return get_tp_group().cpu_group
 
 
+def _patch(worker, job):
+    """An integration job is always clean. Patch jobs must own their active quality hook."""
+    active = vars(worker).get(rank._QUALITY)
+    if "permit" not in job:
+        _check("patch_sha256" not in job and active is None, "foreign integration patch")
+        return None
+    permit = job["permit"]
+    pin = job.get("patch_sha256")
+    _check(
+        type(permit) is dict
+        and _digest(permit) == job["sample"]
+        and permit["arm"] in ("disabled", "enabled", "restarted")
+        and permit["tp"] == job["layout"]["tp"]
+        and permit["pins"] == job["pins"]
+        and permit["layout_sha256"] == _digest(job["layout"])
+        and permit["weights_sha256"] == job["spec"]["weights_sha256"]
+        and _digest(job["prompt_ids"]) == job["spec"]["input_sha256"]
+        and type(pin) is str
+        and re.fullmatch("[a-f0-9]{64}", pin)
+        and pin != "0" * 64,
+        "unbound patch observation",
+    )
+    expected = pin if permit["arm"] == "enabled" else None
+    _check(
+        permit["patch_sha256"] == permit["binding_sha256"] == expected
+        and (
+            active is not None and active[0][0] == job["sample"]
+            if expected is not None
+            else active is None
+        ),
+        "missing, stale or foreign patch activation",
+    )
+    return expected
+
+
 def dispatch(worker, action, job, token=None):
     """Attach after admission and remove before engine teardown. Never return tensor payloads."""
     wrapped = vars(worker).get("worker")
@@ -148,7 +184,7 @@ def dispatch(worker, action, job, token=None):
         state["world"] == layout["tp"]
         and state["replica"] == state["stage"] == 0
         and state["rank"] == lane
-        and state["patch_sha256"] is None
+        and state["patch_sha256"] == _patch(worker, job)
         and job["workers"][lane] == state["state_sha256"]
         and job["pins"] == pins(),
         "worker changed during state observation",

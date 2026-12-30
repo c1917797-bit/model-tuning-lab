@@ -78,12 +78,21 @@ class Plan(unittest.TestCase):
         self.assertEqual(ready, self.build(case=ready, manifests=self.manifests))
         self.assertEqual(ready.keys() - case.keys(), {"concurrent_validation"})
         spec = ready["concurrent_validation"]
+        self.assertEqual(spec["supervisor"], "builtin")
         self.assertEqual(spec["stop_ids"], dict(old=[257, 258], new=[257]))
         self.assertEqual(spec["source"], self.args["frontend"])
         self.assertNotIn(str(self.roots["source"]), json.dumps(spec))
         for cfg in self.args["candidates"]:
             chosen = service.resolve(spec["aliases"], cfg["max_model_len"])
-            profiles = dict(new=ready, configs=dict(new_optimized=cfg))
+            profiles = dict(
+                new=ready,
+                old=self.args["old"],
+                configs=dict(
+                    new_optimized=cfg,
+                    new_native=case["baseline"],
+                    old_best=self.args["old"]["baseline"],
+                ),
+            )
             parsed = online._settings(dict(preflight=dict(profiles=profiles)))
             self.assertEqual(parsed["aliases"], chosen)
             self.assertEqual(parsed["stop_ids"], spec["stop_ids"])
@@ -99,6 +108,23 @@ class Plan(unittest.TestCase):
                 self.assertEqual(chosen[name], digest(card))
         with self.assertRaises(ValueError):
             service.resolve(spec["aliases"], 4096)
+
+    def test_explicit_supervisor_is_frozen_and_legacy_settings_are_not_reclassified(self):
+        builtin = self.build()
+        external = self.build(supervisor="external")
+        self.assertEqual(external["concurrent_validation"]["supervisor"], "external")
+        self.assertNotEqual(digest(builtin), digest(external))
+        with self.assertRaisesRegex(ValueError, "existing service contract"):
+            self.build(case=external)
+        for value in (None, False, [], "auto"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "supervisor"):
+                self.build(supervisor=value)
+        legacy = dict(external["concurrent_validation"])
+        del legacy["supervisor"]
+        self.assertIsNone(service.check_supervisor(legacy, [{"dp": 2}]))
+        for value in (True, 1.0, None, 2):
+            with self.subTest(dp=value), self.assertRaisesRegex(ValueError, "DP1"):
+                service.check_supervisor(builtin["concurrent_validation"], [{"dp": value}])
 
     def test_real_file_preflight_binds_357_rows_and_prices_each_layout(self):
         # Local tiny weight files exercise the real planning code. No execution grant.
@@ -174,9 +200,18 @@ class Plan(unittest.TestCase):
         with patch.object(service, "_model", return_value=(131072, [257])):
             for profile, key in ((old, "coordinated_dp"), (case, "target_replicas")):
                 with self.assertRaises(ValueError):
-                    self.build(candidates=[candidate])
+                    self.build(candidates=[candidate], supervisor="external")
                 profile[key] = True
-            ready = self.build(candidates=[candidate])
+            with self.assertRaisesRegex(ValueError, "DP1"):
+                self.build(candidates=[case["baseline"]])
+            ready = self.build(candidates=[candidate], supervisor="external")
+            old.pop("coordinated_dp")
+            old["baseline"].update(tp=2, dp=1)
+            # A later candidate still has to work, even if its context and alias coincide.
+            with self.assertRaisesRegex(ValueError, "DP1"):
+                self.build(candidates=[case["baseline"], candidate])
+            self.assertEqual(candidate["dp"], 2)
+        self.assertEqual(ready["concurrent_validation"]["supervisor"], "external")
         self.assertIs(ready["target_replicas"], True)
         self.assertEqual(ready["baseline"]["dp"], 1)
 

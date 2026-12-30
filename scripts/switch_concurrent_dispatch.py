@@ -205,6 +205,10 @@ def advance(host, result, *, write):
         return proof if head is not None else None
     factory = config["factory"]
     require(
+        review.get("supervisor") in (None, "builtin" if factory is None else "external"),
+        "different serving supervisor from reserved protocol",
+    )
+    require(
         (callable(factory) or factory is None and grant["scope"] == "ascend")
         and callable(config["approve"]),
         "need serving supervisor",
