@@ -385,9 +385,8 @@ class Runtime:
         self.recover_baseline = meter.recover_baseline
         self.failed_reprofile = meter.failed_reprofile
         self.recover_paired_reprofile = meter.recover_paired_reprofile
-        self.settle, self.settle_screen, self.settle_reprofile = (
+        self.settle, self.settle_reprofile = (
             meter.settle,
-            meter.settle_screen,
             meter.settle_reprofile,
         )
         self.case = self.inputs["case"]
@@ -454,6 +453,7 @@ class Runtime:
                     replica_screen.preflight(
                         self.case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
                     )
+            screening.cache_pair(self.case, *configs[-2:])
         require(configs and metadata is not None, "missing profile configurations")
         self._prepare_profiles(configs, metadata)
         self.quality_plans = {}
@@ -770,7 +770,10 @@ class Runtime:
             )
             proofs = _ranks(ranks, cfg, self.count)
             require(all(r["patch_sha256"] is None for r in ranks), "dirty screening workers")
-            self.audit(dict(sample=sid, arm=arm, workers=ranks, engine=engine.verify()))
+            lease = digest(self.billing.active)
+            service = self.audit(
+                dict(sample=sid, arm=arm, workers=ranks, engine=engine.verify(), lease_sha256=lease)
+            )
             proof = dict(
                 activation=deepcopy(cfg),
                 sample_id=sid,
@@ -795,11 +798,32 @@ class Runtime:
                 [r["state_sha256"] for r in ranks] == [r["state_sha256"] for r in after],
                 "screen rank state changed",
             )
-            self.audit(dict(sample=sid, arm=arm, exit_workers=after))
+            stream = self.screen
         finally:
             self.screen = None
             require(engine.close(), "screen engine not released")
+        screening.archive_cache(
+            self.audit,
+            arm,
+            proof,
+            stream,
+            service_sha256=service,
+            lease_sha256=lease,
+            exit_workers=after,
+        )
         proof["released"] = True
+
+    def settle_screen(self, request, receipt):
+        require(digest(self.screen_inputs) == self.screen_inputs_sha256, "screen input map drift")
+        screening.verify_archives(
+            self.case,
+            receipt,
+            self.audit_root,
+            self.screen_inputs,
+            self.billing.audit_pins,
+            digest(self.billing.active),
+        )
+        return self.billing.settle_screen(request, receipt)
 
     def activate(self, arm, cfg, sid):
         return self.billing.screen(self._activate, arm, cfg, sid)

@@ -53,6 +53,7 @@ def verify(case, policy, request, receipt, row, seen, past, source):
         source_sha256=digest(source["site"]) if "site" in source else None,
         synthetic=report["synthetic"],
         family=report["change"]["after"],
+        cache_alignment=report["cache_alignment"],
         repeated_shift=shift,
         axes=axes,
         service_training=False,
@@ -92,7 +93,7 @@ def prioritize(ranked, prior, focus, method, metric, remaining, budget, cold):
         considered=len(ranked),
     )
     if not axes:
-        status = "inconclusive"
+        status = focus.get("cache_alignment", {}).get("reason") or "inconclusive"
     elif not candidates:
         status = "no_isolated_candidate"
     elif not eligible:

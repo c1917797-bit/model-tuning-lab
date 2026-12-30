@@ -1,5 +1,6 @@
 """Live Python streaming callback and cancellation checks using a CPU scheduler fixture."""
 
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -195,13 +196,36 @@ class Streaming(unittest.TestCase):
             for w in self.case["workloads"]
         ]
         self.engine.hits = 1
-        cfg = dict(concurrency=2, prefix_cache=1)
+        cfg = dict(concurrency=2, prefix_cache=1, dp=1)
+        cold = dict(cfg, prefix_cache=0)
+        screen.cache_pair(self.case, cold, cfg)
+        with self.assertRaisesRegex(ValueError, "enabled screening arm"):
+            screen.cache_pair(self.case, cold, cold)
         with self.session() as arm:
             rows = evidence.arrival.capture(self.case, cfg, SID, self.refs, arm.stream, 3)
         scores, _ = evidence._measure(self.case, self.policy, cfg, None, rows, self.refs, False)
         self.assertEqual([x[0]["cached_tokens"] for x in scores.values()], [2, 1])
         self.assertEqual([len(x) for x in rows], [2, 1])
         self.assertFalse(self.engine.pending)
+        proof = dict(
+            sample_id=SID,
+            rank_proofs={"0": digest("rank")},
+            activation=cfg,
+            runtime_sha256=digest("engine"),
+        )
+        screen.archive_cache(digest, "trial", proof, arm, service_sha256=digest("sample"))
+        batch = dict(proof, arm="trial", requests=rows, released=True)
+        pins = screen.check_inputs(self.case, self.refs, self.prompts, Engine())
+        screen.verify_cache(self.case, None, batch, self.refs, inputs=pins)
+        with self.assertRaisesRegex(ValueError, "cache binding"):
+            screen.verify_cache(self.case, None, dict(batch, arm="control"), self.refs)
+        with self.assertRaisesRegex(ValueError, "cache observation"):
+            screen.verify_cache(self.case, None, batch, self.refs, inputs={})
+        # Identical aggregate rates cannot excuse a switch between individual requests.
+        rows[0][0]["cached_tokens"], rows[0][1]["cached_tokens"] = 2, 0
+        evidence._measure(self.case, self.policy, cfg, None, rows, self.refs, False)
+        with self.assertRaisesRegex(ValueError, "cache observation"):
+            screen.verify_cache(self.case, None, batch, self.refs)
 
     def test_answer_input_drift_timeout_and_registration_fail_closed(self):
         for fault in ("answer", "regression", "prompt", "timeout", "registration"):
@@ -214,6 +238,47 @@ class Streaming(unittest.TestCase):
                 self.assertFalse(engine.pending or arm.driver.is_alive())
                 if fault in ("registration", "prompt"):
                     self.assertTrue(engine.abort)
+
+    def test_joint_collection_keeps_warmup_and_measured_routes(self):
+        import switch_arrivals_cases as arrivals
+
+        mixed = arrivals.MixedTraffic()
+        mixed.setUp()
+        self.addCleanup(mixed.doCleanups)
+        f = mixed.configure()
+        f.case["space"].update(dp=[1], pp=[1])
+        prompts = []
+        for i, group in enumerate(f.ref):
+            width = f.case["workloads"][i]["input_tokens"]
+            f.case["traffic"][i]["cache_hit_rate"] = 1 / width
+            texts = [("\0" + str(j)).ljust(width) for j in range(len(group))]
+            for ref, text in zip(group, texts):
+                ref["prompt_sha256"] = sha256(text.encode()).hexdigest()
+            prompts.append(texts)
+        f.policy.update(references=list(map(digest, f.ref)), case_sha256=digest(f.case))
+        f.space = arrivals.switch_space.enumerate_space(f.case)
+        base = mixed.activate
+
+        @contextmanager
+        def activate(name, cfg, sid):
+            engine = Engine()
+            engine.hits = 1
+            with base(name, cfg, sid) as proof:
+                with screen.Screen(
+                    engine, case=f.case, references=f.ref, prompts=prompts, sample_id=sid
+                ) as arm:
+                    mixed.active = arm
+                    yield proof
+                screen.archive_cache(digest, name, proof, arm, service_sha256=digest(sid))
+
+        mixed.activate = activate
+        receipt = mixed.collect(lambda *args: mixed.active.stream(*args))
+        pairs = receipt["cells"][0]["pairs"]
+        self.assertTrue(all(len(b["screen_cache"]["slots"]) == 5 for p in pairs for b in p))
+        f.plan([receipt])
+        del pairs[0][0]["screen_cache"]
+        with self.assertRaisesRegex(ValueError, "missing screening cache evidence"):
+            f.plan([receipt])
 
     def test_prompt_digest_and_inactive_session(self):
         arm = self.session()

@@ -155,6 +155,7 @@ class Host(unittest.TestCase):
 
         h = self.host
         h.references, h.prompts, h.pins, h.timeout, h.screen = [], [], {}, 1, None
+        h.billing.active = dict(purpose="screen")
         h.screen_inputs, h.screen_inputs_sha256 = {}, digest({})
         ended = []
         h.start = lambda *a: NS(verify=lambda: {}, close=lambda: ended.append(True) or True)

@@ -10,9 +10,7 @@ digest = fx.digest
 cycle = fx.cycle
 
 
-class Veto(fx.Funded):
-    test_paid_screen_changes_layout_and_replays_without_another_charge = None
-
+class Veto(fx.FundedFixture):
     def setUp(self):
         super().setUp()
         self.cfg = {
@@ -36,9 +34,11 @@ class Veto(fx.Funded):
         settled = self.meter.report()
         call = rank.call_args_list[0]
         case, tuning = call.args[0], call.kwargs
+        self.assertNotEqual(case["screen_allocation_sha256"], digest(self.allocation[0]["header"]))
+        self.assertEqual(tuning["policy"]["cycle_vetoes"]["case_sha256"], digest(case))
         verify = cycle.veto.verify_dispatch
         verify(tuning, case, self.inputs["review_sha256"], self.book["quotes"])
-        for field in ("erase", "redirect", "case", "review"):
+        for field in ("erase", "redirect", "case", "review", "former", "traffic"):
             altered = deepcopy(tuning)
             alias = deepcopy(case)
             review = self.inputs["review_sha256"]
@@ -48,6 +48,13 @@ class Veto(fx.Funded):
                 altered["policy"]["cycle_vetoes"]["public"] = [self.cfg[1]]
             elif field == "case":
                 alias["target_replicas"] = False
+            elif field in ("former", "traffic"):
+                if field == "former":
+                    alias["screen_allocation_sha256"] = digest(self.allocation[0]["header"])
+                else:
+                    alias["batch_timeout_ms"] = 2
+                altered["policy"]["cycle_vetoes"]["case_sha256"] = digest(alias)
+                altered["policy"]["case_sha256"] = digest(alias)
             else:
                 review = digest("other review")
             with self.subTest(field=field), self.assertRaises(ValueError):
@@ -68,6 +75,20 @@ class Veto(fx.Funded):
         result = self.invoke(max_trials=1, max_sections=0)
         self.assertEqual(result["action"], "review_previous_failure")
         self.assertFalse(self.calls or self.profiles)
+
+    def test_paid_dispatch_without_any_veto_still_requires_exact_balance(self):
+        self.vetoes = []
+        with patch.object(cycle.ranking, "rank", wraps=cycle.ranking.rank) as rank:
+            result = self.invoke(max_trials=1, max_sections=0)
+        self.assertEqual(result["steps"][0]["candidate"], self.cfg[2])
+        first = rank.call_args_list[0]
+        case, tuning = first.args[0], first.kwargs
+        self.assertNotIn("cycle_vetoes", tuning["policy"])
+        verify = cycle.veto.verify_dispatch
+        verify(tuning, case, self.inputs["review_sha256"], self.book["quotes"])
+        changed = dict(case, screen_allocation_sha256=digest(self.allocation[0]["header"]))
+        with self.assertRaisesRegex(ValueError, "paid screening grant"):
+            verify(tuning, changed, self.inputs["review_sha256"], self.book["quotes"])
 
     def test_bad_public_source_never_opens_a_profile(self):
         self.vetoes.append(digest("different candidate"))

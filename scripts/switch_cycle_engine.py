@@ -119,6 +119,7 @@ def _state(
     header = dict(
         schema="switch-engine-cycle/v1",
         cycle_vetoes=frozen,
+        initial_screen_header_sha256=case.get(joint.prefix.PIN),
         inputs_sha256=digest(fixed._json(inputs)),
         references_sha256=digest(references),
         policy=policy,
@@ -471,6 +472,7 @@ def run(
         screen_inputs_sha256=getattr(runtime, "screen_inputs_sha256", None),
         timeout_s=timeout_s,
     )
+    item, repaired = None, False
     if log.next() is None:
         if set(quotes) <= blocked:
             return dict(report, action="review_previous_failure")
@@ -480,9 +482,6 @@ def run(
         log.put("baseline_started", digest(case))
         observed = _baseline(base_path, case, runtime, runtime_pin, count, timeout_s)
         events = runtime.events(base_path) if model else None
-        log.put(
-            "baseline", dict(pin=observed["receipt_sha256"], events=str(events) if events else None)
-        )
     else:
         _refuse_if_changed(log.take("baseline_started"), digest(case))
         if log.next() is None:
@@ -511,17 +510,15 @@ def run(
             if pin is None:
                 return dict(report, action="interrupted", screen_sha256=log.pin)
             require(pin == observed["receipt_sha256"], "different baseline recovery")
-            log.put("baseline", dict(pin=pin, events=None))
-            return dict(report, action="baseline_recovered", screen_sha256=log.pin)
-        item = log.take("baseline")
-        observed = profiler._read(base_path)
-        _refuse_if_changed(observed["receipt_sha256"], item["pin"])
-        events = item["events"]
+            repaired, events = True, None
+        else:
+            item = log.take("baseline")
+            observed = profiler._read(base_path)
+            _refuse_if_changed(observed["receipt_sha256"], item["pin"])
+            events = item["events"]
     require(observed["plan"]["identity_sha256"] == runtime_pin, "runtime drift")
     profile = observed["profile"]
     report["synthetic_trace"] = profile["synthetic"]
-    if profile["synthetic"] and not diagnostic_only:
-        return dict(report, action="diagnostic_only", screen_sha256=log.pin)
     if allocation is not None and callable(getattr(runtime, "after_baseline", None)):
         # Replay every draw against the same paid baseline, even after more leases
         # have closed. The study header remains bound to the initial grant.
@@ -536,18 +533,33 @@ def run(
             "different allocation or missing baseline charge",
         )
         report["post_baseline_limit_ns"] = limit
-        if not limit:
-            require(log.next() is None, "screen history after exhausted baseline budget")
-            return dict(report, action="budget_review", remaining=0, screen_sha256=log.pin)
         allocation = source, paid_pin
         case[joint.prefix.PIN] = digest(source["header"])
+    snapshot = veto.screen_scope(header, case, review)
+    baseline = dict(
+        pin=observed["receipt_sha256"],
+        events=str(events) if events else None,
+        screen_case_sha256=digest(case),
+    )
+    if item is None:
+        log.put("baseline", baseline)
+    else:
+        _refuse_if_changed(item, baseline)
+    if repaired:
+        return dict(report, action="baseline_recovered", screen_sha256=log.pin)
+    if profile["synthetic"] and not diagnostic_only:
+        return dict(report, action="diagnostic_only", screen_sha256=log.pin)
+    if "post_baseline_limit_ns" in report:
+        if not report["post_baseline_limit_ns"]:
+            require(log.next() is None, "screen history after exhausted baseline budget")
+            return dict(report, action="budget_review", remaining=0, screen_sha256=log.pin)
         _, entry = dispatch._admit(roots, case, inputs["catalog"], inputs.get("screen_integration"))
     if model:
         model = ranking._input(model)
         profile = joint._attributed_after(profile, ranking._events(events), model)
     opts = dict(joint.defaults(case, profile), runtime_sha256=runtime_pin, references=refs)
     opts.update(policy)
-    opts.update(veto.policy_fields(header[veto.KEY]))
+    opts.update(veto.policy_fields(snapshot))
     tuning = dict(profile_dir=base_path, events=events, model=model, policy=opts, receipts=[])
     replay = dict(rewrite_reserves=prepared["reserves"])
     if allocation is not None:

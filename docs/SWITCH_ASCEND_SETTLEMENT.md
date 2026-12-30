@@ -47,6 +47,14 @@ allocation = billing.allocation_for(prepared["reserves"])
 
 [中断恢复](SWITCH_REPROFILE_RECOVERY.md)区分补登记和执行新操作。接入宿主时保留同一结算器的 `after_baseline`、`recover_baseline`、`recover_failed_reprofile`、`recover_paired_reprofile` 与 `pending_reprofile_retry`。恢复已释放的工作无需重新创建引擎。独立复核并批准的重试仍须满足现场独占、硬截止和预算条件。
 
+## 筛选派发和缓存核验
+
+基线扣费前冻结审核、负载、原始额度和否决名单。扣费后把筛选输入的摘要写入同一条基线记录。派发时复核日志链和扣费后的输入，只有已经结算的额度允许变化。即使没有否决项，也拒绝旧余额。若有部分配置已被否决，其他配置仍可参选。全部被否决时不启动基线。
+
+宿主通过 `Runtime.settle_screen` 核验后才调用计量器。逐臂核对租约、样本、Rank、输入、实际接入顺序、副本、调度步和每个请求的缓存命中数。原始进程记录留在私有目录。拿掉任一臂的 `screen_cache`、交换两个请求的命中数、替换租约或更改副本路由都不能结算。通用离线回放兼容完全没有这一字段的旧样本，不能补作新宿主的结算凭据。
+
+到达流若要求正命中率，至少一侧应启用前缀缓存。外置 DP、正式固定批与独立诊断保留各自的冷缓存限制。更换控制器后重新生成工单并审核。回退时将控制器和配套工单恢复到同一版本，保留付费账本，禁止沿用过期授权。
+
 ## 本地验证边界
 
 ~~~sh
@@ -54,6 +62,8 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_baseline_cases.py'
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_profile_settlement_cases.py'
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_profile_cycle_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_profile_veto_cases.py'
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend*screen_cases.py'
 ~~~
 
 [专项测试](../tests/switch_extras/switch_ascend_settlement_cases.py)用真实子进程争用、关闭、硬中断和系统单调钟验证目录锁和账本。CPU 子进程的单段样例仅缩短准入，用原仓库用量核算器复核观察到的时间窗。四 Rank 筛选采用既有合成会话和受控评分，计量、前缀校验和采集后重新结算均走实际代码。测试没有产生设备用量或正式服务结论。

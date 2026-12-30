@@ -6,6 +6,7 @@ Use a fresh instance per activation. The caller owns engine launch and teardown.
 
 from copy import deepcopy
 from hashlib import sha256
+import json
 from queue import Empty, Queue
 import threading
 import time
@@ -15,6 +16,180 @@ import switch_rewrite_vllm as vllm
 from switch_traffic import distribution
 from switch_trial import digest, require
 from switch_tuning import bound_sha
+
+
+def cache_pair(case, control, treatment):
+    """A cold control is useful, but a pair of cold arms cannot test a warm trace."""
+    if case.get("traffic") is not None and any(r["cache_hit_rate"] for r in distribution(case)):
+        require(
+            any(
+                type(c.get("prefix_cache")) is int and c["prefix_cache"] == 1
+                for c in (control, treatment)
+            ),
+            "nonzero cache trace requires an enabled screening arm",
+        )
+
+
+_PROOF = ("sample_id", "rank_proofs", "runtime_sha256", "activation")
+_SLOT = (
+    "group",
+    "slot",
+    "replica",
+    "step",
+    "id",
+    "prompt_sha256",
+    "input_sha256",
+    "input_tokens",
+    "cached_tokens",
+)
+
+
+def _cache(arm, proof, archive, steps, slots):
+    row = dict(
+        schema="switch-ascend-screen-cache/v1", archive_sha256=archive, steps=steps, slots=slots
+    )
+    row["binding_sha256"] = digest([arm, {k: proof[k] for k in _PROOF}, row])
+    return row
+
+
+def archive_cache(audit, arm, proof, stream, **release):
+    """Retain internal IDs and timestamps privately. Export only the measured slot projection."""
+    expected = {key for key in stream.entries if stream.arrival or key[0] == stream.group}
+    require(
+        expected
+        and expected == stream.completed == stream.used
+        and not stream.active
+        and len(expected) == len(stream.routes)
+        and not stream.live
+        and not stream.failure
+        and proof["sample_id"] == stream.sid,
+        "incomplete screening cache observations",
+    )
+    record = dict(
+        sample=stream.sid,
+        arm=arm,
+        routes=stream.routes,
+        arrival=stream.arrival,
+        steps=stream.steps,
+        **release,
+    )
+    pin = digest(record)
+    require(audit(record) == pin == digest(record), "changed screening cache archive")
+    slots = [{k: row[k] for k in _SLOT} for row in stream.routes]
+    proof["screen_cache"] = _cache(arm, proof, pin, stream.steps, slots)
+
+
+def verify_cache(case, index, batch, refs, *, inputs=None):
+    """Reconcile the observed admission order with the receipt's reference-ordered rows."""
+    cfg, cache = batch["activation"], batch["screen_cache"]
+    arrival = case.get("traffic") is not None
+    require(
+        type(cache) is dict
+        and bound_sha(cache.get("archive_sha256"))
+        and type(cache.get("steps")) is int
+        and cache["steps"] > 0
+        and type(cache.get("slots")) is list
+        and (index is None) is arrival
+        and type(cfg["dp"]) is int
+        and cfg["dp"] > 0
+        and type(cfg["prefix_cache"]) is int
+        and cfg["prefix_cache"] in (0, 1)
+        and (not cfg["prefix_cache"] or arrival and cfg["dp"] == 1)
+        and digest(cache)
+        == digest(
+            _cache(batch["arm"], batch, cache["archive_sha256"], cache["steps"], cache["slots"])
+        ),
+        "different screening cache binding",
+    )
+    groups = range(len(case["workloads"])) if arrival else [index]
+    rows = batch["requests"]
+    if arrival:
+        require(len(rows) == len(refs) == len(groups), "missing screening cache group")
+    else:
+        refs, rows = {index: refs}, {index: rows}
+    pending = {(g, j) for g in groups for j in range(len(refs[g]))}
+    require(
+        pending and all(len(refs[g]) == len(rows[g]) for g in groups),
+        "missing screening cache slots",
+    )
+    previous = 0
+    for pos, slot in enumerate(cache["slots"]):
+        require(
+            type(slot) is dict
+            and set(slot) == set(_SLOT)
+            and all(
+                type(slot[k]) is int
+                for k in ("group", "slot", "replica", "step", "input_tokens", "cached_tokens")
+            )
+            and (slot["group"], slot["slot"]) in pending
+            and slot["replica"] == pos % cfg["dp"]
+            and previous <= slot["step"] < cache["steps"]
+            and (arrival or slot["step"] == 0 and slot["slot"] == pos),
+            "invalid screening cache route",
+        )
+        previous = slot["step"]
+        g, j = slot["group"], slot["slot"]
+        pending.remove((g, j))
+        req, ref = rows[g][j], refs[g][j]
+        hits = slot["cached_tokens"]
+        require(
+            type(slot["id"]) is type(req["id"]) is type(ref["id"])
+            and slot["id"] == req["id"] == ref["id"]
+            and slot["prompt_sha256"] == req["prompt_sha256"] == ref["prompt_sha256"]
+            and bound_sha(slot["input_sha256"])
+            and (inputs is None or inputs.get(ref["prompt_sha256"]) == slot["input_sha256"])
+            and slot["input_tokens"] == req["input_tokens"] == case["workloads"][g]["input_tokens"]
+            and 0 <= hits <= slot["input_tokens"]
+            and (cfg["prefix_cache"] or not hits)
+            and (("cached_tokens" in req) is arrival)
+            and type(req.get("cached_tokens", 0)) is int
+            and req.get("cached_tokens", 0) == hits,
+            "different screening cache observation",
+        )
+    require(not pending, "incomplete screening cache observations")
+
+
+def verify_archives(case, receipt, root, inputs, proof_pins, lease):
+    """Before payment match every stream to its sealed release and original frontend records."""
+
+    def read(pin):
+        require(bound_sha(pin), "invalid screening archive pin")
+        path = root / (pin + ".json")
+        require(path.is_file() and not path.is_symlink(), "missing screening archive")
+        record = json.loads(path.read_bytes())
+        require(digest(record) == pin, "changed screening archive")
+        return record
+
+    pins = []
+    for i, cell in enumerate(receipt["cells"]):
+        index = None if case.get("traffic") is not None else i
+        for pair in cell["pairs"]:
+            for b in pair:
+                require(
+                    "screen_cache" in b and b.get("released") is True,
+                    "missing screening cache release",
+                )
+                pins.append(digest({k: b[k] for k in (*_PROOF, "released", "screen_cache")}))
+                verify_cache(case, index, b, cell["reference"], inputs=inputs)
+                cache = b["screen_cache"]
+                original = read(cache["archive_sha256"])
+                service = read(original["service_sha256"])
+                require(
+                    service["sample"] == original["sample"] == b["sample_id"]
+                    and service["arm"] == original["arm"] == b["arm"]
+                    and service["lease_sha256"] == original["lease_sha256"] == lease
+                    and original["arrival"] is (index is None)
+                    and original["steps"] == cache["steps"]
+                    and digest([{k: r[k] for k in _SLOT} for r in original["routes"]])
+                    == digest(cache["slots"])
+                    and {
+                        str(j): r.get("local", r)["activation_sha256"]
+                        for j, r in enumerate(service["workers"])
+                    }
+                    == b["rank_proofs"],
+                    "different screening archive or workers",
+                )
+    require(pins and pins == proof_pins, "different screening activation receipts")
 
 
 def _inputs(case, refs, prompts):
@@ -182,6 +357,7 @@ class Screen:
         )
         self.engine, self.sid, self.timeout = engine, sample_id, timeout_s
         self.admitted = admitted
+        self.routes, self.steps = [], 0
         self.stops = vllm._ids(engine.stop_ids)
         require(len(self.stops) == len(set(self.stops)), "repeated stop ids")
         self.arrival = case.get("traffic") is not None
@@ -295,8 +471,21 @@ class Screen:
         # Arm cancellation before add_request in case registration partially succeeds.
         self.active[req.id] = req
         actual = self.engine.add_request(req.id, {"prompt_token_ids": list(req.ids)}, req.params)
-        if self.admitted is not None:
-            self.admitted(req, actual)
+        replica = self.admitted(req, actual) if self.admitted is not None else 0
+        req.route = dict(
+            replica=replica,
+            request=req.id,
+            internal=actual,
+            group=req.group,
+            slot=req.slot,
+            id=req.ref["id"],
+            prompt_sha256=req.ref["prompt_sha256"],
+            input_sha256=digest(req.ids),
+            input_tokens=len(req.ids),
+            step=self.steps,
+            admitted_ns=time.perf_counter_ns(),
+        )
+        self.routes.append(req.route)
 
     def _emit(self, item):
         require(
@@ -345,6 +534,7 @@ class Screen:
         if item.finished:
             del self.active[req.id]
             require(digest(tokens) == req.ref["answer_sha256"], "different screening answer")
+            req.route["cached_tokens"] = hits
         for token in delta:
             req.output.put(dict(token_id=token))
         if item.finished:
@@ -388,6 +578,7 @@ class Screen:
                 if self.active:
                     require(self.engine.has_unfinished_requests() is True, "lost screening request")
                     items = self.engine.step()
+                    self.steps += 1
                     require(
                         type(items) in (list, tuple)
                         and len({item.request_id for item in items}) == len(items),

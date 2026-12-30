@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from copy import deepcopy
-import time
 
 import switch_ascend_engine as launch
 from switch_ascend_replica_quality import _save, _workers
@@ -147,26 +146,16 @@ def session(engine, *, host, arm, settings, sample_sha256):
             rank_proofs={str(row["rank"]): row["local"]["activation_sha256"] for row in rows},
         )
         pin = digest(proof)
-        routes = []
 
         def admitted(req, actual):
             index = engine.routes[req.id]
             require(
-                index == len(routes) % cfg["dp"] and engine.internal[actual] == req.id,
+                index == len(stream.routes) % cfg["dp"]
+                and engine.internal[actual] == req.id
+                and engine.steps == stream.steps,
                 "changed replica screening admission",
             )
-            routes.append(
-                dict(
-                    replica=index,
-                    request=req.id,
-                    internal=actual,
-                    group=req.group,
-                    slot=req.slot,
-                    input_sha256=digest(req.ids),
-                    step=engine.steps,
-                    admitted_ns=time.perf_counter_ns(),
-                )
-            )
+            return index
 
         stream = screening.Screen(
             engine,
@@ -187,7 +176,8 @@ def session(engine, *, host, arm, settings, sample_sha256):
             expected
             and expected == stream.completed == stream.used
             and not stream.active
-            and len(expected) == len(routes) == len(engine.routes)
+            and len(expected) == len(stream.routes) == len(engine.routes)
+            and stream.steps == engine.steps
             and digest(proof) == pin,
             "incomplete replica screen or changed activation",
         )
@@ -208,15 +198,14 @@ def session(engine, *, host, arm, settings, sample_sha256):
         and all(child.proc.exitcode == 0 for child in engine.engines),
         "replica screen engine not released",
     )
-    _save(
+    screening.archive_cache(
         host.audit,
-        sample=sample_sha256,
+        arm,
+        proof,
+        stream,
         service_sha256=service,
         lease_sha256=engine.lease,
         workers=after,
-        routes=routes,
-        arrival=stream.arrival,
-        steps=engine.steps,
         exits=[dict(pid=e.proc.pid, exitcode=e.proc.exitcode) for e in engine.engines],
     )
     proof["released"] = True

@@ -152,6 +152,40 @@ def _summarize(rows):
     return result
 
 
+def _cache_alignment(request, screen, ordinal):
+    """Compare measured work by paired request, including neighbours sharing the scheduler."""
+    rounds = screen["cells"][0]["pairs"][1:]
+    changed = swaps = mismatches = witness = 0
+    for pair in rounds:
+        # AB order alternates. The frozen traffic and references have already
+        # been checked in each arm, along with its separate profiled copy.
+        left, right = pair if pair[0]["arm"] == "control" else reversed(pair)
+        a, b = (
+            [row["cached_tokens"] for row in steps._ordered(batch["requests"])]
+            for batch in (left, right)
+        )
+        require(len(a) == len(b), "different arrival cache cohort")
+        n = sum(x != y for x, y in zip(a, b))
+        if n:
+            changed += 1
+            swaps += sum(a) == sum(b)
+            mismatches += n
+            witness += a[ordinal] != b[ordinal]
+    toggle = request["control"]["prefix_cache"] != request["treatment"]["prefix_cache"]
+    reason = None
+    if changed:
+        reason = "prefix_cache_contrast" if toggle else "cache_distribution_changed"
+    return dict(
+        reason=reason,
+        prefix_cache_changed=toggle,
+        measured_rounds=len(rounds),
+        mismatched_rounds=changed,
+        redistributed_rounds=swaps,
+        request_mismatches=mismatches,
+        witness_mismatches=witness,
+    )
+
+
 def _change(arms, witness, samples):
     a, b = arms["control"], arms["treatment"]
     before, after = a["dominant"], b["dominant"]
@@ -395,6 +429,7 @@ def diagnose(case, policy, request, screen, row, seen, source, *, catalog=None, 
         workload=row["arrival_tail"]["worst"]["workload"],
         band=row["arrival_tail"]["worst"]["band"],
         witness=witness,
+        cache_alignment=_cache_alignment(request, screen, witness["ordinal"]),
         screen_followup=tail.followup(row["arrival_tail"], witness),
         arms=arms,
         change=_change(arms, witness, audit.results),
@@ -407,6 +442,12 @@ def diagnose(case, policy, request, screen, row, seen, source, *, catalog=None, 
         device_requested=False,
         deployment_permitted=False,
     )
+    if result["cache_alignment"]["reason"]:
+        # The timed comparison still measures the whole treatment. A changed
+        # amount of prefill work cannot isolate a configuration or operator.
+        result["change"].update(review_axes=[], action="review_prefix_cache_distribution")
+        if result["screen_followup"]:
+            result["screen_followup"].update(focus="review_prefix_cache_distribution", axes=[])
     if audit.tracker:
         import switch_arrival_sites
 

@@ -280,6 +280,7 @@ def _handoff(report, arms, reduction, matched):
     after = trend["after"]
     valid = bool(
         matched
+        and not report.get("cache_alignment", {}).get("reason")
         and trend["shift"]
         and trend["before"] == "compute"
         and after in AXES
@@ -350,6 +351,8 @@ def review(samples, report, source, catalog, out, *, warmup):
     arms = {k: _panel(v, report["arms"][k], warmup[k]) for k, v in samples.items()}
     a, b = arms["control"], arms["treatment"]
     reasons = {k: v["blockers"] for k, v in arms.items() if v["blockers"]}
+    if report["cache_alignment"]["reason"]:
+        reasons["cache"] = [report["cache_alignment"]["reason"]]
     growth = drop = fallback = None
     pairs = list(zip(samples["control"], samples["treatment"]))
     matched = False

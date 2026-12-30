@@ -315,6 +315,15 @@ Rebuild the priced design for ranking, trial and collection. Recheck the charge,
 review and authorization before a capture-only retry. Never reissue the paid screen.
 Deduct the released baseline once from the smaller of the reviewed price ceiling
 and grant before either lookahead step. Preserve the full validation reserve.
+Keep the initial review and vetoes frozen. Bind dispatch to the verified
+post-baseline balance even when there were no vetoes. Reject changed traffic.
+Before [screen settlement](../../../../docs/SWITCH_ASCEND_SETTLEMENT.md), check
+the private admission order, rank and lease against every request's cache count.
+Equal totals can hide different prefill work. For a changed per-request hit
+pattern, keep the timed result and withhold [configuration and operator attribution](../../../../docs/SWITCH_ARRIVAL_GUIDANCE.md).
+Check [source cache evidence](../../../../docs/SWITCH_JOINT_TRANSFER.md) in both arms
+before importing a gain or a failure. Revalidate same-target failures if only
+the cache tolerance changes. Never borrow a positive gain on that basis.
 If the host closed a lease before the journal was written, compare the pinned
 tail and original exits using the [recovery procedure](../../../../docs/SWITCH_REPROFILE_RECOVERY.md).
 Rebuild a completed pair from its raw exports before registering it. Preserve

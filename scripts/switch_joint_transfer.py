@@ -46,6 +46,27 @@ def _same_mix(p, case):
     return True
 
 
+def _cache_exclusion(p, results):
+    """Keep the observed source regime separate from the requested hit-rate tolerance."""
+    for arm in ("control", "treatment"):
+        enabled = p[arm].get("prefix_cache")
+        if type(enabled) is not int or enabled not in (0, 1):
+            return "cache_state_unverified"
+        if not enabled:
+            continue
+        # Fixed v1 summaries have no cache observations. The switch itself
+        # cannot establish whether the measured requests hit a prefix.
+        if p["name"] != jc.ARRIVALS:
+            return "cache_state_unverified"
+        # inventory validated every class, repetition and token count. Preserve
+        # its numeric tolerance within a regime, but never borrow a warm round
+        # for a zero-hit target or a cold round for a nonzero target.
+        for rate, cell in zip(p["traffic"]["cache_targets"], results["cells"]):
+            if any((row["cached_tokens"] > 0) != (rate > 0) for row in cell["trace"][arm]):
+                return "cache_state_mismatch"
+    return None
+
+
 def _features(case, policy, profile, cfg, record):
     """Return a feature vector or the first failed compatibility check."""
     p, env = record["protocol"], record["environment"]
@@ -100,6 +121,9 @@ def _features(case, policy, profile, cfg, record):
         return None, "control_mismatch"
     if digest(p["treatment"]) != digest(cfg):
         return None, "treatment_mismatch"
+    excluded = _cache_exclusion(p, record["results"])
+    if excluded:
+        return None, excluded
     if p["output_mode"] != policy["output_mode"]:
         return None, "output_mode_mismatch"
     if p["dominant"] != profile["dominant"]:
@@ -289,7 +313,7 @@ def _runtime_proof(case, policy, protocol, before, *, live=False):
     return digest([bundle[old], bundle[new]]) if a and a == b else None
 
 
-def _target_veto(source, target, p, case, policy, *, quality_profile=None):
+def _target_veto(source, target, p, case, policy, *, results, quality_profile=None):
     """Preserve failures across a new review of the unchanged implementation.
 
     Never use a relaxed identity to borrow a positive gain. A newly supplied
@@ -323,7 +347,25 @@ def _target_veto(source, target, p, case, policy, *, quality_profile=None):
             layout = jc.contract(case, policy, {"dominant": p["dominant"]}, p["treatment"])
             if "pipeline" in layout:
                 normalized["pipeline"] = layout["pipeline"]
-    return memory._same_joint_target(target_for(model, normalized), target)
+    if memory._same_joint_target(target_for(model, normalized), target):
+        return True
+    if p["name"] != jc.ARRIVALS:
+        return False
+    # Tolerance is an acceptance check, not an execution setting. Keep every
+    # other arrival pin (including the ordered trace and cache targets) intact.
+    # Only an otherwise identical target can recheck its own rejected rounds.
+    traffic = p["traffic"]
+    tolerance = policy.get("cache_rate_tolerance", 0)
+    if digest(traffic["cache_rate_tolerance"]) == digest(tolerance):
+        return False
+    recheck = dict(normalized, traffic=dict(traffic, cache_rate_tolerance=tolerance))
+    if not memory._same_joint_target(target_for(model, recheck), target):
+        return False
+    try:
+        jc.validate_trace(recheck, results)
+    except ValueError:
+        return False
+    return _cache_exclusion(recheck, results) is None
 
 
 def _without_chunk(cfg):
@@ -405,6 +447,7 @@ def _groups(
                     normalized,
                     case,
                     policy,
+                    results=record["results"],
                     quality_profile=quality_profile,
                 ):
                     peer["blocked_by"].append(identity)
@@ -426,7 +469,13 @@ def _groups(
                 group["blocked_by"].append(identity)
             continue
         if blocked and _target_veto(
-            sample["target"], target, p, case, policy, quality_profile=quality_profile
+            sample["target"],
+            target,
+            p,
+            case,
+            policy,
+            results=record["results"],
+            quality_profile=quality_profile,
         ):
             group["blocked_by"].append(identity)
             record_reason(identity, "target_veto")

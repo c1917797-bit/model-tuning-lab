@@ -106,7 +106,7 @@ class Session(profiles.Session):
                 worker.window[key] += self.offset
 
 
-class Funded(unittest.TestCase):
+class FundedFixture(unittest.TestCase):
     def replace(self, stub):
         stub.start()
         self.addCleanup(stub.stop)
@@ -305,6 +305,8 @@ class Funded(unittest.TestCase):
             expected_sha256=pending["screen_sha256"], reprofile_review=(review, digest(review))
         )
 
+
+class Funded(FundedFixture):
     def test_paid_skew_twice_retry_after_restart_never_reissues_screen(self):
         self.replace(patch.object(profiles, "CLOCK", digest("rank realtime clock")))
         first = self._skew()

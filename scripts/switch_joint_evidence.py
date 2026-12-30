@@ -20,6 +20,7 @@ from switch_tuning import _finite, metrics, positive, require_fixed_clock, sha
 
 import switch_arrival_capture as arrival
 import switch_arrival_tail as tail
+import switch_ascend_screen as screening
 import switch_joint_contract as jc
 import switch_traffic as traffic
 
@@ -276,6 +277,11 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
     if case.get("traffic") is None:
         require_fixed_clock(receipt)
     groups = _groups(case)
+    observed_cache = any(
+        "screen_cache" in arm for cell in receipt["cells"] for pair in cell["pairs"] for arm in pair
+    )
+    if observed_cache:
+        screening.cache_pair(case, request["control"], request["treatment"])
     paths = dict(control=[], treatment=[]) if mix.mixed(case) else None
     require(len(receipt["cells"]) == len(groups), "missing or extra workload")
     summaries, identity_rows, reasons = [], [], set()
@@ -328,6 +334,9 @@ def verify(case, policy, request, receipt, seen, *, _profile_audit=None):
                     require("hypic_observation_sha256" not in b, "unexpected HYPIC observation")
                 identity_rows.append([b["sample_id"], b["rank_proofs"]])
                 require(b["released"] is True, "missing activation rollback")
+                if observed_cache:
+                    require("screen_cache" in b, "missing screening cache evidence")
+                    screening.verify_cache(case, index, b, refs)
                 scores, aggregate = _measure(case, policy, cfg, index, b["requests"], refs, j == 0)
                 parts = tail.windows(case, cfg, b, profiling=profiling)
                 if ordered:
@@ -641,6 +650,8 @@ def collect(
                         "output shorter than requested",
                     )
                 batch = dict(arm=arm, requests=rows, released=True, **frozen)
+                if "screen_cache" in proof:
+                    batch["screen_cache"] = deepcopy(proof["screen_cache"])
                 tail.windows(case, cfg, batch, proof, profiling=audit is not None)
                 if i is None:
                     batch["arrival_order_sha256"] = tail.order_pin(

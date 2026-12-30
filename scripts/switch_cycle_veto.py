@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from switch_checkpoint import _unique
+from switch_screen_prefix import PIN
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -51,6 +52,18 @@ def _validate(snapshot, case, review):
     return _keys(snapshot["fixed"]) | _keys(snapshot["public"])
 
 
+def screen_scope(header, case, review):
+    """Only the verified allocation balance can change after the baseline."""
+    snapshot = header[KEY]
+    original = header["initial_screen_header_sha256"]
+    before = dict(case)
+    if original is not None:
+        require(bound_sha(original) and bound_sha(case.get(PIN)), "lost screening grant")
+        before[PIN] = original
+    _validate(snapshot, before, review)
+    return dict(snapshot, case_sha256=digest(case))
+
+
 def _header(base):
     folder = base / "screen"
     path = folder / "00000000.json"
@@ -75,14 +88,14 @@ def _header(base):
         and type(header.get(KEY)) is dict,
         "changed cycle veto header",
     )
-    return header[KEY]
+    return header
 
 
 def freeze(base, live, case, review):
     # _Log also verifies the entire chain and the externally supplied head.
     # Newly observed failures must not alter an already paid prefix.
     stored = _header(base)
-    snapshot = live if stored is None else stored
+    snapshot = live if stored is None else stored[KEY]
     blocked = _validate(live, case, review)
     _validate(snapshot, case, review)
     for source in SOURCES:
@@ -116,8 +129,17 @@ def verify_dispatch(tuning, case, review, quotes):
     if path.name != "baseline" or path.parent.parent.name != "studies":
         require(supplied is None, "cycle veto without a private study")
         return
-    snapshot = _header(path.parent)
-    require(snapshot is not None, "missing cycle veto history")
+    from switch_large_cycle import _Log
+
+    header = _header(path.parent)
+    require(header is not None, "missing cycle veto history")
+    log = _Log(path.parent / "screen", header, None, False)
+    require(
+        log.take("baseline_started") == header[KEY]["case_sha256"]
+        and log.take("baseline")["screen_case_sha256"] == digest(case),
+        "different dispatch baseline or paid screening grant",
+    )
+    snapshot = screen_scope(header, case, review)
     blocked = _validate(snapshot, case, review)
     require(
         blocked <= set(quotes) and digest(supplied) == digest(policy_fields(snapshot).get(KEY)),

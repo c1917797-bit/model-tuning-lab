@@ -1,6 +1,8 @@
 """Screen coordinator regression over spawned CPU frontends and rank workers."""
 
+from copy import deepcopy
 from hashlib import sha256
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -167,6 +169,8 @@ class Coordinator(unittest.TestCase):
                 self.assertEqual(
                     [r["replica"] for r in record["routes"]], [i % 2 for i in range(width)]
                 )
+                self.assertEqual(proof["screen_cache"]["archive_sha256"], digest(record))
+                self.assertEqual([r["cached_tokens"] for r in record["routes"]], [0] * width)
                 self.assertEqual([w["physical"] for w in record["workers"]], joined.RESOURCES)
                 self.assertEqual([w["rank"] for w in record["workers"]], list(range(4)))
                 self.assertEqual(len({w["local"]["pid"] for w in record["workers"]}), 4)
@@ -186,6 +190,36 @@ class Coordinator(unittest.TestCase):
         record = next(r for r in self.data.values() if "routes" in r)
         self.assertEqual(len(record["routes"]), 31)
         self.assertGreater(record["routes"][-1]["step"], 0)
+        batch = dict(proof, arm=self.candidate, requests=rows)
+        receipt = dict(cells=[dict(pairs=[[batch]], reference=self.refs)])
+        self.controller.audit_root = self.root
+        self.meter.audit_pins = [digest(proof)]
+        for pin, original in self.data.items():
+            (self.root / (pin + ".json")).write_text(json.dumps(original))
+        with patch.object(self.meter, "settle_screen", create=True) as settle:
+            self.controller.settle_screen({}, receipt)
+            settle.assert_called_once_with({}, receipt)
+            mutated = deepcopy(batch["screen_cache"])
+            slots = mutated["slots"]
+            slots[0]["replica"] = 1
+            batch["screen_cache"] = screen.screening._cache(
+                self.candidate, proof, digest(record), record["steps"], slots
+            )
+            with self.assertRaisesRegex(ValueError, "cache route"):
+                self.controller.settle_screen({}, receipt)
+            batch["screen_cache"] = proof["screen_cache"]
+            with self.assertRaisesRegex(ValueError, "cache observation"):
+                rows[1][2]["cached_tokens"] = 1
+                self.controller.settle_screen({}, receipt)
+            rows[1][2]["cached_tokens"] = 0
+            self.meter.audit_pins = [digest("other")]
+            with self.assertRaisesRegex(ValueError, "activation receipts"):
+                self.controller.settle_screen({}, receipt)
+            self.meter.audit_pins = [digest(proof)]
+            (self.root / (digest(record) + ".json")).write_text("{}")
+            with self.assertRaisesRegex(ValueError, "changed screening archive"):
+                self.controller.settle_screen({}, receipt)
+            self.assertEqual(settle.call_count, 1)
 
     def test_incomplete_arrival_cannot_emit_release(self):
         self.prepare(mixed=True)
