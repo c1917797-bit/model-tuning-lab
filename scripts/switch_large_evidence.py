@@ -1,0 +1,228 @@
+"""Rebuild fixed-width and quality evidence against the current local model pair."""
+
+from copy import deepcopy
+import hashlib
+import json
+
+import switch_checkpoint
+import switch_large_metrics as metrics
+import switch_large_quality as quality
+from switch_pair_intake import _local
+import switch_query_rewrite as workload
+import switch_rewrite_preflight as prep
+from switch_trial import digest, require
+
+SCHEMA = "switch-large-evidence/v1"
+
+
+def read(path, sha256):
+    raw = _local(path).read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == sha256, "different evidence file")
+    doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=switch_checkpoint._unique)
+    digest(doc)
+    require(
+        type(doc) is dict
+        and doc.get("schema") == SCHEMA
+        and doc.keys()
+        <= {
+            "schema",
+            "arms",
+            "profiles",
+            "receipts",
+            "accounting",
+            "freeze_quality",
+            "quality",
+            "tuning",
+        }
+        and ("tuning" in doc or "arms" in doc)
+        and ("arms" in doc or doc.keys() == {"schema", "tuning"}),
+        "expected the pinned engine inputs or tuning request, never a saved verdict",
+    )
+    return doc
+
+
+def draft(pair, case, catalog, entry, tokens, ranking):
+    """Fill all known identities and the actual schedule. Leave absent attestations empty."""
+    admitted = (
+        entry
+        and entry.get("identity_scope") == "pinned_files"
+        and entry.get("action") == "profile_and_tune"
+    )
+    native = case["baseline"] if admitted else None
+    profiles = dict(
+        new=case if admitted else None,
+        old=None,
+        configs=dict(new_native=native, old_best=None, new_optimized=None),
+    )
+    if admitted and "auxiliary_layouts" in catalog:
+        profiles["auxiliary_layouts"] = catalog["auxiliary_layouts"]
+    arms = {}
+    for name, role in prep.ROLES.items():
+        ref = pair.get("manifests", {}).get(prep.SIDES[role], {})
+        tok = tokens.get(role, {})
+        arm = arms[name] = dict(
+            model_sha256=ref.get("weights_sha256"),
+            tokenizer_sha256=ref.get("tokenizer_bundle_sha256", tok.get("tokenizer_bundle_sha256")),
+            runtime_sha256=None,
+            hardware_sha256=None,
+            devices=None,
+        )
+        if "stop_contract" in tok:
+            arm["stop_contract"] = tok["stop_contract"]
+        if native:
+            arm["devices"] = native["tp"] * native["pp"] * native["dp"]
+            if name == "new_native":
+                arm["runtime_sha256"] = entry.get("integration", {}).get("runtime_sha256")
+    design = workload._workload(workload.corpus())
+    require(
+        digest(design) == pair["fixed_batch_benchmark"]["workload_sha256"],
+        "changed fixed batch design",
+    )
+    return dict(
+        design=design,
+        repeats=3,
+        warmups=1,
+        max_tokens=case.get("max_tokens", 512) if case else 512,
+        template=dict(schema=SCHEMA, profiles=profiles, arms=arms),
+        ranking_sha256=digest(ranking) if ranking else None,
+        engine_inputs_checked=False,
+    )
+
+
+def _screened(result, plan):
+    """If supplied together, a profile and an engine comparison must describe the same change."""
+    rank = result["ranking"]
+    if rank is None:
+        return
+    require(
+        not rank["synthetic_trace"]
+        and rank["observations"]
+        and rank["requests"]
+        and not rank["observations"][-1]["hard_failures"],
+        "need a screened non-synthetic treatment",
+    )
+    profiles = plan["preflight"]["profiles"]
+    case, cfg = prep._layout(profiles, "new_optimized")
+    request = rank["requests"][-1]
+    require(
+        digest(request["treatment"]) == digest(cfg)
+        and request.get("chunked_prefill", True) == case.get("chunked_prefill", True),
+        "different ranked treatment",
+    )
+    if rank["profile_binding"] == "capture":
+        require(
+            rank["policy"]["runtime_sha256"] == plan["arms"]["new_native"]["runtime_sha256"],
+            "different profiled runtime",
+        )
+
+
+def _plan(doc, case, catalog, entry, roots, tokens):
+    profiles = deepcopy(doc["profiles"])
+    base = workload.plan(doc["arms"], max_tokens=case.get("max_tokens", 512))
+    require(digest(profiles["new"]) == digest(case), "different target case")
+    require(
+        digest(profiles.get("auxiliary_layouts", {}))
+        == digest(catalog.get("auxiliary_layouts", {})),
+        "different reviewed layout",
+    )
+    for role, side in prep.SIDES.items():
+        prep._config(roots[side], profiles[role])
+        model = profiles[role]["model"]
+        ref = case["checkpoints"][side]
+        require(
+            model["name"] == ref["name"]
+            and model.get("revision", ref["revision"]) == ref["revision"],
+            "different model identity",
+        )
+    for name, role in prep.ROLES.items():
+        arm = base["arms"][name]
+        layout, cfg = prep._layout(profiles, name)
+        if name != "new_optimized":
+            require(
+                digest(cfg) == digest(layout["baseline"])
+                and layout.get("chunked_prefill", True)
+                == profiles[role].get("chunked_prefill", True),
+                "changed native or old control",
+            )
+        if "stop_contract" in tokens[role] or "stop_contract" in arm:
+            require(
+                "stop_contract" in tokens[role]
+                and digest(arm.get("stop_contract")) == digest(tokens[role]["stop_contract"]),
+                "different explicit generation stop contract",
+            )
+        if name == "new_native" and "integration" in entry:
+            require(
+                arm["runtime_sha256"] == entry["integration"]["runtime_sha256"],
+                "different integrated baseline runtime",
+            )
+    manifests = {side: entry["checkpoints"][side] for side in prep.SIDES.values()}
+    plan = dict(base, preflight=prep._build(base, profiles, tokens, manifests))
+    prep.check(plan, execution=True)
+    return plan
+
+
+def evaluate(doc, case, catalog, entry, roots, tokens):
+    result = dict(
+        plan=None,
+        performance=metrics.assess(None, None, None),
+        quality=quality.assess(None, None),
+        ranking=None,
+    )
+    if doc is None:
+        return result
+    require(
+        entry is not None
+        and entry.get("action") == "profile_and_tune"
+        and entry.get("identity_scope") == "pinned_files"
+        and "checkpoints" in entry
+        and not case.get("synthetic")
+        and not case.get("fixture")
+        and not entry.get("integration_gaps")
+        and not entry["checkpoints"].get("layout_gaps"),
+        "engine evidence requires an admitted local checkpoint pair",
+    )
+    if "tuning" in doc:
+        import switch_large_rank
+
+        tuning = doc["tuning"]
+        require(
+            type(tuning) is dict
+            and "profile_dir" in tuning
+            and tuning.keys()
+            <= {"profile_dir", "events", "model", "policy", "receipts", "after", "after_events"},
+            "unexpected joint tuning inputs",
+        )
+        args = {
+            k: _local(v) if k in {"profile_dir", "events", "model", "after", "after_events"} else v
+            for k, v in tuning.items()
+        }
+        result["ranking"] = switch_large_rank.rank(case, entry, **args)
+    if "arms" not in doc:
+        return result
+    require(set(tokens) == set(prep.SIDES), "need both verified tokenizers")
+    plan = result["plan"] = _plan(doc, case, catalog, entry, roots, tokens)
+    _screened(result, plan)
+    if "receipts" in doc or "accounting" in doc:
+        require(doc.get("receipts") and doc.get("accounting"), "incomplete performance evidence")
+        result["performance"] = metrics.assess(plan, doc["receipts"], doc["accounting"])
+    require(
+        not ("freeze_quality" in doc and "quality" in doc),
+        "freeze the quality contract before evaluation",
+    )
+    for name in ("freeze_quality", "quality"):
+        if name not in doc:
+            continue
+        row = doc[name]
+        for path in row["paths"].values():
+            _local(path)
+        observation = result["performance"]["observation"]
+        require(observation is not None, "quality requires a replayed performance chain")
+        if name == "freeze_quality":
+            require(
+                row.keys() <= {"spec", "paths", "sensitive_categories"}, "unexpected quality inputs"
+            )
+            contract = quality.freeze(plan, observation, **row)
+            result.update(quality_contract=contract, quality_contract_sha256=digest(contract))
+        else:
+            result["quality"] = quality.assess(plan, observation, row)
+    return result

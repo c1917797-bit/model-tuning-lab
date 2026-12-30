@@ -66,8 +66,16 @@ def _draft(arch, manifests, identities, target_config):
 def intake(source, target, *, source_id=None, target_id=None):
     """One pass over each checkpoint. All pins are proposals, never attestations."""
     paths = dict(source=_local(source), target=_local(target))
+    folders = all(p.is_dir() for p in paths.values())
+    manifests = {k: switch_checkpoint.inventory(p) for k, p in paths.items()} if folders else {}
+    return _describe(paths, manifests, source_id=source_id, target_id=target_id)
+
+
+def _describe(paths, manifests, *, source_id=None, target_id=None):
+    """Share in-process inventories with transition.assess, never load a submitted manifest."""
     ids = dict(source=source_id, target=target_id)
     folders = all(p.is_dir() for p in paths.values())
+    require(set(manifests) == (set(SIDES) if folders else set()), "missing inventory")
     require(
         folders or all(p.is_file() for p in paths.values()),
         "need two directories or two config files",
@@ -85,8 +93,6 @@ def intake(source, target, *, source_id=None, target_id=None):
             "provide both names and revisions with two model directories",
         )
     benchmark = switch_rewrite_dataset.inspect()
-    # Inventory must fail closed on missing tokens, malformed shards or incomplete layouts.
-    manifests = {k: switch_checkpoint.inventory(p) for k, p in paths.items()} if folders else {}
     configs = {k: p / "config.json" if folders else p for k, p in paths.items()}
     architectures = {k: switch_arch.inspect_config(p) for k, p in configs.items()}
     metadata = {k: _metadata(p, architectures[k]) for k, p in configs.items()}

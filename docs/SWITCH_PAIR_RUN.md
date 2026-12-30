@@ -10,8 +10,8 @@ python -B -X utf8 scripts/switch_pair_run.py OLD_DIR NEW_DIR --out ../pair-priva
 
 | 输入或结果 | 实际处理 |
 |---|---|
-| 两个配置文件 | 比较组件，列出辅助分支要求，停在 `need_checkpoints` |
-| 两个模型目录 | 检查分片、词表、张量、配置和两端的业务分词器，匹配支持范围后加载实际权重 |
+| 两个配置文件 | 比较组件，列出辅助分支要求。匹配 27B 布局时同时展开权重、筛查容量并准备业务日程 |
+| 两个模型目录 | 大模型按块核验权重、词表和两端的业务分词器。仅受支持的微型模型执行 CPU 前向 |
 | 提供了 `--case CASE.json --implementations CATALOG.json` | 额外调用已审实现的联合准入。拒绝、布局不兼容或需新实现时停止。接口待审时仍可单独测量本地上游原生路径 |
 | 结构或精度失败 | 停在 `state_mismatch` 或 `quality_veto`，不给性能结果 |
 | `retain_native` | 同一新模型上的优化未稳定达标，保留原生并记录原因 |
@@ -20,7 +20,11 @@ python -B -X utf8 scripts/switch_pair_run.py OLD_DIR NEW_DIR --out ../pair-priva
 
 若只有版本声明，可用 `--source-id NAME REVISION --target-id NAME REVISION` 生成待审草稿。未给声明时，CPU 实验按内容绑定，`intake` 仍会显示 `need_identities`。没有独立来源证明时，不能据此认定模型代际。
 
-## 什么可以实际运行
+## 真实大模型
+
+Qwen3.6 27B → Qwen3.8 27B 直接使用上面的命令。详见[大模型接入、调优、质量复算和反馈](SWITCH_LARGE_PAIR.md)。检查输出的 `scope`。大模型走 `large_offline`，可用 `--large` 显式选择。两份原配置能给出组件覆盖和预估容量。完整权重、已审工单和原始实测材料才可用于复算引擎结果。
+
+## 微型 CPU 诊断
 
 目前的[CPU 加载器](../scripts/switch_pair_model.py)支持已核验源码的 Qwen3 和混合注意力 Qwen3Next，单文件或分片 Safetensors，纯文本 FP32，单线程、eager、Transformers 4.57.6、PyTorch 2.8.0+cpu。每端最多 500 万参数，分片及索引合计最多 32 MiB。模型配置、张量布局与已支持实现必须匹配。扫描阶段可能读取更大的完整文件。模型超出执行范围、分词器包改变或 MTP、视觉等布局待核对时，保留已完成的预检，不能从配置推断运行结果。未支持的文件格式、未知架构或无法核验的实现会报错。
 

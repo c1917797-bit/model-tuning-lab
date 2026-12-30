@@ -3,7 +3,16 @@
 When given an old and a new model, start with the
 [offline pair workflow](../../../../docs/SWITCH_PAIR_RUN.md).
 Run `python -B -X utf8 scripts/switch_pair_run.py OLD NEW --out PRIVATE_DIR`
-locally. Reuse that private directory for the same study. The workflow includes
+locally. Reuse that private directory for the same study.
+For Qwen3.6 27B to Qwen3.8 27B use the automatic
+[large-model workflow](../../../../docs/SWITCH_LARGE_PAIR.md).
+The small CPU forward limit does not apply to checkpoint inventory, capacity
+search, profile replay or engine receipt evaluation. Preserve the raw configs,
+verify actual tokenizer stops and distinguish inferred layouts from checked
+weights. Read both comparison arms at all four fixed widths and score labeled
+answers separately. Consult the private failure history before proposing the next
+experiment. Never infer speed or accuracy from a capacity shortlist.
+The workflow includes
 the [two-model intake](../../../../docs/SWITCH_CHECKPOINT.md). It can load both
 supported CPU checkpoints without deriving release identities from their names.
 Keep short numerical checks, labeled probes and the mandatory business workload

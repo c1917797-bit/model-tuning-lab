@@ -1,0 +1,240 @@
+"""Screen offline capacity for the supported 27B layout. Never admit a serving run."""
+
+from collections import Counter
+from copy import deepcopy
+from functools import lru_cache
+import json
+from pathlib import Path
+
+from switch_large_layout import TEXT, VISION
+import switch_rewrite_capacity as capacity
+import switch_rewrite_dataset as dataset
+import switch_space
+from switch_trial import digest, require
+from switch_tuning import bound_sha
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "configs/switch_joint.json"
+DISABLED = ("prefix_cache", "mtp", "graph", "gdn")
+
+
+def _inventory(case, arch, layout, manifest):
+    require(
+        layout["schema"] == "switch-large-layout/v1"
+        and layout["config_sha256"] == arch["sha256"]
+        and arch["model_type"] == "qwen3_5"
+        and arch["layer_types"] == TEXT["layer_types"],
+        "different large model layout",
+    )
+    estimate = layout["estimated_parameters"]
+    upper = layout["memory"]["weight_upper_bytes"]
+    components = layout["components"]
+    require(
+        estimate == sum(components[k]["parameters"] for k in ("text", "mtp", "vision"))
+        and upper >= 2 * estimate,
+        "inconsistent layout estimates",
+    )
+    model = case["model"]
+    index = layout["index"]
+    if index is not None:
+        model["weight_index_sha256"] = index["sha256"]
+    if manifest is not None:
+        require(
+            manifest["schema"] == "switch-checkpoint/v1"
+            and manifest["architecture"] == arch["model_type"]
+            and manifest["config_sha256"] == arch["sha256"]
+            and manifest["dtype"] == "BF16"
+            and manifest["max_position_embeddings"] == TEXT["max_position_embeddings"]
+            and manifest["vocab_size"] == TEXT["vocab_size"]
+            and (index is None or manifest["index_sha256"] == index["sha256"])
+            and bound_sha(manifest["weights_sha256"])
+            and bound_sha(manifest["tokenizer_bundle_sha256"])
+            and type(manifest["parameter_count"]) is int
+            and manifest["parameter_count"] >= components["text"]["parameters"]
+            and type(manifest["total_bytes"]) is int
+            and manifest["total_bytes"] >= 2 * manifest["parameter_count"],
+            "different checkpoint inventory",
+        )
+        model["weight_index_sha256"] = manifest["weight_index_sha256"]
+        estimate = max(estimate, manifest["parameter_count"])
+        upper = max(upper, manifest["total_bytes"])
+    # Only switch_space consumes the framework and index fields of the template.
+    # They are not exported as model identity or as an authenticated case.
+    model.update(
+        architecture=arch["model_type"],
+        config_sha256=arch["sha256"],
+        dtype="BF16",
+        structure=arch["features"],
+        layer_types=arch["layer_types"],
+        max_position_embeddings=TEXT["max_position_embeddings"],
+        parameter_count=estimate,
+        vision_config=VISION,
+    )
+    return estimate, upper
+
+
+def _fixed(case, tokens, manifest):
+    plan = dataset._workload(dataset.corpus())
+    prompts, requests = plan["prompts"], tokens["requests"]
+    require(
+        tokens["schema"] == "switch-rewrite-tokenizer/v1"
+        and tokens["config_sha256"] == case["model"]["config_sha256"]
+        and tokens["max_position_embeddings"] == TEXT["max_position_embeddings"]
+        and tokens["vocab_size"] == TEXT["vocab_size"]
+        and bound_sha(tokens["tokenizer_bundle_sha256"])
+        and bound_sha(tokens["tokenizer_json_sha256"])
+        and (
+            manifest is None
+            or tokens["tokenizer_bundle_sha256"] == manifest["tokenizer_bundle_sha256"]
+        )
+        and tokens["request_order_sha256"] == digest(list(prompts))
+        and type(requests) is dict
+        and prompts.keys() == requests.keys(),
+        "unbound target tokenization",
+    )
+    lengths = {}
+    for i, (k, prompt) in enumerate(prompts.items(), 1):
+        record = requests[k]
+        require(
+            record["prompt_sha256"] == prompt
+            and capacity._count(record["input_tokens"])
+            and bound_sha(record["input_ids_sha256"])
+            and record["input_ids_sha256"] != digest([]),
+            "invalid target tokenization",
+        )
+        lengths[k] = (i, record["input_tokens"])
+    dataset.check_token_bindings(prompts, requests)
+    maximum = max(size for _, size in lengths.values())
+    output = case.get("max_tokens", 512)
+    require(capacity._count(output), "invalid generation cap")
+    case["workloads"] = [
+        dict(batch=n, input_tokens=maximum, output_tokens=output, weight=1) for n in dataset.WIDTHS
+    ]
+
+    @lru_cache(maxsize=128)
+    def peaks(dp, chunk):
+        # With MTP disabled, each later decoding slot demands at most one
+        # token. Keep the actual groups (including padded tail) on every DP.
+        sizes = {}
+        for segment in ("batches", "coverage"):
+            for spec in plan[segment]:
+                width = spec["batch"]
+                slots = (width + dp - 1) // dp
+                values = [
+                    capacity._group([lengths[k][1] for k in group], slots, chunk, 0, output)
+                    for group in spec["groups"]
+                ]
+                sizes.setdefault(str(width), {})[segment] = max(v["step_tokens"] for v in values)
+        return sizes
+
+    return peaks, dict(
+        dataset_sha256=dataset.SHA256,
+        tokens_sha256=digest(tokens),
+        rows=dataset.ROWS,
+        main=dataset.COMMON,
+        tail=dataset.ROWS - dataset.COMMON,
+        widths=list(dataset.WIDTHS),
+        padding=[spec["padding"] for spec in plan["coverage"]],
+        max_input_tokens=maximum,
+        max_tokens=output,
+        count_balanced_dp_assumed=True,
+    )
+
+
+def search(case, arch, layout, manifest=None, tokens=None):
+    """Return bounded alternatives, not an engine configuration or an execution request."""
+    result = dict(
+        schema="switch-large-search/v1",
+        scope="offline_capacity",
+        status="unsupported",
+        candidates=[],
+        estimates=[],
+        baseline_estimate=None,
+        evaluated=0,
+        rejected={},
+        timing_measured=False,
+        service_evidence=False,
+        reviewed=False,
+        device_requested=False,
+        deployment_permitted=False,
+    )
+    if layout.get("status") not in ("config_only", "index_keys_match"):
+        return dict(result, reason=layout.get("status", "missing_layout"))
+    case = json.loads(TEMPLATE.read_bytes()) if case is None else deepcopy(case)
+    if (
+        case.get("traffic") is not None
+        or case.get("batch_timeout_ms")
+        or {"speculation", "hypic_replay"}.intersection(case)
+        or any("vision" in w for w in case["workloads"])
+    ):
+        return dict(result, reason="standalone_text_only")
+    base = case["baseline"]
+    if any(base[k] != 0 or 0 not in case["space"][k] for k in DISABLED):
+        return dict(result, reason="unverified_switch")
+    for key in DISABLED:
+        case["space"][key] = [0]
+        case["limits"]["allow_" + key] = False
+    count, upper = _inventory(case, arch, layout, manifest)
+    peaks = None
+    if tokens is not None:
+        peaks, result["fixed_batches"] = _fixed(case, tokens, manifest)
+    result.update(
+        config_sha256=arch["sha256"],
+        parameter_count=count,
+        weight_bytes=upper,
+        assumptions=dict(
+            workload="query_rewrite" if peaks else "template_workloads",
+            weight_basis="layout_and_inventory_max" if manifest else "layout_upper",
+            hardware="case_only",
+            replicated=["vision", "mtp", "extra_precision_bytes"],
+            disabled=list(DISABLED),
+            identity_verified=False,
+            equal_devices=bool(peaks),
+        ),
+    )
+    mtp = layout["components"]["mtp"]["bf16_bytes"]
+    first = switch_space.estimate(case, base)
+    if not first["feasible"]:
+        return dict(result, status="infeasible_baseline", baseline_estimate=first)
+    space = switch_space.enumerate_space(case)
+
+    def review(cfg, row):
+        # switch_space already replicates vision. Reserve the unreplicated
+        # fraction of the MTP weights too, even with speculation switched off.
+        correction = 1.05 * (mtp * 0.98 * (1 - 1 / (cfg["tp"] * cfg["pp"])) + upper - 2 * count)
+        gib = correction / 2**30
+        item = dict(
+            row,
+            weights_gib=row["weights_gib"] + gib,
+            peak_gib=row["peak_gib"] + gib,
+            headroom_gib=row["headroom_gib"] - gib,
+        )
+        if item["headroom_gib"] < 0:
+            return dict(item, feasible=False, reason="replicated_weights_hbm")
+        if peaks:
+            if item["devices"] != first["devices"]:
+                return dict(item, feasible=False, reason="arm_devices")
+            chunk = cfg["prefill_chunk"] if case.get("chunked_prefill", True) else 2**31
+            demand = peaks(cfg["dp"], chunk)
+            item["peak_tokens"] = deepcopy(demand)
+            if max(max(r.values()) for r in demand.values()) > cfg["max_num_batched_tokens"]:
+                return dict(item, feasible=False, reason="fixed_token_budget")
+        return item
+
+    rejected = Counter(space["rejected"])
+    for cfg, row in zip(space["candidates"], space["estimates"]):
+        checked = review(cfg, row)
+        if checked["feasible"]:
+            result["candidates"].append(cfg)
+            result["estimates"].append(checked)
+        else:
+            rejected[checked["reason"]] += 1
+    baseline = review(base, space["baseline_estimate"])
+    return dict(
+        result,
+        status="capacity_only" if result["candidates"] else "no_candidate",
+        baseline_estimate=baseline,
+        evaluated=space["evaluated"],
+        rejected=dict(rejected),
+        truncated=space["truncated"],
+        outside_shortlist=space["accepted_before_limit"] - len(space["candidates"]),
+    )

@@ -1,0 +1,51 @@
+{
+  "cost_unit": "hours",
+  "evidence": "exp-20261229-switch-cch910: text configs identical; layer 3 K/V keys present. Estimated review hours only",
+  "interactions": [],
+  "options": {
+    "full-reuse": {
+      "cost": 0,
+      "covers": [
+        "model",
+        "graph"
+      ],
+      "mode": "reuse"
+    },
+    "reuse-kv": {
+      "cost": 0.1,
+      "covers": [
+        "attention"
+      ],
+      "mode": "reuse"
+    },
+    "reuse-unchanged": {
+      "cost": 0.5,
+      "covers": [
+        "cache",
+        "ffn",
+        "linear_attention",
+        "mtp",
+        "vision"
+      ],
+      "mode": "reuse"
+    },
+    "rewrite-attention": {
+      "cost": 2,
+      "covers": [
+        "attention"
+      ],
+      "mode": "new"
+    },
+    "verify-runtime": {
+      "cost": 1,
+      "covers": [
+        "model",
+        "graph"
+      ],
+      "mode": "adapt"
+    }
+  },
+  "reviewed": true,
+  "source_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+  "target_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab"
+}

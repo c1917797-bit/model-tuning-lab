@@ -43,7 +43,7 @@ class PairRun(unittest.TestCase):
         with patch.object(self.flow.engines, "eligible", return_value=False):
             self.assertEqual(
                 self.flow.summary(self.flow.run(f.src, f.dst, self.out))["action"],
-                "outside_cpu_scope",
+                "review_tokenizer",
             )
 
     def test_changed_tokenizer_and_rejected_catalog_precede_forward(self):

@@ -1,4 +1,4 @@
-"""Run a pair of existing local checkpoints through a bounded CPU experiment."""
+"""Plan a local model switch, replay engine evidence or run a small CPU experiment."""
 
 import argparse
 import hashlib
@@ -86,11 +86,9 @@ def _cover(src, dst, pair, new):
     )
 
 
-def _prepare(src, dst, *, case=None, catalog=None, samples=None, source_id=None, target_id=None):
+def _prepare(src, dst, pair, transition, *, samples=None):
     from switch_rewrite_preflight import inspect_pair
 
-    require((case is None) == (catalog is None), "need case and implementations together")
-    pair = inventory.intake(src, dst, source_id=source_id, target_id=target_id)
     manifests = pair.get("manifests", {})
     entry = dict(checkpoints=manifests) if manifests else {}
     preflight = inspect_pair(entry, src, dst, rewrite.corpus())
@@ -113,12 +111,11 @@ def _prepare(src, dst, *, case=None, catalog=None, samples=None, source_id=None,
         quality_evidence=False,
         action=pair["action"],
     )
-    if case is not None:
-        import switch_transition
-
-        work, options = _read(case), _read(catalog)
-        context.update(case_sha256=digest(work), catalog_sha256=digest(options))
-        decision = switch_transition.assess(work, src, dst, options)
+    if transition is not None:
+        decision = transition
+        context.update(
+            case_sha256=decision["case_sha256"], catalog_sha256=decision.get("catalog_sha256")
+        )
         facts["transition"] = {
             k: decision[k]
             for k in (
@@ -147,9 +144,6 @@ def _prepare(src, dst, *, case=None, catalog=None, samples=None, source_id=None,
         return facts
     if pair["layout_gaps"] or pair["tokenizer_changed"]:
         facts["action"] = "review_checkpoint" if pair["layout_gaps"] else "review_tokenizer"
-        return facts
-    if not all(engines.eligible(m) for m in manifests.values()):
-        facts.update(action="outside_cpu_scope", cpu_parameter_limit=engines.MAX_PARAMETERS)
         return facts
     facts["action"] = "check_models"
     return facts
@@ -216,6 +210,10 @@ def run(
     source_id=None,
     target_id=None,
     replay=None,
+    large=False,
+    integration=None,
+    evidence=None,
+    evidence_sha256=None,
 ):
     src, dst, folder = map(inventory._local, (source, target, out))
     require(
@@ -229,15 +227,25 @@ def run(
     if samples is not None:
         samples = inventory._local(samples)
         require(samples.stat().st_size <= 65536, "oversized probe suite")
-    facts = _prepare(
-        src,
-        dst,
-        case=case,
-        catalog=catalog,
-        samples=samples,
-        source_id=source_id,
-        target_id=target_id,
-    )
+    import switch_large_pair as full
+
+    require((case is None) == (catalog is None), "need case and implementations together")
+    require(integration is None or case is not None, "integration requires a reviewed case")
+    require((evidence is None) == (evidence_sha256 is None), "need file and independent SHA-256")
+    work, options = (_read(case), _read(catalog)) if case is not None else (None, None)
+    pair, transition = full.intake(src, dst, work, options, integration, source_id, target_id)
+    if (
+        large
+        or evidence
+        or integration
+        or full.is_large(pair)
+        or any(not engines.eligible(m) for m in pair.get("manifests", {}).values())
+    ):
+        require(samples is None, "four-token CPU probes cannot evaluate an engine")
+        return full.run(
+            src, dst, folder, pair, work, options, transition, evidence, evidence_sha256, replay
+        )
+    facts = _prepare(src, dst, pair, transition, samples=samples)
     prompts, acquire = [], None
     if facts["action"] == "check_models":
         import torch
@@ -264,6 +272,10 @@ def run(
 
 def summary(stored):
     record = stored["record"]
+    if record.get("schema") == "switch-large-pair/v1":
+        from switch_large_pair import summary as large_summary
+
+        return large_summary(stored)
     facts, decision = record["facts"], record["decision"]
     entry = facts["intake"]
     preflight = entry["fixed_batch_benchmark"]
@@ -300,6 +312,12 @@ def main(argv=None):
     cli.add_argument("--samples", type=Path, help="optional labeled four-token probes (JSONL)")
     cli.add_argument("--case", type=Path)
     cli.add_argument("--implementations", dest="catalog", type=Path)
+    cli.add_argument(
+        "--large", action="store_true", help="use the offline planner even for small checkpoints"
+    )
+    cli.add_argument("--integration", type=Path, help="reviewed integration evidence for this case")
+    cli.add_argument("--evidence", type=Path, help="private engine evidence or rehearsal inputs")
+    cli.add_argument("--evidence-sha256", help="independent SHA-256 of exact evidence file bytes")
     for k in ("source", "target"):
         cli.add_argument("--" + k + "-id", nargs=2, metavar=("NAME", "REVISION"))
     args = cli.parse_args(argv)
