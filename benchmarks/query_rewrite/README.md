@@ -2,6 +2,8 @@
 
 每次模型切换都要使用仓内的[原始 query_rewrite.jsonl](query_rewrite.jsonl)。新模型先与自己的原生版本配对，通过筛选后再与老模型最优版本配对。每一阶段、每一臂、每一档都覆盖 357 行。不能用并发测试、历史摘要、合成输入或同名规范化文件代替。该约定由[性能验收 Skill](../../.agents/skills/ascend-benchmark-evidence/SKILL.md)和[换模流程](../../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)共同使用。
 
+另用[同一批原文测在线并发](../../docs/SWITCH_CONCURRENT.md)。用 `joint rewrite concurrent inspect` 核对并发 1、5、8、16 每臂每轮 357 条的独立工作量。预热和计时分开，每条请求完成即补下一条，末尾不填充。
+
 ## 先核对输入
 
 新克隆仓库先运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite inspect`。这一步只依赖 Python 标准库，在安装 NumPy、框架或分词器前就能执行。也可加 `-S -E` 隔离第三方包与 Python 环境变量。核对原件时使用文件字节摘要和物理行号。357 行含 335 种不同提示词，不去重。四档各有两组对照，首次检查的八个状态都应为 `unmeasured`。文件缺失或字节变化时停止，不用其他工作负载替代。检查不会启动模型，实际计时和验证仍需相应依赖与授权。

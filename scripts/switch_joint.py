@@ -1353,6 +1353,10 @@ def main(argv=None):
 
         return replay_main(argv[1:])
     if argv[:1] == ["rewrite"]:
+        if argv[1:2] == ["concurrent"]:
+            from switch_rewrite_concurrent import main as concurrent_main
+
+            return concurrent_main(argv[2:])
         if argv[1:2] == ["review-impact"]:
             from switch_rewrite_impact import main as impact_main
 

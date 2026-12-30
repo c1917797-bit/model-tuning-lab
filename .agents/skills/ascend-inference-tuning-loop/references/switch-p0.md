@@ -12,6 +12,10 @@ Keep the target clock in the reviewed case, candidate book and every replay.
 If the trace changes, reprice before selecting a candidate. Compare the per-slot
 cache and admission evidence after release. Preserve independent four-width
 query_rewrite tests and separate online concurrency results.
+For [independent online concurrency](../../../../docs/SWITCH_CONCURRENT.md), run
+`joint rewrite concurrent inspect` before requesting any service session. Keep all
+357 physical rows in each round at 1, 5, 8 and 16. Verify token IDs, observed
+overlap, fresh activation, rollback and the full charge chain before comparison.
 If only external DP fits, retain the unapproved preview for independent review.
 Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)

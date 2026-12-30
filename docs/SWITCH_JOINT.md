@@ -161,4 +161,6 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_traffic
 
 ## 真机授权后再验收
 
+[四档在线并发](SWITCH_CONCURRENT.md)可用 `joint rewrite concurrent inspect` 先离线核对工作量。正式计时单独核实每轮的原始输入、实际并发、逐 Rank 激活和已付成本。
+
 按[已有性能和精度协议](SWITCH_P0.md)冻结硬件与软件身份、目标、请求集和停止条件。先验证原生、上游和本地插件的确定性短样本、逐层状态和激活。换模时用[指定原文](../benchmarks/query_rewrite/README.md)跑固定 Batch 1、5、8、16，每档完整覆盖 357 行。另测在线并发 1、5、8、16，并独立保留固定 Batch 16 的调度和缓存专项。记录 TTFT、TPOT、吞吐、稳定性、显存和卡时。另起服务配对验证 GSM8K、LongBench-v2 和业务敏感集。逐进程核对禁用、开启、卸载重启和资源释放。用严格留出集比较零迁移、最近邻和校准决策，记录负迁移、接入工时和试验成本。未过门槛时报告差距与下一步，保留失败证据。
