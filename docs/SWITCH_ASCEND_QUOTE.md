@@ -18,12 +18,16 @@ row = estimate_batch(
     batch=width, startup_ns=first_start - lease_start,
     release_ns=lease_end - last_finish, mtp=cfg["mtp"],
 )
-old_pin = verify_incumbent(old_original, expected_sha256=approved_old_pin)
+old_pin = verify_incumbent(
+    old_original, expected_sha256=approved_old_pin,
+    case=case, old=old_profile, image=image,
+    archive_sha256=archive_pin, hardware_sha256=hardware_pin,
+)
 ~~~
 
 `verified_groups` 是一次连续激活中同批宽的计时组。每组含 `start_ns`、`requests` 和 `execution.ranks`。请求保留真实的 `input_tokens`、`tokens`、`end_ns`。启动从租约起点到首组提交，释放从末组最晚完成到租约结束。若一次激活包含多档，按各档实际计时分组，并对后续将独立启动的每档各预留完整启动和释放时间。不要用一个批宽或控制臂推算其他档。
 
-分别为旧最优、新原生和各候选准备 Batch 1、5、8、16 的返回行，交给 `switch_ascend_review.draft` 的 `quotes` 参数，传入独立核验的 `old_best_evidence_sha256=old_pin`。该函数只核验旧最优原件字节及非空约束。审核方仍须判断它是否能证明同模型、同配置、同软件栈、同环境、同负载的旧最优选择。未证实则不派发。短筛选的 `case.price`、启动、复采预算和扣除在途开销后的剩余卡时与墙钟须单独评估。校准不能计作正式性能或质量结果。
+分别为旧最优、新原生和各候选准备 Batch 1、5、8、16 的返回行，交给 `switch_ascend_review.draft` 的 `quotes` 参数，传入独立核验的 `old_best_evidence_sha256=old_pin`。[旧端选择器](SWITCH_ASCEND_INCUMBENT.md)可从历史原件恢复旧配置。`verify_incumbent` 会重放独立审核的同模型原件，检查旧端设置与胜出臂一致。审核方仍须判断是否覆盖最优配置及独立精度。未证实则不派发。短筛选的 `case.price`、启动、复采预算和扣除在途开销后的剩余卡时与墙钟须单独评估。校准不能计作正式性能或质量结果。
 
 ## 已有完整历史
 
@@ -36,7 +40,7 @@ old_pin = verify_incumbent(old_original, expected_sha256=approved_old_pin)
 | `schema` | `switch-ascend-quote-selection/v1` |
 | `plan_sha256`、`evidence_sha256` | 各自 JSON 对象的 `switch_trial.digest` |
 | `reviewer_sha256` | 独立审核身份摘要 |
-| `old_best_evidence_sha256` | 经独立审核的旧最优原件文件字节 SHA-256 |
+| `old_best_evidence_sha256` | 另一次同模型对照的[旧基线原件文件](SWITCH_ASCEND_INCUMBENT.md)字节 SHA-256 |
 
 ~~~sh
 python -B -X utf8 scripts/switch_ascend_quote.py \

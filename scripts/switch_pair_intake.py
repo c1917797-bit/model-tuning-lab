@@ -28,17 +28,15 @@ def _metadata(path, arch):
     return cfg
 
 
-def _draft(arch, manifests, identities, target_config):
-    pair = {k: switch_checkpoint.pin(manifests[k], *identities[k]) for k in SIDES}
-    target = arch["target"]
+def _model(target, manifest, ref, target_config):
     model = dict(
-        name=pair["target"]["name"],
-        revision=pair["target"]["revision"],
+        name=ref["name"],
+        revision=ref["revision"],
         architecture=target["model_type"],
         structure=target["features"],
         layer_types=target["layer_types"],
         **{
-            k: manifests["target"][k]
+            k: manifest[k]
             for k in (
                 "config_sha256",
                 "weight_index_sha256",
@@ -53,11 +51,17 @@ def _draft(arch, manifests, identities, target_config):
             "text_config", {}
         ).get("vision_config")
         require(isinstance(model["vision_config"], dict), "missing vision config")
+    return model
+
+
+def _draft(arch, manifests, identities, target_config):
+    pair = {k: switch_checkpoint.pin(manifests[k], *identities[k]) for k in SIDES}
+    model = _model(arch["target"], manifests["target"], pair["target"], target_config)
     return dict(
         case=dict(checkpoints=pair, model=model),
         catalog=dict(
             source_sha256=arch["source"]["sha256"],
-            target_sha256=target["sha256"],
+            target_sha256=arch["target"]["sha256"],
             checkpoints_sha256=digest(pair),
         ),
     )

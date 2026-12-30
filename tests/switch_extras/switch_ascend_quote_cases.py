@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import switch_rewrite_history_fixtures as fx
 import switch_ascend_review_cases as inventory
+import switch_ascend_incumbent_cases as baseline
 
 SCRIPTS = str(Path(__file__).resolve().parents[2] / "scripts")
 with patch.object(sys, "path", [SCRIPTS, *sys.path]):
@@ -57,6 +58,13 @@ class Quote(unittest.TestCase):
             ),
         )
         self.assertNotEqual(price, account["price"])
+
+    def test_incumbent_replays_previous_same_model_pair_without_promoting_fixture(self):
+        chosen, obs = baseline.inc._replay(self.plan, self.doc)
+        self.assertEqual(chosen, baseline.inc.TREATMENT)
+        self.assertEqual(obs["scope"], "fixture")
+        with self.assertRaisesRegex(ValueError, "comparison originals"):
+            baseline.inc._replay(self.plan, dict(self.doc, receipts=self.doc["receipts"][:1]))
 
     def test_no_fixture_promoted_and_no_partial_chain(self):
         with self.assertRaisesRegex(ValueError, "actual engine"):
@@ -183,12 +191,13 @@ class Quote(unittest.TestCase):
         p = Path(temp.name) / "old"
         p.write_bytes(b"fixture-record")
         pin = sha256(p.read_bytes()).hexdigest()
-        self.assertEqual(quotes.verify_incumbent(p, expected_sha256=pin), pin)
+        with self.assertRaises(ValueError):
+            baseline.inc._read(p, pin)
         with self.assertRaisesRegex(ValueError, "different incumbent"):
-            quotes.verify_incumbent(p, expected_sha256=digest("wrong"))
+            baseline.inc._read(p, digest("wrong"))
         p.write_bytes(b"")
         with self.assertRaisesRegex(ValueError, "empty incumbent"):
-            quotes.verify_incumbent(p, expected_sha256=sha256(b"").hexdigest())
+            baseline.inc._read(p, sha256(b"").hexdigest())
 
     def test_cold_reference_cannot_become_pricing_or_authorization(self):
         data = quotes.cold_start()
@@ -212,8 +221,7 @@ class Quote(unittest.TestCase):
         source.setUpClass()
         args = deepcopy(source.base)
         p = source.root / "incumbent"
-        p.write_bytes(b"fixture")
-        args["old_best_evidence_sha256"] = sha256(p.read_bytes()).hexdigest()
+        args["old_best_evidence_sha256"] = baseline.example(p, source.root, args)
         args["quotes"]["candidates"] = args["quotes"]["candidates"][:1]
         base = quotes.review.draft(**args)
         job = quotes.review.dispatch.prepare(
@@ -240,7 +248,10 @@ class Quote(unittest.TestCase):
             old_best=base["old_best"]["batches"],
             new_optimized=base["candidates"][0]["batches"],
         )
-        with patch.object(quotes, "_replay", return_value=(rates, {})):
+        with (
+            patch.object(quotes, "_replay", return_value=(rates, {})),
+            patch.object(baseline.inc, "_replay", return_value=(baseline.inc.NATIVE, {})),
+        ):
             report = quotes.prepare(plan, doc, **opts)
             self.assertEqual(report["review"], base)
             self.assertEqual(report["draft_sha256"], digest(base))

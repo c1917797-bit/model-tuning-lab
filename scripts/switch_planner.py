@@ -27,9 +27,56 @@ def _cover_weights(costs, names, options, tiers, nodes):
     return weights
 
 
+def _cover_small(weights, groups, pairs):
+    """Exact branch search when a host lacks SciPy. Never return a partial optimum."""
+    count = len(weights) - len(pairs)
+    if count > 64 or len(groups) > 64 or len(pairs) > 2048:
+        raise ValueError("large exact cover needs scipy.optimize.milp")
+    masks = [sum(1 << n for n, g in enumerate(groups) if i in g) for i in range(count)]
+    best = None
+    visits = 0
+
+    def visit(covered, chosen, subtotal):
+        nonlocal best, visits
+        visits += 1
+        if visits > 100_000:
+            raise ValueError("exact cover search limit reached, install scipy.optimize.milp")
+        if best is not None and subtotal >= best[0]:
+            return
+        if covered == (1 << len(groups)) - 1:
+            bits = [int(i in chosen) for i in range(count)]
+            for left, right, _, forbidden in pairs:
+                hit = bits[left] * bits[right]
+                if hit and forbidden:
+                    return
+                bits.append(hit)
+            total = sum(v * w for v, w in zip(bits, weights))
+            if best is None or total < best[0]:
+                best = total, bits
+            return
+        options = min(
+            (
+                [i for i in group if not masks[i] & covered]
+                for n, group in enumerate(groups)
+                if not covered & (1 << n)
+            ),
+            key=len,
+        )
+        for i in sorted(options, key=weights.__getitem__):
+            visit(covered | masks[i], chosen | {i}, subtotal + weights[i])
+
+    visit(0, set(), 0)
+    if best is None:
+        raise ValueError("no verified feasible cover")
+    return best[1]
+
+
 def _cover_milp(weights, groups, pairs):
     """Minimize a nonnegative integer score with bounded MILP coefficients."""
-    from scipy.optimize import Bounds, LinearConstraint, milp
+    try:
+        from scipy.optimize import Bounds, LinearConstraint, milp
+    except ImportError:
+        return _cover_small(weights, groups, pairs)
 
     # Exactly one candidate in each group is selected. Subtracting these
     # constants avoids paying for high digits common to all feasible covers.

@@ -11,10 +11,10 @@ import switch_ascend_host as host
 import switch_ascend_quote as quote
 import switch_ascend_references as refs
 import switch_ascend_review as review
+import switch_ascend_screen_check as screen_check
 from switch_ascend_lease import Meter, _flush, _private, _publish
 import switch_rank_runtime as runtime
 import switch_rewrite_preflight as prep
-import switch_space
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -26,7 +26,9 @@ SCRIPTS = (
     "rewrite_capacity",
     "ascend_calibration",
     "ascend_calibration_capture",
+    "ascend_screen_check",
     "ascend_quote",
+    "ascend_incumbent",
     "ascend_references",
     "rewrite_capture",
     "rewrite_execution",
@@ -124,55 +126,8 @@ def prepare(
         and settings["max_model_len"] <= info["max_position_embeddings"],
         "different calibration checkpoint or position limit",
     )
-    tok, pin, _, _ = refs.source._encoder(root, dict(model=profile["model"]), None)
-    require(
-        pin["tokenizer_bundle_sha256"] == ref["tokenizer_bundle_sha256"]
-        and (side == "source" or pin == cohort["tokenizer"]),
-        "changed calibration tokenizer",
-    )
-    for group, texts, cap in zip(slots, cohort["prompts"], caps):
-        for slot, text in zip(group, texts):
-            encoded = tok.encode(text, add_special_tokens=False)
-            ids = encoded.ids
-            require(
-                ids
-                and not encoded.overflowing
-                and all(encoded.attention_mask)
-                and not any(encoded.special_tokens_mask)
-                and tok.decode(ids, skip_special_tokens=False) == text
-                and (side == "source" or digest(ids) == slot["input_ids_sha256"])
-                and len(ids) + cap + settings["mtp"] <= settings["max_model_len"],
-                "lossy, changed or oversized calibration input",
-            )
-            slot.update(input_ids_sha256=digest(ids), input_tokens=len(ids))
-        lanes = (len(group) + settings["dp"] - 1) // settings["dp"]
-        lengths = [r["input_tokens"] for r in group]
-        peak = prep.capacity._group(
-            lengths,
-            lanes,
-            settings["prefill_chunk"] if chunk else max(lengths),
-            settings["mtp"],
-            cap,
-        )
-        require(
-            lanes <= min(settings["batch"], settings["max_num_seqs"])
-            and max(peak["step_tokens"], lanes * (1 + settings["mtp"]))
-            <= settings["max_num_batched_tokens"],
-            "insufficient calibration capacity",
-        )
-    # Keep infeasible layouts inspectable before authorization. They cannot launch.
-    measured = [
-        dict(
-            batch=len(group),
-            input_tokens=max(slot["input_tokens"] for slot in group),
-            output_tokens=cap,
-            weight=1,
-        )
-        for group, cap in zip(slots, caps)
-    ]
-    capacity = switch_space.estimate(
-        dict(profile, workloads=measured, chunked_prefill=chunk), settings
-    )
+    screen_check.encode(root, profile, ref, side, cohort, slots, settings, caps)
+    capacity = screen_check.estimate(profile, settings, chunk, slots, caps)
     arm = dict(
         model_sha256=ref["weights_sha256"],
         tokenizer_sha256=ref["tokenizer_bundle_sha256"],
@@ -467,7 +422,13 @@ def draft(
         "different calibration selection",
     )
     incumbent = quote.verify_incumbent(
-        old_original, expected_sha256=selection["old_best_evidence_sha256"]
+        old_original,
+        expected_sha256=selection["old_best_evidence_sha256"],
+        case=case,
+        old=old,
+        image=image,
+        archive_sha256=archive_sha256,
+        hardware_sha256=hardware_sha256,
     )
     quotes = dict(candidates=[])
     leases = set()
@@ -564,6 +525,7 @@ def draft(
         review=review_body,
         draft_sha256=digest(review_body),
         selection_sha256=selection_sha256,
+        incumbent_script_sha256=script_id("switch_ascend_incumbent.py"),
         device_requested=False,
         performance_measured=False,
         quality_evidence=False,

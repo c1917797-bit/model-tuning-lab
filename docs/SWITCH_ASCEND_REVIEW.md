@@ -4,6 +4,8 @@
 
 ## 先准备审核材料
 
+从两个本地模型目录开始时，按[双端接入](SWITCH_ASCEND_ONBOARD.md)准备未计价的 `case`、`old` 和候选配置。旧模型最优配置另按[同模型历史回放](SWITCH_ASCEND_INCUMBENT.md)确认。
+
 首次接入尚无完整性能历史时，按[独立四档校准](SWITCH_ASCEND_CALIBRATION.md)单独冻结、授权和计量每一臂。已有同一组合的正式四段原件时，可按[已结算历史报价](SWITCH_ASCEND_QUOTE.md)重算。两条路径都要求独立审核旧最优依据，均不签发正式派发许可。
 
 | 输入 | 来源与约束 |

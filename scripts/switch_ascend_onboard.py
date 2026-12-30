@@ -1,0 +1,353 @@
+"""Build a private, unpriced Ascend review from two checkpoint directories on CPU."""
+
+import argparse
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+
+import switch_arch
+import switch_ascend_references as refs
+import switch_ascend_screen_check as checks
+import switch_ascend_screen_source as screen
+import switch_ascend_state as state
+import switch_checkpoint as checkpoint
+import switch_checkpoint_origin as origin
+import switch_large_pair as pair
+import switch_pair_intake as intake
+import switch_planner
+import switch_space
+from switch_trial import digest, require
+
+SIDES = intake.SIDES
+_FIELDS = {
+    "hardware",
+    "baseline",
+    "limits",
+    "space",
+    "max_trials",
+    "max_candidates",
+    "chunked_prefill",
+    "workloads",
+}
+
+
+def _inputs(policy, listings):
+    refs.require_service_data(policy)
+    require(
+        policy.keys() == _FIELDS | {"models", "framework"}
+        and policy["models"].keys() == listings.keys() == set(SIDES)
+        and type(policy["framework"]) is str
+        and policy["framework"].strip()
+        and [w["batch"] for w in policy["workloads"]] == list(pair.dataset.WIDTHS),
+        "need the two model snapshots, unpriced search settings and four screening widths",
+    )
+    screen.cohort._demand(policy, False)
+    ids = {}
+    for side in SIDES:
+        row = policy["models"][side]
+        require(
+            row.keys() == {"name", "revision", "listing_sha256"}
+            and type(row["name"]) is str
+            and 0 < len(row["name"]) <= 200
+            and row["name"] == row["name"].strip()
+            and type(row["revision"]) is str
+            and re.fullmatch("[a-f0-9]{40}", row["revision"])
+            and row["revision"] != "0" * 40,
+            "need an explicit model name and a full source revision",
+        )
+        origin._listing(listings[side], row["listing_sha256"])
+        ids[side] = (row["name"], row["revision"])
+    return ids
+
+
+def _profiles(roots, report, policy):
+    pins = report["draft"]["case"]["checkpoints"]
+    old_arch = report["architectures"]["source"]
+    old_model = intake._model(
+        old_arch,
+        report["manifests"]["source"],
+        pins["source"],
+        intake._metadata(roots["source"] / "config.json", old_arch),
+    )
+    shared = dict(schema="switch-space/v1", **{k: policy[k] for k in _FIELDS})
+    old = deepcopy(dict(shared, model=old_model))
+    case = deepcopy(dict(shared, **report["draft"]["case"]))
+    for profile in (old, case):
+        model = profile["model"]
+        model["framework"] = policy["framework"]
+        require(model["dtype"] == "BF16", "Ascend engine requires bfloat16")
+        switch_space._validate(profile)
+    refs.check_case(roots["target"], case)
+    return old, case
+
+
+def _capacity(roots, report, old, case, tokens):
+    results = {}
+    for role, side in pair.prep.SIDES.items():
+        profile = old if role == "old" else case
+        manifest = report["manifests"][side]
+        layout = pair.layout.inspect(roots[side])
+        require(layout["status"] == "index_keys_match", "unsupported or incomplete 27B layout")
+        results[role] = pair.search.search(
+            profile,
+            report["architectures"][side],
+            layout,
+            manifest,
+            tokens[role],
+        )
+    return results
+
+
+def _budget_revision(capacity, case):
+    """Propose one common budget only when token demand is the sole failure."""
+    estimates = {role: row["baseline_estimate"] or {} for role, row in capacity.items()}
+    if not any(row.get("reason") == "fixed_token_budget" for row in estimates.values()):
+        return None
+    if not all(
+        row.get("feasible") is True or row.get("reason") == "fixed_token_budget"
+        for row in estimates.values()
+    ):
+        return None
+    peaks = {role: row["peak_tokens"] for role, row in estimates.items()}
+    needed = max(max(group.values()) for side in peaks.values() for group in side.values())
+    allowed = [n for n in case["space"]["max_num_batched_tokens"] if n >= needed]
+    if not allowed:
+        return None
+    return dict(
+        reason="fixed_token_budget",
+        before=case["baseline"]["max_num_batched_tokens"],
+        proposed=min(allowed),
+        required=needed,
+        peaks=peaks,
+    )
+
+
+def _treatments(case, configs):
+    """Fixed groups consume engine arguments, not the planner's traffic labels."""
+
+    def key(cfg):
+        return digest(
+            refs.host.launch.engine_args(
+                case["model"]["name"],
+                cfg,
+                case["chunked_prefill"],
+                cfg["tp"] * cfg["pp"] * cfg["dp"],
+            )
+        )
+
+    seen = {key(case["baseline"])}
+    for cfg in configs:
+        identity = key(cfg)
+        if identity not in seen:
+            yield deepcopy(cfg)
+            seen.add(identity)
+
+
+def _assemble(roots, report, policy, listings, catalog, paths):
+    origins = {
+        side: origin.compare(
+            report["manifests"][side],
+            listings[side],
+            expected_sha256=policy["models"][side]["listing_sha256"],
+        )
+        for side in SIDES
+    }
+    result = dict(
+        schema="switch-ascend-onboard/v1",
+        origins=origins,
+        policy_sha256=digest(policy),
+        release_identity_verified=False,
+        reviewed=False,
+        device_requested=False,
+        deployment_permitted=False,
+        timing_measured=False,
+        operator_change_authorized=False,
+        old_best_verified=False,
+        tokenizer_changed=report["tokenizer_changed"],
+        layout_gaps=report["layout_gaps"],
+        changed=report["changed"],
+    )
+    if any(v["status"] != "match" for v in origins.values()):
+        return dict(result, action="review_origin")
+    require(not report["same_weight_content"], "same weight content on both sides")
+    arch = switch_arch.build_architecture(roots["source"], roots["target"], catalog)
+    require(
+        set(catalog)
+        == {
+            "reviewed",
+            "source_sha256",
+            "target_sha256",
+            "evidence",
+            "cost_unit",
+            "options",
+            "interactions",
+        }
+        and all(arch[k]["sha256"] == report["architectures"][k]["sha256"] for k in SIDES),
+        "need a matching configuration-only catalog",
+    )
+    old, case = _profiles(roots, report, policy)
+    state_info, tokens = pair._encode(roots, report)
+    require(state_info["status"] == "encoded", "review both tokenizer and stop contracts")
+    result.update(
+        cover=switch_planner.cover(**arch["graph"]),
+        config_catalog_sha256=digest(catalog),
+        capacity=_capacity(roots, report, old, case, tokens),
+    )
+    revision = _budget_revision(result["capacity"], case)
+    if revision:
+        result["baseline_revision"] = revision
+        for profile in (old, case):
+            profile["baseline"]["max_num_batched_tokens"] = revision["proposed"]
+        refs.check_case(roots["target"], case)
+        result["capacity"] = _capacity(roots, report, old, case, tokens)
+    if not all(
+        (row["baseline_estimate"] or {}).get("feasible") is True
+        for row in result["capacity"].values()
+    ):
+        return dict(result, action="revise_baseline")
+    caps = [w["output_tokens"] for w in case["workloads"]]
+    sizes = [[{"input_tokens": w["input_tokens"]}] * w["batch"] for w in case["workloads"]]
+
+    def fits(profile, cfg):
+        return switch_space.estimate(profile, cfg)["feasible"] and checks.fits(
+            cfg, profile["chunked_prefill"], sizes, caps
+        )
+
+    if not all(fits(profile, profile["baseline"]) for profile in (old, case)):
+        return dict(result, action="revise_screening")
+    result["treatments"] = [
+        cfg for cfg in _treatments(case, result["capacity"]["new"]["candidates"]) if fits(case, cfg)
+    ]
+    if not result["treatments"]:
+        return dict(result, action="revise_search_space")
+    # A config-only catalog cannot attest to the newly added checkpoint pins.
+    proposed = deepcopy({**catalog, **report["draft"]["catalog"], "reviewed": False})
+    state._freeze(roots["target"], case, None, 3, 3)
+    result.update(
+        action="review_inputs",
+        case=case,
+        old=old,
+        catalog=proposed,
+        case_sha256=digest(case),
+        pending=[
+            "release_provenance",
+            "catalog_review",
+            "hardware_and_image",
+            "old_best",
+            "native_references",
+            "metered_quotes",
+            "integration",
+            "device_grant",
+        ],
+    )
+    if report["layout_gaps"]:
+        result["pending"].append("independent_layout_references")
+    if revision:
+        result["pending"].append("baseline_revision")
+    if paths is None:
+        result["pending"].append("screen_source")
+    else:
+        cohort = screen.build(roots["target"], paths, case=case)
+        require(
+            cohort["case_sha256"] == digest(case)
+            and cohort["tokenizer"]["tokenizer_bundle_sha256"]
+            == case["checkpoints"]["target"]["tokenizer_bundle_sha256"],
+            "screening cohort does not match the unpriced case",
+        )
+        slots = refs._slots(cohort, expected_screen_sha256=digest(cohort))
+        result["screen_slots_sha256"] = {}
+        for side, profile in (("source", old), ("target", case)):
+            encoded = deepcopy(slots)
+            settings = profile["baseline"]
+            checks.encode(
+                roots[side],
+                profile,
+                case["checkpoints"][side],
+                side,
+                cohort,
+                encoded,
+                settings,
+                caps,
+            )
+            if side == "target":
+                require(
+                    all(
+                        s["input_tokens"] == w["input_tokens"]
+                        for group, w in zip(encoded, case["workloads"])
+                        for s in group
+                    ),
+                    "screening lengths changed",
+                )
+            estimate = checks.estimate(profile, settings, profile["chunked_prefill"], encoded, caps)
+            require(estimate["feasible"], "screening does not fit the selected baseline")
+            result["screen_slots_sha256"][side] = digest(encoded)
+        result.update(cohort=cohort, cohort_sha256=digest(cohort))
+    return result
+
+
+def _snapshot(roots):
+    return {k: (checkpoint._inventory(p), checkpoint._read(p)[1]) for k, p in roots.items()}
+
+
+def prepare(source, target, *, policy, listings, catalog=None, paths=None):
+    """Scan once per side. No cached manifests, caller-supplied measurements or launches."""
+    ids = _inputs(policy, listings)
+    roots = {k: intake._local(p).absolute() for k, p in zip(SIDES, (source, target))}
+    require(
+        all(p.is_dir() for p in roots.values()) and not roots["source"].samefile(roots["target"]),
+        "need two distinct local checkpoints",
+    )
+    if catalog is None:
+        catalog = json.loads(pair.CATALOG.read_bytes(), object_pairs_hook=checkpoint._unique)
+    snap = _snapshot(roots)
+    report = intake.intake(**roots, source_id=ids["source"], target_id=ids["target"])
+    result = _assemble(roots, report, policy, listings, catalog, paths)
+    require(snap == _snapshot(roots), "checkpoint pair changed during onboarding")
+    return result
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    for name in SIDES:
+        cli.add_argument(name, type=Path)
+        cli.add_argument("--" + name + "-listing", type=Path, required=True)
+    for name in ("policy", "out", "catalog", "screen_paths"):
+        cli.add_argument(
+            "--" + name.replace("_", "-"), type=Path, required=name in ("policy", "out")
+        )
+    args = cli.parse_args(argv)
+    out = screen._output(args.out)
+    require(
+        not out.exists()
+        and all(p.resolve() not in out.resolve().parents for p in (args.source, args.target)),
+        "need a new output outside both checkpoints",
+    )
+
+    def read(path):
+        return json.loads(intake._local(path).read_bytes(), object_pairs_hook=checkpoint._unique)
+
+    result = prepare(
+        args.source,
+        args.target,
+        policy=read(args.policy),
+        listings={s: intake._local(getattr(args, s + "_listing")).read_bytes() for s in SIDES},
+        catalog=read(args.catalog) if args.catalog else None,
+        paths={k: intake._local(v) for k, v in read(args.screen_paths).items()}
+        if args.screen_paths
+        else None,
+    )
+    data = json.dumps(result, sort_keys=True, allow_nan=False).encode()
+    with os.fdopen(os.open(out, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
+        stream.write(data)
+    print(
+        json.dumps(
+            dict(action=result["action"], draft_sha256=digest(result), device_requested=False)
+        )
+    )
+    return 0 if result["action"] == "review_inputs" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,10 @@
 # Model switch P0
 
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
+For the supported 27B pair use [Ascend onboarding](../../../../docs/SWITCH_ASCEND_ONBOARD.md)
+to compare both snapshots, inspect the padded fixed-batch peaks and freeze the unpriced case.
+Review every proposed budget change. Recover the old control from [same-model records](../../../../docs/SWITCH_ASCEND_INCUMBENT.md)
+before pricing. A file digest alone cannot establish the winning control.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
 Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) and obtain any
 missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.

@@ -2,11 +2,11 @@
 
 import argparse
 from copy import deepcopy
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
 
+from switch_ascend_incumbent import verify_incumbent
 import switch_ascend_references as references
 import switch_ascend_review as review
 import switch_large_evidence as large
@@ -208,18 +208,6 @@ def _replay(plan, doc):
     return rates, obs
 
 
-def verify_incumbent(path, *, expected_sha256):
-    """Verify bytes against an independently approved incumbent pin. Never select by hash."""
-    require(bound_sha(expected_sha256), "missing incumbent file pin")
-    h = sha256()
-    with review.dispatch.ranking._input(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1 << 20), b""):
-            h.update(block)
-        require(stream.tell() > 0, "empty incumbent evidence")
-    require(h.hexdigest() == expected_sha256, "different incumbent evidence")
-    return expected_sha256
-
-
 def _match(plan, draft):
     profiles = plan["preflight"]["profiles"]
     require(
@@ -288,9 +276,17 @@ def prepare(
         "different or missing independent historical selection",
     )
     incumbent = selection["old_best_evidence_sha256"]
-    verify_incumbent(old_original, expected_sha256=incumbent)
-    rates, obs = _replay(plan, doc)
     profiles = plan["preflight"]["profiles"]
+    verify_incumbent(
+        old_original,
+        expected_sha256=incumbent,
+        case=profiles["new"],
+        old=profiles["old"],
+        image=image,
+        archive_sha256=archive_sha256,
+        hardware_sha256=hardware_sha256,
+    )
+    rates, obs = _replay(plan, doc)
     quotes = dict(
         old_best=rates["old_best"],
         new_native=rates["new_native"],
@@ -317,6 +313,7 @@ def prepare(
         source_observation_sha256=digest(obs),
         selection_sha256=selection_sha256,
         pricing_script_sha256=script_id("switch_ascend_quote.py"),
+        incumbent_script_sha256=script_id("switch_ascend_incumbent.py"),
         device_requested=False,
         quality_evidence=False,
         deployment_permitted=False,

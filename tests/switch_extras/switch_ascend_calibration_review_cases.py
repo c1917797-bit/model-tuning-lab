@@ -1,13 +1,13 @@
 """Private CPU fixtures exercise calibration review plumbing, never a service claim."""
 
 from copy import deepcopy
-from hashlib import sha256
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import switch_ascend_calibration_cases as fx
+import switch_ascend_incumbent_cases as baseline
 
 cal = fx.calibration
 digest = fx.digest
@@ -31,13 +31,16 @@ class Draft(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         old_file = Path(self.temp.name) / "incumbent"
-        old_file.write_bytes(b"fixture only")
         self.opts = dict(
             options,
             case=self.case,
             catalog=dict(checkpoints_sha256=digest(self.case["checkpoints"])),
             old_original=old_file,
         )
+        self.old_pin = baseline.example(old_file, c.root, self.opts)
+        replay = patch.object(baseline.inc, "_replay", return_value=(baseline.inc.NATIVE, {}))
+        replay.start()
+        self.addCleanup(replay.stop)
         self.results = []
         self.prices = {}
         for name in ("old_best", "new_native", "new_optimized"):
@@ -51,7 +54,7 @@ class Draft(unittest.TestCase):
         self.selection = dict(
             schema="switch-ascend-calibration-selection/v1",
             reviewer_sha256=digest("fixture reviewer"),
-            old_best_evidence_sha256=sha256(old_file.read_bytes()).hexdigest(),
+            old_best_evidence_sha256=self.old_pin,
             cohort_sha256=digest(c.bundle),
             remaining_card_ns=128_000_000_007,
             reprofile_s=25,
