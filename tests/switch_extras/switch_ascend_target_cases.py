@@ -117,6 +117,17 @@ class Target(unittest.TestCase):
                 review_sha256=digest(review),
             )
             self.assertEqual(len(plans["reserves"]["entries"]), 2)
+            # Rebuild the exact paid shortlist from screening lengths. Check
+            # both arms against the real budget attachment, not only the count.
+            case, book = plans["screen_case"], plans["reserves"]
+            space = host.dispatch.ranking._space(case, book)
+            items = {digest(c): dict(settings=c) for c in space["candidates"]}
+            self.assertEqual(set(items), set(book["quotes"]))
+            self.assertEqual({i["settings"]["dp"] for i in items.values()}, {1, 2})
+            host.dispatch.budget.attach(case, dict(scope="offline"), items, book)
+            self.assertEqual(
+                {key: item["rewrite_reserve"] for key, item in items.items()}, book["quotes"]
+            )
             self.check_next_generation(plans["reserves"]["entries"])
             for index in (0, 1, 2, 3):
                 c = results[index]["contract"]

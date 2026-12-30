@@ -78,7 +78,7 @@ def _limits(configs, multi):
         count = cfg["max_num_seqs"]
         left, right = lanes.get(dp, (count, tokens))
         lanes[dp] = min(count, left), min(tokens, right)
-    require(lanes and longest >= 2, "no common diagnostic context with 129 decode tokens")
+    require(lanes, "missing diagnostic configurations")
     return dict(sorted(lanes.items())), longest
 
 
@@ -170,11 +170,10 @@ def _order(lengths, counts, lanes, budgets=None, fuel=None):
     return None
 
 
-def _select(workloads, widths, configs, multi):
+def _select(workloads, widths, weights, configs, multi):
     lanes, longest = _limits(configs, multi)
+    require(longest >= 2, "no common diagnostic context with 129 decode tokens")
     lengths = [w["input_tokens"] for w in workloads]
-    weights = [Fraction(str(w["weight"])) for w in workloads]
-    require(all(v > 0 for v in weights), "nonpositive profile workload weight")
     total = sum(weights)
     lower = max(lanes)
     upper = min(max(WIDTHS), min(dp * seq for dp, (seq, _) in lanes.items()))
@@ -211,8 +210,7 @@ def _select(workloads, widths, configs, multi):
     raise ValueError("no common profile batch across approved layouts")
 
 
-def plan(case, slots, configs):
-    """Build a text-free selection from calibration slots or re-encoded native references."""
+def _cohort(case, slots):
     loads = case["workloads"]
     mix = distribution(case)
     widths = [r["concurrency"] for r in mix]
@@ -238,7 +236,76 @@ def plan(case, slots, configs):
             tokens.add(seq)
     multi = case.get("target_replicas", False)
     require(type(multi) is bool, "ambiguous target replica switch")
-    counts, order, distance, lanes, longest = _select(loads, widths, configs, multi)
+    weights = [Fraction(str(w["weight"])) for w in loads]
+    require(all(v > 0 for v in weights), "nonpositive profile workload weight")
+    return loads, mix, widths, weights, multi
+
+
+def _possible(lengths, widths, configs, multi, fuel):
+    """Exact existence check. Leave the traffic objective to the final joint plan."""
+    lanes, longest = _limits(configs, multi)
+    width = max(lanes)
+    if width > max(WIDTHS) or any(width > dp * seq for dp, (seq, _) in lanes.items()):
+        return False
+    # Any feasible order can lose its suffix after max(dp) without changing
+    # a remaining slot's replica. Replacing the survivors, in length order,
+    # with the shortest eligible prompts cannot raise any first-step cost.
+    counts = [0] * len(lengths)
+    left = width
+    for i in sorted(range(len(lengths)), key=lengths.__getitem__):
+        if 2 <= lengths[i] <= longest:
+            counts[i] = min(widths[i], left)
+            left -= counts[i]
+    if left:
+        return False
+    budgets = _budgets(lengths, configs)
+    return _fits(counts, budgets) and _order(lengths, counts, lanes, budgets, fuel) is not None
+
+
+def shortlist(case, native, candidates, limit):
+    """Preserve screen order and reserve places only for jointly diagnosable treatments."""
+    from switch_ascend_control_pick import options
+
+    require(type(limit) is int and 1 <= limit <= 129, "invalid candidate budget")
+    chunk = case.get("chunked_prefill", True)
+    require(
+        native["name"] == "new_native"
+        and native["case_sha256"] == digest(case)
+        and digest(native["config"]) == digest(case["baseline"])
+        and native["chunked_prefill"] is chunk
+        and native["arm"]["tokenizer_sha256"]
+        == case["checkpoints"]["target"]["tokenizer_bundle_sha256"],
+        "different native diagnostic contract",
+    )
+    loads, _, widths, _, multi = _cohort(case, native["slots"])
+    lengths = [w["input_tokens"] for w in loads]
+    configs = [dict(native["config"], chunked_prefill=chunk)]
+    kept, deferred = [], []
+    fuel = iter(range(_PLACEMENTS))
+    for row in candidates:
+        cfg = row["config"]
+        require(
+            row["engine_sha256"] == digest(options(case, cfg))
+            and cfg["tp"] * cfg["pp"] * cfg["dp"] == native["arm"]["devices"]
+            and (multi or cfg["dp"] == 1)
+            and not cfg["prefix_cache"],
+            "different diagnostic candidate engine or topology",
+        )
+        current = dict(cfg, chunked_prefill=chunk)
+        if not _possible(lengths, widths, [*configs, current], multi, fuel):
+            deferred.append(dict(config_sha256=digest(cfg), reasons=["no_common_profile_batch"]))
+            continue
+        kept.append(row)
+        configs.append(current)
+        if len(kept) == limit:
+            break
+    return kept, deferred
+
+
+def plan(case, slots, configs):
+    """Build a text-free selection from calibration slots or re-encoded native references."""
+    loads, mix, widths, weights, multi = _cohort(case, slots)
+    counts, order, distance, lanes, longest = _select(loads, widths, weights, configs, multi)
     indexes = Counter()
     selected = []
     for group in order:

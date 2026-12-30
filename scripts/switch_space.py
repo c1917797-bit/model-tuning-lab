@@ -390,8 +390,8 @@ def _diverse(rows, cap, base):
     return selected
 
 
-def enumerate_space(case):
-    """Return bounded alternatives, aligned rank estimates and first-failure counts."""
+def enumerate_space(case, *, review=None):
+    """Apply workload-specific constraints before capping the diverse shortlist."""
     demand = _validate(case)
     baseline = _estimate(case, case["baseline"], demand)
     if not baseline["feasible"]:
@@ -437,7 +437,10 @@ def enumerate_space(case):
         if row == base or row in seen:
             continue
         seen.add(row)
-        info = _estimate(case, dict(zip(AXES, row)), demand)
+        cfg = dict(zip(AXES, row))
+        info = _estimate(case, cfg, demand)
+        if info["feasible"] and review is not None:
+            info = review(cfg, info)
         if info["feasible"]:
             valid[row] = info
         else:

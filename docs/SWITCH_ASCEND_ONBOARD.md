@@ -54,8 +54,9 @@ Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=p
 
 只有最后一种动作的命令行退出码为 0。前四种为 3。输入损坏或校验失败时命令报错。每个目录只扫描一遍权重内容，同次处理复用内存中的分片、张量和分词结果。结束时复核文件身份和元数据。正式派发仍重新读权重，外部缓存不能替代派发前检查。
 
-1. 先核对 `baseline_revision`。仅当固定分组每步令牌预算不足且没有其他已知阻断时，程序才尝试允许范围内满足两端需求的最小值，并重新筛选全部候选。保留原始值、建议值、四档主测和补测峰值。
+1. 先核对 `baseline_revision`。检查 `limits.fixed`、`limits.screening` 和 `limits.scheduler`。三项分别覆盖双端固定批主测与补测、四档独立筛选组、原生调度器的最低要求。仅在原值不足时，从已给定的范围内取满足三项的最小值，再复算两端的显存、上下文与调度条件。若提供原文，还要按实际分词结果逐端检查。建议值需要复核，不能由此推断显存充足。
 2. `treatments` 只保留真实引擎参数不同且同时满足筛选负载和固定分组要求的配置。只改变并发标签或批次标签的组合不重复计价。正式在线并发 1、5、8、16 仍需另外实测。
+   另查 `target_replica_preview`。只有外置 DP 可行时，`treatments` 为空，`pending` 列出 `target_replica_review`，工单仍可进入 `review_inputs`。预览保留候选、容量拒绝统计和排除理由，原工单不写入多副本开关。按[目标副本审核](SWITCH_ASCEND_TARGET.md)显式启用后再独立复算。若旧端也只有多副本可行，按[旧端对照](SWITCH_ASCEND_CONTROL_BUNDLE.md)单独审核。
 3. 初始目录审批标志为 false。可选 `--rootfs` 在指定的隔离 CPU 环境下同时导出[两端 MTP 和视觉实现参考](SWITCH_ASCEND_AUX_REVIEW.md)。复核发布来源、四项参考、镜像和硬件身份。按[历史对照](SWITCH_ASCEND_INCUMBENT.md)确定旧端控制。没有合格的同模型原件时准备[独立配对](SWITCH_ASCEND_CONTROL.md)，实际测量前保留待验。
 4. 保留未计价工单摘要。按[原生参考](SWITCH_ASCEND_REFERENCES.md)、[逐层验证](SWITCH_ASCEND_STATE.md)、[短测计价](SWITCH_ASCEND_CALIBRATION.md)和[派发审核](SWITCH_ASCEND_REVIEW.md)继续。修改配置、参考或价格后，重新生成受影响的绑定。所有采集均需独立授权与现场调度。
 
@@ -63,10 +64,13 @@ Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=p
 
 - 固定版本为 Qwen3.6-27B 的 `c53c4820996523bb6413f1002e24c5dfb0bad548` 和 Qwen3.8-27B 的 `6e218df9c23850fe143662112737b1fcb62ee880`。两份权重分别为 15 片和 18 片，每端均有 1,199 个张量、27,781,427,952 个参数。全部分片的文件名与内容摘要聚合均匹配各自清单。旧端另一份快照的 `chat_template.jinja` 与 `tokenizer_config.json` 同时失配。只看权重会漏掉该差异。
 - 旧环境无法导入 SciPy 优化模块。现在[最小代价覆盖](../scripts/switch_planner.py)在导入失败时用有限枚举求解同一个整数目标，保留精确十进制代价、互斥、组合费用与干预范围。超过规模或搜索上限就报错，不交付局部解。该对模型选择 `reuse-kv`、`reuse-unchanged` 和 `verify-runtime`。1.6 小时来自选项表的规划价格，未实测接入工时，未触发算子生成。
-- 对原始 357 行分端编码，两端最长均为 3,986 个输入令牌。采用 TP4、DP1、PP1、每请求分块 1,024，四档的保守单步预算分别为 1,024、5,120、8,192 和 16,384。模板 8,064 无法覆盖后两档。提议 16,384 后每端离线检查 768 个组合，19 个通过容量筛选，排除等效设置后得到 18 个候选。其中 7 个依赖多个 DP 前端，当前[同步入口](SWITCH_ASCEND_CONTROL_BUNDLE.md)保留 11 个供进一步审核。30 条筛选输入均为 128 个目标令牌，逐层探针冻结 32 个输入令牌。无 NPU 推理、性能、精度或节省卡时结论。
+- 对原始 357 行分端编码，两端最长均为 3,986 个输入令牌。采用 TP4、DP1、PP1、每请求分块 1,024，四档的保守单步预算分别为 1,024、5,120、8,192 和 16,384。模板 8,064 无法覆盖后两档。当时先截取候选再检查固定批。提议 16,384 后每端离线检查 768 个组合，19 个通过容量筛选，排除等效设置后得到 18 个候选。其中 7 个依赖多个 DP 前端，当前[同步入口](SWITCH_ASCEND_CONTROL_BUNDLE.md)保留 11 个供进一步审核。30 条筛选输入均为 128 个目标令牌，逐层探针冻结 32 个输入令牌。无 NPU 推理、性能、精度或节省卡时结论。
 
 ~~~sh
 python -B -m unittest discover -s tests/switch_extras -p 'switch_ascend_onboard_cases.py'
+python -B -m unittest discover -s tests/switch_extras -p 'switch_large_search_cases.py'
+python -B -m unittest discover -s tests/switch_extras -p 'switch_ascend_target_cases.py'
+python -B -m unittest discover -s tests/switch_extras -p 'switch_profile_batch_cases.py'
 python -B -m unittest discover -s tests/switch_extras -p 'switch_checkpoint_origin_cases.py'
 python -B -m unittest discover -s tests/switch_extras -p 'switch_ascend_incumbent_cases.py'
 ~~~

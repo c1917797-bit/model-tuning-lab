@@ -1,6 +1,5 @@
 """Screen offline capacity for the supported 27B layout. Never admit a serving run."""
 
-from collections import Counter
 from copy import deepcopy
 from functools import lru_cache
 import json
@@ -149,6 +148,42 @@ def _fixed(case, tokens, manifest, *, fixed_arm=None):
     )
 
 
+def _restrict(case):
+    """Use one bounded design for fixed capacity, calibration and priced replay."""
+    for key in DISABLED:
+        require(
+            case["baseline"][key] == 0 and 0 in case["space"][key],
+            "unverified large-model switch",
+        )
+        case["space"][key] = [0]
+        case["limits"]["allow_" + key] = False
+
+
+def reviewed_space(case, keys):
+    """Re-estimate exactly the reviewed fixed treatments on the screening workloads."""
+    profile = deepcopy(case)
+    _restrict(profile)
+    require(
+        0 < len(set(keys)) == len(keys) <= profile["max_candidates"],
+        "invalid large-model shortlist size",
+    )
+
+    def quoted(cfg, info):
+        if digest(cfg) not in keys:
+            return dict(feasible=False, reason="outside_review")
+        return info
+
+    space = switch_space.enumerate_space(profile, review=quoted)
+    require(
+        set(map(digest, space["candidates"])) == set(keys)
+        and all(
+            row["devices"] == space["baseline_estimate"]["devices"] for row in space["estimates"]
+        ),
+        "reviewed configuration outside the bounded screening design",
+    )
+    return space
+
+
 def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     """Return bounded alternatives, not an engine configuration or an execution request."""
     result = dict(
@@ -179,9 +214,7 @@ def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     base = case["baseline"]
     if any(base[k] != 0 or 0 not in case["space"][k] for k in DISABLED):
         return dict(result, reason="unverified_switch")
-    for key in DISABLED:
-        case["space"][key] = [0]
-        case["limits"]["allow_" + key] = False
+    _restrict(case)
     count, upper = _inventory(case, arch, layout, manifest)
     peaks = None
     if tokens is not None:
@@ -203,8 +236,10 @@ def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     mtp = layout["components"]["mtp"]["bf16_bytes"]
     first = switch_space.estimate(case, base)
     if not first["feasible"]:
+        if peaks and first["reason"] == "token_budget":
+            chunk = base["prefill_chunk"] if case.get("chunked_prefill", True) else 2**31
+            first["peak_tokens"] = peaks(base["dp"], chunk)
         return dict(result, status="infeasible_baseline", baseline_estimate=first)
-    space = switch_space.enumerate_space(case)
 
     def review(cfg, row):
         # switch_space already replicates vision. Reserve the unreplicated
@@ -229,21 +264,28 @@ def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
                 return dict(item, feasible=False, reason="fixed_token_budget")
         return item
 
-    rejected = Counter(space["rejected"])
-    for cfg, row in zip(space["candidates"], space["estimates"]):
-        checked = review(cfg, row)
-        if checked["feasible"]:
-            result["candidates"].append(cfg)
-            result["estimates"].append(checked)
-        else:
-            rejected[checked["reason"]] += 1
+    # A dedicated external-DP shortlist cannot spend its only slot on DP1.
+    # The native baseline remains a separate, independently verified control.
+    replicas = peaks and result["fixed_batches"].get("round_robin_arm") == "new_optimized"
+
+    def treatment(cfg, row):
+        if replicas:
+            if cfg["dp"] == 1:
+                return dict(feasible=False, reason="coordinated_dp_required")
+            if case.get("target_replicas") and cfg["pp"] != 1:
+                return dict(feasible=False, reason="target_replica_pipeline")
+        return review(cfg, row)
+
+    space = switch_space.enumerate_space(case, review=treatment)
     baseline = review(base, space["baseline_estimate"])
     return dict(
         result,
-        status="capacity_only" if result["candidates"] else "no_candidate",
+        candidates=space["candidates"],
+        estimates=space["estimates"],
+        status="capacity_only" if space["candidates"] else "no_candidate",
         baseline_estimate=baseline,
         evaluated=space["evaluated"],
-        rejected=dict(rejected),
+        rejected=space["rejected"],
         truncated=space["truncated"],
         outside_shortlist=space["accepted_before_limit"] - len(space["candidates"]),
     )

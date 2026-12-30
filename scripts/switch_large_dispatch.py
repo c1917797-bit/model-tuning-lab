@@ -143,10 +143,29 @@ def prepare(source, target, case, catalog, *, review, review_sha256, integration
             )
             if role == "new":
                 accepted = {digest(c) for c in screen["candidates"]}
+                # External DP has its own cap. DP1 alternatives must still come
+                # from the ordinary frontier checked before selecting replicas.
+                if (
+                    profile.get("target_replicas") is True
+                    and screen["fixed_batches"].get("round_robin_arm") == "new_optimized"
+                    and any(c["config"]["dp"] == 1 for c in review["candidates"])
+                ):
+                    ordinary = dict(profile)
+                    ordinary.pop("target_replicas")
+                    standard = pair.search.search(
+                        ordinary,
+                        inventory["architectures"][side],
+                        layout,
+                        inventory["manifests"][side],
+                        tokens[role],
+                    )
+                    accepted.update(digest(c) for c in standard["candidates"] if c["dp"] == 1)
+                keys = [digest(c["config"]) for c in review["candidates"]]
                 require(
-                    all(digest(c["config"]) in accepted for c in review["candidates"]),
+                    set(keys) <= accepted,
                     "treatment not in the checked large-model capacity set",
                 )
+                pair.search.reviewed_space(case, keys)
     entries = [
         _quote(template, candidate, review, case, catalog, entry, roots, tokens)
         for candidate in review["candidates"]

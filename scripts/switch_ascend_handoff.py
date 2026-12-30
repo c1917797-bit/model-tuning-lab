@@ -28,33 +28,12 @@ def _shortlist(packet, screens, enabled):
     if not enabled:
         return ordinary
     replicas = screens["target_replicas"]
-    rejected = deepcopy(replicas["deferred"])
-    accepted = []
     case = dict(packet["case"], target_replicas=True)
-    for row in replicas["candidates"]:
-        cfg = row["config"]
-        try:
-            calibration.review.target_layout(cfg)
-            calibration.host.replica_screen.preflight(
-                case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
-            )
-        except ValueError as exc:
-            rejected.append(dict(config_sha256=digest(cfg), reasons=[str(exc)]))
-        else:
-            accepted.append(row)
+    choices, compatible = bundle_api.onboard.replica_choices(case, replicas, ordinary)
+    accepted = choices["candidates"]
     require(replicas["selected"] and accepted, "no eligible target replica layout")
-    compatible = []
-    for row in ordinary:
-        try:
-            calibration.review.paired_layout(row["config"])
-        except ValueError as exc:
-            rejected.append(dict(config_sha256=digest(row["config"]), reasons=[str(exc)]))
-        else:
-            compatible.append(row)
     packet["case"] = case
-    packet["replica_choices"] = dict(
-        screen_sha256=digest(replicas), candidates=accepted, deferred=rejected
-    )
+    packet["replica_choices"] = choices
     # Alternate the two frontiers without changing order within either one.
     return [r for pair in zip_longest(accepted, compatible) for r in pair if r is not None]
 
@@ -155,7 +134,7 @@ def prepare(
         and (choices["selected"] is not None or target_replicas),
         "different or unavailable target layouts",
     )
-    candidates = _shortlist(packet, screens, target_replicas)[:max_candidates]
+    candidates = _shortlist(packet, screens, target_replicas)
     cohort = bundle_api.onboard.screen.build(roots["target"], paths, case=packet["case"])
     require(
         digest(cohort["case"]) == cohort["case_sha256"] == digest(packet["case"]),
@@ -186,6 +165,17 @@ def prepare(
 
     native = contract("new_native")
     old = contract("old_best")
+    case = packet["case"]
+    candidates, deferred = batch.shortlist(
+        case, native, candidates, min(max_candidates, case["max_candidates"])
+    )
+    require(candidates, "no common profile batch across eligible target layouts")
+    if deferred:
+        packet["profile_deferred"] = deferred
+    if case["model"]["architecture"] == "qwen3_5":
+        bundle_api.onboard.pair.search.reviewed_space(
+            case, [digest(entry["config"]) for entry in candidates]
+        )
     priced = [contract("new_optimized", entry["config"]) for entry in candidates]
     contracts = [native, *priced, old]
     require(

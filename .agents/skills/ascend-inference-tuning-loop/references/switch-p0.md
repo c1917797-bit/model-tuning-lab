@@ -2,7 +2,10 @@
 
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
 For the supported 27B pair use [Ascend onboarding](../../../../docs/SWITCH_ASCEND_ONBOARD.md)
-to compare both snapshots, inspect the padded fixed-batch peaks and freeze the unpriced case.
+to compare both snapshots and freeze the unpriced case. Check both fixed-batch peaks,
+the screening groups and the native scheduler before accepting a token budget.
+If only external DP fits, retain the unapproved preview for independent review.
+Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)
 from the pinned CPU image. Four matching layouts still need independent review.
 Review every proposed budget change. Recover the old control from [same-model records](../../../../docs/SWITCH_ASCEND_INCUMBENT.md)
@@ -17,6 +20,9 @@ arm on DP1. Cross-check per-replica visibility, local worker activation, round-r
 and PP queue delivery. Charge the whole allocation including idle ranks and cleanup.
 After a settled pair, [carry the winning configuration into the switch](../../../../docs/SWITCH_ASCEND_HANDOFF.md).
 Subtract both short runs and both paid sections. Read the private calibration journal in order.
+Before paying for target calibration, verify a shared diagnostic batch with 129 output
+positions. Check every deferred candidate. Rebuild the priced configuration set within
+the original trial bound using screening lengths. Stop on any missing quote or identity drift.
 Bind the original comparison when the old winner needs replicas. Only the two comparison
 sections and separately leased quality sessions may use that old-model layout. Recheck
 its actual worker activations and owner releases on replay.

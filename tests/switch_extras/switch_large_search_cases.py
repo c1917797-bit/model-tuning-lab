@@ -14,6 +14,7 @@ import switch_large_layout_cases as fixtures
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]):
     import switch_arch
     import switch_large_layout as layout
+    import switch_large_rank as ranking
     import switch_large_search as planner
     import switch_rewrite_dataset as dataset
     from switch_trial import digest
@@ -53,6 +54,62 @@ class LargeSearch(unittest.TestCase):
         self.arch = switch_arch.inspect_config(cfg)
         self.layout = layout.inspect(self.root)
         self.case = json.loads(planner.TEMPLATE.read_bytes())
+
+    def bounded(self, **axes):
+        baseline = self.case["baseline"]
+        baseline["max_num_batched_tokens"] = 16384
+        self.case["max_candidates"] = 1
+        self.case["space"] = {k: [v] for k, v in baseline.items()}
+        self.case["space"].update(axes)
+        return planner.search(self.case, self.arch, self.layout, tokens=tokens(self.arch["sha256"]))
+
+    def test_four_device_arm_survives_single_slot_cap(self):
+        result = self.bounded(tp=[4, 2], dp=[1, 2])
+        self.assertEqual(result["evaluated"], 3)
+        self.assertEqual(result["rejected"], {"devices": 1, "arm_devices": 1})
+        self.assertEqual(result["outside_shortlist"], 0)
+        self.assertEqual(result["candidates"], [dict(self.case["baseline"], tp=2, dp=2)])
+        self.assertEqual(result["estimates"][0]["devices"], 4)
+
+    def test_priced_design_matches_fixed_design_under_one_trial_limit(self):
+        self.case["max_trials"] = 1
+        result = self.bounded(graph=[0, 1], prefill_chunk=[1024, 512, 2048])
+        selected = dict(self.case["baseline"], prefill_chunk=512)
+        self.assertEqual(result["candidates"], [selected])
+        book = dict(quotes={digest(selected): {}})
+        case = dict(self.case, rewrite_reserves_sha256=digest(book))
+        original = deepcopy(case)
+        # Without a reviewed book, graph mode still has its ordinary first trial.
+        self.assertEqual(ranking._space(self.case, None)["candidates"][0]["graph"], 1)
+        rebuilt = ranking._space(case, book)
+        self.assertEqual(rebuilt["candidates"], [selected])
+        self.assertEqual(rebuilt["evaluated"], 1)
+        self.assertTrue(rebuilt["truncated"])
+        self.assertEqual(rebuilt["estimates"], [planner.switch_space.estimate(case, selected)])
+        self.assertEqual(case, original)
+        with self.assertRaisesRegex(ValueError, "reservation"):
+            ranking._space(case, dict(quotes={}))
+        for cfg in (
+            self.case["baseline"],
+            dict(selected, graph=1),
+            dict(selected, prefill_chunk=2048),
+            dict(selected, prefill_chunk=256),
+        ):
+            changed = dict(quotes={digest(cfg): {}})
+            with self.subTest(cfg=cfg), self.assertRaisesRegex(ValueError, "bounded screening"):
+                ranking._space(dict(case, rewrite_reserves_sha256=digest(changed)), changed)
+        for keys in ([], [digest(selected)] * 2, [digest(selected), digest("extra")]):
+            with self.assertRaisesRegex(ValueError, "shortlist size"):
+                planner.reviewed_space(case, keys)
+
+    def test_screening_lengths_and_device_count_rechecked_even_with_matching_key(self):
+        self.bounded(tp=[4, 2], dp=[1, 2], max_model_len=[9216, 4096])
+        for cfg in (
+            dict(self.case["baseline"], tp=2),
+            dict(self.case["baseline"], max_model_len=4096),
+        ):
+            with self.subTest(cfg=cfg), self.assertRaisesRegex(ValueError, "bounded screening"):
+                planner.reviewed_space(self.case, [digest(cfg)])
 
     def test_corrected_weights_switches_and_no_template_mutation(self):
         original = deepcopy(self.case)

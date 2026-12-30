@@ -102,25 +102,45 @@ def _capacity(roots, report, old, case, tokens):
 
 
 def _budget_revision(capacity, case):
-    """Propose one common budget only when token demand is the sole failure."""
+    """Cover both fixed cohorts, the planned calibration groups and native scheduling."""
     estimates = {role: row["baseline_estimate"] or {} for role, row in capacity.items()}
-    if not any(row.get("reason") == "fixed_token_budget" for row in estimates.values()):
-        return None
     if not all(
-        row.get("feasible") is True or row.get("reason") == "fixed_token_budget"
+        row.get("feasible") is True or row.get("reason") in ("fixed_token_budget", "token_budget")
         for row in estimates.values()
     ):
         return None
     peaks = {role: row["peak_tokens"] for role, row in estimates.items()}
-    needed = max(max(group.values()) for side in peaks.values() for group in side.values())
+    base = case["baseline"]
+    chunked = case.get("chunked_prefill", True)
+    # Each planned group has equal lengths. Both actual tokenizers are
+    # independently checked later, including unequal source lengths.
+    screening = {}
+    for row in case["workloads"]:
+        lanes = (row["batch"] + base["dp"] - 1) // base["dp"]
+        width = row["input_tokens"]
+        block = min(width, base["prefill_chunk"]) if chunked else width
+        screening[str(row["batch"])] = lanes * max(block, 1 + base["mtp"])
+    limits = dict(
+        fixed=max(max(group.values()) for side in peaks.values() for group in side.values()),
+        screening=max(screening.values()),
+        scheduler=max(
+            base["max_num_seqs"] * (1 + base["mtp"]),
+            base["prefill_chunk"] if chunked else base["max_model_len"],
+        ),
+    )
+    needed = max(limits.values())
+    if needed <= base["max_num_batched_tokens"]:
+        return None
     allowed = [n for n in case["space"]["max_num_batched_tokens"] if n >= needed]
     if not allowed:
         return None
     return dict(
-        reason="fixed_token_budget",
-        before=case["baseline"]["max_num_batched_tokens"],
+        reason=max(limits, key=limits.get) + "_token_budget",
+        before=base["max_num_batched_tokens"],
         proposed=min(allowed),
         required=needed,
+        limits=limits,
+        screening=screening,
         peaks=peaks,
     )
 
@@ -137,6 +157,78 @@ def _treatments(case, configs):
         if identity not in seen:
             yield deepcopy(cfg)
             seen.add(identity)
+
+
+def replica_choices(case, replicas, ordinary):
+    """Apply the same per-layout checks to a preview and a freshly rebuilt handoff."""
+    require(case.get("target_replicas") is True, "missing external replica context")
+    rejected = deepcopy(replicas["deferred"])
+    accepted, compatible = [], []
+    for row in replicas["candidates"]:
+        cfg = row["config"]
+        try:
+            refs.review.target_layout(cfg)
+            refs.host.replica_screen.preflight(
+                case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
+            )
+        except ValueError as exc:
+            rejected.append(dict(config_sha256=digest(cfg), reasons=[str(exc)]))
+        else:
+            accepted.append(row)
+    for row in ordinary:
+        try:
+            refs.review.paired_layout(row["config"])
+        except ValueError as exc:
+            rejected.append(dict(config_sha256=digest(row["config"]), reasons=[str(exc)]))
+        else:
+            compatible.append(row)
+    return dict(screen_sha256=digest(replicas), candidates=accepted, deferred=rejected), compatible
+
+
+def _replica_preview(root, report, case, tokens, ordinary):
+    """The replica marker is local to this capacity calculation, never part of the draft case."""
+    preview = dict(
+        requires_opt_in=True,
+        reviewed=False,
+        prepriced=False,
+        device_requested=False,
+        deployment_permitted=False,
+        candidates=[],
+        deferred=[],
+    )
+    try:
+        pick.check_mode(case, True)
+        refs.review.paired_layout(case["baseline"])
+    except ValueError as exc:
+        return dict(preview, status="unsupported", reasons=[str(exc)])
+    if not any(n > 1 for n in case["space"]["dp"]):
+        return dict(preview, status="no_candidate", reasons=["external_dp_not_in_space"])
+    routed = dict(case, target_replicas=True)
+    if not pair.search.capacity.routed(routed, "new_optimized"):
+        return dict(preview, status="unsupported", reasons=["unverified_replica_routing"])
+    space = pair.search.search(
+        routed,
+        report["architectures"]["target"],
+        pair.layout.inspect(root),
+        report["manifests"]["target"],
+        tokens,
+        fixed_arm="new_optimized",
+    )
+    replicas = pick.propose(case, space, tokens, coordinated_dp=True)
+    choices, _ = replica_choices(routed, replicas, ordinary)
+    preview.update(
+        choices,
+        capacity_sha256=digest(space),
+        capacity_rejections=space["rejected"],
+        truncated=space["truncated"],
+        outside_shortlist=space["outside_shortlist"],
+    )
+    if not replicas["selected"] or not choices["candidates"]:
+        reasons = replicas["native_issues"] or ["no_eligible_target_replica_layout"]
+        return dict(preview, status="no_candidate", reasons=reasons)
+    return dict(
+        preview, status="review_required", reasons=["external_dp_requires_independent_review"]
+    )
 
 
 def _assemble(roots, report, policy, listings, catalog, paths):
@@ -217,9 +309,13 @@ def _assemble(roots, report, policy, listings, catalog, paths):
     if not all(fits(profile, profile["baseline"]) for profile in (old, case)):
         return dict(result, action="revise_screening")
     # Keep the capacity frontier intact. A single synchronous driver cannot start every layout.
-    configs = (row["config"] for row in result["target_control"]["candidates"])
+    ordinary = result["target_control"]["candidates"]
+    configs = (row["config"] for row in ordinary)
     result["treatments"] = list(_treatments(case, configs))
-    if not result["treatments"]:
+    result["target_replica_preview"] = _replica_preview(
+        roots["target"], report, case, tokens["new"], ordinary
+    )
+    if not result["treatments"] and result["target_replica_preview"]["status"] != "review_required":
         return dict(result, action="revise_search_space")
     # A config-only catalog cannot attest to the newly added checkpoint pins.
     proposed = deepcopy({**catalog, **report["draft"]["catalog"], "reviewed": False})
@@ -240,6 +336,8 @@ def _assemble(roots, report, policy, listings, catalog, paths):
             "device_grant",
         ],
     )
+    if not result["treatments"]:
+        result["pending"].append("target_replica_review")
     if report["layout_gaps"]:
         result["pending"].append("independent_layout_references")
     if revision:

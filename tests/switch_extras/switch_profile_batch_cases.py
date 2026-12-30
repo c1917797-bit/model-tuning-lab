@@ -9,6 +9,7 @@ import random
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import switch_ascend_calibration_cases as fx
 import switch_ascend_target_cases as intake
@@ -188,7 +189,9 @@ class Selection(unittest.TestCase):
             if not orders:
                 with self.assertRaisesRegex(ValueError, "no common"):
                     batch.plan(case, slots, configs)
+                self.assertFalse(batch._possible(sizes, [1] * 4, configs, True, None))
                 continue
+            self.assertTrue(batch._possible(sizes, [1] * 4, configs, True, None))
             plan = batch.plan(case, slots, configs)
             selected = tuple(x["input_tokens"] for x in plan["selected"])
             self.assertIn(selected, orders)
@@ -308,6 +311,80 @@ class Selection(unittest.TestCase):
             changed[0][0][key] = slots[1][0][key]
             with self.subTest(key=key), self.assertRaises(ValueError):
                 batch.plan(case, changed, [config(1, 2048)])
+
+
+class Shortlist(unittest.TestCase):
+    def prepare(self, lengths, multi=False):
+        self.case, slots = sample(lengths, (1, 5, 8, 16))
+        base = dict(
+            config(1, 65536),
+            max_num_seqs=16,
+            prefill_chunk=4096,
+            max_model_len=8192,
+            batch=16,
+            graph=0,
+            kv_cache_gib=1,
+        )
+        base.pop("chunked_prefill")
+        self.case.update(baseline=base, model=dict(name="target"), target_replicas=multi)
+        self.native = dict(
+            name="new_native",
+            config=base,
+            chunked_prefill=True,
+            slots=slots,
+            arm=dict(devices=4, tokenizer_sha256=digest("tok")),
+            case_sha256=digest(self.case),
+        )
+
+    def row(self, **changes):
+        cfg = dict(self.case["baseline"], **changes)
+        args = intake.handoff.bundle_api.control.pick.options(self.case, cfg)
+        return dict(config=cfg, engine_sha256=digest(args))
+
+    def test_short_business_output_does_not_consume_the_only_diagnostic_place(self):
+        self.prepare([4096] * 4)
+        short, exact = self.row(max_model_len=4112), self.row(max_model_len=4225)
+        slots = self.native["slots"]
+        pick = intake.handoff.bundle_api.control.pick
+        self.assertTrue(pick.screening.fits(short["config"], True, slots, [16] * 4))
+        with self.assertRaisesRegex(ValueError, "no common"):
+            batch.plan(self.case, slots, [dict(short["config"], chunked_prefill=True)])
+        rows = [short, exact, self.row(max_model_len=5000)]
+        before = digest(rows)
+        kept, deferred = batch.shortlist(self.case, self.native, rows, 1)
+        self.assertEqual(kept, [exact])
+        self.assertEqual(digest(rows), before)
+        reason = dict(config_sha256=digest(short["config"]), reasons=["no_common_profile_batch"])
+        self.assertEqual(deferred, [reason])
+        self.assertEqual(batch.shortlist(self.case, self.native, [short], 1), ([], [reason]))
+
+    def test_joint_order_needs_enough_short_slots_for_every_replica(self):
+        self.prepare([4096, 4200, 4200, 4200], multi=True)
+        first, second = self.row(max_model_len=4225), self.row(dp=2, tp=2)
+        last = self.row(max_model_len=4226)
+        self.assertEqual(batch.shortlist(self.case, self.native, [second], 1), ([second], []))
+        kept, deferred = batch.shortlist(self.case, self.native, [first, second, last], 2)
+        self.assertEqual(kept, [first, last])
+        self.assertEqual(deferred[0]["config_sha256"], digest(second["config"]))
+        arms = [dict(self.native, name="new_optimized", config=r["config"]) for r in kept]
+        self.assertEqual(batch.from_contracts(self.case, [self.native, *arms])["width"], 1)
+
+    def test_bad_identity_invalid_scheduler_and_exhaustion_cannot_skip_a_candidate(self):
+        self.prepare([4096] * 4, multi=True)
+        good = self.row(dp=2, tp=2)
+        short = self.row(max_model_len=4112)
+        for error, native, row in (
+            ("native", dict(self.native, case_sha256=digest("another")), short),
+            ("engine", self.native, dict(short, engine_sha256=good["engine_sha256"])),
+            ("sequence_budget", self.native, self.row(max_num_batched_tokens=10)),
+        ):
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                batch.shortlist(self.case, native, [row, good], 1)
+        with patch.object(batch, "_PLACEMENTS", 0), self.assertRaisesRegex(ValueError, "exhausted"):
+            batch.shortlist(self.case, self.native, [short, good], 1)
+        self.native["slots"][0][0]["input_tokens"] += 1
+        with self.assertRaisesRegex(ValueError, "changed length"):
+            batch.shortlist(self.case, self.native, [short], 1)
 
 
 class Native(unittest.TestCase):

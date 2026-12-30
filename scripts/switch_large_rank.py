@@ -13,6 +13,7 @@ import stat
 import switch_joint as joint
 import switch_joint_rank
 from switch_joint_contract import activation_settings
+import switch_large_search
 import switch_reprofile
 import switch_space
 import switch_traffic
@@ -222,6 +223,22 @@ def _operator_review(job, case, profile, policy, model, decision):
     )
 
 
+def _space(case, reserves):
+    """Keep the original design for standalone work and other model families."""
+    if reserves is None or case["model"]["architecture"] != "qwen3_5":
+        return switch_space.enumerate_space(case)
+    require(
+        isinstance(reserves, dict)
+        and digest(reserves) == case.get("rewrite_reserves_sha256")
+        and isinstance(reserves.get("quotes"), dict),
+        "missing or different rewrite reservation",
+    )
+    # Dispatch has screened these settings against both tokenizers. Recheck
+    # their bounded design and screening demand here. joint_rank.plan then
+    # rebuilds the complete book and verifies every quote and checkpoint.
+    return switch_large_search.reviewed_space(case, reserves["quotes"])
+
+
 def rank(
     case,
     transition,
@@ -252,7 +269,7 @@ def rank(
     source = _input(profile_dir, folder=True)
     model = _input(model) if model is not None else None
     events = _events(events)
-    space = switch_space.enumerate_space(case)
+    space = _space(case, rewrite_reserves)
     count = space["baseline_estimate"]["devices"]
     linked = "rewrite_profile_sha256" in case
     capture = None
@@ -351,7 +368,15 @@ def rank(
         rejected=space["rejected"],
         scripts={
             name: script_id("switch_" + name + ".py")
-            for name in ("large_rank", "joint", "joint_rank", "joint_evidence", "profile", "space")
+            for name in (
+                "large_rank",
+                "large_search",
+                "joint",
+                "joint_rank",
+                "joint_evidence",
+                "profile",
+                "space",
+            )
         },
         diagnostic_only=True,
         operator_change_authorized=False,
