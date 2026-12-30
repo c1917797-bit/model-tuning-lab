@@ -401,7 +401,22 @@ def account(
         "require complete ordered receipts and closed leases",
     )
     workload.check(plan)
-    quote = cost.estimate(plan, price)
+    control_only = "control_study" in plan.get("preflight", {}).get("profiles", {}).get("new", {})
+    if control_only:
+        import switch_ascend_control_cost as control
+
+        require(
+            len(receipts) <= 2
+            and decision is None
+            and history_reserves is None
+            and screen_ledger is None
+            and diagnostic is None
+            and failures is None,
+            "a control study only funds two standalone sections",
+        )
+        quote = control.estimate(plan, price)
+    else:
+        quote = cost.estimate(plan, price)
     prior = _prior_executions(decision, history_reserves)
     if decision is not None:
         _handoff(decision, plan, price, quote, limit_ns, prior)
@@ -550,6 +565,9 @@ def account(
     elif plan["scope"] == "offline_engine":
         result["reasons"].append("task_unverified")
         result["fits_full_protocol"] = False
+    if control_only and n == 2:
+        result.update(next_section=None, next_section_ns=0)
+        result["reasons"].append("control_complete")
     result["eligible_for_review"] = n < 4 and not result["reasons"]
     if previous_account is not None:
         result["incremental_paid_ns"] = _continue_account(previous_account, result)

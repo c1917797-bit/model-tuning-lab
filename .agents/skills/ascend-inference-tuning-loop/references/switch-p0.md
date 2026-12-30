@@ -3,8 +3,13 @@
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
 For the supported 27B pair use [Ascend onboarding](../../../../docs/SWITCH_ASCEND_ONBOARD.md)
 to compare both snapshots, inspect the padded fixed-batch peaks and freeze the unpriced case.
+Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)
+from the pinned CPU image. Four matching layouts still need independent review.
 Review every proposed budget change. Recover the old control from [same-model records](../../../../docs/SWITCH_ASCEND_INCUMBENT.md)
 before pricing. A file digest alone cannot establish the winning control.
+With no comparable record, prepare a [source-only comparison](../../../../docs/SWITCH_ASCEND_CONTROL.md).
+Only two separately metered sections may run under a fresh grant. Never substitute
+these results for generation-to-generation performance or quality acceptance.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
 Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) and obtain any
 missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.

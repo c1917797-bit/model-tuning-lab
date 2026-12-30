@@ -291,7 +291,7 @@ def _snapshot(roots):
     return {k: (checkpoint._inventory(p), checkpoint._read(p)[1]) for k, p in roots.items()}
 
 
-def prepare(source, target, *, policy, listings, catalog=None, paths=None):
+def prepare(source, target, *, policy, listings, catalog=None, paths=None, rootfs=None):
     """Scan once per side. No cached manifests, caller-supplied measurements or launches."""
     ids = _inputs(policy, listings)
     roots = {k: intake._local(p).absolute() for k, p in zip(SIDES, (source, target))}
@@ -304,6 +304,16 @@ def prepare(source, target, *, policy, listings, catalog=None, paths=None):
     snap = _snapshot(roots)
     report = intake.intake(**roots, source_id=ids["source"], target_id=ids["target"])
     result = _assemble(roots, report, policy, listings, catalog, paths)
+    if rootfs is not None and result["action"] == "review_inputs":
+        from switch_ascend_aux_review import attach
+
+        result = attach(
+            roots["source"],
+            roots["target"],
+            rootfs=rootfs,
+            draft=result,
+            manifests=report["manifests"],
+        )
     require(snap == _snapshot(roots), "checkpoint pair changed during onboarding")
     return result
 
@@ -313,7 +323,7 @@ def main(argv=None):
     for name in SIDES:
         cli.add_argument(name, type=Path)
         cli.add_argument("--" + name + "-listing", type=Path, required=True)
-    for name in ("policy", "out", "catalog", "screen_paths"):
+    for name in ("policy", "out", "catalog", "screen_paths", "rootfs"):
         cli.add_argument(
             "--" + name.replace("_", "-"), type=Path, required=name in ("policy", "out")
         )
@@ -321,6 +331,7 @@ def main(argv=None):
     out = screen._output(args.out)
     require(
         not out.exists()
+        and (args.rootfs is None or args.rootfs.resolve() not in out.resolve().parents)
         and all(p.resolve() not in out.resolve().parents for p in (args.source, args.target)),
         "need a new output outside both checkpoints",
     )
@@ -334,6 +345,7 @@ def main(argv=None):
         policy=read(args.policy),
         listings={s: intake._local(getattr(args, s + "_listing")).read_bytes() for s in SIDES},
         catalog=read(args.catalog) if args.catalog else None,
+        rootfs=args.rootfs,
         paths={k: intake._local(v) for k, v in read(args.screen_paths).items()}
         if args.screen_paths
         else None,

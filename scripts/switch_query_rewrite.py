@@ -151,6 +151,10 @@ def _require_front(plan_data, main, coverage, *, replay=False):
 def _require_front_checks(plan_data, report, tail, *, replay=False):
     """Apply the same verified first-stage criteria at activation and report time."""
     require(
+        "control_study" not in plan_data.get("preflight", {}).get("profiles", {}).get("new", {}),
+        "standalone source comparisons have no old_best section",
+    )
+    require(
         (plan_data["scope"] == "offline_engine" or (replay and plan_data["scope"] == "fixture"))
         and report["front_gate"]
         and tail["combined_output_consistent"]

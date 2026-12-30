@@ -54,7 +54,7 @@ Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=p
 
 1. 先核对 `baseline_revision`。仅当固定分组每步令牌预算不足且没有其他已知阻断时，程序才尝试允许范围内满足两端需求的最小值，并重新筛选全部候选。保留原始值、建议值、四档主测和补测峰值。
 2. `treatments` 只保留真实引擎参数不同且同时满足筛选负载和固定分组要求的配置。只改变并发标签或批次标签的组合不重复计价。正式在线并发 1、5、8、16 仍需另外实测。
-3. 初始目录审批标志为 false。核实发布来源、两端 MTP 和视觉分支的独立参考、镜像和硬件身份。按[历史对照](SWITCH_ASCEND_INCUMBENT.md)确定旧端控制。没有合格的同模型原件时保留待验。
+3. 初始目录审批标志为 false。可选 `--rootfs` 在指定的隔离 CPU 环境下同时导出[两端 MTP 和视觉实现参考](SWITCH_ASCEND_AUX_REVIEW.md)。复核发布来源、四项参考、镜像和硬件身份。按[历史对照](SWITCH_ASCEND_INCUMBENT.md)确定旧端控制。没有合格的同模型原件时准备[独立配对](SWITCH_ASCEND_CONTROL.md)，实际测量前保留待验。
 4. 保留未计价工单摘要。按[原生参考](SWITCH_ASCEND_REFERENCES.md)、[逐层验证](SWITCH_ASCEND_STATE.md)、[短测计价](SWITCH_ASCEND_CALIBRATION.md)和[派发审核](SWITCH_ASCEND_REVIEW.md)继续。修改配置、参考或价格后，重新生成受影响的绑定。所有采集均需独立授权与现场调度。
 
 ## 真实输入的离线反例

@@ -69,6 +69,11 @@ def _winner(rows):
 
 
 def _replay(plan, doc):
+    if "control_study" in plan["preflight"]["profiles"]["new"]:
+        from switch_ascend_control_run import replay
+
+        rows, observation = replay(plan, doc)
+        return _winner(rows), observation
     receipts = doc["receipts"]
     require(
         doc["schema"] == large.SCHEMA
