@@ -441,6 +441,81 @@ def _budget(trials, bundle, limit, threshold, history_only):
     )
 
 
+def _forecast_view(row):
+    """Expose the frozen decision only, without its label, prices or private journals."""
+    selected = (
+        "candidate_ids",
+        "blocked_by",
+        "target_vetoes",
+        "exact_ids",
+        "held_sources",
+        "train_ids",
+        "fit_status",
+        "nearest_id",
+        "predictions",
+        "attempts",
+        "abstention",
+        "net_lower",
+    )
+    return dict(added=_added(row), **{k: row.get(k) for k in selected})
+
+
+def _reforecast(conflict, prefix, archive, budget, reviews, predict):
+    """Replay the first disrupted query, using only its direct, already paid inputs."""
+    key = conflict["target"]
+    target = next(t for t in prefix if t["id"] == key)
+    day = target["date"]
+    dependencies = _dependencies(target)
+    missing = set(conflict["missing_sources"])
+    through = set()
+    for trial in prefix:
+        through.add(trial["id"])
+        if trial["id"] == key:
+            break
+    paid = through - {key}
+    paid.update(k for k, first in budget["history_first_used_by"].items() if first in through)
+    require(
+        missing and missing <= dependencies <= paid <= budget["charged_card_ns"].keys(),
+        "unpaid or unrelated conflict inputs",
+    )
+    inputs = [r for k, r in archive.items() if k in dependencies]
+    require(
+        len(inputs) == len(dependencies) and all(memory.known_before(r, day) for r in inputs),
+        "unavailable conflict inputs",
+    )
+    result = dict(
+        target=key,
+        original=_forecast_view(target),
+        alternative=None,
+        recommendation_changed=None,
+        counterfactual_gain=None,
+        deployment_permitted=False,
+    )
+    # The shared budget was settled at report close. A later approval must
+    # never silently remove a veto or change a prior on the original day.
+    late = sorted(
+        k for k in dependencies if not reviews[k]["reviewed_on"] < day <= reviews[k]["review_by"]
+    )
+    if late:
+        return dict(result, status="cost_not_visible", unavailable_costs=late)
+    query = archive[key]["record"]
+
+    def rebuild(records):
+        return _forecast_view(predict(records, day, query["protocol"], query["environment"]))
+
+    if digest(rebuild(inputs)) != digest(result["original"]):
+        return dict(result, status="baseline_mismatch")
+    alternative = rebuild([r for r in inputs if r["id"] not in missing])
+    result.update(
+        status="replayed",
+        alternative=alternative,
+        recommendation_changed=(
+            result["original"]["attempts"]["calibrated"] != alternative["attempts"]["calibrated"]
+        ),
+    )
+    return result
+
+
 def holdout(
     root=memory.ROOT,
     *,
@@ -475,20 +550,15 @@ def holdout(
     archive = transfer._history(root, cutoff, archive_at=end)
     history = [row for row in archive if row["review_by"] >= end.isoformat()]
     private = {digest(case): case for case in cases or []}
+
+    def predict(records, day, protocol, environment):
+        return _forecast(records, day, protocol, environment, private, noise, cost, runtime_reviews)
+
     trials = []
     for row in history:
         record = row["record"]
         earlier = [r for r in archive if memory.known_before(r, row["date"])]
-        forecast = _forecast(
-            earlier,
-            row["date"],
-            record["protocol"],
-            record["environment"],
-            private,
-            noise,
-            cost,
-            runtime_reviews,
-        )
+        forecast = predict(earlier, row["date"], record["protocol"], record["environment"])
         sample = row["sample"]
         gain = sample["gain"] if sample["matched"] else None
         trials.append(
@@ -552,12 +622,17 @@ def holdout(
 
             budget = result["budget"]
             prefix = trials[: budget["targets"]]
+            index = {r["id"]: r for r in archive}
+            reviews = accounting["reviews"] if accounting else {}
             budget["added_risk"] = switch_transfer_risk.audit(
                 [t for t in prefix if _added(t)],
-                {r["id"]: r for r in archive},
-                accounting["reviews"] if accounting else {},
+                index,
+                reviews,
                 budget["charged_card_ns"],
                 {t["id"]: _dependencies(t) for t in prefix},
+                reforecast=lambda conflict: _reforecast(
+                    conflict, prefix, index, budget, reviews, predict
+                ),
             )
     return result
 

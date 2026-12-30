@@ -111,6 +111,24 @@ def _proposal(trial, archive):
     return digest(["weights_sha256", state]), cohort
 
 
+def _assess(proposal, day, prior, archive, reviews):
+    if proposal is None:
+        return dict(score([]), status="unverified_identity", cohort_sha256=None)
+    state, cohort = proposal
+    eligible = []
+    for old in prior.get(cohort, ()):
+        if old["checkpoint_sha256"] == state:
+            continue
+        identity = old["id"]
+        review = reviews[identity]
+        if (
+            memory.known_before(archive[identity], day)
+            and review["reviewed_on"] < day <= review["review_by"]
+        ):
+            eligible.append(old)
+    return dict(score(eligible), cohort_sha256=cohort)
+
+
 def _decisions(added, archive, reviews, charged, *, mask_dependencies=None):
     """Mask declined outcomes only in the sensitivity replay. Never refund a lease."""
     prior, result, masked = {}, {}, set()
@@ -122,28 +140,16 @@ def _decisions(added, archive, reviews, charged, *, mask_dependencies=None):
             if missing:
                 # Even a veto or a shared attempt can depend on a declined
                 # experiment. Its original forecast can no longer be assumed.
-                return result, dict(target=key, missing_sources=sorted(missing))
+                return result, dict(target=key, missing_sources=sorted(missing)), prior
         if key not in targets:
             continue
         row = targets[key]
         day = row["date"]
         proposal = _proposal(row, archive)
+        result[key] = _assess(proposal, day, prior, archive, reviews)
         if proposal is None:
-            result[key] = dict(score([]), status="unverified_identity", cohort_sha256=None)
             continue
         state, cohort = proposal
-        eligible = []
-        for old in prior.get(cohort, ()):
-            if old["checkpoint_sha256"] == state:
-                continue
-            identity = old["id"]
-            review = reviews[identity]
-            if (
-                memory.known_before(archive[identity], day)
-                and review["reviewed_on"] < day <= review["review_by"]
-            ):
-                eligible.append(old)
-        result[key] = dict(score(eligible), cohort_sha256=cohort)
         if mask_dependencies is not None and result[key]["status"] == "high_risk":
             masked.add(key)
             continue
@@ -162,7 +168,7 @@ def _decisions(added, archive, reviews, charged, *, mask_dependencies=None):
                 unsafe_or_unprofitable=row["unsafe_or_unprofitable"],
             )
         )
-    return result, None
+    return result, None, prior
 
 
 def _policy(rows, withheld, charged):
@@ -191,12 +197,23 @@ def _policy(rows, withheld, charged):
     )
 
 
-def audit(added, archive, reviews, charged, dependencies):
+def audit(added, archive, reviews, charged, dependencies, *, reforecast=None):
     """Score only the incremental decisions. Never promote a rule to the live planner."""
-    labels, _ = _decisions(added, archive, reviews, charged)
+    labels, _, _ = _decisions(added, archive, reviews, charged)
     high = {key for key, row in labels.items() if row["status"] == "high_risk"}
-    masked, conflict = _decisions(added, archive, reviews, charged, mask_dependencies=dependencies)
+    masked, conflict, prior = _decisions(
+        added, archive, reviews, charged, mask_dependencies=dependencies
+    )
     skipped = {key for key, row in masked.items() if row["status"] == "high_risk"}
+    step = reforecast(conflict) if conflict and reforecast else None
+    if step and step["alternative"] and step["alternative"]["added"]:
+        # A newly suggested transfer still faces the risk rule. Never append
+        # the logged target result to this hypothetical decision path.
+        key = conflict["target"]
+        query = dict(id=key, **step["alternative"])
+        step["alternative_risk"] = _assess(
+            _proposal(query, archive), archive[key]["date"], prior, archive, reviews
+        )
     return dict(
         schema="switch-added-risk/v1",
         scope="Added attempts on a fixed paid log. Withholding never refunds a lease.",
@@ -214,6 +231,7 @@ def audit(added, archive, reviews, charged, dependencies):
             decisions=masked,
             changed_actions=sorted((high ^ skipped).intersection(masked)),
             first_dependency_conflict=conflict,
+            reforecast=step,
             policy=None if conflict else _policy(added, skipped, charged),
         ),
         live_policy_changed=False,

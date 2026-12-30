@@ -10,6 +10,7 @@ from unittest.mock import patch
 import switch_transfer_comparison_cases as fixtures
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]):
+    import switch_joint_holdout as replay_engine
     import switch_transfer_risk as risk
 
 
@@ -18,7 +19,16 @@ digest = fixtures.digest
 
 
 class Feedback(unittest.TestCase):
-    def scenario(self, *, extra=False, unmatched=False):
+    def scenario(
+        self,
+        *,
+        extra=False,
+        unmatched=False,
+        repeat=False,
+        late_source=False,
+        last_ms=200,
+        veto=False,
+    ):
         f = fixtures.TransferComparison()
         f.setUp()
         self.addCleanup(f.doCleanups)
@@ -28,17 +38,27 @@ class Feedback(unittest.TestCase):
         for item in reviews.values():
             item["review_by"] = "2026-11-10"
         data.f.ledger.write_text(json.dumps(reviews))
-        ids = [
-            f.fx.add(
-                i, "T", weight=rev, payload=rev, ms=100 if i == 6 else 200, bad=unmatched and i == 6
+        ids = []
+        for i, rev in enumerate("ABCDD" if repeat or veto else "ABCDE", start=3):
+            ids.append(
+                f.fx.add(
+                    i,
+                    "T",
+                    weight=rev,
+                    payload=rev,
+                    ms={6: 200 if veto else 100, 7: last_ms}.get(i, 200),
+                    bad=unmatched and i == 6,
+                    transition=digest(["review", rev]) if repeat else None,
+                )
             )
-            for i, rev in enumerate("ABCDE", start=3)
-        ]
         if extra:
             ids.append(f.fx.add(8, "Other", payload="Other"))
         account = data.account(*source, *ids)
         for day, key in enumerate([*source, *ids], start=1):
             account["reviews"][key]["reviewed_on"] = f"2026-11-{day:02d}"
+        if late_source:
+            # Delay S's bill, keeping all three negative observations visible on 11/06.
+            account["reviews"][source[1]]["reviewed_on"] = "2026-11-08"
         # The fourth added target took twice as long as each of the others.
         fourth = account["entries"][5]
         for event in fourth["reservation"]["events"][2:]:
@@ -63,6 +83,7 @@ class Feedback(unittest.TestCase):
         masked = report["feedback_sensitivity"]
         self.assertEqual(masked["changed_actions"], [fifth])
         self.assertIsNone(masked["first_dependency_conflict"])
+        self.assertIsNone(masked["reforecast"])
         self.assertEqual(masked["decisions"][fifth]["prior_ids"], ids[:3])
         self.assertEqual(masked["decisions"][fifth]["status"], "high_risk")
         for policy in [*report["policies"].values(), masked["policy"]]:
@@ -80,6 +101,125 @@ class Feedback(unittest.TestCase):
         )
         self.assertIsNone(masked["policy"])
         self.assertEqual(report["policies"]["follow"]["attempts"], 5)
+        replay = masked["reforecast"]
+        self.assertEqual(replay["status"], "replayed")
+        self.assertEqual(replay["target"], ids[-1])
+        self.assertIs(replay["recommendation_changed"], False)
+        self.assertIsNone(replay["counterfactual_gain"])
+        self.assertCountEqual(replay["original"]["blocked_by"], [*ids[:3], ids[4]])
+        self.assertCountEqual(replay["alternative"]["blocked_by"], ids[:3])
+        for name in ("original", "alternative"):
+            self.assertEqual(replay[name]["abstention"], "negative_veto")
+            self.assertFalse(replay[name]["attempts"]["calibrated"])
+
+    def test_masking_the_only_exact_repeat_restores_the_calibrated_recommendation(self):
+        report, ids = self.scenario(repeat=True)
+        fourth, fifth = ids[3:]
+        masked = report["feedback_sensitivity"]
+        self.assertEqual(masked["decisions"][fourth]["status"], "high_risk")
+        self.assertEqual(
+            masked["first_dependency_conflict"], dict(target=fifth, missing_sources=[fourth])
+        )
+        self.assertIsNone(masked["policy"])
+        replay = masked["reforecast"]
+        self.assertEqual(replay["status"], "replayed")
+        self.assertEqual(replay["target"], fifth)
+        self.assertIs(replay["recommendation_changed"], True)
+        self.assertIsNone(replay["counterfactual_gain"])
+        original, alternative = replay["original"], replay["alternative"]
+        self.assertEqual(original["abstention"], "exact_history")
+        self.assertEqual(original["exact_ids"], [fourth])
+        self.assertEqual(original["blocked_by"], [])
+        self.assertFalse(original["attempts"]["calibrated"])
+        self.assertIsNone(original["predictions"]["calibrated"])
+        self.assertEqual(alternative["exact_ids"], [])
+        self.assertEqual(alternative["blocked_by"], [])
+        self.assertIsNone(alternative["abstention"])
+        self.assertEqual(alternative["train_ids"], ["exp-20261102-s"])
+        self.assertTrue(alternative["attempts"]["calibrated"])
+        self.assertGreater(alternative["predictions"]["calibrated"], 0)
+        self.assertEqual(replay["alternative_risk"]["status"], "high_risk")
+        self.assertEqual(replay["alternative_risk"]["prior_ids"], ids[:3])
+
+    def test_late_or_same_day_source_bill_prevents_a_reforecast(self):
+        for args in (dict(repeat=True), dict(extra=True)):
+            with self.subTest(**args):
+                report, ids = self.scenario(late_source=True, **args)
+                masked = report["feedback_sensitivity"]
+                self.assertIsNone(masked["policy"])
+                replay = masked["reforecast"]
+                self.assertEqual(replay["target"], ids[-1])
+                self.assertEqual(replay["status"], "cost_not_visible")
+                self.assertIsNone(replay["recommendation_changed"])
+                self.assertIsNone(replay["alternative"])
+                self.assertIsNone(replay["counterfactual_gain"])
+
+    def test_masking_a_failed_revision_does_not_erase_the_original_target_veto(self):
+        report, ids = self.scenario(veto=True)
+        masked = report["feedback_sensitivity"]
+        replay = masked["reforecast"]
+        self.assertIsNone(masked["policy"])
+        self.assertEqual(replay["status"], "replayed")
+        self.assertEqual(replay["target"], ids[4])
+        self.assertIs(replay["recommendation_changed"], True)
+        self.assertIsNone(replay["counterfactual_gain"])
+        original, alternative = replay["original"], replay["alternative"]
+        self.assertEqual(original["abstention"], "negative_veto")
+        self.assertEqual(original["blocked_by"], [ids[3]])
+        self.assertEqual(original["target_vetoes"], [ids[3]])
+        self.assertEqual(original["exact_ids"], [])
+        self.assertEqual(alternative["target_vetoes"], [])
+        self.assertEqual(alternative["blocked_by"], [])
+        self.assertTrue(alternative["attempts"]["calibrated"])
+        self.assertEqual(replay["alternative_risk"]["status"], "high_risk")
+        self.assertEqual(replay["alternative_risk"]["prior_ids"], ids[:3])
+        self.assertEqual(report["policies"]["follow"]["negative_transfer_card_ns"], 5 * LEASE)
+
+    def test_target_outcome_cannot_affect_either_forecast(self):
+        failure, _ = self.scenario(repeat=True, last_ms=200)
+        success, _ = self.scenario(repeat=True, last_ms=120)
+        expected = failure["feedback_sensitivity"]["reforecast"]
+        self.assertIs(expected["recommendation_changed"], True)
+        self.assertEqual(success["feedback_sensitivity"]["reforecast"], expected)
+
+    def test_conflict_requires_the_original_forecast_and_its_own_paid_inputs(self):
+        run = replay_engine._reforecast
+        with patch.object(replay_engine, "_reforecast", wraps=run) as observed:
+            _, ids = self.scenario(repeat=True, extra=True)
+        observed.assert_called_once()
+        conflict, prefix, archive, budget, reviews, predict = observed.call_args.args
+        self.assertEqual(conflict["target"], ids[4])
+        visits = []
+
+        def altered(records, *query):
+            visits.append([r["id"] for r in records])
+            return dict(predict(records, *query), exact_ids=[])
+
+        with patch.object(
+            sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]
+        ):
+            step = run(conflict, prefix, archive, budget, reviews, altered)
+        self.assertEqual(visits, [["exp-20261101-u", "exp-20261102-s", ids[3]]])
+        self.assertEqual(step["status"], "baseline_mismatch")
+        self.assertIsNone(step["alternative"])
+        self.assertIsNone(step["recommendation_changed"])
+        # A paid lease in the final report can still arrive too late here.
+        delayed = dict(budget["history_first_used_by"])
+        delayed["exp-20261102-s"] = ids[5]
+        with self.assertRaisesRegex(ValueError, "unpaid"):
+            run(
+                conflict,
+                prefix,
+                archive,
+                dict(budget, history_first_used_by=delayed),
+                reviews,
+                altered,
+            )
+        stale = deepcopy(archive)
+        stale[ids[3]]["available"] = stale[ids[4]]["date"]
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            run(conflict, prefix, stale, budget, reviews, altered)
+        self.assertEqual(len(visits), 1)
 
     def test_quality_mismatch_has_cost_but_no_missed_gain(self):
         report, ids = self.scenario(unmatched=True)
