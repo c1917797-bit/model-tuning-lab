@@ -36,7 +36,8 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 2. 在私有目录准备审核输入。别名文件只存三臂名到摘要的映射。时间参数使用已批准的整数秒。命令行仅供离线检查、冻结与回放，没有发请求或启动服务的选项。
 
 ~~~sh
-python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent review "$PLAN" "$ALIASES" --session-s "$SESSION" --cleanup-s "$CLEANUP" --timeout-s "$TIMEOUT" > "$REVIEW"
+python -B -I -S scripts/switch_concurrent_source.py "$ROOTFS" > "$FRONTEND"
+python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent review "$PLAN" "$ALIASES" --frontend "$FRONTEND" --session-s "$SESSION" --cleanup-s "$CLEANUP" --timeout-s "$TIMEOUT" > "$REVIEW"
 python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN" "$REVIEW" "$GRANT" "$PRIVATE_ROOT" --grant-sha256 "$GRANT_PIN" --head-sha256 "$SETTLED_HEAD"
 ~~~
 
@@ -48,4 +49,28 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 
 在基线 `5a748da45` 上，单题探针无法发出完整语料，快筛要求的参考标签也不存在。新增测试能在内存中把预热和全部 357 行原文经 HTTP 分块解析送至私有回放。合成时钟覆盖两组四档共 48 场，前段退化的反例在第 24 场停止。篡改重复行身份、输入 token、早期账目或释放记录都会阻断验收。最终释放跨过时限时保留实际卡时并拒绝通过。
 
-尚待验证真实服务版本的 token 返回能力、实际工作进程与调度方接线、精度、吞吐、显存和可释放性。若服务只给文本片段，应保留不支持原因并另验逐 token 观测方式。新入口默认不执行，不修改运行时。回退时停止派发、核清已持有的资源并撤销本次独立提交，保留私有失败记录。原有固定批量、快筛及默认关闭的 Monkeypatch 不变。
+## 核实被测服务和工作进程
+
+版本 `switch-concurrent/v2` 为生产审核增加服务端源码、逐请求收发记录和计时前后的 Rank 快照。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
+
+在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。2026-12-30 两套镜像的源码核对如下。摘要是输出按规范 JSON 编码后的 SHA-256。不能用这些公开摘要代替本轮现场检查。
+
+| vLLM Ascend | 核对文件数 | 源码清单摘要 |
+| --- | ---: | --- |
+| 0.30.0 | 13 | `e667e86cb8f22ce08a3a685fdb6984dc911f7e493e8917bf14a4bc7c2a44cd61` |
+| 0.23.0 | 12 | `8c0ea02c235ad8bf489d914e1769ddd59b15e0c38774f2a349f8354025574788` |
+
+两版 completions 路由都支持首块返回 `prompt_token_ids`，后续返回增量 `token_ids` 和汇总 usage。两版的调度间隔默认是 1，实际启动后仍要回读。MTP、流式合并或传输缓冲若使一个观测包含多个生成 token，标为 `unsupported_stream`，不能插值。0.23.0 即使开启详情也会省略值为零的缓存命中数。0.30.0 可以显式返回零。保留缺报次数，另查实际缓存配置。
+
+### 生产调用约定
+
+- 每个臂都用新进程。授权的服务管理器提供已就绪的同进程 FastAPI `app`、`engine_client`、运行在服务线程的 `engine_loop`、已核实的 `model_path`、`base_url` 和 `model`。控制线程独立运行。模型卡、监听端口和一份手写的激活字典不足以放行。只支持已有适配器能回读的配置，目前须关闭异步调度与前缀缓存。异步 HTTP 和引擎的异步调度为不同设置。
+- [前端核验](../scripts/switch_concurrent_frontend.py)读取实际引擎类及 completions 处理器的来源，复查源码清单与生效参数。仅生产受管会话在内存中临时包裹当前应用的中间件。使用[观察器](../scripts/switch_concurrent_observer.py)的单一启用开关，默认关闭。不抢读、不存正文。按 SSE 正文字节摘要把每次客户端实际观测与服务端请求体和响应体配对，允许乱序完成，拒绝遗漏、重复、串到其他服务及额外流量。预热和计时分别核对。退出时恢复原处理链，若发现外部替换，保留外部改动并拒绝通过。
+- [异步 Rank 核验](../scripts/switch_concurrent_ranks.py)通过同一 AsyncLLM 的 `collective_rpc` 运行已有只读 `inspect_rank`。在发送前和收尾后各查一次。启动记录 `before_sha256` 要取自同一工作进程启用处理前的 `state_sha256`。逐 Rank 核对源码、进程、设备、时钟域、并行坐标、实际配置和补丁。两个快照的激活摘要应独立新鲜。指定补丁时，审核命令增加 `--patch-sha256`，只允许新优化臂启用。纯配置候选保持无补丁。快照不能证明物理卡独占，仍由现场调度方核对映射及外部截止。
+- 首错诊断在停止单请求时钟后、补发下一条前执行。核对输入 ID、输出长度和同一模型的答案稳定性。回执保留阶段、出错请求摘要、已领取和已完成数。多条共同超时且无法唯一定位时不猜行号。在途请求只做取消和清理，不能追加样本或复用半轮成绩。
+
+### 失败样例和回退
+
+基线 `6c119cc21` 在并发 1、第 3 条正式输入 token 被替换时，仍会发完 357 条正式请求。修正后，含 1 条预热在内共调用 4 次，2 条正式完成，下一条停止，结算和回放均保留 `input_drift`。见 `test_bad_third_measured_input_stops_at_four_calls_including_warmup`。这只验证停止行为，不表示实测节省了相同比例的卡时。
+
+测试在内存中走过异步 RPC、ASGI 分块与处理链恢复。尚未启动真实服务，也未验证跨进程启动、授权交接和实际运行时开销。必须先按短样本核实所有权、工作进程、服务清理和精度，再比较性能。回退时停止本任务派发，确认观察器已卸载、服务资源已结清，必要时撤回此项独立提交。保留旧回执及对应提交，不修改官方框架。

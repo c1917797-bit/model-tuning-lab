@@ -18,6 +18,10 @@ import switch_probe as probe
 LIMIT = 2 * 1024 * 1024
 
 
+class UnsupportedStream(ValueError):
+    """The service did not expose a distinct event for every token."""
+
+
 def _check(ok):
     if not ok:
         raise ValueError("invalid concurrent completion")
@@ -117,11 +121,15 @@ def _stream(chunks, model, cap):
                 _ids(ids)
             if ids:
                 # Never invent inter-token intervals within a buffered response.
-                _check(len(ids) == 1 and len(output) < cap and (last is None or now > last))
+                if len(ids) != 1 or last is not None and now <= last:
+                    raise UnsupportedStream
+                _check(len(output) < cap)
                 output.extend(ids)
                 first = now if first is None else first
                 last = now
             else:
+                if choice["text"]:
+                    raise UnsupportedStream
                 _check(not choice["text"] and (finished or (not output and prompt)))
             stop_id = choice.get("stop_reason")
             if stop_id is not None:
@@ -129,6 +137,8 @@ def _stream(chunks, model, cap):
         else:
             _check(usage is not None)
         if usage is not None:
+            if not prompt:
+                raise UnsupportedStream
             _check(finished and output and prompt and type(usage) is dict)
             for name, count in (
                 ("prompt_tokens", len(prompt)),
@@ -231,6 +241,25 @@ def _exchange(address, model, deadline_ns, stop, body=None, cap=None):
         conn.close()
 
 
+def request_body(model, prompt, cap):
+    return probe.encode(
+        dict(
+            model=model,
+            prompt=prompt,
+            add_special_tokens=False,
+            echo=False,
+            temperature=0,
+            seed=0,
+            ignore_eos=False,
+            n=1,
+            max_tokens=cap,
+            return_token_ids=True,
+            stream=True,
+            stream_options=dict(include_usage=True),
+        )
+    )
+
+
 def _call(address, model, deadline_ns, stop, generation=None):
     try:
         if generation is None:
@@ -242,25 +271,11 @@ def _call(address, model, deadline_ns, stop, generation=None):
             and len(prompt.encode("utf-8")) <= LIMIT
         )
         _check(type(cap) is int and 1 <= cap < 2**31)
-        body = probe.encode(
-            dict(
-                model=model,
-                prompt=prompt,
-                add_special_tokens=False,
-                echo=False,
-                temperature=0,
-                seed=0,
-                ignore_eos=False,
-                n=1,
-                max_tokens=cap,
-                return_token_ids=True,
-                stream=True,
-                stream_options=dict(include_usage=True),
-            )
-        )
+        body = request_body(model, prompt, cap)
         _check(len(body) <= LIMIT)
         return _exchange(address, model, deadline_ns, stop, body, cap)
     except Exception as exc:
+        unsupported = isinstance(exc, UnsupportedStream)
         expired = (
             isinstance(exc, TimeoutError)
             or (isinstance(stop, threading.Event) and stop.is_set())
@@ -269,6 +284,8 @@ def _call(address, model, deadline_ns, stop, generation=None):
     # Discard the original exception context, including any body or model text.
     if expired:
         raise TimeoutError("concurrent request expired or cancelled")
+    if unsupported:
+        raise UnsupportedStream("missing token identity or separate timing events")
     raise ValueError("invalid concurrent request or response")
 
 

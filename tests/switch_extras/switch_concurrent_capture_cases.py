@@ -134,8 +134,82 @@ class Concurrent(unittest.TestCase):
             collect(data, send, 5)
         self.assertIsNone(error.exception.__context__)
         self.assertNotIn("im_start", str(error.exception))
+        self.assertEqual(
+            error.exception.diagnostic,
+            dict(reason="capture", request_sha256=next(iter(data)), started=5, completed=0),
+        )
         self.assertCountEqual(entered, list(data.values())[:5])
         self.assertCountEqual(exited, list(data.values())[1:5])
+
+    def test_only_allowlisted_rejections_cross_callback_boundary(self):
+        data = prompts(4)
+        keys, texts = list(data), list(data.values())
+        for reason in (
+            "input_drift",
+            "output_drift",
+            "output_at_limit",
+            "unsupported_stream",
+            "invalid_stream",
+            "timeout",
+            "capture",
+        ):
+            sent = []
+
+            def send(text, **kw):
+                sent.append(text)
+                if text == texts[2]:
+                    if reason == "timeout":
+                        raise TimeoutError(text)
+                    if reason == "capture":
+                        raise ValueError("input_drift")
+                    raise online.Rejected(reason) from RuntimeError(text)
+                return completion(text)
+
+            with (
+                self.subTest(reason=reason),
+                self.assertRaises(TimeoutError if reason == "timeout" else ValueError) as error,
+            ):
+                collect(data, send)
+            self.assertEqual(sent, texts[:3])
+            self.assertEqual(
+                error.exception.diagnostic,
+                dict(reason=reason, request_sha256=keys[2], started=3, completed=2),
+            )
+            self.assertIsNone(error.exception.__context__)
+            self.assertIsNone(error.exception.__cause__)
+            self.assertNotIn(texts[2], str(error.exception))
+
+        with self.assertRaises(ValueError) as invalid:
+            online.Rejected(texts[0])
+        self.assertNotIn(texts[0], str(invalid.exception))
+
+    def test_late_errors_never_replace_first_failure_or_inflate_completions(self):
+        data = prompts(12)
+        texts = list(data.values())
+        gate = threading.Barrier(5, timeout=1)
+        joined = []
+
+        def send(text, *, stop, **kw):
+            i = texts.index(text)
+            if i < 5:
+                gate.wait()
+            if i == 0:
+                return completion(text)
+            if i == 5:
+                raise online.Rejected("output_drift")
+            if stop.wait(1):
+                joined.append(i)
+            if i % 2:
+                raise TimeoutError(text)
+            return completion(text)
+
+        with self.assertRaises(ValueError) as error:
+            collect(data, send, 5)
+        self.assertCountEqual(joined, [1, 2, 3, 4])
+        self.assertEqual(
+            error.exception.diagnostic,
+            dict(reason="output_drift", request_sha256=list(data)[5], started=6, completed=1),
+        )
 
     def test_supervisor_interrupts_stalled_final_callback_and_drains(self):
         for limit in ("global", "request"):
@@ -156,9 +230,25 @@ class Concurrent(unittest.TestCase):
                     if limit == "request"
                     else dict(deadline_ns=time.perf_counter_ns() + 100_000_000)
                 )
-                with self.assertRaises(TimeoutError):
+                with self.assertRaises(TimeoutError) as error:
                     collect(data, send, **options)
                 self.assertEqual(state, [*data.values(), True, "drained"])
+                self.assertEqual(
+                    error.exception.diagnostic,
+                    dict(reason="timeout", request_sha256=list(data)[1], started=2, completed=1),
+                )
+
+    def test_shared_deadline_does_not_invent_a_first_timed_out_row(self):
+        def stalled(text, *, stop, **kw):
+            stop.wait(1)
+            return completion(text)
+
+        with self.assertRaises(TimeoutError) as error:
+            collect(prompts(7), stalled, 5, deadline_ns=time.perf_counter_ns() + 200_000_000)
+        self.assertEqual(
+            error.exception.diagnostic,
+            dict(reason="timeout", request_sha256=None, started=5, completed=0),
+        )
 
     def test_only_complete_cold_observations_can_consume_more_rows(self):
         for change in (
@@ -187,9 +277,18 @@ class Concurrent(unittest.TestCase):
                 sent.append(text)
                 return dict(completion(text), **change) if change is not None else {}
 
-            with self.subTest(change=change), self.assertRaises(ValueError):
+            with self.subTest(change=change), self.assertRaises(ValueError) as error:
                 collect(prompts(3), send)
             self.assertEqual(len(sent), 1)
+            self.assertEqual(
+                error.exception.diagnostic,
+                dict(
+                    reason="invalid_stream",
+                    request_sha256=next(iter(prompts(3))),
+                    started=1,
+                    completed=0,
+                ),
+            )
 
     def test_invalid_last_prompt_or_settings_never_send(self):
         calls = []
@@ -212,8 +311,24 @@ class Concurrent(unittest.TestCase):
             with self.subTest(opts=opts), self.assertRaises(ValueError):
                 collect(prompts(3), send, **opts)
         for bad in ({"invalid": "x"}, {digest(7): ""}, {digest(7): "\ud800"}):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(ValueError) as error:
                 collect({**prompts(2), **bad}, send)
-        with self.assertRaises(TimeoutError):
+            self.assertEqual(
+                error.exception.diagnostic,
+                dict(reason="capture", request_sha256=None, started=0, completed=0),
+            )
+        with patch.object(online.ThreadPoolExecutor, "submit", side_effect=RuntimeError("secret")):
+            with self.assertRaises(ValueError) as error:
+                collect(prompts(5), send, 5)
+        self.assertIsNone(error.exception.__context__)
+        self.assertEqual(
+            error.exception.diagnostic,
+            dict(reason="capture", request_sha256=None, started=0, completed=0),
+        )
+        with self.assertRaises(TimeoutError) as error:
             collect(prompts(1), send, deadline_ns=time.perf_counter_ns())
+        self.assertEqual(
+            error.exception.diagnostic,
+            dict(reason="timeout", request_sha256=None, started=0, completed=0),
+        )
         self.assertEqual(calls, [])

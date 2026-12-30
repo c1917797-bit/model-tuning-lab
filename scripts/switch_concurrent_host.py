@@ -1,18 +1,30 @@
 """Metered service sessions. Only a trusted in-process supervisor can supply a live owner."""
 
 from copy import deepcopy
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 import time
 
 import switch_concurrent_capture as collector
 import switch_concurrent_client as client
+import switch_concurrent_frontend as frontend
 import switch_rewrite_engine as engine
 from switch_ascend_lease import Meter, _check, _flush, _private
 from switch_auto_workload import _publish
 from switch_probe import endpoint
 from switch_query_rewrite import _load
-from switch_rewrite_concurrent import CONTROL, Matrix, PURPOSE, S, WIDTHS, corpus, sample_id
+from switch_rewrite_concurrent import (
+    CANDIDATE,
+    CONTROL,
+    INCUMBENT,
+    Matrix,
+    PURPOSE,
+    S,
+    WIDTHS,
+    corpus,
+    sample_id,
+)
 from switch_rewrite_preflight import ROLES
 from switch_trial import digest, require
 from switch_tuning import bound_sha
@@ -145,12 +157,20 @@ def _admit(matrix, meter, job, approve):
     )
 
 
-def _capture(matrix, meter, handle, body, prompts, approve):
+def _capture(matrix, meter, handle, body, prompts, approve, tap):
     job, deadline = body["job"], body["deadline_ns"]
     name, width = job["arm"], job["concurrency"]
     if meter.grant["scope"] == "ascend":
         address, model = endpoint(handle.base_url), handle.model
-        send = partial(client.request, address, model)
+
+        def send(prompt, **settings):
+            try:
+                return client.request(address, model, prompt, **settings)
+            except client.UnsupportedStream:
+                raise collector.Rejected("unsupported_stream") from None
+            except ValueError:
+                raise collector.Rejected("invalid_stream") from None
+
         identify = partial(client.identity, address, model)
     else:
         send, identify = handle.send, handle.identity
@@ -167,31 +187,46 @@ def _capture(matrix, meter, handle, body, prompts, approve):
         require(actual == matrix.approval["aliases"][name], "different served alias")
         body["alias"] = actual
 
-    def run(batch):
+    refs = matrix.plan["preflight"]["tokens"][ROLES[name]]["requests"]
+    answers = matrix.answers.copy()
+
+    def validate(row):
+        ref = refs[row["request_sha256"]]
+        if not all(row[k] == v for k, v in ref.items()):
+            raise collector.Rejected("input_drift")
+        if row["tokens"] >= matrix.plan["max_tokens"]:
+            raise collector.Rejected("output_at_limit")
+        key = (name == INCUMBENT, row["prompt_sha256"])
+        signature = (row["answer_sha256"], row["tokens"])
+        if answers.setdefault(key, signature) != signature:
+            raise collector.Rejected("output_drift")
+
+    def run(batch, phase):
         guard()
-        return collector.capture(
-            batch,
-            send=send,
-            concurrency=width,
-            max_tokens=matrix.plan["max_tokens"],
-            timeout_s=matrix.approval["timeout_s"],
-            deadline_ns=deadline,
-        )
+        if tap:
+            tap.begin()
+        try:
+            rows = collector.capture(
+                batch,
+                send=send,
+                concurrency=width,
+                max_tokens=matrix.plan["max_tokens"],
+                timeout_s=matrix.approval["timeout_s"],
+                deadline_ns=deadline,
+                validate=validate,
+            )
+        except (ValueError, TimeoutError) as exc:
+            if hasattr(exc, "diagnostic"):
+                body["diagnostic"] = dict(exc.diagnostic, phase=phase)
+            raise
+        if tap:
+            tap.seal(batch, rows, deadline)
+        return rows
 
     for _ in range(matrix.plan["warmups"]):
-        warm = run({key: prompts[key] for key in matrix.keys[:width]})
-        # Reject ineffective raw prompting before spending another full corpus.
-        refs = matrix.plan["preflight"]["tokens"][ROLES[name]]["requests"]
-        require(
-            all(
-                all(row[k] == v for k, v in refs[row["request_sha256"]].items())
-                and row["tokens"] < matrix.plan["max_tokens"]
-                for row in warm
-            ),
-            "warmup input or token limit",
-        )
+        warm = run({key: prompts[key] for key in matrix.keys[:width]}, "warmup")
         body["warmups"].append(warm)
-    body["rows"] = run(prompts)
+    body["rows"] = run(prompts, "measurement")
     guard()
 
 
@@ -223,18 +258,44 @@ def _session(matrix, meter, job, previous, prompts, factory, approve):
             matrix.plan["preflight"]["settings_sha256"][name],
             seen,
         )
+        monitor = nullcontext(None)
+        patch = rule["patch_sha256"] if name == CANDIDATE else None
+        if meter.grant["scope"] == "ascend":
+            body["frontend"] = None
+            monitor = frontend.observe(
+                handle,
+                rule["source"],
+                body["start"],
+                max_tokens=matrix.plan["max_tokens"],
+                patch_sha256=patch,
+                deadline_ns=deadline,
+            )
         try:
-            _capture(matrix, meter, handle, body, prompts, approve)
+            with monitor as tap:
+                _capture(matrix, meter, handle, body, prompts, approve, tap)
+            if tap:
+                body["frontend"] = tap.record
+                frontend.verify(
+                    tap.record,
+                    rule["source"],
+                    body["start"],
+                    [*body["warmups"], body["rows"]],
+                    seen.copy(),
+                    patch_sha256=patch,
+                )
             meter.guard()
             if time.perf_counter_ns() >= deadline:
                 raise TimeoutError
         except Exception as exc:
-            body["failure"] = "timeout" if isinstance(exc, TimeoutError) else "capture"
+            body["failure"] = body.get("diagnostic", {}).get(
+                "reason", "timeout" if isinstance(exc, TimeoutError) else "capture"
+            )
     finally:
         body["release"] = deepcopy(release())
     engine._exit(body["start"], body["release"], seen)
     if time.perf_counter_ns() >= hard or time.time_ns() >= meter.grant["expires_unix_ns"]:
         body["failure"] = "overrun"
+        body.pop("diagnostic", None)
     proof = digest(body)
     folder = _records(meter.root, meter.grant)
 

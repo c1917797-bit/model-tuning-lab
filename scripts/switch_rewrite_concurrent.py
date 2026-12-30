@@ -6,6 +6,9 @@ from pathlib import Path
 import json
 
 import switch_concurrent_metrics as metrics
+import switch_concurrent_capture as collector
+import switch_concurrent_frontend as frontend
+import switch_concurrent_source as sources
 import switch_query_rewrite as fixed
 import switch_rewrite_engine as engine
 import switch_rewrite_preflight as prep
@@ -14,7 +17,7 @@ from switch_rewrite_metrics import CONTROL, CANDIDATE, INCUMBENT, sample_id
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
-SCHEMA = "switch-concurrent/v1"
+SCHEMA = "switch-concurrent/v2"
 PURPOSE = "rewrite_concurrent"
 S = 1_000_000_000
 
@@ -56,11 +59,18 @@ def inspect(*, repeats=3, warmups=1):
     )
 
 
-def review(plan, aliases, *, session_s, cleanup_s, timeout_s):
+def review(plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch_sha256=None):
     """Freeze a separate approval boundary. An alias pin is an observed /v1/models card."""
     fixed.check(plan)
     require(plan["scope"] in ("offline_engine", "fixture"), "not a service input")
     prep.check(plan, execution=True)
+    if plan["scope"] == "offline_engine":
+        sources.checked(source)
+        require(patch_sha256 is None or bound_sha(patch_sha256), "unbound treatment")
+    else:
+        require(
+            source is None and patch_sha256 is None, "test input cannot claim a production frontend"
+        )
     prompts = corpus()
     for tokens in plan["preflight"]["tokens"].values():
         check_token_bindings(prompts, tokens["requests"])
@@ -84,6 +94,12 @@ def review(plan, aliases, *, session_s, cleanup_s, timeout_s):
             "concurrent_capture",
             "concurrent_metrics",
             "concurrent_host",
+            "concurrent_source",
+            "concurrent_observer",
+            "concurrent_frontend",
+            "concurrent_ranks",
+            "ascend_probe_worker",
+            "ascend_engine",
             "ascend_lease",
             "rewrite_engine",
             "probe",
@@ -98,6 +114,9 @@ def review(plan, aliases, *, session_s, cleanup_s, timeout_s):
         scripts=scripts,
         plan_sha256=digest(plan),
         aliases=dict(aliases),
+        source=source,
+        patch_sha256=patch_sha256,
+        images_sha256=digest(fixed._load(fixed.ROOT / "configs/switch_ascend_images.json")),
         scope="cpu_test" if plan["scope"] == "fixture" else "ascend",
         session_s=session_s,
         cleanup_s=cleanup_s,
@@ -112,6 +131,8 @@ class Matrix:
         expected = review(
             plan,
             approval["aliases"],
+            source=approval["source"],
+            patch_sha256=approval["patch_sha256"],
             **{k: approval[k] for k in ("session_s", "cleanup_s", "timeout_s")},
         )
         require(digest(approval) == digest(expected), "changed serving protocol")
@@ -124,6 +145,7 @@ class Matrix:
         self.panels = []
         self.charges = []
         self.failure = None
+        self.diagnostic = None
         self.last = 0
 
     def next_job(self):
@@ -169,7 +191,10 @@ class Matrix:
         job = self.next_job()
         require(job and digest(body["job"]) == digest(job), "out of order or blocked service round")
         require(
-            set(body) == set("job start release failure alias warmups rows deadline_ns".split()),
+            set(body)
+            == set("job start release failure alias warmups rows deadline_ns".split())
+            | ({"frontend"} if self.approval["scope"] == "ascend" else set())
+            | ({"diagnostic"} if body.get("diagnostic") is not None else set()),
             "unexpected service record",
         )
         name, width, control = job["arm"], job["concurrency"], job["control"]
@@ -190,12 +215,39 @@ class Matrix:
         )
         self.charges.append(dict(**job, card_ns=(end - start) * arm["devices"], peak_bytes=peaks))
         self.last = end
+        if "diagnostic" in body:
+            d = body["diagnostic"]
+            require(
+                type(d) is dict
+                and d.keys() == {"phase", "reason", "request_sha256", "started", "completed"}
+                and d["phase"] in ("warmup", "measurement")
+                and d["reason"] == body["failure"]
+                and d["reason"] in collector._REASONS | {"timeout", "capture"},
+                "invalid failure diagnostic",
+            )
+            batch = self.keys[:width] if d["phase"] == "warmup" else self.keys
+            require(
+                type(d["started"]) is int
+                and type(d["completed"]) is int
+                and 0 <= d["completed"] <= d["started"] <= len(batch)
+                and d["started"] - d["completed"] <= width
+                and (
+                    d["request_sha256"] is None
+                    or d["completed"] < d["started"]
+                    and d["request_sha256"] in batch[: d["started"]]
+                ),
+                "impossible first failure position",
+            )
+            self.diagnostic = d
         # finish() owns the final clock. Time can cross the cap after sealing the body.
         if end - start > self.approval["session_s"] * S:
             self.failure = "overrun"
             return
         if body["failure"] is not None:
-            require(body["failure"] in ("timeout", "capture", "overrun"), "unknown service failure")
+            require(
+                self.diagnostic or body["failure"] in ("timeout", "capture", "overrun"),
+                "unknown service failure",
+            )
             self.failure = body["failure"]
             return
         require(
@@ -210,6 +262,15 @@ class Matrix:
             require(prior <= stats["start_ns"], "overlapping warmups")
             prior = stats["end_ns"]
         stats = self._rows(body["rows"], self.keys, job)
+        if self.approval["scope"] == "ascend":
+            frontend.verify(
+                body["frontend"],
+                self.approval["source"],
+                opened,
+                [*body["warmups"], body["rows"]],
+                self.seen,
+                patch_sha256=self.approval["patch_sha256"] if name == CANDIDATE else None,
+            )
         require(
             prior <= stats["start_ns"] and stats["end_ns"] < deadline and stats["end_ns"] <= end,
             "measurement outside live lease or mixed with warmup",
@@ -234,6 +295,7 @@ class Matrix:
             required_sessions=len(self.jobs),
             next_job=self.next_job(),
             failure=self.failure,
+            diagnostic=self.diagnostic,
             comparisons=self.panels,
             charges=self.charges,
             settled_card_ns=sum(x["card_ns"] for x in self.charges),
@@ -256,6 +318,8 @@ def main(argv=None):
     freeze = sub.add_parser("review")
     freeze.add_argument("plan", type=Path)
     freeze.add_argument("aliases", type=Path)
+    freeze.add_argument("--patch-sha256", help="approved new_optimized runtime patch, if any")
+    freeze.add_argument("--frontend", type=Path, help="independently checked frontend inventory")
     for name in ("session", "cleanup", "timeout"):
         freeze.add_argument("--" + name + "-s", type=int, required=True)
     play = sub.add_parser("replay")
@@ -270,6 +334,8 @@ def main(argv=None):
         result = review(
             fixed._load(args.plan),
             fixed._load(args.aliases),
+            source=fixed._load(args.frontend) if args.frontend else None,
+            patch_sha256=args.patch_sha256,
             session_s=args.session_s,
             cleanup_s=args.cleanup_s,
             timeout_s=args.timeout_s,

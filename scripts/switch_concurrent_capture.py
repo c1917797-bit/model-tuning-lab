@@ -22,6 +22,35 @@ _FIELDS = {
 }
 _EMPTY_IDS = sha256(b"[]").hexdigest()
 _EMPTY_STREAM = sha256(b"").hexdigest()
+_REASONS = {
+    "input_drift",
+    "output_drift",
+    "output_at_limit",
+    "unsupported_stream",
+    "invalid_stream",
+}
+
+
+class Rejected(ValueError):
+    """Only these transport and comparison outcomes may cross the callback boundary."""
+
+    def __init__(self, reason):
+        if type(reason) is not str or reason not in _REASONS:
+            raise ValueError("unknown rejection category")
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _error(reason, request=None, started=0, completed=0):
+    error = (
+        TimeoutError("online capture expired or cancelled")
+        if reason == "timeout"
+        else ValueError("online capture failed")
+    )
+    error.diagnostic = dict(
+        reason=reason, request_sha256=request, started=started, completed=completed
+    )
+    return error
 
 
 def _pin(value):
@@ -32,13 +61,13 @@ def _freeze(prompts):
     requests = []
     for key, text in prompts.copy().items():
         if not (_pin(key) and type(text) is str and text):
-            raise ValueError("invalid online request identity or prompt")
+            raise _error("capture")
         try:
             pin = sha256(text.encode("utf-8")).hexdigest()
         except UnicodeError:
             pin = None
         if pin is None:
-            raise ValueError("invalid UTF-8 prompt")
+            raise _error("capture")
         requests.append((key, text, pin))
     return requests
 
@@ -64,10 +93,10 @@ def _check(row, limit, start, end):
         and row["answer_sha256"] != _EMPTY_IDS
         and row["stream_sha256"] != _EMPTY_STREAM
     ):
-        raise ValueError("invalid online completion")
+        raise Rejected("invalid_stream")
 
 
-def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
+def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns, validate=None):
     """Run one arm. The transport must bound its own I/O and cooperate with the stop event.
 
     The supervisor cancels at the first overdue request, including a stalled last request,
@@ -79,17 +108,18 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
         and type(prompts) is dict
         and len(prompts) >= concurrency
         and callable(send)
+        and (validate is None or callable(validate))
         and type(max_tokens) is int
         and 0 < max_tokens < 2**31
         and type(timeout_s) in (float, int)
         and 0 < timeout_s <= 3600
         and type(deadline_ns) is int
     ):
-        raise ValueError("invalid online capture settings")
+        raise _error("capture")
     requests = _freeze(prompts)
     timeout_ns = int(timeout_s * 10**9)
     if not timeout_ns or time.perf_counter_ns() >= deadline_ns:
-        raise TimeoutError("expired online capture")
+        raise _error("timeout")
     rows = [None] * len(requests)
     gate = threading.Barrier(concurrency)
     stop = threading.Event()
@@ -98,8 +128,24 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
     claimed = 0
     failure = None
 
+    def cancel(reason, index=None):
+        # Called under changed. Cancellation and the last accepted completion
+        # share a lock, so a late callback cannot change the diagnosis.
+        nonlocal failure
+        if failure is None:
+            key = requests[index][0] if index in active else None
+            failure = (reason, key)
+        stop.set()
+        changed.notify_all()
+
+    def expire():
+        due = min(active.values(), default=deadline_ns)
+        first = [i for i, t in active.items() if t == due]
+        cancel("timeout", first[0] if len(first) == 1 else None)
+
     def worker():
-        nonlocal claimed, failure
+        nonlocal claimed
+        i = None
         try:
             gate.wait()
             first = True
@@ -115,7 +161,8 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
                     key, text, pin = requests[i]
                     start = time.perf_counter_ns()
                     if start >= min(active.values(), default=deadline_ns):
-                        raise TimeoutError
+                        expire()
+                        return
                     due = active[i] = min(start + timeout_ns, deadline_ns)
                     claimed += 1
                     first = False
@@ -128,18 +175,29 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
                     reply = reply.copy()
                 _check(reply, max_tokens, start, end)
                 with changed:
-                    rows[i] = dict(
+                    if stop.is_set():
+                        return
+                    row = dict(
                         reply, request_sha256=key, prompt_sha256=pin, start_ns=start, end_ns=end
                     )
+                    # Check after stopping the client clock but before releasing the slot.
+                    if validate is not None:
+                        try:
+                            validate(row.copy())
+                        except Rejected as exc:
+                            cancel(exc.reason, i)
+                            return
+                    rows[i] = row
                     del active[i]
                     changed.notify_all()
         except BaseException as exc:
             # Callback exceptions may contain a prompt, an endpoint or a response body.
             with changed:
-                if failure is None:
-                    failure = TimeoutError if isinstance(exc, TimeoutError) else ValueError
-                stop.set()
-                changed.notify_all()
+                reason = "timeout" if isinstance(exc, TimeoutError) else "capture"
+                label = getattr(exc, "reason", None) if type(exc) is Rejected else None
+                if type(label) is str and label in _REASONS:
+                    reason = label
+                cancel(reason, i)
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         try:
@@ -149,16 +207,18 @@ def capture(prompts, *, send, concurrency, max_tokens, timeout_s, deadline_ns):
                 while not stop.is_set() and (claimed < len(rows) or active):
                     remaining = min(active.values(), default=deadline_ns) - time.perf_counter_ns()
                     if remaining <= 0:
-                        failure = TimeoutError
+                        expire()
                         break
                     changed.wait(min(remaining, timeout_ns) / 10**9)
+        except (RuntimeError, OSError):
+            with changed:
+                cancel("capture")
         finally:
             with changed:
                 stop.set()
                 changed.notify_all()
             gate.abort()
-    if failure is TimeoutError or time.perf_counter_ns() >= deadline_ns:
-        raise TimeoutError("online capture expired or cancelled")
-    if failure or any(row is None for row in rows):
-        raise ValueError("online capture failed")
+    completed = sum(row is not None for row in rows)
+    if failure or completed < len(rows) or time.perf_counter_ns() >= deadline_ns:
+        raise _error(*(failure or ("timeout", None)), started=claimed, completed=completed)
     return rows

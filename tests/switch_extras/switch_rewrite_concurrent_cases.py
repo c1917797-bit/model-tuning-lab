@@ -483,8 +483,51 @@ class Leases(unittest.TestCase):
 
     def test_wrong_input_stops_after_warmup(self):
         self.fault = "input"
-        self.assertEqual(self.resume()["failure"], "capture")
+        result = self.resume()
+        self.assertEqual(result["failure"], "input_drift")
+        self.assertEqual(result["diagnostic"]["phase"], "warmup")
         self.assertEqual(self.handles[0].sent, 1)
+
+    def test_bad_third_measured_input_stops_at_four_calls_including_warmup(self):
+        send = Service.send
+
+        def faulty(service, text, **kw):
+            reply = send(service, text, **kw)
+            if service.sent == 4:
+                reply["input_ids_sha256"] = digest("different-input")
+            return reply
+
+        with patch.object(Service, "send", faulty):
+            result = self.resume(sessions=48)
+        self.assertEqual(
+            result["diagnostic"],
+            dict(
+                reason="input_drift",
+                phase="measurement",
+                request_sha256=list(online.corpus())[2],
+                started=3,
+                completed=2,
+            ),
+        )
+        self.assertEqual(self.handles[0].sent, 4)
+        self.assertEqual(self.handles[0].release_count, 1)
+        self.assertEqual(self.replay(result), result)
+        self.assertEqual(self.resume(), result)
+        self.assertEqual(len(self.handles), 1)
+
+    def test_answer_drift_after_resume_stops_before_new_timing(self):
+        self.resume()
+        send = Service.send
+
+        def faulty(service, text, **kw):
+            return dict(send(service, text, **kw), answer_sha256=digest("new-result"))
+
+        with patch.object(Service, "send", faulty):
+            result = self.resume(sessions=48)
+        self.assertEqual(result["failure"], "output_drift")
+        self.assertEqual(result["diagnostic"]["phase"], "warmup")
+        self.assertEqual(self.handles[1].sent, 1)
+        self.assertEqual(self.replay(result), result)
 
     def test_alias_or_profiling_drift(self):
         self.fault = "profile"
