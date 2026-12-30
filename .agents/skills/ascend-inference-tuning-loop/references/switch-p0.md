@@ -41,6 +41,11 @@ business cells unmeasured until the original query_rewrite receipts arrive.
 earlier CPU panel before reading the repeat. Recheck all eight step numbers,
 including intermediate positions hidden by a different slowest step. Preserve
 the original vetoes. A one-family signal only supports local investigation.
+Check [simultaneous step signals and same-code controls](../../../../docs/SWITCH_GUARD_REPLAY.md)
+before prioritizing a repeat. Freeze the first-round peak position and the
+continuation policy before reading the repeat. Reprice the remaining budget
+after the first result. Report simulated decisions separately from measured
+CPU windows. Never translate them to device savings.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)

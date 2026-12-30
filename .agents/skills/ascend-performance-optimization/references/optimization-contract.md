@@ -41,6 +41,10 @@ compare matching decode indices across both panels as well as each trial's
 own peak. Check native repeat noise, worker and order effects. Keep forecasts
 separate from observed outcomes. With only negative outcomes include the
 always-negative baseline and withhold promotion.
+Use [matched controls and a frozen reference position](../../../../docs/SWITCH_GUARD_REPLAY.md)
+when several decode steps are inspected. Keep each block's positions together
+in sensitivity checks. An isolated or control-matched slowdown is insufficient
+for an operator request. Keep the original thresholds and workload in force.
 
 ## Candidate ledger
 
