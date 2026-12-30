@@ -9,11 +9,11 @@ import uuid
 
 import switch_hypic
 import switch_hypic_mix as mix
+from switch_large_search import screening_space
 import switch_memory
 import switch_pair_risk as risk
 import switch_rebase
 import switch_rewrite_separation as separation
-import switch_space
 from switch_capture import _batch
 from switch_trial import digest, require
 from switch_tuning import _finite, metrics, positive, require_fixed_clock, sha
@@ -529,7 +529,7 @@ def collect(
     blocked = set()
     planned = switch_joint_rank.plan(
         case,
-        switch_space.enumerate_space(case),
+        screening_space(case, rewrite_reserves),
         profile,
         policy,
         history,

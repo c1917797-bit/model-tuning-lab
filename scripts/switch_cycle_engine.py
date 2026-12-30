@@ -5,6 +5,7 @@ import hashlib
 import json
 import uuid
 
+import switch_cycle_recovery as recovery
 import switch_cycle_veto as veto
 import switch_joint as joint
 import switch_large_cycle as fixed
@@ -21,6 +22,7 @@ def _permit(runtime, action, **fields):
     require(
         runtime.authorize(deepcopy(request)) == digest(request), "missing exact cycle authorization"
     )
+    return request
 
 
 def _callbacks(runtime, run_id, runtime_pin, count):
@@ -127,11 +129,17 @@ def _state(
             k: script_id("switch_" + k + ".py")
             for k in (
                 "cycle_engine",
+                "cycle_recovery",
+                "reprofile_recovery",
+                "ascend_recovery",
+                "ascend_settlement",
                 "cycle_veto",
                 "large_cycle",
                 "large_dispatch",
                 "large_rank",
+                "large_search",
                 "joint",
+                "joint_evidence",
                 "joint_rank",
                 "reprofile",
                 "profile_sync",
@@ -334,6 +342,7 @@ def run(
     fixed_sha256=None,
     delivery=None,
     diagnostic_only=False,
+    reprofile_review=None,
 ):
     """One bounded invocation. The host supplies engines and decisions, never a saved winner."""
     require(
@@ -400,7 +409,7 @@ def run(
         case[joint.prefix.PIN] = digest(allocation[0]["header"])
     roots = {k: pair.inventory._local(inputs[k]) for k in ("source", "target")}
     _, entry = dispatch._admit(roots, case, inputs["catalog"], inputs.get("screen_integration"))
-    count = joint.switch_space.enumerate_space(case)["baseline_estimate"]["devices"]
+    count = joint.screening_space(case, prepared["reserves"])["baseline_estimate"]["devices"]
     runtime_pin = inputs["review"]["new_native"]["runtime_sha256"]
     refs = list(map(digest, references))
     require(
@@ -433,6 +442,9 @@ def run(
         runtime=runtime,
         case=case,
         quotes=quotes,
+    )
+    retry_review = recovery.review_input(
+        log, reprofile_review, expected_sha256, allocation, max_trials
     )
     report = dict(
         action="need_baseline",
@@ -546,24 +558,54 @@ def run(
             )
         request = rank["next_request"]
         pin = digest(request)
+        common = dict(
+            header_sha256=digest(header),
+            review_sha256=review,
+            request_sha256=pin,
+            profile_sha256=rank["profile_sha256"],
+        )
+
+        def rerank(source, stream):
+            recovered = dict(
+                tuning, receipts=[*tuning["receipts"], stream], after=None, after_events=None
+            )
+            funded = dict(replay, screen_allocation=source, screen_allocation_sha256=digest(source))
+            return ranking.rank(case, entry, **recovered, **funded)
+
+        capture = recovery.Capture(
+            attempt, case, request, replay.get("screen_allocation"), phase, rerank
+        )
+        step = None
         if log.next() is not None:
             _refuse_if_changed(log.take("started"), pin)
-            if log.next() is None:
-                return dict(report, action="interrupted")
-            step = log.take("result")
+            status = capture.replay(
+                log,
+                runtime,
+                report,
+                common,
+                retry_review,
+                request["candidate"] not in blocked and fresh < max_trials,
+                timeout_s,
+            )
+            if status is not None:
+                return status
+            attempt = capture.folder
+            if log.next() is not None:
+                step = log.take("result")
+            else:
+                authorization = capture.approval
+                run_id = authorization["run_id"]
+                retry_review = None
         else:
             if request["candidate"] in blocked:
                 return dict(report, action="review_previous_failure")
             if fresh >= max_trials:
                 return dict(report, action="paused", next_request=request)
             run_id = uuid.uuid4().hex
-            _permit(
+            authorization = _permit(
                 runtime,
                 "screen_and_reprofile",
-                header_sha256=digest(header),
-                review_sha256=review,
-                request_sha256=pin,
-                profile_sha256=rank["profile_sha256"],
+                **common,
                 run_id=run_id,
                 timeout_s=timeout_s,
                 previous_sha256=log.pin,
@@ -571,12 +613,11 @@ def run(
             if callable(getattr(runtime, "bind_trial", None)):
                 runtime.bind_trial(deepcopy(request))
             log.put("started", pin)
-            op = None
             if operator and index == 0 and rank["dominant"] == "compute":
                 require(
                     operator.keys() <= {"catalog", "config", "binding"}, "invalid operator request"
                 )
-                op = ranking._operator_review(
+                capture.operator = ranking._operator_review(
                     dict(operator, out=base / "operator"),
                     case,
                     profile,
@@ -584,6 +625,7 @@ def run(
                     model,
                     rank["decision"],
                 )
+        if step is None:
             hooks = _callbacks(runtime, run_id, runtime_pin, count)
             settlements = {}
             # Let the original funded trial validate extensions. Use the resulting
@@ -602,10 +644,9 @@ def run(
                 attempts = base / "attempts"
                 attempts.mkdir(mode=0o700, exist_ok=True)
                 ranking._input(attempts, folder=True)
-                settlements.update(
-                    settle_screen=settle("settle_screen"),
-                    settle_reprofile=settle("settle_reprofile"),
-                )
+                if capture.source is None:
+                    settlements["settle_screen"] = settle("settle_screen")
+                settlements["settle_reprofile"] = settle("settle_reprofile")
             after_paths = []
 
             def after_events(path):
@@ -613,26 +654,45 @@ def run(
                 after_paths.append(str(name))
                 return name
 
-            result = joint.trial(
-                case,
-                rank["policy"],
-                profile,
-                base_path,
-                attempt,
-                history=tuning["receipts"],
-                references=references,
-                activate=runtime.activate,
-                stream=runtime.stream,
-                run_id=run_id,
-                phase=phase,
-                model_path=model,
-                after_events=after_events if model else None,
-                attempt_dir=base / "attempts",
-                timeout_s=timeout_s,
-                **hooks,
-                **settlements,
-                **replay,
-            )
+            current, history = replay, tuning["receipts"]
+            if capture.source is not None:
+                current = dict(
+                    replay,
+                    screen_allocation=capture.source,
+                    screen_allocation_sha256=digest(capture.source),
+                )
+                history = [*history, capture.receipt]
+            try:
+                result = joint.trial(
+                    case,
+                    rank["policy"],
+                    profile,
+                    base_path,
+                    attempt,
+                    history=history,
+                    references=references,
+                    activate=runtime.activate,
+                    stream=runtime.stream,
+                    run_id=run_id,
+                    phase=phase,
+                    model_path=model,
+                    after_events=after_events if model else None,
+                    attempt_dir=base / "attempts",
+                    timeout_s=timeout_s,
+                    resume_reprofile=capture.source is not None,
+                    **hooks,
+                    **settlements,
+                    **current,
+                )
+            except Exception:
+                if (
+                    allocation is None
+                    or not callable(getattr(runtime, "failed_reprofile", None))
+                    or not (attempt / "reprofile-incident.json").is_file()
+                    or not joint.load(attempt / "reprofile-incident.json").get("released")
+                ):
+                    raise
+                return capture.failed(runtime, log, report, authorization, latest.get("closed"))
             paired = result.get("comparison") is not None
             receipt = joint.load(
                 attempt
@@ -649,7 +709,7 @@ def run(
                 "unsettled trial",
             )
             step = dict(
-                operator_review=op,
+                operator_review=capture.operator,
                 request_sha256=pin,
                 receipt_sha256=digest(receipt),
                 paired=paired,
@@ -676,6 +736,7 @@ def run(
             )
         )
         require(digest(receipt) == step["receipt_sha256"], "changed screen receipt")
+        capture.verify_result(step, receipt)
         if allocation is not None:
             closed, sha = step["closed"]
             require(digest(closed) == sha, "different closed screening lease")

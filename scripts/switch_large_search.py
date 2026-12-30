@@ -184,6 +184,54 @@ def reviewed_space(case, keys):
     return space
 
 
+def _priced_dispatch(case, reserves):
+    """Select the fixed 27B design only for an engine book bound to this target."""
+    model = case["model"]
+    entries = reserves.get("entries")
+    if not (
+        "price" in case
+        and "checkpoints" in case
+        and model.get("layer_types") == TEXT["layer_types"]
+        and model["structure"]["hidden_size"] == TEXT["hidden_size"]
+        and model["max_position_embeddings"] == TEXT["max_position_embeddings"]
+        and entries
+        and all(
+            row["plan"]["scope"] == "offline_engine"
+            and row["plan"]["preflight"]["engine_inputs_checked"] is True
+            and "operator_sha256" not in row["plan"]["arms"]["new_optimized"]
+            for row in entries
+        )
+    ):
+        return False
+    # Dispatch adds these bindings after pricing. budget.attach subsequently
+    # rebuilds every entry and validates the common controls and manifests.
+    pre = entries[0]["plan"]["preflight"]
+    target = pre["manifests"]["target"]
+    pins = {"rewrite_reserves_sha256", "screen_allocation_sha256", "rewrite_profile_sha256"}
+    return (
+        target["architecture"] == model["architecture"]
+        and target["config_sha256"] == model["config_sha256"]
+        and digest(target) == case["checkpoints"]["target"]["manifest_sha256"]
+        and digest(pre["profiles"]["new"])
+        == digest({k: v for k, v in case.items() if k not in pins})
+    )
+
+
+def screening_space(case, reserves):
+    """Use one identical design for ranking, capture authorization and replay."""
+    if reserves is None or case["model"]["architecture"] != "qwen3_5":
+        return switch_space.enumerate_space(case)
+    require(
+        isinstance(reserves, dict)
+        and digest(reserves) == case.get("rewrite_reserves_sha256")
+        and isinstance(reserves.get("quotes"), dict),
+        "missing or different rewrite reservation",
+    )
+    if not _priced_dispatch(case, reserves):
+        return switch_space.enumerate_space(case)
+    return reviewed_space(case, reserves["quotes"])
+
+
 def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     """Return bounded alternatives, not an engine configuration or an execution request."""
     result = dict(

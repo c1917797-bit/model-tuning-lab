@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from contextlib import contextmanager
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,7 @@ SCRIPTS = str(Path(__file__).resolve().parents[2] / "scripts")
 with patch.object(sys, "path", [SCRIPTS, *sys.path]):
     import switch_ascend_settlement as billing
     import switch_cycle_engine_cases as fx
+    import switch_cycle_profile_cases as profiles
 
 digest = billing.digest
 
@@ -94,6 +96,292 @@ class TestCoordinator(unittest.TestCase):
             allocation=allocation,
         )
         self.assertEqual(restored.report(), meter.report())
+
+
+class FailedReprofile(unittest.TestCase):
+    """Local source files and observed monotonic leases, with no accelerator imports."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.grant = _grant(resources=[0, 1])
+        m = self.meter = self.open()
+        self.allocation = m.allocation_for({})
+        cfg = self.cfg = dict(tp=1, pp=1, dp=2, mtp=0, prefix_cache=0, graph=0)
+        control = dict(cfg, graph=1)
+        self.req = dict(
+            step=0,
+            screen_prefix_sha256=self.allocation[1],
+            treatment=cfg,
+            control=control,
+            candidate=digest(cfg),
+        )
+        self.auth = dict(
+            action="screen_and_reprofile",
+            run_id="first",
+            request_sha256=digest(self.req),
+            review_sha256=self.grant["review_sha256"],
+            previous_sha256=digest("head"),
+            header_sha256=digest("header"),
+            profile_sha256=digest("profile"),
+            timeout_s=30,
+        )
+        m.authorize(self.auth)
+
+        @contextmanager
+        def screen(name, settings, sid):
+            proof = dict(
+                arm=name,
+                activation=settings,
+                sample_id=sid,
+                runtime_sha256=profiles.IDENTITY,
+                rank_proofs={str(i): digest([sid, i]) for i in range(2)},
+            )
+            yield proof
+            proof["released"] = True
+
+        pairs = []
+        for i in range(4):
+            pair = []
+            order = [("control", control), (digest(cfg), cfg)]
+            for name, settings in order if i % 2 == 0 else reversed(order):
+                with m.screen(screen, name, settings, digest([name, i])) as proof:
+                    pair.append(proof)
+            pairs.append(pair)
+        self.stream = dict(
+            scope="offline",
+            protocol="joint-stream/v1",
+            request_sha256=digest(self.req),
+            candidate=digest(cfg),
+            cells=[dict(pairs=pairs)],
+        )
+        self.source, _ = m.settle_screen(self.req, self.stream)
+
+    def open(self, **kw):
+        return billing.Settlement(
+            self.root, grant=self.grant, grant_sha256=digest(self.grant), approve=digest, **kw
+        )
+
+    def capture(self, m, run, *, failed=False, overlap=False):
+        session = m.profile(profiles.Session(run, self.cfg), run)
+        session.launch()
+        session.state()
+        ranks = [w.state() for w in session.workers()]
+        exits = [w.release() for w in session.workers()] + [session.release()]
+        event = dict(run_id=run, activations=ranks, releases=exits, exports=[])
+        r = billing.recovery
+        rp = r.incident.collector_api
+        plan = rp._protocol(run, profiles.IDENTITY, digest(self.cfg), 2, 2, 1, 4)
+        report = dict(
+            schema="switch-reprofile/v1",
+            status="failed",
+            stage="warmup",
+            plan=plan,
+            error_type="ValueError",
+            completed_steps=0,
+            deployment_permitted=False,
+        )
+        if overlap:
+            prompts = [dict(tokens=2, sha256=digest([i])) for i in range(2)]
+            rows, windows = [], []
+            for i, a in enumerate(ranks):
+                a.update(device=0, worker_sha256=digest(["worker", i]))
+                rows.append(
+                    dict(
+                        rank=i,
+                        replica=i,
+                        local_rank=0,
+                        device=0,
+                        physical=i,
+                        activation_sha256=a["activation_sha256"],
+                        worker_sha256=a["worker_sha256"],
+                    )
+                )
+                windows.append(
+                    dict(
+                        rank=i,
+                        device=0,
+                        tokens=2,
+                        run_id=run,
+                        phase="warmup",
+                        start_ns=20 * i + 1,
+                        end_ns=20 * i + 10,
+                        step=0,
+                    )
+                )
+            layout = dict(
+                settings=self.cfg,
+                ranks=rows,
+                prompts=prompts,
+                inputs_sha256=[digest([p["sha256"]]) for p in prompts],
+                resources=[0, 1],
+                clock_sha256=profiles.CLOCK,
+                lease_sha256=digest(m.active),
+                grant_sha256=m.pin,
+            )
+            report["overlap_failure"] = dict(
+                schema=rp.OVERLAP_SCHEMA,
+                reason="cross_replica_skew",
+                layout=layout,
+                plan_sha256=digest(plan),
+                windows=[windows],
+            )
+            event.update(layout=layout, overlap_failure_sha256=digest(report["overlap_failure"]))
+        m.observe(event)
+        if not failed:
+            return
+        report["receipt_sha256"] = digest(report)
+        folder = self.root / run
+        (folder / "after").mkdir(parents=True)
+        incident = r.incident.build(
+            self.req, r.raw(self.stream), run, "decode", "collect", "ValueError", True, report
+        )
+        for name, data in (
+            ("stream", dict(self.stream, reprofile_pending=True)),
+            ("request", self.req),
+            ("after/receipt", report),
+            ("reprofile-incident", incident),
+            ("reprofile-start", r.mark(self.req, self.stream, run, "decode", digest(self.source))),
+        ):
+            (folder / (name + ".json")).write_text(json.dumps(data), encoding="utf-8")
+        return folder, incident
+
+    def retry(self, m, *, overlap=False, name="second"):
+        folder, incident = self.capture(m, self.auth["run_id"], failed=True, overlap=overlap)
+        charged = m.report()["settled_card_ns"]
+        args = folder, self.req, self.source, self.auth
+        closed, event = m.failed_reprofile(*args)
+        self.assertEqual(charged, m.report()["settled_card_ns"])
+        self.assertIsNone(m.child)
+        with self.assertRaises(ValueError):
+            m.failed_reprofile(*args)
+        billing.verify_failure(event, closed, incident, self.auth, grant=self.grant)
+        source = self.source
+        attempt = digest(m.state["source"]["leases"][-1]["reprofile_failures"][-1])
+        review = dict(
+            attempt_sha256=attempt,
+            review_sha256=digest(["independent", attempt]),
+            allow_retry=True,
+            reviewed_ns=time.perf_counter_ns(),
+        )
+        self.source, self.stream, pin = billing.recovery.recover(
+            folder, source, digest(source), closed, digest(closed), review
+        )
+        return dict(
+            self.auth,
+            action="reprofile_only",
+            run_id=name,
+            phase="decode",
+            attempt_sha256=pin,
+            failure_review=review,
+            source_sha256=digest(self.source),
+            receipt_sha256=digest(self.stream),
+        )
+
+    def test_paid_retry_never_screens_again_and_registers_each_failure_once(self):
+        auth = self.retry(self.meter, overlap=True)
+        m = self.open(allocation=self.allocation)
+        self.assertEqual(m.authorize(auth), digest(auth))
+        with self.assertRaises(ValueError):
+            m._start("screen", "repeat")
+        with self.assertRaisesRegex(ValueError, "wrong execution purpose"):
+            m._start("reprofile_only", "repeat")
+        self.auth = auth
+        later = self.retry(m, name="third")
+        self.assertEqual(m.authorize(later), digest(later))
+        self.capture(m, "third")
+        with self.assertRaises(ValueError):
+            m.authorize(later)
+        receipt = dict(self.stream, reprofile_phase="decode", after_profile_sha256=digest("after"))
+        with self.assertRaises(ValueError):
+            m.settle_reprofile(self.req, dict(receipt, reprofile_phase="prefill"))
+        source, pin = m.settle_reprofile(self.req, receipt)
+        self.assertEqual(pin, digest(self.open().state["source"]))
+        self.assertEqual(len(source["leases"][-1]["reprofile_failures"]), 2)
+        self.assertEqual(m.report()["settlements"], 4)
+        spec = dict(hardware_sha256=self.grant["hardware_sha256"], devices=2)
+        plan = dict(scope="fixture", arms=dict(new_native=spec))
+        payload = dict(plan=plan, decision={}, price={}, limit_ns=10**11)
+        m.authorize(
+            dict(
+                action="open_register",
+                limit_ns=payload["limit_ns"],
+                plan_sha256=digest(plan),
+                decision_sha256=digest({}),
+                review_sha256=self.grant["review_sha256"],
+            )
+        )
+        with patch.object(
+            billing.budget, "account", return_value=dict(eligible_for_review=True, outstanding_ns=1)
+        ):
+            slots = m.register(payload)["task_manifest"]["leases"]
+        self.assertEqual(slots, [billing._slot(r["lease"], "screen") for r in m.state["closed"]])
+        self.assertEqual(
+            sum((s["end_ns"] - s["start_ns"]) * s["devices"] for s in slots),
+            m.report()["settled_card_ns"],
+        )
+
+    def test_review_bound_to_charge_clock_attempt_request_and_independent_approval(self):
+        m = self.meter
+        auth = self.retry(m)
+        head = m.head
+        for change in (
+            dict(run_id="first"),
+            dict(phase="prefill"),
+            dict(attempt_sha256=digest("other")),
+            dict(request_sha256=digest("other")),
+            dict(source_sha256=digest("other")),
+            dict(failure_review=dict(auth["failure_review"], allow_retry=False)),
+            dict(failure_review=dict(auth["failure_review"], reviewed_ns=1)),
+            dict(failure_review=dict(auth["failure_review"], reviewed_ns=time.time_ns())),
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                m.authorize(dict(auth, **change))
+        with self.assertRaises(ValueError):
+            m.authorize(self.auth)
+        m.approve = lambda _: digest("denied")
+        with self.assertRaisesRegex(ValueError, "unapproved"):
+            m.authorize(auth)
+        self.assertEqual(head, self.open().head)
+        self.assertTrue(billing.recovery.waiting(m.state["source"]["leases"][-1]))
+
+    def test_release_lease_event_and_overlap_are_not_interchangeable(self):
+        m = self.meter
+        folder, incident = self.capture(m, "first", failed=True, overlap=True)
+        with self.assertRaises(ValueError):
+            self.open(allocation=self.allocation).failed_reprofile(
+                folder, self.req, self.source, self.auth
+            )
+        with self.assertRaises(ValueError):
+            m.failed_reprofile(folder, self.req, dict(self.source, leases=[]), self.auth)
+        with self.assertRaises(ValueError):
+            m.failed_reprofile(folder, self.req, self.source, dict(self.auth, timeout_s=20))
+        saved = deepcopy(m.profile_event)
+        m.profile_event["exports"].append("drift")
+        with self.assertRaises(ValueError):
+            m.failed_reprofile(folder, self.req, self.source, self.auth)
+        m.profile_event = saved
+        closed, event = m.failed_reprofile(folder, self.req, self.source, self.auth)
+        for change in (
+            lambda x: x.pop("overlap_failure_sha256"),
+            lambda x: x.update(run_id="other"),
+            lambda x: x["layout"].update(lease_sha256=digest("wrong")),
+            lambda x: x["releases"][-1].update(released=False),
+            lambda x: x["activations"][0].update(rank=1),
+        ):
+            bad = deepcopy(event)
+            change(bad)
+            resealed = dict(
+                closed,
+                release_sha256=digest([closed["lease_sha256"], digest(bad), closed["end_ns"]]),
+            )
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                billing.verify_failure(bad, resealed, incident, self.auth, grant=self.grant)
+        with self.assertRaises(ValueError):
+            billing.verify_failure(
+                event, closed, incident, self.auth, grant=dict(self.grant, resources=[1, 0])
+            )
 
 
 class TestLeases(unittest.TestCase):

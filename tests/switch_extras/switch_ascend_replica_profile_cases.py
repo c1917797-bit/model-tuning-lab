@@ -279,7 +279,7 @@ class Profiles(unittest.TestCase):
             journal=journal.append,
         )
         with hooks["profile_activation"](cfg) as proof:
-            if fault:
+            if fault is True:
                 # The two replicas retain the same aggregate count. A swapped
                 # warmup distribution must fail before starting the profiler.
                 for rank, worker in enumerate(hooks["profile_step"].workers):
@@ -287,6 +287,35 @@ class Profiles(unittest.TestCase):
                     worker.read_window = lambda index, read=read, rank=rank: dict(
                         read(index), tokens=2 if rank < 2 else 8
                     )
+            elif fault:
+                # Both TP groups overlap locally and even the two envelopes overlap.
+                # No instant belongs to all four workers.
+                origin = {}
+
+                def stagger(read, rank, index):
+                    row = read(index)
+                    if row["phase"] != fault:
+                        return row
+                    base = origin.setdefault(index, row["start_ns"])
+                    a, b = [(0, 6), (5, 11), (7, 13), (8, 14)][rank]
+                    return dict(row, start_ns=base + a, end_ns=base + b)
+
+                for rank, worker in enumerate(hooks["profile_step"].workers):
+                    read = worker.read_window
+                    worker.read_window = lambda index, read=read, rank=rank: stagger(
+                        read, rank, index
+                    )
+                first = hooks["profile_step"].workers[0]
+                stop = first.stop_capture
+
+                def fail_export():
+                    try:
+                        stop()
+                    except ValueError:
+                        pass
+                    raise OSError("private export failure")
+
+                first.stop_capture = fail_export
             params = dict(
                 run_id=run,
                 identity_sha256=IDENTITY,
@@ -320,9 +349,21 @@ class Profiles(unittest.TestCase):
         )
         if fault:
             self.assertEqual(result["status"], "failed")
-            self.assertEqual(result["stage"], "warmup")
-            self.assertEqual(journal[0]["exports"], [])
-            return
+            if fault is True:
+                self.assertEqual(result["stage"], "warmup")
+                self.assertEqual(journal[0]["exports"], [])
+                self.assertNotIn("overlap_failure", result)
+                self.assertNotIn("overlap_failure_sha256", journal[0])
+                return
+            self.assertEqual(result["stage"], fault)
+            self.assertEqual(result["error_type"], "ValueError")
+            failure = rp.verify_overlap_failure(result)
+            self.assertEqual(failure["layout"], journal[0]["layout"])
+            self.assertEqual(journal[0]["overlap_failure_sha256"], digest(failure))
+            self.assertEqual(result, json.loads((self.root / run / "receipt.json").read_bytes()))
+            with self.assertRaisesRegex(ValueError, "failed collection"):
+                rp._read(self.root / run)
+            return result
         self.assertEqual(result["status"], "collected", result)
         self.assertEqual(result, rp._read(self.root / run))
         self.assertEqual(result["layout"], journal[0]["layout"])
@@ -504,3 +545,54 @@ class Profiles(unittest.TestCase):
 
     def test_bad_warmup_partition_releases_all_frontends(self):
         self.collect(2, fault=True)
+
+    def test_replica_skew_in_warmup_is_not_an_export(self):
+        raw = self.collect(2, fault="warmup")
+        proof = raw["overlap_failure"]
+        self.assertEqual(raw["completed_steps"], 0)
+        self.assertEqual(len(proof["windows"]), 1)
+        self.assertNotIn("cleanup_error_type", proof)
+
+    def test_replica_skew_in_mixed_step_replays_the_failed_prefix_only(self):
+        self.cfg["prefill_chunk"] = 2
+        raw = self.collect(2, fault="mixed")
+        self.assertEqual(raw["completed_steps"], 5)
+        proof = raw["overlap_failure"]
+        self.assertEqual(proof["cleanup_error_type"], "OSError")
+        self.assertNotIn("private export", json.dumps(raw))
+        self.assertEqual(len(proof["windows"]), 6)
+        self.assertNotIn("profile", raw)
+        with self.assertRaisesRegex(ValueError, "do not overlap"):
+            rp._check_rows(raw["plan"], proof["windows"], layout=proof["layout"], complete=False)
+        for edit in (
+            dict(stage="decode"),
+            dict(completed_steps=6),
+            dict(error_type="OSError"),
+            dict(status="collected"),
+            dict(deployment_permitted=True),
+            dict(profile={}),
+        ):
+            changed = dict(raw, **edit)
+            changed.pop("receipt_sha256")
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                rp.verify_overlap_failure(dict(changed, receipt_sha256=digest(changed)))
+        for change in (
+            lambda x: x["layout"]["ranks"][0].update(physical=99),
+            lambda x: x["layout"]["prompts"].reverse(),
+            lambda x: x["windows"][0][1].update(tokens=1),
+            lambda x: x["windows"][-1][1]["slots"][0].__setitem__(1, 0),
+            lambda x: x["windows"][-1][1].update(run_id="other"),
+            lambda x: x["windows"][-1][1].update(start_ns=x["windows"][-1][0]["end_ns"]),
+            lambda x: x["windows"][-1][0].update(end_ns=x["windows"][-1][3]["end_ns"]),
+            lambda x: x["windows"][-1][0].update(start_ns=x["windows"][-2][0]["start_ns"]),
+            lambda x: x["windows"][1].pop(),
+            lambda x: x.update(cleanup_error_type="private"),
+            lambda x: x.update(plan_sha256=digest("stale")),
+            lambda x: x.update(profile={}),
+        ):
+            changed = deepcopy(raw)
+            change(changed["overlap_failure"])
+            changed.pop("receipt_sha256")
+            changed["receipt_sha256"] = digest(changed)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rp.verify_overlap_failure(changed)

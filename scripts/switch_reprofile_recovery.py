@@ -77,10 +77,14 @@ def retry_request(plan, history, source, run_id, phase):
     return plan["requests"][-1]
 
 
-def reserve_retry(directory, request, source):
+def retry_marker(directory, request, source):
     require(directory is not None, "reprofile retry requires a persistent attempt directory")
     stamp = len(source["leases"][-1][FAILURES])
-    target = Path(directory) / f"{digest(request)}.reprofile-{stamp}.attempt"
+    return Path(directory) / f"{digest(request)}.reprofile-{stamp}.attempt"
+
+
+def reserve_retry(directory, request, source):
+    target = retry_marker(directory, request, source)
     with target.open("x", encoding="ascii") as out:
         out.write(digest(source) + "\n")
 
@@ -119,6 +123,12 @@ def verify(parent, row, seen, receipt=None):
         usage._fields(attempt, SLOT + " incident prior_sha256 review")
         record = attempt["incident"]
         incident.verify(record, row["request_sha256"], None if receipt is None else raw(receipt))
+        skew = (record["collector"] or {}).get("overlap_failure")
+        if skew is not None:
+            require(
+                skew["layout"]["lease_sha256"] == attempt["lease_sha256"],
+                "overlap failure belongs to another lease",
+            )
         require(
             record["reprofile_phase"] == failures[0]["incident"]["reprofile_phase"]
             and (child is None or child["reprofile_phase"] == record["reprofile_phase"]),

@@ -16,6 +16,7 @@ import switch_graph
 from switch_joint_contract import activation_settings
 import switch_joint_evidence as evidence
 import switch_joint_rank as rank
+from switch_large_search import screening_space
 import switch_loop
 import switch_memory
 import switch_patch
@@ -479,7 +480,7 @@ def trial(
         and profile.get("device_dominant", profile["dominant"]) == base["profile"]["dominant"],
         "baseline capture drift",
     )
-    space = switch_space.enumerate_space(case)
+    space = screening_space(case, rewrite_reserves)
     replay = dict(
         _forecasts=rank.ForecastReplay(),
         arrival_guidance=arrival_guidance,
@@ -879,7 +880,7 @@ def run(args, out):
             save(out / "report.json", report)
             return report
     require(source is not None, "provide a local profile or a transition")
-    space = switch_space.enumerate_space(case)
+    space = screening_space(case, reserves)
     count = space["baseline_estimate"]["devices"]
     linked = "rewrite_profile_sha256" in case
     require(

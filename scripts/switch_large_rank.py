@@ -13,9 +13,8 @@ import stat
 import switch_joint as joint
 import switch_joint_rank
 from switch_joint_contract import activation_settings
-import switch_large_search
+from switch_large_search import screening_space as _space
 import switch_reprofile
-import switch_space
 import switch_traffic
 import switch_weight_files
 from switch_trial import digest, require, script_id
@@ -221,22 +220,6 @@ def _operator_review(job, case, profile, policy, model, decision):
         profile_sha256=profile["evidence_sha256"],
         catalog_sha256=hashlib.sha256(catalog.read_bytes()).hexdigest(),
     )
-
-
-def _space(case, reserves):
-    """Keep the original design for standalone work and other model families."""
-    if reserves is None or case["model"]["architecture"] != "qwen3_5":
-        return switch_space.enumerate_space(case)
-    require(
-        isinstance(reserves, dict)
-        and digest(reserves) == case.get("rewrite_reserves_sha256")
-        and isinstance(reserves.get("quotes"), dict),
-        "missing or different rewrite reservation",
-    )
-    # Dispatch has screened these settings against both tokenizers. Recheck
-    # their bounded design and screening demand here. joint_rank.plan then
-    # rebuilds the complete book and verifies every quote and checkpoint.
-    return switch_large_search.reviewed_space(case, reserves["quotes"])
 
 
 def rank(

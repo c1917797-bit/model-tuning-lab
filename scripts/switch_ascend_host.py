@@ -376,6 +376,7 @@ class Runtime:
         self.snapshots = {k: _snapshot(r) for k, r in self.roots.items()}
         self.screen = self.plan = None
         self.authorize, self.register = meter.authorize, meter.register
+        self.failed_reprofile = meter.failed_reprofile
         self.settle, self.settle_screen, self.settle_reprofile = (
             meter.settle,
             meter.settle_screen,
@@ -592,7 +593,7 @@ class Runtime:
         meter = self.billing
         cfg = request["treatment"]
         require(
-            meter.action == "screen_and_reprofile"
+            meter.action in ("screen_and_reprofile", "reprofile_only")
             and meter.request["request_sha256"] == digest(request)
             and request["candidate"] == digest(cfg)
             and digest(request["control"]) == digest(self.case["baseline"]),
@@ -606,7 +607,11 @@ class Runtime:
         require(
             self.target_replicas
             and name == "new_native"
-            and meter.action == "screen_and_reprofile"
+            and (
+                meter.action == "screen_and_reprofile"
+                or meter.action == "reprofile_only"
+                and meter.active["purpose"] == "reprofile"
+            )
             and trial is not None
             and meter.request["request_sha256"] == digest(trial)
             and digest(cfg) == trial["candidate"]
@@ -981,6 +986,7 @@ def run(
             "model",
             "operator",
             "expected_sha256",
+            "reprofile_review",
             "fixed_sha256",
         }
         and not {"source", "target"}.intersection(inputs),

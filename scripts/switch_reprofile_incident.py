@@ -196,6 +196,7 @@ def _collector(event):
         "schema status plan deployment_permitted receipt_sha256 "
         + (
             "stage error_type completed_steps"
+            + (" overlap_failure" if "overlap_failure" in raw else "")
             if failed
             else "windows raw_sha256 profile collector_sha256 analyzer_sha256"
             + (" layout exports" if "layout" in raw else "")
@@ -242,6 +243,8 @@ def _collector(event):
         type(raw["completed_steps"]) is int and low <= raw["completed_steps"] <= high,
         "invalid failed collector step count",
     )
+    if "overlap_failure" in raw:
+        collector_api.verify_overlap_failure(raw)
 
 
 def build(request, receipt, run_id, phase, stage, error_type, released, collector=None):

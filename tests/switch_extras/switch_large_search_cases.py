@@ -76,11 +76,34 @@ class LargeSearch(unittest.TestCase):
         result = self.bounded(graph=[0, 1], prefill_chunk=[1024, 512, 2048])
         selected = dict(self.case["baseline"], prefill_chunk=512)
         self.assertEqual(result["candidates"], [selected])
-        book = dict(quotes={digest(selected): {}})
-        case = dict(self.case, rewrite_reserves_sha256=digest(book))
-        original = deepcopy(case)
         # Without a reviewed book, graph mode still has its ordinary first trial.
         self.assertEqual(ranking._space(self.case, None)["candidates"][0]["graph"], 1)
+        # A quote key alone must not make an ordinary rewrite into a dispatch.
+        unbound = dict(quotes={digest(selected): {}})
+        general = dict(self.case, rewrite_reserves_sha256=digest(unbound))
+        self.assertEqual(
+            ranking._space(general, unbound), planner.switch_space.enumerate_space(general)
+        )
+        book = dict(quotes=unbound["quotes"])
+        target = dict(architecture="qwen3_5", config_sha256=self.case["model"]["config_sha256"])
+        profile = dict(
+            self.case,
+            price={},
+            model=dict(self.case["model"], layer_types=planner.TEXT["layer_types"]),
+            checkpoints=dict(target=dict(manifest_sha256=digest(target))),
+        )
+        plan = dict(
+            scope="offline_engine",
+            arms=dict(new_optimized={}),
+            preflight=dict(
+                engine_inputs_checked=True,
+                manifests=dict(target=target),
+                profiles=dict(new=profile),
+            ),
+        )
+        book["entries"] = [dict(plan=plan)]
+        case = dict(profile, rewrite_reserves_sha256=digest(book))
+        original = deepcopy(case)
         rebuilt = ranking._space(case, book)
         self.assertEqual(rebuilt["candidates"], [selected])
         self.assertEqual(rebuilt["evaluated"], 1)
@@ -95,12 +118,34 @@ class LargeSearch(unittest.TestCase):
             dict(selected, prefill_chunk=2048),
             dict(selected, prefill_chunk=256),
         ):
-            changed = dict(quotes={digest(cfg): {}})
+            changed = dict(book, quotes={digest(cfg): {}})
             with self.subTest(cfg=cfg), self.assertRaisesRegex(ValueError, "bounded screening"):
                 ranking._space(dict(case, rewrite_reserves_sha256=digest(changed)), changed)
         for keys in ([], [digest(selected)] * 2, [digest(selected), digest("extra")]):
             with self.assertRaisesRegex(ValueError, "shortlist size"):
                 planner.reviewed_space(case, keys)
+        # Execution and diagnostic pins are added after prepricing.
+        funded = dict(
+            case,
+            screen_allocation_sha256=digest("header"),
+            rewrite_profile_sha256=digest("profile"),
+        )
+        self.assertEqual(ranking._space(funded, book), rebuilt)
+        for variant in (
+            dict(plan, scope="fixture"),
+            dict(plan, arms=dict(new_optimized=dict(operator_sha256=digest("op")))),
+            dict(plan, preflight=dict(plan["preflight"], engine_inputs_checked=False)),
+            dict(
+                plan,
+                preflight=dict(plan["preflight"], manifests=dict(target=dict(target, other=True))),
+            ),
+            dict(plan, preflight=dict(plan["preflight"], profiles=dict(new=self.case))),
+        ):
+            other = dict(book, entries=[dict(plan=variant)])
+            candidate = dict(case, rewrite_reserves_sha256=digest(other))
+            self.assertEqual(
+                ranking._space(candidate, other), planner.switch_space.enumerate_space(candidate)
+            )
 
     def test_screening_lengths_and_device_count_rechecked_even_with_matching_key(self):
         self.bounded(tp=[4, 2], dp=[1, 2], max_model_len=[9216, 4096])

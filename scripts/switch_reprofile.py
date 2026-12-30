@@ -1,6 +1,7 @@
 """Bounded before/after profile collection. Drivers own authorization, clocks and work."""
 
 import argparse
+import builtins
 from contextlib import contextmanager
 from copy import deepcopy
 import csv
@@ -16,9 +17,11 @@ import switch_profile as profile
 import switch_profile_chunks as chunks
 import switch_profile_export as export
 import switch_profile_feedback as feedback
+import switch_profile_sync as sync
 
 
 RECEIPT_LIMIT = 16 * 1024**2
+OVERLAP_SCHEMA = "switch-profile-overlap-failure/v1"
 
 
 def _check(ok, message):
@@ -189,9 +192,16 @@ def _layout(plan, layout):
     return counts
 
 
-def _check_rows(plan, windows, *, complete=True, layout=None, incremental=False):
+def _check_rows(
+    plan, windows, *, complete=True, layout=None, incremental=False, overlap_failure=False
+):
     schedule = _schedule(plan)
     ranks = plan["expected_ranks"]
+    if overlap_failure:
+        _check(
+            not complete and not incremental and layout is not None and windows,
+            "missing failed prefix",
+        )
     _check(
         len(windows) <= len(schedule) and (not complete or len(windows) == len(schedule)),
         "incomplete steps",
@@ -264,11 +274,62 @@ def _check_rows(plan, windows, *, complete=True, layout=None, incremental=False)
                 )
         if loads is not None:
             _check(
-                last_end <= min(r["start_ns"] for r in rows)
-                and max(r["start_ns"] for r in rows) < min(r["end_ns"] for r in rows),
+                last_end <= min(r["start_ns"] for r in rows),
                 "profiling steps do not overlap across replicas",
             )
+            if overlap_failure and index == len(windows) - 1:
+                cfg = layout["settings"]
+                sync.check_replica_skew(cfg["tp"], cfg["dp"], rows)
+            else:
+                _check(
+                    max(r["start_ns"] for r in rows) < min(r["end_ns"] for r in rows),
+                    "profiling steps do not overlap across replicas",
+                )
             last_end = max(r["end_ns"] for r in rows)
+
+
+def verify_overlap_failure(raw):
+    """Replay the entire failed prefix, without accepting it as a capture or analysis."""
+    try:
+        _check(type(raw) is dict, "malformed replica overlap failure")
+        record = dict(raw)
+        pin = record.pop("receipt_sha256")
+        proof = record["overlap_failure"]
+        plan = _protocol(**record["plan"])
+        windows, completed = proof["windows"], record["completed_steps"]
+        _check(
+            set(record)
+            == set(
+                "schema status stage plan error_type completed_steps deployment_permitted overlap_failure".split()
+            )
+            and record["schema"] == "switch-reprofile/v1"
+            and record["status"] == "failed"
+            and record["deployment_permitted"] is False
+            and record["error_type"] == "ValueError"
+            and pin == _digest(record)
+            and proof["schema"] == OVERLAP_SCHEMA
+            and proof["reason"] == "cross_replica_skew"
+            and proof["plan_sha256"] == _digest(plan) == _digest(record["plan"])
+            and set(proof) - {"cleanup_error_type"}
+            == {"schema", "reason", "plan_sha256", "layout", "windows"}
+            and type(windows) is list
+            and type(completed) is int
+            and 0 <= completed == len(windows) - 1 < len(_schedule(plan))
+            and record["stage"] == _schedule(plan)[completed],
+            "invalid replica overlap failure",
+        )
+        if "cleanup_error_type" in proof:
+            category = getattr(builtins, proof["cleanup_error_type"], None)
+            _check(
+                record["stage"] != "warmup"
+                and isinstance(category, type)
+                and issubclass(category, Exception),
+                "invalid failed export category",
+            )
+        _check_rows(plan, windows, complete=False, layout=proof["layout"], overlap_failure=True)
+        return proof
+    except (KeyError, TypeError, IndexError, AttributeError, ArithmeticError):
+        raise ValueError("malformed replica overlap failure") from None
 
 
 def _write_steps(file, plan, windows, layout):
@@ -502,6 +563,15 @@ def collect(
             completed_steps=len(windows),
             deployment_permitted=False,
         )
+        if (
+            type(exc) is ValueError
+            and layout is not None
+            and type(getattr(step, "failed_frame", None)) is list
+            and callable(getattr(step, "overlap_receipt", None))
+        ):
+            proof = step.overlap_receipt(record, layout, windows)
+            if proof is not None:
+                record["overlap_failure"] = proof
         record["receipt_sha256"] = _digest(record)
         data = _encode(record)
     _write(root / "receipt.json", data)

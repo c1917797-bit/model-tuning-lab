@@ -2,6 +2,26 @@
 
 已绑定[筛选账本](SWITCH_SCREEN_PREFIX.md)的任务，在筛选释放后可能还要做一次[独立复采](SWITCH_SCREEN_REPROFILE.md)。导出、释放、配对或归因失败时，保留已经生成的文件，先核对占用和责任边界。以下步骤只读原件并生成私有回放输入，不授权设备访问。
 
+## 在换模周期中接续
+
+[换模周期](../scripts/switch_cycle_engine.py)调用[恢复校验](../scripts/switch_cycle_recovery.py)，只对当前宿主已确认结清的独立复采生效。筛选流、开始记录、失败原件、Rank 和引擎退出记录、计量器关闭的最后一笔租约必须相符。单独的 `released=true` 不足以恢复。缺少任何必要证明时保留中断状态，核实资源后再处理。
+
+1. 运行返回 `action=reprofile_review` 时，调度方独立保存 `screen_sha256`、`reprofile_failure` 和结算摘要。核对该次尝试的 `attempt_sha256`、原请求、阶段、释放时间、失败次数与累计 `failed_card_ns`。此时没有下一项派发请求。仅查看时沿用原工单、初始空账本与研究目录，传入 `expected_sha256` 和 `max_trials=0`。
+2. 需要补采时，独立复核人按下文生成四字段 `review`，指定 `allow_retry=true`。使用原计量时钟，复核时间须晚于本次真实释放且不得在未来。调度方重新核实现场独占、剩余预算、硬截止和审批。只在这些条件满足后向原宿主传入下列选项。没有重试批准时保留失败记录，不能用新研究编号绕过待审状态。
+3. 每次重试使用新的 `run_id` 和同阶段的独立目录，例如 `trial-0000.reprofile-0001`。原始结果留在 `trial-0000`。重试同样可能失败，每次都要单独复核，旧批准无效。成功后仍只有一个筛选观测，失败开销逐笔保留。历史回放不再次执行计算。
+
+~~~python
+# failed 取自上次返回。review 和 review_pin 由独立复核方提供。
+retry_options = dict(
+    expected_sha256=failed["screen_sha256"],
+    reprofile_review=(review, review_pin),
+    max_trials=1,
+    max_sections=0,
+)
+~~~
+
+`max_trials=1` 在这次接续中只允许一次补采。周期会重算原始选择与预算，保留正式验证的费用，再申请独立的 `reprofile_only` 授权。授权不允许再发筛选请求。若本次进程在完成失败登记前异常退出，不自动接管遗留租约。下面的单独查账流程仍可用于诊断。
+
 ## 先辨认现有记录
 
 | 目录中已有的记录 | 下一步 |
@@ -55,8 +75,15 @@ python -B -X utf8 scripts/switch_loop.py joint plan ../private/case.json ../priv
 
 ## 离线复现
 
+[周期用例](../tests/switch_extras/switch_profile_cycle_cases.py)以四个合成 Rank 和本地单调时钟复现了一个漏记问题。原流程中，基线、筛选、失败复采均已结账，失败历史条数仍为零。重启只显示 `interrupted`。修复后，先让两个副本在 Decode 步错位，连续两次保留已释放的失败，再分别复核并单独重采。最终应有基线一笔、筛选一笔、失败复采两笔、成功复采一笔。原筛选结果只有一份。修改旧审批、尝试标记或失败记录后，不能恢复或复用后续成功结果。
+
+用原代码版本回放原档案。若要回退控制器，先停止本次派发并验证本次资源释放。保留全部账本和失败原件，恢复对应的控制器与独立签发的审批。不同实现的周期记录不可混用，不能删除费用后重新发起筛选。
+
 ~~~sh
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_reprofile_*cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_profile_cycle_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_settlement_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_replica_profile_cases.py' -v
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_screen_risk_cases.py' -v
 python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_cost_regime_cases.py' -v
 ~~~

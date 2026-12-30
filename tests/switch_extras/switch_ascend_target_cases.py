@@ -128,6 +128,7 @@ class Target(unittest.TestCase):
             self.assertEqual(
                 {key: item["rewrite_reserve"] for key, item in items.items()}, book["quotes"]
             )
+            self.check_scheduled_trial(out["case"], review, catalog)
             self.check_next_generation(plans["reserves"]["entries"])
             for index in (0, 1, 2, 3):
                 c = results[index]["contract"]
@@ -136,6 +137,59 @@ class Target(unittest.TestCase):
                     build()
                 c["coordinated_dp"] = not c["coordinated_dp"]
         self.f.pair.f.pair.engine.assert_not_called()
+
+    def check_scheduled_trial(self, original, review, catalog):
+        rank = host.dispatch.ranking
+        joint = rank.joint
+        roots = {k: self.f.args[k] for k in ("source", "target")}
+        # A fresh, narrower review keeps the two independently calibrated choices.
+        space = {k: [v] for k, v in original["baseline"].items()}
+        space.update(tp=[4, 2], dp=[1, 2], kv_cache_gib=[16, 8])
+        bounded = dict(original, max_candidates=2, space=space)
+        review = dict(review, case_sha256=digest(bounded))
+        job = host.dispatch.prepare(
+            **roots, case=bounded, catalog=catalog, review=review, review_sha256=digest(review)
+        )
+        case, book = job["screen_case"], job["reserves"]
+        raw = joint.switch_space.enumerate_space(case)
+        self.assertTrue(set(book["quotes"]) - set(map(digest, raw["candidates"])))
+        _, entry = host.dispatch._admit(roots, case, catalog, None)
+        path = joint.EXAMPLES / "communication"
+        # The communication fixture has no device synchronization stream.
+        with patch.object(joint.rank.feedback, "baseline_lengths", return_value=None):
+            result = rank.rank(case, entry, path, rewrite_reserves=book)
+        self.assertEqual(result["action"], "screen")
+        self.assertIn(result["next_request"]["candidate"], book["quotes"])
+        policy = result["policy"]
+        settings = joint.activation_settings(case, case["baseline"])
+        profile = joint.trace(path, 4, settings)
+        capture = dict(
+            profile=profile,
+            plan=dict(treatment_sha256=digest(settings), identity_sha256=policy["runtime_sha256"]),
+        )
+        # Stop just after collect's independent request replay, before any activation.
+        with (
+            patch.object(joint.rank.feedback, "baseline_lengths", return_value=None),
+            patch.object(joint.switch_reprofile, "_read", return_value=capture),
+            self.assertRaisesRegex(ValueError, "joint capture request budget"),
+        ):
+            joint.trial(
+                case,
+                policy,
+                profile,
+                path,
+                self.f.root / "trial",
+                history=[],
+                references=[],
+                activate=self.fail,
+                stream=self.fail,
+                profile_step=self.fail,
+                profile_capture=self.fail,
+                profile_activation=self.fail,
+                run_id="binding",
+                max_requests=1,
+                rewrite_reserves=book,
+            )
 
     def check_next_generation(self, entries):
         # A future intake supplies its own unmarked source template. Isolate

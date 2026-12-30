@@ -29,10 +29,11 @@ allocation = billing.allocation_for(prepared["reserves"])
 
 `authorize_operation(request)` 在运行器中独立复核当次审批、资源编号、时间窗、价格、模型和代码。通过才返回请求原件的 `digest`。生产中不能以摘要函数代替审批。
 
-- 将主机的 `authorize`、`register`、`settle`、`settle_screen`、`settle_reprofile` 委托给同名方法。正式派发之前调用原生预算复核。登记表中包括筛选和复采的实际开销。基线和独立质量采集记入宿主总账，不夹进性能计时。
+- 将主机的 `authorize`、`register`、`settle`、`settle_screen`、`settle_reprofile` 和 `failed_reprofile` 委托给同名方法。正式派发之前调用原生预算复核。登记表中包括筛选和复采的实际开销。基线和独立质量采集记入宿主总账，不夹进性能计时。
 - 创建引擎之前用 `billing.session(inert_owner, name, sid)` 或 `billing.profile(inert_owner, run_id)` 装饰**尚未启动**的对象。启动、就绪、退出和释放在本地 `perf_counter_ns` 时钟域内记录。引擎组时钟必须位于激活窗口中。生成期间主动调用 `billing.guard()`，并由主管进程处理阻塞调用的超时和取消。
 - 在生成和复采的审计回调中先私有持久化原件，再调用 `billing.observe(record)`。使用 `billing.screen(activate, arm, cfg, sid)` 和 `billing.quality(factory, name, arm, binding)` 管理筛选和精度会话。所有 Rank 释放记录齐全后才能认可收尾。
 - 每个执行周期结束时调用 `billing.assert_released()`，独立留存 `head_sha256` 与账本摘要。费用按每段实际占用时长乘预留资源数量收取，见 `by_purpose_card_ns`。超支保留真实数额并阻止下一次开工。
+- [失败复采结算](../scripts/switch_ascend_recovery.py)检查计量器中的实际租约、启动批准、释放摘要和原始 Rank 记录。将已付费用关联到最后一次筛选时不重复结账。只有[独立重试审核](SWITCH_REPROFILE_RECOVERY.md)通过后才能单独复采。登记正式任务时，同一筛选下按原顺序列出筛选、每笔失败复采和最终成功复采。
 - 若遇中断，先停止本次工作并按独立调度权限核实真实进程，然后调用 `billing.abort()` 保留需人工核账的状态。硬中断可留下 `.busy` 原件。启动时不会清空旧锁、根据进程号回收或把未确认释放的占用算作零。由调度方核实所有权、停机、账本末端与实际费用后再处理。不能只删除文件继续。
 - 同一段已结算的完全相同请求可在恢复后再次读取，不会重新执行或重复收费。内容不同、跨主机时钟或缺失原始释放证明时终止复核。摘要链检查分配原件和顺序，仍需外部保存最新摘要以发现整段历史被截断。
 

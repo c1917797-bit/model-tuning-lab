@@ -51,6 +51,27 @@ class SynchronizedSteps(unittest.TestCase):
         self.assertEqual(sync.validate(restored), result)
         return result
 
+    def test_local_overlap_does_not_authorize_synchronized_geometry(self):
+        for spans in (
+            [(0, 6), (5, 11), (7, 13), (8, 14)],
+            [(0, 6), (1, 6), (6, 8), (6, 9)],
+            [(0, 6), (1, 6), (7, 8), (7, 9)],
+        ):
+            rows = [dict(start_ns=a, end_ns=b) for a, b in spans]
+            sync.check_replica_skew(2, 2, rows)
+            for rank, (a, b) in enumerate(spans):
+                self.bounds[rank][2] = a, b, "prefill", 10
+            with self.assertRaises(ValueError):
+                sync.summarize(self.events, self.bounds, self.layout, "prefill")
+        for spans in (
+            [(0, 6), (6, 11), (7, 13), (8, 14)],
+            [(0, 10), (5, 11), (7, 13), (8, 14)],
+            [(0, 6), (5, 11), (7, 13)],
+        ):
+            rows = [dict(start_ns=a, end_ns=b) for a, b in spans]
+            with self.assertRaises(ValueError):
+                sync.check_replica_skew(2, 2, rows)
+
     def chunked(self, *, lengths=(5, 2, 3), chunk=2, start=4, loads=None):
         self.layout = layout(lengths=lengths)
         self.layout["settings"].update(

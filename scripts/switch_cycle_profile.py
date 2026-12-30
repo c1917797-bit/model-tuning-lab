@@ -37,6 +37,7 @@ class _Run:
         self.used = self.capturing = self.active = False
         self.workers, self.exports = [], []
         self.profile_layout = None
+        self.failed_frame = self.overlap_failure_sha256 = self.cleanup_error_type = None
         self.index = self.last_end = self.advanced = 0
 
     @contextmanager
@@ -109,6 +110,11 @@ class _Run:
                             exports=self.exports,
                             releases=exits,
                             **({"layout": self.profile_layout} if self.profile_layout else {}),
+                            **(
+                                {"overlap_failure_sha256": self.overlap_failure_sha256}
+                                if self.overlap_failure_sha256
+                                else {}
+                            ),
                         )
                     )
                 )
@@ -174,14 +180,52 @@ class _Run:
             )
             rows.append(window)
         self._guard()
-        require(
-            self.last_end <= min(r["start_ns"] for r in rows)
-            and max(r["start_ns"] for r in rows) < min(r["end_ns"] for r in rows),
-            "asynchronous or overlapping profile steps",
-        )
+        issue = "asynchronous or overlapping profile steps"
+        require(self.last_end <= min(r["start_ns"] for r in rows), issue)
+        overlaps = max(r["start_ns"] for r in rows) < min(r["end_ns"] for r in rows)
+        if not overlaps:
+            # Retain this frame only after every live worker and clock was checked.
+            # It must never advance the profiler or enter the accepted prefix.
+            try:
+                cfg = self.profile_layout["settings"]
+                rp.sync.check_replica_skew(cfg["tp"], cfg["dp"], rows)
+            except (KeyError, TypeError, ValueError):
+                raise ValueError(issue) from None
+            self.failed_frame = deepcopy(rows)
+            raise ValueError(issue)
         self.last_end = max(r["end_ns"] for r in rows)
         self.index += 1
         return rows
+
+    def overlap_receipt(self, record, layout, windows):
+        """Bind only a verified cross-replica failure to this activation's release audit."""
+        proof = dict(
+            schema=rp.OVERLAP_SCHEMA,
+            reason="cross_replica_skew",
+            plan_sha256=digest(record["plan"]),
+            layout=layout,
+            windows=[*windows, self.failed_frame],
+        )
+        if self.cleanup_error_type is not None:
+            proof["cleanup_error_type"] = self.cleanup_error_type
+        candidate = dict(record, overlap_failure=proof)
+        try:
+            rp.verify_overlap_failure(dict(candidate, receipt_sha256=digest(candidate)))
+            require(
+                self.index == len(windows)
+                and digest(layout) == digest(self.profile_layout)
+                and layout["clock_sha256"] == self.front["clock_sha256"]
+                and all(
+                    digest(worker) == digest({k: active[k] for k in worker})
+                    for worker, active in zip(layout["ranks"], self.ranks)
+                ),
+                "different failed profile workers",
+            )
+        except (ValueError, KeyError, TypeError):
+            # A malformed or locally disjoint frame remains an ordinary failure.
+            return None
+        self.overlap_failure_sha256 = digest(proof)
+        return proof
 
     def step(self):
         """switch_reprofile calls this once after each validated non-warmup window."""
@@ -220,7 +264,13 @@ class _Run:
             self.exports, errors = _finish(opened, lambda w: w.stop_capture())
             self.capturing = False
             if errors:
-                raise errors[0]
+                if self.failed_frame is None or not all(isinstance(e, Exception) for e in errors):
+                    raise errors[0]
+                # The truncated run can fail CSV export too. Keep the original error.
+                error = type(errors[0])
+                self.cleanup_error_type = (
+                    error.__name__ if error.__module__ == "builtins" else "Exception"
+                )
         self._guard()
         seen = set()
         for i, (entry, rank) in enumerate(zip(self.exports, self.ranks)):

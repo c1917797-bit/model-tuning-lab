@@ -9,6 +9,9 @@ from copy import deepcopy
 import time
 
 from switch_ascend_lease import Meter
+import switch_ascend_recovery as failed
+from switch_ascend_recovery import verify_failure as verify_failure
+import switch_reprofile_recovery as recovery
 import switch_rewrite_budget as budget
 import switch_rewrite_separation as separation
 import switch_rewrite_task as task
@@ -64,6 +67,7 @@ class Settlement(Meter):
         require(callable(approve), "need independent authorization")
         self.approve = approve
         self.action = self.request = self.pending = self.child = None
+        self.profile_event = None
         self.initial = None
         self.stamps, self.audit_pins = [], []
         if allocation is not None:
@@ -108,16 +112,17 @@ class Settlement(Meter):
 
     def authorize(self, req):
         """Never grant by hash alone. Recheck the approved action at its actual start."""
-        self.action = self.request = None
         require(
             not self.active and self.pending is None and self.child is None,
             "unsettled previous execution",
         )
+        self.action = self.request = None
         self._refresh()
         self.guard()
         require(not self.report()["pending"], "outstanding lease needs reconciliation")
         raw = deepcopy(req)
         action = raw.get("action", "benchmark")
+        reviewed = None
         item = raw["request"] if action == "patched_section" else raw
         require(item["review_sha256"] == self.grant["review_sha256"], "wrong review")
         if action in ("benchmark", "patched_section"):
@@ -141,26 +146,43 @@ class Settlement(Meter):
             )
         else:
             require(
-                action in ("baseline", "screen_and_reprofile", "open_register")
+                action in ("baseline", "screen_and_reprofile", "reprofile_only", "open_register")
                 and self.initial is not None,
                 "need a reviewed allocation",
             )
             if action != "open_register":
                 require("initial" not in self.state, "screen after formal handoff")
+            if action == "reprofile_only":
+                reviewed = failed.reviewed(self._source, raw, _now())
+            elif self._source["leases"]:
+                parent = self._source["leases"][-1]
+                require(
+                    recovery.FAILURES not in parent or "reprofile" in parent,
+                    "unresolved failed reprofile",
+                )
+        head = self.head
         require(self.approve(deepcopy(raw)) == digest(raw), "unapproved action")
+        if reviewed is not None:
+            self._refresh()
+            self.guard()
+            require(self.head == head and not self.report()["pending"], "stale failure review")
+            self.state["source"] = reviewed
+            self._save()
         self.action, self.request = action, item
         self.admission_head = self.head
-        self.last_screen = None
+        self.last_screen = raw["receipt_sha256"] if reviewed is not None else None
         self.quality_arms = set()
         return digest(raw)
 
     def _start(self, kind, sid):
         if kind == "reprofile":
             require(
-                self.action == "screen_and_reprofile"
+                self.action in ("screen_and_reprofile", "reprofile_only")
                 and self.last_screen is not None
                 and self.request["run_id"] == sid
                 and self._source["leases"]
+                and "reprofile" not in self._source["leases"][-1]
+                and _now() >= recovery.cursor(self._source["leases"][-1])
                 and self.child is None,
                 "unbound reprofile",
             )
@@ -170,7 +192,10 @@ class Settlement(Meter):
                 "screen not approved",
             )
         else:
-            require(self.action == kind, "wrong execution purpose")
+            require(
+                kind in ("baseline", "benchmark", "quality") and self.action == kind,
+                "wrong execution purpose",
+            )
         require(self.pending is None, "unreleased prior arm")
         if self.active is None:
             self._refresh()
@@ -226,6 +251,7 @@ class Settlement(Meter):
                 self.action = None
             else:
                 self.child = lease
+                self.profile_event = deepcopy(event)
         elif event.get("schema") == "switch-rewrite-engine/v1":
             kind, sid, stamp, owner = self.pending
             start, end = event["start"], event["end"]
@@ -297,6 +323,13 @@ class Settlement(Meter):
         self.last_screen = digest(receipt)
         return source, digest(source)
 
+    def failed_reprofile(self, folder, request, prior, authorization):
+        source, closed, event = failed.reconcile(self, folder, request, prior, authorization)
+        self.state["source"] = deepcopy(source)
+        self._save()
+        self.action = self.child = self.profile_event = None
+        return closed, event
+
     def settle_reprofile(self, req, receipt):
         if "synchronization" in receipt:
             from switch_profile_feedback import validate
@@ -311,10 +344,15 @@ class Settlement(Meter):
         require(
             self.child
             and not self.active
-            and self.action == "screen_and_reprofile"
+            and self.action in ("screen_and_reprofile", "reprofile_only")
             and digest(req) == self.request["request_sha256"] == receipt["request_sha256"]
             and req["step"] == len(source["leases"]) - 1
+            and "reprofile" not in source["leases"][-1]
             and receipt["reprofile_phase"] in ("prefill", "decode")
+            and (
+                self.action != "reprofile_only"
+                or receipt["reprofile_phase"] == self.request["phase"]
+            )
             and bound_sha(receipt["after_profile_sha256"])
             and digest(
                 {
@@ -340,7 +378,7 @@ class Settlement(Meter):
         )
         self.state["source"] = deepcopy(source)
         self._save()
-        self.action = self.child = None
+        self.action = self.child = self.profile_event = None
         return source, digest(source)
 
     def register(self, payload):
@@ -372,6 +410,7 @@ class Settlement(Meter):
         slots = []
         for lease in ledger["leases"]:
             slots.append(_slot(lease, "screen"))
+            slots.extend(_slot(a, "screen") for a in lease.get(recovery.FAILURES, []))
             if "reprofile" in lease:
                 slots.append(_slot(lease["reprofile"], "screen"))
         manifest = dict(

@@ -2,7 +2,7 @@
 
 在联合筛选已结束、独立复采中断时，原始筛选流只能证明筛选过程。以提交 `5f1f42db1` 的四 Rank 合成夹具为例，模拟采集器导出异常后，原件记录 `stage=export`，没有配对回执。单独重放原筛选流仍返回 `screening_pass`，已登记的 40,000,000,000,000 卡纳秒仅覆盖原筛选。该数值来自合成时钟，不能作为硬件测量。
 
-[单次失败记录](../scripts/switch_reprofile_incident.py) 使用 `switch-reprofile-incident/v1`。一次失败仅建立一份私有记录。该记录不携带租约、收费和审核决定，也不授予重新执行权限。
+[单次失败记录](../scripts/switch_reprofile_incident.py) 使用 `switch-reprofile-incident/v1`。一次失败仅建立一份私有记录。若保留了[跨副本时间错位](SWITCH_PROFILE_SYNC.md)的失败帧，布局中含租约和授权摘要。收费与审核决定仍由独立账本提供，失败原件本身不授予重新执行权限。
 
 ## 绑定的输入
 

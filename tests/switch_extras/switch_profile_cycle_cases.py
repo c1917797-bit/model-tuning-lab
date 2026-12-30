@@ -19,7 +19,15 @@ digest = cycle.digest
 
 class Worker(profiles.Worker):
     def state(self):
-        return dict(super().state(), device=self.rank % self.owner.cfg["tp"])
+        dp, tp = self.owner.cfg["dp"], self.owner.cfg["tp"]
+        return dict(
+            super().state(),
+            device=self.rank % tp,
+            local_rank=self.rank % tp,
+            replica=self.rank // tp,
+            physical=self.owner.meter.grant["resources"][self.rank],
+            **(dict(worker_sha256=digest([self.owner.run, self.rank])) if dp > 1 else {}),
+        )
 
     def stop_capture(self):
         self.stopped = True
@@ -179,6 +187,7 @@ class Funded(unittest.TestCase):
         self.authorize = self.meter.authorize
         self.settle_screen = self.meter.settle_screen
         self.settle_reprofile = self.meter.settle_reprofile
+        self.failed_reprofile = self.meter.failed_reprofile
         self.audit = self.meter.observe
 
     def approve(self, request):
@@ -243,6 +252,156 @@ class Funded(unittest.TestCase):
                 diagnostic_only=True,
                 **kwargs,
             )
+
+    def _restart(self):
+        self.meter = metering.Settlement(
+            self.root,
+            grant=self.grant,
+            grant_sha256=digest(self.grant),
+            approve=self.approve,
+            allocation=self.allocation,
+        )
+        self.runtime()
+
+    def _skew(self, **kw):
+        original = Session.step
+
+        def step(owner, run, phase, index):
+            original(owner, run, phase, index)
+            if owner.cfg["dp"] == 2 and phase == "decode":
+                # TP ranks within each replica overlap. The second replica
+                # starts only after the first has completed this same step.
+                for w in owner.members[2:]:
+                    w.window["start_ns"] += 12_000
+                    w.window["end_ns"] += 12_000
+
+        with patch.object(Session, "step", step):
+            result = self.invoke(max_trials=1, max_sections=0, **kw)
+        self.assertEqual(result["action"], "reprofile_review")
+        failed = result["reprofile_failure"]
+        self.assertEqual(failed["reason"], "cross_replica_skew")
+        self.assertEqual(failed["phase"], "decode")
+        self.assertEqual(failed["allocation_sha256"], digest(self.meter._source))
+        self.assertEqual(
+            failed["failed_card_ns"], self.meter.report()["by_purpose_card_ns"]["reprofile"]
+        )
+        self.assertFalse(result["steps"])
+        self.assertFalse(self.meter.assert_released()["pending"])
+        return result
+
+    def _review(self, pending):
+        pin = pending["reprofile_failure"]["attempt_sha256"]
+        review = dict(
+            allow_retry=True,
+            reviewed_ns=time.perf_counter_ns(),
+            review_sha256=digest(["independent test review", pin]),
+            attempt_sha256=pin,
+        )
+        return dict(
+            expected_sha256=pending["screen_sha256"], reprofile_review=(review, digest(review))
+        )
+
+    def test_paid_skew_twice_retry_after_restart_never_reissues_screen(self):
+        self.replace(patch.object(profiles, "CLOCK", digest("rank realtime clock")))
+        first = self._skew()
+        original = deepcopy(self.activations)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+        original_cost = self.meter.report()
+        self._restart()
+        self.assertEqual(
+            self.invoke(max_trials=0, max_sections=0, expected_sha256=first["screen_sha256"]),
+            first,
+        )
+        self.assertEqual(self.meter.report(), original_cost)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+        with (
+            patch.object(self, "activate", side_effect=AssertionError("repeated activation")),
+            patch.object(self, "stream", side_effect=AssertionError("repeated screen")),
+        ):
+            approval = self._review(first)
+            second = self._skew(**approval)
+            self.assertEqual(second["reprofile_failure"]["count"], 2)
+            self.assertNotEqual(first["screen_sha256"], second["screen_sha256"])
+            self._restart()
+            with self.assertRaisesRegex(ValueError, "different cycle head"):
+                self.invoke(max_trials=1, max_sections=0, **approval)
+            with self.assertRaisesRegex(ValueError, "invalid failed capture review"):
+                self.invoke(
+                    max_trials=1,
+                    max_sections=0,
+                    expected_sha256=second["screen_sha256"],
+                    reprofile_review=approval["reprofile_review"],
+                )
+            done = self.invoke(max_trials=1, max_sections=0, **self._review(second))
+            self.assertEqual(len(done["steps"]), 1)
+            self.assertIn("profile_update_sha256", done["next_request"])
+            self.assertEqual(self.activations, original)
+        self.assertEqual(
+            self.calls, ["baseline", "screen_and_reprofile", "reprofile_only", "reprofile_only"]
+        )
+        self.assertEqual(len({p.run for p in self.profiles}), 4)
+        settled = self.meter.assert_released()
+        self.assertEqual(settled["settlements"], 5)
+        self.assertEqual(
+            settled["by_purpose_card_ns"]["screen"], original_cost["by_purpose_card_ns"]["screen"]
+        )
+        (parent,) = self.meter._source["leases"]
+        child = parent["reprofile"]
+        self.assertEqual(
+            settled["by_purpose_card_ns"]["reprofile"],
+            second["reprofile_failure"]["failed_card_ns"]
+            + child["devices"] * (child["end_ns"] - child["start_ns"]),
+        )
+        self.assertEqual(len(parent["reprofile_failures"]), 2)
+        self._restart()
+        self.assertEqual(
+            self.invoke(max_trials=0, max_sections=0, expected_sha256=done["screen_sha256"]), done
+        )
+        self.assertEqual(self.meter.report(), settled)
+        markers = list((self.root / "studies" / "trial" / "attempts").glob("*.reprofile-*.attempt"))
+        self.assertEqual(len(markers), 2)
+        previous = markers[0].read_bytes()
+        markers[0].write_text(digest("different source"), encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "different reprofile reservation"):
+            self.invoke(max_trials=0, max_sections=0, expected_sha256=done["screen_sha256"])
+        markers[0].write_bytes(previous)
+        # Replacing a failed original must also invalidate replay of a later success.
+        incident = self.root / "studies" / "trial" / "trial-0000" / "reprofile-incident.json"
+        data = incident.read_bytes()
+        self.assertIn(b"cross_replica_skew", data)
+        incident.write_bytes(data.replace(b"cross_replica_skew", b"accepted"))
+        with self.assertRaises(ValueError):
+            self.invoke(max_trials=0, max_sections=0, expected_sha256=done["screen_sha256"])
+        self.assertEqual(self.meter.report(), settled)
+
+    def test_retry_needs_review_budget_and_new_authorization_before_any_launch(self):
+        pending = self._skew()
+        original = self.meter.report()
+        args = self._review(pending)
+        review, pin = args["reprofile_review"]
+        for invalid in (
+            dict(args, reprofile_review=(review, digest("different"))),
+            dict(args, expected_sha256=None),
+            dict(args, reprofile_review=(dict(review, allow_retry=False), pin)),
+        ):
+            with self.assertRaisesRegex(ValueError, "independent retry review"):
+                self.invoke(max_trials=1, max_sections=0, **invalid)
+        with patch.object(
+            cycle.recovery.pricing,
+            "admission",
+            return_value=dict(reason="insufficient_reprofile_budget"),
+        ):
+            decision = self.invoke(max_trials=1, max_sections=0, **args)
+        self.assertEqual(decision["action"], "insufficient_reprofile_budget")
+        self.assertEqual(decision["screen_sha256"], pending["screen_sha256"])
+        with patch.object(self.meter, "approve", return_value=None):
+            with self.assertRaisesRegex(ValueError, "unapproved action"):
+                self.invoke(max_trials=1, max_sections=0, **args)
+        self.assertEqual(self.meter.report(), original)
+        self.assertEqual(len(self.profiles), 2)
+        self.assertEqual(self.calls, ["baseline", "screen_and_reprofile"])
+        self.assertEqual(self.invoke(max_trials=1, max_sections=0), pending)
+        self.assertEqual(self.meter.report(), original)
 
     def test_paid_screen_changes_layout_and_replays_without_another_charge(self):
         result = self.invoke(max_trials=1, max_sections=0)

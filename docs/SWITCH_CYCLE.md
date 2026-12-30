@@ -48,12 +48,12 @@ report = switch_cycle.run(old_dir, new_dir, private_dir, engine=engine)
 | 环节 | 宿主与执行约束 |
 |---|---|
 | 授权与审计 | `authorize(request)` 独立检查操作、费用、时限、模型与用户授权，通过后才返回请求摘要。直接回显摘要只供测试。初始采集、筛选复采、登记、每个性能段和质量采集分别核准。`audit(record)` 私有持久化并返回原件摘要。 |
-| 诊断与筛选 | `open_profile` 按[多 Rank 采集](SWITCH_RANK_RUNTIME.md)提供隔离会话。`activate` 和 `stream` 按[联合实验](SWITCH_JOINT.md)执行配对请求。提供源码 `engine["model"]` 时还需 `events(folder)`。可提供 `operator` 字典，含受审的 catalog、config、binding。需要筛选账本时传 `allocation=(initial, pin)`，由 `settle_screen` 和 `settle_reprofile` 延长并结清。 |
+| 诊断与筛选 | `open_profile` 按[多 Rank 采集](SWITCH_RANK_RUNTIME.md)提供隔离会话。`activate` 和 `stream` 按[联合实验](SWITCH_JOINT.md)执行配对请求。提供源码 `engine["model"]` 时还需 `events(folder)`。可提供 `operator` 字典，含受审的 catalog、config、binding。需要筛选账本时传 `allocation=(initial, pin)`，由 `settle_screen` 和 `settle_reprofile` 延长并结清。已释放的复采异常由 `failed_reprofile` 关联原账单。 |
 | 性能 | `register(payload)` 交回独立登记的初始任务。`open_session` 提供引擎和真实工作进程。`settle` 按[四段采集](SWITCH_LARGE_CYCLE.md)返回累计账本，逐段验证实付和释放。前两段对比新原生和新优化，通过后两段对比旧最优和新优化。 |
-| 精度 | `open_quality` 提供[同步引擎质量会话](SWITCH_CYCLE_QUALITY.md)，也可传显式 `quality_activate`。先冻结标签和评分合同，另行核准合同摘要，再对旧最优、新原生和新优化分别跑三套数据各三次。未齐全不能得出精度无损结论。 |
+| 精度 | `open_quality` 提供[同步引擎质量会话](SWITCH_CYCLE_QUALITY.md)，也可传显式 `quality_activate`。先冻结标签和评分合同，另行核准合同摘要，再对旧最优、新原生和新优化分别跑三套数据各三次。未齐全不能得出精度无损结论。无业务标签时单独执行[公开诊断](SWITCH_ASCEND_PUBLIC_QUALITY.md)，配对核验 MMLU、GSM8K、HumanEval、LongBench-v2。代码判题需独立隔离授权。保留业务精度待验。 |
 | 反馈 | 重新读取原始性能、质量和结算记录，由[经验账本](../scripts/switch_large_feedback.py)独立判定。相同上下文的既往否决会拦截再次派发。即使通过也只生成审核候选。 |
 
-将 `screen_sha256` 与已有的 `fixed_sha256` 保存在目录外。续跑传相同 study，并分别使用 `expected_sha256`、`fixed_sha256`。每次最多增加 `max_trials` 个筛选及 `max_sections` 个性能段。两者同时置零可以复核已有记录。启动后无法确认收尾时返回 `interrupted`，先对账。结算中断使用同一幂等键。合成轨迹仅在显式诊断模式下可以走筛选，不能进正式派发。
+将 `screen_sha256` 与已有的 `fixed_sha256` 保存在目录外。续跑传相同 study，并分别使用 `expected_sha256`、`fixed_sha256`。每次最多增加 `max_trials` 个筛选及 `max_sections` 个性能段。两者同时置零可以复核已有记录。筛选已结算、复采失败且完整释放时返回 `reprofile_review`，按[失败记录和独立审批](SWITCH_REPROFILE_RECOVERY.md)恢复，同一筛选只记录一次。启动后无法确认收尾时返回 `interrupted`，先对账。结算中断使用同一幂等键。合成轨迹仅在显式诊断模式下可以走筛选，不能进正式派发。
 
 ## 算法如何决定下一步
 

@@ -119,6 +119,16 @@ def _work(topology, phase, decodes, lengths, plan, step):
     ), distinct_shapes
 
 
+def check_replica_skew(tp, dp, rows):
+    """Only for a failed frame. A common instant per TP group does not prove global overlap."""
+    _check(_integer(tp, 1) and _integer(dp, 2) and len(rows) == tp * dp <= 64)
+    starts = [row["start_ns"] for row in rows]
+    ends = [row["end_ns"] for row in rows]
+    _check(all(_integer(t) for t in starts + ends) and max(starts) >= min(ends))
+    for i in range(0, len(rows), tp):
+        _check(max(starts[i : i + tp]) < min(ends[i : i + tp]))
+
+
 def _geometry(tp, dp, starts, ends, work):
     fields, distinct_shapes = work
     loads, contexts = fields["replica_tokens"], fields["replica_context_tokens"]
