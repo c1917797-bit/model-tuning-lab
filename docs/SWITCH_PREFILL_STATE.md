@@ -57,6 +57,8 @@ python -B -X utf8 scripts/switch_prefill_extend.py --probe prefill-probe.json --
 
 第二组输入上，上限 1、15、16 选原生。2 至 14 的候选送审。上限 7 补测了 7＋7＋2＋1，四档都通过逐层核对。原有 7 后逐个续接的原生方案也通过。没有计时，不能据此比较性能。
 
+以上逐层对照只提供正确性证据。下一步用[配对计时与独立分析](SWITCH_PREFILL_TIMING.md)复核每个候选，查看哪些调用较少的切分需要退回原生。两份记录分开保存。
+
 ## 交付与回退边界
 
 [交付脚本](../scripts/switch_prefill_delivery.py)复用原有 GDN 源码核验、归档和双重清单校验。单开关 `MST_PREFILL_STATE_ENABLE` 默认关闭。仅当试验进程显式开关为 1，进入这个模型实例的上下文后才生效。包无全局注册，不改框架文件。只接受约定的无掩码 `input_ids`、`past_key_values` 和 `use_cache=True` 调用。自定义掩码、其他模型、其他版本及多线程服务不在范围内。

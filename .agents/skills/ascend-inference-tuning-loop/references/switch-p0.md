@@ -20,6 +20,11 @@ to verify cached multi-token blocks in separate native, disabled, enabled and
 restarted workers. Clear each history independently on test caches. Matching
 top-1 tokens alone can miss recurrent drift. Reuse an aligned native schedule
 on ties and keep unobserved lengths open. Never report fewer calls as speedup.
+For aligned schedules, [pair end-to-end CPU clocks](../../../../docs/SWITCH_PREFILL_TIMING.md)
+at each batch and per-request limit. Check native repeat noise, both process
+and order effects, and the final single-token step. Use the resulting cuts
+only for tiny-model review. A synthetic pair counts as zero completed business
+requests in the [required fixed-batch matrix](../../../../benchmarks/query_rewrite/README.md).
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)

@@ -12,6 +12,13 @@ paired stages on the original 357 requests at fixed batch 1, 5, 8 and 16.
 Before timing a cached multi-token schedule, [compare each prefix](../../../../docs/SWITCH_PREFILL_STATE.md)
 against a fresh control. Discard schedules with state or logit drift even
 when every top-1 token agrees. A failed baseline is a diagnostic control only.
+For the [tiny CPU prefill study](../../../../docs/SWITCH_PREFILL_TIMING.md),
+compare against a correct native schedule under the same token cap. Profile
+history copies, projections, convolution, recurrence and validation outside
+the timed processes. Keep other time explicit. Withhold a patch recommendation
+on noisy total latency or consistent last-step regression. Preserve all four
+original [query_rewrite receipts](../../../../benchmarks/query_rewrite/README.md)
+as separate requirements even when every synthetic comparison passes.
 
 ## Candidate ledger
 
