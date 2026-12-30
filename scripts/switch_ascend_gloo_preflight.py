@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 import sysconfig
@@ -15,6 +16,7 @@ import time
 TP = 4
 LOOPBACK = dict(GLOO_SOCKET_IFNAME="lo", GLOO_DEVICE_TRANSPORT="TCP", TORCH_GLOO_LAZY_INIT="0")
 WORKER_FAILURES = {31: "import", 32: "runtime_or_gloo", 33: "os_or_affinity", 34: "trace_contract"}
+WORKER_FAILURES[35] = "user_site"
 LAYOUT = dict(
     tp=TP,
     dtype="BF16",
@@ -43,6 +45,61 @@ def _environment():
         MKL_NUM_THREADS="1",
         OPENBLAS_NUM_THREADS="1",
     )
+
+
+class UserSiteError(RuntimeError):
+    pass
+
+
+def _standard_user_site():
+    # Do not let HOME, PYTHONUSERBASE or an activated environment select user code.
+    import pwd
+
+    uid = os.getuid()
+    if uid != os.geteuid() or os.getgid() != os.getegid():
+        raise UserSiteError
+    home = Path(pwd.getpwuid(uid).pw_dir)
+    path = sysconfig.get_path("purelib", "posix_user", vars={"userbase": str(home / ".local")})
+    return Path(path), uid
+
+
+def _checked_site(user_site):
+    if not (sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode):
+        raise UserSiteError
+    try:
+        expected, uid = _standard_user_site()
+        if not expected.is_absolute() or user_site != str(expected):
+            raise UserSiteError
+
+        def verify(path, kind):
+            info = path.lstat()
+            if (
+                not kind(info.st_mode)
+                or info.st_uid not in (0, uid)
+                or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            ):
+                raise UserSiteError
+
+        for path in (*reversed(expected.parents), expected):
+            verify(path, stat.S_ISDIR)
+        for package in ("torch", "torch/distributed", "numpy"):
+            verify(expected / package, stat.S_ISDIR)
+            verify(expected / package / "__init__.py", stat.S_ISREG)
+    except (OSError, KeyError) as exc:
+        raise UserSiteError from exc
+    return user_site
+
+
+def _packages(user_site):
+    # -S plus plain sys.path entries, never site.addsitedir or .pth processing.
+    if user_site is not None:
+        return [_checked_site(user_site)]
+    local = Path(sys.executable).parent.parent / "lib" / ("python%d.%d" % sys.version_info[:2])
+    return [
+        str(local / "site-packages"),
+        sysconfig.get_path("purelib"),
+        sysconfig.get_path("platlib"),
+    ]
 
 
 def exercise(join, rpc):
@@ -77,7 +134,7 @@ def exercise(join, rpc):
     return rpc._digest(fingerprints)
 
 
-def _worker(lane, folder, seconds):
+def _worker(lane, folder, seconds, user_site=None):
     require_loopback()
     if not (
         sys.flags.isolated
@@ -89,16 +146,7 @@ def _worker(lane, folder, seconds):
     signal.alarm(seconds)
     cpus = sorted(os.sched_getaffinity(0))
     os.sched_setaffinity(0, {cpus[lane % len(cpus)]})
-    # -S bypasses site hooks and .pth execution. Include the active venv before system packages.
-    local = Path(sys.executable).parent.parent / "lib" / ("python%d.%d" % sys.version_info[:2])
-    sys.path.extend(
-        [
-            str(Path(__file__).resolve().parent),
-            str(local / "site-packages"),
-            sysconfig.get_path("purelib"),
-            sysconfig.get_path("platlib"),
-        ]
-    )
+    sys.path.extend([str(Path(__file__).resolve().parent), *_packages(user_site)])
     sys.modules["torch_npu"] = None
     import torch
     import torch.distributed as dist
@@ -141,7 +189,7 @@ class WorkerFailure(RuntimeError):
     pass
 
 
-def _collect(folder, seconds):
+def _collect(folder, seconds, user_site=None):
     jobs = []
     deadline = time.monotonic() + seconds
     try:
@@ -161,6 +209,7 @@ def _collect(folder, seconds):
                         str(folder),
                         "--timeout-s",
                         str(seconds),
+                        *(["--user-site", user_site] if user_site is not None else []),
                     ],
                     env=_environment(),
                     stdin=subprocess.DEVNULL,
@@ -188,7 +237,7 @@ def _collect(folder, seconds):
             p.wait(timeout=2)
 
 
-def run(seconds):
+def run(seconds, user_site=None):
     if type(seconds) is not int or not 1 <= seconds <= 120:
         raise ValueError("timeout must be 1..120 seconds")
     report = dict(scope="offline_cpu", device_evidence=False, performance_measured=False)
@@ -197,8 +246,12 @@ def run(seconds):
     except (OSError, RuntimeError):
         return dict(report, status="unavailable", reason="linux_loopback_required")
     try:
+        if user_site is not None:
+            _checked_site(user_site)
         with tempfile.TemporaryDirectory() as folder:
-            result = _collect(Path(folder), seconds)
+            result = _collect(Path(folder), seconds, user_site)
+    except UserSiteError:
+        return dict(report, status="failed", reason="user_site")
     except TimeoutError:
         return dict(report, status="timeout")
     except WorkerFailure as exc:
@@ -211,6 +264,7 @@ def run(seconds):
         tp=TP,
         backend="gloo",
         interface="lo",
+        user_site_checked=user_site is not None,
         frames=2,
         drift_rejected=True,
         released=True,
@@ -221,6 +275,7 @@ def run(seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout-s", type=int, default=60)
+    parser.add_argument("--user-site", help="explicit current Linux user package directory")
     parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if not 1 <= args.timeout_s <= 120:
@@ -228,7 +283,9 @@ def main():
     if args.worker:
         lane, folder = int(args.worker[0]), Path(args.worker[1])
         try:
-            result = _worker(lane, folder, args.timeout_s)
+            result = _worker(lane, folder, args.timeout_s, args.user_site)
+        except UserSiteError:
+            return 35
         except ImportError:
             return 31
         except RuntimeError:
@@ -240,7 +297,7 @@ def main():
         with (folder / str(lane)).open("x") as out:
             json.dump(result, out)
         return 0
-    report = run(args.timeout_s)
+    report = run(args.timeout_s, args.user_site)
     print(json.dumps(report, sort_keys=True))
     return 0 if report["status"] == "passed" else 1
 

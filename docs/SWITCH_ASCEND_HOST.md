@@ -25,6 +25,8 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 ## 生成审核输入
 
+若没有三臂完整报价，可先用[独立校准](SWITCH_ASCEND_CALIBRATION.md)获取分组和各 Rank 的计时原件。遇到配置、硬件、上下文或显存不可行时保留诊断。只在调度重新确认预算且原件可核实时生成草案。详见[审核输入](SWITCH_ASCEND_REVIEW.md)。
+
 独立筛选可使用[冻结的 GSM8K 训练题](SWITCH_ASCEND_SCREEN_SOURCE.md)，按实际分词长度分配槽位，保留独立审批摘要。多进程状态重组可先做[四进程 CPU 回环预检](SWITCH_ASCEND_GLOO_PREFLIGHT.md)。两项均不产生精度得分或上卡授权。
 
 1. 从[独立原文](SWITCH_ASCEND_COHORT.md)构建筛选负载。缺目标参考时，先单独审核并结算[原生参考采集](SWITCH_ASCEND_REFERENCES.md)。再用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。多 Rank 的短样本必须先完成[上游接口核对](SWITCH_ASCEND_TRACE_INTERFACES.md)和[逐次授权与结算](SWITCH_ASCEND_TRACE_HOST.md)。缺证明先保留工单。

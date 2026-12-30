@@ -2,7 +2,9 @@
 
 import os
 from pathlib import Path
+import stat
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -11,6 +13,95 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scrip
 
 
 class GlooPreflight(unittest.TestCase):
+    def test_explicit_user_scope_is_not_an_arbitrary_search_path(self):
+        packages = Path(__file__).absolute().parent / "user" / "site-packages"
+        flags = SimpleNamespace(isolated=True, no_site=True, dont_write_bytecode=True)
+        overrides = {}
+
+        def metadata(path):
+            mode = (stat.S_IFREG | 0o644) if path.name == "__init__.py" else (stat.S_IFDIR | 0o755)
+            return overrides.get(path, SimpleNamespace(st_mode=mode, st_uid=123))
+
+        with (
+            patch.object(check, "_standard_user_site", return_value=(packages, 123)),
+            patch.object(Path, "lstat", metadata),
+            patch.object(sys, "flags", flags),
+            patch.object(check.sysconfig, "get_path", side_effect=AssertionError),
+        ):
+            expected = str(packages)
+            self.assertEqual(check._packages(expected), [expected])
+            for other in ("", "user", str(packages.parent), str(packages / ".." / packages.name)):
+                with self.assertRaises(check.UserSiteError):
+                    check._checked_site(other)
+            for path, uid, mode in (
+                (packages.parent, 123, stat.S_IFDIR | 0o775),
+                (packages, 123, stat.S_IFDIR | 0o757),
+                (packages, 700, stat.S_IFDIR | 0o755),
+                (packages / "torch", 123, stat.S_IFLNK | 0o755),
+                (packages / "torch" / "distributed", 123, stat.S_IFLNK | 0o755),
+                (packages / "numpy" / "__init__.py", 123, stat.S_IFLNK | 0o644),
+                (packages / "torch" / "__init__.py", 123, stat.S_IFREG | 0o664),
+            ):
+                overrides[path] = SimpleNamespace(st_mode=mode, st_uid=uid)
+                with self.assertRaises(check.UserSiteError):
+                    check._checked_site(expected)
+                overrides.clear()
+            for option in vars(flags):
+                with patch.object(flags, option, False), self.assertRaises(check.UserSiteError):
+                    check._checked_site(expected)
+
+    def test_standard_site_is_derived_from_current_identity_and_interpreter(self):
+        home = Path(__file__).absolute().parent / "account"
+        package = str(home / ".local" / "lib" / "python" / "site-packages")
+        pw = SimpleNamespace(getpwuid=Mock(return_value=SimpleNamespace(pw_dir=str(home))))
+        with (
+            patch.dict(sys.modules, pwd=pw),
+            patch.dict(os.environ, HOME="other", PYTHONUSERBASE="other"),
+            patch.object(os, "getuid", return_value=123, create=True),
+            patch.object(os, "geteuid", return_value=123, create=True),
+            patch.object(os, "getgid", return_value=456, create=True),
+            patch.object(os, "getegid", return_value=456, create=True),
+            patch.object(check.sysconfig, "get_path", return_value=package) as paths,
+        ):
+            self.assertEqual(check._standard_user_site(), (Path(package), 123))
+            pw.getpwuid.assert_called_once_with(123)
+            paths.assert_called_once_with(
+                "purelib", "posix_user", vars={"userbase": str(home / ".local")}
+            )
+            for name in ("geteuid", "getegid"):
+                with (
+                    patch.object(os, name, return_value=999),
+                    self.assertRaises(check.UserSiteError),
+                ):
+                    check._standard_user_site()
+
+    def test_reject_user_path_before_launch_and_recheck_worker_status(self):
+        with (
+            patch.object(check, "require_loopback"),
+            patch.object(check, "_checked_site", side_effect=check.UserSiteError),
+            patch.object(check.subprocess, "Popen") as start,
+        ):
+            report = check.run(5, "private")
+            self.assertEqual(report["reason"], "user_site")
+            self.assertNotIn("private", str(report))
+            start.assert_not_called()
+        jobs = [Mock() for _ in range(4)]
+        for job in jobs:
+            job.poll.return_value = 35
+        with (
+            patch.object(check, "require_loopback"),
+            patch.object(check, "_checked_site", return_value="approved") as verify,
+            patch.object(check.subprocess, "Popen", side_effect=jobs) as start,
+        ):
+            report = check.run(5, "approved")
+            verify.assert_called_once_with("approved")
+            self.assertEqual(report["reason"], "user_site")
+            self.assertEqual(start.call_count, 4)
+            for call in start.call_args_list:
+                self.assertEqual(call.args[0][-2:], ["--user-site", "approved"])
+                self.assertEqual(call.args[0][1:4], ["-I", "-S", "-B"])
+                self.assertEqual(call.kwargs["env"], check._environment())
+
     def test_requires_linux_loopback_before_spawn(self):
         for platform, interface in [("win32", "772"), ("linux", "1")]:
             with (
