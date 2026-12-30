@@ -67,7 +67,7 @@ class Dispatch(unittest.TestCase):
         )
         self.price()
 
-    def price(self, *, blocked=True):
+    def price(self, *, blocked=True, input_error=None):
         report = deepcopy(self.report)
         report.update(
             plan_sha256=fx.digest(self.plan),
@@ -76,6 +76,24 @@ class Dispatch(unittest.TestCase):
         if blocked:
             report.update(status="capacity_exceeded", feasible=False)
             report["arms"]["old_best"]["datasets"]["longbenchv2"]["over_model_limit"] = 1
+        if input_error == "local":
+            row = report["arms"]["old_best"]["datasets"]["longbenchv2"]
+            row.update(
+                errors=["lossy_input"], reasons=["lossy_input", "context"], roundtrip_exact=False
+            )
+            report.update(
+                status="unverifiable",
+                feasible=False,
+                reasons=["old_best.longbenchv2.lossy_input", "old_best.longbenchv2.context"],
+            )
+        if input_error == "global":
+            report.update(
+                status="unverifiable",
+                feasible=False,
+                arms={},
+                pending={},
+                reasons=["unsupported_chat_template"],
+            )
         pin = fx.digest(report)
         self.preflight = self.root / (pin + ".json")
         self.preflight.write_text(json.dumps(report))
@@ -174,6 +192,17 @@ class Dispatch(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "interrupted"):
             self.dispatch()
         self.assertFalse(self.auth or self.logs)
+
+    def test_lossy_long_suite_cannot_hide_or_contaminate_other_inputs(self):
+        self.price(input_error="global")
+        self.assertNotIn("queue", self.dispatch())
+        self.assertFalse(self.auth or self.logs)
+        self.price(input_error="local")
+        panel = self.dispatch()
+        self.assertEqual(self.logs, ["gsm8k"] * 9)
+        self.assertIn("old_best.lossy_input", panel["queue"]["pending"]["longbenchv2"])
+        self.assertEqual(set(panel["independent_suites"]), {"gsm8k"})
+        self.assertFalse(panel["public_quality_pass"])
 
     def test_missing_suite_directory_with_scheduler_seal_blocks_full_restart(self):
         self.price(blocked=False)

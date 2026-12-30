@@ -40,6 +40,21 @@ class Survey(unittest.TestCase):
         self.assertEqual(a["gsm8k"]["required_context"], b["gsm8k"]["max_input_tokens"] + 6 + 1024)
         self.assertFalse(b["gsm8k"]["errors"])
 
+    def test_bad_rows_identified_across_chunks_without_dumping_prompts(self):
+        def render(messages, **kwargs):
+            return messages[0]["content"].strip()
+
+        samples = ["OK"] * 127 + [" question with spaces ", "OK", " leading space"]
+        with (
+            patch.object(self.survey, "_prompts", return_value=samples),
+            patch.object(self.survey.inputs, "_render", return_value=render),
+        ):
+            data = self.survey.inspect(self.roots, {"gsm8k": self.paths["gsm8k"]})
+        for model in data["models"].values():
+            row = model["datasets"]["gsm8k"]
+            self.assertEqual(row["error_rows"], {"prompt_changed": [128, 130]})
+        self.assertNotIn("question with spaces", json.dumps(data))
+
     def test_streamed_array_handles_chunk_boundary_and_checks_trailing_data(self):
         p = fx.Context.root / "chunked.json"
         raw = [dict(context="题" * (1 << 20)), dict(context="ok")]

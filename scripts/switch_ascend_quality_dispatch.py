@@ -135,10 +135,24 @@ def _advance(host, job, initial, folder, contract, request, check, panel, write)
     require(
         digest(report) == pin
         and report["plan_sha256"] == contract["plan_sha256"]
-        and report["pending"] == contract["pending"]
         and all(report[k] == v for k, v in check.items() if k != "preflight_sha256"),
         "different public queue preflight",
     )
+    if report["status"] == "unverifiable":
+        # A global renderer failure has no trusted measurements for any suite.
+        # Per-suite round-trip failures are isolated only with complete arm reports.
+        if set(report["arms"]) != set(queue.ARMS):
+            return panel
+        local = {
+            f"{name}.{ds}.{issue}"
+            for name, arm in report["arms"].items()
+            for ds, row in arm["datasets"].items()
+            for issue in row["reasons"]
+        }
+        issues = set(report["reasons"]) - {"authorization_window"}
+        if not issues or issues != local:
+            return panel
+    require(report["pending"] == contract["pending"], "changed public quality availability")
     parent = digest(contract)
     parts = panel["independent_suites"] = {}
     failed = {}
@@ -205,7 +219,6 @@ def dispatch(host, job, initial, base, *, write):
     split = (
         "contract_sha256" not in request
         and len(contract.get("datasets", ())) > 1
-        and check["status"] != "unverifiable"
         and "preflight_sha256" in check
     )
     if (

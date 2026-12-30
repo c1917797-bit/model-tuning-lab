@@ -104,10 +104,23 @@ def inspect(roots, paths):
         raw = ds in public.EXTRA
         cap = generation["output_limits"].get(ds, generation["max_output_tokens"])
         summaries = {k: [] for k in roots}
+        failures = {k: {} for k in roots}
+        offset = 0
         prompts = iter(_prompts(ds, path))
         while batch := list(islice(prompts, 1 if ds == "longbenchv2" else 128)):
             for side, (tok, vocab) in encoders.items():
-                summaries[side].append(inputs._measure(ds, batch, generation, tok, vocab))
+                summary = inputs._measure(ds, batch, generation, tok, vocab)
+                summaries[side].append(summary)
+                if summary["errors"]:
+                    for i, prompt in enumerate(batch, offset + 1):
+                        detail = (
+                            summary
+                            if len(batch) == 1
+                            else inputs._measure(ds, [prompt], generation, tok, vocab)
+                        )
+                        for issue in detail["errors"]:
+                            failures[side].setdefault(issue, []).append(i)
+            offset += len(batch)
         for side, items in summaries.items():
             model = result["models"][side]
             sizes = [n for row in items for n in row["lengths"]]
@@ -134,6 +147,7 @@ def inspect(roots, paths):
                 required_context=max(sizes) + cap,
                 over_limit={str(m): sum(n + cap > m for n in sizes) for m in limits},
                 errors=sorted({e for row in items for e in row["errors"]}),
+                error_rows=failures[side],
                 input_blocks_sha256=digest([r["input_ids_sha256"] for r in items]),
             )
     require(public.templates.inspect_pair(**roots) == pair, "template drift")
