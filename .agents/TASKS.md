@@ -9,8 +9,8 @@
 | ID | 任务 | 状态 | 最新证据或暂停原因 | 下一步和恢复条件 |
 |---|---|---|---|---|
 | TARGET | 两档整模加速与任务精度 | 0.3.1rc1 待验收 | [当前版本和证据](../projects/qwen36-paper-portfolio/README.md) | 两档最终目标为 Qwen3.8-27B BF16、vLLM 与 vLLM-Ascend 0.30.0、TP4 原生 PC+MTP3，仅 B 加载独立插件。Q32、Q64 分别为 32K、64K 输入，固定输出 512，BS32 同时放行。两档各三轮正式配对，整模输出吞吐增益中位数要求 32K ≥10%、64K ≥15%。每档 LongBench v2 全量 503 题与达长子集分别比较答对数。A 为原生答对数，B 为插件答对数。两组均要求 A > 0，精度相对损失 (A−B)/A < 1%，按整数 100*(A−B) < A 判定。同时报告 B ≥ A 是否成立，争取逐题零回退。两档共用一个独立 monkeypatch wheel，全部通过后交付一份含两组完整命令的 HTML 报告。 |
-| Q32 | 32K 输入、512 输出、BS32 | 数值和三轮性能通过，+19.24% | [等容量和固定发送顺序复验](HANDOFF.md#3-recent-progress) | 按原始 0shot.txt 复核 503 题和 392 道达长题，追踪旧版第 266、302、319 题 |
-| Q64 | 64K 输入、512 输出、BS32 | 三轮 +14.56%，低于 15% | [四卡数值与状态验证](HANDOFF.md#3-recent-progress) | 按原始 0shot.txt 复核 503 题和 321 道达长题。索引复用版单独计时 +14.92%，未过 |
+| Q32 | 32K 输入、512 输出、BS32 | mixed439 数值和三轮性能通过，+19.24% | [等容量和固定发送顺序复验](HANDOFF.md#3-recent-progress) | 按原始 0shot.txt 复核 503 题和 392 道达长题，128 题诊断已完成，旧版失分未稳定重现 |
+| Q64 | 64K 输入、512 输出、BS32 | mixed439 三轮 +14.56%，低于 15% | [四卡数值与状态验证](HANDOFF.md#3-recent-progress) | zone515 先补 7202 行特定状态组合，再按原始 0shot.txt 复核 503 题和 321 道达长题。索引复用版单独计时 +14.92%，未过 |
 | TW | TokenWeave、ALT 与 VTC | 0.3.1rc1 验证中 | [插件入口](../projects/qwen36-paper-portfolio/candidates/q38_weave/0.3.1rc1/plugin/src/q38_weave/__init__.py) · [历次单轮与限制](history/20261229/TASKS.md) | 仅按两档实际接管、整模配对及开源长上下文评测作结论 |
 | CARDS | yyp 资源轮转与跨会话协调 | 持续约束 | [调度入口](workstreams/qwen36-damp-ascend-20261006/yyp-device-admission/main_admit.py) 其他会话的算子优化独立负责 | 每次重新核对授权、时间与物理卡 2–5。共享组锁与物理卡锁，TP4 互斥轮转。结束释放，保留外部作业 |
 | SKILL | 维护者技能与验证交接 | 持续约束 | [维护者规则](../AGENTS.md) 代码、报告和证据路径分开 | 每阶段更新成功和失败经验、当前版本、回执和下一步，验证后推送。原始张量、密钥和私有材料留原机 |
