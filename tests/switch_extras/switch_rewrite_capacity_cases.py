@@ -172,6 +172,86 @@ class Capacity(unittest.TestCase):
             self.run_plan(**dict(args, max_num_batched_tokens=2500))["batches"][1]["reasons"],
         )
 
+    def test_only_bound_external_fixed_arms_use_ordered_prefill_loads(self):
+        arm = "new_optimized"
+        self.plan["scope"] = "offline_engine"
+        self.tokens.update(
+            schema="switch-rewrite-tokenizer/v1",
+            request_order_sha256=digest(self.keys),
+            tokenizer_bundle_sha256=self.plan["arms"][arm]["tokenizer_sha256"],
+            config_sha256=self.case["model"]["config_sha256"],
+        )
+        for key, row in self.tokens["requests"].items():
+            row.update(prompt_sha256=self.plan["prompts"][key], input_ids_sha256=digest([key]))
+        cfg = dict(
+            self.cfg,
+            tp=2,
+            dp=2,
+            batch=8,
+            max_num_seqs=8,
+            concurrency=16,
+            prefill_chunk=1024,
+            max_num_batched_tokens=2048,
+        )
+        self.lengths([900, 900] + [100] * 355)
+        case = dict(self.case, target_replicas=True)
+
+        def inspect(profile=case, name=arm):
+            return capacity.inspect(self.plan, self.tokens, profile, cfg, arm=name)
+
+        bound = inspect()
+        self.assertTrue(bound["feasible"], bound["reasons"])
+        self.assertEqual(bound["round_robin_arm"], arm)
+        batch = bound["batches"][-1]
+        self.assertEqual(batch["prefill_step_headroom"], 448)
+        for section in batch["sections"].values():
+            self.assertEqual(section["worst_prefill"]["first_prefill_tokens"], 1600)
+        for report in (
+            inspect(self.case),
+            inspect(name=None),
+            inspect(name="new_native"),
+            inspect(dict(self.case, coordinated_dp=True)),
+            inspect(dict(case, target_replicas=1)),
+            inspect(dict(case, arrival_steps=[])),
+            inspect(dict(case, model=dict(case["model"], framework="unknown"))),
+        ):
+            self.assertNotIn("round_robin_arm", report)
+            self.assertEqual(report["reasons"], ["first_prefill_budget"])
+            worst = report["batches"][-1]
+            self.assertEqual(worst["worst_prefill"]["first_prefill_tokens"], 2400)
+            self.assertEqual(
+                worst["worst_context_batch"]["aligned_context_tokens_per_replica"],
+                batch["worst_context_batch"]["aligned_context_tokens_per_replica"],
+            )
+            self.assertEqual(worst["estimate"], batch["estimate"])
+        self.lengths([900, 100, 900])
+        packed = inspect()
+        self.assertEqual(packed["reasons"], ["first_prefill_budget"])
+        self.assertEqual(packed["batches"][-1]["worst_prefill"]["first_prefill_tokens"], 2400)
+
+    def test_round_robin_uses_one_replica_per_tick_even_after_slots_retire(self):
+        for inputs in product((1, 2, 4, 5), repeat=5):
+            for dp, output in product((2, 3, 8), (1, 2, 4)):
+                lanes = (len(inputs) + dp - 1) // dp
+                tick = 0
+                remaining = list(inputs)
+                decode = [output - 1] * len(inputs)
+                while any(remaining):
+                    loads = [0] * dp
+                    for i, n in enumerate(remaining):
+                        if n:
+                            loads[i % dp] += min(n, 2)
+                            remaining[i] -= min(n, 2)
+                        elif decode[i]:
+                            loads[i % dp] += 3
+                            decode[i] -= 1
+                    tick = max(tick, max(loads))
+                group = capacity._group(inputs, lanes, 2, 2, output, routed_dp=dp)
+                self.assertEqual(group["step_tokens"], tick)
+        for invalid in (False, 0, 3):
+            with self.assertRaises(ValueError):
+                capacity._group([1] * 5, 3, 2, 0, 4, routed_dp=invalid)
+
     def test_cache_hbm_topology_and_protocol(self):
         self.cfg["prefill_chunk"] = 256
         self.assertIn("prefix_cache", self.run_plan(prefix_cache=1)["reasons"])

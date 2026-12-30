@@ -179,7 +179,22 @@ def _check_old(plan, old, cfg, chunk):
     # current allow_tp / allow_dp / allow_pp locks when adopting a winner.
     current = dict(old, chunked_prefill=chunk, max_tokens=plan["max_tokens"])
     search._fixed(current, tokens, pre["manifests"]["target"])
-    checked = prep.capacity.inspect(plan, tokens, dict(old, chunked_prefill=chunk), cfg)
+    # Older capacity-only reports do not certify any physical routing.
+    historical = pre.get("profiles", {}).get("new")
+    profile = dict(old, chunked_prefill=chunk)
+    routed = (
+        cfg["dp"] > 1
+        and type(historical) is dict
+        and prep.capacity.routed(historical, TREATMENT)
+        and digest(cfg) == digest(prep._layout(pre["profiles"], TREATMENT)[1])
+    )
+    if routed:
+        # _bind and _replay authenticated the source comparison and its physical routes.
+        for key in ("coordinated_dp", "target_replicas", "control_study"):
+            profile.pop(key, None)
+            if key in historical:
+                profile[key] = historical[key]
+    checked = prep.capacity.inspect(plan, tokens, profile, cfg, arm=TREATMENT if routed else None)
     require(checked["feasible"], "infeasible incumbent: " + ", ".join(checked["reasons"]))
 
 

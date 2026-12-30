@@ -57,13 +57,55 @@ def sample(lengths, counts=(1, 1, 1, 1), weights=(1, 1, 1, 1)):
 
 
 class Selection(unittest.TestCase):
+    def frontend_issues(self, cfg):
+        # Exercise the actual constructor mapping and DP partitioner without a launch.
+        raw = dict(cfg, batch=4, graph=0, kv_cache_gib=1)
+        enabled = raw.pop("chunked_prefill")
+        options = host.launch.engine_args("target", raw, enabled, 4)
+        job = dict(options=options, physical="0,1,2,3", visible="0,1,2,3", resources=list(range(4)))
+        jobs = host.launch.partition_jobs(job) if cfg["dp"] > 1 else [job]
+        self.assertEqual(len(jobs), cfg["dp"])
+        for child in jobs:
+            local = child["options"]
+            self.assertEqual(local["data_parallel_size"], 1)
+            self.assertEqual(
+                local["long_prefill_token_threshold"], cfg["prefill_chunk"] if enabled else 0
+            )
+        return [host.launch.sync_issues(child["options"]) for child in jobs]
+
+    def test_reject_incompatible_frontends_even_when_every_prompt_would_fit(self):
+        case, slots = sample([8, 3, 7, 2])
+        for cfg, issue in (
+            (dict(config(2, 1000), chunked_prefill=False), "unchunked_context_budget"),
+            (dict(config(2, 2048), max_model_len=629), "prefill_threshold_context"),
+            (dict(config(2, 8), max_num_seqs=9, prefill_chunk=4), "sequence_budget"),
+        ):
+            self.assertEqual(self.frontend_issues(cfg), [[issue], [issue]])
+            for enabled in (False, True):
+                with (
+                    self.subTest(issue=issue, enabled=enabled),
+                    self.assertRaisesRegex(ValueError, issue),
+                ):
+                    batch.plan(dict(case, target_replicas=enabled), slots, [config(1, 2048), cfg])
+
+    def test_sync_boundaries_and_inactive_threshold(self):
+        case, slots = sample([8, 3, 7, 2])
+        configs = [
+            dict(config(1, 1024), max_model_len=1024),
+            dict(config(2, 512), max_model_len=512, chunked_prefill=False),
+            dict(config(2, 16), max_num_seqs=16, prefill_chunk=8),
+        ]
+        for cfg in configs:
+            self.assertEqual(self.frontend_issues(cfg), [[]] * cfg["dp"])
+        self.assertEqual(batch.plan(case, slots, configs)["width"], 4)
+
     def test_one_order_covers_native_multiple_chunks_and_uncut_replicas(self):
         case, slots = sample([900, 100, 900, 100])
         case["target_replicas"] = True
         configs = [
             dict(config(1, 712), prefill_chunk=256),
             dict(config(2, 228), prefill_chunk=128),
-            dict(config(2, 1000), chunked_prefill=False),
+            dict(config(2, 1100), chunked_prefill=False, max_model_len=1100),
             dict(config(4, 200), prefill_chunk=200),
         ]
         plan = batch.plan(case, slots, configs)
@@ -74,6 +116,7 @@ class Selection(unittest.TestCase):
         self.assertEqual(sizes, [900, 900, 100, 100])
         ids = [[i] * n for i, n in enumerate(sizes)]
         for cfg in configs:
+            self.assertEqual(self.frontend_issues(cfg), [[]] * cfg["dp"])
             host._profile_capacity(ids, cfg, cfg["chunked_prefill"], vocab_size=4, bind_layout=True)
         with self.assertRaises(ValueError):
             host._profile_capacity(ids, configs[0], True, bind_layout=False)
@@ -109,7 +152,7 @@ class Selection(unittest.TestCase):
         for change in (
             dict(max_model_len=378),
             dict(prefill_chunk=9),
-            dict(chunked_prefill=False),
+            dict(chunked_prefill=False, max_num_batched_tokens=378, max_model_len=378),
         ):
             limited = batch.plan(case, slots, [dict(cfg, **change)])
             self.assertEqual(limited["missing_groups"], [0, 1])
@@ -223,7 +266,7 @@ class Selection(unittest.TestCase):
 
     def test_context_limit_and_infeasible_replica_count_are_explicit(self):
         case, slots = sample([900, 500, 40, 50])
-        cfg = dict(config(2, 1024), max_model_len=629)
+        cfg = dict(config(2, 1024), max_model_len=629, prefill_chunk=500)
         plan = batch.plan(case, slots, [cfg])
         self.assertEqual(plan["missing_groups"], [0])
         self.assertEqual(plan["max_prompt_tokens"], 500)
@@ -232,8 +275,8 @@ class Selection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no common"):
             batch.plan(case, slots, [dict(cfg, dp=4)])
         with self.assertRaisesRegex(ValueError, "no common"):
-            batch.plan(case, slots, [dict(cfg, max_model_len=130)])
-        limited = dict(config(1, 2048), prefill_chunk=100)
+            batch.plan(case, slots, [dict(cfg, max_model_len=130, prefill_chunk=130)])
+        limited = dict(config(1, 2048), prefill_chunk=100, max_model_len=2048)
         self.assertEqual(batch.plan(case, slots, [limited])["missing_groups"], [0, 1])
         self.assertFalse(
             batch.plan(case, slots, [dict(limited, chunked_prefill=False)])["missing_groups"]

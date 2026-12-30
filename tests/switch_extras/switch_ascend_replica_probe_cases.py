@@ -101,6 +101,7 @@ def _rank(pipe, index, info):
 
 
 class Frontend(fx.Engine):
+    worker_sources = dict(worker=fx.rank._file(Worker), runner=fx.rank._file(fx.Runner))
     chat_template = "fixture"
     eos_token_id = 2
 

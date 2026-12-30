@@ -84,6 +84,53 @@ def _memory(worker):
     return torch.npu.max_memory_reserved(worker.device)
 
 
+def cache_bytes(gib):
+    _check(
+        type(gib) in (float, int) and 0 < gib < 1024 and int(gib * (1 << 30)) > 0,
+        "invalid KV cache size",
+    )
+    return int(gib * (1 << 30))
+
+
+def execution_policy(cfg, *, strict=False):
+    """Keep actual compilation and scheduling choices distinct from requested knobs."""
+    cache, scheduler = cfg.cache_config, cfg.scheduler_config
+    eager = cfg.model_config.enforce_eager
+    graph = cfg.compilation_config.cudagraph_mode
+    mode = getattr(graph, "name", str(graph).split(".")[-1])
+    _check(
+        type(eager) is bool
+        and mode in ("NONE", "FULL", "PIECEWISE", "FULL_DECODE_ONLY", "FULL_AND_PIECEWISE")
+        and (mode == "NONE") == eager,
+        "effective graph mode changed",
+    )
+    memory = getattr(cache, "kv_cache_memory_bytes", None)
+    mamba = getattr(cache, "mamba_cache_mode", None)
+    _check(
+        type(memory) is int
+        and 0 < memory < (1024 << 30)
+        and type(cache.enable_prefix_caching) is bool
+        and (mamba in ("none", "align", "all") or (not strict and mamba is None))
+        and (cache.enable_prefix_caching or mamba in ("none", None)),
+        "invalid KV memory or incompatible Mamba cache mode",
+    )
+    limit = getattr(scheduler, "max_num_scheduled_tokens", None)
+    budget = scheduler.max_num_batched_tokens
+    _check(
+        (not strict or hasattr(scheduler, "max_num_scheduled_tokens"))
+        and type(budget) is int
+        and budget > 0
+        and (limit is None or (type(limit) is int and limit == budget)),
+        "effective token budget changed",
+    )
+    return dict(
+        graph_mode=mode,
+        kv_cache_memory_bytes=memory,
+        mamba_cache_mode=mamba,
+        scheduled_tokens=budget if limit is None else limit,
+    )
+
+
 def expected_settings(cfg):
     """Project a reviewed configuration onto the settings visible to each worker."""
     keys = (
@@ -98,10 +145,15 @@ def expected_settings(cfg):
     )
     chunked = cfg.get("chunked_prefill", True)
     _check(
-        type(chunked) is bool and all(k in cfg for k in keys),
+        type(chunked) is bool
+        and all(k in cfg for k in keys)
+        and type(cfg.get("graph")) is int
+        and cfg["graph"] in (0, 1),
         "incomplete or ambiguous rank settings",
     )
     settings = {k: cfg[k] for k in keys}
+    settings["graph"] = cfg["graph"]
+    settings["kv_cache_memory_bytes"] = cache_bytes(cfg.get("kv_cache_gib"))
     settings["chunked_prefill"] = chunked
     if chunked:
         threshold = cfg.get("prefill_chunk")
@@ -130,7 +182,10 @@ def _effective(worker):
         type(threshold) is int and (chunked or threshold == 0),
         "missing or inconsistent worker prefill chunk threshold",
     )
+    policy = execution_policy(cfg)
     live = dict(
+        graph=int(policy["graph_mode"] != "NONE"),
+        kv_cache_gib=policy["kv_cache_memory_bytes"] / (1 << 30),
         tp=pc.tensor_parallel_size,
         pp=pc.pipeline_parallel_size,
         dp=pc.data_parallel_size,
@@ -143,6 +198,21 @@ def _effective(worker):
         prefill_chunk=threshold,
     )
     return expected_settings(live)
+
+
+def inspect_policy(worker, expected_probe):
+    """One startup RPC before requests. The parent checks rank coverage and frontend parity."""
+    wrapped = vars(worker).get("worker")
+    if wrapped is not None and hasattr(wrapped, "model_runner"):
+        worker = wrapped
+    _check(code_pin() == expected_probe, "worker policy probe source drift")
+    return dict(
+        where=identity(worker),
+        pid=os.getpid(),
+        policy=execution_policy(worker.vllm_config, strict=True),
+        settings=_effective(worker),
+        source=dict(worker=_file(type(worker)), runner=_file(type(worker.model_runner))),
+    )
 
 
 def _scheduler(schedule):
@@ -209,6 +279,7 @@ class _Recorder:
             "effective rank settings drift",
         )
         self.base = dict(
+            policy=execution_policy(worker.vllm_config),
             pid=os.getpid(),
             clock=self.clock,
             where=self.where,
@@ -282,6 +353,7 @@ class _Recorder:
             all(getattr(self.owner, name) is new for name, (_, new) in self.hooks.items())
             and self.owner.model_runner is self.runner
             and self.effective == _effective(self.owner)
+            and self.base["policy"] == execution_policy(self.owner.vllm_config)
             and self.where == identity(self.owner),
             "worker or probe changed",
         )
@@ -419,6 +491,7 @@ def inspect_rank(worker, sample, session, action, factory=None, pin=None):
         pid=os.getpid(),
         clock_sha256=clock_domain(),
         settings=_effective(worker),
+        policy=execution_policy(worker.vllm_config),
         source=dict(worker=_file(type(worker)), runner=_file(type(worker.model_runner))),
         probe_sha256=code_pin(),
         patch_sha256=held[1].active_sha256() if held else None,

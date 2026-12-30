@@ -20,6 +20,8 @@ with patch.object(sys, "path", [SCRIPTS, *sys.path]):
 digest = live.digest
 IDENTITY = digest("local synthetic model fixture")
 CFG = dict(
+    graph=0,
+    kv_cache_gib=1,
     tp=2,
     dp=1,
     pp=1,
@@ -98,8 +100,13 @@ class Engine:
                     long_prefill_token_threshold=CFG["prefill_chunk"],
                     async_scheduling=False,
                 ),
-                model_config=NS(max_model_len=512),
-                cache_config=NS(enable_prefix_caching=True),
+                model_config=NS(max_model_len=512, enforce_eager=True),
+                compilation_config=NS(cudagraph_mode=NS(name="NONE")),
+                cache_config=NS(
+                    enable_prefix_caching=True,
+                    kv_cache_memory_bytes=1 << 30,
+                    mamba_cache_mode="none",
+                ),
                 speculative_config=None,
             )
             self.members.append(

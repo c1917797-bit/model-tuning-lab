@@ -31,7 +31,11 @@ def encode(root, profile, ref, side, cohort, slots, settings, caps):
             slot.update(input_ids_sha256=digest(ids), input_tokens=len(ids))
 
 
-def fits(settings, chunk, slots, caps):
+def fits(settings, chunk, slots, caps, *, routed_dp=None):
+    require(
+        routed_dp is None or type(routed_dp) is int and routed_dp == settings["dp"] > 1,
+        "different calibration replica count",
+    )
     for group, cap in zip(slots, caps):
         lanes = (len(group) + settings["dp"] - 1) // settings["dp"]
         lengths = [r["input_tokens"] for r in group]
@@ -41,6 +45,7 @@ def fits(settings, chunk, slots, caps):
             settings["prefill_chunk"] if chunk else max(lengths),
             settings["mtp"],
             cap,
+            routed_dp=routed_dp,
         )
         if not (
             lanes <= min(settings["batch"], settings["max_num_seqs"])
@@ -51,8 +56,10 @@ def fits(settings, chunk, slots, caps):
     return True
 
 
-def estimate(profile, settings, chunk, slots, caps):
-    require(fits(settings, chunk, slots, caps), "insufficient calibration capacity")
+def estimate(profile, settings, chunk, slots, caps, *, routed_dp=None):
+    require(
+        fits(settings, chunk, slots, caps, routed_dp=routed_dp), "insufficient calibration capacity"
+    )
     # Keep infeasible layouts inspectable before authorization. They cannot launch.
     measured = [
         dict(

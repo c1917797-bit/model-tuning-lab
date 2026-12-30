@@ -16,6 +16,7 @@ CATALOG = search.TEMPLATE.with_name("switch_qwen36_qwen38.json")
 SCRIPTS = (
     "pair_run pair_intake large_pair large_evidence large_feedback large_layout large_search "
     "large_metrics large_quality large_tokens large_rank rewrite_dataset rewrite_preflight "
+    "rewrite_capacity rewrite_execution "
     "rewrite_tokenizer rewrite_history rewrite_quality rewrite_metrics checkpoint weight_files "
     "transition adaptation arch auxiliary hybrid_layout space planner trial"
 ).split()

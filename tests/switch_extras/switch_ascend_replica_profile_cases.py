@@ -112,6 +112,8 @@ def _run(worker, inputs):
 
 
 class Frontend(joined.Frontend):
+    worker_sources = dict(worker=fx.rank._file(Worker), runner=fx.rank._file(Runner))
+
     def __init__(self, args, job):
         self.vllm_config = engines._config(vars(args))
         self.log_stats = False

@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
 MODULES = (
@@ -39,6 +39,7 @@ candidate patch is restricted to the optimized arm and must be disabled
 and verified before engine shutdown. This archive contains no candidate.
 Verify per-rank activation, scheduler identity, matching samples and exit records.
 Every worker must report the reviewed long-prefill threshold, or zero when disabled.
+Check the full graph mode, KV bytes, Mamba cache policy and effective scheduler budget.
 Multi-step capture requires a common schedule and actual verified per-slot offsets.
 Release each probe, check that original methods and flags have been restored,
 and shut down the private engine. On failure retain evidence, verify release

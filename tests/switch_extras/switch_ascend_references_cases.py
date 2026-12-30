@@ -71,6 +71,8 @@ class References(unittest.TestCase):
             repetitions=2,
             devices=2,
             settings=dict(
+                graph=0,
+                kv_cache_gib=1,
                 tp=2,
                 dp=1,
                 pp=1,

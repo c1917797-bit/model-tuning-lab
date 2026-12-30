@@ -21,6 +21,8 @@ with patch.object(sys, "path", [SCRIPTS, *sys.path]):
     from switch_trial import digest
 
 CFG = dict(
+    graph=0,
+    kv_cache_gib=1,
     tp=2,
     pp=1,
     dp=1,
@@ -70,15 +72,19 @@ class Worker:
                 tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1
             ),
             scheduler_config=NS(
+                max_num_scheduled_tokens=None,
                 max_num_seqs=2,
                 max_num_batched_tokens=128,
                 enable_chunked_prefill=True,
                 long_prefill_token_threshold=CFG["prefill_chunk"],
                 async_scheduling=False,
             ),
-            model_config=NS(max_model_len=256),
+            model_config=NS(max_model_len=256, enforce_eager=True),
+            compilation_config=NS(cudagraph_mode=NS(name="NONE")),
             speculative_config=NS(num_speculative_tokens=1),
-            cache_config=NS(enable_prefix_caching=False),
+            cache_config=NS(
+                enable_prefix_caching=False, kv_cache_memory_bytes=1 << 30, mamba_cache_mode="none"
+            ),
         )
 
     def execute_model(self, scheduler_output):

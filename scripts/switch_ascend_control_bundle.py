@@ -24,6 +24,23 @@ def _screen(roots, draft, manifests, *, coordinated_dp=False, target_replicas=Fa
     require(status["status"] == "encoded", "need both current tokenizers")
     screens = onboard._capacity(roots, report, old, case, tokens)
     require(digest(screens) == digest(draft["capacity"]), "changed capacity screen")
+
+    def routed_screen(profile, key, side):
+        # The original onboarding draft predates any replica selection. Rebuild
+        # its explicit external-DP alternative only after checking that draft.
+        return onboard.pair.search.search(
+            profile,
+            report["architectures"][side],
+            onboard.pair.layout.inspect(roots[side]),
+            manifests[side],
+            tokens[key],
+            fixed_arm=control.TREATMENT,
+        )
+
+    if coordinated_dp:
+        screens["old"] = routed_screen(
+            control.control_case(case, old, coordinated_dp=True), "old", "source"
+        )
     result = {
         label: control.pick.propose(
             profile, screens[key], tokens[key], coordinated_dp=coordinated_dp and label == "source"
@@ -32,7 +49,10 @@ def _screen(roots, draft, manifests, *, coordinated_dp=False, target_replicas=Fa
     }
     if target_replicas:
         result["target_replicas"] = control.pick.propose(
-            case, screens["new"], tokens["new"], coordinated_dp=True
+            case,
+            routed_screen(dict(case, target_replicas=True), "new", "target"),
+            tokens["new"],
+            coordinated_dp=True,
         )
     return result
 

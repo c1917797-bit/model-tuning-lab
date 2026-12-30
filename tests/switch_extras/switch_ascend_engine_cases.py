@@ -50,10 +50,18 @@ def _config(opts):
         parallel_config=group(
             "tensor_parallel_size pipeline_parallel_size data_parallel_size distributed_executor_backend"
         ),
-        scheduler_config=group(
-            "max_num_seqs max_num_batched_tokens long_prefill_token_threshold enable_chunked_prefill async_scheduling"
+        scheduler_config=NS(
+            max_num_scheduled_tokens=None,
+            **vars(
+                group(
+                    "max_num_seqs max_num_batched_tokens long_prefill_token_threshold enable_chunked_prefill async_scheduling"
+                )
+            ),
         ),
-        cache_config=group("kv_cache_memory_bytes enable_prefix_caching"),
+        cache_config=NS(
+            mamba_cache_mode="none",
+            **vars(group("kv_cache_memory_bytes enable_prefix_caching")),
+        ),
         speculative_config=NS(**opts["speculative_config"]) if opts["speculative_config"] else None,
         compilation_config=NS(cudagraph_mode=NS(name="NONE" if opts["enforce_eager"] else "FULL")),
     )
@@ -71,6 +79,7 @@ def _fixture(root, release):
         folder.mkdir()
         (folder / "METADATA").write_text(f"Name: {name.replace('_', '-')}\nVersion: {v[name]}\n")
     _, paths = inv.paths(root)
+    paths.update(inv.runtime_paths(root, release))
 
     def methods(*functions):
         return "".join("    def " + f + ": pass\n" for f in functions)
@@ -103,7 +112,8 @@ def _fixture(root, release):
     for key, path in paths.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            "raise RuntimeError('image must not be imported')\n" + source[key], encoding="utf-8"
+            "raise RuntimeError('image must not be imported')\n" + source.get(key, ""),
+            encoding="utf-8",
         )
     return packages, paths
 
@@ -124,7 +134,7 @@ class Inventory(unittest.TestCase):
                 result["worker_pins"],
                 {k: sha256(paths[k].read_bytes()).hexdigest() for k in ("worker", "runner")},
             )
-            self.assertEqual(len(result["sources"]), 9)
+            self.assertEqual(len(result["sources"]), 16 if version == "0.30.0" else 9)
             # Signatures alone never admit these synthetic image files.
             with self.assertRaisesRegex(ValueError, "unreviewed"):
                 runner.audit_image(root, version)
@@ -304,6 +314,36 @@ class _CpuEngine:
             raise RuntimeError("fixture shutdown failure")
 
 
+def _no_throttle():
+    return False
+
+
+def _fixture_review(engine, image, snapshot):
+    # Keep the actual startup RPC, scheduling checks and child source comparison.
+    # The CPU-only frontend has a synthetic synchronous engine core.
+    opts = snapshot["settings"]
+    engine._should_throttle_prefills = _no_throttle
+    engine.scheduler = NS(
+        schedule=_no_throttle,
+        scheduler_config=deepcopy(engine.vllm_config.scheduler_config),
+        max_num_scheduled_tokens=opts["max_num_batched_tokens"],
+        max_num_running_reqs=opts["max_num_seqs"],
+        max_model_len=opts["max_model_len"],
+        has_mamba_layers=True,
+        need_mamba_block_aligned_split=False,
+    )
+    pin = sha256(Path(__file__).read_bytes()).hexdigest()
+    image = dict(
+        image,
+        sources=dict(image["sources"], v1_core=pin, v1_scheduler=pin),
+        worker_pins=engine.worker_sources,
+    )
+    return _startup(engine, image, snapshot)
+
+
+_startup = runner._review_runtime
+
+
 def _cpu_child(pipe, job):
     # This function is the only test process target. Keep the actual IPC handler, but give
     # its isolated interpreter only local doubles for imports, source checks and image reads.
@@ -323,6 +363,7 @@ def _cpu_child(pipe, job):
     with (
         patch.dict(sys.modules, {name: double for name in aliases}),
         patch.object(runner, "audit_image", return_value=job["image"]),
+        patch.object(runner, "_review_runtime", _fixture_review),
         patch.object(runner.os, "setsid", create=True),
     ):
         runner._child(pipe, job)

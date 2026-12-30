@@ -87,6 +87,57 @@ class CoordinatedSource(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.control_case(self.case, other, coordinated_dp=True)
 
+    def test_control_recomputes_ordered_capacity_before_selection_pricing_and_replay(self):
+        f = self.f
+        draft = deepcopy(f.draft)
+        old = draft["old"]
+        cfg = dict(old["baseline"], tp=2, dp=2, max_num_batched_tokens=2048)
+        old["space"] = {k: [v] for k, v in cfg.items()}
+        pair = f.pair
+        report = dict(
+            manifests=draft["auxiliary_reference"]["manifests"],
+            architectures={
+                k: bundle.onboard.switch_arch.inspect_config(p) for k, p in pair.roots.items()
+            },
+        )
+        for tokens in pair.tokens.values():
+            for i, row in enumerate(tokens["requests"].values()):
+                row["input_tokens"] = 900 if i < 2 else 100
+        draft["capacity"] = bundle.onboard._capacity(
+            pair.roots, report, old, self.case, pair.tokens
+        )
+        # A plain draft has no route proof, even for the same DP and tokenizer.
+        self.assertEqual(draft["capacity"]["old"]["rejected"]["fixed_token_budget"], 1)
+        inputs = dict(f.inputs, draft=draft, expected_draft_sha256=fx.digest(draft))
+
+        def encode(root, profile, ref, side, cohort, slots, settings, caps):
+            for group in slots:
+                for i, row in enumerate(group):
+                    row["input_tokens"] = 900 if i < 2 else 100
+
+        with patch.object(control.calibration.screen_check, "encode", side_effect=encode):
+            output = bundle.prepare(
+                **inputs, **f.approved, hardware_sha256=f.hardware, coordinated_dp=True
+            )
+        self.assertEqual(output["choices"]["source"]["selected"], cfg)
+        plan = output["plan"]
+        capacity = plan["preflight"]["capacity"]
+        self.assertNotIn("round_robin_arm", capacity[control.NATIVE])
+        report = capacity[control.TREATMENT]
+        self.assertEqual(report["round_robin_arm"], control.TREATMENT)
+        self.assertEqual(report["batches"][-1]["worst_prefill"]["first_prefill_tokens"], 1600)
+        slots = output["contracts"][control.TREATMENT]["slots"]
+        checks = control.calibration.screen_check
+        self.assertFalse(checks.fits(cfg, True, slots, [16] * 4))
+        skew = deepcopy(slots)
+        skew[-1][1], skew[-1][2] = skew[-1][2], skew[-1][1]
+        self.assertFalse(checks.fits(cfg, True, skew, [16] * 4, routed_dp=2))
+        control.prep.check(plan, execution=True)
+        altered = deepcopy(plan)
+        altered["preflight"]["profiles"]["new"].pop("coordinated_dp")
+        with self.assertRaisesRegex(ValueError, "drift"):
+            control.prep.check(altered, execution=True)
+
     def test_bundle_rebuilds_coordinated_control_only_after_review(self):
         f = self.f
         pending = bundle.prepare(**f.inputs, coordinated_dp=True)

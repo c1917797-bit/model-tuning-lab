@@ -136,6 +136,13 @@ class Target(unittest.TestCase):
         for entry in entries:
             plan = entry["plan"]
             cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
+            reports = plan["preflight"]["capacity"]
+            self.assertEqual(reports["old_best"]["round_robin_arm"], "old_best")
+            self.assertNotIn("round_robin_arm", reports["new_native"])
+            self.assertEqual(
+                reports["new_optimized"].get("round_robin_arm"),
+                "new_optimized" if cfg["dp"] > 1 else None,
+            )
             for winner in ("new_optimized", "new_native"):
                 with patch.object(inc, "_replay", return_value=(winner, {})):
                     choice = inc._select(

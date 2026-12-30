@@ -99,6 +99,23 @@ def paths(root):
     )
 
 
+def runtime_paths(root, release):
+    """Bind the 0.30.0 scheduling and output implementations separately from their APIs."""
+    need(release in PAIRS, "unreviewed runtime sources")
+    if release != "0.30.0":
+        return {}
+    core = Path(root).resolve(strict=True) / "vllm-workspace/vllm/vllm"
+    return dict(
+        v1_core=core / "v1/engine/core.py",
+        v1_scheduler=core / "v1/core/sched/scheduler.py",
+        v1_scheduler_output=core / "v1/core/sched/output.py",
+        v1_output_processor=core / "v1/engine/output_processor.py",
+        cache=core / "config/cache.py",
+        compilation=core / "config/compilation.py",
+        vllm_config=core / "config/vllm.py",
+    )
+
+
 def inspect_image(root):
     root = Path(root).resolve(strict=True)
     packages, files = paths(root)
@@ -130,6 +147,14 @@ def inspect_image(root):
         raw = file.read_bytes()
         trees[key] = ast.parse(raw)
         sources[key] = hashlib.sha256(raw).hexdigest()
+
+    # Match the exact reviewed bytes. These modules have no signature check
+    # and may use a newer Python grammar than the offline inventory reader.
+    for key, file in runtime_paths(root, release).items():
+        need(
+            file.resolve().is_relative_to(root) and file.is_file(), "invalid runtime source " + key
+        )
+        sources[key] = hashlib.sha256(file.read_bytes()).hexdigest()
 
     def body(key, cls):
         nodes = trees[key].body

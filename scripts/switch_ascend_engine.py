@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import switch_ascend_inventory as inventory
 import switch_ascend_pipeline as pipeline
+import switch_ascend_probe_worker as rank_probe
 from switch_trial import digest, require
 
 REGISTRY = Path(__file__).resolve().parents[1] / "configs/switch_ascend_images.json"
@@ -51,10 +52,13 @@ def engine_args(path, cfg, chunked, devices):
         )
         and cfg["tp"] * cfg["pp"] * cfg["dp"] == devices
         and cfg.get("gdn", 0) == 0
+        and type(cfg["graph"]) is int
         and cfg["graph"] in (0, 1)
+        and type(cfg["prefix_cache"]) is int
         and cfg["prefix_cache"] in (0, 1)
         and type(cfg["mtp"]) is int
         and cfg["mtp"] >= 0
+        and type(cfg["kv_cache_gib"]) in (int, float)
         and 0 < cfg["kv_cache_gib"] < 1024
         and cfg.get("concurrency", cfg["batch"]) > 0,
         "unbound configuration or rank count",
@@ -71,7 +75,7 @@ def engine_args(path, cfg, chunked, devices):
         max_model_len=cfg["max_model_len"],
         max_num_seqs=cfg["max_num_seqs"],
         max_num_batched_tokens=cfg["max_num_batched_tokens"],
-        kv_cache_memory_bytes=int(cfg["kv_cache_gib"] * (1 << 30)),
+        kv_cache_memory_bytes=rank_probe.cache_bytes(cfg["kv_cache_gib"]),
         long_prefill_token_threshold=cfg["prefill_chunk"] if chunked else 0,
         enforce_eager=not bool(cfg["graph"]),
         enable_prefix_caching=bool(cfg["prefix_cache"]),
@@ -95,11 +99,18 @@ def sync_issues(options) -> list[str]:
         reasons.append("dp_frontends_required")
     budget = options["max_num_batched_tokens"]
     context = options["max_model_len"]
-    if not options["enable_chunked_prefill"] and budget < context:
+    enabled, threshold = options["enable_chunked_prefill"], options["long_prefill_token_threshold"]
+    if not enabled and budget < context:
         reasons.append("unchunked_context_budget")
     if budget < options["max_num_seqs"]:
         reasons.append("sequence_budget")
-    if options["long_prefill_token_threshold"] > context:
+    if (
+        type(enabled) is not bool
+        or type(threshold) is not int
+        or (threshold <= 0 if enabled else threshold != 0)
+    ):
+        reasons.append("prefill_threshold_mode")
+    elif threshold > context:
         reasons.append("prefill_threshold_context")
     return reasons
 
@@ -267,14 +278,84 @@ def observed(engine, options):
         else None,
     )
     require(digest(actual) == digest(options), "effective V1 config drift")
-    graph = cfg.compilation_config.cudagraph_mode
-    mode = getattr(graph, "name", str(graph).split(".")[-1])
+    policy = rank_probe.execution_policy(cfg)
+    return dict(settings=actual, graph_mode=policy["graph_mode"], policy=policy)
+
+
+def _validate_core(engine, policy):
+    """The reviewed DP topology uses separate synchronous DP1 cores, never DP balancing."""
+    core = engine.engine_core.engine_core
+    scheduler = core.scheduler
+    cfg = engine.vllm_config
+    requested = cfg.scheduler_config
+    actual = scheduler.scheduler_config
     require(
-        mode in ("NONE", "FULL", "PIECEWISE", "FULL_DECODE_ONLY", "FULL_AND_PIECEWISE")
-        and (mode == "NONE") == options["enforce_eager"],
-        "effective graph mode changed",
+        cfg.parallel_config.data_parallel_size == 1
+        and core._should_throttle_prefills() is False
+        and type(scheduler.max_num_scheduled_tokens) is int
+        and scheduler.max_num_scheduled_tokens == policy["scheduled_tokens"]
+        and actual.async_scheduling is False
+        and actual.enable_chunked_prefill is requested.enable_chunked_prefill
+        and type(actual.long_prefill_token_threshold) is int
+        and actual.long_prefill_token_threshold == requested.long_prefill_token_threshold
+        and actual.max_num_batched_tokens == requested.max_num_batched_tokens
+        and scheduler.max_num_running_reqs == cfg.scheduler_config.max_num_seqs
+        and scheduler.max_model_len == cfg.model_config.max_model_len
+        and scheduler.need_mamba_block_aligned_split
+        is (scheduler.has_mamba_layers and policy["mamba_cache_mode"] == "align"),
+        "different V1 scheduler limits, prefill throttling or Mamba alignment",
     )
-    return dict(settings=actual, graph_mode=mode)
+
+
+def _read_policies(engine):
+    rows = engine.collective_rpc(
+        rank_probe.inspect_policy, args=(rank_probe.code_pin(),), timeout=30
+    )
+    return sorted(rows, key=lambda row: row["where"]["rank"])
+
+
+def _review_runtime(engine, image, snapshot):
+    """Read the actual V1 implementation and all local ranks once before the first request."""
+    cfg = engine.vllm_config
+    core = engine.engine_core.engine_core
+    policy = rank_probe.execution_policy(cfg, strict=True)
+    require(snapshot["policy"] == policy, "frontend policy changed before worker inspection")
+    for key, method in (
+        ("v1_core", core._should_throttle_prefills),
+        ("v1_scheduler", core.scheduler.schedule),
+    ):
+        require(
+            hashlib.sha256(Path(inspect.getfile(method)).read_bytes()).hexdigest()
+            == image["sources"][key],
+            "unreviewed active V1 scheduler implementation",
+        )
+    _validate_core(engine, policy)
+    rows = _read_policies(engine)
+    expected = rank_probe._effective(engine)
+    count = expected["tp"] * expected["pp"]
+    require(
+        len(rows) == count
+        and {r["where"]["rank"] for r in rows} == set(range(count))
+        and {r["where"]["device"] for r in rows} == set(range(count))
+        and {(r["where"]["stage"], r["where"]["lane"]) for r in rows}
+        == {(s, t) for s in range(expected["pp"]) for t in range(expected["tp"])}
+        and all(
+            all(
+                type(r["where"][key]) is int
+                for key in ("rank", "world", "device", "stage", "lane", "replica")
+            )
+            and r["where"]["world"] == count
+            and type(r["pid"]) is int
+            and r["pid"] > 0
+            and r["where"]["replica"] == 0
+            and digest(r["policy"]) == digest(policy)
+            and digest(r["settings"]) == digest(expected)
+            and r["source"] == image["worker_pins"]
+            for r in rows
+        ),
+        "missing or mismatched startup worker policy",
+    )
+    return digest(rows)
 
 
 def _reply(item):
@@ -382,6 +463,9 @@ def _child(pipe, job):
         )
         engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
         snap = observed(engine, job["options"])
+        policy_pin = None
+        if job["release"] == "0.30.0":
+            policy_pin = _review_runtime(engine, image, snap)
         if "partition" in job and job["options"]["pipeline_parallel_size"] > 1:
             pipeline.validate(engine, job["options"]["pipeline_parallel_size"])
         tok = engine.get_tokenizer()
@@ -392,6 +476,8 @@ def _child(pipe, job):
             eos=tok.eos_token_id,
             template_sha256=digest(tok.chat_template),
         )
+        if policy_pin is not None:
+            ready["rank_policy_sha256"] = policy_pin
         _require_visibility(job)
         if "partition" in job:
             ready["partition"] = job["partition"]
@@ -403,9 +489,19 @@ def _child(pipe, job):
                 break
             require(job["expires_unix_ns"] > time.time_ns(), "lease expired")
             reply = _dispatch(engine, SamplingParams, method, args, kw)
+            if method == "inspect" and policy_pin is not None:
+                _validate_core(engine, reply["policy"])
             _require_visibility(job)
             pipe.send((True, reply))
         require(not engine.has_unfinished_requests(), "nonempty queue at shutdown")
+        if policy_pin is not None:
+            # Outside the timed path. A changed or missing worker invalidates the run.
+            _validate_core(engine, snap["policy"])
+            require(
+                observed(engine, job["options"]) == snap
+                and digest(_read_policies(engine)) == policy_pin,
+                "engine or rank policy changed before shutdown",
+            )
         closing, engine = engine, None
         closing.engine_core.shutdown(timeout=job["shutdown_s"])
         pipe.send((True, True))

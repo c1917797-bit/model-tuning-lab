@@ -74,10 +74,17 @@ class _Local:
     chunk_plan = None
 
     def __init__(self, worker, binding):
-        from switch_ascend_probe_worker import _effective, _file, code_pin, expected_settings
+        from switch_ascend_probe_worker import (
+            _effective,
+            _file,
+            code_pin,
+            execution_policy,
+            expected_settings,
+        )
 
         self.w = worker
         self.settings = _effective(worker)
+        self.policy = execution_policy(worker.vllm_config)
         self.rank = _identity(worker)
         self.run = binding["run_id"]
         self.target = worker.model_runner
@@ -118,7 +125,7 @@ class _Local:
                 "unbound chunked profile worker or layout",
             )
         self.npu, self.profiler = _backend()
-        self.activation = digest([binding, self.rank, os.getpid(), uuid.uuid4().hex])
+        self.activation = digest([binding, self.rank, self.policy, os.getpid(), uuid.uuid4().hex])
         self.shared = dict(
             run_id=self.run,
             rank=self.rank["rank"],
@@ -276,7 +283,7 @@ class _Local:
         self.window["end_ns"] = end
 
     def state(self):
-        from switch_ascend_probe_worker import _effective
+        from switch_ascend_probe_worker import _effective, execution_policy
 
         require(
             self.w.model_runner is self.target
@@ -284,6 +291,7 @@ class _Local:
             and (self.sample_wrapper is None or self.target.sample_tokens is self.sample_wrapper)
             and _identity(self.w) == self.rank
             and _effective(self.w) == self.settings
+            and execution_policy(self.w.vllm_config) == self.policy
             and self.clock == _clock(),
             "worker or profile hook changed",
         )

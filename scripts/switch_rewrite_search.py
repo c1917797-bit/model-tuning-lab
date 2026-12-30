@@ -97,7 +97,7 @@ def suggest(plan, tokens, case, cfg, baseline=None):
         if need is not None and need > trial["max_num_batched_tokens"]:
             reasons["step_token_budget"] += 1
             continue
-        actual = capacity.inspect(plan, tokens, case, trial)
+        actual = capacity.inspect(plan, tokens, case, trial, arm=report.get("round_robin_arm"))
         remember(trial, actual)
         if actual["feasible"]:
             result.update(

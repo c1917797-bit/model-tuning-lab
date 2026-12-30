@@ -212,7 +212,11 @@ def _contract(
         "different calibration checkpoint or position limit",
     )
     screen_check.encode(root, profile, ref, side, cohort, slots, settings, caps)
-    capacity = screen_check.estimate(profile, settings, chunk, slots, caps)
+    # The coordinated capture verifies these exact ordered slots on every rank.
+    routed = coordinated_dp and prep.capacity.routed(profile, name)
+    capacity = screen_check.estimate(
+        profile, settings, chunk, slots, caps, routed_dp=settings["dp"] if routed else None
+    )
     arm = dict(
         model_sha256=ref["weights_sha256"],
         tokenizer_sha256=ref["tokenizer_bundle_sha256"],

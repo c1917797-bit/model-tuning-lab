@@ -1,10 +1,10 @@
 """Meter just the native/config comparison when the source has no previous winner."""
 
 import switch_rewrite_cost as cost
+from switch_rewrite_execution import CONTROL_STUDY as PURPOSE
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
-PURPOSE = "switch-ascend-control/v1"
 PRICE = "switch-ascend-control-price/v1"
 ARMS = (cost.metrics.CONTROL, cost.metrics.CANDIDATE)
 

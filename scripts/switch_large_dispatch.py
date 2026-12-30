@@ -135,6 +135,7 @@ def prepare(source, target, case, catalog, *, review, review_sha256, integration
                 layout,
                 inventory["manifests"][side],
                 tokens[role],
+                fixed_arm="new_optimized" if role == "new" else "old_best",
             )
             require(
                 (screen["baseline_estimate"] or {}).get("feasible") is True,

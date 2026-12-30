@@ -4,6 +4,7 @@ from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 SCHEMA = "switch-rewrite-execution/v1"
+CONTROL_STUDY = "switch-ascend-control/v1"
 
 
 def required(plan):
@@ -38,15 +39,19 @@ def coordinated(plan):
     return roles
 
 
+def requires_routes(case, name):
+    """This exact predicate binds a fixed arm to an audited slot-to-replica mapping."""
+    return case.get("coordinated_dp") is True or (
+        name == "new_optimized" and case.get("target_replicas") is True
+    )
+
+
 def check_group(plan, name, group, sample, activation, index):
     from switch_rewrite_preflight import _layout
 
     require("preflight" in plan, "execution trace needs preflight")
     case, cfg = _layout(plan["preflight"]["profiles"], name)
-    if cfg["dp"] > 1 and (
-        case.get("coordinated_dp") is True
-        or (name == "new_optimized" and case.get("target_replicas") is True)
-    ):
+    if cfg["dp"] > 1 and requires_routes(case, name):
         verify_routes(group, cfg["dp"])
     return verify(
         group,

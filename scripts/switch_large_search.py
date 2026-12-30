@@ -72,7 +72,7 @@ def _inventory(case, arch, layout, manifest):
     return estimate, upper
 
 
-def _fixed(case, tokens, manifest):
+def _fixed(case, tokens, manifest, *, fixed_arm=None):
     plan = dataset._workload(dataset.corpus())
     prompts, requests = plan["prompts"], tokens["requests"]
     require(
@@ -109,6 +109,7 @@ def _fixed(case, tokens, manifest):
     case["workloads"] = [
         dict(batch=n, input_tokens=maximum, output_tokens=output, weight=1) for n in dataset.WIDTHS
     ]
+    bound = manifest is not None and capacity.routed(case, fixed_arm)
 
     @lru_cache(maxsize=128)
     def peaks(dp, chunk):
@@ -120,7 +121,14 @@ def _fixed(case, tokens, manifest):
                 width = spec["batch"]
                 slots = (width + dp - 1) // dp
                 values = [
-                    capacity._group([lengths[k][1] for k in group], slots, chunk, 0, output)
+                    capacity._group(
+                        [lengths[k][1] for k in group],
+                        slots,
+                        chunk,
+                        0,
+                        output,
+                        routed_dp=dp if bound and dp > 1 else None,
+                    )
                     for group in spec["groups"]
                 ]
                 sizes.setdefault(str(width), {})[segment] = max(v["step_tokens"] for v in values)
@@ -136,11 +144,12 @@ def _fixed(case, tokens, manifest):
         padding=[spec["padding"] for spec in plan["coverage"]],
         max_input_tokens=maximum,
         max_tokens=output,
-        count_balanced_dp_assumed=True,
+        count_balanced_dp_assumed=not bound,
+        **({"round_robin_arm": fixed_arm} if bound else {}),
     )
 
 
-def search(case, arch, layout, manifest=None, tokens=None):
+def search(case, arch, layout, manifest=None, tokens=None, *, fixed_arm=None):
     """Return bounded alternatives, not an engine configuration or an execution request."""
     result = dict(
         schema="switch-large-search/v1",
@@ -176,7 +185,7 @@ def search(case, arch, layout, manifest=None, tokens=None):
     count, upper = _inventory(case, arch, layout, manifest)
     peaks = None
     if tokens is not None:
-        peaks, result["fixed_batches"] = _fixed(case, tokens, manifest)
+        peaks, result["fixed_batches"] = _fixed(case, tokens, manifest, fixed_arm=fixed_arm)
     result.update(
         config_sha256=arch["sha256"],
         parameter_count=count,

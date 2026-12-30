@@ -1,6 +1,7 @@
 """Static admission of one fixed-batch query_rewrite arm. No engine access."""
 
 import switch_query_rewrite
+import switch_rewrite_execution as execution
 import switch_rewrite_metrics
 import switch_space
 from switch_rewrite_dataset import check_token_bindings
@@ -65,20 +66,63 @@ def _lengths(plan, tokens, case):
     return lengths
 
 
-def _group(inputs, slots, chunk, draft, output):
-    """Upper bound for a count-balanced replica, independent of routing order."""
+def routed(case, arm):
+    """Restrict the exact estimate to named fixed arms that must prove their routes."""
+    if (
+        arm not in ("new_optimized", "old_best")
+        or not execution.requires_routes(case, arm)
+        or case["model"].get("architecture") != "qwen3_5"
+        or case["model"].get("framework")
+        not in (
+            "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1",
+            "vllm=0.30.0+empty|vllm_ascend=0.30.0|cann=9.2.1",
+        )
+        or case.get("traffic") is not None
+        or case.get("batch_timeout_ms")
+        or {
+            "arrival_steps",
+            "arrival_path",
+            "arrival_tail",
+            "hypic_replay",
+            "hypic_replay_sha256",
+        }.intersection(case)
+    ):
+        return False
+    if arm == "old_best":
+        return "target_replicas" not in case and "control_study" not in case
+    if "target_replicas" in case:
+        return "coordinated_dp" not in case and "control_study" not in case
+    return case.get("control_study") == execution.CONTROL_STUDY
+
+
+def _group(inputs, slots, chunk, draft, output, *, routed_dp=None):
+    """Use the verified assignment for step demand only. Keep the memory upper bound."""
 
     def heavy(values):
         return sum(sorted(values, reverse=True)[:slots])
 
-    first = heavy(min(x, chunk) for x in inputs)
+    if routed_dp is not None:
+        require(
+            _count(routed_dp) and slots == (len(inputs) + routed_dp - 1) // routed_dp,
+            "invalid fixed replica count",
+        )
+
+    def peak(values):
+        if routed_dp is None:
+            return heavy(values)
+        loads = [0] * min(len(inputs), routed_dp)
+        for i, value in enumerate(values):
+            loads[i % routed_dp] += value
+        return max(loads)
+
+    first = peak(min(x, chunk) for x in inputs)
     # At tick t a slot is prefilling, decoding or finished. Between transitions
     # to decode, per-slot demand can only decrease. Check at most width ticks.
     done = [(x + chunk - 1) // chunk for x in inputs]
     mixed = tick = 0
     if output > 1:
         for t in sorted(set(done))[:-1]:
-            demand = heavy(
+            demand = peak(
                 min(x - t * chunk, chunk) if t < end else (1 + draft if t < end + output - 1 else 0)
                 for x, end in zip(inputs, done)
             )
@@ -97,7 +141,7 @@ def _group(inputs, slots, chunk, draft, output):
     )
 
 
-def _section(name, spec, lengths, cfg, slots, output, limit, chunked):
+def _section(name, spec, lengths, cfg, slots, output, limit, chunked, routed_dp=None):
     groups = []
     longest = None
     draft = cfg["mtp"]
@@ -117,7 +161,8 @@ def _section(name, spec, lengths, cfg, slots, output, limit, chunked):
                     context_headroom=limit - required,
                 )
         chunk = cfg["prefill_chunk"] if chunked else max(inputs)
-        groups.append(dict(section=name, group=i, **_group(inputs, slots, chunk, draft, output)))
+        peak = _group(inputs, slots, chunk, draft, output, routed_dp=routed_dp)
+        groups.append(dict(section=name, group=i, **peak))
     reasons = []
     if longest["context_headroom"] < 0:
         reasons.append("context")
@@ -139,7 +184,7 @@ def _section(name, spec, lengths, cfg, slots, output, limit, chunked):
     )
 
 
-def _width(plan, tokens, case, cfg, index, lengths):
+def _width(plan, tokens, case, cfg, index, lengths, routed_dp=None):
     width = plan["batches"][index]["batch"]
     output = plan["max_tokens"]
     # One estimate per width. The max is exact for context feasibility and
@@ -166,6 +211,7 @@ def _width(plan, tokens, case, cfg, index, lengths):
             output,
             limit,
             case.get("chunked_prefill", True),
+            routed_dp,
         )
         for key in ("batches", "coverage")
     }
@@ -217,7 +263,7 @@ def _width(plan, tokens, case, cfg, index, lengths):
     )
 
 
-def inspect(plan, tokens, case, cfg):
+def inspect(plan, tokens, case, cfg, *, arm=None):
     """Check all four widths including tail padding for one frozen runtime arm."""
     require(
         type(case) is dict
@@ -232,7 +278,20 @@ def inspect(plan, tokens, case, cfg):
         "fixed text capacity requires a standalone switch-space case",
     )
     lengths = _lengths(plan, tokens, case)
-    batches = [_width(plan, tokens, case, cfg, i, lengths) for i in range(len(plan["batches"]))]
+    bound = (
+        cfg["dp"] > 1
+        and routed(case, arm)
+        and plan.get("scope") == "offline_engine"
+        and arm in plan["arms"]
+        and execution.required(plan)
+        and tokens.get("schema") == "switch-rewrite-tokenizer/v1"
+        and tokens["tokenizer_bundle_sha256"] == plan["arms"][arm].get("tokenizer_sha256")
+        and cfg["tp"] * cfg["pp"] * cfg["dp"] == plan["arms"][arm].get("devices")
+    )
+    batches = [
+        _width(plan, tokens, case, cfg, i, lengths, cfg["dp"] if bound else None)
+        for i in range(len(plan["batches"]))
+    ]
     reasons = list(dict.fromkeys(r for b in batches for r in b["reasons"]))
     return dict(
         schema="switch-rewrite-capacity/v1",
@@ -241,6 +300,7 @@ def inspect(plan, tokens, case, cfg):
         tokens_sha256=digest(tokens),
         case_sha256=digest(case),
         cfg_sha256=digest(cfg),
+        **({"round_robin_arm": arm} if bound else {}),
         requests=len(lengths),
         max_tokens=plan["max_tokens"],
         chunked_prefill=case.get("chunked_prefill", True),

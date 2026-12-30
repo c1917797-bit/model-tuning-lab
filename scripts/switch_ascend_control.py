@@ -85,6 +85,7 @@ def prepare(
             pair.layout.inspect(roots["target"]),
             snapshot["manifests"]["target"],
             tokens["new"],
+            fixed_arm=TREATMENT,
         )
         require(
             (screen["baseline_estimate"] or {}).get("feasible") is True,

@@ -195,7 +195,13 @@ def _build(plan, profiles, tokens, manifests):
     reports, pins = {}, {}
     for name, side in ROLES.items():
         case, cfg = _layout(profiles, name)
-        reports[name] = capacity.inspect(plan, tokens[side], case, cfg)
+        reports[name] = capacity.inspect(
+            plan,
+            tokens[side],
+            case,
+            cfg,
+            arm=name if manifests is not None and not diagnostics else None,
+        )
         pins[name] = settings(cfg, case.get("chunked_prefill", True))
     feasible = all(r["feasible"] for r in reports.values())
     return dict(

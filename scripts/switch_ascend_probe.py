@@ -422,6 +422,7 @@ def _inspect(engine, sample, worker_pins, timeout, session, action, factory=None
                 {k: v for k, v in r.items() if k not in ("activation_sha256", "state_sha256")}
             )
             and r["settings"] == rows[0]["settings"]
+            and r["policy"] == rows[0]["policy"]
             and r["settings"]["dp"] * r["settings"]["pp"] * r["settings"]["tp"] == n
             and all(
                 type(r[k]) is int and 0 <= r[k] < r["settings"][d]

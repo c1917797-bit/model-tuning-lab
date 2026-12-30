@@ -24,6 +24,12 @@ For [target replicas](../../../../docs/SWITCH_ASCEND_TARGET.md), explicitly set
 `target_replicas=True` at handoff and launch. Preserve native DP1 and use uncached PP1
 with MTP disabled. Bind screening and reprofile to the same priced treatment. Check
 per-replica input order, TP duplication, individual capacity and all four paid sections.
+Rebuild the 16-source inventory for V1 0.30.0. Before the first request,
+check the live scheduler and all ranks against the frontend's graph mode,
+KV bytes, Mamba mode and scheduling limits. Check again at shutdown.
+Use [per-replica demand](../../../../docs/SWITCH_REWRITE_CAPACITY.md) only for
+approved fixed batches with enforced slot routing. Keep memory bounds and
+arrival workloads conservative. Reject any route mismatch on replay.
 Keep timing, profiling, service and quality evidence independent.
 Use the [calibrated diagnostic batch](../../../../docs/SWITCH_PROFILE_BATCH.md)
 from independent screening texts. Check missing lengths and token totals on

@@ -22,6 +22,10 @@ def manifest(plan):
 
 
 def _limits(configs, multi):
+    # Keep module loading independent of the host and use its pure scheduler
+    # checks before considering a narrower subset of the approved requests.
+    from switch_ascend_engine import sync_issues
+
     lanes = {}
     longest = None
     for cfg in configs:
@@ -42,6 +46,19 @@ def _limits(configs, multi):
             "invalid profile scheduler limits",
         )
         tokens = cfg["max_num_batched_tokens"]
+        # External DP splits the job into independent DP1 frontends. A disabled
+        # threshold remains a search setting but the launcher passes zero.
+        issues = sync_issues(
+            dict(
+                data_parallel_size=1,
+                enable_chunked_prefill=chunk,
+                long_prefill_token_threshold=cfg["prefill_chunk"] if chunk else 0,
+                max_num_seqs=cfg["max_num_seqs"],
+                max_num_batched_tokens=tokens,
+                max_model_len=cfg["max_model_len"],
+            )
+        )
+        require(not issues, "incompatible profile scheduler: " + ", ".join(issues))
         if multi:
             require(
                 type(cfg.get("tp")) is int
