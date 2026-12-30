@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
 MODULES = (
@@ -16,6 +16,7 @@ MODULES = (
     "switch_ascend_trace_reader.py",
     "switch_ascend_trace_rpc.py",
     "switch_ascend_trace_binding.py",
+    "switch_profile_chunks.py",
 )
 README = b"""# Ascend worker instrumentation
 
@@ -38,6 +39,7 @@ candidate patch is restricted to the optimized arm and must be disabled
 and verified before engine shutdown. This archive contains no candidate.
 Verify per-rank activation, scheduler identity, matching samples and exit records.
 Every worker must report the reviewed long-prefill threshold, or zero when disabled.
+Multi-step capture requires a common schedule and actual verified per-slot offsets.
 Release each probe, check that original methods and flags have been restored,
 and shut down the private engine. On failure retain evidence, verify release
 and restart without the archive. A new process alone does not prove rollback.

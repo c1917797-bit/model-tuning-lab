@@ -4,6 +4,7 @@ from collections import Counter
 from fractions import Fraction
 from itertools import product
 
+import switch_profile_chunks as chunks
 from switch_rewrite_dataset import WIDTHS
 from switch_traffic import distribution
 from switch_trial import digest, require, script_id
@@ -11,7 +12,8 @@ from switch_tuning import bound_sha
 
 PIN = "profile_batch_sha256"
 PROMPTS = "profile_prompts_sha256"
-DECODE = 129
+DECODE = chunks.OUTPUT_LIMIT
+_PLACEMENTS = 131072
 
 
 def manifest(plan):
@@ -19,7 +21,7 @@ def manifest(plan):
     return [dict(tokens=s["input_tokens"], sha256=s["input_ids_sha256"]) for s in plan["selected"]]
 
 
-def _limits(configs):
+def _limits(configs, multi):
     lanes = {}
     longest = None
     for cfg in configs:
@@ -40,9 +42,21 @@ def _limits(configs):
             "invalid profile scheduler limits",
         )
         tokens = cfg["max_num_batched_tokens"]
-        limit = min(
-            tokens, cfg["max_model_len"] - DECODE, cfg["prefill_chunk"] if chunk else tokens
-        )
+        if multi:
+            require(
+                type(cfg.get("tp")) is int
+                and cfg["tp"] > 0
+                and all(
+                    type(cfg.get(k)) is int and cfg[k] == v
+                    for k, v in (("pp", 1), ("mtp", 0), ("prefix_cache", 0))
+                ),
+                "target diagnostics require cold PP1 without speculation",
+            )
+        # If a whole chunk exceeds the step budget, only shorter inputs fit.
+        limit = tokens
+        if chunk and cfg["prefill_chunk"] <= tokens:
+            limit = cfg["prefill_chunk"] * (chunks.MAX_PASSES if multi else 1)
+        limit = min(limit, cfg["max_model_len"] - DECODE)
         longest = limit if longest is None else min(longest, limit)
         count = cfg["max_num_seqs"]
         left, right = lanes.get(dp, (count, tokens))
@@ -51,7 +65,31 @@ def _limits(configs):
     return dict(sorted(lanes.items())), longest
 
 
-def _order(lengths, counts, lanes):
+def _budgets(lengths, configs):
+    """Keep distinct chunk policies even when they share the same replica count."""
+    budgets = {}
+    for cfg in configs:
+        width = cfg["prefill_chunk"] if cfg["chunked_prefill"] else max(lengths)
+        key = cfg["dp"], tuple(min(n, width) for n in lengths)
+        cap = cfg["max_num_batched_tokens"]
+        budgets[key] = min(cap, budgets.get(key, cap))
+    return budgets
+
+
+def _fits(counts, budgets):
+    """Reject impossible shapes before enumerating orders with equivalent lane loads."""
+    for (dp, costs), cap in budgets.items():
+        if sum(n * cost for n, cost in zip(counts, costs)) > dp * cap:
+            return False
+        # A partial chunk's unused capacity cannot migrate to a different replica.
+        for size in set(costs):
+            large = sum(n for n, cost in zip(counts, costs) if cost >= size)
+            if large > dp * (cap // size):
+                return False
+    return True
+
+
+def _order(lengths, counts, lanes, budgets=None, fuel=None):
     """Longest-first placement with exact backtracking across all i % dp partitions.
 
     Two empty positions can be merged only if they belong to the same lane for
@@ -65,17 +103,23 @@ def _order(lengths, counts, lanes):
     free = Counter(paths)
     sums = [[0] * dp for dp in lanes]
     squares = [[0] * dp for dp in lanes]
-    caps = [limit for _, limit in lanes.values()]
+    if budgets is None:
+        budgets = {(dp, tuple(lengths)): cap for dp, (_, cap) in lanes.items()}
+    # Keep balancing by actual prompt lengths. Only admission uses the first
+    # allocation, since later chunks and single-token decode cannot exceed it.
+    limits = [(tuple(lanes).index(dp), costs, [cap] * dp) for (dp, costs), cap in budgets.items()]
     assigned = {p: [] for p in free}
 
     def place(index):
         if index == len(work):
             return True
+        if fuel is not None:
+            require(next(fuel, None) is not None, "profile placement budget exhausted")
         i = work[index]
         n = lengths[i]
         options = []
         for p, slots in free.items():
-            if not slots or any(sums[k][r] + n > caps[k] for k, r in enumerate(p)):
+            if not slots or any(costs[i] > left[p[k]] for k, costs, left in limits):
                 continue
             # Minimize incremental pairwise imbalance for both attention work and context.
             options.append(
@@ -88,11 +132,15 @@ def _order(lengths, counts, lanes):
         for _, _, p in sorted(options):
             free[p] -= 1
             assigned[p].append(i)
+            for k, costs, left in limits:
+                left[p[k]] -= costs[i]
             for k, r in enumerate(p):
                 sums[k][r] += n
                 squares[k][r] += n * n
             if place(index + 1):
                 return True
+            for k, costs, left in limits:
+                left[p[k]] += costs[i]
             for k, r in enumerate(p):
                 sums[k][r] -= n
                 squares[k][r] -= n * n
@@ -105,15 +153,15 @@ def _order(lengths, counts, lanes):
     return None
 
 
-def _select(workloads, widths, configs):
-    lanes, longest = _limits(configs)
+def _select(workloads, widths, configs, multi):
+    lanes, longest = _limits(configs, multi)
     lengths = [w["input_tokens"] for w in workloads]
     weights = [Fraction(str(w["weight"])) for w in workloads]
     require(all(v > 0 for v in weights), "nonpositive profile workload weight")
     total = sum(weights)
     lower = max(lanes)
     upper = min(max(WIDTHS), min(dp * seq for dp, (seq, _) in lanes.items()))
-    budget = min(dp * cap for dp, (_, cap) in lanes.items())
+    budgets = _budgets(lengths, configs)
     # Calibration supplies four independent groups. A simultaneous diagnostic
     # never exceeds the largest approved group or manufactures extra requests.
     bounds = [
@@ -123,7 +171,7 @@ def _select(workloads, widths, configs):
     candidates = []
     for counts in product(*bounds):
         batch = sum(counts)
-        if not lower <= batch <= upper or sum(n * w for n, w in zip(counts, lengths)) > budget:
+        if not lower <= batch <= upper or not _fits(counts, budgets):
             continue
         present = [i for i, n in enumerate(counts) if n]
         mass = sum(weights[i] for i in present)
@@ -132,15 +180,18 @@ def _select(workloads, widths, configs):
         )
         candidates.append((-len(set(lengths[i] for i in present)), -mass, tv, -batch, counts))
     tried = set()
+    # Share a deterministic work bound across shapes. Never substitute a
+    # lower-ranked shape when a better one remains unverified at exhaustion.
+    fuel = iter(range(_PLACEMENTS)) if multi else None
     for _, _, tv, _, counts in sorted(candidates):
         shape = tuple(sorted(n for n, count in zip(lengths, counts) for _ in range(count)))
         if shape in tried:
             continue
         tried.add(shape)
-        order = _order(lengths, counts, lanes)
+        order = _order(lengths, counts, lanes, budgets, fuel)
         if order is not None:
             return counts, order, float(tv), lanes, longest
-    raise ValueError("no common one-step profile batch across approved layouts")
+    raise ValueError("no common profile batch across approved layouts")
 
 
 def plan(case, slots, configs):
@@ -168,7 +219,9 @@ def plan(case, slots, configs):
             )
             pins.add(prompt)
             tokens.add(seq)
-    counts, order, distance, lanes, longest = _select(loads, widths, configs)
+    multi = case.get("target_replicas", False)
+    require(type(multi) is bool, "ambiguous target replica switch")
+    counts, order, distance, lanes, longest = _select(loads, widths, configs, multi)
     indexes = Counter()
     selected = []
     for group in order:
@@ -185,12 +238,24 @@ def plan(case, slots, configs):
             )
         )
     sizes = [item["input_tokens"] for item in selected]
+    schedules = {}
+    if multi:
+        for cfg in configs:
+            if cfg["chunked_prefill"] and max(sizes) > cfg["prefill_chunk"]:
+                schedules[digest(cfg)] = chunks.build(sizes, cfg)
     return dict(
         schema="switch-ascend-profile-batch/v1",
         planner_sha256=script_id("switch_ascend_profile_batch.py"),
         tokenizer_sha256=case["checkpoints"]["target"]["tokenizer_bundle_sha256"],
         cohort_sha256=digest(slots),
         settings_sha256=sorted(set(map(digest, configs))),
+        **(
+            dict(
+                chunk_plans=dict(sorted(schedules.items())), chunk_planner_sha256=chunks.code_pin()
+            )
+            if schedules
+            else {}
+        ),
         traffic_sha256=digest([loads, mix]),
         selected=selected,
         width=len(selected),

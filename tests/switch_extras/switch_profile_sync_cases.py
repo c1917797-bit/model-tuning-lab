@@ -51,6 +51,96 @@ class SynchronizedSteps(unittest.TestCase):
         self.assertEqual(sync.validate(restored), result)
         return result
 
+    def chunked(self, *, lengths=(5, 2, 3), chunk=2, start=4, loads=None):
+        self.layout = layout(lengths=lengths)
+        self.layout["settings"].update(
+            prefill_chunk=chunk, max_num_batched_tokens=6, max_num_seqs=2, max_model_len=256
+        )
+        if loads is None:
+            loads = (("prefill", 6), ("mixed", 4), ("mixed", 3), ("decode", 3), ("decode", 3))
+        for rank in self.bounds:
+            self.bounds[rank] = {
+                i: (100 * i, 100 * i + 80 - rank, phase, tokens)
+                for i, (phase, tokens) in enumerate(loads, start)
+            }
+            self.events[rank] = [(0, 1000, "compute", "test")]
+
+    def test_multi_pass_mixed_work_uses_the_actual_prefix_on_every_replica(self):
+        self.chunked()
+        all_phases = ("prefill", "mixed", "decode")
+        report = self.analyze(all_phases)
+        self.assertEqual(report["schema"], "switch-profile-sync/v2")
+        self.assertEqual((report["wall_ns"], report["mixed_ns"]), (400, 0))
+        self.assertEqual([r["tokens"] for r in report["steps"]], [6, 4, 3, 3, 3])
+        a, b = self.analyze("mixed")["steps"]
+        self.assertEqual(a["frame"], [[2, 2, 2, 0], [2, 1, 0, 2], [2, 1, 1, 1]])
+        self.assertEqual(a["replica_prefill_tokens"], [3, 0])
+        self.assertEqual(a["replica_decode_tokens"], [0, 1])
+        self.assertEqual(b["replica_prefill_tokens"], [1, 0])
+        self.assertEqual(b["replica_decode_tokens"], [1, 1])
+        self.assertEqual(b["replica_context_tokens"], [8, 3])
+        self.assertEqual(
+            [r["replica_context_tokens"] for r in self.analyze("decode")["steps"]],
+            [[9, 4], [11, 5]],
+        )
+        self.assertEqual(sum(sum(r["replica_prompt_work"]) for r in report["steps"]), 38)
+        self.assertEqual(self.analyze("mixed")["wall_ns"], 160)
+        with self.assertRaises(ValueError):
+            self.analyze(("prefill", "decode"))
+
+    def test_equal_block_counts_have_multiple_pure_prefills_and_no_mixed_window(self):
+        self.chunked(
+            lengths=(5, 6, 5),
+            chunk=3,
+            start=3,
+            loads=(("prefill", 9), ("prefill", 7), ("decode", 3), ("decode", 3)),
+        )
+        report = self.analyze()
+        self.assertEqual(report["chunks"]["mixed"], 0)
+        self.assertEqual(report["steps"][1]["replica_tokens"], [4, 3])
+        self.assertEqual(report["steps"][2]["replica_context_tokens"], [10, 6])
+        with self.assertRaises(ValueError):
+            self.analyze("mixed")
+
+    def test_reject_incomplete_or_reassigned_physical_chunk_steps(self):
+        self.chunked()
+        for error in ("drop", "label", "tp", "offset", "tail"):
+            bounds = deepcopy(self.bounds)
+            for rows in bounds.values():
+                if error == "drop":
+                    del rows[5]
+                elif error == "label":
+                    rows[6] = (*rows[6][:2], "decode", 3)
+                elif error == "tp":
+                    rows[5] = (*rows[5][:3], 8)
+                elif error == "offset":
+                    rows[3] = rows.pop(8)
+                else:
+                    del rows[8]
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                sync.summarize(self.events, bounds, self.layout, "prefill")
+        mixed = self.analyze("mixed")
+        for error in ("order", "context", "chunk", "stale", "partial", "draft"):
+            altered = deepcopy(mixed)
+            row = altered["steps"][0]
+            if error == "order":
+                row["frame"].reverse()
+            elif error == "context":
+                row["replica_context_tokens"][0] += 1
+            elif error == "chunk":
+                altered["chunks"]["chunk"] = 3
+            elif error == "stale":
+                altered["chunks"]["warmup"] += 1
+            elif error == "partial":
+                altered["steps"].pop()
+            else:
+                row["frame"][1][3] += 1
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                sync.validate(altered)
+        self.layout["settings"]["chunked_prefill"] = False
+        with self.assertRaises(ValueError):
+            sync.validate(mixed, layout=self.layout)
+
     def test_tail_exclusive_time_uses_real_clock_and_clips_overlap(self):
         a = self.analyze(["prefill"])
         self.assertEqual(a["wall_ns"], 100)

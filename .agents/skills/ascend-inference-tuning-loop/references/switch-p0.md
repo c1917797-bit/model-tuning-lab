@@ -35,6 +35,11 @@ For [synchronized profile feedback](../../../../docs/SWITCH_PROFILE_SYNC.md), co
 the original per-rank clocks and actual scheduler order. Attribute load imbalance
 separately from communication. Verify that every next request commits to the
 preceding paid capture and that the GP still trains on screen margins only.
+For a cold synchronized PP1 batch without MTP, validate each request's computed
+offset, scheduled width and cumulative output through warmup and capture.
+Keep mixed prefill and decode steps separate. When ordered work differs between
+captures, keep the evidence for prediction, review the schedule and withhold
+phase deltas, bottleneck shifts and cold-start direction.
 Retain inconclusive profiles for review. Rebuild and reapprove the observer
 archive after changing the worker, then check release and native restoration.
 Check the scheduler and settlement ledger before retrying an arm with missing evidence.

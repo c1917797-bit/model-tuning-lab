@@ -20,6 +20,7 @@ with patch.object(sys, "path", [engines.SCRIPTS, *sys.path]):
     import switch_ascend_profile_worker as backend
     import switch_ascend_replica_profile as multi
     import switch_cycle_profile as bridge
+    import switch_joint as joint
     import switch_reprofile as rp
     import switch_reprofile_incident as incident
 
@@ -116,6 +117,8 @@ class Frontend(joined.Frontend):
         self.log_stats = False
         self.engine_core = self
         self.pending, self.members, self.batch_queue = {}, [], []
+        self.limits, self.computed = {}, {}
+        self.chunk = args.long_prefill_token_threshold
         ctx = multiprocessing.get_context("spawn")
         tp = args.tensor_parallel_size
         offset = job.get("partition", {}).get("replica", 0) * tp
@@ -129,41 +132,50 @@ class Frontend(joined.Frontend):
             self.members.append((p, parent))
 
     def add_request(self, rid, prompt, params):
-        self.index, self.limit = 0, params.max_tokens
+        self.limits[rid], self.computed[rid] = params.max_tokens, 0
         return super().add_request(rid, prompt, params)
 
     def step(self):
-        schedule = fx.schedule(self.pending, self.index == 0)
+        first = not any(self.computed[rid] for rid in self.pending)
+        schedule = fx.schedule(self.pending, first)
         schedule.scheduled_cached_reqs = NS(
-            req_ids=[rid + "-1234ad29" for rid in self.pending] if self.index else []
+            req_ids=[] if first else [rid + "-1234ad29" for rid in self.pending],
+            num_computed_tokens=[] if first else [self.computed[rid] for rid in self.pending],
+            resumed_req_ids=set(),
         )
-        if self.index:
-            schedule.scheduled_spec_decode_tokens = {}
-            schedule.total_num_scheduled_tokens = len(self.pending)
-            schedule.num_scheduled_tokens = dict.fromkeys(schedule.num_scheduled_tokens, 1)
+        schedule.scheduled_spec_decode_tokens = {}
+        for rid, ids in self.pending.items():
+            left = len(ids) - self.computed[rid]
+            take = min(self.chunk or len(ids), left) if left > 0 else 1
+            self.computed[rid] += take
+            schedule.num_scheduled_tokens[rid + "-1234ad29"] = take
+        schedule.total_num_scheduled_tokens = sum(schedule.num_scheduled_tokens.values())
         self.collective_rpc(_run, args=(schedule,), timeout=15)
-        self.index += 1
-        done = self.index == self.limit
-        rows = [
-            NS(
-                request_id=rid,
-                prompt_token_ids=ids,
-                num_cached_tokens=0,
-                finished=done,
-                outputs=[
-                    NS(
-                        index=0,
-                        token_ids=[1] * self.index,
-                        text="",
-                        stop_reason=None,
-                        finish_reason="length" if done else None,
-                    )
-                ],
+        rows = []
+        for rid, ids in list(self.pending.items()):
+            emitted = self.computed[rid] - len(ids) + 1
+            if emitted <= 0:
+                continue
+            done = emitted == self.limits[rid]
+            rows.append(
+                NS(
+                    request_id=rid,
+                    prompt_token_ids=ids,
+                    num_cached_tokens=0,
+                    finished=done,
+                    outputs=[
+                        NS(
+                            index=0,
+                            token_ids=[1] * emitted,
+                            text="",
+                            stop_reason=None,
+                            finish_reason="length" if done else None,
+                        )
+                    ],
+                )
             )
-            for rid, ids in self.pending.items()
-        ]
-        if done:
-            self.pending.clear()
+            if done:
+                del self.pending[rid]
         return rows
 
 
@@ -217,7 +229,7 @@ class Profiles(unittest.TestCase):
             )
         )
 
-    def collect(self, dp, *, fault=False):
+    def collect(self, dp, *, fault=False, expected_status="compared"):
         cfg = dict(self.cfg, tp=4 // dp, dp=dp)
         run = "baseline" if dp == 1 else "reprofile"
         self.meter.active = dict(purpose=run, grant_sha256=digest(self.meter.grant))
@@ -282,7 +294,7 @@ class Profiles(unittest.TestCase):
             )
             if dp > 1 and not fault:
                 paired = rp.reprofile(self.root / "baseline", self.root / run, **params)
-                self.assertEqual(paired["status"], "compared", paired)
+                self.assertEqual(paired["status"], expected_status, paired)
                 result = json.loads((self.root / run / "receipt.json").read_bytes())
                 self.assertEqual(paired["after_sha256"], result["receipt_sha256"])
             else:
@@ -376,6 +388,117 @@ class Profiles(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 multi.validate(dict(self.cfg, **change), PROMPTS)
+
+    def test_partial_emission_mixed_tail_and_synchronized_warmup(self):
+        self.cfg["prefill_chunk"] = 2
+        before, after = self.collect(1), self.collect(2)
+        for receipt in (before, after):
+            phases = [step[0]["phase"] for step in receipt["windows"]]
+            self.assertEqual(
+                phases, ["warmup"] * 4 + ["prefill", "mixed", "mixed"] + ["decode"] * 4
+            )
+        self.assertEqual(
+            before["windows"][4][0]["slots"], [[0, 2, 2, 0], [0, 2, 2, 1], [0, 2, 2, 0]]
+        )
+        self.assertEqual(after["windows"][3][0]["slots"], [[5, 1, 0, 2], [4, 1, 0, 3]])
+        self.assertEqual(after["windows"][3][2]["slots"], [[4, 1, 0, 4]])
+        # All three counts are one, but the first request still has a prefill tail.
+        self.assertEqual(after["windows"][6][0]["slots"], [[4, 1, 1, 1], [3, 1, 0, 2]])
+        self.assertEqual(after["windows"][6][2]["slots"], [[3, 1, 0, 3]])
+
+    def test_empty_first_step_and_two_pure_prefills(self):
+        self.cfg["prefill_chunk"] = 1
+        receipt = self.collect(1)
+        windows = receipt["windows"]
+        self.assertEqual(windows[0][0]["slots"], [[0, 1, 1, 0]] * 3)
+        self.assertEqual(windows[6][0]["slots"], [[0, 1, 1, 0]] * 3)
+        self.assertEqual([w[0]["phase"] for w in windows[6:9]], ["prefill", "prefill", "mixed"])
+
+    def _cross_mode(self, first, second):
+        self.cfg["prefill_chunk"] = first
+        before = self.collect(1)
+        self.cfg["prefill_chunk"] = second
+        after = self.collect(2, expected_status="inconclusive")
+        pair = rp.pair(self.root / "baseline", self.root / "reprofile")
+        self.assertEqual(pair["status"], "inconclusive")
+        self.assertIs(pair["aligned_steps"], False)
+        self.assertIsNone(pair["shifted"])
+        self.assertIsNone(pair["fraction_delta"])
+        self.assertIsNone(pair["phases"]["mixed"]["before" if first > second else "after"])
+        contrast = joint.contrast(before["profile"], after["profile"])
+        self.assertIs(contrast["aligned_steps"], False)
+        self.assertIsNone(contrast["delta_fraction"])
+        self.assertFalse(contrast["causal_gain_proven"])
+
+    def test_single_to_chunked_preserves_uncertainty(self):
+        self._cross_mode(64, 2)
+
+    def test_chunked_to_single_preserves_uncertainty(self):
+        self._cross_mode(2, 64)
+
+    def test_worker_rejects_restarted_or_misaligned_one_token_tail(self):
+        names = ["long", "short"]
+        cfg = dict(self.cfg, prefill_chunk=2, dp=1)
+        local = backend._Local.__new__(backend._Local)
+        local.lengths = [5, 2]
+        local.chunk_plan = multi.chunks.build(local.lengths, cfg)
+        local.scheduled = local.requests = names
+        out = NS(
+            scheduled_new_reqs=[],
+            scheduled_cached_reqs=NS(
+                req_ids=names, num_computed_tokens=[4, 3], resumed_req_ids=set()
+            ),
+            scheduled_spec_decode_tokens={},
+            num_scheduled_tokens=dict.fromkeys(reversed(names), 1),
+            total_num_scheduled_tokens=2,
+        )
+
+        def verify(step):
+            return local._chunk_slots(step, fx.rank._scheduler(step), 6)
+
+        self.assertEqual(verify(out), [[4, 1, 1, 1], [3, 1, 0, 3]])
+        for mutate in (
+            lambda x: x.scheduled_cached_reqs.num_computed_tokens.reverse(),
+            lambda x: x.scheduled_cached_reqs.num_computed_tokens.pop(),
+            lambda x: x.scheduled_cached_reqs.num_computed_tokens.__setitem__(0, 4.0),
+            lambda x: x.scheduled_cached_reqs.resumed_req_ids.add("long"),
+            lambda x: delattr(x.scheduled_cached_reqs, "resumed_req_ids"),
+            lambda x: setattr(x, "preempted_req_ids", {"short"}),
+            lambda x: x.scheduled_spec_decode_tokens.update(short=[7]),
+        ):
+            step = deepcopy(out)
+            mutate(step)
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                verify(step)
+
+    def test_frontend_rejects_wrong_partial_reply_and_early_finish(self):
+        owner = multi.profile.Session.__new__(multi.profile.Session)
+        owner.pending = dict(long=(1, 2, 3, 4, 5), short=(6, 7))
+        owner.limits = dict(long=129, short=129)
+        owner.frame = [[2, 2, 2, 0], [2, 1, 0, 2]]
+        owner.generated = dict(short=(9,))
+        row = NS(
+            request_id="short",
+            prompt_token_ids=[6, 7],
+            num_cached_tokens=0,
+            finished=False,
+            outputs=[NS(index=0, finish_reason=None, token_ids=[9, 8])],
+        )
+        for change in (
+            dict(request_id="long"),
+            dict(num_cached_tokens=1),
+            dict(finished=True),
+            dict(outputs=[]),
+            dict(outputs=[NS(index=0, finish_reason=None, token_ids=[9])]),
+            dict(outputs=[NS(index=0, finish_reason=None, token_ids=[7, 8])]),
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                owner._accept_chunk([NS(**dict(vars(row), **change))])
+        for rows in ([], [row, row]):
+            with self.assertRaises(ValueError):
+                owner._accept_chunk(rows)
+        owner._accept_chunk([row])
+        self.assertEqual(owner.generated, {"short": (9, 8)})
 
     def test_bad_warmup_partition_releases_all_frontends(self):
         self.collect(2, fault=True)

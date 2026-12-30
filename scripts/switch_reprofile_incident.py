@@ -141,8 +141,8 @@ def _collected(raw, plan):
         and type(report["observed_ranks"]) is int
         and type(report["expected_ranks"]) is int
         and report["observed_ranks"] == report["expected_ranks"] == count
-        and report["included_phases"] == ["decode", "prefill"]
-        and set(report["phases"]) == {"prefill", "decode"}
+        and report["included_phases"] == sorted(set(collector_api._schedule(plan)) - {"warmup"})
+        and sorted(report["phases"]) == report["included_phases"]
         and not report["ignored"].get("untimed")
         and type(inputs) is list
         and len(inputs) == count + 1,
@@ -222,12 +222,14 @@ def _collector(event):
     # A row can already have been appended when its own validation fails.
     warm = plan["warmup"]
     split = warm + plan["prefill"]
-    end = split + plan["decode"]
+    decode = split + plan.get("mixed", 0)
+    end = decode + plan["decode"]
     bounds = {
         "warmup": (0, warm),
         "start": (warm, warm),
         "prefill": (warm, split),
-        "decode": (split, end),
+        **({"mixed": (split, decode)} if plan.get("mixed") else {}),
+        "decode": (decode, end),
         "export": (end, end),
         "analyze": (end, end),
     }

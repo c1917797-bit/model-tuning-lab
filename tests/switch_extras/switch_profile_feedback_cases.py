@@ -47,7 +47,7 @@ class Replay(unittest.TestCase):
 
     lengths = (8, 3, 7, 2)
 
-    def capture(self, cfg, family, token):
+    def capture(self, cfg, family, token, *, decode=2, mixed=None, warmup=2):
         # The histogram fixtures use exactly the same four requests in every round.
         lengths = self.lengths
         profile = deepcopy(self.f.profile)
@@ -62,20 +62,134 @@ class Replay(unittest.TestCase):
         )
         timelines = {}
         bounds = {}
+        chunks = rank.feedback.chunks
+        plan = chunks.build(lengths, cfg)
+        if plan:
+            warmup = plan["warmup"]
+            steps = range(warmup, warmup + plan["passes"] + decode)
+            schedule = [
+                (chunks.phase(plan, i), sum(r[1] for r in chunks.frame(lengths, plan, i)))
+                for i in steps
+            ]
+        else:
+            schedule = [("prefill", sum(lengths))] + [("decode", len(lengths))] * decode
         for i in range(4):
             bounds[i] = {}
             timelines[i] = []
-            for step, p in enumerate(("prefill", "decode", "decode"), 1):
+            for step, (p, count) in enumerate(schedule, warmup):
                 begin = step * 200
                 end = begin + 100 - 5 * i
-                bounds[i][step] = (begin, end, p, sum(lengths) if step == 1 else len(lengths))
-                timelines[i].append((begin, end, family, "fixture"))
+                bounds[i][step] = (begin, end, p, count)
+                kind = mixed if mixed and p == "mixed" else family
+                timelines[i].append((begin, end, kind, "fixture"))
         dominant = fx.switch_profile.KINDS[family]
         profile["dominant"] = dominant
         for p in rank.feedback.PHASES:
             profile["phases"][p]["dominant"] = dominant
+        if plan and plan["mixed"]:
+            profile["phases"]["mixed"] = dict(dominant=fx.switch_profile.KINDS[mixed or family])
+        else:
+            profile["phases"].pop("mixed", None)
+        profile["included_phases"] = sorted(profile["phases"])
         rank.feedback.seal(profile, timelines, bounds, layout)
         return profile
+
+    def update(self, before, after, control, candidate):
+        row = dict(candidate=digest(candidate))
+        receipt = dict(
+            synchronization=after["synchronization"],
+            after_profile_sha256=after["evidence_sha256"],
+            reprofile_phase="decode",
+        )
+        rank.feedback.verify_update(
+            self.f.case,
+            dict(self.f.policy, profile_sha256=before["evidence_sha256"]),
+            before,
+            dict(control=control, treatment=candidate),
+            receipt,
+            row,
+            funded=False,
+        )
+        return row["profile_update"]
+
+    def test_one_sided_or_changed_chunking_keeps_gp_context_without_a_direction(self):
+        feedback = rank.feedback
+        base = self.f.case["baseline"]
+        for a, b in ((1024, 4), (4, 1024), (4, 3), (4, 4)):
+            control = dict(base, prefill_chunk=a)
+            candidate = dict(base, prefill_chunk=b, graph=1)
+            before = self.capture(control, "comm", "left")
+            after = self.capture(candidate, "comm", "right")
+            update = self.update(before, after, control, candidate)
+            with self.subTest(a=a, b=b):
+                self.assertEqual(update["aligned_steps"], a == b)
+                self.assertFalse(update["inconclusive"])
+                self.assertFalse(update["causal_gain_proven"])
+                self.assertEqual("mixed" in update["phases"], b < 8)
+                self.assertTrue(feedback.interactions(update, candidate))
+                next_cfg = dict(base, dp=2, tp=2)
+                self.assertEqual(feedback.direction(update, next_cfg) > 0, a == b)
+                if b == 4:
+                    mixed = update["phases"]["mixed"]
+                    self.assertEqual((mixed["prefill_tokens"], mixed["decode_tokens"]), (7, 2))
+                    self.assertEqual(mixed["context_tokens"], sum(self.lengths))
+                    other = self.capture(candidate, "comm", "right", mixed="dma")
+                    alt = self.update(before, other, control, candidate)
+                    self.assertNotEqual(
+                        feedback.interactions(update, next_cfg),
+                        feedback.interactions(alt, next_cfg),
+                    )
+
+    def test_mixed_feedback_rejects_resealed_missing_work_or_wrong_threshold(self):
+        base = self.f.case["baseline"]
+        candidate = dict(base, prefill_chunk=4)
+        before = self.capture(base, "comm", "left")
+        for error in ("phase", "counter", "threshold", "decode", "order", "layout", "single"):
+            cfg = dict(base, graph=1) if error == "single" else candidate
+            after = self.capture(
+                cfg, "compute", "right", decode=3 if error == "decode" else 2, warmup=1
+            )
+            data = after["synchronization"]
+            if error == "phase":
+                del data["phases"]["mixed"]
+                del data["consensus"]["mixed"]
+            elif error == "counter":
+                data["phases"]["mixed"]["steps"][0]["replica_context_tokens"][0] += 1
+            elif error == "threshold":
+                cfg = dict(cfg, prefill_chunk=3)
+                data["treatment_sha256"] = digest(cfg)
+            elif error == "order":
+                data["phases"]["mixed"]["steps"][0]["frame"].reverse()
+            elif error == "layout":
+                data["phases"]["decode"]["chunks"]["passes"] -= 1
+            after["evidence_sha256"] = digest(data)
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                self.update(before, after, base, cfg)
+        cold = self.capture(base, "comm", "left", warmup=1)
+        after = self.capture(candidate, "compute", "right")
+        with self.assertRaisesRegex(ValueError, "logical warmup"):
+            self.update(cold, after, base, candidate)
+
+    def test_real_two_step_draw_replays_mixed_context_without_changing_training_labels(self):
+        from unittest.mock import patch
+
+        f = self.f
+        self.lengths = (1536, 8, 1025, 37)
+        f.case["space"]["prefill_chunk"] = [512, 1024]
+        f.space = fx.switch_space.enumerate_space(f.case)
+        f.profile = self.capture(f.case["baseline"], "comm", "base")
+        f.policy.update(case_sha256=digest(f.case), profile_sha256=f.profile["evidence_sha256"])
+        first = self.paired(f.plan()["decision"]["request"], "comm")
+        second = self.paired(f.plan([first])["decision"]["request"], "compute")
+        with patch.object(rank, "search", wraps=rank.search) as gp:
+            result = f.plan([first, second])
+        update = result["decision"]["profile_update"]
+        self.assertIn("mixed", update["phases"])
+        self.assertEqual(result["decision"]["method"], "two")
+        x, y, q = gp.call_args.args[:3]
+        self.assertEqual(y, [r["margins"] for r in result["observations"]])
+        self.assertTrue(all(len(v) == len(x[0]) for v in q))
+        self.assertEqual(result, f.plan([first, second]))
 
     def paired(self, request, family):
         raw = self.f.simulate(request, (1.25, 1.3))

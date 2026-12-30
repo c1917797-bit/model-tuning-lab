@@ -5,6 +5,7 @@ import time
 import uuid
 
 import switch_reprofile as rp
+import switch_profile_chunks as chunks
 import switch_profile_export as export
 from switch_trial import digest, require
 import switch_ascend_profile_worker as backend
@@ -28,7 +29,10 @@ def _export(folder, device, windows, *, local_rank=None):
     )
     pin = rp.profile._sha(path)
     require(
-        windows and {w["phase"] for w in windows} == {"prefill", "decode"},
+        windows
+        and {"prefill", "decode"}
+        <= {w["phase"] for w in windows}
+        <= {"prefill", "mixed", "decode"},
         "incomplete measurement windows",
     )
     if local_rank is not None:
@@ -93,7 +97,7 @@ class _Member:
 
     def read_window(self, index):
         event = self.call("read_window", index)
-        self.owner.confirm(event.pop("replica"), event.pop("scheduled"))
+        self.owner.confirm(event.pop("replica"), event.pop("scheduled"), event.get("slots"))
         if event["phase"] != "warmup":
             self.windows.append(deepcopy(event))
         return event
@@ -173,6 +177,9 @@ class Session:
         self.start, self.inspect, self.close = launch, inspect, close
         self.timeout_s = timeout_s
         self.members, self.pending, self.internal = [], {}, {}
+        self.lengths = list(map(len, self.prompts))
+        self.chunk_plan = chunks.build(self.lengths, self.settings) if self.bind_layout else None
+        self.next_step = 0
         self.engine = self.active = None
         self.started = self.closed = False
 
@@ -284,6 +291,10 @@ class Session:
         )
         if self.allocation is not None:
             self.active["allocation_sha256"] = digest(self.allocation)
+        if self.chunk_plan:
+            self.active.update(
+                chunk_plan=self.chunk_plan, lengths=self.lengths, chunks_sha256=chunks.code_pin()
+            )
         self.command("install", self.active)
         self.members = [_Member(self, i) for i in range(self.count)]
 
@@ -299,13 +310,21 @@ class Session:
         )
         factory = getattr(self.engine, "sampling_factory", _sampling)
         self.internal.clear()
-        for sequence in self.prompts:
+        self.limits, self.generated = {}, {}
+        # Shorter requests decode during the longer prompts' remaining prefill steps.
+        # Keep every warmup request live until the same final physical step.
+        final = None
+        if warmup and self.chunk_plan:
+            final = chunks.frame(self.lengths, self.chunk_plan, self.chunk_plan["warmup"] - 1)
+        for i, sequence in enumerate(self.prompts):
             key = "mst-profile-" + uuid.uuid4().hex
+            limit = final[i][3] if final else (2 if warmup else chunks.OUTPUT_LIMIT)
+            self.limits[key] = limit
             params = factory(
                 n=1,
                 seed=0,
                 temperature=0.0,
-                max_tokens=2 if warmup else 129,
+                max_tokens=limit,
                 ignore_eos=True,
                 detokenize=False,
             )
@@ -319,11 +338,16 @@ class Session:
             )
             self.internal[actual] = digest(sequence)
 
-    def confirm(self, replica, scheduled):
+    def confirm(self, replica, scheduled, frame):
         if self.bind_layout:
             require(
                 scheduled == list(self.internal)[replica :: self.settings["dp"]],
                 "different profiling request order",
+            )
+        if self.chunk_plan:
+            require(
+                digest(frame) == digest(self.frame[replica :: self.settings["dp"]]),
+                "scheduler and frontend profile slots differ",
             )
         slots = self.observed.setdefault(replica, [])
         require(not slots or slots[0] == scheduled, "different TP or PP profile requests")
@@ -340,9 +364,49 @@ class Session:
                 "incomplete replica profile assignments",
             )
 
+    def _accept_chunk(self, items):
+        # A non-final prompt chunk has no visible token. Bind each actual
+        # cumulative reply to its request, independently of response order.
+        expected = {key: row[3] for key, row in zip(self.pending, self.frame) if row[3]}
+        require(
+            len(items) == len(expected) and {i.request_id for i in items} == set(expected),
+            "unexpected or missing profile emission",
+        )
+        for item in items:
+            key = item.request_id
+            emitted = expected[key]
+            finished = emitted == self.limits[key]
+            require(
+                tuple(item.prompt_token_ids) == self.pending[key]
+                and type(item.num_cached_tokens) is int
+                and item.num_cached_tokens == 0
+                and item.finished is finished
+                and len(item.outputs) == 1
+                and item.outputs[0].index == 0
+                and item.outputs[0].finish_reason == ("length" if finished else None),
+                "cached, changed or prematurely finished profile request",
+            )
+            tokens = tuple(item.outputs[0].token_ids)
+            require(
+                len(tokens) == emitted <= self.limits[key]
+                and tokens[:-1] == self.generated.get(key, ())
+                and type(tokens[-1]) is int
+                and tokens[-1] >= 0,
+                "different cumulative profile output",
+            )
+            self.generated[key] = tokens
+            if finished:
+                self.pending.pop(key)
+
     def step(self, run_id, phase, index):
         require(self.run == run_id and not self.closed, "different profile run")
-        if phase == "prefill":
+        if self.chunk_plan:
+            require(
+                index == self.next_step and phase == chunks.phase(self.chunk_plan, index),
+                "unexpected chunked profiling step",
+            )
+            self.frame = chunks.frame(self.lengths, self.chunk_plan, index)
+        if phase == "prefill" and (not self.chunk_plan or index == self.chunk_plan["warmup"]):
             require(not self.pending, "warmup not drained")
             if self.settings.get("prefix_cache"):
                 require(self.engine.reset_prefix_cache() is not False, "prefix cache was not reset")
@@ -350,9 +414,15 @@ class Session:
         elif phase == "warmup" and not self.pending:
             self._submit(True)
         require(self.pending, "decode has no outstanding prefills")
+        if self.chunk_plan:
+            require(len(self.pending) == len(self.frame), "profile request finished early")
         self.observed = {}
         self.command("arm", phase, index, self.internal)
         items = self.engine.step()
+        if self.chunk_plan:
+            self._accept_chunk(items)
+            self.next_step += 1
+            return
         require(
             len(items) == len(self.pending) and {i.request_id for i in items} == set(self.pending),
             "partial or split scheduling step",

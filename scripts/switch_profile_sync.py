@@ -5,9 +5,11 @@ from itertools import zip_longest
 import json
 
 import switch_profile as profile
+import switch_profile_chunks as chunks
 
 
 SCHEMA = "switch-profile-sync/v1"
+CHUNK_SCHEMA = "switch-profile-sync/v2"
 _TIMES = (
     "wall_ns",
     "start_skew_ns",
@@ -76,14 +78,50 @@ def _topology(tp, dp, lengths, layout):
 
 def _phases(phases):
     selection = {phases} if isinstance(phases, str) else set(phases)
-    _check(selection and selection <= {"prefill", "decode"})
+    _check(selection and selection <= {"prefill", "mixed", "decode"})
     return selection
 
 
-def _geometry(tp, dp, starts, ends, work, phase, decodes):
-    prefill, requests, squares, distinct_shapes = work
-    loads = prefill if phase == "prefill" else requests
-    contexts = [n + q * decodes for n, q in zip(prefill, requests)]
+def _chunk_work(lengths, dp, plan, step):
+    # One ordered row per logical request. TP lanes observe identical work.
+    frame = chunks.frame(lengths, plan, step)
+    groups = [frame[i::dp] for i in range(dp)]
+    shapes = [sorted(tuple(r[:3]) for r in group) for group in groups]
+    return dict(
+        frame=frame,
+        replica_tokens=[sum(r[1] for r in group) for group in groups],
+        replica_requests=list(map(len, groups)),
+        replica_prefill_tokens=[sum(r[2] for r in group) for group in groups],
+        replica_decode_tokens=[sum(r[1] - r[2] for r in group) for group in groups],
+        # Incremental shape proxy. Summed over the prompt it recovers L².
+        replica_prompt_work=[
+            sum(n * (2 * computed + n) for computed, _, n, _ in group) for group in groups
+        ],
+        # Prefill includes this chunk. Decode sees only the already computed
+        # prefix, including any decode steps executed during mixed windows.
+        replica_context_tokens=[
+            sum(computed + n for computed, _, n, _ in group) for group in groups
+        ],
+    ), any(s != shapes[0] for s in shapes[1:])
+
+
+def _work(topology, phase, decodes, lengths, plan, step):
+    if plan:
+        _check(phase == chunks.phase(plan, step))
+        return _chunk_work(lengths, len(topology[0]), plan, step)
+    _check(phase in ("prefill", "decode"))
+    prefill, requests, squares, distinct_shapes = topology
+    return dict(
+        replica_tokens=list(prefill if phase == "prefill" else requests),
+        replica_requests=list(requests),
+        replica_prompt_work=list(squares),
+        replica_context_tokens=[n + q * decodes for n, q in zip(prefill, requests)],
+    ), distinct_shapes
+
+
+def _geometry(tp, dp, starts, ends, work):
+    fields, distinct_shapes = work
+    loads, contexts = fields["replica_tokens"], fields["replica_context_tokens"]
     _check(len(starts) == len(ends) == tp * dp and len(loads) == len(contexts) == dp)
     _check(all(_integer(t) for t in starts + ends) and min(starts) == 0 and max(starts) < min(ends))
     _check(all(_integer(t, 1) for t in loads + contexts))
@@ -110,10 +148,7 @@ def _geometry(tp, dp, starts, ends, work, phase, decodes):
         tail_replicas=replicas,
         tp_tail_ranks=ranks,
         tokens=sum(loads),
-        replica_tokens=list(loads),
-        replica_requests=list(requests),
-        replica_prompt_work=list(squares),
-        replica_context_tokens=contexts,
+        **fields,
         token_spread=max(loads) - min(loads),
         load_confounded=spread > 0 and distinct_shapes,
     )
@@ -187,7 +222,7 @@ def _exposure(row, tasks):
     )
 
 
-def _summary(tp, dp, steps, lengths):
+def _summary(tp, dp, steps, lengths, plan, decode_steps):
     totals = {k: sum(row[k] for row in steps) for k in _TIMES}
     span = totals["wall_ns"]
     amounts = {k: sum(row["exclusive_ns"][k] for row in steps) for k in profile.FEATURES}
@@ -195,7 +230,8 @@ def _summary(tp, dp, steps, lengths):
         [dict(amounts, span=span, unknown=totals["unknown_ns"], overlap=totals["mixed_ns"])]
     )
     return dict(
-        schema=SCHEMA,
+        schema=CHUNK_SCHEMA if plan else SCHEMA,
+        **(dict(chunks=plan, decode_steps=decode_steps) if plan else {}),
         tp=tp,
         dp=dp,
         prompt_lengths=lengths,
@@ -208,12 +244,23 @@ def _summary(tp, dp, steps, lengths):
     )
 
 
+def _schedule(plan, decode_steps, selected):
+    _check(_integer(decode_steps, 2) and decode_steps <= 128)
+    start = plan["warmup"]
+    return [
+        i
+        for i in range(start, start + plan["passes"] + decode_steps)
+        if chunks.phase(plan, i) in selected
+    ]
+
+
 def summarize(timelines, bounds, layout, phases):
     """Use only the synchronized receipt's ordered, already verified DP partition."""
     selection = _phases(phases)
     tp, dp = layout["settings"]["tp"], layout["settings"]["dp"]
     lengths = [p["tokens"] for p in layout["prompts"]]
-    work = _topology(tp, dp, lengths, layout)
+    topology = _topology(tp, dp, lengths, layout)
+    plan = chunks.build(lengths, layout["settings"])
     ranks = range(tp * dp)
     _check(set(timelines) == set(bounds) == set(ranks))
     index = sorted(bounds[0])
@@ -222,14 +269,18 @@ def summarize(timelines, bounds, layout, phases):
         and all(_integer(i) for i in index)
         and all(sorted(b) == index for b in bounds.values())
     )
+    if plan:
+        full = _schedule(plan, len(index) - plan["passes"], {"prefill", "mixed", "decode"})
+        _check(index == full)
     steps = []
     previously = None
     count = 0
     for step in index:
         windows = [bounds[r][step] for r in ranks]
         phase, tokens = windows[0][2:]
-        _check(phase in ("prefill", "decode") and all(w[2:] == windows[0][2:] for w in windows))
-        loads = work[0] if phase == "prefill" else work[1]
+        _check(all(w[2:] == windows[0][2:] for w in windows))
+        work = _work(topology, phase, count, lengths, plan, step)
+        loads = work[0]["replica_tokens"]
         _check(_integer(tokens, 1) and tokens == sum(loads))
         origin = min(w[0] for w in windows)
         _check(_integer(origin) and (previously is None or previously <= origin))
@@ -243,7 +294,7 @@ def summarize(timelines, bounds, layout, phases):
                     step=step,
                     phase=phase,
                     offset_ns=origin - epoch,
-                    **_geometry(tp, dp, starts, ends, work, phase, count),
+                    **_geometry(tp, dp, starts, ends, work),
                 )
             )
         count += phase == "decode"
@@ -262,7 +313,7 @@ def summarize(timelines, bounds, layout, phases):
             if rank in row["tail_ranks"]:
                 tasks[rank] = [(a - base, b - base, key) for a, b, key in segments]
         row.update(_exposure(row, tasks))
-    return validate(_summary(tp, dp, steps, lengths), layout=layout, phases=selection)
+    return validate(_summary(tp, dp, steps, lengths, plan, count), layout=layout, phases=selection)
 
 
 def validate(summary, *, layout=None, phases=None):
@@ -270,11 +321,20 @@ def validate(summary, *, layout=None, phases=None):
     try:
         tp, dp = summary["tp"], summary["dp"]
         lengths = summary["prompt_lengths"]
-        work = _topology(tp, dp, lengths, layout)
+        topology = _topology(tp, dp, lengths, layout)
         rows = summary["steps"]
-        _check(type(rows) is list and 0 < len(rows) <= 144)
+        limit = chunks.MAX_PASSES + 128 if "chunks" in summary else 144
+        _check(type(rows) is list and 0 < len(rows) <= limit)
         selected = _phases(row["phase"] for row in rows)
         _check(phases is None or selected == _phases(phases))
+        plan = summary.get("chunks")
+        decode_steps = summary.get("decode_steps")
+        if layout is not None:
+            _check(plan == chunks.build(lengths, layout["settings"]))
+        if plan is not None:
+            _check(len(lengths) <= 16)
+            plan = chunks.derive(lengths, plan["chunk"])
+            _check(plan and [r["step"] for r in rows] == _schedule(plan, decode_steps, selected))
         previous = last_end = decodes = 0
         rebuilt = []
         for row in rows:
@@ -282,9 +342,8 @@ def validate(summary, *, layout=None, phases=None):
             _check(_integer(step) and (not rebuilt or step == previous + 1))
             _check(_integer(offset) and (offset >= last_end if rebuilt else offset == 0))
             _check(phase == "decode" or decodes == 0)
-            geometry = _geometry(
-                tp, dp, row["rank_starts_ns"], row["rank_ends_ns"], work, phase, decodes
-            )
+            work = _work(topology, phase, decodes, lengths, plan, step)
+            geometry = _geometry(tp, dp, row["rank_starts_ns"], row["rank_ends_ns"], work)
             exclusive = row["exclusive_ns"]
             unknown, mixed, overlap = row["unknown_ns"], row["mixed_ns"], row["overlap_ns"]
             _check(
@@ -311,7 +370,7 @@ def validate(summary, *, layout=None, phases=None):
             previous = step
             last_end = offset + geometry["wall_ns"]
             decodes += phase == "decode"
-        expected = _summary(tp, dp, rebuilt, lengths)
+        expected = _summary(tp, dp, rebuilt, lengths, plan, decode_steps)
         _check(
             json.dumps(summary, sort_keys=True, allow_nan=False)
             == json.dumps(expected, sort_keys=True, allow_nan=False)

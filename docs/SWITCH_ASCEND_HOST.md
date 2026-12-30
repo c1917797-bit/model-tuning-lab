@@ -15,7 +15,7 @@ python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json -
 python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.3.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.4.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
 [已核对的版本清单](../configs/switch_ascend_images.json)固定两个镜像组合、九个源文件的 SHA-256。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。
@@ -77,7 +77,7 @@ quality_request = quality.prepare(
 - 审核表中当前适配器使用相同镜像和观察包执行旧最优及新原生，二者的运行时标识填 `native_pin`。每个新候选独立按其配置、有效 Chunked Prefill 开关与可选补丁摘要计算 `candidate_pin`。纯配置候选的 `patch_sha256` 为 `None`。旧最优需要其他镜像或插件时先适配并重审，不得改写历史身份。
 - `inputs` 按派发协议提供 case、catalog、review、review_sha256 和必要的集成信息。仅收录通过原始业务集校验和容量检查的候选。两模型分别保留模板，两个新模型运行臂共用同一模板。启动前复查绑定，并在实际工作进程中比对生效模板。公开集和业务精度使用不同合同。
 - [筛选输入预检](../scripts/switch_ascend_screen.py)从已核对的目标分词器逐条编码，逐组检查实际长度并冻结输入 ID 摘要。运行时再次核对输入 ID，相同长度无法掩盖分词变化。模板负载中的 4096 或 8192 不能直接作为原始请求的长度。若不匹配，按真实筛选负载重新冻结工单和参考，不截短或填充请求。正式固定批 357 条原文、主测和尾批协议保持独立。
-- 省略 `profiles` 后，宿主从已审核的 `references` 和 `prompts` [自动构造诊断批](SWITCH_PROFILE_BATCH.md)。先重算每组的目标分词和所有配置的单步容量，再核对先前固定的有序输入。新工单或目标多副本模式下显式传入的 ID 必须与选批结果完全一致。保留旧单前端独立诊断入口，仍需检查词表与容量。实际调度逐 Rank 核实，筛选参考与正式业务标注分离。
+- 省略 `profiles` 后，宿主从已审核的 `references` 和 `prompts` [自动构造诊断批](SWITCH_PROFILE_BATCH.md)。先重算每组的目标分词和各配置每个副本的逐步容量及分块限制，再核对先前固定的有序输入。新工单或目标多副本模式下显式传入的 ID 必须与选批结果完全一致。保留旧单前端独立诊断入口，仍需检查词表与容量。实际调度逐 Rank 核实，筛选参考与正式业务标注分离。
 - `shared` 必须是外部调度方统一指定的私有持久目录。Linux 主机时钟、分配 ID、总卡时、硬截止、物理资源编号、审核摘要及逐操作审批均由调度方提供。令 `ASCEND_VISIBLE_DEVICES` 为物理编号序列，`ASCEND_RT_VISIBLE_DEVICES` 为该序列中的逻辑下标。映射必须与本次独占授权逐一相同。远端准备完成后仍需核实被监控任务已交接和独占，不能自签授权。
 
 ## 授权后的调用

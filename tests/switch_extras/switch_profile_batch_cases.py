@@ -57,6 +57,138 @@ def sample(lengths, counts=(1, 1, 1, 1), weights=(1, 1, 1, 1)):
 
 
 class Selection(unittest.TestCase):
+    def test_one_order_covers_native_multiple_chunks_and_uncut_replicas(self):
+        case, slots = sample([900, 100, 900, 100])
+        case["target_replicas"] = True
+        configs = [
+            dict(config(1, 712), prefill_chunk=256),
+            dict(config(2, 228), prefill_chunk=128),
+            dict(config(2, 1000), chunked_prefill=False),
+            dict(config(4, 200), prefill_chunk=200),
+        ]
+        plan = batch.plan(case, slots, configs)
+        self.assertEqual(plan["counts"], [1] * 4)
+        self.assertEqual(plan["layouts"][1]["tokens"], [1000, 1000])
+        self.assertEqual(plan, batch.plan(case, slots, configs[::-1] + configs[:1]))
+        sizes = [item["input_tokens"] for item in plan["selected"]]
+        self.assertEqual(sizes, [900, 900, 100, 100])
+        ids = [[i] * n for i, n in enumerate(sizes)]
+        for cfg in configs:
+            host._profile_capacity(ids, cfg, cfg["chunked_prefill"], vocab_size=4, bind_layout=True)
+        with self.assertRaises(ValueError):
+            host._profile_capacity(ids, configs[0], True, bind_layout=False)
+        with self.assertRaisesRegex(ValueError, "replica cannot fit"):
+            host._profile_capacity(
+                [ids[0], ids[2], ids[1], ids[3]], configs[1], True, bind_layout=True
+            )
+        self.assertEqual(plan["chunk_planner_sha256"], batch.chunks.code_pin())
+        self.assertNotIn(digest(configs[2]), plan["chunk_plans"])
+        for cfg, passes in zip(configs, (4, 8, 1, 5)):
+            if passes == 1:
+                continue
+            row = plan["chunk_plans"][digest(cfg)]
+            self.assertEqual(row, batch.chunks.build(sizes, cfg))
+            self.assertEqual((row["prefill"], row["mixed"]), (1, passes - 1))
+            for step in range(passes + 4):
+                frame = batch.chunks.frame(sizes, row, row["warmup"] + step)
+                for i in range(cfg["dp"]):
+                    cost = sum(s[1] for s in frame[i :: cfg["dp"]])
+                    self.assertLessEqual(cost, cfg["max_num_batched_tokens"])
+        # A non-replica run still requires a single simultaneous prefill.
+        with self.assertRaisesRegex(ValueError, "no common"):
+            batch.plan(dict(case, target_replicas=False), slots, configs)
+
+    def test_chunk_count_context_and_cold_layout_are_independent_constraints(self):
+        case, slots = sample([250, 251, 2, 3])
+        case["target_replicas"] = True
+        cfg = dict(config(1, 8), prefill_chunk=2)
+        plan = batch.plan(case, slots, [cfg])
+        self.assertEqual(plan["missing_groups"], [1])
+        self.assertEqual(plan["chunk_plans"][digest(cfg)]["passes"], 125)
+        self.assertEqual(plan["max_prompt_tokens"], 250)
+        for change in (
+            dict(max_model_len=378),
+            dict(prefill_chunk=9),
+            dict(chunked_prefill=False),
+        ):
+            limited = batch.plan(case, slots, [dict(cfg, **change)])
+            self.assertEqual(limited["missing_groups"], [0, 1])
+        for change in (dict(pp=2), dict(mtp=1), dict(prefix_cache=1), dict(mtp=False)):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "cold"):
+                batch.plan(case, slots, [cfg, dict(config(1, 2048), **change)])
+
+    def test_multistep_selection_matches_independent_per_lane_oracle(self):
+        rng = random.Random(104)
+        for _ in range(40):
+            sizes = [rng.randrange(2, 23) for _ in range(4)]
+            case, slots = sample(sizes)
+            case["target_replicas"] = True
+            configs = [
+                dict(config(dp, rng.randrange(8, 30)), prefill_chunk=rng.randrange(2, 10))
+                for dp in (1, 2, 2)
+            ]
+
+            def feasible(order):
+                return all(
+                    sum(min(n, cfg["prefill_chunk"]) for n in order[i :: cfg["dp"]])
+                    <= cfg["max_num_batched_tokens"]
+                    for cfg in configs
+                    for i in range(cfg["dp"])
+                )
+
+            orders = [
+                order
+                for width in range(2, 5)
+                for order in permutations(sizes, width)
+                if feasible(order)
+            ]
+            if not orders:
+                with self.assertRaisesRegex(ValueError, "no common"):
+                    batch.plan(case, slots, configs)
+                continue
+            plan = batch.plan(case, slots, configs)
+            selected = tuple(x["input_tokens"] for x in plan["selected"])
+            self.assertIn(selected, orders)
+            self.assertEqual(
+                (len(set(selected)), len(selected)), max((len(set(o)), len(o)) for o in orders)
+            )
+
+    def test_short_prompts_keep_deterministic_single_step_selection(self):
+        case, slots = sample([7, 8, 9, 10], counts=(1, 5, 8, 16))
+        configs = [dict(config(1, 113), max_num_seqs=16), config(2, 44)]
+        old = batch.plan(case, slots, configs)
+        new = batch.plan(dict(case, target_replicas=True), slots, configs)
+        self.assertEqual(new["selected"], old["selected"])
+        self.assertNotIn("chunk_plans", new)
+        self.assertNotIn("chunk_planner_sha256", new)
+
+    def test_fragmented_first_steps_do_not_exhaust_the_placement_budget(self):
+        case, slots = sample([901, 888, 777, 666], counts=(1, 5, 8, 16), weights=(1, 4, 5, 5))
+        case["target_replicas"] = True
+        # 15 * 500 fits in 8 * 999, but each replica can admit just one prompt.
+        cfg = dict(config(8, 999), tp=1, prefill_chunk=500)
+        plan = batch.plan(case, slots, [cfg])
+        self.assertEqual(plan["width"], 8)
+        self.assertEqual(plan["layouts"][0]["counts"], [1] * 8)
+        with self.assertRaisesRegex(ValueError, "placement budget exhausted"):
+            batch._order([900], [2], {2: (1, 900)}, fuel=iter(()))
+
+    def test_multistep_reencoding_and_schedule_are_pinned_to_the_same_inputs(self):
+        case, slots = sample([19, 13, 3, 5])
+        case["target_replicas"] = True
+        configs = [dict(config(1, 24), prefill_chunk=8), dict(config(2, 9), prefill_chunk=4)]
+        groups = [[[i] * w["input_tokens"]] for i, w in enumerate(case["workloads"])]
+        plan, prompts = batch.resolve(case, slots, groups, configs)
+        case[batch.PIN] = digest(plan)
+        case[batch.PROMPTS] = digest(batch.manifest(plan))
+        replay, actual = batch.resolve(case, slots, groups, configs[::-1], prompts)
+        self.assertEqual((replay, actual), (plan, prompts))
+        self.assertEqual([digest(p) for p in actual], [r["sha256"] for r in batch.manifest(plan)])
+        plan["chunk_plans"][digest(configs[0])]["passes"] += 1
+        case[batch.PIN] = digest(plan)
+        with self.assertRaisesRegex(ValueError, "differs from approved"):
+            batch.resolve(case, slots, groups, configs)
+
     def test_long_short_grouping_under_multiple_layouts(self):
         lengths = [900, 100, 900, 100]
         case, slots = sample(lengths)

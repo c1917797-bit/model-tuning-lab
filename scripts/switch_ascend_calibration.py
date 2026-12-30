@@ -28,6 +28,7 @@ SCRIPTS = (
     "ascend_calibration",
     "ascend_calibration_capture",
     "ascend_profile_batch",
+    "profile_chunks",
     "ascend_screen_check",
     "ascend_quote",
     "ascend_incumbent",

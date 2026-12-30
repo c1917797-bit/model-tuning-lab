@@ -264,9 +264,26 @@ def generate_gate(out, graph, chosen, task, binding, *, fixture=False):
 def contrast(profile, after):
     """Compare like-for-like scope after the caller has bound a second capture."""
     synced = "synchronization" in profile and "synchronization" in after
+    aligned = True
+    if synced:
+        from switch_profile_feedback import aligned as same_steps, validate, phase_names
+
+        before, later = (r["synchronization"] for r in (profile, after))
+        for data, report in ((before, profile), (later, after)):
+            validate(data, report["evidence_sha256"])
+            require(
+                sorted(phase_names(data)) == report["included_phases"], "different profile phases"
+            )
+        require(
+            before["workload_sha256"] == later["workload_sha256"]
+            and before["lease_sha256"] != later["lease_sha256"]
+            and len(before["phases"]["decode"]["steps"]) == len(later["phases"]["decode"]["steps"]),
+            "different profile workload or reused allocation",
+        )
+        aligned = same_steps(before, later)
     require(
         after["evidence_sha256"] != profile["evidence_sha256"]
-        and after["included_phases"] == profile["included_phases"]
+        and (synced or after["included_phases"] == profile["included_phases"])
         and after["synthetic"] == profile["synthetic"]
         and (after["dominant"] != "unknown" or synced)
         and profile["dominant"] != "unknown",
@@ -275,7 +292,12 @@ def contrast(profile, after):
     return dict(
         previous=profile["dominant"],
         current=after["dominant"],
-        delta_fraction={k: v - profile["features"][k] for k, v in after["features"].items()},
+        delta_fraction=(
+            {k: v - profile["features"][k] for k, v in after["features"].items()}
+            if aligned
+            else None
+        ),
+        **({"aligned_steps": False} if not aligned else {}),
         next_step="recapture" if after["dominant"] == "unknown" else "review_profile",
         causal_gain_proven=False,
     )

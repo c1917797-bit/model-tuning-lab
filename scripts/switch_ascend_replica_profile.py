@@ -1,6 +1,7 @@
 """Reprofile uncached, synchronous frontends under a single reviewed allocation."""
 
 import switch_ascend_profile as profile
+import switch_profile_chunks as chunks
 from switch_ascend_replica_quality import _workers
 from switch_ascend_replicas import Replicas
 from switch_trial import digest, require
@@ -17,6 +18,8 @@ def validate(settings, prompts):
         and settings["prefix_cache"] == 0,
         "replica profiling needs PP=1, MTP=0, no cache and at least one request per replica",
     )
+    if chunks.build(list(map(len, prompts)), settings):
+        return
     for replica in range(dp):
         rows = prompts[replica::dp]
         require(
@@ -100,6 +103,8 @@ class Session(profile.Session):
                 lease_sha256=self.allocation["lease_sha256"],
                 workers_sha256=digest(self.identities[replica * tp : (replica + 1) * tp]),
             )
+            if self.chunk_plan:
+                local["lengths"] = binding["lengths"][replica::dp]
             return (local,)
         if action == "arm":
             phase, index, inputs = args
@@ -174,7 +179,7 @@ class Session(profile.Session):
         return result
 
     def step(self, run_id, phase, index):
-        if phase == "prefill":
+        if phase == "prefill" and (not self.chunk_plan or index == self.chunk_plan["warmup"]):
             # Only after the last warmup read_window from every worker.
             self.engine.finish_group()
         super().step(run_id, phase, index)

@@ -71,6 +71,8 @@ def _identity(worker):
 class _Local:
     """Instance-local vLLM runner hook in one worker process. No framework file changes."""
 
+    chunk_plan = None
+
     def __init__(self, worker, binding):
         from switch_ascend_probe_worker import _effective, _file, code_pin, expected_settings
 
@@ -96,6 +98,25 @@ class _Local:
             and "execute_model" not in vars(self.target),
             "different worker host, code, group or existing hook",
         )
+        self.prompts = binding["prompts"]
+        self.bind_order = "allocation_sha256" in binding
+        if "chunk_plan" in binding:
+            import switch_profile_chunks as chunks
+
+            self.chunk_plan = binding["chunk_plan"]
+            self.lengths = binding["lengths"]
+            self.next_step = 0
+            require(
+                self.bind_order
+                and chunks.code_pin() == binding["chunks_sha256"]
+                and self.settings["pp"] == self.settings["dp"] == 1
+                and self.settings["mtp"] == self.settings["prefix_cache"] == 0
+                and self.settings["chunked_prefill"]
+                and self.settings["prefill_chunk"] == self.chunk_plan["chunk"]
+                and len(self.prompts) == len(self.lengths) > 0
+                and all(type(n) is int and n > 1 for n in self.lengths),
+                "unbound chunked profile worker or layout",
+            )
         self.npu, self.profiler = _backend()
         self.activation = digest([binding, self.rank, os.getpid(), uuid.uuid4().hex])
         self.shared = dict(
@@ -106,11 +127,57 @@ class _Local:
         self.clock = binding["clock_sha256"]
         self.treatment = binding["treatment_sha256"]
         self.identity = binding["identity_sha256"]
-        self.prompts = binding["prompts"]
-        self.bind_order = "allocation_sha256" in binding
         self.context = self.capture = None
         self.armed = self.window = None
         self.completed = []
+
+    def _chunk_slots(self, out, frozen, index):
+        """Freeze each physical offset and width before runner cache mutation."""
+        import switch_profile_chunks as chunks
+
+        fresh = frozen["new"]
+        first = index in (0, self.chunk_plan["warmup"])
+        cached = getattr(out, "scheduled_cached_reqs", None)
+        require(
+            bool(fresh) == first
+            and not frozen["drafts"]
+            and not getattr(out, "preempted_req_ids", None)
+            and not getattr(cached, "resumed_req_ids", None),
+            "unexpected admission, draft, preemption or resume",
+        )
+        if first:
+            offsets = [req.num_computed_tokens for req in out.scheduled_new_reqs]
+            require(
+                [row[0] for row in fresh.values()] == self.lengths
+                and not getattr(cached, "num_computed_tokens", None),
+                "different initial profile lengths or cached slots",
+            )
+            self.requests = self.scheduled
+        else:
+            offsets = getattr(cached, "num_computed_tokens", None)
+            require(
+                self.scheduled == self.requests
+                and getattr(cached, "resumed_req_ids", None) == set(),
+                "different cached profile requests or unverified resume state",
+            )
+        require(
+            isinstance(offsets, (list, tuple))
+            and len(offsets) == len(self.lengths)
+            and all(type(n) is int and n >= 0 for n in offsets),
+            "missing or invalid profile positions",
+        )
+        observed = []
+        for rid, length, offset in zip(self.scheduled, self.lengths, offsets):
+            width = frozen["counts"][rid]
+            prefill = min(width, max(0, length - offset))
+            # The frontend independently confirms the actual cumulative reply.
+            emitted = max(0, offset + width - length + 1)
+            observed.append([offset, width, prefill, emitted])
+        require(
+            observed == chunks.frame(self.lengths, self.chunk_plan, index),
+            "different chunked profile scheduler positions or widths",
+        )
+        return observed
 
     def install(self):
         def measured(*args, **kwargs):
@@ -144,7 +211,10 @@ class _Local:
                 self.scheduled = list(order)
             else:
                 self.scheduled = sorted(schedule)
-            if phase == "prefill":
+            slots = None
+            if self.chunk_plan:
+                slots = self._chunk_slots(out, frozen, index)
+            elif phase == "prefill":
                 require(
                     set(fresh) == set(schedule)
                     and all(schedule[k] == v[0] for k, v in fresh.items())
@@ -152,7 +222,7 @@ class _Local:
                     "mixed, chunked or unexpected profile prefill",
                 )
                 self.requests = set(fresh)
-            if phase == "decode":
+            elif phase == "decode":
                 require(
                     not fresh and set(schedule) == self.requests, "different requests during decode"
                 )
@@ -177,6 +247,8 @@ class _Local:
                 end_ns=None,
                 clock_sha256=self.clock,
             )
+            if slots is not None:
+                self.window["slots"] = slots
             if not self.sample_pending:
                 self._end()
             return result
@@ -226,10 +298,17 @@ class _Local:
 
     def arm(self, phase, index, inputs):
         self.state()
+        if self.chunk_plan:
+            import switch_profile_chunks as chunks
+
+            require(
+                index == self.next_step and phase == chunks.phase(self.chunk_plan, index),
+                "different worker profile phase or step",
+            )
         require(
             self.armed is None
             and (phase == "warmup") == (self.capture is None)
-            and phase in ("warmup", "prefill", "decode"),
+            and (self.chunk_plan or phase in ("warmup", "prefill", "decode")),
             "invalid profiling phase",
         )
         self.armed, self.window = (phase, index), None
@@ -245,6 +324,8 @@ class _Local:
             "missing measured scheduler step",
         )
         self.armed = None
+        if self.chunk_plan:
+            self.next_step += 1
         if self.capture is not None:
             self.completed.append(self.window)
         return dict(self.window, scheduled=self.scheduled, replica=self.rank["replica"])

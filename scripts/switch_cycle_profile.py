@@ -148,7 +148,12 @@ class _Run:
             self.active
             and run_id == self.run
             and index == self.index
-            and (phase in ("prefill", "decode") if self.capturing else phase == "warmup"),
+            and (
+                phase in ("prefill", "decode")
+                or (phase == "mixed" and self.profile_layout is not None)
+                if self.capturing
+                else phase == "warmup"
+            ),
             "wrong profile step",
         )
         self._guard()

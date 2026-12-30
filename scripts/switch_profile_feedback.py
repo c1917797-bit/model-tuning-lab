@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+import switch_profile_chunks as chunks
 import switch_profile_sync as sync
 from switch_joint_contract import activation_settings
 from switch_trial import digest, require, script_id
@@ -11,7 +12,36 @@ from switch_tuning import bound_sha
 
 PHASES = ("prefill", "decode")
 SCHEMA = "switch-profile-feedback/v2"
+CHUNK_SCHEMA = "switch-profile-feedback/v3"
 KEY = "synchronization"
+
+
+def _names(mixed):
+    return ("prefill", "mixed", "decode") if mixed else PHASES
+
+
+def phase_names(data):
+    """Return capture order independently of JSON key ordering."""
+    plan = data["phases"]["prefill"].get("chunks")
+    return _names(plan and plan["mixed"])
+
+
+def aligned(before, after):
+    """Two verified captures must share ordered work to compare individual phases."""
+
+    def signature(data):
+        return [
+            (p, r["step"], r["tokens"], r.get("frame"))
+            for p in phase_names(data)
+            for r in data["phases"][p]["steps"]
+        ]
+
+    return (
+        before["prompts_sha256"] == after["prompts_sha256"]
+        and before["phases"]["prefill"]["prompt_lengths"]
+        == after["phases"]["prefill"]["prompt_lengths"]
+        and signature(before) == signature(after)
+    )
 
 
 def _identity(layout):
@@ -27,14 +57,17 @@ def _identity(layout):
 
 def seal(report, timelines, bounds, layout):
     """The trusted collector has checked one clock, original CSVs and per-rank work."""
-    phases = {p: sync.summarize(timelines, bounds, layout, [p]) for p in PHASES}
+    plan = chunks.build([p["tokens"] for p in layout["prompts"]], layout["settings"])
+    names = _names(plan and plan["mixed"])
+    require(("mixed" in report["phases"]) == ("mixed" in names), "unexpected mixed profile")
+    phases = {p: sync.summarize(timelines, bounds, layout, [p]) for p in names}
     data = dict(
-        schema=SCHEMA,
+        schema=CHUNK_SCHEMA if plan else SCHEMA,
         manifest_sha256=report["evidence_sha256"],
         analyzer_sha256=_analyzer(),
         synthetic=report["synthetic"],
         phases=phases,
-        consensus={p: report["phases"][p]["dominant"] for p in PHASES},
+        consensus={p: report["phases"][p]["dominant"] for p in names},
         dominant=report["dominant"],
         **_identity(layout),
     )
@@ -45,13 +78,19 @@ def seal(report, timelines, bounds, layout):
 
 def _analyzer():
     return digest(
-        [script_id(f"switch_profile{name}.py") for name in ("", "_sync", "_feedback", "_export")]
+        [
+            script_id(f"switch_profile{name}.py")
+            for name in ("", "_sync", "_feedback", "_export", "_chunks")
+        ]
     )
 
 
 def validate(data, pin, *, layout=None):
     """Recompute every aggregate even when a caller has an independent evidence pin."""
     try:
+        names = phase_names(data)
+        first = data["phases"]["prefill"]
+        plan = first.get("chunks")
         require(
             type(data) is dict
             and data.keys()
@@ -69,12 +108,12 @@ def validate(data, pin, *, layout=None):
                 "treatment_sha256",
                 "lease_sha256",
             }
-            and data["schema"] == SCHEMA
+            and data["schema"] == (CHUNK_SCHEMA if plan else SCHEMA)
             and digest(data) == pin
             and all(bound_sha(v) for k, v in data.items() if k.endswith("_sha256"))
             and data["analyzer_sha256"] == _analyzer()
             and type(data["synthetic"]) is bool
-            and data["phases"].keys() == data["consensus"].keys() == set(PHASES)
+            and data["phases"].keys() == data["consensus"].keys() == set(names)
             and all(
                 v in ("communication", "memory", "compute", "gap", "unknown")
                 for v in (data["dominant"], *data["consensus"].values())
@@ -82,14 +121,23 @@ def validate(data, pin, *, layout=None):
             and (layout is None or all(data[k] == v for k, v in _identity(layout).items())),
             "changed or incomplete synchronized evidence",
         )
-        for p in PHASES:
-            sync.validate(data["phases"][p], layout=layout, phases=[p])
-        x, y = (data["phases"][p] for p in PHASES)
+        previous = None
+        for p in names:
+            group = data["phases"][p]
+            sync.validate(group, layout=layout, phases=[p])
+            require(
+                all(
+                    group.get(k) == first.get(k)
+                    for k in ("tp", "dp", "prompt_lengths", "chunks", "decode_steps")
+                )
+                and (previous is None or group["steps"][0]["step"] == previous + 1),
+                "different phase topology or discontinuous profile",
+            )
+            previous = group["steps"][-1]["step"]
         require(
-            (x["tp"], x["dp"]) == (y["tp"], y["dp"])
-            and x["prompt_lengths"] == y["prompt_lengths"]
-            and x["steps"][-1]["step"] + 1 == y["steps"][0]["step"],
-            "different phase topology or discontinuous profile",
+            (plan or len(first["steps"]) == 1)
+            and 2 <= len(data["phases"]["decode"]["steps"]) <= 128,
+            "incomplete synchronized capture",
         )
     except (AttributeError, IndexError, KeyError, TypeError, ArithmeticError) as exc:
         raise ValueError("invalid synchronized evidence") from exc
@@ -105,14 +153,16 @@ def incident(report, manifest, layout, windows):
         return
     data = report.get(KEY)
     validate(data, report["evidence_sha256"], layout=layout)
+    names = phase_names(data)
     require(
         data["manifest_sha256"] == manifest
         and data["synthetic"] is report["synthetic"]
         and data["dominant"] == report["dominant"]
-        and all(data["consensus"][p] == report["phases"][p]["dominant"] for p in PHASES),
+        and set(names) == {b[0]["phase"] for b in windows if b[0]["phase"] != "warmup"}
+        and all(data["consensus"][p] == report["phases"][p]["dominant"] for p in names),
         "layout diagnostics disagree with the original profile",
     )
-    for phase in PHASES:
+    for phase in names:
         batches = [b for b in windows if b[0]["phase"] == phase]
         records = data["phases"][phase]["steps"]
         require(len(batches) == len(records), "missing synchronized step")
@@ -131,7 +181,17 @@ def incident(report, manifest, layout, windows):
 def phase_summary(data, phase):
     group = data["phases"][phase]
     wall = group["wall_ns"]
+    work = {}
+    if "chunks" in group:
+        rows = group["steps"]
+        work = dict(
+            chunk=group["chunks"]["chunk"],
+            prefill_tokens=sum(sum(r["replica_prefill_tokens"]) for r in rows),
+            decode_tokens=sum(sum(r["replica_decode_tokens"]) for r in rows),
+            context_tokens=sum(sum(r["replica_context_tokens"]) for r in rows),
+        )
     return dict(
+        **work,
         tp=group["tp"],
         dp=group["dp"],
         steps=len(group["steps"]),
@@ -152,9 +212,21 @@ def context(data, phase, evidence):
         phase=phase,
         synthetic=data["synthetic"],
         prompt_lengths=list(data["phases"]["prefill"]["prompt_lengths"]),
-        phases={p: phase_summary(data, p) for p in PHASES},
+        phases={p: phase_summary(data, p) for p in phase_names(data)},
         inconclusive="unknown" in (data["dominant"], data["consensus"][phase]),
         causal_gain_proven=False,
+    )
+
+
+def _bound(data, case, cfg):
+    settings = activation_settings(case, cfg)
+    group = data["phases"]["prefill"]
+    return (
+        data["treatment_sha256"] == digest(settings)
+        and settings["pp"] == 1
+        and settings["mtp"] == settings["prefix_cache"] == 0
+        and (settings["tp"], settings["dp"]) == (group["tp"], group["dp"])
+        and group.get("chunks") == chunks.build(group["prompt_lengths"], settings)
     )
 
 
@@ -178,12 +250,13 @@ def baseline_lengths(case, policy, profile):
     group = data["phases"]["prefill"]
     require(
         profile["evidence_sha256"] == policy["profile_sha256"]
-        and data["treatment_sha256"] == digest(activation_settings(case, cfg))
+        and _bound(data, case, cfg)
         and data["synthetic"] is profile["synthetic"]
         and (policy["scope"] == "offline" or not data["synthetic"])
         and data["dominant"] == profile.get("device_dominant", profile["dominant"])
-        and all(data["consensus"][p] == profile["phases"][p]["dominant"] for p in PHASES)
-        and (cfg["tp"], cfg["dp"]) == (group["tp"], group["dp"]),
+        and all(
+            data["consensus"][p] == profile["phases"][p]["dominant"] for p in phase_names(data)
+        ),
         "different synchronized baseline",
     )
     return group["prompt_lengths"]
@@ -202,10 +275,24 @@ def verify_update(case, policy, profile, request, receipt, row, *, funded):
     validate(data, pin)
     cfg = request["treatment"]
     phase = receipt.get("reprofile_phase")
+    same = aligned(before, data)
+    left, right = (d["phases"]["prefill"] for d in (before, data))
+    chunked = CHUNK_SCHEMA in (before["schema"], data["schema"])
+    if chunked:
+        # A chunked traversal warms up with the whole prompt and one decode.
+        # Its single-pass counterpart must have the same logical warmup.
+        require(
+            all(
+                d["schema"] == CHUNK_SCHEMA or d["phases"]["prefill"]["steps"][0]["step"] == 2
+                for d in (before, data)
+            ),
+            "different logical warmup",
+        )
     require(
         (funded or policy["scope"] == "offline" and data["synthetic"])
         and profile["evidence_sha256"] == policy["profile_sha256"]
-        and before["treatment_sha256"] == digest(activation_settings(case, request["control"]))
+        and _bound(before, case, request["control"])
+        and _bound(data, case, cfg)
         and before["workload_sha256"] == data["workload_sha256"]
         and before["prompts_sha256"] == data["prompts_sha256"]
         and before["lease_sha256"] != data["lease_sha256"]
@@ -214,17 +301,15 @@ def verify_update(case, policy, profile, request, receipt, row, *, funded):
         and data["synthetic"] is before["synthetic"] is profile["synthetic"]
         and (policy["scope"] == "offline" or not data["synthetic"])
         and phase in PHASES
-        and all(
-            group["tp"] == cfg["tp"]
-            and group["dp"] == cfg["dp"]
-            and group["prompt_lengths"] == before["phases"][p]["prompt_lengths"]
-            and [(r["step"], r["tokens"]) for r in group["steps"]]
-            == [(r["step"], r["tokens"]) for r in before["phases"][p]["steps"]]
-            for p, group in data["phases"].items()
-        ),
+        and left["tp"] * left["dp"] == right["tp"] * right["dp"]
+        and left["prompt_lengths"] == right["prompt_lengths"]
+        and len(data["phases"]["decode"]["steps"]) == len(before["phases"]["decode"]["steps"])
+        and (same or chunked),
         "unpaired, unfunded or mismatched profile feedback",
     )
     row["profile_update"] = context(data, phase, pin)
+    if chunked:
+        row["profile_update"]["aligned_steps"] = same
     if before["consensus"][phase] == "unknown":
         row["profile_update"]["inconclusive"] = True
 
@@ -237,10 +322,15 @@ def interactions(update, cfg, *, chunked=True):
     chunk = math.log2(1 + cfg["prefill_chunk"]) / 12 if chunked else 0
     clients = math.log2(1 + cfg["concurrency"]) / 8
     features = []
-    for p in PHASES:
+    for p in _names("mixed" in update["phases"]):
         r = update["phases"][p]
         f = r["features"]
-        projected = sync.length_skew(update["prompt_lengths"], cfg["dp"], p)
+        # A mixed window can be sensitive to both prompt shape and decode
+        # context. Use the larger skew, never split the observed wall interval.
+        projected = max(
+            sync.length_skew(update["prompt_lengths"], cfg["dp"], kind)
+            for kind in (PHASES if p == "mixed" else (p,))
+        )
         features.extend(
             [
                 projected,
@@ -257,12 +347,21 @@ def interactions(update, cfg, *, chunked=True):
                 f["gap"] * int(bool(cfg["graph"])),
             ]
         )
+        if "chunk" in r:
+            total = r["prefill_tokens"] + r["decode_tokens"]
+            features.extend(
+                [
+                    chunk * r["prefill_tokens"] / total,
+                    clients * r["decode_tokens"] / total,
+                    dp * math.log2(1 + r["context_tokens"] / total) / 16,
+                ]
+            )
     return features
 
 
 def direction(update, cfg):
     """Cold start tie-break. Never turn skewed load into a collective speedup."""
-    if not update or update["inconclusive"]:
+    if not update or update["inconclusive"] or not update.get("aligned_steps", True):
         return 0.0
     phase = update["phase"]
     r = update["phases"][phase]

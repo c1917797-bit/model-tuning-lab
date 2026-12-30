@@ -135,6 +135,7 @@ def _state(
                 "joint_rank",
                 "reprofile",
                 "profile_sync",
+                "profile_chunks",
                 "profile_feedback",
                 "profile_export",
                 "cycle_profile",

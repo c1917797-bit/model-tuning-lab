@@ -19,6 +19,7 @@ import switch_ascend_replica_screen as replica_screen
 from switch_ascend_replicas import Replicas
 import switch_ascend_profile as profile
 import switch_ascend_profile_batch as batch
+import switch_profile_chunks as chunks
 import switch_ascend_quality_dispatch as public_dispatch
 import switch_ascend_screen as screening
 from switch_ascend_settlement import Settlement
@@ -120,16 +121,22 @@ def _controls(cfg):
     return raw, chunk
 
 
-def _profile_capacity(prompts, cfg, chunk, *, vocab_size=None):
-    """Necessary one-step conditions. Actual rank scheduling is checked during capture."""
+def _profile_capacity(prompts, cfg, chunk, *, vocab_size=None, bind_layout=False):
+    """Only allocation-bound profiling can check and replay multi-step schedules."""
+    plan = None
+    if bind_layout and prompts:
+        plan = chunks.build(list(map(len, prompts)), dict(cfg, chunked_prefill=chunk))
     require(
         prompts
         and len(prompts) <= cfg["dp"] * cfg["max_num_seqs"]
-        and sum(map(len, prompts)) <= cfg["dp"] * cfg["max_num_batched_tokens"]
+        and (
+            plan is not None or sum(map(len, prompts)) <= cfg["dp"] * cfg["max_num_batched_tokens"]
+        )
         and all(
-            1 < len(ids) <= cfg["max_num_batched_tokens"]
+            1 < len(ids)
+            and (plan is not None or len(ids) <= cfg["max_num_batched_tokens"])
             and len(ids) + 129 <= cfg["max_model_len"]
-            and (not chunk or len(ids) <= cfg["prefill_chunk"])
+            and (not chunk or plan is not None or len(ids) <= cfg["prefill_chunk"])
             and all(
                 type(i) is int and i >= 0 and (vocab_size is None or i < vocab_size) for i in ids
             )
@@ -403,7 +410,13 @@ class Runtime:
             self.screen_inputs = screening.preflight(*args)
         for config in configs:
             cfg, chunk = _controls(config)
-            _profile_capacity(self.profiles, cfg, chunk, vocab_size=metadata["vocab_size"])
+            _profile_capacity(
+                self.profiles,
+                cfg,
+                chunk,
+                vocab_size=metadata["vocab_size"],
+                bind_layout=self.target_replicas,
+            )
         self.profile_inputs_sha256 = digest(self.profiles)
         self.screen_inputs_sha256 = digest(self.screen_inputs)
         if self.profile_plan is not None:
@@ -696,7 +709,7 @@ class Runtime:
     def open_profile(self, run_id, settings):
         require(digest(self.profiles) == self.profile_inputs_sha256, "profile prompt drift")
         raw, chunk = _controls(settings)
-        _profile_capacity(self.profiles, raw, chunk)
+        _profile_capacity(self.profiles, raw, chunk, bind_layout=self.target_replicas)
 
         def inspect(engine):
             engine.verify()

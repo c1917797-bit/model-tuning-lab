@@ -13,8 +13,12 @@ import tempfile
 import time
 
 import switch_profile as profile
+import switch_profile_chunks as chunks
 import switch_profile_export as export
 import switch_profile_feedback as feedback
+
+
+RECEIPT_LIMIT = 16 * 1024**2
 
 
 def _check(ok, message):
@@ -27,9 +31,20 @@ def _digest(obj):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _write(path, obj):
-    with path.open("x", encoding="utf-8") as stream:
-        json.dump(obj, stream, sort_keys=True, allow_nan=False, indent=2)
+def _encode(obj):
+    # Hundreds of steps can repeat sixteen slot tuples on every TP rank.
+    # Preserve every field and the replay ceiling, dropping only whitespace.
+    compact = "mixed" in obj.get("plan", {})
+    options = dict(separators=(",", ":")) if compact else dict(indent=2)
+    data = json.dumps(obj, sort_keys=True, allow_nan=False, **options).encode()
+    if obj.get("status") == "collected":
+        _check(len(data) < RECEIPT_LIMIT, "profile receipt exceeds replay limit")
+    return data
+
+
+def _write(path, data):
+    with path.open("xb") as stream:
+        stream.write(data)
 
 
 @contextmanager
@@ -48,7 +63,9 @@ def torch_npu_capture(raw, run_id, expected_ranks):
         yield session
 
 
-def _protocol(run_id, identity_sha256, treatment_sha256, expected_ranks, warmup, prefill, decode):
+def _protocol(
+    run_id, identity_sha256, treatment_sha256, expected_ranks, warmup, prefill, decode, mixed=None
+):
     _check(isinstance(run_id, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", run_id), "run id")
     for value in (identity_sha256, treatment_sha256):
         _check(
@@ -57,11 +74,20 @@ def _protocol(run_id, identity_sha256, treatment_sha256, expected_ranks, warmup,
         )
     for value, low, high in (
         (expected_ranks, 1, 64),
-        (warmup, 1, 16),
-        (prefill, 1, 16),
+        (warmup, 1, 16 if mixed is None else chunks.MAX_PASSES + 1),
+        (prefill, 1, 16 if mixed is None else chunks.MAX_PASSES),
         (decode, 2, 128),
     ):
         _check(type(value) is int and low <= value <= high, "window budget")
+    if mixed is not None:
+        _check(
+            type(mixed) is int
+            and mixed >= 0
+            and warmup == prefill + mixed + 1
+            and warmup >= 3
+            and mixed + decode < chunks.OUTPUT_LIMIT,
+            "chunked profiling window budget",
+        )
     return dict(
         run_id=run_id,
         identity_sha256=identity_sha256,
@@ -70,11 +96,29 @@ def _protocol(run_id, identity_sha256, treatment_sha256, expected_ranks, warmup,
         warmup=warmup,
         prefill=prefill,
         decode=decode,
+        **({"mixed": mixed} if mixed is not None else {}),
     )
 
 
 def _schedule(plan):
-    return [phase for phase in ("warmup", "prefill", "decode") for _ in range(plan[phase])]
+    return [
+        phase
+        for phase in ("warmup", "prefill", "mixed", "decode")
+        for _ in range(plan.get(phase, 0))
+    ]
+
+
+def _chunked(layout):
+    if layout is None:
+        return None
+    return chunks.build([p["tokens"] for p in layout["prompts"]], layout["settings"])
+
+
+def _logical(plan):
+    """Keep the original traversal and decode budget when changing the physical chunk size."""
+    if "mixed" in plan:
+        return dict(warmup=2, prefill=1, decode=plan["decode"])
+    return {k: plan[k] for k in ("warmup", "prefill", "decode")}
 
 
 def _layout(plan, layout):
@@ -145,7 +189,7 @@ def _layout(plan, layout):
     return counts
 
 
-def _check_rows(plan, windows, *, complete=True, layout=None):
+def _check_rows(plan, windows, *, complete=True, layout=None, incremental=False):
     schedule = _schedule(plan)
     ranks = plan["expected_ranks"]
     _check(
@@ -155,15 +199,30 @@ def _check_rows(plan, windows, *, complete=True, layout=None):
     last = {}
     counts = {}
     loads = _layout(plan, layout) if layout is not None else None
+    split = _chunked(layout)
+    _check((split is not None) == ("mixed" in plan), "different chunked profile protocol")
+    if split is not None:
+        _check(
+            all(split[k] == plan[k] for k in ("warmup", "prefill", "mixed")),
+            "different chunked profile schedule",
+        )
+        lengths = [p["tokens"] for p in layout["prompts"]]
+        dp = layout["settings"]["dp"]
     last_end = 0
-    for index, rows in enumerate(windows):
+    # Prefix checks cover the new frame and its predecessor. Full replay below
+    # always starts at zero, including validation of every worker export.
+    first = max(0, len(windows) - 2) if incremental and split and not complete else 0
+    for index, rows in enumerate(windows[first:], first):
         phase = schedule[index]
+        if split:
+            expected = chunks.frame(lengths, split, index)
+            replicas = [expected[i::dp] for i in range(dp)]
         _check(type(rows) is list and len(rows) == ranks, "missing rank")
         for rank, row in enumerate(rows):
             ints = {"step", "rank", "device", "tokens", "start_ns", "end_ns"}
             _check(
                 type(row) is dict
-                and set(row) == ints | {"run_id", "phase"}
+                and set(row) == ints | {"run_id", "phase"} | ({"slots"} if split else set())
                 and all(type(row[k]) is int and 0 <= row[k] < 2**63 for k in ints)
                 and row["run_id"] == plan["run_id"]
                 and row["step"] == index
@@ -187,10 +246,20 @@ def _check_rows(plan, windows, *, complete=True, layout=None):
                 )
             else:
                 worker = layout["ranks"][rank]
-                fresh = phase == "prefill" or (phase == "warmup" and index % 2 == 0)
+                if split:
+                    slots = replicas[worker["replica"]]
+                    _check(
+                        type(row["slots"]) is list
+                        and row["slots"] == slots
+                        and all(type(n) is int for slot in row["slots"] for n in slot),
+                        "profile slot progress differs from scheduler",
+                    )
+                    tokens = sum(s[1] for s in slots)
+                else:
+                    fresh = phase == "prefill" or (phase == "warmup" and index % 2 == 0)
+                    tokens = loads[worker["replica"]][0 if fresh else 1]
                 _check(
-                    worker["device"] == row["device"]
-                    and row["tokens"] == loads[worker["replica"]][0 if fresh else 1],
+                    worker["device"] == row["device"] and row["tokens"] == tokens,
                     "profile tokens differ from actual replica workload",
                 )
         if loads is not None:
@@ -323,7 +392,7 @@ def _analyze(raw, plan, windows, *, layout=None, exports=None):
         report = profile.analyze(view, expected_ranks=ranks, synchronized_layout=layout)
     _check(
         report["observed_ranks"] == ranks
-        and set(report["phases"]) == {"prefill", "decode"}
+        and set(report["phases"]) == set(_schedule(plan)) - {"warmup"}
         and not report["ignored"].get("untimed"),
         "invalid phase evidence",
     )
@@ -384,10 +453,25 @@ def collect(
         result = step(run_id, stage, index)
         check_time()
         _check(type(result) is list and len(result) == expected_ranks, "rank count")
-        windows.append(sorted([dict(row) for row in result], key=lambda row: row["rank"]))
-        _check_rows(plan, windows, complete=False, layout=layout)
+        windows.append(sorted(deepcopy(result), key=lambda row: row["rank"]))
+        _check_rows(plan, windows, complete=False, layout=layout, incremental=True)
 
     try:
+        split = _chunked(layout)
+        if split:
+            _check((warmup, prefill) == (2, 1), "multi-step profile needs one full traversal")
+            plan = _protocol(
+                run_id,
+                identity_sha256,
+                treatment_sha256,
+                expected_ranks,
+                split["warmup"],
+                split["prefill"],
+                decode,
+                mixed=split["mixed"],
+            )
+            warmup = plan["warmup"]
+            _check_rows(plan, [], complete=False, layout=layout)
         for i in range(warmup):
             execute(i)
         stage = "start"
@@ -406,6 +490,7 @@ def collect(
             _check(session is step and layout == step.profile_layout, "changed profiling owner")
             exports = deepcopy(session.exports)
         record = _analyze(raw, plan, windows, layout=layout, exports=exports)
+        data = _encode(record)
         check_time()
     except Exception as exc:
         record = dict(
@@ -418,7 +503,8 @@ def collect(
             deployment_permitted=False,
         )
         record["receipt_sha256"] = _digest(record)
-    _write(root / "receipt.json", record)
+        data = _encode(record)
+    _write(root / "receipt.json", data)
     return record
 
 
@@ -426,7 +512,7 @@ def _read(folder):
     root = Path(os.path.abspath(folder))
     path = root / "receipt.json"
     _check(
-        path.resolve() == path and path.is_file() and path.stat().st_size < 16 * 1024**2,
+        path.resolve() == path and path.is_file() and path.stat().st_size < RECEIPT_LIMIT,
         "invalid receipt",
     )
     receipt = json.loads(path.read_bytes())
@@ -449,8 +535,10 @@ def pair(before, after, *, target="decode", goal_met=False):
         a, b = _read(before), _read(after)
         for key in ("run_id", "treatment_sha256"):
             _check(a["plan"][key] != b["plan"][key], "replayed run or treatment")
-        for key in ("identity_sha256", "expected_ranks", "warmup", "prefill", "decode"):
+        for key in ("identity_sha256", "expected_ranks"):
             _check(a["plan"][key] == b["plan"][key], "different capture identity")
+        _check(_logical(a["plan"]) == _logical(b["plan"]), "different traversal or decode budget")
+        segmented = any("mixed" in r["plan"] for r in (a, b))
         cross = False
         if "layout" in a or "layout" in b:
             x, y = a["layout"], b["layout"]
@@ -463,7 +551,12 @@ def pair(before, after, *, target="decode", goal_met=False):
                 "different profiling workload, resources or reused activation",
             )
             cross = x["settings"]["dp"] != y["settings"]["dp"]
-        if not cross:
+            if not cross:
+                _check(
+                    [r["device"] for r in x["ranks"]] == [r["device"] for r in y["ranks"]],
+                    "profile rank device changed",
+                )
+        if not cross and not segmented:
             for x, y in zip(a["windows"], b["windows"]):
                 _check(
                     [(r["device"], r["tokens"]) for r in x]
@@ -496,20 +589,27 @@ def pair(before, after, *, target="decode", goal_met=False):
             shifted=None,
             deployment_permitted=False,
         )
+    aligned = not segmented or feedback.aligned(left[feedback.KEY], right[feedback.KEY])
     phases = {}
-    for phase in ("prefill", "decode"):
-        old, new = left["phases"][phase], right["phases"][phase]
-        first, second = old["dominant"], new["dominant"]
+    for phase in ("prefill", "mixed", "decode"):
+        old, new = left["phases"].get(phase), right["phases"].get(phase)
+        if old is None and new is None:
+            continue
+        first, second = old and old["dominant"], new and new["dominant"]
         phases[phase] = dict(
             before=first,
             after=second,
-            shifted=None if "unknown" in (first, second) else first != second,
-            fraction_delta={k: new["features"][k] - old["features"][k] for k in profile.FEATURES},
+            shifted=None if not aligned or "unknown" in (first, second) else first != second,
+            fraction_delta=(
+                {k: new["features"][k] - old["features"][k] for k in profile.FEATURES}
+                if aligned
+                else None
+            ),
         )
         if "layout" in a:
             phases[phase][feedback.KEY] = dict(
-                before=feedback.phase_summary(left[feedback.KEY], phase),
-                after=feedback.phase_summary(right[feedback.KEY], phase),
+                before=feedback.phase_summary(left[feedback.KEY], phase) if old else None,
+                after=feedback.phase_summary(right[feedback.KEY], phase) if new else None,
                 causal_gain_proven=False,
             )
     focus = phases[target]
@@ -519,9 +619,12 @@ def pair(before, after, *, target="decode", goal_met=False):
         status="inconclusive" if uncertain else "compared",
         target=target,
         phases=phases,
+        **({"aligned_steps": aligned} if segmented else {}),
         **focus,
         next_round=uncertain or not goal_met,
-        next_action="recapture" if uncertain else ("stop" if goal_met else "replan"),
+        next_action="review_schedule"
+        if not aligned
+        else ("recapture" if uncertain else ("stop" if goal_met else "replan")),
         identity_sha256=a["plan"]["identity_sha256"],
         before_treatment_sha256=a["plan"]["treatment_sha256"],
         after_treatment_sha256=b["plan"]["treatment_sha256"],
@@ -573,7 +676,8 @@ def reprofile(
         step=step,
         capture=capture,
         timeout_s=timeout_s,
-        **{k: plan[k] for k in ("expected_ranks", "warmup", "prefill", "decode")},
+        expected_ranks=plan["expected_ranks"],
+        **_logical(plan),
     )
     result = pair(before, out, target=target, goal_met=goal_met)
     if result["status"] != "failed":
@@ -582,7 +686,7 @@ def reprofile(
             and result["after_sha256"] == after["receipt_sha256"],
             "capture changed during paired trial",
         )
-    _write(Path(os.path.abspath(out)) / "pair.json", result)
+    _write(Path(os.path.abspath(out)) / "pair.json", _encode(result))
     return result
 
 
