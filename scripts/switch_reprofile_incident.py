@@ -128,6 +128,7 @@ def _collected(raw, plan):
         "schema expected_ranks observed_ranks source warnings synthetic risks ignored "
         "included_phases evidence_sha256 parser_sha256 inputs deployment_permitted "
         "dominant features overlap_fraction unknown_fraction hotspots ranks rank_span_spread_us phases"
+        + (" synchronization" if layout is not None else "")
         + (" phase_timing" if "phase_timing" in report else ""),
     )
     inputs = report["inputs"]
@@ -144,10 +145,14 @@ def _collected(raw, plan):
         and set(report["phases"]) == {"prefill", "decode"}
         and not report["ignored"].get("untimed")
         and type(inputs) is list
-        and len(inputs) == count + 1
-        and report["evidence_sha256"]
-        == hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+        and len(inputs) == count + 1,
         "invalid collected profile identity",
+    )
+    collector_api.feedback.incident(
+        report,
+        hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+        layout,
+        windows,
     )
     for view in (report, *report["phases"].values()):
         require(

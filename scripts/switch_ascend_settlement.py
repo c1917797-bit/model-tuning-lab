@@ -298,6 +298,15 @@ class Settlement(Meter):
         return source, digest(source)
 
     def settle_reprofile(self, req, receipt):
+        if "synchronization" in receipt:
+            from switch_profile_feedback import validate
+
+            data = receipt["synchronization"]
+            validate(data, receipt["after_profile_sha256"])
+            require(
+                self.child and data["lease_sha256"] == self.child["lease_sha256"],
+                "synchronized profile belongs to a different lease",
+            )
         source = deepcopy(self._source)
         require(
             self.child
@@ -312,7 +321,12 @@ class Settlement(Meter):
                     k: v
                     for k, v in receipt.items()
                     if k
-                    not in ("after_profile_sha256", "reprofile_phase", "after_attribution_sha256")
+                    not in (
+                        "after_profile_sha256",
+                        "reprofile_phase",
+                        "after_attribution_sha256",
+                        "synchronization",
+                    )
                 }
             )
             == self.last_screen,

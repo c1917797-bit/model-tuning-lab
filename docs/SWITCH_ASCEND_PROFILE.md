@@ -1,5 +1,7 @@
 # vLLM-Ascend 独立分 Rank 采集
 
+启用目标端多副本时，参照[同步步复采与反馈](SWITCH_PROFILE_SYNC.md)核实调度顺序、时钟、导出列和下一次候选。更新工作进程后重新构建并审核观察包。
+
 [采集会话](../scripts/switch_ascend_profile.py)接入[统一换模入口](SWITCH_CYCLE.md)的 `runtime.open_profile`。引擎由已获授权的本地运行器持有。本模块导入和构造不加载 vLLM、torch_npu 或模型，不申请设备或签发授权。只有专属空闲引擎可以交给会话。采集与固定批计时分开进行。
 
 ```python

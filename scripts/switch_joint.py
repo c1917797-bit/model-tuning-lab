@@ -263,11 +263,12 @@ def generate_gate(out, graph, chosen, task, binding, *, fixture=False):
 
 def contrast(profile, after):
     """Compare like-for-like scope after the caller has bound a second capture."""
+    synced = "synchronization" in profile and "synchronization" in after
     require(
         after["evidence_sha256"] != profile["evidence_sha256"]
         and after["included_phases"] == profile["included_phases"]
         and after["synthetic"] == profile["synthetic"]
-        and after["dominant"] != "unknown"
+        and (after["dominant"] != "unknown" or synced)
         and profile["dominant"] != "unknown",
         "incomparable or reused follow-up profile",
     )
@@ -275,7 +276,7 @@ def contrast(profile, after):
         previous=profile["dominant"],
         current=after["dominant"],
         delta_fraction={k: v - profile["features"][k] for k, v in after["features"].items()},
-        next_step="review_profile",
+        next_step="recapture" if after["dominant"] == "unknown" else "review_profile",
         causal_gain_proven=False,
     )
 
@@ -370,6 +371,10 @@ def _paired_profile(
         and (legacy or receipt.get("reprofile_phase") == phase)
         and receipt.get("after_profile_sha256") == after["evidence_sha256"],
         "unbound after profile or reprofile phase",
+    )
+    require(
+        digest(receipt.get("synchronization")) == digest(after.get("synchronization")),
+        "different synchronized after profile",
     )
     if not attributed:
         require(
@@ -580,7 +585,7 @@ def trial(
             proof.get("released") is True
             and active(proof)
             and comparison
-            and comparison["status"] == "compared",
+            and switch_reprofile.retained(case, comparison),
             "incomplete reprofile or release, keep the stream and inspect before continuing",
         )
         stage = "compare"
@@ -593,6 +598,8 @@ def trial(
         )
         after = raw["profile"]
         receipt.update(after_profile_sha256=after["evidence_sha256"], reprofile_phase=phase)
+        if "synchronization" in after:
+            receipt["synchronization"] = deepcopy(after["synchronization"])
         if after_events is not None:
             stage = "attribution"
             after = _attributed_after(after, events, model_path)
@@ -624,6 +631,7 @@ def trial(
         closed = settle_reprofile(deepcopy(request), deepcopy(receipt))
         source, pin = reprofile.extension(closed, replay["screen_allocation_sha256"])
         replay.update(screen_allocation=source, screen_allocation_sha256=pin)
+    if funded or "synchronization" in after:
         updated = rank.plan(case, space, profile, policy, [*history, receipt], **replay)
     save(out / "decision.json", updated)
     future = preview(case, policy, updated, after, out, root=root, before=before)
@@ -1070,7 +1078,8 @@ def run(args, out):
                 source, args.after, target=args.phase
             )
             require(
-                comparison["phase_compare"]["status"] == "compared", "incomplete paired profile"
+                switch_reprofile.retained(case, comparison["phase_compare"]),
+                "incomplete paired profile",
             )
         future = preview(case, policy, result, after, out, before=args.before, aux_trace=private)
         if future:

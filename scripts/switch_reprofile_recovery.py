@@ -13,7 +13,14 @@ FAILURES = "reprofile_failures"
 PIN = "reprofile_failures_sha256"
 PENDING = "reprofile_pending"
 SLOT = "lease_sha256 release_sha256 hardware_sha256 clock_sha256 start_ns end_ns devices"
-META = {PIN, PENDING, "after_profile_sha256", "after_attribution_sha256", "reprofile_phase"}
+META = {
+    PIN,
+    PENDING,
+    "after_profile_sha256",
+    "after_attribution_sha256",
+    "reprofile_phase",
+    "synchronization",
+}
 
 
 def raw(receipt):

@@ -168,7 +168,7 @@ def _after(case, source, before, result, receipt, path, events, model):
     comparison = joint.contrast(before, current)
     if paired:
         detail = switch_reprofile.pair(source, path, target=phase)
-        require(detail["status"] == "compared", "incomplete paired profile")
+        require(switch_reprofile.retained(case, detail), "incomplete paired profile")
         comparison["phase_compare"] = detail
     return dict(comparison, evidence_sha256=current["evidence_sha256"])
 

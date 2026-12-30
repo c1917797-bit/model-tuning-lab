@@ -12,6 +12,7 @@ import switch_hypic
 import switch_hypic_mix as mix
 import switch_joint_evidence as evidence
 import switch_memory
+import switch_profile_feedback as feedback
 import switch_rebase
 import switch_screen_budget
 import switch_screen_prefix as prefix
@@ -471,6 +472,9 @@ def select(
             accounting["arrival_followup"] = review
     if rewrite_recall is not None:
         accounting["rewrite_recall"] = rewrite_recall
+    update = rows[-1].get("profile_update") if rows else None
+    if update:
+        accounting["profile_update"] = update
     seconds = None
     if price is not None:
         budget = switch_screen_budget.Budget(
@@ -529,6 +533,10 @@ def select(
         )
     if budget is not None and budget.left < 0:
         return dict(common, action="budget_review", remaining=0)
+    if update and update["inconclusive"]:
+        # A paid, fully released observation can be inconclusive. Preserve
+        # it for audit without treating tail data as a consensus or a pass.
+        return dict(common, action="profile_review", reason="inconclusive_reprofile")
     if reserved and rows and rows[-1].get("screening_pass") is True:
         winner = items[rows[-1]["candidate"]]
         reserve = winner["rewrite_reserve"]
@@ -559,7 +567,14 @@ def select(
             if m["route"] == "probe"
             else (item["transfer"] or {}).get("net_lower", 0)
         )
-        return (bound > 0, bound, item["heuristic"], -item["primary_mechanisms"], item["candidate"])
+        hint = feedback.direction(update, item["settings"])
+        return (
+            bound > 0,
+            bound,
+            item["heuristic"] + hint,
+            -item["primary_mechanisms"],
+            item["candidate"],
+        )
 
     if profile.get("source") == "rewrite_msprof" and len(rows) < 2:
         # A tie between unrelated changes is not evidence that any of them
@@ -636,7 +651,12 @@ def select(
         else:
             forecast = search
 
-        x = [encode(case, items[r["candidate"]]["settings"], profile) for r in training]
+        def features(cfg):
+            return encode(case, cfg, profile) + feedback.interactions(
+                update, cfg, chunked=case.get("chunked_prefill", True)
+            )
+
+        x = [features(items[r["candidate"]]["settings"]) for r in training]
         y = [r["margins"] for r in training]
         if _forecasts is not None:
             scope = digest(
@@ -658,7 +678,7 @@ def select(
             ]
 
         def predict(batch, mask):
-            q = [encode(case, i["settings"], profile) for i in batch]
+            q = [features(i["settings"]) for i in batch]
             costs = (
                 [budget.screen(v) / switch_screen_budget.NS for v in batch] if efficient else None
             )
@@ -851,6 +871,8 @@ def select(
         request["gp_forecast_sha256"] = gp.commitment(state, chosen)
     if "lookahead_graph" in common:
         request["lookahead_graph_sha256"] = common["lookahead_graph"]["graph_sha256"]
+    if update:
+        request["profile_update_sha256"] = digest(update)
     if _guidance is not None:
         from switch_arrival_guidance import PIN
 
@@ -1080,6 +1102,7 @@ def plan(
                 scores.append(
                     risk.compare(step, forecast, state["charged_ns"][-1] - loss, failure_ns=loss)
                 )
+        feedback.verify_update(case, policy, profile, req, receipt, row, funded=funding is not None)
         require(past.isdisjoint(seen - previous_ids), "already included in prior")
         require(
             past.isdisjoint((row["evidence"], row["content_sha256"])), "already included in prior"

@@ -16,6 +16,7 @@ def verify(lease, row, seen, receipt=None):
             receipt is None
             or not {
                 "after_profile_sha256",
+                "synchronization",
                 "reprofile_phase",
                 "after_attribution_sha256",
             }.intersection(receipt),
@@ -43,6 +44,14 @@ def verify(lease, row, seen, receipt=None):
         "different reprofile clock, hardware, request, phase or topology",
     )
     if receipt is not None:
+        if "synchronization" in receipt:
+            data = receipt["synchronization"]
+            require(
+                type(data) is dict
+                and digest(data) == child["after_profile_sha256"]
+                and data.get("lease_sha256") == child["lease_sha256"],
+                "unbound synchronized profile",
+            )
         require(
             all(
                 receipt.get(k) == child[k]

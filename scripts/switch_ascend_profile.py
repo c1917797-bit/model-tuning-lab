@@ -5,12 +5,13 @@ import time
 import uuid
 
 import switch_reprofile as rp
+import switch_profile_export as export
 from switch_trial import digest, require
 import switch_ascend_profile_worker as backend
 from switch_tuning import bound_sha
 
 
-def _export(folder, device, windows):
+def _export(folder, device, windows, *, local_rank=None):
     """Select the same original that reprofile will read. Never rescale or synthesize clocks."""
     files = list(folder.rglob("*.csv"))
     for family in rp.profile.ms.FAMILIES:
@@ -26,14 +27,18 @@ def _export(folder, device, windows):
         "linked, missing or oversized task CSV",
     )
     pin = rp.profile._sha(path)
+    require(
+        windows and {w["phase"] for w in windows} == {"prefill", "decode"},
+        "incomplete measurement windows",
+    )
+    if local_rank is not None:
+        export.validate(path, device=device, local_rank=local_rank, windows=windows)
+        require(pin == rp.profile._sha(path), "concurrent profiler export")
+        return pin
     timelines, ignored = rp.profile.ms.read_tasks([path])
     require(
         set(timelines) == {device} and not ignored.get("untimed"),
         "wrong device or untimed profiling rows",
-    )
-    require(
-        windows and {w["phase"] for w in windows} == {"prefill", "decode"},
-        "incomplete measurement windows",
     )
     events = iter(timelines[device])
     for w in windows:
@@ -109,7 +114,13 @@ class _Member:
             self.windows
             and proof["steps_sha256"] == digest(original)
             and proof["device"] == self.windows[0]["device"]
-            and _export(self.folder, proof["device"], self.windows) == proof["csv_sha256"],
+            and _export(
+                self.folder,
+                proof["device"],
+                self.windows,
+                local_rank=self.owner.local_rank(self.rank) if self.owner.bind_layout else None,
+            )
+            == proof["csv_sha256"],
             "rank export, step or device changed",
         )
         return proof
@@ -309,6 +320,11 @@ class Session:
             self.internal[actual] = digest(sequence)
 
     def confirm(self, replica, scheduled):
+        if self.bind_layout:
+            require(
+                scheduled == list(self.internal)[replica :: self.settings["dp"]],
+                "different profiling request order",
+            )
         slots = self.observed.setdefault(replica, [])
         require(not slots or slots[0] == scheduled, "different TP or PP profile requests")
         slots.append(scheduled)

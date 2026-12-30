@@ -63,8 +63,10 @@ class Capture:
         pass
 
     def __exit__(self, *exc):
-        rows = ["Device_id,Kernel Name,Kernel Type,Start Time(ns),Duration(ns),synthetic"]
-        rows.extend(f"{self.index},MatMul,AI_CORE,{t},1,true" for t in self.runner.events)
+        rows = ["Device_id,Rank ID,Kernel Name,Kernel Type,Start Time(ns),Duration(ns),synthetic"]
+        rows.extend(
+            f"{self.index},{self.index},MatMul,AI_CORE,{t},1,true" for t in self.runner.events
+        )
         self.folder.joinpath("kernel_details.csv").write_text("\n".join(rows))
 
 
@@ -132,6 +134,9 @@ class Frontend(joined.Frontend):
 
     def step(self):
         schedule = fx.schedule(self.pending, self.index == 0)
+        schedule.scheduled_cached_reqs = NS(
+            req_ids=[rid + "-1234ad29" for rid in self.pending] if self.index else []
+        )
         if self.index:
             schedule.scheduled_spec_decode_tokens = {}
             schedule.total_num_scheduled_tokens = len(self.pending)
@@ -319,6 +324,27 @@ class Profiles(unittest.TestCase):
         pair = rp.pair(self.root / "baseline", self.root / "reprofile")
         self.assertEqual(pair["status"], "compared", pair)
         self.assertTrue(pair["synthetic"])
+        # Re-sign the corrupted export in the double. Rejection must come from
+        # the worker identity and time checks, even before receipt comparison.
+        raw = self.root / "reprofile" / "raw"
+        path = raw / "rank-2" / "kernel_details.csv"
+        content = path.read_bytes()
+        start = after["windows"][2][2]["start_ns"]
+        first_end = after["windows"][2][2]["end_ns"]
+        overlaps_next = after["windows"][3][2]["end_ns"] - start
+        self.assertGreater(overlaps_next, first_end - start)
+        for data, error in (
+            (content.replace(b"0,0,MatMul", b"0,2,MatMul"), "wrong worker rank"),
+            (content + f"\n0,0,MatMul,AI_CORE,{start},{overlaps_next},true".encode(), "crosses"),
+        ):
+            path.write_bytes(data)
+            proofs = deepcopy(after["exports"])
+            proofs[2]["csv_sha256"] = sha256(data).hexdigest()
+            with self.assertRaisesRegex(ValueError, error):
+                rp._analyze(
+                    raw, after["plan"], after["windows"], layout=after["layout"], exports=proofs
+                )
+        path.write_bytes(content)
         for change in (
             lambda x: x["windows"][2][2].update(tokens=8),
             lambda x: x["layout"]["ranks"][2].update(physical=4),

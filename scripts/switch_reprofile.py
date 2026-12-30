@@ -13,6 +13,8 @@ import tempfile
 import time
 
 import switch_profile as profile
+import switch_profile_export as export
+import switch_profile_feedback as feedback
 
 
 def _check(ok, message):
@@ -281,6 +283,14 @@ def _analyze(raw, plan, windows, *, layout=None, exports=None):
             size += path.stat().st_size
             _check(size <= 512 * 1024**2, "export budget exceeded")
             sha = profile._sha(path)
+            if layout is not None:
+                worker = layout["ranks"][rank]
+                export.validate(
+                    path,
+                    device=worker["device"],
+                    local_rank=worker["local_rank"],
+                    windows=[batch[rank] for batch in windows[plan["warmup"] :]],
+                )
             hashes.append(sha)
             target = view / f"{family}_{rank}.csv"
             with (
@@ -298,14 +308,19 @@ def _analyze(raw, plan, windows, *, layout=None, exports=None):
                 for row in reader:
                     if not row:
                         continue
-                    _check(
-                        profile.ms.integer(row[device]) == windows[0][rank]["device"],
-                        "export device mismatch",
-                    )
-                    row[device] = rank
+                    if layout is None:
+                        _check(
+                            profile.ms.integer(row[device]) == windows[0][rank]["device"],
+                            "export device mismatch",
+                        )
+                        row[device] = rank
+                    else:
+                        for k in ("deviceid", "device", "rankid", "rank"):
+                            if k in headers:
+                                row[headers[k]] = rank
                     writer.writerow(row)
             _check(sha == profile._sha(path), "concurrent export")
-        report = profile.analyze(view, expected_ranks=ranks)
+        report = profile.analyze(view, expected_ranks=ranks, synchronized_layout=layout)
     _check(
         report["observed_ranks"] == ranks
         and set(report["phases"]) == {"prefill", "decode"}
@@ -491,6 +506,12 @@ def pair(before, after, *, target="decode", goal_met=False):
             shifted=None if "unknown" in (first, second) else first != second,
             fraction_delta={k: new["features"][k] - old["features"][k] for k in profile.FEATURES},
         )
+        if "layout" in a:
+            phases[phase][feedback.KEY] = dict(
+                before=feedback.phase_summary(left[feedback.KEY], phase),
+                after=feedback.phase_summary(right[feedback.KEY], phase),
+                causal_gain_proven=False,
+            )
     focus = phases[target]
     uncertain = focus["shifted"] is None
     return dict(
@@ -508,6 +529,15 @@ def pair(before, after, *, target="decode", goal_met=False):
         after_sha256=b["receipt_sha256"],
         synthetic=left["synthetic"],
         deployment_permitted=False,
+    )
+
+
+def retained(case, comparison):
+    """Keep ambiguous but independently released synchronized profiles for review."""
+    return comparison["status"] == "compared" or (
+        comparison["status"] == "inconclusive"
+        and case.get("target_replicas") is True
+        and feedback.KEY in comparison
     )
 
 

@@ -382,7 +382,7 @@ def _summary(ranks, aliases):
     )
 
 
-def analyze(folder: Path, *, expected_ranks: int):
+def analyze(folder: Path, *, expected_ranks: int, synchronized_layout=None):
     """Summarize one local capture, never combine independent traces or clock domains."""
     root = Path(folder).resolve()
     if not root.is_dir() or type(expected_ranks) is not int or expected_ranks < 1:
@@ -464,7 +464,7 @@ def analyze(folder: Path, *, expected_ranks: int):
         "dma_is_not_bandwidth_saturation",
         "serial_ceiling_assumes_fixed_other_intervals",
     ]
-    return dict(
+    result = dict(
         report,
         schema="switch-profile/v1",
         expected_ranks=expected_ranks,
@@ -480,6 +480,11 @@ def analyze(folder: Path, *, expected_ranks: int):
         inputs=before,
         deployment_permitted=False,
     )
+    if synchronized_layout is not None:
+        import switch_profile_feedback
+
+        switch_profile_feedback.seal(result, timelines, bounds, synchronized_layout)
+    return result
 
 
 if __name__ == "__main__":

@@ -110,6 +110,7 @@ class _Local:
         self.treatment = binding["treatment_sha256"]
         self.identity = binding["identity_sha256"]
         self.prompts = binding["prompts"]
+        self.bind_order = "allocation_sha256" in binding
         self.context = self.capture = None
         self.armed = self.window = None
         self.completed = []
@@ -130,7 +131,22 @@ class _Local:
                 and all(v[1] == self.inputs[k] for k, v in fresh.items()),
                 "foreign profiling request or input",
             )
-            self.scheduled = sorted(schedule)
+            if self.bind_order:
+                # The count mapping is not an ordering contract. _scheduler freezes
+                # new requests in scheduled_new_reqs order and rejects duplicate IDs.
+                cached = getattr(getattr(out, "scheduled_cached_reqs", None), "req_ids", None)
+                order = list(fresh) if fresh else cached
+                require(
+                    isinstance(order, (tuple, list))
+                    and list(order) == list(self.inputs)
+                    and set(schedule) == set(self.inputs)
+                    and (not fresh or not cached)
+                    and list(self.inputs.values()) == self.prompts,
+                    "missing or reordered profiling requests",
+                )
+                self.scheduled = list(order)
+            else:
+                self.scheduled = sorted(schedule)
             if phase == "prefill":
                 require(
                     set(fresh) == set(schedule)

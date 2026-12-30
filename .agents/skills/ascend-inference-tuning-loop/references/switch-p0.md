@@ -25,6 +25,12 @@ For [target replicas](../../../../docs/SWITCH_ASCEND_TARGET.md), explicitly set
 with MTP disabled. Bind screening and reprofile to the same priced treatment. Check
 per-replica input order, TP duplication, individual capacity and all four paid sections.
 Keep timing, profiling, service and quality evidence independent.
+For [synchronized profile feedback](../../../../docs/SWITCH_PROFILE_SYNC.md), compare
+the original per-rank clocks and actual scheduler order. Attribute load imbalance
+separately from communication. Verify that every next request commits to the
+preceding paid capture and that the GP still trains on screen margins only.
+Retain inconclusive profiles for review. Rebuild and reapprove the observer
+archive after changing the worker, then check release and native restoration.
 Check the scheduler and settlement ledger before retrying an arm with missing evidence.
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.
