@@ -390,16 +390,58 @@ class Probe(unittest.TestCase):
             internal={rid + "-1234ad29": rid},
             calls=[(1, 7, {rid: 1})],
         )
-        self.assertEqual(probe._trace(raw, batch)["steps"][0]["slots"], [[0, 2, 0, 1]])
+        key = rid + "-1234ad29"
+        # A non-sampling PP stage can report None. Empty slots may be padded
+        # with zero, but actual samples must have run on this rank in this step.
+        for sampled in (None, {key: 1}, {key: 1, "idle": 0}):
+            with self.subTest(valid=sampled):
+                row = dict(raw["rows"][0], sampled=sampled)
+                result = probe._trace(dict(raw, rows=[row]), batch)
+                self.assertEqual(result["steps"][0]["slots"], [[0, 2, 0, 1]])
         for mutation in (
             dict(end_ns=9),
-            dict(sampled={rid + "-1234ad29": 2}),
-            dict(new={rid + "-1234ad29": [2, digest([2, 1])]}),
+            dict(sampled={key: 2}),
+            dict(sampled={key: True}),
+            dict(sampled={key: 1, "foreign": 1}),
+            dict(sampled={key: 1, "idle": False}),
+            dict(sampled={key: 1, "idle": -1}),
+            dict(sampled={key: 1, "idle": 0.0}),
+            dict(new={key: [2, digest([2, 1])]}),
         ):
             other = deepcopy(raw)
             other["rows"][0].update(mutation)
-            with self.assertRaises(ValueError):
+            with self.subTest(invalid=mutation), self.assertRaises(ValueError):
                 probe._trace(other, batch)
+
+    def test_late_rank_failure_cannot_leave_a_consumable_partial_batch(self):
+        # read() drains every remote recorder. A failed join cannot be retried
+        # from a partial local queue or by draining those recorders again.
+        for bad in (
+            dict(index=1),
+            dict(index=False),
+            dict(rank=True),
+            dict(activation=digest("stale")),
+            dict(replica=0),
+            dict(rows=[dict(start_ns=6, end_ns=9)]),
+        ):
+            with self.subTest(bad=bad):
+                owner = probe._Owner(NS(has_unfinished_requests=lambda: False), SID, 5, 2)
+                owner.engine.calls = [(1, 5, {})]
+                coords = [dict(rank=i, replica=i, stage=0, lane=0) for i in range(2)]
+                owner.metadata = [
+                    dict(where=c, state=dict(activation_sha256=digest(c))) for c in coords
+                ]
+                replies = [dict(c, index=0, activation=digest(c), rows=[]) for c in coords]
+                replies[-1].update(bad)
+                with patch.object(owner, "call", return_value=replies) as rpc:
+                    for rank_id in (0, 0, 1):
+                        with self.assertRaises(ValueError):
+                            owner.consume(rank_id, 0)
+                    self.assertEqual(owner.queue, {})
+                    self.assertEqual(owner.index, 0)
+                    rpc.assert_called_once_with("read", 0)
+                    owner.close()
+                    rpc.assert_called_with("abort", owner.session)
 
     def test_unrelated_patch_is_not_removed(self):
         obj = Worker(0)

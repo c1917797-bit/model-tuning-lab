@@ -40,8 +40,10 @@ def _config(opts):
         return NS(**{k: opts[k] for k in names.split()})
 
     model = group(
-        "model tokenizer trust_remote_code dtype max_model_len enforce_eager generation_config language_model_only"
+        "model tokenizer trust_remote_code dtype max_model_len enforce_eager generation_config"
     )
+    model.multimodal_config = group("language_model_only")
+    model.override_generation_config = {}
     model.dtype = "torch." + model.dtype
     return NS(
         model_config=model,
@@ -171,7 +173,7 @@ class Settings(unittest.TestCase):
             self.assertIs(options["trust_remote_code"], False)
             self.assertEqual(options["kv_cache_memory_bytes"], 3 * (1 << 29))
             self.assertEqual(options["long_prefill_token_threshold"], 128 if graph else 0)
-            engine = NS(vllm_config=_config(options))
+            engine = NS(vllm_config=_config(options), log_stats=False)
             observed = runner.observed(engine, options)
             self.assertEqual(observed["graph_mode"], "FULL" if graph else "NONE")
             self.assertEqual(
@@ -205,7 +207,7 @@ class Settings(unittest.TestCase):
                 config = _config(options)
                 setattr(getattr(config, section), key, value)
                 with self.assertRaises(ValueError):
-                    runner.observed(NS(vllm_config=config), options)
+                    runner.observed(NS(vllm_config=config, log_stats=False), options)
 
     def test_unknown_graph_mode_must_not_look_compiled(self):
         for mode in (None, NS(name="UNKNOWN")):
@@ -213,11 +215,12 @@ class Settings(unittest.TestCase):
             config = _config(options)
             config.compilation_config.cudagraph_mode = mode
             with self.assertRaises(ValueError):
-                runner.observed(NS(vllm_config=config), options)
+                runner.observed(NS(vllm_config=config, log_stats=False), options)
 
 
 class _Args(NS):
-    pass
+    def __init__(self, **kw):
+        super().__init__(override_generation_config={}, **kw)
 
 
 class _Sampler(NS):
@@ -237,6 +240,7 @@ class _CpuEngine:
             raise AssertionError
         self = cls()
         self.vllm_config = _config(vars(args))
+        self.log_stats = not args.disable_log_stats
         self.engine_core = self
         self.path = Path(args.model)
         self.pending = {}

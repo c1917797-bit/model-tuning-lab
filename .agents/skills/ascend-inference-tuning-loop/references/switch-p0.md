@@ -15,6 +15,11 @@ Check the scheduler and settlement ledger before retrying an arm with missing ev
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
+Check all 21 launch options against the effective engine. Keep a separate copy of the MTP
+request, reject generation overrides and read the text-only flag from the multimodal config.
+Match positive [worker samples](../../../../docs/SWITCH_ASCEND_PROBE.md) to that rank's own
+scheduler step. A missing or invalid rank invalidates the batch. Rebuild runtime identities
+and affected approvals when the host adapter changes.
 Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) and obtain any
 missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.
 Verify both deterministic passes and release before binding the original case.

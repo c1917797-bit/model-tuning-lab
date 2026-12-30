@@ -29,7 +29,12 @@ def rpc(engine, method, *args, timeout_s=30):
 
 
 def _ordered(rows, n):
-    require(len(rows) == n and sorted(r["rank"] for r in rows) == list(range(n)), "missing rank")
+    require(
+        len(rows) == n
+        and all(type(r["rank"]) is int for r in rows)
+        and sorted(r["rank"] for r in rows) == list(range(n)),
+        "missing rank",
+    )
     return sorted(rows, key=lambda r: r["rank"])
 
 
@@ -175,6 +180,18 @@ def _trace(raw, batch):
             mapping[key] = rid
             remaining[key] = n
             fingerprints.append([slot, tag, ids])
+        sampled = entry["sampled"]
+        if sampled is not None:
+            # The runner can include an idle slot with no output. Never drop
+            # tokens from an unscheduled request when joining the rank trace.
+            require(
+                type(sampled) is dict
+                and all(
+                    type(count) is int and count >= 0 and (count == 0 or key in entry["counts"])
+                    for key, count in sampled.items()
+                ),
+                "invalid or unscheduled worker sample",
+            )
         slots = []
         for key, total in entry["counts"].items():
             require(key in mapping, "unobserved worker prompt")
@@ -191,7 +208,6 @@ def _trace(raw, batch):
             else:
                 require(total == 1 + draft, "worker decode width does not match drafts")
                 prefill = 0
-            sampled = entry["sampled"]
             if sampled is not None:
                 require(sampled.get(key, 0) == out, "worker and frontend output counts differ")
             slots.append([admitted[rid][0], prefill, draft, out])
@@ -256,6 +272,7 @@ class _Owner:
         self.exits = None
         self.index = 0
         self.queue = {}
+        self.read_failed = False
 
     def call(self, op, *args):
         require(not self.closed, "probe closed")
@@ -269,23 +286,46 @@ class _Owner:
 
     def consume(self, rank, index):
         require(
-            index == self.index and not self.engine.pending, "already read, skipped or active group"
+            not self.closed
+            and not self.read_failed
+            and type(rank) is int
+            and 0 <= rank < self.n
+            and type(index) is int
+            and index == self.index
+            and not self.engine.pending,
+            "already read, skipped, failed or active group",
         )
         if not self.queue:
             require(
                 self.engine.calls and not self.engine.has_unfinished_requests(),
                 "no completed group",
             )
+            # Each worker drains its recorder in read(). Never expose a prefix
+            # of the batch or retry drained recorders after a later rank fails.
+            self.read_failed = True
             replies = self.all("read", index)
+            staged = {}
             for i, raw in enumerate(replies):
                 pin = self.metadata[i]["state"]["activation_sha256"]
-                require(raw["activation"] == pin and raw["index"] == index, "stale worker result")
-                self.queue[i] = dict(
+                where = self.metadata[i]["where"]
+                require(
+                    raw["activation"] == pin
+                    and type(raw["index"]) is int
+                    and raw["index"] == index
+                    and all(
+                        type(raw[k]) is int and raw[k] == where[k]
+                        for k in ("rank", "replica", "stage", "lane")
+                    ),
+                    "stale worker result or rank mapping drift",
+                )
+                staged[i] = dict(
                     sample_sha256=self.sample,
                     activation_sha256=pin,
                     group_index=index,
                     rank=_trace(raw, self.engine),
                 )
+            self.queue = staged
+            self.read_failed = False
         require(rank in self.queue, "rank already read")
         item = self.queue.pop(rank)
         if not self.queue:

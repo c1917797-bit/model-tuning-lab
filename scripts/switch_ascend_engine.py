@@ -115,10 +115,42 @@ def _require_sync(options):
         require(os.getenv(key, expected) == expected, "conflicting DP environment: " + key)
 
 
+def _require_launch(job):
+    """Reject a changed execution policy or worker count before starting a process."""
+    opts = job["options"]
+    require(opts.keys() == set(inventory.FIELDS), "unreviewed V1 argument set")
+    _require_sync(opts)
+    tp, pp, dp = (opts[name + "_parallel_size"] for name in ("tensor", "pipeline", "data"))
+    require(
+        all(type(n) is int and n > 0 for n in (tp, pp, dp))
+        and tp * pp * dp == len(job["resources"])
+        and opts["model"] == opts["tokenizer"]
+        and opts["trust_remote_code"] is False
+        and opts["distributed_executor_backend"] == "mp"
+        and opts["language_model_only"] is True
+        and opts["generation_config"] == "vllm"
+        and opts["disable_log_stats"] is True
+        and opts["async_scheduling"] is False,
+        "unapproved V1 policy or rank count",
+    )
+
+
 def observed(engine, options):
     cfg = engine.vllm_config
     pc, s, c, m = cfg.parallel_config, cfg.scheduler_config, cfg.cache_config, cfg.model_config
     spec = cfg.speculative_config
+    # ModelConfig.language_model_only is an InitVar. Only the multimodal config
+    # retains the effective flag, independently of any per-prompt limits.
+    mm = getattr(m, "multimodal_config", None)
+    require(getattr(engine, "log_stats", None) is False, "effective V1 log stats changed")
+    require(
+        getattr(pc, "distributed_executor_backend", None) == "mp"
+        and getattr(mm, "language_model_only", None) is True
+        and getattr(m, "generation_config", None) == "vllm"
+        # vLLM still applies explicit overrides after selecting its own defaults.
+        and getattr(m, "override_generation_config", None) == {},
+        "effective V1 backend, language mode or generation defaults changed",
+    )
     actual = dict(
         model=str(m.model),
         tokenizer=str(m.tokenizer),
@@ -127,6 +159,10 @@ def observed(engine, options):
         tensor_parallel_size=pc.tensor_parallel_size,
         pipeline_parallel_size=pc.pipeline_parallel_size,
         data_parallel_size=pc.data_parallel_size,
+        distributed_executor_backend=pc.distributed_executor_backend,
+        language_model_only=mm.language_model_only,
+        generation_config=m.generation_config,
+        disable_log_stats=not engine.log_stats,
         max_model_len=m.max_model_len,
         max_num_seqs=s.max_num_seqs,
         max_num_batched_tokens=s.max_num_batched_tokens,
@@ -142,7 +178,7 @@ def observed(engine, options):
         if spec is not None
         else None,
     )
-    require(digest(actual) == digest({k: options[k] for k in actual}), "effective V1 config drift")
+    require(digest(actual) == digest(options), "effective V1 config drift")
     graph = cfg.compilation_config.cudagraph_mode
     mode = getattr(graph, "name", str(graph).split(".")[-1])
     require(
@@ -218,7 +254,7 @@ def _child(pipe, job):
             job["expires_unix_ns"] > time.time_ns() and job["scope"] == "ascend",
             "expired execution window",
         )
-        _require_sync(job["options"])
+        _require_launch(job)
         image = audit_image("/", job["release"])
         require(
             image == job["image"] and sys.version.split()[0] == image["versions"]["python"],
@@ -234,8 +270,16 @@ def _child(pipe, job):
                 == image["sources"][key],
                 "foreign engine source",
             )
-        args = EngineArgs(**job["options"])
-        _require_sync({k: getattr(args, k) for k in job["options"]})
+        # EngineArgs may normalize nested speculative options. Never pass the
+        # approved MTP reference to framework code by alias.
+        args = EngineArgs(**deepcopy(job["options"]))
+        requested = {k: getattr(args, k) for k in inventory.FIELDS}
+        _require_sync(requested)
+        require(
+            digest(requested) == digest(job["options"])
+            and getattr(args, "override_generation_config", None) == {},
+            "V1 constructor changed approved arguments",
+        )
         engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
         snap = observed(engine, job["options"])
         tok = engine.get_tokenizer()
@@ -318,7 +362,7 @@ class Engine:
             "missing active scheduler ownership or different visibility",
         )
         self.meter.guard()
-        _require_sync(self.job["options"])
+        _require_launch(self.job)
         ctx = multiprocessing.get_context("spawn")
         self.pipe, remote = ctx.Pipe()
         self.proc = ctx.Process(target=_child, args=(remote, self.job))

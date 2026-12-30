@@ -27,6 +27,25 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 两者的 torch 元数据均为 2.10.0+cpu。上述检查不能证明驱动可用、设备兼容、加载成功或多 Rank 实际执行。两套目标 27B 权重的索引、张量头和文件大小已核对，各 1,199 个张量。完整身份和布局仍由[派发前检查](SWITCH_LARGE_DISPATCH.md)复算。配置检查和文件头检查均不能代替分片内容校验。
 
+## 启动参数和实际配置
+
+[引擎适配器](../scripts/switch_ascend_engine.py)在三个位置核验配置。
+
+1. 创建子进程前和子进程导入框架前，先核对 21 个入参的字段集合、单前端限制、TP × PP × DP 与授权资源数、同步调度和启动策略。多前端 DP 仍需独立的协调器及验证。
+2. 传给 `EngineArgs` 的嵌套 MTP 配置使用独立副本。构造后逐项对照原始输入，禁止改写资源数量、分词器、调度预算或加入额外生成覆盖。通过后才能创建引擎。
+3. 引擎就绪前和每次 `verify()` 时，从实际配置回读全部 21 项，另核对 Graph 模式。检查失败的引擎不能交付就绪回执。正常退出与故障后的资源结清需要独立证明。
+
+在 0.30.0 的镜像源码中，`ModelConfig.language_model_only` 是初始化参数。实际文本模式保存在 `multimodal_config.language_model_only`，模态限额字典不能证明文本模式。显式 `mp` 由 `parallel_config.distributed_executor_backend` 回读。即使 `generation_config="vllm"`，框架仍会叠加 `override_generation_config`，因此必须同时确认覆盖为空。引擎的 `log_stats` 应为 `False`。这些是源码和离线回归结论。0.23.0 的对应字段尚待复核，缺项直接拒绝。两版均未据此通过设备验收。
+
+在仓库根目录可复现[参数漂移与 MTP 反例](../tests/switch_extras/switch_ascend_effective_cases.py)和[逐进程采样反例](../tests/switch_extras/switch_ascend_probe_cases.py)。
+
+```sh
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_effective_cases.py' -v
+python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_ascend_probe_cases.py' -v
+```
+
+本次变更只涉及宿主核验，沿用默认关闭的观察插件和原有卸载流程。引擎与探针适配器均参与运行时摘要。更新或回退这次提交后，重新生成受影响的运行时标识、审核工单与报价，旧记录仅在对应版本回放。保留失败回执，不跨版本复用批准。
+
 ## 生成审核输入
 
 若没有三臂完整报价，可先用[独立校准](SWITCH_ASCEND_CALIBRATION.md)获取分组和各 Rank 的计时原件。遇到配置、硬件、上下文或显存不可行时保留诊断。只在调度重新确认预算且原件可核实时生成草案。详见[审核输入](SWITCH_ASCEND_REVIEW.md)。
