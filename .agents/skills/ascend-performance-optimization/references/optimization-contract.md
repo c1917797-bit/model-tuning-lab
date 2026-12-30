@@ -36,6 +36,11 @@ whether a choice repeats under the same prefix and decode limits. Never let
 a faster option with a decode veto disqualify one that passed. Historical
 CPU windows can price diagnostic repeats only. Preserve both full 357-row
 comparisons at every fixed batch, including all tail requests.
+For [fixed-position CPU feedback](../../../../docs/SWITCH_STEP_FEEDBACK.md),
+compare matching decode indices across both panels as well as each trial's
+own peak. Check native repeat noise, worker and order effects. Keep forecasts
+separate from observed outcomes. With only negative outcomes include the
+always-negative baseline and withhold promotion.
 
 ## Candidate ledger
 

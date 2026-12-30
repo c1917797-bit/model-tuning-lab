@@ -37,6 +37,10 @@ the original schedule and native execution over the entire continuation.
 Only compare two alternatives for priority if both clear native in both
 prompt families. Independently retest the survivor. Leave all eight paired
 business cells unmeasured until the original query_rewrite receipts arrive.
+[Freeze the step forecast](../../../../docs/SWITCH_STEP_FEEDBACK.md) using the
+earlier CPU panel before reading the repeat. Recheck all eight step numbers,
+including intermediate positions hidden by a different slowest step. Preserve
+the original vetoes. A one-family signal only supports local investigation.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)
