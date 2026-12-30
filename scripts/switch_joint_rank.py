@@ -996,6 +996,9 @@ def plan(
         rows.append(row)
         requests.append(req)
     eligible = [r for r in rows if r["screening_pass"]]
+    # Keep GP labels, screen stops and the formal benchmark reserve tied to
+    # performance. Only rank transferable options by the calibrated net bound.
+    reviewed = [r for r in eligible if switch_rebase.reviewable(r)]
     decision = choose(final=True)
     if _decision_audit is not None:
         import switch_decision_audit
@@ -1057,6 +1060,11 @@ def plan(
         **({separation.PIN: case[separation.PIN]} if separation.PIN in case else {}),
         requests=requests,
         best_screened=max(eligible, key=lambda r: r["gain"])["candidate"] if eligible else None,
+        best_review_candidate=(
+            max(reviewed, key=lambda r: r["calibration"]["net_lower"])["candidate"]
+            if reviewed
+            else None
+        ),
         scope=policy["scope"],
         deployment_permitted=False,
         device_requested=False,

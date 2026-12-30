@@ -6,12 +6,12 @@ from collections import Counter
 import switch_rewrite_execution as execution
 import switch_rewrite_feedback as feedback
 import switch_rewrite_timing
+from switch_rewrite_dataset import WIDTHS
 
 from switch_trial import digest, require
 from switch_tuning import bound_sha, require_fixed_clock
 
 SCHEMA = "switch-rewrite-receipt/v1"
-WIDTHS = (1, 5, 8, 16)
 CONTROL, CANDIDATE, INCUMBENT = "new_native", "new_optimized", "old_best"
 _CLOCK_LIMIT = 2**63 - 1
 _EMPTY = digest([])

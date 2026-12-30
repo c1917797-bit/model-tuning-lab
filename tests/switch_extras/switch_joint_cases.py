@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -297,9 +298,11 @@ class Decisions(unittest.TestCase):
         self.policy["case_sha256"] = digest(self.case)
         request = self.plan()["decision"]["request"]
         seen = []
+        arms = {}
 
         @contextmanager
         def activate(arm, cfg, sid):
+            arms[sid] = arm
             proof = dict(
                 activation=cfg,
                 sample_id=sid,
@@ -420,15 +423,19 @@ class Decisions(unittest.TestCase):
             prefill=1,
             decode=2,
         )["profile"]
-        # Loose fixture-only relative limits ensure the test exercises the rebase
-        # independent of local thread scheduling. No performance claim.
-        self.policy.update(
-            profile_sha256=self.profile["evidence_sha256"],
-            ttft_ratio=1e9,
-            tpot_ratio=1e9,
-            throughput_ratio=1e-9,
-        )
+        self.policy.update(profile_sha256=self.profile["evidence_sha256"])
+        # Exercise the actual callbacks and rollback. Use a deterministic
+        # synthetic clock for the two arms when testing the positive rebase.
+        capture_batch = evidence._batch
 
+        def fixed_batch(stream, sid, *args):
+            rows = capture_batch(stream, sid, *args)
+            scale = 2 if arms[sid] == "control" else 1
+            for row in rows:
+                row.update(first_ms=scale, last_ms=2 * scale, end_ms=3 * scale)
+            return rows
+
+        @patch.object(evidence, "_batch", fixed_batch)
         def run_trial(folder, run_id="after", activation=profile_activation, **options):
             return joint.trial(
                 self.case,
@@ -667,7 +674,25 @@ class Decisions(unittest.TestCase):
             self.assertEqual(advisory[key], policy[key])
         self.assertEqual(preview["observations"], [])
         self.assertEqual(preview["decision"]["remaining"], 3)
-        self.assertFalse(joint.load(dest / "report.json")["after"]["causal_gain_proven"])
+        report = joint.load(dest / "report.json")
+        self.assertFalse(report["after"]["causal_gain_proven"])
+        self.assertEqual(report["after"]["next_step"], "rebaseline_and_replan")
+        self.assertEqual(report["best_review_candidate"], req["candidate"])
+        # A smaller, still over-threshold effect at this noise level warrants
+        # inspecting the paired trace but cannot become the new denominator.
+        weaker = dict(
+            self.simulate(req, (0.75, 0.75)), after_profile_sha256=after["evidence_sha256"]
+        )
+        (self.root / "receipt").write_text(json.dumps(weaker))
+        review = self.root / "review"
+        checked = replay(review)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        report = joint.load(review / "report.json")
+        self.assertEqual(report["best_screened"], req["candidate"])
+        self.assertIsNone(report["best_review_candidate"])
+        self.assertEqual(report["after"]["next_step"], "review_profile")
+        self.assertNotIn("new_control", report["after"])
+        self.assertFalse(list(review.glob("next-*.json")))
         record["after_profile_sha256"] = digest("unpaired")
         (self.root / "receipt").write_text(json.dumps(record))
         self.assertIn("unbound after profile", replay(self.root / "wrong").stderr)

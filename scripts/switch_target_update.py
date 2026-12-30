@@ -9,10 +9,10 @@ import switch_joint_contract as jc
 from switch_joint_transfer import _paired_sd
 from switch_trial import digest, require
 from switch_tuning import calibrate as update
-from switch_tuning import metrics
+from switch_tuning import metrics, positive
 
 
-def _fixed_sd(summary, cell):
+def _fixed_rates(summary, cell):
     # Reuse the verifier's metric, never an arm aggregate supplied by a caller.
     by_arm = {"control": [], "treatment": []}
     for pair in cell["pairs"][1:]:
@@ -22,9 +22,45 @@ def _fixed_sd(summary, cell):
                 dict(requests=batch["requests"]), summary["workload"], cell["reference"]
             )
             by_arm[arm].append(score["throughput_tps"])
-    for arm, rates in by_arm.items():
-        require(median(rates) == summary[arm]["throughput_tps"], "different target median")
-    return _paired_sd(by_arm["control"], by_arm["treatment"])
+    return by_arm
+
+
+def rates_pin(row):
+    """Keep ordered repeats bound to the reviewed execution, content and workload order."""
+    return digest(
+        [
+            "switch-joint-paired-rates/v1",
+            row["request_sha256"],
+            row["content_sha256"],
+            row["evidence"],
+            [cell["workload"] for cell in row["cells"]],
+            row["paired_rates"],
+        ]
+    )
+
+
+def check_rates(row, repeats):
+    rates = row.get("paired_rates")
+    require(
+        type(repeats) is int
+        and 3 <= repeats <= 10
+        and type(rates) is list
+        and len(rates) == len(row["cells"]),
+        "invalid paired workload count",
+    )
+    for cell, sides in zip(row["cells"], rates):
+        require(
+            type(sides) is dict and set(sides) == {"control", "treatment"},
+            "invalid paired arms",
+        )
+        for arm, values in sides.items():
+            require(
+                type(values) is list
+                and len(values) == repeats
+                and all(map(positive, values))
+                and median(values) == cell[arm]["throughput_tps"],
+                "different target median or repeats",
+            )
 
 
 def _dispersion(row, receipt):
@@ -36,6 +72,25 @@ def _dispersion(row, receipt):
         "different target receipt",
     )
     if receipt["protocol"] == jc.ARRIVALS:
+        return replay_noise(row)
+    cells = receipt["cells"]
+    require(
+        receipt["protocol"] == jc.PROTOCOL and len(cells) == len(row["cells"]),
+        "different target workloads",
+    )
+    rates = [_fixed_rates(summary, cell) for summary, cell in zip(row["cells"], cells)]
+    require(
+        "paired_rates" not in row or digest(row["paired_rates"]) == digest(rates),
+        "different target pairs",
+    )
+    verified = dict(row, paired_rates=rates)
+    check_rates(verified, len(cells[0]["pairs"]) - 1)
+    return replay_noise(verified)
+
+
+def replay_noise(row):
+    """After check_rates or validate_trace. Never use a caller's confidence or posterior."""
+    if "wall" in row:
         # All cohorts shared a clock. Only the two wall rates define this gain.
         wall = row["wall"]
         control = [r["throughput_tps"] for r in wall["control"]]
@@ -45,12 +100,8 @@ def _dispersion(row, receipt):
             repeats=len(control),
             paired_sd=_paired_sd(control, treatment),
         )
-    cells = receipt["cells"]
-    require(
-        receipt["protocol"] == jc.PROTOCOL and len(cells) == len(row["cells"]),
-        "different target workloads",
-    )
-    spreads = [_fixed_sd(summary, cell) for summary, cell in zip(row["cells"], cells)]
+    rates = row["paired_rates"]
+    spreads = [_paired_sd(s["control"], s["treatment"]) for s in rates]
     weights = [summary["workload"]["weight"] for summary in row["cells"]]
     total = sum(weights)
     # The different workload runs need not be independent or synchronized.
@@ -58,7 +109,7 @@ def _dispersion(row, receipt):
     bound = math.fsum((w / total) * sd for w, sd in zip(weights, spreads))
     return dict(
         method="paired_weighted_bound",
-        repeats=len(cells[0]["pairs"]) - 1,
+        repeats=len(rates[0]["control"]),
         workload_sd=spreads,
         paired_sd=bound,
     )

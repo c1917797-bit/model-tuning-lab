@@ -239,6 +239,21 @@ def attach(record, target, *, gain, matched, evidence):
                 and content in set(_hashes(record)),
                 "unbound or reused joint content",
             )
+        if "paired_rates_sha256" in protocol or "paired_rates" in data:
+            from switch_target_update import check_rates, rates_pin
+
+            require(
+                not mixed
+                and "content_sha256" in data
+                and data.get("scope") == "service"
+                and "request_sha256" in data,
+                "unbound fixed paired rates",
+            )
+            check_rates(data, protocol.get("repetitions"))
+            require(
+                protocol.get("paired_rates_sha256") == rates_pin(data),
+                "changed paired rates or receipt",
+            )
         scores = jc.summarize(
             rows, protocol["limits"], protocol.get("baseline_goals"), data.get("wall")
         )
@@ -441,6 +456,37 @@ def known_before(row, day):
     return row["dated"] and max(row["available"], row["date"]) < day <= row["review_by"]
 
 
+def _joint_uncertainty(data):
+    """Only verified repeats can support a precision estimate. Preserve negative reviews."""
+    meta = {}
+    if "calibration" in data:
+        fit = data["calibration"]
+        if (
+            not isinstance(fit, dict)
+            or fit.get("route") != "review_candidate"
+            or not _finite(fit.get("net_lower"))
+            or fit["net_lower"] <= 0
+        ):
+            meta["calibration_hold"] = True
+    if "paired_rates" not in data and "wall" not in data:
+        # A legacy hand-reviewed summary can predate uncertainty reporting.
+        # Once the engine recorded an update, dropping the underlying pairs
+        # cannot convert it to high-confidence evidence at configured noise.
+        if "calibration" in data or "request_sha256" in data:
+            meta["unverified_dispersion"] = True
+        return meta
+    from switch_target_update import replay_noise
+
+    try:
+        sd = replay_noise(data)["paired_sd"]
+        if not _finite(sd) or sd < 0:
+            raise FloatingPointError
+        meta["paired_sd"] = sd
+    except ArithmeticError:
+        meta["unverified_dispersion"] = True
+    return meta
+
+
 def inventory(root=ROOT, *, _archive_at=None):
     """Verify one snapshot. Only internal replay may request expired training intervals."""
     root = Path(root)
@@ -523,6 +569,8 @@ def inventory(root=ROOT, *, _archive_at=None):
                 row["comparison_rates"] = jc.gain_basis(
                     rec["results"], paired_stream=protocol == "paired-stream-v1"
                 )
+                if protocol in (jc.PROTOCOL, jc.ARRIVALS):
+                    row.update(_joint_uncertainty(rec["results"]))
             if decision == "rejected":
                 row.update(category="negative", reason="reviewed rejection")
             elif row["samples"]:
@@ -643,6 +691,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
     candidates, measured, blocked, seen = [], [], [], set()
     rejected_probes = []
     exact_veto = False
+    sources = {}
     for r in rows:
         is_probe = r["id"] in probe_ids
         available = max(r["available"], r["date"])
@@ -692,6 +741,7 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
             **sample,
         )
         flags = gain_flags(r, sample, cost)
+        sources[r["id"]] = r
         if veto_only or not sample["matched"] or r["category"] == "negative":
             if _fold is not None:
                 _fold.vetoes.append(r["id"])
@@ -734,16 +784,26 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
     # correctness failure has no usable gain, even if its timings look good.
     probes_used = measured + rejected_probes
     if candidates or probes_used:
+        used = [sources[r["id"]] for r in candidates + probes_used]
+        # Joint exact history and probes describe the same frozen comparison.
+        # Use a common conservative floor, without multiplying probe support.
+        effective = max(noise, max(r.get("paired_sd", 0) for r in used))
+        if effective > noise:
+            result["effective_noise"] = effective
+        held = any(r.get("calibration_hold") for r in used)
+        missing = any(r.get("unverified_dispersion") for r in used)
         design = [(r["features"], r["gain"]) for r in candidates]
         gains = [r["gain"] for r in probes_used]
         # A first target probe with no usable history updates the unit-variance
         # zero-mean model. Keep prior=None to distinguish it from a fitted zero.
         vector = [1.0] + [0.0] * (len(design[0][0]) - 1) if design else [1.0]
         try:
-            estimate = transfer(design, vector, gains, noise, cost)
+            estimate = None if missing else transfer(design, vector, gains, effective, cost)
         except ArithmeticError:
             estimate = None
-        if (
+        if missing:
+            result["reasons"].append("unverified historical dispersion")
+        elif (
             not estimate
             or not all(_finite(estimate[k]) for k in ("prior", "posterior", "sd", "net_lower"))
             or estimate["sd"] <= 0
@@ -751,6 +811,8 @@ def _estimate(rows, target, before, exclude, probes, cost, noise, *, _fold=None)
             # Keep the original evidence and apply rejection rules below even
             # if no meaningful posterior could be computed.
             result["reasons"].append("unstable transfer fit")
+        elif held and estimate["net_lower"] > 0:
+            result["reasons"].append("source calibration requires review")
         else:
             if candidates:
                 result["prior"] = estimate["prior"]

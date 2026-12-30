@@ -1,7 +1,18 @@
 """Keep a bounded, offline no-repeat list across control changes, never old gain labels."""
 
 from switch_trial import digest, require
-from switch_tuning import sha
+from switch_tuning import positive, sha
+
+
+def reviewable(row):
+    """Only verified, calibrated rows may serve as a new comparison baseline."""
+    fit = row.get("calibration", {})
+    return (
+        not row["hard_failures"]
+        and row["screening_pass"] is True
+        and fit.get("route") == "review_candidate"
+        and positive(fit.get("net_lower"))
+    )
 
 
 def _seal(policy, rounds):
@@ -104,6 +115,7 @@ def carry(case, policy, result, advisory):
                 content=row["content_sha256"],
             )
         )
+    require(reviewable(observations[-1]), "new control needs a positive net gain review")
     rounds = [
         *policy.get("screened_history", {}).get("rounds", []),
         dict(

@@ -420,16 +420,17 @@ def _patterns(n):
 
 
 def _paired_sd(control, treatment):
-    """Exact empirical bootstrap of the joint-arrivals ratio of arm medians."""
+    """Exact empirical bootstrap of the paired ratio of arm medians."""
     require(len(control) == len(treatment), "unpaired wall samples")
     indices, weights = _patterns(len(control))
-    a = np.median(np.asarray(control, float)[indices], axis=1)
-    b = np.median(np.asarray(treatment, float)[indices], axis=1)
-    gains = b / a - 1
-    if np.all(gains == gains[0]):
-        return 0.0
-    center = np.average(gains, weights=weights)
-    return float(np.sqrt(np.average((gains - center) ** 2, weights=weights)))
+    with np.errstate(divide="raise", invalid="raise", over="raise"):
+        a = np.median(np.asarray(control, float)[indices], axis=1)
+        b = np.median(np.asarray(treatment, float)[indices], axis=1)
+        gains = b / a - 1
+        if np.all(gains == gains[0]):
+            return 0.0
+        center = np.average(gains, weights=weights)
+        return float(np.sqrt(np.average((gains - center) ** 2, weights=weights)))
 
 
 def _observations(rows, noise):
@@ -460,16 +461,9 @@ def _observations(rows, noise):
             deviations.append(stdev(means))
         between = max(deviations, default=None)
         members = [r for batch in contexts.values() for r in batch]
-        spreads = []
-        for row in members:
-            if row["record"]["protocol"]["name"] == jc.ARRIVALS:
-                wall = row["record"]["results"]["wall"]
-                spreads.append(
-                    _paired_sd(
-                        [r["throughput_tps"] for r in wall["control"]],
-                        [r["throughput_tps"] for r in wall["treatment"]],
-                    )
-                )
+        # inventory replays verified fixed pairs or the aggregate arrival wall.
+        # Never use target_noise, effective or a posterior supplied by the source.
+        spreads = [r["paired_sd"] for r in members if "paired_sd" in r]
         # Keep one unit of source support. Don't reduce declared noise or assume
         # independence between repeated observations from the same source.
         paired = max(spreads, default=None)
@@ -494,6 +488,10 @@ def _observations(rows, noise):
 def _fit(case, policy, group, *, audit=None):
     rows = group["rows"]
     if group["blocked_by"] or group["exact_ids"] or not rows:
+        return None
+    if any(row.get("unverified_dispersion") for row, *_ in rows):
+        if audit is not None:
+            audit["fit_status"] = "unverified_dispersion"
         return None
     # The intercept adds len(rows)/variance to a unit prior precision. If the
     # unit term is below floating-point resolution, the normal equations can
@@ -524,6 +522,10 @@ def _fit(case, policy, group, *, audit=None):
     if not all(evidence.positive(fit[k]) for k in ("posterior", "sd", "net_lower")):
         if audit is not None:
             audit["fit_status"] = "insufficient_gain"
+        return None
+    if any(row.get("calibration_hold") for row, *_ in rows):
+        if audit is not None:
+            audit["fit_status"] = "source_review"
         return None
     if audit is not None:
         audit["fit_status"] = "recommended"

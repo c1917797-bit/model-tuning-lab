@@ -308,6 +308,13 @@ def verify(case, policy, request, receipt, seen):
     passed = not reasons and min(score["margins"]) >= 0
     if reasons:
         score["margins"] = None
+    elif policy["scope"] == "service" and wall is None:
+        # Preserve arm order within each measured pair, not the alternating
+        # execution order. No warmups, prompts, answer keys or per-request data.
+        score["paired_rates"] = [
+            {arm: [r["throughput_tps"] for r in results] for arm, results in cell.items()}
+            for cell in values
+        ]
     return dict(
         candidate=name,
         scope=receipt["scope"],
@@ -514,6 +521,8 @@ def proposal(case, policy, profile, request, row):
         "offline or mismatched results cannot enter the registry",
     )
     switch_memory.require_service_data(request, row)
+    if "step" in request and case.get("traffic") is None and not row["hard_failures"]:
+        require("paired_rates" in row, "missing verified paired rates")
     target = memory_target(case, policy, profile, request["treatment"])
     entry = dict(
         schema="model-tuning-experiment/v1",
@@ -536,6 +545,10 @@ def proposal(case, policy, profile, request, row):
         decision_reason="Await independent review of streams, process evidence and deployment scope.",
         next_loop="Reconstruct all arms from private receipts and check the full quality matrix.",
     )
+    if "paired_rates" in row:
+        from switch_target_update import rates_pin
+
+        entry["protocol"]["paired_rates_sha256"] = rates_pin(row)
     return switch_memory.attach(
         entry, target, gain=row["gain"], matched=not row["hard_failures"], evidence=row["evidence"]
     )

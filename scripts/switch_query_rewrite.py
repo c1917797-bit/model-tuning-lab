@@ -7,13 +7,10 @@ from pathlib import Path
 
 import switch_rewrite_metrics as metrics
 import switch_rewrite_task as task
+from switch_rewrite_dataset import COMMON, DATA, ROWS, SHA256, schedule
+from switch_rewrite_dataset import ROOT as ROOT
 from switch_trial import digest, require
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "benchmarks/query_rewrite/query_rewrite.jsonl"
-SHA256 = "a7a1c93be3a64843d2a4e316f39fbe1bd2c9d4bc7b8bb28776d121e0154b056e"
-ROWS = 357
-COMMON = 320
 SCHEMA = "switch-rewrite-plan/v1"
 
 
@@ -50,26 +47,13 @@ def corpus(path=DATA):
 
 
 def _workload(prompts):
-    keys = list(prompts)
-    schedule, tail = [], []
-    for n in metrics.WIDTHS:
-        main = [keys[j : j + n] for j in range(0, COMMON, n)]
-        pad = -(ROWS - COMMON) % n
-        remainder = keys[COMMON:] + keys[:pad]
-        schedule.append(dict(batch=n, groups=main))
-        tail.append(
-            dict(
-                batch=n,
-                groups=[remainder[j : j + n] for j in range(0, len(remainder), n)],
-                padding=pad,
-            )
-        )
+    primary, tail = schedule(prompts)
     return dict(
         schema=SCHEMA,
         workload="query_rewrite",
         dataset_sha256=SHA256,
         prompts={k: hashlib.sha256(v.encode("utf-8")).hexdigest() for k, v in prompts.items()},
-        batches=schedule,
+        batches=primary,
         coverage=tail,
         prompt_format="raw_chatml",
         apply_chat_template=False,

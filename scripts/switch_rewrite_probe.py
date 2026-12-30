@@ -121,6 +121,7 @@ def request(
             "rewrite_separation",
             "rewrite_task",
             "query_rewrite",
+            "rewrite_dataset",
             "task_timeline",
             "screen_prefix",
             "screen_reprofile",

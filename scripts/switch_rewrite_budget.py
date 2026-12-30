@@ -118,6 +118,7 @@ def book(entries, *, reviews=None, before=None):
             n: script_id("switch_" + n + ".py")
             for n in (
                 "query_rewrite",
+                "rewrite_dataset",
                 "rewrite_capture",
                 "rewrite_cost",
                 "rewrite_budget",

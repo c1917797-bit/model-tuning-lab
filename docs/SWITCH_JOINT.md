@@ -42,7 +42,7 @@
 
 [GDN 配对筛查](SWITCH_GDN_SCREEN.md)从上次失败后的热点出发，独立验证两个候选。短输入 Prefill 在[独立 CPU 复核](SWITCH_GDN_HOLDOUT.md)中未通过时延门槛，Decode 卷积候选未通过初筛。两个补丁均默认关闭。
 
-使用[负收益反馈与下一轮选点](SWITCH_FEEDBACK.md)复用已有 CPU 记录。联合搜索更换对照时，用同一目录下的 `next-case.json`、`next-policy.json` 和对应的复采轨迹继续预览。旧对照和已试配置保留在排除清单，历史增益不进入新对照的预测。
+使用[负收益反馈与下一轮选点](SWITCH_FEEDBACK.md)复用已有 CPU 记录。先看[筛选与净收益的区别](SWITCH_TARGET_NOISE.md)。联合搜索更换对照时，用同一目录下的 `next-case.json`、`next-policy.json` 和对应的复采轨迹继续预览。旧对照和已试配置保留在排除清单，历史增益不进入新对照的预测。
 
 [完整长期目标](SWITCH_GOAL.md) · [接入分流](SWITCH_TRANSITION.md) · [性能、质量和回退验收](SWITCH_P0.md) · [维护者工作流](../.agents/skills/ascend-inference-tuning-loop/references/switch-p0.md)
 
@@ -99,7 +99,7 @@ python -B scripts/switch_loop.py joint plan CASE.json BEFORE --policy POLICY.jso
 ~~~
 
 - 第一行用于源码定位和生成前审查。图目录与换模实现目录分开。可传 `--effort` 校准单一图目录的工时、`--binding` 绑定经审核的[插件身份](SWITCH_PATCH.md)。没有可靠的关键路径、源码或形状映射时只要求补证。可打包唯一匹配的 SiLU 乘法或[限定门控归一化](SWITCH_GATED_NORM.md)。双阶段分开审查成本，其他缺口转人工复核。
-- 第二行展示不带事件文件的配对回放。若首轮带事件，后续沿用同一 `--events`、模型、目录和策略，提供 `--after-events`。按轮次追加 `--receipt`。用 `--before YYYY-MM-DD` 冻结历史可见时间。只有筛选通过的配置改动且预算未用完时才生成新对照预览。查看 `next-case.json`、`next-policy.json` 和 `next-preview.json`，沿用门槛和剩余预算，清空旧分母下的观测，预览限离线。
+- 第二行展示不带事件文件的配对回放。若首轮带事件，后续沿用同一 `--events`、模型、目录和策略，提供 `--after-events`。按轮次追加 `--receipt`。用 `--before YYYY-MM-DD` 冻结历史可见时间。最新配置须通过筛选、取得 `review_candidate`、有配对复采且允许继续筛选，才生成新对照预览。查看 `next-case.json`、`next-policy.json` 和 `next-preview.json`，沿用门槛和剩余预算，清空旧分母下的观测，预览限离线。
 - `policy.json` 的示例参考答案和运行时为占位摘要。外部服务记录要求独立核实 `runtime_sha256`、`attestation_sha256`、逐负载参考答案、模型和原始证据来源，含事件时另绑定 `attribution_sha256`。哈希只能检测变化。按 `--proposal` 可对外部回执生成提案。经核实和脱敏后才用 `--proposal --register EXPERIMENT_ID` 登记新记录，再由维护者审阅。登记本身不会产生正向经验。
 - 受信执行器的 [trial](../scripts/switch_joint.py) 每次只消费一个计划。它从采集目录复核基线，重算候选，在激活回调中交错运行对照和候选，校验每个 Rank 的证明、答案和释放记录，再单独激活、复采、比较两阶段瓶颈并返回下一轮决策。调用方负责授权、租约、硬超时、实际服务流与各进程采集。服务尝试先持久化占位，失败时保留占位。使用 [reprofile](SWITCH_REPROFILE.md) 的接口约定。合成回调不会导入设备库。
 

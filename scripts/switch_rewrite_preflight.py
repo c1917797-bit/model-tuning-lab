@@ -208,6 +208,7 @@ def _build(plan, profiles, tokens, manifests):
             n: script_id("switch_" + n + ".py")
             for n in (
                 "query_rewrite",
+                "rewrite_dataset",
                 "rewrite_preflight",
                 "rewrite_capacity",
                 "rewrite_tokenizer",

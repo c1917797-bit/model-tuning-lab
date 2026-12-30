@@ -203,6 +203,12 @@ indicated, then audit chunk lengths or convolution history for the selected
 phase. Replay the same directory before collecting again. Keep the two order
 groups, unassigned time and negative results visible.
 
+Check [net gain after repeated measurements](../../../../docs/SWITCH_TARGET_NOISE.md)
+before switching controls. `best_screened` ranks observed gains.
+`best_review_candidate` ranks positive calibrated lower bounds. Only the
+latest eligible configuration may use its own matched follow-up trace.
+Keep the original control if that trial needs review. Neither ranking fills
+any of the required query_rewrite fixed batch 1, 5, 8, 16 measurements.
 When rebasing a screened configuration, keep `next-case.json` and
 `next-policy.json` together. Carry prior trials and sample proofs as exclusions
 in the offline preview. Fit new gain estimates only against the new control.

@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 try:
     import check_skill_acceptance as routing
     import skill_evolution
+    import switch_rewrite_dataset as dataset
 finally:
     sys.path.pop(0)
 
@@ -29,6 +30,8 @@ class SwitchRewriteContract(unittest.TestCase):
     def test_original_workload_is_present_and_unmodified(self):
         # Pin independently of the planner. Never log the prompt contents.
         raw = (ROOT / DATASET).read_bytes()
+        self.assertEqual(dataset.DATA, ROOT / DATASET)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), dataset.SHA256)
         self.assertEqual(
             hashlib.sha256(raw).hexdigest(),
             "a7a1c93be3a64843d2a4e316f39fbe1bd2c9d4bc7b8bb28776d121e0154b056e",
@@ -37,6 +40,26 @@ class SwitchRewriteContract(unittest.TestCase):
         self.assertEqual(len(records), 357)
         self.assertEqual(len({r["question"] for r in records}), 335)
         self.assertTrue(all(r["answer"] == "" for r in records))
+
+    def test_actual_planner_keeps_every_physical_line_at_each_fixed_width(self):
+        # Use physical line numbers as opaque IDs. Do not copy prompts into failures.
+        ids = list(range(1, len(dataset.DATA.read_bytes().splitlines()) + 1))
+        primary, tail = dataset.schedule(ids)
+        for section in (primary, tail):
+            self.assertEqual([r["batch"] for r in section], [1, 5, 8, 16])
+        for main, extra, pad in zip(primary, tail, (0, 3, 3, 11)):
+            with self.subTest(batch=main["batch"]):
+                for group in main["groups"] + extra["groups"]:
+                    self.assertEqual(len(group), main["batch"])
+                self.assertEqual([i for g in main["groups"] for i in g], ids[:320])
+                self.assertEqual(extra["padding"], pad)
+                self.assertEqual([i for g in extra["groups"] for i in g], ids[320:] + ids[:pad])
+
+    def test_missing_or_reused_line_cannot_fill_the_matrix(self):
+        ids = list(range(1, 358))
+        for broken in (ids[:320], ids[:-1], ids[:-1] + [1], ids + [358]):
+            with self.assertRaisesRegex(ValueError, "distinct physical"):
+                dataset.schedule(broken)
 
     def test_both_maintainers_keep_the_paired_protocol(self):
         for name in (BENCHMARK, LOOP):

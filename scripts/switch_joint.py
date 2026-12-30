@@ -241,7 +241,7 @@ def contrast(profile, after):
         previous=profile["dominant"],
         current=after["dominant"],
         delta_fraction={k: v - profile["features"][k] for k, v in after["features"].items()},
-        next_step="rebaseline_and_replan",
+        next_step="review_profile",
         causal_gain_proven=False,
     )
 
@@ -259,11 +259,11 @@ def trace(folder, count, cfg):
 
 
 def preview(case, policy, result, after, out, *, root=ROOT, before=None, aux_trace=None):
-    """Rebase only a screened change. Do not mix gains against different controls."""
+    """The paired after profile belongs to the last trial, never an earlier winner."""
     decision = result["decision"]
     cfg = result["requests"][-1]["treatment"]
     if (
-        not result["observations"][-1]["screening_pass"]
+        not switch_rebase.reviewable(result["observations"][-1])
         or "operator_sha256" in cfg
         or not decision["remaining"]
         or decision["action"] != "screen"
@@ -728,6 +728,7 @@ def run(args, out):
                 "switch_speculation",
                 "switch_aux_trace",
                 "switch_query_rewrite",
+                "switch_rewrite_dataset",
                 "switch_rewrite_preflight",
                 "switch_rewrite_tokenizer",
                 "switch_rewrite_capacity",
@@ -1026,6 +1027,7 @@ def run(args, out):
         future = preview(case, policy, result, after, out, before=args.before, aux_trace=private)
         if future:
             comparison["new_control"] = digest(cfg)
+            comparison["next_step"] = "rebaseline_and_replan"
         save(out / "after.json", after)
     if args.proposal:
         require(receipts, "need verified receipt")
@@ -1061,6 +1063,7 @@ def run(args, out):
             "switch_screen_risk",
             "switch_task_timeline",
             "switch_query_rewrite",
+            "switch_rewrite_dataset",
             "switch_rewrite_preflight",
             "switch_rewrite_tokenizer",
             "switch_rewrite_capacity",
@@ -1193,6 +1196,8 @@ def run(args, out):
         rejected=space["rejected"],
         after=comparison,
         action=decision["action"],
+        best_screened=result["best_screened"],
+        best_review_candidate=result["best_review_candidate"],
         next_request=decision.get("request"),
         **{
             k: decision[k]
