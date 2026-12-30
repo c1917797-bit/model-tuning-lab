@@ -3,6 +3,7 @@
 from copy import deepcopy
 from pathlib import Path
 
+import switch_ascend_templates as templates
 import switch_cycle_quality as cycle
 from switch_pair_intake import _local
 from switch_trial import digest, require, script_id
@@ -55,9 +56,53 @@ def _generation(thinking):
     return gen
 
 
-def prepare(paths, *, environment_sha256, template_sha256, thinking=False, gates=None):
+def _validate_templates(arms, spec):
+    require(
+        type(arms) is dict
+        and set(arms) == set(large.ARMS)
+        and all(map(bound_sha, arms.values()))
+        and arms["new_native"] == arms["new_optimized"]
+        and digest(arms) == spec["template_sha256"],
+        "different arm template binding",
+    )
+    if spec["datasets"].keys() - set(EXTRA):
+        require(digest(None) not in arms.values(), "missing required chat template")
+
+
+def check_environment(request, roots, image):
+    """Reject review/metadata drift before starting even the first screening lease."""
+    spec = request["spec"]
+    require(spec["environment_sha256"] == digest(image), "different public evaluation environment")
+    current = templates.inspect_pair(**roots)
+    if "arm_templates" in request:
+        _validate_templates(request["arm_templates"], spec)
+        require(request["arm_templates"] == current["arm_templates"], "changed model templates")
+    else:
+        require(
+            current["shared_template"]
+            and spec["template_sha256"] == current["source"]["template_sha256"]
+            and (
+                current["source"]["template_available"] or not spec["datasets"].keys() - set(EXTRA)
+            ),
+            "shared template unavailable, prepare from both model roots",
+        )
+    return current
+
+
+def prepare(
+    paths, *, environment_sha256, template_sha256=None, model_roots=None, thinking=False, gates=None
+):
     """Build the public request from the local originals. No model or sandbox launch."""
     gates = {} if gates is None else deepcopy(gates)
+    if model_roots is not None:
+        require(
+            template_sha256 is None
+            and type(model_roots) is dict
+            and model_roots.keys() == {"source", "target"},
+            "need exactly one template source",
+        )
+        pair = templates.inspect_pair(**model_roots)
+        template_sha256 = pair["template_sha256"]
     require(
         type(paths) is dict
         and paths.keys() <= set(DATASETS)
@@ -83,7 +128,11 @@ def prepare(paths, *, environment_sha256, template_sha256, thinking=False, gates
         generation=_generation(thinking),
         datasets=datasets,
     )
-    return dict(spec=spec, paths=files)
+    request = dict(spec=spec, paths=files)
+    if model_roots is not None:
+        _validate_templates(pair["arm_templates"], spec)
+        request["arm_templates"] = pair["arm_templates"]
+    return request
 
 
 def _bind(plan, observation, request, sandbox):
@@ -98,7 +147,8 @@ def _bind(plan, observation, request, sandbox):
         "need the same reviewed plan and performance observation",
     )
     require(
-        type(request) is dict and request.keys() <= {"spec", "paths", "contract_sha256"},
+        type(request) is dict
+        and request.keys() <= {"spec", "paths", "contract_sha256", "arm_templates"},
         "unknown public request field",
     )
     spec = deepcopy(request["spec"])
@@ -216,6 +266,15 @@ def _bind(plan, observation, request, sandbox):
         business_pending=True,
         sandbox_sha256=sandbox_pin,
     )
+    if "arm_templates" in request:
+        _validate_templates(request["arm_templates"], spec)
+        if observation["same_tokenizer"]:
+            require(
+                len(set(request["arm_templates"].values())) == 1,
+                "same tokenizer, different templates",
+            )
+        contract["arm_templates"] = deepcopy(request["arm_templates"])
+        scripts["templates"] = script_id("switch_ascend_templates.py")
     return contract, refs, scorer, prompts, files
 
 
@@ -300,6 +359,25 @@ def _panel(contract, execution, baseline, candidate, comparable):
         report = quality._compare(
             ds, contract["samples"][ds], contract["spec"]["datasets"][ds]["gates"], paired
         )
+        if "arm_templates" in contract:
+            traces = [
+                run["rendering"]
+                for name in (baseline, candidate)
+                for run in execution["arms"][name]["datasets"][ds]
+            ]
+            expected = digest([r["prompt_sha256"] for r in contract["samples"][ds]])
+            exact = (
+                len({r["rendered_sha256"] for r in traces}) == 1
+                and all(
+                    r["roundtrip_exact"] is True and r["prompt_preserved"] is True for r in traces
+                )
+                and (ds not in EXTRA or traces[0]["rendered_sha256"] == expected)
+            )
+            # A request-level diagnostic never relaxes the formal same-tokenizer gate.
+            report["text_input_verified"] = exact
+            report["text_diagnostic"] = report["verdict"] if exact else "inconclusive"
+            if not exact:
+                report["verdict"] = "inconclusive"
         reports[ds] = report
     return dict(
         same_tokenizer=comparable,
@@ -398,6 +476,14 @@ def collect(plan, observation, request, *, activate=None, authorize=None, sandbo
         )
     overall = large._worst([p["verdict"] for p in panels.values()])
     engine = plan["scope"] == "offline_engine"
+    if "arm_templates" in contract:
+        result["text_diagnostic"] = {
+            ds: large._worst([p["datasets"][ds]["text_diagnostic"] for p in panels.values()])
+            for ds in scored
+        }
+        # A matched text regression blocks the candidate even when its tokenizer changed.
+        if "regression" in result["text_diagnostic"].values():
+            overall = "regression"
     result.update(
         public_status="regression"
         if overall == "regression"

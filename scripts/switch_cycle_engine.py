@@ -398,6 +398,7 @@ def run(
             policy,
             diagnostic_only=diagnostic_only,
             profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
+            screen_inputs_sha256=getattr(runtime, "screen_inputs_sha256", None),
             model_sha256=hashlib.sha256(ranking._input(model).read_bytes()).hexdigest()
             if model
             else None,
@@ -434,6 +435,7 @@ def run(
             case_sha256=digest(case),
             runtime_sha256=runtime_pin,
             profile_inputs_sha256=getattr(runtime, "profile_inputs_sha256", None),
+            screen_inputs_sha256=getattr(runtime, "screen_inputs_sha256", None),
             timeout_s=timeout_s,
         )
         log.put("baseline_started", digest(case))

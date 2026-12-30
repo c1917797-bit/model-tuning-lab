@@ -2,6 +2,11 @@
 
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
+Freeze the [state probes](../../../../docs/SWITCH_ASCEND_STATE.md) before constructing the
+[review draft](../../../../docs/SWITCH_ASCEND_REVIEW.md). Rebuild the screening contract after allocation.
+Use both model roots for [public evaluation](../../../../docs/SWITCH_ASCEND_PUBLIC_QUALITY.md).
+Verify per-arm templates and screening input IDs before chargeable work. Matching stop IDs alone
+cannot establish identical tokenizers or equivalent rendered prompts.
 Keep MMLU, GSM8K, HumanEval and LongBench-v2 independent of pending business labels.
 Require explicit current authorization, scheduler handoff and confirmed exclusive access before device work.
 

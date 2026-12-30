@@ -8,6 +8,7 @@
 
 ```sh
 python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json --plan-only
+python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
 python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.0.0.zip --sha256 APPROVED_DIGEST --scripts scripts
@@ -24,6 +25,10 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 ## 生成审核输入
 
+1. 先用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。缺证明先保留工单。
+2. 用[审核草案生成器](SWITCH_ASCEND_REVIEW.md)为所有候选绑定镜像、观察包、实际配置和独立四档报价。审核方核实旧最优依据和硬件条件，再冻结正式审核摘要。
+3. 报价册与调度初始分配改变了工单身份。按状态审核说明重建筛选阶段的工单和集成绑定，禁止直接复用报价阶段的证明。只有就绪阶段才交由运行器执行。
+
 控制端将当前提交的 `scripts` 放入 Python 模块搜索路径。以下片段中的实参由可信宿主传入。准备阶段可在只读镜像上生成身份。使用真实模型目录和独立审核的旧最优证据与报价。审核内容确定后才可签发调度额度。
 
 ```python
@@ -38,12 +43,13 @@ candidate_pin = host.candidate_identity(
     image, archive_sha256, candidate_config, chunked_prefill, patch_sha256
 )
 quality_request = quality.prepare(
-    dataset_paths, environment_sha256=digest(image), template_sha256=template_sha256
+    dataset_paths, environment_sha256=digest(image), model_roots=dict(source=old, target=new)
 )
 ```
 
 - 审核表中当前适配器使用相同镜像和观察包执行旧最优及新原生，二者的运行时标识填 `native_pin`。每个新候选独立按其配置、有效 Chunked Prefill 开关与可选补丁摘要计算 `candidate_pin`。纯配置候选的 `patch_sha256` 为 `None`。旧最优需要其他镜像或插件时先适配并重审，不得改写历史身份。
-- `inputs` 按派发协议提供 case、catalog、review、review_sha256 和必要的集成信息。仅收录通过原始业务集校验和容量检查的候选。独立保存模板的 `digest(tokenizer.chat_template)`。模板或环境不一致时中止配对。公开集和业务精度使用不同合同。
+- `inputs` 按派发协议提供 case、catalog、review、review_sha256 和必要的集成信息。仅收录通过原始业务集校验和容量检查的候选。两模型分别保留模板，两个新模型运行臂共用同一模板。启动前复查绑定，并在实际工作进程中比对生效模板。公开集和业务精度使用不同合同。
+- [筛选输入预检](../scripts/switch_ascend_screen.py)从已核对的目标分词器逐条编码，逐组检查实际长度并冻结输入 ID 摘要。运行时再次核对输入 ID，相同长度无法掩盖分词变化。模板负载中的 4096 或 8192 不能直接作为原始请求的长度。若不匹配，按真实筛选负载重新冻结工单和参考，不截短或填充请求。正式固定批 357 条原文、主测和尾批协议保持独立。
 - `profiles` 为每个请求的原始 token ID 序列。先检查同一步 Prefill 和 129 个输出 token 的必要容量条件。固定输入摘要以防跨重启混用等长不同请求。实际调度仍需逐 Rank 验证。`references` 和 `prompts` 是筛选负载逐组的参考记录和原文，各组大小与并发一致。筛选参考与正式业务标注分离。
 - `shared` 必须是外部调度方统一指定的私有持久目录。Linux 主机时钟、分配 ID、总卡时、硬截止、物理资源编号、审核摘要及逐操作审批均由调度方提供。令 `ASCEND_VISIBLE_DEVICES` 为物理编号序列，`ASCEND_RT_VISIBLE_DEVICES` 为该序列中的逻辑下标。映射必须与本次独占授权逐一相同。远端准备完成后仍需核实被监控任务已交接和独占，不能自签授权。
 

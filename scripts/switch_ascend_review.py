@@ -1,0 +1,216 @@
+"""Build an unapproved, offline switch-large-dispatch/v1 review from explicit local inputs."""
+
+import argparse
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+
+import switch_ascend_delivery as delivery
+import switch_ascend_engine as launch
+import switch_ascend_host as host
+import switch_large_dispatch as dispatch
+from switch_memory import require_service_data
+import switch_rewrite_cost as cost
+import switch_rewrite_dataset as dataset
+import switch_rewrite_preflight as prep
+from switch_trial import digest, require
+from switch_tuning import bound_sha
+
+
+def _image(image, archive_sha256):
+    registry = json.loads(launch.REGISTRY.read_bytes())
+    release = image["versions"]["vllm_ascend"]
+    require(
+        image.keys() == {"schema", "versions", "sources", "worker_pins", "signatures"}
+        and image["schema"] == "switch-ascend-image/v1"
+        and release in registry
+        and all(image[k] == registry[release][k] for k in ("versions", "sources"))
+        and image["worker_pins"] == {k: image["sources"][k] for k in ("worker", "runner")}
+        and type(image["signatures"]) is dict
+        and image["signatures"],
+        "need the complete inventory of a registered image",
+    )
+    delivery.verify(delivery.build(), expected_sha256=archive_sha256)
+    return host.identity(image, archive_sha256)
+
+
+def _bindings(case, catalog, old, hardware, evidence):
+    require(
+        bound_sha(hardware)
+        and bound_sha(evidence)
+        and hardware != digest(["unbound", case["hardware"]])
+        and hardware != evidence,
+        "independent hardware and old-best evidence digests required",
+    )
+    budget = dispatch.budget
+    require(
+        not {budget.PIN, budget.funding.PIN, budget.separation.PIN}.intersection(case)
+        and digest(case["hardware"]) == digest(old["hardware"])
+        and digest(case["checkpoints"]) == catalog["checkpoints_sha256"],
+        "need an unpriced case, matching hardware and catalog",
+    )
+    for profile, side in ((old, "source"), (case, "target")):
+        require_service_data(profile["hardware"], profile["model"])
+        ref = case["checkpoints"][side]
+        model = profile["model"]
+        require(
+            profile.get("scope") not in ("fixture", "cpu_diagnostic")
+            and not any(profile.get(k) for k in ("synthetic", "fixture", "simulated", "demo"))
+            and model["name"] == ref["name"]
+            and model.get("revision", ref["revision"]) == ref["revision"]
+            and all(bound_sha(ref[k]) for k in ("weights_sha256", "tokenizer_bundle_sha256"))
+            and "chunked_prefill" not in profile["baseline"],
+            "need pinned service profiles with profile-level control chunking",
+        )
+
+
+def _settings(profile, config, batches, devices, label, index=None):
+    # Use the same override and fallback as Runtime.bind_plan, including case-level False.
+    role = prep.ROLES[label]
+    effective, cfg = prep._layout({role: profile, "configs": {label: config}}, label)
+    chunk = effective.get("chunked_prefill", True)
+    require(cfg["prefix_cache"] == 0, "fixed-batch cache must be disabled")
+    launch.engine_args(profile["model"]["name"], cfg, chunk, devices)
+    if index is not None:
+        label = f"{label}[{index}]"
+    require(
+        type(batches) is list and len(batches) == len(dataset.WIDTHS),
+        f"{label} needs all four batch rates",
+    )
+    for width, rate in zip(dataset.WIDTHS, batches):
+        try:
+            cost._rate(rate, width, cfg["mtp"])
+        except ValueError as exc:
+            raise ValueError(f"{label} batch {width}: {exc}") from exc
+    return cfg, chunk
+
+
+def draft(
+    case,
+    catalog,
+    *,
+    old,
+    image,
+    archive_sha256,
+    hardware_sha256,
+    old_best_evidence_sha256,
+    quotes,
+    patch_sha256=None,
+):
+    """Return only the dispatch review body. No approval, lease, device or synthetic rates."""
+    try:
+        _bindings(case, catalog, old, hardware_sha256, old_best_evidence_sha256)
+        native = _image(image, archive_sha256)
+        require(
+            quotes.keys() == {"old_best", "new_native", "candidates"}
+            and type(quotes["candidates"]) is list
+            and 1 <= len(quotes["candidates"]) <= 129,
+            "explicit prices for both controls and one to 129 candidates required",
+        )
+        cfg = case["baseline"]
+        devices = cfg["tp"] * cfg["dp"] * cfg["pp"]
+        require(devices <= case["hardware"]["devices"], "insufficient devices")
+        _settings(old, old["baseline"], quotes["old_best"], devices, "old_best")
+        raw, chunk = _settings(case, cfg, quotes["new_native"], devices, "new_native")
+        control = prep.settings(raw, chunk)
+        seen, candidates = set(), []
+        for index, item in enumerate(quotes["candidates"]):
+            require(item.keys() == {"config", "batches"}, "unexpected candidate fields")
+            cfg, chunk = _settings(
+                case, item["config"], item["batches"], devices, "new_optimized", index
+            )
+            # budget.book indexes stripped configurations, regardless of chunk mode.
+            key = digest(cfg)
+            require(
+                prep.settings(cfg, chunk) != control and key not in seen,
+                "unchanged treatment or duplicate quote key",
+            )
+            seen.add(key)
+            pin = host.candidate_identity(image, archive_sha256, cfg, chunk, patch_sha256)
+            candidates.append(dict(deepcopy(item), runtime_sha256=pin))
+        return dict(
+            schema=dispatch.SCHEMA,
+            scope="offline_engine",
+            case_sha256=digest(case),
+            catalog_sha256=digest(catalog),
+            workload_sha256=dataset.inspect()["workload_sha256"],
+            hardware_sha256=hardware_sha256,
+            old=deepcopy(old),
+            old_best=dict(
+                runtime_sha256=native,
+                evidence_sha256=old_best_evidence_sha256,
+                batches=deepcopy(quotes["old_best"]),
+            ),
+            new_native=dict(runtime_sha256=native, batches=deepcopy(quotes["new_native"])),
+            candidates=candidates,
+        )
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError(f"incomplete review input: {exc}") from exc
+
+
+def _read(path):
+    return json.loads(dispatch.ranking._input(path).read_bytes(), object_pairs_hook=dataset._unique)
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    for label in ("case", "catalog", "old", "image", "quotes", "out"):
+        cli.add_argument("--" + label, type=Path, required=True)
+    for label in ("hardware", "old-best-evidence", "archive"):
+        cli.add_argument("--" + label + "-sha256", required=True)
+    cli.add_argument("--patch-sha256")
+    cli.add_argument("--source", type=Path)
+    cli.add_argument("--target", type=Path)
+    cli.add_argument("--integration", type=Path)
+    a = cli.parse_args(argv)
+    if bool(a.source) != bool(a.target) or (a.integration and not a.source):
+        cli.error("local prepricing needs both --source and --target")
+    case, catalog = _read(a.case), _read(a.catalog)
+    review = draft(
+        case,
+        catalog,
+        old=_read(a.old),
+        image=_read(a.image),
+        archive_sha256=a.archive_sha256,
+        hardware_sha256=a.hardware_sha256,
+        old_best_evidence_sha256=a.old_best_evidence_sha256,
+        quotes=_read(a.quotes),
+        patch_sha256=a.patch_sha256,
+    )
+    report = dict(
+        status="draft",
+        draft_sha256=digest(review),
+        workload_sha256=review["workload_sha256"],
+        candidate_count=len(review["candidates"]),
+        prepriced=False,
+        device_requested=False,
+        deployment_permitted=False,
+    )
+    if a.source:
+        job = dispatch.prepare(
+            a.source,
+            a.target,
+            case,
+            catalog,
+            review=review,
+            review_sha256=report["draft_sha256"],
+            integration=_read(a.integration) if a.integration else None,
+        )
+        reserves = job["reserves"]
+        report.update(
+            prepriced=True,
+            reserves_sha256=digest(reserves),
+            estimated_card_ns={k: v["total_ns"] for k, v in reserves["quotes"].items()},
+        )
+    dest = dispatch.ranking._local(a.out)
+    for ancestor in reversed(dest.parents):
+        require(dispatch.ranking._ordinary(ancestor), "need a plain local output directory")
+    data = json.dumps(review, allow_nan=False, sort_keys=True, indent=2).encode()
+    with os.fdopen(os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
+        stream.write(data)
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -46,6 +46,7 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "screen",
                     "settlement",
                     "lease",
+                    "templates",
                 )
             },
         )
@@ -272,6 +273,10 @@ class Runtime:
 
     def prepare(self):
         # Admissions recompute shard, tokenizer, layout and case identities before any launch.
+        if self.quality_request:
+            import switch_ascend_public_quality as public
+
+            public.check_environment(self.quality_request, self.roots, self.image)
         data = dispatch.prepare(
             **{k: v for k, v in self.inputs.items() if k != "screen_integration"}
         )
@@ -280,7 +285,14 @@ class Runtime:
             for name in ("new_native", "new_optimized"):
                 case, cfg = prep._layout(self.plan["preflight"]["profiles"], name)
                 _profile_capacity(self.profiles, cfg, case.get("chunked_prefill", True))
-        screening._inputs(self.case, self.references, self.prompts)
+        self.screen_inputs = screening.preflight(
+            self.roots["target"],
+            self.case,
+            self.references,
+            self.prompts,
+            self.plan["preflight"]["tokens"]["new"],
+        )
+        self.screen_inputs_sha256 = digest(self.screen_inputs)
         self.plan = None
         return self.billing.allocation_for(data["reserves"])
 
@@ -386,6 +398,7 @@ class Runtime:
     @contextmanager
     def _activate(self, arm, cfg, sid):
         require(self.screen is None, "overlapping screen")
+        require(digest(self.screen_inputs) == self.screen_inputs_sha256, "screen input map drift")
         raw, chunk = _controls(cfg)
         engine = self.start("new_native", raw, chunk)
         try:
@@ -406,6 +419,7 @@ class Runtime:
                 case=self.case,
                 references=self.references,
                 prompts=self.prompts,
+                input_pins=self.screen_inputs,
                 sample_id=sid,
                 timeout_s=self.timeout,
             ) as self.screen:

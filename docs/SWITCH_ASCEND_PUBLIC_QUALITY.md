@@ -18,7 +18,7 @@ import switch_ascend_public_quality as public
 import switch_cycle_quality as quality
 
 request = public.prepare(
-    paths, environment_sha256=environment_pin, template_sha256=template_pin,
+    paths, environment_sha256=environment_pin, model_roots=dict(source=old, target=new),
     thinking=False,
 )
 contract = public.freeze(plan, observation, request, sandbox=judge)
@@ -29,6 +29,14 @@ result = public.collect(
     activate=activate, authorize=approve_public_request, sandbox=judge,
 )
 ~~~
+
+### 跨模型模板核对
+
+在仓库根执行 `python -B -I -S scripts/switch_ascend_templates.py OLD NEW`。此步仅读取本地元数据。目标模型的原生和优化臂共享一个模板摘要，旧最优臂按自己的真实模板计算。三臂映射整体写入公开集合同，运行时各自核实。仍可对确实共享模板的旧流程使用单个 `template_sha256`。若同一模型的内嵌模板与独立文件冲突，或授权后文件有漂移，停止执行并重新审核。
+
+本轮对 Qwen3.6 27B 和 Qwen3.8 27B 的真实制品只读检查得到 `same_stop_ids=true`、`shared_template=false`，三臂模板映射摘要为 `17bcde574d8a5e52409319e156fc022326aee234d57d3c5e967d72c7c53e906f`。这是元数据检查，尚未验证实际渲染、推理与评分。
+
+新流程为每组逐轮记录渲染后文本摘要、实际输入 ID 的逐字回解结果和原题是否完整保留。MMLU 和 HumanEval 还要核对渲染前后原题完全一致。只有双方三轮全部相同时，`text_diagnostic` 才提供文本层面的对照。无法核实则为 `inconclusive`。已核实的文本退化会拦截候选。跨分词器的文本对照不会获得正式同分词器通过标志，不能据此比较 token 速率或替代业务精度。
 
 `paths` 使用表中的四个键。缺文件时只冻结现有完整题集，待验项见 `pending`。确认覆盖清单和 SHA-256，尤其应确认 GSM8K 和 LongBench-v2 属于预定测试版本。采集器只对所冻结文件内的全部题目负责。禁止删题、改题或将子集分数标成全量分数。采集后发现题目、环境、模板、采样或原件漂移，拒绝给出该合同下的判断。
 

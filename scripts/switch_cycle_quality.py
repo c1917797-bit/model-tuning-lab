@@ -142,6 +142,18 @@ def _capture(plan, observation, prepared, activate, *, datasets_to_collect=quali
         ),
         "partial collection is only available to a public diagnostic",
     )
+    paired = "arm_templates" in contract
+    if paired:
+        templates = deepcopy(contract["arm_templates"])
+        require(
+            datasets_to_collect != quality.DATASETS
+            and type(templates) is dict
+            and templates.keys() == set(large.ARMS)
+            and all(map(bound_sha, templates.values()))
+            and templates["new_native"] == templates["new_optimized"]
+            and digest(templates) == contract["spec"]["template_sha256"],
+            "invalid public arm templates",
+        )
     spec, pin = contract["spec"], digest(contract)
     claimed = set(observation["proofs"])
     claimed.update(map(fingerprint, observation["receipts"] + observation["groups"]))
@@ -169,10 +181,12 @@ def _capture(plan, observation, prepared, activate, *, datasets_to_collect=quali
             contract_sha256=pin,
             collector_sha256=script_id("switch_cycle_quality.py"),
             environment_sha256=spec["environment_sha256"],
-            template_sha256=spec["template_sha256"],
+            template_sha256=templates[name] if paired else spec["template_sha256"],
             generation=spec["generation"],
             clock_sha256=observation["clock_sha256"],
         )
+        if paired:
+            binding["paired_template"] = True
         datasets = {}
         complete = False
         with activate(name, deepcopy(arm), deepcopy(binding)) as (active, generate):
@@ -207,6 +221,21 @@ def _capture(plan, observation, prepared, activate, *, datasets_to_collect=quali
                         and digest(generation) == digest(spec["generation"]),
                         "live quality settings drift",
                     )
+                    extra = {}
+                    if paired:
+                        quality._fields(reply, "run_sha256 rows rendering")
+                        rendering = reply["rendering"]
+                        quality._fields(
+                            rendering, "rendered_sha256 roundtrip_exact prompt_preserved"
+                        )
+                        require(
+                            bound_sha(rendering["rendered_sha256"])
+                            and type(rendering["roundtrip_exact"]) is bool
+                            and type(rendering["prompt_preserved"]) is bool,
+                            "invalid public rendering evidence",
+                        )
+                        extra["rendering"] = deepcopy(rendering)
+                        reply = dict(run_sha256=reply["run_sha256"], rows=reply["rows"])
                     quality._fields(reply, "run_sha256 rows")
                     claim(reply["run_sha256"])
                     rows = _score(
@@ -227,6 +256,7 @@ def _capture(plan, observation, prepared, activate, *, datasets_to_collect=quali
                             run_sha256=reply["run_sha256"],
                             raw_sha256=digest(rows),
                             rows=rows,
+                            **extra,
                         )
                     )
             complete = True
@@ -448,6 +478,8 @@ def bind(factory, *, audit, timeout_s):
     def activate(name, arm, binding):
         mtp = binding.get("mtp", 0)
         require(type(mtp) is int and mtp >= 0, "invalid quality MTP width")
+        paired = binding.get("paired_template", False)
+        require(type(paired) is bool, "invalid public rendering mode")
         with factory(name, arm, binding) as (active, engine, sampler, tokenizer, stop_ids):
             stops = vllm._ids(stop_ids)
             require(
@@ -466,6 +498,8 @@ def bind(factory, *, audit, timeout_s):
                 started = time.perf_counter_ns()
                 deadline = started + timeout_s * 10**9
                 outputs, rows, increments = [], [], []
+                rendered_pins = []
+                roundtrip_exact = prompt_preserved = True
                 width = generation["concurrency"]
                 if ds == "mmlu":
                     require(
@@ -510,7 +544,21 @@ def bind(factory, *, audit, timeout_s):
                         engine, sampler, texts, encode, options, stops, strings, deadline, mtp
                     )
                     increments.extend(deltas)
-                    for prompt, (ids, output, finish, proof, stop) in zip(batch, result):
+                    for prompt, rendered, (ids, output, finish, proof, stop) in zip(
+                        batch, texts, result
+                    ):
+                        if paired:
+                            # Verify the IDs actually returned by the synchronous engine.
+                            # Preserve failures as negative evidence for the public comparator.
+                            decoded = tokenizer.decode(
+                                list(ids),
+                                skip_special_tokens=False,
+                                clean_up_tokenization_spaces=False,
+                            )
+                            require(type(decoded) is str, "missing decoded quality input")
+                            rendered_pins.append(quality.text_pin(rendered))
+                            roundtrip_exact &= decoded == rendered
+                            prompt_preserved &= bool(prompt) and prompt in rendered
                         visible = (
                             output[:-1] if finish == "stop" and output[-1] in stops else output
                         )
@@ -546,12 +594,22 @@ def bind(factory, *, audit, timeout_s):
                     start_ns=started,
                     end_ns=time.perf_counter_ns(),
                 )
+                if paired:
+                    require(len(rendered_pins) == len(prompts) > 0, "incomplete public rendering")
+                    raw["rendering"] = dict(
+                        rendered_sha256=digest(rendered_pins),
+                        roundtrip_exact=roundtrip_exact,
+                        prompt_preserved=prompt_preserved,
+                    )
                 pin = digest(raw)
                 require(
                     audit(raw) == pin and digest(raw) == pin, "unverified private quality original"
                 )
                 _live(deadline)
-                return dict(run_sha256=pin, rows=rows)
+                reply = dict(run_sha256=pin, rows=rows)
+                if paired:
+                    reply["rendering"] = deepcopy(raw["rendering"])
+                return reply
 
             yield active, generate
 

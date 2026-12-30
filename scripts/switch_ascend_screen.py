@@ -55,6 +55,45 @@ def _inputs(case, refs, prompts):
     return entries
 
 
+def check_inputs(case, references, prompts, encoder):
+    """Bind the raw screening corpus before admission. No padding or truncation."""
+    pins = {}
+    for (group, key), (slot, text, ref, width, _) in _inputs(case, references, prompts).items():
+        encoded = encoder.encode(text, add_special_tokens=False)
+        ids = vllm._ids(getattr(encoded, "ids", encoded))
+        require(
+            len(ids) == width,
+            f"screen group {group} slot {slot} needs {width} input tokens, got {len(ids)}",
+        )
+        pin = digest(ids)
+        require(pins.setdefault(ref["prompt_sha256"], pin) == pin, "inconsistent screening tokens")
+    return pins
+
+
+def preflight(root, case, references, prompts, metadata):
+    """Use the tokenizer version and sidecars from the verified fixed workload."""
+    import switch_large_tokens as tokens
+
+    files, hashes = tokens.checkpoint._read(root)
+    config = files["config.json"]
+    text = config.get("text_config", config)
+    special = [
+        {k: v for k, v in obj.items() if k.endswith(("_token_id", "_token_ids"))}
+        for obj in (config, text)
+    ]
+    bundle = {k: v for k, v in hashes.items() if k != "config.json"}
+    require(
+        metadata["config_sha256"] == hashes["config.json"]
+        and metadata["tokenizer_bundle_sha256"] == digest([bundle, special]),
+        "different screening tokenizer",
+    )
+    if "stop_contract" in metadata:
+        encoder = tokens._encode(files, hashes, text, None)
+    else:
+        encoder = tokens.native._encoder(files, text, text["vocab_size"])[0]
+    return check_inputs(case, references, prompts, encoder)
+
+
 class _Request:
     def __init__(self, src, deadline, stop):
         self.slot, self.text, self.ref, self.width, self.limit = src
@@ -74,7 +113,9 @@ class _Request:
 class Screen:
     """Context-managed stream(i, key, sid, deadline_ns, stop) for joint evidence collection."""
 
-    def __init__(self, engine, *, case, references, prompts, sample_id, timeout_s=30):
+    def __init__(
+        self, engine, *, case, references, prompts, sample_id, timeout_s=30, input_pins=None
+    ):
         require(
             bound_sha(sample_id) and type(timeout_s) in (float, int) and 0 < timeout_s <= 3600,
             "invalid screening arm",
@@ -84,6 +125,13 @@ class Screen:
         require(len(self.stops) == len(set(self.stops)), "repeated stop ids")
         self.arrival = case.get("traffic") is not None
         self.entries = _inputs(case, references, prompts)
+        self.input_pins = deepcopy(input_pins)
+        if input_pins is not None:
+            require(
+                self.input_pins.keys() == {r[2]["prompt_sha256"] for r in self.entries.values()}
+                and all(map(bound_sha, self.input_pins.values())),
+                "incomplete screening token map",
+            )
         self.widths = [len(group) for group in references]
         self.used = set()
         self.group = None
@@ -162,6 +210,11 @@ class Screen:
         encoded = self.engine.encode(req.text, add_special_tokens=False)
         req.ids = vllm._ids(getattr(encoded, "ids", encoded))
         require(len(req.ids) == req.width, "different actual screening input length")
+        if self.input_pins is not None:
+            require(
+                digest(req.ids) == self.input_pins[req.ref["prompt_sha256"]],
+                "screening token IDs differ from preflight",
+            )
         req.params = self.engine.sampling_factory(
             n=1,
             seed=0,

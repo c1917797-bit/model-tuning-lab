@@ -152,6 +152,38 @@ class Streaming(unittest.TestCase):
         self.assertNotIn(threading.get_ident(), self.engine.tids)
         self.assertFalse(arm.driver.is_alive())
 
+    def test_preflight_refuses_length_and_runtime_refuses_equal_width_id_change(self):
+        workload = self.case["workloads"][1]
+        workload["input_tokens"] = 4096
+        with self.assertRaisesRegex(ValueError, "group 1 slot 0 needs 4096 input tokens, got 4"):
+            screen.check_inputs(self.case, self.refs, self.prompts, Engine())
+        workload["input_tokens"] = 4
+        pins = screen.check_inputs(self.case, self.refs, self.prompts, Engine())
+        self.assertEqual(len(pins), 3)
+        with self.assertRaisesRegex(ValueError, "incomplete screening"):
+            screen.Screen(
+                self.engine,
+                case=self.case,
+                references=self.refs,
+                prompts=self.prompts,
+                sample_id=SID,
+                input_pins={},
+            )
+        self.engine.encode = lambda text, **kw: [33] * len(text)
+        with self.assertRaises((ValueError, RuntimeError)):
+            with screen.Screen(
+                self.engine,
+                case=self.case,
+                references=self.refs,
+                prompts=self.prompts,
+                sample_id=SID,
+                input_pins=pins,
+            ) as arm:
+                self.batch(arm)
+        self.assertEqual(self.engine.events, [])
+        self.assertIsInstance(arm.failure, ValueError)
+        self.assertIn("token IDs differ", str(arm.failure))
+
     def test_actual_arrival_cache_counts_and_mixed_workloads(self):
         self.case["traffic"] = [
             dict(

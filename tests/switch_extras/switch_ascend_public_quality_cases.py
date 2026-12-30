@@ -84,6 +84,61 @@ class Public(unittest.TestCase):
             run(changed)
         self.assertEqual(run(self.req, None)["quality"]["reason"], "missing_authorization")
 
+    def test_nonidentical_templates_keep_cross_model_scores_separate(self):
+        # A synthetic pair with distinct tokenizer bundles and no token-rate comparison.
+        plan = deepcopy(self.plan)
+        p = plan.pop("preflight")
+        changed = digest("different source bundle")
+        plan["arms"]["old_best"]["tokenizer_sha256"] = changed
+        p["tokens"]["old"]["tokenizer_bundle_sha256"] = changed
+        p["manifests"]["source"]["tokenizer_bundle_sha256"] = changed
+        plan["preflight"] = fx.cycle.prep._build(plan, p["profiles"], p["tokens"], p["manifests"])
+        obs = dict(deepcopy(self.obs), plan_sha256=digest(plan), same_tokenizer=False)
+        for batch in obs["batches"]:
+            for name in set(batch["ratios"]) - {"requests_per_s", "ttft_p95_ms", "e2e_p95_ms"}:
+                batch["ratios"][name] = batch["pooled_margins"][name] = None
+        req = deepcopy(self.req)
+        pins = dict(old_best=digest("old"), new_native=digest("new"), new_optimized=digest("new"))
+        req["arm_templates"] = pins
+        req["spec"]["template_sha256"] = digest(pins)
+        req["contract_sha256"] = digest(public.freeze(plan, obs, req))
+
+        class Adapter(fx.Sync):
+            def decode(self, ids, *, skip_special_tokens, clean_up_tokenization_spaces=None):
+                return bytes(ids).decode()
+
+            def apply_chat_template(self, *args, **kwargs):
+                return self.prefix + super().apply_chat_template(*args, **kwargs)
+
+        for different in (False, True):
+            provider = fx.Fixture(obs)
+
+            @contextmanager
+            def factory(name, arm, binding):
+                self.assertEqual(binding["template_sha256"], pins[name])
+                with provider.activate(name, arm, binding) as (active, _):
+                    engine = Adapter()
+                    engine.prefix = "older " if different and name == "old_best" else ""
+                    yield active, engine, engine.sampling, engine, [2]
+
+            activate = fx.cycle.bind(factory, audit=digest, timeout_s=2)
+            report = public.collect(plan, obs, req, activate=activate, authorize=digest)
+            panel = report["quality"]
+            old = panel["comparisons"]["old_best"]
+            self.assertFalse(panel["public_quality_pass"] or old["same_tokenizer"])
+            self.assertEqual(old["verdict"], "inconclusive")
+            self.assertEqual(len(provider.closed), 3)
+            for ds in self.paths:
+                self.assertEqual(old["datasets"][ds]["text_input_verified"], not different)
+                self.assertTrue(
+                    panel["comparisons"]["new_native"]["datasets"][ds]["text_input_verified"]
+                )
+                if different:
+                    self.assertEqual(panel["text_diagnostic"][ds], "inconclusive")
+        req["arm_templates"]["old_best"] = digest("other")
+        with self.assertRaisesRegex(ValueError, "arm template"):
+            public.collect(plan, obs, req, activate=self.fail, authorize=self.fail)
+
     def test_wrong_public_answer_is_kept_as_a_regression(self):
         provider = fx.Fixture(self.obs)
 
