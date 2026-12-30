@@ -62,7 +62,7 @@ class Calibration(unittest.TestCase):
             (root / "generation_config.json").write_text('{"eos_token_id":257}')
             profile = profiles[role]
             profile.pop("synthetic")
-            profile["model"]["framework"] = "isolated-test"
+            profile["model"]["framework"] = "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1"
             profile["hardware"].update(devices=2, tp_group_size=2)
             profile["baseline"].update(tp=2, batch=16, max_num_seqs=16)
             info = calibration.refs.checkpoint.inventory(root)
@@ -211,6 +211,7 @@ class Calibration(unittest.TestCase):
             c,
             self.bundle["prompts"],
             calibration.runtime.make_factory(factory, patch_sha256=c["patch_sha256"]),
+            approval_sha256=digest(calibration._operation(c, self.meter.pin)),
         )
 
     def test_real_cpu_settlement_four_width_arithmetic_and_no_production_rates(self):

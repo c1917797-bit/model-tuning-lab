@@ -53,6 +53,37 @@ def prepare(
     timeout_s=120,
 ):
     """Freeze a single model and configuration. No prices or performance data required."""
+    return _contract(
+        root,
+        cohort,
+        name=name,
+        old=old,
+        image=image,
+        archive_sha256=archive_sha256,
+        hardware_sha256=hardware_sha256,
+        expected_cohort_sha256=expected_cohort_sha256,
+        config=config,
+        patch_sha256=patch_sha256,
+        timeout_s=timeout_s,
+    )
+
+
+def _contract(
+    root,
+    cohort,
+    *,
+    name,
+    old,
+    image,
+    archive_sha256,
+    hardware_sha256,
+    expected_cohort_sha256,
+    config=None,
+    patch_sha256=None,
+    timeout_s=120,
+    inventory=None,
+):
+    """Share one in-flight inventory for offline quotes. The launch always reopens the root."""
     require(
         name in prep.ROLES
         and bound_sha(expected_cohort_sha256)
@@ -90,7 +121,7 @@ def prepare(
     settings = deepcopy(config if candidate else profile["baseline"])
     chunk = settings.pop("chunked_prefill", profile.get("chunked_prefill", True))
     devices = settings["tp"] * settings["pp"] * settings["dp"]
-    host.launch.engine_args(root, settings, chunk, devices)
+    args = host.launch.engine_args(root, settings, chunk, devices)
     require(
         not settings["prefix_cache"]
         and devices <= case["hardware"]["devices"]
@@ -102,6 +133,9 @@ def prepare(
         ),
         "different calibration budget or unchanged treatment",
     )
+    review.require_framework(image, case, old)
+    if profile["model"]["architecture"] == "qwen3_5":
+        require(not host.launch.sync_issues(args), "unsupported synchronous calibration")
     native = review._image(image, archive_sha256)
     runtime_pin = (
         host.candidate_identity(image, archive_sha256, settings, chunk, patch_sha256)
@@ -119,7 +153,7 @@ def prepare(
         "need four independent calibration groups",
     )
     root = Path(root).absolute()
-    info = refs.checkpoint.inventory(root)
+    info = refs.checkpoint.inventory(root) if inventory is None else inventory
     require(
         refs.checkpoint.pin(info, ref["name"], ref["revision"]) == ref
         and info["config_sha256"] == profile["model"]["config_sha256"]
@@ -160,11 +194,20 @@ def prepare(
     )
 
 
-def _sample(meter, folder, contract, prompts, factory):
+def _operation(contract, grant_sha256):
+    return dict(action=PURPOSE, contract=contract, grant_sha256=grant_sha256)
+
+
+def _sample(meter, folder, contract, prompts, factory, *, approval_sha256=None):
     """Quarantine an incomplete run, retaining the release journal separately."""
     require(
         not meter.state["closed"]
         and (meter.grant["scope"] == "cpu_test" or contract["capacity"]["feasible"] is True)
+        and meter.head is None
+        and (
+            meter.grant["scope"] == "cpu_test"
+            or approval_sha256 == digest(_operation(contract, meter.pin))
+        )
         and not meter.report()["pending"]
         and digest(contract) == meter.grant["review_sha256"]
         and contract["arm"]["devices"] == len(meter.grant["resources"])
@@ -173,7 +216,9 @@ def _sample(meter, folder, contract, prompts, factory):
     )
     try:
         sample = meter.begin(PURPOSE, dict(contract_sha256=digest(contract)))
-        require(not meter.state["closed"], "concurrent calibration settlement")
+        require(
+            meter.head is None and not meter.state["closed"], "concurrent calibration settlement"
+        )
         raw = capture.capture(factory, contract, prompts, sample, meter.guard)
         proof = _publish(folder, 0, raw)
         _flush(folder)
@@ -186,7 +231,16 @@ def _sample(meter, folder, contract, prompts, factory):
         )
         raise
     bill = meter.assert_released()
-    result = dict(contract=contract, original=raw, proof_sha256=proof, lease=lease, settlement=bill)
+    result = dict(
+        contract=contract,
+        original=raw,
+        proof_sha256=proof,
+        lease=lease,
+        settlement=bill,
+        grant=deepcopy(meter.grant),
+        owner=deepcopy(meter.state["closed"][0]["owner"]),
+        approval_sha256=approval_sha256,
+    )
     pin = _publish(folder, 1, result)
     _flush(folder)
     return result, pin
@@ -218,32 +272,109 @@ def _rates(raw, lease, contract):
     return result
 
 
+def _settlement(result):
+    """Rebuild the one-entry private journal from the metered approval and capture."""
+    from switch_ascend_lease import _check
+
+    grant = result.get("grant")
+    owner = result.get("owner")
+    require(
+        type(grant) is dict and type(owner) is dict, "need original calibration grant and owner"
+    )
+    pin = digest(grant)
+    _check(grant, pin)
+    contract, lease, bill = (result[k] for k in ("contract", "lease", "settlement"))
+    proof = digest(result["original"])
+    require(
+        grant["scope"] == bill["scope"]
+        and grant["review_sha256"] == digest(contract)
+        and grant["allocation_sha256"] == bill["allocation_sha256"]
+        and result.get("approval_sha256") == digest(_operation(contract, pin))
+        and owner["grant_sha256"] == pin
+        and owner["request_sha256"] == digest(dict(contract_sha256=digest(contract)))
+        and owner["purpose"] == PURPOSE
+        and owner["start_ns"] == lease["start_ns"]
+        and digest(owner) == lease["lease_sha256"],
+        "different calibration authorization or owner",
+    )
+    closed = dict(purpose=PURPOSE, owner=owner, proof_sha256=proof, lease=lease)
+    state = dict(closed=[closed], sections=[])
+    head = digest(dict(previous=None, grant=pin, clock=bill["clock_sha256"], state=state))
+    require(
+        head == bill["head_sha256"]
+        and all(type(lease[k]) is int and lease[k] > 0 for k in ("start_ns", "end_ns", "devices"))
+        and type(bill["settled_card_ns"]) is int
+        and 0 < bill["settled_card_ns"] <= grant["limit_ns"]
+        and lease["devices"] == len(grant["resources"])
+        and lease["hardware_sha256"] == grant["hardware_sha256"]
+        and bound_sha(lease["clock_sha256"]),
+        "different calibration journal or allowance",
+    )
+    require(
+        result["proof_sha256"] == proof
+        and lease["release_sha256"] == digest([lease["lease_sha256"], proof, lease["end_ns"]])
+        and lease["devices"] == contract["arm"]["devices"]
+        and lease["hardware_sha256"] == contract["arm"]["hardware_sha256"]
+        and lease["clock_sha256"] == bill["clock_sha256"]
+        and type(bill["settlements"]) is int
+        and bill["settlements"] == 1
+        and bill["pending"] is False
+        and bill["overrun_card_ns"] == 0
+        and bill["by_purpose_card_ns"] == {PURPOSE: bill["settled_card_ns"]}
+        and bill["settled_card_ns"] == (lease["end_ns"] - lease["start_ns"]) * lease["devices"],
+        "incomplete calibration settlement",
+    )
+
+
+def check_allocations(results, *, grant=None, clock_sha256=None):
+    """Compare already verified samples on the same ordered resources and boot clock."""
+    samples = list(results)
+    require(samples, "missing calibration results")
+    reference = samples[0]["grant"] if grant is None else grant
+    clock = samples[0]["lease"]["clock_sha256"] if clock_sha256 is None else clock_sha256
+    allocations = set() if grant is None else {grant["allocation_sha256"]}
+    leases = set()
+    approvals = set()
+    previous = 0
+    total = 0
+    for row in sorted(samples, key=lambda r: r["lease"]["start_ns"]):
+        source, lease = row["grant"], row["lease"]
+        allocation = row["settlement"]["allocation_sha256"]
+        require(
+            allocation not in allocations
+            and lease["lease_sha256"] not in leases
+            and row["approval_sha256"] not in approvals,
+            "repeated calibration allocation or approval",
+        )
+        allocations.add(allocation)
+        leases.add(lease["lease_sha256"])
+        approvals.add(row["approval_sha256"])
+        require(
+            source["resources"] == reference["resources"]
+            and source["hardware_sha256"] == reference["hardware_sha256"]
+            and lease["clock_sha256"] == clock
+            and previous <= lease["start_ns"] < lease["end_ns"],
+            "different resources, boot clock or overlapping calibration leases",
+        )
+        previous = lease["end_ns"]
+        total += row["settlement"]["settled_card_ns"]
+    return total
+
+
 def rates(result, *, expected_sha256, expected_contract_sha256):
     """Only a separately reviewed, settled Ascend run can provide planning inputs."""
     require(digest(result) == expected_sha256, "changed calibration result")
     contract, raw, lease, bill = (
         result[k] for k in ("contract", "original", "lease", "settlement")
     )
-    proof = digest(raw)
     require(bill["scope"] == "ascend", "need Ascend calibration receipts")
+    _settlement(result)
     require(
         digest(contract) == expected_contract_sha256
         and contract["capacity"]["feasible"] is True
         and contract["schema"] == SCHEMA
-        and contract["purpose"] == PURPOSE
-        and result["proof_sha256"] == proof
-        and lease["release_sha256"] == digest([lease["lease_sha256"], proof, lease["end_ns"]])
-        and lease["devices"] == contract["arm"]["devices"]
-        and lease["hardware_sha256"] == contract["arm"]["hardware_sha256"]
-        and lease["clock_sha256"] == bill["clock_sha256"]
-        and bound_sha(bill["head_sha256"])
-        and bound_sha(bill["allocation_sha256"])
-        and bill["settlements"] == 1
-        and not bill["pending"]
-        and not bill["overrun_card_ns"]
-        and bill["by_purpose_card_ns"] == {PURPOSE: bill["settled_card_ns"]}
-        and bill["settled_card_ns"] == (lease["end_ns"] - lease["start_ns"]) * lease["devices"] > 0,
-        "incomplete calibration settlement",
+        and contract["purpose"] == PURPOSE,
+        "different or infeasible calibration contract",
     )
     return _rates(raw, lease, contract)
 
@@ -279,21 +410,25 @@ def run(
         ),
         "need authorized Linux calibration and an explicitly bound patch",
     )
+    root = Path(root).absolute()
+    folder = Path(folder).absolute()
+    shared = Path(shared).absolute()
+    require(
+        root.resolve() == root
+        and all(
+            path.resolve() == path
+            and root not in (path, *path.parents)
+            and refs.dataset.ROOT not in (path, *path.parents)
+            for path in (folder, shared)
+        ),
+        "need separate private calibration storage",
+    )
     meter = Meter(shared, grant=grant, grant_sha256=grant_sha256)
     meter.guard()
     physical, visible = os.getenv("ASCEND_VISIBLE_DEVICES"), os.getenv("ASCEND_RT_VISIBLE_DEVICES")
     count = host._mapping(physical, visible, meter.grant)
     image = host.launch.audit_image("/", release)
     host.delivery.verify(archive, expected_sha256=archive_sha256, scripts=Path(__file__).parent)
-    root = Path(root).absolute()
-    folder = Path(folder).absolute()
-    require(
-        folder.resolve() == folder
-        and root.resolve() == root
-        and root not in (folder, *folder.parents)
-        and refs.dataset.ROOT not in (folder, *folder.parents),
-        "need separate private calibration storage",
-    )
     snap = host._snapshot(root)
     cohort = deepcopy(cohort)
     contract = prepare(
@@ -314,8 +449,9 @@ def run(
         "unreviewed calibration contract",
     )
     require(contract["capacity"]["feasible"] is True, "infeasible calibration layout or memory")
-    operation = dict(action=PURPOSE, contract=contract, grant_sha256=grant_sha256)
-    require(approve(deepcopy(operation)) == digest(operation), "independent calibration denied")
+    operation = _operation(contract, grant_sha256)
+    approval = approve(deepcopy(operation))
+    require(approval == digest(operation), "independent calibration denied")
     meter.guard()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     _private(folder)
@@ -357,7 +493,7 @@ def run(
     factory = runtime.make_factory(
         lambda n, s: host.FixedSession(controller, n, s), patch_sha256=patch_sha256, journal=audit
     )
-    return _sample(meter, folder, contract, cohort["prompts"], factory)
+    return _sample(meter, folder, contract, cohort["prompts"], factory, approval_sha256=approval)
 
 
 def _screen_price(costs, remaining_card_ns, reprofile_s):
@@ -498,6 +634,7 @@ def draft(
         else:
             require(name not in quotes, "duplicate calibration control")
             quotes[name] = batches
+    check_allocations(results)
     require(
         quotes.keys() == {"old_best", "new_native", "candidates"} and quotes["candidates"],
         "need both calibration controls and treatments",

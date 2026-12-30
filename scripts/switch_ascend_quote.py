@@ -277,6 +277,7 @@ def prepare(
     )
     incumbent = selection["old_best_evidence_sha256"]
     profiles = plan["preflight"]["profiles"]
+    review.require_framework(image, profiles["new"], profiles["old"])
     verify_incumbent(
         old_original,
         expected_sha256=incumbent,

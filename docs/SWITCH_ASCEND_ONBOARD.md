@@ -42,6 +42,8 @@ Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=p
 
 ## 如何使用输出
 
+`source_control` 和 `target_control` 分别给出两端的首个待测配置、分组调度下界和暂不可启动的配置。`capacity` 保留多 DP 方案供后续联合寻优。后续运行需核对工单中的 vLLM、vLLM Ascend 和 CANN 版本及所需的 18 个接口签名。见[从两套模型接续旧端基线](SWITCH_ASCEND_CONTROL_BUNDLE.md)。
+
 | 动作 | 下一步 |
 |---|---|
 | `review_origin` | 按 `origins` 定位清单、元数据或分片组差异，保留原始权重和失败证据 |
@@ -61,7 +63,7 @@ Python 调用 `prepare(source, target, policy=policy, listings=listings, paths=p
 
 - 固定版本为 Qwen3.6-27B 的 `c53c4820996523bb6413f1002e24c5dfb0bad548` 和 Qwen3.8-27B 的 `6e218df9c23850fe143662112737b1fcb62ee880`。两份权重分别为 15 片和 18 片，每端均有 1,199 个张量、27,781,427,952 个参数。全部分片的文件名与内容摘要聚合均匹配各自清单。旧端另一份快照的 `chat_template.jinja` 与 `tokenizer_config.json` 同时失配。只看权重会漏掉该差异。
 - 旧环境无法导入 SciPy 优化模块。现在[最小代价覆盖](../scripts/switch_planner.py)在导入失败时用有限枚举求解同一个整数目标，保留精确十进制代价、互斥、组合费用与干预范围。超过规模或搜索上限就报错，不交付局部解。该对模型选择 `reuse-kv`、`reuse-unchanged` 和 `verify-runtime`。1.6 小时来自选项表的规划价格，未实测接入工时，未触发算子生成。
-- 对原始 357 行分端编码，两端最长均为 3,986 个输入令牌。采用 TP4、DP1、PP1、每请求分块 1,024，四档的保守单步预算分别为 1,024、5,120、8,192 和 16,384。模板 8,064 无法覆盖后两档。提议 16,384 后每端离线检查 768 个组合，19 个通过容量筛选，排除等效设置后得到 18 个候选。30 条筛选输入均为 128 个目标令牌，逐层探针冻结 32 个输入令牌。无 NPU 推理、性能、精度或节省卡时结论。
+- 对原始 357 行分端编码，两端最长均为 3,986 个输入令牌。采用 TP4、DP1、PP1、每请求分块 1,024，四档的保守单步预算分别为 1,024、5,120、8,192 和 16,384。模板 8,064 无法覆盖后两档。提议 16,384 后每端离线检查 768 个组合，19 个通过容量筛选，排除等效设置后得到 18 个候选。其中 7 个依赖多个 DP 前端，当前[同步入口](SWITCH_ASCEND_CONTROL_BUNDLE.md)保留 11 个供进一步审核。30 条筛选输入均为 128 个目标令牌，逐层探针冻结 32 个输入令牌。无 NPU 推理、性能、精度或节省卡时结论。
 
 ~~~sh
 python -B -m unittest discover -s tests/switch_extras -p 'switch_ascend_onboard_cases.py'

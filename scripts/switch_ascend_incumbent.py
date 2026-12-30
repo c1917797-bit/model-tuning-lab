@@ -110,6 +110,7 @@ def _bind(plan, case, old, image, archive_sha256, hardware_sha256):
         and hardware_sha256 != digest(["unbound", case["hardware"]]),
         "different incumbent checkpoint, hardware, scope or protocol",
     )
+    review.require_framework(image, case, old, previous)
     native = review._image(image, archive_sha256)
     devices = case["baseline"]["tp"] * case["baseline"]["dp"] * case["baseline"]["pp"]
     actual = set()

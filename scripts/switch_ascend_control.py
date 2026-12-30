@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import switch_ascend_calibration as calibration
 import switch_ascend_control_cost as pricing
+import switch_ascend_control_pick as pick
 import switch_ascend_incumbent as incumbent
 import switch_ascend_review as review
 import switch_large_pair as pair
@@ -48,7 +49,7 @@ def prepare(
     *,
     case,
     old,
-    config,
+    config=None,
     image,
     archive_sha256,
     hardware_sha256,
@@ -57,6 +58,7 @@ def prepare(
     """Read both directories once. Neither an old winner nor a price is required."""
     base = control_case(case, old)
     refs = base["checkpoints"]
+    review.require_framework(image, case, old)
     native = review._image(image, archive_sha256)
     require(
         bound_sha(hardware_sha256) and hardware_sha256 != digest(["unbound", case["hardware"]]),
@@ -71,6 +73,23 @@ def prepare(
     )
     status, tokens = pair._encode(roots, snapshot)
     require(status["status"] == "encoded", "need both tokenizers")
+    if base["model"]["architecture"] == "qwen3_5":
+        screen = pair.search.search(
+            base,
+            snapshot["architectures"]["target"],
+            pair.layout.inspect(roots["target"]),
+            snapshot["manifests"]["target"],
+            tokens["new"],
+        )
+        require(
+            (screen["baseline_estimate"] or {}).get("feasible") is True,
+            "unverified source control or treatment outside checked 27B capacity",
+        )
+        choices = pick.propose(old, screen, tokens["new"])
+        if config is None:
+            config = choices["selected"]
+        require(config is not None, "no synchronous control candidate")
+    require(type(config) is dict, "need a source configuration")
     profiles = deepcopy(
         dict(
             new=base,
@@ -90,17 +109,10 @@ def prepare(
     effective, cfg = prep._layout(profiles, TREATMENT)
     chunk = effective.get("chunked_prefill", True)
     if base["model"]["architecture"] == "qwen3_5":
-        screen = pair.search.search(
-            base,
-            snapshot["architectures"]["target"],
-            pair.layout.inspect(roots["target"]),
-            snapshot["manifests"]["target"],
-            tokens["new"],
-        )
         require(
-            (screen["baseline_estimate"] or {}).get("feasible") is True
+            not choices["native_issues"]
             and chunk is base.get("chunked_prefill", True)
-            and any(digest(c) == digest(cfg) for c in screen["candidates"]),
+            and any(digest(c["config"]) == digest(cfg) for c in choices["candidates"]),
             "unverified source control or treatment outside checked 27B capacity",
         )
     arms = {}
@@ -141,8 +153,8 @@ def _rates(plan, results, selection, selection_sha256, image, archive_sha256):
         "need the reviewed source pair, cohort and two calibration originals",
     )
     profiles = plan["preflight"]["profiles"]
+    review.require_framework(image, profiles["new"], profiles["old"])
     prices = {}
-    seen = set()
     target = None
     for name in pricing.ARMS:
         sample, expected = results[name], selection["captures"][name]
@@ -150,7 +162,8 @@ def _rates(plan, results, selection, selection_sha256, image, archive_sha256):
         profile, cfg = prep._layout(profiles, name)
         arm = plan["arms"][name]
         require(
-            contract["name"] == name
+            expected.keys() == {"contract_sha256", "result_sha256"}
+            and contract["name"] == name
             and contract["patch_sha256"] is None
             and contract["checkpoint"] == profile["checkpoints"]["target"]
             and contract["arm"] == {k: v for k, v in arm.items() if k != "stop_contract"}
@@ -173,14 +186,12 @@ def _rates(plan, results, selection, selection_sha256, image, archive_sha256):
             expected_sha256=expected["result_sha256"],
             expected_contract_sha256=expected["contract_sha256"],
         )
-        for pin in (sample["lease"]["lease_sha256"], sample["settlement"]["allocation_sha256"]):
-            require(bound_sha(pin) and pin not in seen, "reused source calibration")
-            seen.add(pin)
         prices[name] = dict(
             batches=rates,
             arm_sha256=digest(arm),
             settings_sha256=plan["preflight"]["settings_sha256"][name],
         )
+    calibration.check_allocations(results.values())
     return prices
 
 

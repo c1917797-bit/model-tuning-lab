@@ -18,19 +18,50 @@ from switch_trial import digest, require
 from switch_tuning import bound_sha
 
 
-def _image(image, archive_sha256):
+def _registered(image):
+    """Verify the inventory before it can identify a runtime or a priced profile."""
     registry = json.loads(launch.REGISTRY.read_bytes())
-    release = image["versions"]["vllm_ascend"]
+    require(
+        type(image) is dict and type(image.get("versions")) is dict,
+        "missing Ascend image versions",
+    )
+    release = image["versions"].get("vllm_ascend")
     require(
         image.keys() == {"schema", "versions", "sources", "worker_pins", "signatures"}
         and image["schema"] == "switch-ascend-image/v1"
+        and type(release) is str
         and release in registry
         and all(image[k] == registry[release][k] for k in ("versions", "sources"))
-        and image["worker_pins"] == {k: image["sources"][k] for k in ("worker", "runner")}
-        and type(image["signatures"]) is dict
-        and image["signatures"],
+        and image["versions"]["vllm"] == release + "+empty"
+        and image["worker_pins"] == {k: image["sources"][k] for k in ("worker", "runner")},
         "need the complete inventory of a registered image",
     )
+    launch.inventory.require_signatures(image["signatures"])
+    return release
+
+
+def require_framework(image, *profiles):
+    """Match both recorded model stacks to the actual registered build before pricing."""
+    release = _registered(image)
+    versions = image["versions"]
+    allowed = (
+        f"vllm={release}|vllm_ascend={release}|cann={versions['cann']}",
+        f"vllm={versions['vllm']}|vllm_ascend={release}|cann={versions['cann']}",
+    )
+    require(
+        profiles
+        and all(
+            type(p) is dict
+            and type(p.get("model")) is dict
+            and p["model"].get("framework") in allowed
+            for p in profiles
+        ),
+        "model framework and registered Ascend image disagree",
+    )
+
+
+def _image(image, archive_sha256):
+    _registered(image)
     delivery.verify(delivery.build(), expected_sha256=archive_sha256)
     return host.identity(image, archive_sha256)
 
@@ -101,6 +132,7 @@ def draft(
     """Return only the dispatch review body. No approval, lease, device or synthetic rates."""
     try:
         _bindings(case, catalog, old, hardware_sha256, old_best_evidence_sha256)
+        require_framework(image, case, old)
         native = _image(image, archive_sha256)
         require(
             quotes.keys() == {"old_best", "new_native", "candidates"}

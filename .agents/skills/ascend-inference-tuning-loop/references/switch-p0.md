@@ -8,6 +8,10 @@ from the pinned CPU image. Four matching layouts still need independent review.
 Review every proposed budget change. Recover the old control from [same-model records](../../../../docs/SWITCH_ASCEND_INCUMBENT.md)
 before pricing. A file digest alone cannot establish the winning control.
 With no comparable record, prepare a [source-only comparison](../../../../docs/SWITCH_ASCEND_CONTROL.md).
+Use [control preparation and accounting](../../../../docs/SWITCH_ASCEND_CONTROL_BUNDLE.md)
+to recompute the source cohort, check the exact stack and keep both captures under the same ceiling.
+Keep coordinated DP layouts in the search space. A single synchronous frontend cannot start them.
+Check the scheduler and settlement ledger before retrying an arm with missing evidence.
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).

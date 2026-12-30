@@ -376,13 +376,11 @@ def run(
         archive_sha256=archive_sha256,
     )
     require(
-        digest(job) == grant["review_sha256"]
-        and job["estimated_card_ns"] <= grant["limit_ns"]
-        and all(
-            s["settlement"]["allocation_sha256"] != grant["allocation_sha256"]
-            for s in results.values()
-        ),
+        digest(job) == grant["review_sha256"] and job["estimated_card_ns"] <= grant["limit_ns"],
         "unreviewed or unfunded source study",
+    )
+    control.calibration.check_allocations(
+        results.values(), grant=meter.grant, clock_sha256=meter.clock_sha256
     )
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
     _private(out)

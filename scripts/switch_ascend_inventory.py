@@ -18,10 +18,60 @@ max_num_seqs enforce_eager enable_prefix_caching enable_chunked_prefill long_pre
 kv_cache_memory_bytes speculative_config async_scheduling language_model_only disable_log_stats
 generation_config""".split()
 
+# The source scan and the private inventory reader must agree on every required API.
+SIGNATURES = {
+    "engine": (
+        "LLMEngine",
+        dict(
+            from_engine_args="engine_args",
+            collective_rpc="method timeout args",
+            add_request="request_id prompt params",
+            step="",
+            abort_request="request_ids",
+            get_tokenizer="",
+            has_unfinished_requests="",
+            reset_prefix_cache="",
+        ),
+    ),
+    "client": ("InprocClient", dict(shutdown="timeout")),
+    "worker": ("NPUWorker", dict(execute_model="scheduler_output", sample_tokens="grammar_output")),
+    "runner": (
+        "NPUModelRunner",
+        dict(execute_model="scheduler_output", sample_tokens="grammar_output"),
+    ),
+    "profiler": (
+        None,
+        dict(tensorboard_trace_handler="dir_name worker_name analyse_flag async_mode"),
+    ),
+    "groups": (None, dict(get_tp_group="", get_dp_group="", get_pp_group="", get_world_group="")),
+}
+
 
 def need(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def require_signatures(functions):
+    """Keep optional source parameters while rejecting absent or malformed declarations."""
+    required = {
+        key + "." + name: args.split()
+        for key, (_, methods) in SIGNATURES.items()
+        for name, args in methods.items()
+    }
+    need(
+        type(functions) is dict and functions.keys() == required.keys(),
+        "incomplete image signatures",
+    )
+    for name, args in required.items():
+        names = functions[name]
+        need(
+            type(names) is list
+            and all(type(n) is str and n.isidentifier() for n in names)
+            and len(names) == len(set(names))
+            and set(args) <= set(names),
+            "image signature changed for " + name,
+        )
 
 
 def one(seq):
@@ -87,35 +137,13 @@ def inspect_image(root):
             nodes = one(n for n in nodes if isinstance(n, ast.ClassDef) and n.name == cls).body
         return nodes
 
-    def check(key, cls, **methods):
+    for key, (cls, methods) in SIGNATURES.items():
         nodes = body(key, cls)
-        for name, args in methods.items():
+        for name in methods:
             n = one(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == name)
             names = [a.arg for a in n.args.args + n.args.kwonlyargs]
-            need(set(args.split()) <= set(names), key + " signature changed for " + name)
             functions[key + "." + name] = names
-
-    check(
-        "engine",
-        "LLMEngine",
-        from_engine_args="engine_args",
-        collective_rpc="method timeout args",
-        add_request="request_id prompt params",
-        step="",
-        abort_request="request_ids",
-        get_tokenizer="",
-        has_unfinished_requests="",
-        reset_prefix_cache="",
-    )
-    check("client", "InprocClient", shutdown="timeout")
-    check("worker", "NPUWorker", execute_model="scheduler_output", sample_tokens="grammar_output")
-    check(
-        "runner", "NPUModelRunner", execute_model="scheduler_output", sample_tokens="grammar_output"
-    )
-    check(
-        "profiler", None, tensorboard_trace_handler="dir_name worker_name analyse_flag async_mode"
-    )
-    check("groups", None, get_tp_group="", get_dp_group="", get_pp_group="", get_world_group="")
+    require_signatures(functions)
 
     def fields(key, cls):
         return {n.target.id for n in body(key, cls) if isinstance(n, ast.AnnAssign)}

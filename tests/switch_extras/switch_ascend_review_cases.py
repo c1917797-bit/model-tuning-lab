@@ -60,7 +60,7 @@ class Review(unittest.TestCase):
         for side, role in (("source", "old"), ("target", "new")):
             profile = profiles[role]
             profile.pop("synthetic")
-            profile["model"]["framework"] = "isolated-test"
+            profile["model"]["framework"] = "vllm=0.30.0|vllm_ascend=0.30.0|cann=9.2.1"
             profile["baseline"]["dp"] = 4
             profile["hardware"].update(devices=4, tp_group_size=4)
             info = checkpoint.inventory(root / role)

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 import switch_arch
+import switch_ascend_control_pick as pick
 import switch_ascend_references as refs
 import switch_ascend_screen_check as checks
 import switch_ascend_screen_source as screen
@@ -128,14 +129,7 @@ def _treatments(case, configs):
     """Fixed groups consume engine arguments, not the planner's traffic labels."""
 
     def key(cfg):
-        return digest(
-            refs.host.launch.engine_args(
-                case["model"]["name"],
-                cfg,
-                case["chunked_prefill"],
-                cfg["tp"] * cfg["pp"] * cfg["dp"],
-            )
-        )
+        return digest(pick.options(case, cfg))
 
     seen = {key(case["baseline"])}
     for cfg in configs:
@@ -207,6 +201,11 @@ def _assemble(roots, report, policy, listings, catalog, paths):
         for row in result["capacity"].values()
     ):
         return dict(result, action="revise_baseline")
+    state._freeze(roots["target"], case, None, 3, 3)
+    result["source_control"] = pick.propose(old, result["capacity"]["old"], tokens["old"])
+    result["target_control"] = pick.propose(case, result["capacity"]["new"], tokens["new"])
+    if any(result[key]["native_issues"] for key in ("source_control", "target_control")):
+        return dict(result, action="revise_baseline")
     caps = [w["output_tokens"] for w in case["workloads"]]
     sizes = [[{"input_tokens": w["input_tokens"]}] * w["batch"] for w in case["workloads"]]
 
@@ -217,14 +216,13 @@ def _assemble(roots, report, policy, listings, catalog, paths):
 
     if not all(fits(profile, profile["baseline"]) for profile in (old, case)):
         return dict(result, action="revise_screening")
-    result["treatments"] = [
-        cfg for cfg in _treatments(case, result["capacity"]["new"]["candidates"]) if fits(case, cfg)
-    ]
+    # Keep the capacity frontier intact. A single synchronous driver cannot start every layout.
+    configs = (row["config"] for row in result["target_control"]["candidates"])
+    result["treatments"] = list(_treatments(case, configs))
     if not result["treatments"]:
         return dict(result, action="revise_search_space")
     # A config-only catalog cannot attest to the newly added checkpoint pins.
     proposed = deepcopy({**catalog, **report["draft"]["catalog"], "reviewed": False})
-    state._freeze(roots["target"], case, None, 3, 3)
     result.update(
         action="review_inputs",
         case=case,

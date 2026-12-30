@@ -85,6 +85,36 @@ def engine_args(path, cfg, chunked, devices):
     )
 
 
+def sync_issues(options) -> list[str]:
+    """Assess effective options for this one synchronous frontend, without environment reads."""
+    reasons = []
+    # LLMEngine initializes its DP group before engine_core. A single spawned
+    # frontend cannot provide the other ranks, even if it has enough TP workers.
+    if options["data_parallel_size"] != 1:
+        reasons.append("dp_frontends_required")
+    budget = options["max_num_batched_tokens"]
+    context = options["max_model_len"]
+    if not options["enable_chunked_prefill"] and budget < context:
+        reasons.append("unchunked_context_budget")
+    if budget < options["max_num_seqs"]:
+        reasons.append("sequence_budget")
+    if options["long_prefill_token_threshold"] > context:
+        reasons.append("prefill_threshold_context")
+    return reasons
+
+
+def _require_sync(options):
+    issues = sync_issues(options)
+    require(not issues, "incompatible synchronous engine: " + ", ".join(issues))
+    # ParallelConfig falls back to VLLM_DP_* even for an explicit DP size of one.
+    for key, expected in (
+        ("VLLM_DP_SIZE", "1"),
+        ("VLLM_DP_RANK", "0"),
+        ("VLLM_DP_RANK_LOCAL", "0"),
+    ):
+        require(os.getenv(key, expected) == expected, "conflicting DP environment: " + key)
+
+
 def observed(engine, options):
     cfg = engine.vllm_config
     pc, s, c, m = cfg.parallel_config, cfg.scheduler_config, cfg.cache_config, cfg.model_config
@@ -188,6 +218,7 @@ def _child(pipe, job):
             job["expires_unix_ns"] > time.time_ns() and job["scope"] == "ascend",
             "expired execution window",
         )
+        _require_sync(job["options"])
         image = audit_image("/", job["release"])
         require(
             image == job["image"] and sys.version.split()[0] == image["versions"]["python"],
@@ -203,9 +234,9 @@ def _child(pipe, job):
                 == image["sources"][key],
                 "foreign engine source",
             )
-        engine = LLMEngine.from_engine_args(
-            EngineArgs(**job["options"]), enable_multiprocessing=False
-        )
+        args = EngineArgs(**job["options"])
+        _require_sync({k: getattr(args, k) for k in job["options"]})
+        engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
         snap = observed(engine, job["options"])
         tok = engine.get_tokenizer()
         require(tok.eos_token_id in job["stops"], "incompatible EOS")
@@ -287,6 +318,7 @@ class Engine:
             "missing active scheduler ownership or different visibility",
         )
         self.meter.guard()
+        _require_sync(self.job["options"])
         ctx = multiprocessing.get_context("spawn")
         self.pipe, remote = ctx.Pipe()
         self.proc = ctx.Process(target=_child, args=(remote, self.job))

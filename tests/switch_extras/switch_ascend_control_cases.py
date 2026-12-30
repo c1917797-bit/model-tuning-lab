@@ -207,10 +207,20 @@ class SourceControl(unittest.TestCase):
                     k: control.script_id("switch_" + k + ".py") for k in control.calibration.SCRIPTS
                 },
             )
+            start = 1 + 10 * len(original)
             original[name] = dict(
                 contract=contract,
-                lease=dict(lease_sha256=digest([name, 1])),
-                settlement=dict(scope="cpu_test", allocation_sha256=digest([name, 2])),
+                grant=dict(resources=[0, 1, 2, 3], hardware_sha256=self.options["hardware_sha256"]),
+                approval_sha256=digest([name, "test"]),
+                lease=dict(
+                    lease_sha256=digest([name, 1]),
+                    clock_sha256=digest("boot"),
+                    start_ns=start,
+                    end_ns=start + 1,
+                ),
+                settlement=dict(
+                    scope="cpu_test", allocation_sha256=digest([name, 2]), settled_card_ns=4
+                ),
             )
         selection = dict(
             reviewer_sha256=digest(3),
