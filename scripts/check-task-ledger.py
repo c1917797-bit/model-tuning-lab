@@ -7,6 +7,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 FILE=".agents/TASKS.md"
 PROFILES = {"Q32": ("32768", "11%"), "Q64": ("65536", "15%")}
+QUALITY = "LongBenchv2全量503题与达长子集的精度相对损失均<1%"
 
 
 def parse(text):
@@ -45,7 +46,7 @@ def show_goal():
         ident,model,prompt,output,bs,gain,quality=[x.strip() for x in line.strip("|").split("|")]
         if not (model=="Qwen3.8-27B" and (prompt,gain)==PROFILES[ident] and
                 (output,bs)==("512","32") and
-                re.sub(r"\s+", "", quality)=="LongBenchv2全量503题与达长子集答对数均不下降"):
+                re.sub(r"\s+", "", quality)==QUALITY):
             raise ValueError("incomplete goal "+ident)
         print(ident,model,prompt,"in",output,"out","BS"+bs,">="+gain,quality)
 
@@ -54,6 +55,7 @@ def check_objective(text):
     """Check current goal text only. Historical receipts have their own targets."""
     text = re.sub(r"\s+", "", text).replace("％", "%").replace("＜", "<").replace("＞", ">")
     text = text.replace(">=", "≥").replace("<=", "≤").replace("严格小于", "<")
+    text = text.replace("−", "-").replace("×", "*").replace("（", "(").replace("）", ")")
     # Match the active protocol only. Previous runs may be mentioned as history.
     active = "".join(s + "。" for s in re.split(r"[。\n]", text)
                      if not re.match(r"(?:历史|旧版|MTP1旧成绩|MTP1历史)", s))
@@ -64,12 +66,15 @@ def check_objective(text):
         r"(?:仅|只有|只在)B(?:组|臂)?(?:额外|独立|单独)?(?:加载|启用|加|开启)", r"(?:插件|monkeypatch)",
         r"(?<!\d)32K[、,，/和]64K输入", r"(?:固定输出|输出固定)512(?![\dK])", r"BS32(?!\d)",
         rf"中位数(?:要求|为)?32K(?:≥|至少|不低于){PROFILES['Q32'][1]}[、,，/和]"
-        rf"64K(?:≥|至少|不低于){PROFILES['Q64'][1]}", r"精度(?:不降|不下降|无损)",
-        r"(?<!\d)503(?!\d)", r"(?:达到.{0,8}长度|达长|满长|达到档位|达到目标|达标).{0,6}子集",
-        r"(?:各|每)档", r"(?<!平)(?:均|分别|各)(?:要求|须|需)?(?:B≥A|(?:答对数)?(?:不降|不下降|不低于原生))",
+        rf"64K(?:≥|至少|不低于){PROFILES['Q64'][1]}",
+        r"(?:各|每)档LongBenchv2全量503题(?:与|和)(?:达到目标长度的|达长)子集分别比较答对数",
+        r"A为原生答对数[，,]B为插件答对数",
+        r"两组均要求A>0[，,]精度相对损失\(A-B\)/A<1%[，,]按整数100\*\(A-B\)<A判定",
     )
     conflict = (
         r"(?<!\d)(?:10|30)%|(?:精度|准确率)(?:相对)?损失(?:门槛|上限)?(?:为|是)?(?:[<≤]|不超过|小于)\d"
+        r"|(?:精度|准确率|答对数)(?:均|须|必须)?(?:不下?降|无损)|B(?:答对数)?≥(?:0\.99)?A"
+        r"|(?:精度相对损失\(A-B\)/A|100\*\(A-B\))≤|(?:损失|容差)≤?1个?百分点"
         r"|(?:中位数|增益|提升|目标|门槛|启动线)(?:各|均|为|是|≥|至少|不低于)*\d+(?:\.\d+)?%"
         rf"|32K(?:≥|至少|不低于)(?!{PROFILES['Q32'][1]})\d+(?:\.\d+)?%"
         rf"|64K(?:≥|至少|不低于)(?!{PROFILES['Q64'][1]})\d+(?:\.\d+)?%"
@@ -81,7 +86,20 @@ def check_objective(text):
             or re.search(conflict, active, re.I)):
         raise ValueError("check current objective: Qwen3.8-27B BF16 TP4 PC+MTP3, B-only plugin, "
                          "512 output BS32, median output throughput gain >=11% at 32K and >=15% at 64K in "
-                         "three formal pairs each, LongBench v2 B>=A on all 503 and long subset")
+                         "three formal pairs each, LongBench v2 A>0 and 100*(A-B)<A on all 503 and long subset")
+
+
+def check_quality_protocol(goal):
+    """Keep the scoring rule separate from the format518 data-quality check."""
+    protocol = goal.partition("## 共同协议")[2].split("\n## ", 1)[0]
+    normalized = re.sub(r"\s+", "", protocol).replace("−", "-")
+    required = ("原答案提取规则", "128个token上限", "原生答对数A", "插件答对数B",
+                "100*(B-A)/N", "A>0", "100*(A-B)<A", "恰好1%不通过",
+                "本轮内部数据质量检查要求完整可判率≥99%", "原生A/A波动", "归因未定",
+                "原数值与状态门槛保持不变")
+    missing = [term for term in required if term not in normalized]
+    if missing:
+        raise ValueError("check quality protocol: " + ", ".join(missing))
 
 
 def main():
@@ -98,6 +116,7 @@ def main():
     check_objective(tasks["TARGET"][4])
     goal = (ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
     check_objective(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
+    check_quality_protocol(goal)
     handoff = (ROOT/".agents/HANDOFF.md").read_text(encoding="utf-8")
     for doc in (current, handoff):
         check_objective(doc.split("\n## ", 1)[0])
