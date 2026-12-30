@@ -114,7 +114,7 @@ def check_quality_protocol(goal):
                 "正式精度只用公开原版`0shot.txt`", "不得追加提示、改题", "原答案提取规则", "128个token上限", "原生答对数A", "插件答对数B",
                 "100*(B-A)/N", "A>0", "100*(A-B)<A", "恰好1%不通过",
                 "本轮内部数据质量检查要求完整可判率≥99%", "原生A/A波动", "归因未定",
-                "原数值与状态门槛保持不变")
+                "原数值与状态门槛保持不变", "确认插件引入差异后只修复插件B", "保留原生A和原始评测协议")
     missing = [term for term in required if term not in normalized]
     if missing:
         raise ValueError("check quality protocol: " + ", ".join(missing))

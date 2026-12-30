@@ -1,6 +1,8 @@
 """Exercise the independent answer-format check without a model or dataset."""
 import unittest
-from longbench_answer_check import check, one_line, summarize, loss
+from unittest.mock import patch
+from hashlib import sha256
+from longbench_answer_check import BASE, INPUTS, check, original_requests, summarize, loss
 
 
 def run(k):
@@ -8,6 +10,7 @@ def run(k):
     rows = []
     for i in range(503):
         r = dict(id=str(i), number=i+1, n=k*1024-int(i >= m), group="target" if i < m else "short")
+        r["request_sha256"] = sha256(f"fixture-{k}-{i}".encode()).hexdigest()
         for arm in "AB":
             r[arm] = dict(grade="T", pred="C", finish="stop", completion_tokens=8)
         rows.append(r)
@@ -17,10 +20,49 @@ def run(k):
     return dict(profile=k, quality=q)
 
 
-class AnswerChecks(unittest.TestCase):
-    def test_refuse_arbitrary_template(self):
+class OriginalProtocol(unittest.TestCase):
+    def test_unrelated_rows_cannot_claim_public_identity(self):
+        data = run(32)
+        data["template_sha256"] = BASE
         with self.assertRaises(ValueError):
-            one_line(b"wrong")
+            check(data)
+
+
+class AnswerChecks(unittest.TestCase):
+    def setUp(self):
+        # Exercise the real check without storing any dataset examples here.
+        fixtures = {k:original_requests(run(k)["quality"]["paired_items"]) for k in INPUTS}
+        self.enterContext(patch.dict(INPUTS, fixtures))
+
+    def test_same_rewrite_on_both_arms_is_not_a_fix(self):
+        for k in (32, 64):
+            data = run(k)
+            rows = data["quality"]["paired_items"]
+            rows.reverse()
+            self.assertTrue(check(data)["answer_checks_ok"])
+            rows[0]["request_sha256"] = "0"*64
+            with self.assertRaisesRegex(ValueError, "original 0shot"):
+                check(data)
+
+    def test_conflicting_or_missing_provenance(self):
+        for key in ("source_sha256", "template_sha256"):
+            for where in ("root", "quality"):
+                data = run(32)
+                (data if where == "root" else data["quality"])[key] = "0"*64
+                with self.assertRaises(ValueError):
+                    check(data)
+        data = run(64)
+        del data["quality"]["paired_items"][0]["request_sha256"]
+        with self.assertRaises(ValueError):
+            check(data)
+
+    def test_hiding_a_regression_by_swapping_lengths(self):
+        data = run(32)
+        rows = data["quality"]["paired_items"]
+        for key in ("n", "group"):
+            rows[0][key], rows[-1][key] = rows[-1][key], rows[0][key]
+        with self.assertRaises(ValueError):
+            check(data)
 
     def test_coverage_counts_completed_parses_not_just_any_parse(self):
         rows = run(32)["quality"]["paired_items"]
