@@ -6,7 +6,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 FILE=".agents/TASKS.md"
-PROFILES = {"Q32": ("32768", "11%"), "Q64": ("65536", "15%")}
+PROFILES = {"Q32": ("32768", "10%"), "Q64": ("65536", "15%")}
 QUALITY = "LongBenchv2全量503题与达长子集的精度相对损失均<1%"
 
 
@@ -72,7 +72,8 @@ def check_objective(text):
         r"两组均要求A>0[，,]精度相对损失\(A-B\)/A<1%[，,]按整数100\*\(A-B\)<A判定",
     )
     conflict = (
-        r"(?<!\d)(?:10|30)%|(?:精度|准确率)(?:相对)?损失(?:门槛|上限)?(?:为|是)?(?:[<≤]|不超过|小于)\d"
+        r"(?<!\d)(?:11|30)%|(?:精度|准确率)(?:相对)?损失(?:门槛|上限)?(?:为|是)?(?:[<≤]|不超过|小于)\d"
+        r"|(?:达到|提升|≥)10%(?:即|可|即可|就能)?(?:提前)?启动精度"
         r"|(?:精度|准确率|答对数)(?:均|须|必须)?(?:不下?降|无损)|B(?:答对数)?≥(?:0\.99)?A"
         r"|(?:精度相对损失\(A-B\)/A|100\*\(A-B\))≤|(?:损失|容差)≤?1个?百分点"
         r"|(?:中位数|增益|提升|目标|门槛|启动线)(?:各|均|为|是|≥|至少|不低于)*\d+(?:\.\d+)?%"
@@ -81,19 +82,36 @@ def check_objective(text):
         r"|(?:采用|使用|改为|原生|开启|启用|基线|[+＋])MTP1(?!\d)"
         r"|(?:要求|必须|仍需|验收|门槛|目标)逐题零回退|逐题零回退(?:作为|为|是)(?:最终)?(?:验收|门槛)"
     )
+    # A separate strict score is informative. It must not replace the loss limit.
+    rules = active.replace("同时报告B≥A是否成立", "")
     if (not all(term.lower() in active.lower() for term in terms)
             or not all(re.search(pattern, active, re.I) for pattern in required)
-            or re.search(conflict, active, re.I)):
+            or re.search(conflict, rules, re.I)):
         raise ValueError("check current objective: Qwen3.8-27B BF16 TP4 PC+MTP3, B-only plugin, "
-                         "512 output BS32, median output throughput gain >=11% at 32K and >=15% at 64K in "
+                         "512 output BS32, median output throughput gain >=10% at 32K and >=15% at 64K in "
                          "three formal pairs each, LongBench v2 A>0 and 100*(A-B)<A on all 503 and long subset")
+
+
+def check_delivery(text):
+    """Keep the reporting goal distinct from the numerical acceptance rule."""
+    normalized = re.sub(r"\s+", "", text)
+    required = ("同时报告B≥A是否成立", "争取逐题零回退", "两档共用一个独立monkeypatchwheel",
+                "全部通过后交付一份含两组完整命令的HTML报告")
+    if not all(term in normalized for term in required):
+        raise ValueError("check strict score reporting, common wheel and final HTML reproduction instructions")
+
+
+def check_document(text):
+    check_objective(text)
+    check_delivery(text)
 
 
 def check_quality_protocol(goal):
     """Keep the scoring rule separate from the format518 data-quality check."""
     protocol = goal.partition("## 共同协议")[2].split("\n## ", 1)[0]
     normalized = re.sub(r"\s+", "", protocol).replace("−", "-")
-    required = ("原答案提取规则", "128个token上限", "原生答对数A", "插件答对数B",
+    required = ("32K须达到0.10，64K须达到0.15", "首对完整计时的吞吐提升达到15%",
+                "原答案提取规则", "128个token上限", "原生答对数A", "插件答对数B",
                 "100*(B-A)/N", "A>0", "100*(A-B)<A", "恰好1%不通过",
                 "本轮内部数据质量检查要求完整可判率≥99%", "原生A/A波动", "归因未定",
                 "原数值与状态门槛保持不变")
@@ -113,16 +131,21 @@ def main():
     show_goal()
     current=(ROOT/FILE).read_text(encoding="utf-8")
     tasks=parse(current)
-    check_objective(tasks["TARGET"][4])
+    check_document(tasks["TARGET"][4])
     goal = (ROOT/".agents/INFERENCE_GOAL.md").read_text(encoding="utf-8")
-    check_objective(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
+    check_document(goal.split("## 跨周接续", 1)[1].split("\n## ", 1)[0])
     check_quality_protocol(goal)
     handoff = (ROOT/".agents/HANDOFF.md").read_text(encoding="utf-8")
     for doc in (current, handoff):
-        check_objective(doc.split("\n## ", 1)[0])
+        check_document(doc.split("\n## ", 1)[0])
     for skill in ("paper-to-ascend", "ascend-inference-tuning-loop", "ascend-benchmark-evidence"):
         body = (ROOT/".agents/skills"/skill/"SKILL.md").read_text(encoding="utf-8")
-        check_objective(next((line for line in body.splitlines() if "两档最终目标" in line), ""))
+        check_document(next((line for line in body.splitlines() if "两档最终目标" in line), ""))
+    readme = (ROOT/"projects/qwen36-paper-portfolio/README.md").read_text(encoding="utf-8")
+    scope = readme.partition("## 这一轮要证明什么")[2].split("\n## ", 1)[0]
+    check_delivery(scope)
+    if f"32K ≥{PROFILES['Q32'][1]}、64K ≥{PROFILES['Q64'][1]}" not in scope or "100*(A−B) < A" not in scope:
+        raise ValueError("portfolio README has stale performance or quality thresholds")
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)",current):
         if "://" not in link and not (ROOT/FILE).parent.joinpath(link).is_file():
             raise ValueError("missing local evidence "+link)
@@ -143,4 +166,7 @@ def main():
 
 
 if __name__=="__main__":
+    # Match the UTF-8 objective input when Windows redirects the Chinese ledger.
+    if sys.platform == "win32" and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     main()
