@@ -29,6 +29,13 @@ def signed(record, *, decision="defer", rejection=None):
     return dict(observation=record, review=review, review_sha256=digest(review))
 
 
+def retained(record, reviewed="2024-02-29"):
+    item = signed(record, decision="retain")
+    item["review"].update(observed_on="2024-02-28", reviewed_on=reviewed)
+    item["review_sha256"] = digest(item["review"])
+    return item
+
+
 def variant(plan, *, chunk=None, hardware=None):
     out = deepcopy(plan)
     pre = out.pop("preflight")
@@ -162,6 +169,124 @@ class RewriteHistory(unittest.TestCase):
                             for other in others:
                                 self.assertEqual(leader["two"], other["two"])
                                 self.assertGreater(leader["one"], other["one"])
+
+    def test_actual_prefix_and_new_remaining_quote_change_admission_without_a_debit(self):
+        # Original 357-line schedule, byte tokenizer fixture and synthetic clocks.
+        # The completed total looks affordable. The first handoff would not be.
+        costs = self.record["section_costs"]
+        self.assertEqual(costs["closed_ns"], [146688000400, 18096000400, 146568000400, 17976000400])
+        self.assertEqual(costs["failed_ns"], [0] * 4)
+        self.assertEqual(costs["other_ns"], 0)
+        price = paid.example_price(
+            self.plan,
+            prefill_tps=2640000,
+            decode_tps=2640000,
+            startup_ns=0,
+            release_ns=0,
+            group_ns=0,
+        )
+        entry = dict(plan=self.plan, price=price)
+        opts = dict(entries=[entry], reviews=[retained(self.record)], before="2024-03-01")
+        plain = budget.book(**opts)
+        safe = budget.book(**opts, reserve_history=True)
+        key, quote = next(iter(safe["quotes"].items()))
+        base = plain["quotes"][key]["total_ns"]
+        self.assertEqual(base, 329329244544)
+        self.assertLess(sum(costs["closed_ns"]), base)
+        self.assertEqual(quote["total_ns"], base + 613949552)
+        guard = quote["history_reserve"]
+        self.assertEqual((guard["matched"], guard["full"]), (1, 1))
+        self.assertEqual(guard["peak"]["after_sections"], 1)
+        self.assertEqual(guard["peak"]["remaining_ns"], 183255193696)
+        screen = 87040000000
+
+        def replay(book, limit, rows=()):
+            self.f.case["price"].update(card_seconds=limit / 10**9, remaining_card_ns=limit)
+            return self.replay(book, rows, before=opts["before"])
+
+        limit = screen + quote["total_ns"]
+        self.assertEqual(replay(plain, screen + base)["decision"]["action"], "screen")
+        for cap in (screen + base, limit - 1):
+            step = replay(safe, cap)["decision"]
+            self.assertEqual(step["action"], "budget_review")
+            self.assertEqual(step["screen_budget"]["spent_ns"], 0)
+        start = replay(safe, limit)["decision"]
+        self.assertEqual(
+            start["request"]["rewrite_reserve_sha256"], digest(start["rewrite_validation"])
+        )
+        result = replay(safe, limit, [self.f.simulate(start["request"])])
+        self.assertEqual(result["decision"]["action"], "screening_pass")
+        args = dict(limit_ns=quote["total_ns"], decision=result, history_reserves=safe)
+        bill = budget.account(**entry, **args)
+        self.assertEqual((bill["paid_ns"], bill["outstanding_ns"]), (0, base))
+        self.assertIsNone(bill["cost_variance"]["summary"])
+        self.assertFalse(bill["service_evidence"])
+        screens = tasks.screening.example_screen_ledger(
+            self.plan, result, start_ns=self.record["released_ns"] + 1
+        )
+        shared = dict(**entry, **args, screen_ledger=screens)
+        for missing in (0, 1):
+            final = tasks.run(shared, tasks.register(shared, limit - missing))
+            self.assertEqual(final["task"]["prior_shortfall_ns"], missing)
+            self.assertEqual(final["fits_full_protocol"], missing == 0)
+            self.assertEqual(final["task"]["charged_ns"], screen)
+            self.assertEqual(final["outstanding_ns"], base)
+        lease = screens["leases"][0]
+        lease["end_ns"] = lease["start_ns"] + screen // lease["devices"] + 1
+        later = tasks.run(shared, tasks.register(shared, limit))
+        self.assertEqual(later["shortfall_ns"], lease["devices"])
+        self.assertIn("previous_task_budget", later["reasons"])
+        with self.assertRaisesRegex(ValueError, "price at handoff"):
+            budget.account(**self.original, **args)
+        changed = deepcopy(result)
+        changed["decision"]["rewrite_validation"]["total_ns"] = base
+        with self.assertRaisesRegex(ValueError, "handoff"):
+            budget.account(**entry, **dict(args, decision=changed))
+        with self.assertRaisesRegex(ValueError, "after holdout"):
+            self.replay(safe, before="2024-02-29")
+
+    def test_undated_late_different_and_unsplit_charges_cannot_inflate_price(self):
+        day = "2024-03-01"
+        with self.assertRaisesRegex(ValueError, "non-future"):
+            budget.book(self.entries, reserve_history=True)
+        with self.assertRaisesRegex(ValueError, "non-future"):
+            budget.book(self.entries, reserve_history=True, before="9999-12-31")
+        hidden = [retained(self.record, day), signed(self.record)]
+        plain = budget.book(self.entries)
+        opts = dict(before=day, reserve_history=True)
+        self.assertEqual(digest(budget.book(self.entries, reviews=hidden, **opts)), digest(plain))
+        current = budget.book(self.entries, reviews=[retained(self.record)], **opts)
+        mixed = budget.book(self.entries, reviews=[*hidden, retained(self.record)], **opts)
+        self.assertEqual(digest(mixed), digest(current))
+        first, other = current["quotes"].values()
+        self.assertEqual(first["history_reserve"]["margin_ns"], 0)
+        self.assertEqual(other["history_reserve"]["matched"], 0)
+        legacy = dict(self.record, review_code_sha256=history._UNCOSTED)
+        del legacy["section_costs"]
+        old = budget.book([self.original], reviews=[retained(legacy)], **opts)
+        self.assertEqual(old["recall"]["records"][0]["status"], "retain")
+        self.assertEqual(next(iter(old["quotes"].values()))["history_reserve"]["matched"], 0)
+        for bad in ([1, 1], [True, 1, 1, 1], [-1, 0, 0, 0]):
+            row = deepcopy(self.record)
+            row["section_costs"]["failed_ns"] = bad
+            with self.assertRaisesRegex(ValueError, "section costs"):
+                budget.book(self.entries, reviews=[retained(row)], **opts)
+
+    def test_prefix_peak_counts_failures_once_without_splicing_experiments(self):
+        def row(costs, failure):
+            data = dict(closed_ns=costs, failed_ns=failure, other_ns=10**12)
+            return dict(observation=dict(plan_sha256="plan", section_costs=data))
+
+        quote = dict(plan_sha256="plan", total_ns=40)
+        runs = [row([20, 10, 5, 5], [0, 0, 0, 0]), row([1, 18], [0, 0, 8, 0])]
+        history.protect(quote, [10] * 4, runs)
+        self.assertEqual(quote["total_ns"], 50)
+        self.assertEqual(quote["history_reserve"]["full"], 1)
+        self.assertEqual(quote["history_reserve"]["peak"]["failure_ns"], 0)
+        quote = dict(plan_sha256="plan", total_ns=40)
+        history.protect(quote, [10] * 4, runs[1:])
+        self.assertEqual(quote["total_ns"], 47)
+        self.assertEqual(quote["history_reserve"]["peak"]["failure_ns"], 8)
 
     def test_retain_or_defer_all_and_no_future_reviews_in_a_holdout(self):
         single = [self.original]

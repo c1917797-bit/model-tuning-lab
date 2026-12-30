@@ -72,11 +72,15 @@ class PriorGuard(unittest.TestCase):
         )
         args = dict(plan=self.plan, price={}, limit_ns=10)
         manifest = tasks.register(args, 10)
-        quote = dict(stage_ns={key: dict(batches=1, coverage=1) for key in ("front", "comparison")})
+        quote = dict(
+            stage_ns={key: dict(batches=1, coverage=1) for key in ("front", "comparison")},
+            batches=[dict(batch=n) for n in capture.metrics.WIDTHS],
+        )
         original = budget.account
 
         def diagnostic(*args, **kwargs):
             report = original(*args, **kwargs)
+            self.assertTrue(all(b["summary"] is None for b in report["cost_variance"]["batches"]))
             self.assertEqual(report["reasons"], ["diagnostic_only"])
             self.assertFalse(report["eligible_for_review"])
             return dict(report, eligible_for_review=True)

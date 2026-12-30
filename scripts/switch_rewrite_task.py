@@ -325,6 +325,11 @@ def reconcile(
     usable = min(h["limit_ns"] - overhead, bill["limit_ns"] - extra)
     future = bill["outstanding_ns"]
     prior = _prefix(bill, amounts, usable)
+    # A legacy screen may settle above its provisional debit. Preserve the
+    # initial reservation test even after a later, cheaper formal run.
+    validation = decision["decision"]["rewrite_validation"] if decision is not None else {}
+    if "history_reserve" in validation:
+        prior = max(prior, validation["total_ns"] - usable)
     gap = max(0, bill["paid_ns"] + future - usable)
     diagnostic_gap = max(diag["prefix_deficit_ns"], diag["charged_ns"] - diag["limit_ns"])
     flags = [

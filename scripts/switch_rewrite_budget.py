@@ -1,6 +1,7 @@
 """Bind complete switch-validation costs to screen candidates and replay usage prefixes."""
 
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 import time
@@ -13,6 +14,7 @@ import switch_rewrite_abort as abort
 import switch_rewrite_metrics as metrics
 import switch_rewrite_preflight as prep
 import switch_rewrite_usage as usage
+import switch_rewrite_variance as variance
 import switch_rewrite_separation as separation
 import switch_rewrite_task as task
 import switch_screen_prefix as funding
@@ -29,10 +31,21 @@ STEPS = (
 )
 
 
-def _quote(plan, price, report=None):
-    if report is None:
-        workload.check(plan)
-        report = cost.estimate(plan, price)
+def section_costs(bill):
+    """Extract the four ordered charges only after the task ledger reconciles."""
+    steps = bill["cost_variance"]["steps"]
+    return dict(
+        closed_ns=[s["summary"]["actual_ns"] for s in steps if s["summary"] is not None],
+        failed_ns=[s["failure_ns"] for s in steps],
+        other_ns=bill["task"]["charged_ns"] - bill["paid_ns"],
+    )
+
+
+def _amounts(report):
+    return [report["stage_ns"][stage][part] for stage, part in STEPS]
+
+
+def _quote(plan, price, report):
     p = plan["preflight"]
     case, cfg = prep._layout(p["profiles"], "new_optimized")
     arm = plan["arms"]["new_optimized"]
@@ -91,25 +104,34 @@ def _common(plan, price):
 def _review(entries):
     require(type(entries) is list and 1 <= len(entries) <= 129, "need one to 129 priced candidates")
     shared = None
-    quotes = {}
+    quotes, amounts = {}, {}
     runtimes = set()
     for entry in entries:
         require(type(entry) is dict and entry.keys() == {"plan", "price"}, "invalid price entry")
         plan, price = entry["plan"], entry["price"]
-        key, quote = _quote(plan, price)
+        workload.check(plan)
+        report = cost.estimate(plan, price)
+        key, quote = _quote(plan, price, report)
         common = _common(plan, price)
         runtime = plan["arms"][metrics.CANDIDATE]["runtime_sha256"]
         require(key not in quotes and runtime not in runtimes, "duplicate candidate or runtime")
         require(shared is None or shared == common, "different controls, checkpoint or workload")
         shared = common
         quotes[key] = quote
+        amounts[key] = _amounts(report)
         runtimes.add(runtime)
-    return quotes
+    return quotes, amounts
 
 
-def book(entries, *, reviews=None, before=None):
+def book(entries, *, reviews=None, before=None, reserve_history=False):
+    require(type(reserve_history) is bool, "invalid reserve mode")
+    if reserve_history:
+        require(
+            before is not None and cutoff._day(before) <= date.today().isoformat(),
+            "history reserve requires a non-future --before day",
+        )
     reviews = cutoff.visible(reviews, before=before)
-    quotes = _review(entries)
+    quotes, amounts = _review(entries)
     result = dict(
         schema=SCHEMA,
         entries=entries,
@@ -122,6 +144,7 @@ def book(entries, *, reviews=None, before=None):
                 "rewrite_capture",
                 "rewrite_cost",
                 "rewrite_budget",
+                "rewrite_variance",
                 "rewrite_usage",
                 "rewrite_abort",
                 "rewrite_separation",
@@ -150,10 +173,23 @@ def book(entries, *, reviews=None, before=None):
             result["scripts"][name] = script_id("switch_" + name + ".py")
         result["reviews"] = reviews
         result["recall"] = history.recall(reviews, quotes, entries)
+        if reserve_history:
+            result["reserve_before"] = before
+            for key, quote in quotes.items():
+                history.protect(quote, amounts[key], reviews)
     return result
 
 
-def attach(case, policy, items, data):
+def _rebuild(data):
+    return book(
+        data["entries"],
+        reviews=data.get("reviews"),
+        before=data.get("reserve_before"),
+        reserve_history="reserve_before" in data,
+    )
+
+
+def attach(case, policy, items, data, *, before=None):
     """Re-price a private book. Only small summaries appear in public decisions."""
     require(
         isinstance(data, dict)
@@ -162,8 +198,10 @@ def attach(case, policy, items, data):
         and isinstance(case.get("price"), dict),
         "missing or different rewrite reservation",
     )
-    checked = book(data["entries"], reviews=data.get("reviews"))
+    checked = _rebuild(data)
     require(digest(checked) == case[PIN], "rewrite prices or code changed")
+    if "reserve_before" in checked and before is not None:
+        require(checked["reserve_before"] <= cutoff._day(before), "reserve after holdout")
     require(
         "reviews" not in checked or policy["scope"] == "offline",
         "fixed-batch recall is limited to offline planning",
@@ -215,9 +253,18 @@ def attach(case, policy, items, data):
     return checked.get("recall")
 
 
-def _handoff(result, plan, price, report, limit_ns):
+def _handoff(result, plan, price, report, limit_ns, prior=None):
     """Cross-check a replayed joint decision. This does not authenticate its origin."""
     key, quote = _quote(plan, price, report)
+    if prior is not None:
+        frozen = prior.quotes.get(key)
+        require(
+            frozen is not None
+            and frozen["plan_sha256"] == quote["plan_sha256"]
+            and frozen["price_sha256"] == quote["price_sha256"],
+            "different historical plan or price at handoff",
+        )
+        quote = frozen
     step = result["decision"]
     budget = step["screen_budget"]
     rows = result["observations"]
@@ -277,7 +324,7 @@ def _prior_executions(decision, reserves):
     from switch_rewrite_history import PriorExecutions
 
     require(type(reserves) is dict and "reviews" in reserves, "need the private history reserves")
-    checked = book(reserves["entries"], reviews=reserves["reviews"])
+    checked = _rebuild(reserves)
     pin = digest(checked)
     key = decision["best_screened"]
     require(
@@ -345,9 +392,9 @@ def account(
     )
     workload.check(plan)
     quote = cost.estimate(plan, price)
-    if decision is not None:
-        _handoff(decision, plan, price, quote, limit_ns)
     prior = _prior_executions(decision, history_reserves)
+    if decision is not None:
+        _handoff(decision, plan, price, quote, limit_ns, prior)
     prefix = list(receipts)
     used = usage.verify(plan, prefix, ledger, previous=previous) if prefix else None
     require(failures is not None or previous_failures is None, "missing cumulative failure ledger")
@@ -389,7 +436,7 @@ def account(
         reasons.append("invalid_outputs")
     if len(checks) >= 2 and not primary:
         reasons.append("front_failed")
-    amounts = [quote["stage_ns"][stage][part] for stage, part in STEPS]
+    amounts = _amounts(quote)
     n = len(prefix)
     future = sum(amounts[n:])
     gap = max(0, paid + future - limit_ns)
@@ -414,6 +461,7 @@ def account(
         remaining_ns=max(0, limit_ns - paid),
         planned_prefix_ns=sum(amounts[:n]),
         delta_ns=paid - sum(amounts[:n]),
+        cost_variance=variance.audit(quote, used, failed),
         outstanding_ns=future,
         shortfall_ns=gap,
         overrun_ns=max(0, paid - limit_ns),
@@ -565,6 +613,11 @@ def main(argv):
     pack = sub.add_parser("reserves")
     pack.add_argument("--before", help="use only observations already reviewed before YYYY-MM-DD")
     pack.add_argument(
+        "--reserve-history",
+        action="store_true",
+        help="reserve the peak reviewed prefix plus remaining quotes for the exact plan (--before)",
+    )
+    pack.add_argument(
         "--quality",
         type=Path,
         action="append",
@@ -622,6 +675,7 @@ def main(argv):
             [dict(plan=read(p), price=read(r)) for p, r in args.entry],
             reviews=reviews,
             before=args.before,
+            reserve_history=args.reserve_history,
         )
         brief = {PIN: digest(data), "quotes": data["quotes"]}
         if "recall" in data:

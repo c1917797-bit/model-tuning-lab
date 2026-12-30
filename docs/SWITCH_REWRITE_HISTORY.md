@@ -24,6 +24,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite report checked.json secon
 
 ## 2. 独立审核并固定摘要
 
+新版记录中的 `section_costs` 从同一份总账复算。复核每段已结算的正式费用、失败费用与其余用途费用之和等于 `charged_ns`。它可用于[下一轮同计划的费用预留](SWITCH_REWRITE_RESERVE.md)。旧记录只支持原有的历史筛选，不能由总额拆出四段花费。需要新版凭证时从原件重新生成，重新审核，保留旧件和审核摘要。
+
 `--history-out` 写出 `switch-rewrite-observation/v1`，标准输出报告附 `observation_sha256`。审核方应核对原始回执、实际执行身份和整项清单，另交一份 `review.json`。前四项必填，末两项成对提供。若要纳入按日留出的回放，两项日期都必须提供。
 
 | 字段 | 填法 |

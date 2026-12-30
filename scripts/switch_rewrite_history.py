@@ -19,6 +19,7 @@ _FIELDS = (
     "review_code_sha256"
 )
 _PREVIOUS = "c23b245be86962d1553c9b71bb2c07918eed28041d5550cb434b6703f6842374"
+_UNCOSTED = "67279022e0af96c68aa4e1edeae6b66540aa5f2db9b1cba653b00994f95c9bae"
 
 
 def _fields(obj, names):
@@ -95,6 +96,7 @@ def observe(
         account_sha256=cross["account_sha256"],
         task_sha256=task["manifest_sha256"],
         charged_ns=task["charged_ns"],
+        section_costs=cross["section_costs"],
         control=control,
         receipts=[digest(r) for r in receipts],
         proofs=sorted(map(separation.fingerprint, executions.ids | executions.aliases)),
@@ -142,11 +144,33 @@ def _regressions(record):
     return flags
 
 
+def _check_costs(record):
+    """Keep closed receipts, aborts and non-benchmark charges disjoint."""
+    data = record["section_costs"]
+    _fields(data, "closed_ns failed_ns other_ns")
+    closed, failed, other = data["closed_ns"], data["failed_ns"], data["other_ns"]
+    require(
+        type(closed) is list
+        and len(closed) == len(record["receipts"])
+        and all(type(n) is int and n > 0 for n in closed)
+        and type(failed) is list
+        and len(failed) == 4
+        and all(type(n) is int and n >= 0 for n in failed)
+        and not any(failed[len(closed) + 1 :])
+        and type(other) is int
+        and other >= 0
+        and sum(closed) + sum(failed) + other == record["charged_ns"],
+        "invalid historical section costs",
+    )
+
+
 def _checked(entry, claimed):
     _fields(entry, "observation review review_sha256" + (" quality" if "quality" in entry else ""))
     record, review, pin = entry["observation"], entry["review"], entry["review_sha256"]
-    legacy = record.get("review_code_sha256") == _PREVIOUS
-    _fields(record, _FIELDS if legacy else _FIELDS + " clock_sha256 released_ns")
+    version = record.get("review_code_sha256")
+    legacy, costed = version == _PREVIOUS, version == _version()
+    fields = _FIELDS if legacy else _FIELDS + " clock_sha256 released_ns"
+    _fields(record, fields + (" section_costs" if costed else ""))
     cutoff.validate(review)
     if not legacy:
         require(
@@ -168,7 +192,7 @@ def _checked(entry, claimed):
         record["schema"] == SCHEMA
         and record["dataset_sha256"] == workload.SHA256
         and record["scope"] in ("offline_engine", "fixture")
-        and (legacy or record["review_code_sha256"] == _version())
+        and (legacy or version == _UNCOSTED or costed)
         and control in (metrics.CONTROL, metrics.INCUMBENT)
         and type(record["valid_outputs"]) is bool
         and type(record["same_tokenizer"]) is bool
@@ -180,6 +204,8 @@ def _checked(entry, claimed):
         and all(type(record[k]) is list and record[k] for k in ("proofs", "groups")),
         "unbound or incomplete fixed-batch observation",
     )
+    if costed:
+        _check_costs(record)
     flags = _regressions(record)
     rejection = review["quality_rejection_sha256"]
     identities = [
@@ -278,10 +304,44 @@ def recall(reviews, quotes, entries):
     )
 
 
+def protect(quote, amounts, reviews):
+    """Reserve the largest historical debit plus the still-unrun current quote.
+
+    Apply only after recall() verifies all visible records. A prefix is one
+    observation, never a sum of unrelated maxima from different experiments.
+    """
+    base = quote["total_ns"]
+    require(len(amounts) == 4 and sum(amounts) == base, "different four-section quote")
+    peak = base
+    detail = None
+    matched = full = 0
+    for item in reviews:
+        row = item["observation"]
+        if row["plan_sha256"] != quote["plan_sha256"] or "section_costs" not in row:
+            continue
+        data = row["section_costs"]
+        closed, failed = data["closed_ns"], data["failed_ns"]
+        matched += 1
+        full += int(len(closed) == 4)
+        for i in range(len(closed) + 1):
+            # At admission i the earlier attempts at i have already failed.
+            paid, lost, remaining = sum(closed[:i]), sum(failed[: i + 1]), sum(amounts[i:])
+            if paid + lost + remaining > peak:
+                peak = paid + lost + remaining
+                detail = dict(
+                    after_sections=i, closed_ns=paid, failure_ns=lost, remaining_ns=remaining
+                )
+    quote["history_reserve"] = dict(
+        matched=matched, full=full, base_ns=base, margin_ns=peak - base, peak=detail
+    )
+    quote["total_ns"] = peak
+
+
 class PriorExecutions:
     """Keep resource and execution fingerprints out of the public screen report."""
 
     def __init__(self, book):
+        self.quotes = book.get("quotes", {})
         self.proofs = set()
         self.groups = set()
         for item in book["reviews"]:

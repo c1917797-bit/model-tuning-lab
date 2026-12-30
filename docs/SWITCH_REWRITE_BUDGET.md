@@ -6,6 +6,8 @@
 
 ## 先看哪一步能承担完整费用
 
+逐段复核 `cost_variance`。完整四段的净误差接近零，也可能在第一段完成后无力承担剩余三段。离线选点可用 [`--reserve-history --before`](SWITCH_REWRITE_RESERVE.md) 纳入同一计划上次遇到的资金缺口。该预留只约束选点和交接，结算仍按已用租约和未执行部分的原报价。
+
 用同一笔额度做筛选和正式测量时，在生成第一份请求前[冻结任务头部和筛选账本](SWITCH_SCREEN_PREFIX.md)。每轮重算剩余额度，再选择候选。以下未附筛选账本的例子只演示报价与回放下限。带有 `screen_allocation_sha256` 的案例需要同时提供已核对的完整历史和独立摘要。
 
 下文不带资源清单的示例仅核对正式子账。启动下一段须按[整项卡时流程](SWITCH_REWRITE_TASK.md)提供 `--task-manifest`、`--task-sha256` 和所有实际使用的阶段记录。经过筛选时附 `--screen-ledger`。只有完整复核才能同时判断阶段和总额度。正式引擎缺件时返回 `task_unverified`。

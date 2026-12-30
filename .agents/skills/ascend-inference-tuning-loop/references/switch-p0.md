@@ -144,6 +144,10 @@ For a priced switch, [reserve the full fixed-batch protocol](../../../../docs/SW
 before ranking. Pin each checked plan and price with `joint rewrite reserves`,
 replay with `--rewrite-reserves`, and pass the winning decision to `joint rewrite budget`.
 Stop on a deficit. Keep all four widths, both tails and both comparisons in scope.
+For the original `query_rewrite.jsonl`, [check cost errors by batch](../../../../docs/SWITCH_REWRITE_RESERVE.md)
+at 1, 5, 8 and 16. Use `reserves --reserve-history --before YYYY-MM-DD` with independently
+reviewed exact-plan charges for offline planning. Check each partial balance, including
+failed attempts. Keep actual payments separate from the contingency.
 Before a retry, [check the collector clock](../../../../docs/SWITCH_REWRITE_ABORT.md)
 against all releases and completed reviews. Keep independent proof of when the
 actual new lease starts.

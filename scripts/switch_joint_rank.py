@@ -843,7 +843,7 @@ def plan(
     if "rewrite_reserves_sha256" in case or rewrite_reserves is not None:
         from switch_rewrite_budget import attach, control_pin
 
-        recall = attach(case, policy, items, rewrite_reserves)
+        recall = attach(case, policy, items, rewrite_reserves, before=before)
         if recall is not None:
             from switch_rewrite_history import PriorExecutions
 

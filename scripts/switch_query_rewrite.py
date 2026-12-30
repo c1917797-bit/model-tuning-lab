@@ -271,6 +271,7 @@ def report(
         cross = dict(
             bill["separation"],
             account_sha256=digest(bill),
+            section_costs=budget.section_costs(bill) if bill["task"] is not None else None,
             budget_reasons=bill["reasons"],
             shortfall_ns=bill["shortfall_ns"],
             task=bill["task"],

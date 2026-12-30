@@ -112,6 +112,9 @@ class OriginalReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "independent review"):
             self.evaluate(dict(self.expected, review_sha256=q.digest("other")), [OLD])
         changed = dict(self.record, charged_ns=self.record["charged_ns"] + 1)
+        with self.assertRaisesRegex(ValueError, "historical section costs"):
+            self.evaluate(fx.signed(changed, decision="retain"), [OLD])
+        changed["section_costs"] = dict(changed["section_costs"], other_ns=1)
         with self.assertRaisesRegex(ValueError, "replayed outcome"):
             self.evaluate(fx.signed(changed, decision="retain"), [OLD])
 

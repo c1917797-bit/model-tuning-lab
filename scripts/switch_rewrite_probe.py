@@ -133,6 +133,7 @@ def request(
             "rewrite_usage",
             "rewrite_cost",
             "rewrite_budget",
+            "rewrite_variance",
             "rewrite_clock",
             "rewrite_export",
             "rewrite_exposure",
