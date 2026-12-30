@@ -15,6 +15,11 @@ For a cached multi-token continuation, [compare each prefix to a fresh run](../.
 Check hidden outputs, KV, convolution and recurrent state before reusing a path.
 Single-token decode can pass while the second prefill block fails. Keep this
 [tiny CPU counterexample](../../../../docs/SWITCH_READINESS.md) out of service scores.
+On the pinned tiny model, use [prefill-state](../../../../docs/SWITCH_PREFILL_STATE.md)
+to verify cached multi-token blocks in separate native, disabled, enabled and
+restarted workers. Clear each history independently on test caches. Matching
+top-1 tokens alone can miss recurrent drift. Reuse an aligned native schedule
+on ties and keep unobserved lengths open. Never report fewer calls as speedup.
 Keep this matrix after a [branch-local change](../../../../docs/SWITCH_SIGNATURE.md)
 or a [generator capacity fallback](../../../../docs/SWITCH_GRAPH.md).
 Check the [optimization handoff](../../ascend-performance-optimization/references/optimization-contract.md)
