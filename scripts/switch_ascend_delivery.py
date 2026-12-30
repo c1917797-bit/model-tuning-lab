@@ -5,10 +5,14 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "mst-ascend-observers-" + VERSION
 ROOT = Path(__file__).resolve().parent
-MODULES = ("switch_ascend_probe_worker.py", "switch_ascend_profile_worker.py")
+MODULES = (
+    "switch_ascend_probe_worker.py",
+    "switch_ascend_profile_worker.py",
+    "switch_ascend_trace_worker.py",
+)
 README = b"""# Ascend worker instrumentation
 
 This source package is disabled by default. Import never attaches a probe.
@@ -19,6 +23,9 @@ files into framework or system paths. Do not mix the profiling and timing probes
 Only the authorized controller can request worker RPC activation. The timing
 probe attaches before measurement. The profiling probe installs on a separate
 private runner and collects raw exports under the assigned rank directory.
+The logical-state observer is installed on a separate authorized eager session
+with its own input contract and a trusted logical cache reader. It must not be
+attached to benchmark, screening, or quality workers.
 Quality runs use independent rank inspection. Any separately approved
 candidate patch is restricted to the optimized arm and must be disabled
 and verified before engine shutdown. This archive contains no candidate.
@@ -68,6 +75,13 @@ def _contents():
             k: dict(versions=row["versions"], sources=row["sources"]) for k, row in images.items()
         },
         controllers=dict(
+            state=dict(
+                module="switch_ascend_trace_worker",
+                entry="Observer",
+                start="install",
+                stop="release",
+                recovery="release",
+            ),
             timing=dict(
                 module="switch_ascend_probe_worker",
                 entry="dispatch",

@@ -164,6 +164,50 @@ class Host(unittest.TestCase):
             self.assertNotIn("released", proof)
             self.assertEqual(ended, [True])
 
+    def test_quality_preflight_stops_before_authorization_and_rechecks_remaining_budget(self):
+        h = self.host
+        h.quality_timeout = 1500
+        h.sandbox = None
+        h.quality_request = {"spec": {"environment_sha256": digest(h.image)}}
+        job = dict(plan=self.plan, performance=dict(observation={}))
+        contract = dict(plan_sha256=digest(self.plan), pending={"humaneval": "missing_sandbox"})
+        check = dict(
+            feasible=False,
+            status="capacity_exceeded",
+            pending=contract["pending"],
+            request_sha256=digest(h.quality_request),
+            timeout_s=h.quality_timeout,
+            estimated_card_ns=200,
+            estimated_wall_ns=100,
+        )
+        h.quality_plans = {digest(self.plan): check}
+        h.billing.grant.update(expires_unix_ns=200, limit_ns=300)
+        h.billing.assert_released = lambda: dict(settled_card_ns=105)
+        with (
+            patch.object(public, "freeze", return_value=contract),
+            patch.object(public, "collect") as collector,
+            patch.object(host.time, "time_ns", return_value=100),
+        ):
+
+            def blocked(reason):
+                panel = h.public_quality(job, {}, self.root, write=True)
+                self.assertEqual(panel["reason"], reason)
+                self.assertEqual(panel["pending"], contract["pending"])
+                self.assertFalse(panel["public_quality_pass"] or panel["veto"] or panel["passed"])
+                self.assertFalse((self.root / "public").exists())
+                collector.assert_not_called()
+
+            blocked("capacity_exceeded")
+            check.update(feasible=True, status="ready_subset")
+            blocked("authorization_window")
+            h.billing.grant["expires_unix_ns"] += 1
+            blocked("insufficient_card_time")
+            h.billing.grant["limit_ns"] += 5
+            self.assertIsNone(h._quality_admission(contract, h.quality_request)[1])
+            h.quality_timeout += 1
+            with self.assertRaisesRegex(ValueError, "changed public quality preflight"):
+                h.public_quality(job, {}, self.root, write=True)
+
     def test_replay_needs_environment_and_independent_result_pin(self):
         h = self.host
         h.sandbox = None

@@ -72,25 +72,12 @@ def check_inputs(case, references, prompts, encoder):
 
 def preflight(root, case, references, prompts, metadata):
     """Use the tokenizer version and sidecars from the verified fixed workload."""
-    import switch_large_tokens as tokens
+    from switch_ascend_cohort_source import _encoder
 
-    files, hashes = tokens.checkpoint._read(root)
-    config = files["config.json"]
-    text = config.get("text_config", config)
-    special = [
-        {k: v for k, v in obj.items() if k.endswith(("_token_id", "_token_ids"))}
-        for obj in (config, text)
-    ]
-    bundle = {k: v for k, v in hashes.items() if k != "config.json"}
-    require(
-        metadata["config_sha256"] == hashes["config.json"]
-        and metadata["tokenizer_bundle_sha256"] == digest([bundle, special]),
-        "different screening tokenizer",
-    )
-    if "stop_contract" in metadata:
-        encoder = tokens._encode(files, hashes, text, None)
-    else:
-        encoder = tokens.native._encoder(files, text, text["vocab_size"])[0]
+    try:
+        encoder = _encoder(root, case, metadata)[0]
+    except ValueError as exc:
+        raise ValueError("different screening tokenizer or metadata") from exc
     return check_inputs(case, references, prompts, encoder)
 
 

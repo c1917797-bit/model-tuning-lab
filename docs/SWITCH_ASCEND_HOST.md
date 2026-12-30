@@ -11,7 +11,7 @@ python -B -X utf8 scripts/switch_loop.py cycle OLD/config.json NEW/config.json -
 python -B -I -S scripts/switch_ascend_templates.py OLD NEW
 python -B -I -S scripts/switch_ascend_inventory.py ROOTFS
 python -B -X utf8 scripts/switch_ascend_delivery.py --out PRIVATE_NEW_DIR
-python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.0.0.zip --sha256 APPROVED_DIGEST --scripts scripts
+python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst-ascend-observers-1.1.0.zip --sha256 APPROVED_DIGEST --scripts scripts
 ```
 
 [已核对的版本清单](../configs/switch_ascend_images.json)固定两个镜像组合、九个源文件的 SHA-256。现场只读检查覆盖 EngineArgs 字段、调度、引擎、工作进程和采集方法签名。每次启动重新读取清单以及实际引擎与工作进程来源。源码或版本改变需重新审查。
@@ -25,7 +25,7 @@ python -B -X utf8 scripts/switch_ascend_delivery.py --verify PRIVATE_NEW_DIR/mst
 
 ## 生成审核输入
 
-1. 先用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。缺证明先保留工单。
+1. 从[独立原文](SWITCH_ASCEND_COHORT.md)构建筛选负载。缺目标参考时，先单独审核并结算[原生参考采集](SWITCH_ASCEND_REFERENCES.md)。再用[两阶段逐层状态审核](SWITCH_ASCEND_STATE.md)生成未报价工单，绑定实际目标权重、输入 ID、布局和逐层状态要求。需要适配时必须取得对应服务范围的独立证据。缺证明先保留工单。
 2. 用[审核草案生成器](SWITCH_ASCEND_REVIEW.md)为所有候选绑定镜像、观察包、实际配置和独立四档报价。审核方核实旧最优依据和硬件条件，再冻结正式审核摘要。
 3. 报价册与调度初始分配改变了工单身份。按状态审核说明重建筛选阶段的工单和集成绑定，禁止直接复用报价阶段的证明。只有就绪阶段才交由运行器执行。
 
@@ -71,10 +71,12 @@ if __name__ == "__main__":
     )
 ```
 
-1. 默认关闭计算补丁，纯配置时 `patch` 与 `delivery_binding` 均传 `None`。优化补丁须额外提供审核绑定和可信工厂，只能在新优化臂显式开启。[观察包](SWITCH_ASCEND_DELIVERY.md)仅含探针与采集插件。
+1. 默认关闭计算补丁，纯配置时 `patch` 与 `delivery_binding` 均传 `None`。优化补丁须额外提供审核绑定和可信工厂，只能在新优化臂显式开启。[观察包](SWITCH_ASCEND_DELIVERY.md)含 Rank 探针、Profiling 和逐层状态观察器。新版本必须重新冻结运行时摘要。
 2. 宿主在确认授权、有效租约及可见性后启动同步子进程，按真实配置创建引擎，核验生效设置。单机同步 V1、文本、BF16、mp 执行器为当前边界。多 DP、MTP、Graph 和其他组合须实际验证，未支持参数直接拒绝。不得因搜索空间包含参数就认定引擎已支持。每次筛选前后比对工作进程状态。固定批按组首尾和每次实际步进审计，保留逐事件超时检查。
 3. 单次超时仅限制调用。调度方还须外部强制执行总时限、预算和独占。正常关闭先排空，核对引擎退出、进程组消失及租约释放。任何异常保留未结标记，核对本任务的残余进程和实际费用后再恢复。禁止清除他人标记或干预其他任务。
 4. 通过性能四段验收后按[四套公开精度](SWITCH_ASCEND_PUBLIC_QUALITY.md)采集。无[隔离判题器](SWITCH_ASCEND_EVAL.md)时令 `judge=None`，HumanEval 待验。回放还要核对调度目录持有的结果摘要。回归进入同审核条件的否决记录。缺业务标签时始终保留业务待验，所有路径禁止自动部署。
+
+传入公开题集时，宿主先按候选报价执行[逐题容量与时限预检](SWITCH_ASCEND_CONTEXT.md)，在私有目录保存报告，返回 `quality_preflight` 摘要。可独立指定正整数 `quality_timeout_s` 作为每轮质量采集秒数，默认沿用 `timeout_s`。引擎单次调用仍最多 600 秒。授权请求绑定预检摘要及轮次时限。正式采集前再核实剩余窗口与卡时。超限或无法复核时公开集保留待验，不启动该轮，不截题，不妨碍独立性能步骤。授权方必须独立执行硬截止。
 
 ## 复现和验收范围
 

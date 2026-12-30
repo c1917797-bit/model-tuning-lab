@@ -50,8 +50,9 @@ class Delivery(unittest.TestCase):
 import json,sys
 sys.path.insert(0,sys.argv[1])
 import switch_ascend_probe_worker as rank, switch_ascend_profile_worker as profile
+import switch_ascend_trace_worker as trace
 assert not any(k in sys.modules for k in ('torch','torch_npu','vllm','acl','switch_trial'))
-print(json.dumps([rank.code_pin(),profile.code_sha256()]))
+print(json.dumps([rank.code_pin(),profile.code_sha256(),trace.code_pin()]))
 """
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", "-c", program, str(archive / pkg.NAME / "scripts")],

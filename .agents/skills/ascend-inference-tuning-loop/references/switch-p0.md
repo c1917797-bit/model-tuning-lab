@@ -2,9 +2,15 @@
 
 Resume the [campaign](../../../../docs/SWITCH_CAMPAIGN.md) against all three algorithms and ten capabilities.
 For explicitly approved Ascend sessions follow the [host and settlement gates](../../../../docs/SWITCH_ASCEND_HOST.md).
+Select [independent screening texts](../../../../docs/SWITCH_ASCEND_COHORT.md) and obtain any
+missing [native references](../../../../docs/SWITCH_ASCEND_REFERENCES.md) under a separate grant.
+Verify both deterministic passes and release before binding the original case.
+Use [logical state capture](../../../../docs/SWITCH_ASCEND_TRACE.md) only within its supported rank layout.
 Freeze the [state probes](../../../../docs/SWITCH_ASCEND_STATE.md) before constructing the
 [review draft](../../../../docs/SWITCH_ASCEND_REVIEW.md). Rebuild the screening contract after allocation.
 Use both model roots for [public evaluation](../../../../docs/SWITCH_ASCEND_PUBLIC_QUALITY.md).
+Check [full question fit and time](../../../../docs/SWITCH_ASCEND_CONTEXT.md) per candidate
+and recheck remaining card time before collection. Leave over-limit questions pending.
 Verify per-arm templates and screening input IDs before chargeable work. Matching stop IDs alone
 cannot establish identical tokenizers or equivalent rendered prompts.
 Keep MMLU, GSM8K, HumanEval and LongBench-v2 independent of pending business labels.

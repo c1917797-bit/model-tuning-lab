@@ -44,6 +44,9 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "probe",
                     "profile",
                     "screen",
+                    "cohort_source",
+                    "context",
+                    "context_inputs",
                     "settlement",
                     "lease",
                     "templates",
@@ -146,6 +149,31 @@ def _ranks(rows, settings, count):
         "rank topology or scheduler drift",
     )
     return [r["activation_sha256"] for r in rows]
+
+
+def _launch(meter, *, root, options, image, physical, visible, stops, timeout):
+    """Only for a caller that already acquired and audited a private physical lease."""
+    grant = meter.grant
+    meter.guard()
+    require(
+        meter.active
+        and options["model"] == options["tokenizer"] == str(root)
+        and _mapping(physical, visible, grant) == len(grant["resources"]),
+        "unbound private launch",
+    )
+    job = dict(
+        options=options,
+        resources=grant["resources"],
+        physical=physical,
+        visible=visible,
+        scope=grant["scope"],
+        expires_unix_ns=grant["expires_unix_ns"],
+        shutdown_s=min(30, timeout),
+        image=image,
+        release=image["versions"]["vllm_ascend"],
+        stops=stops,
+    )
+    return launch.Engine(meter, job, timeout).launch()
 
 
 class FixedSession:
@@ -293,6 +321,47 @@ class Runtime:
             self.plan["preflight"]["tokens"]["new"],
         )
         self.screen_inputs_sha256 = digest(self.screen_inputs)
+        self.quality_plans = {}
+        if self.quality_request:
+            import switch_ascend_context as context
+
+            entries = data["reserves"]["entries"]
+            reports = context.inspect_entries(
+                entries,
+                self.quality_request,
+                roots=self.roots,
+                sandbox=self.sandbox,
+                timeout_s=self.quality_timeout,
+            )
+            for entry, report in zip(entries, reports):
+                key = digest(entry["plan"])
+                require(
+                    report["plan_sha256"] == key
+                    and key not in self.quality_plans
+                    and report["price_sha256"] == digest(entry["price"]),
+                    "ambiguous public quality price",
+                )
+                pin = digest(report)
+                cycle._record(self.audit_root / (pin + ".json"), report)
+                self.quality_plans[key] = dict(
+                    preflight_sha256=pin,
+                    **{
+                        k: report[k]
+                        for k in (
+                            "status",
+                            "reasons",
+                            "feasible",
+                            "pending",
+                            "request_sha256",
+                            "required_context",
+                            "required_timeout_s",
+                            "timeout_s",
+                            "estimated_wall_ns",
+                            "estimated_card_ns",
+                        )
+                    },
+                )
+            require(len(self.quality_plans) == len(entries), "missing quality preflight")
         self.plan = None
         return self.billing.allocation_for(data["reserves"])
 
@@ -340,26 +409,22 @@ class Runtime:
         role = prep.ROLES[name]
         side = prep.SIDES[role]
         root = self.roots[side]
-        grant = self.billing.grant
         self.billing.guard()
         require(
             self.billing.active and _snapshot(root) == self.snapshots[side],
             "no lease or changed model",
         )
         opts = launch.engine_args(root, config, chunk, self.count)
-        job = dict(
+        return _launch(
+            self.billing,
+            root=root,
             options=opts,
-            resources=grant["resources"],
             physical=self.physical,
             visible=self.visible,
-            scope=grant["scope"],
-            expires_unix_ns=grant["expires_unix_ns"],
-            shutdown_s=min(30, self.timeout),
             image=self.image,
-            release=self.image["versions"]["vllm_ascend"],
+            timeout=self.timeout,
             stops=self.stops[name],
         )
-        return launch.Engine(self.billing, job, self.timeout).launch()
 
     def audit(self, record):
         pin = digest(record)
@@ -547,6 +612,25 @@ class Runtime:
             blocked.add(row["config_sha256"])
         return sorted(blocked)
 
+    def _quality_admission(self, contract, request):
+        check = self.quality_plans[contract["plan_sha256"]]
+        require(
+            check["request_sha256"]
+            == digest({k: v for k, v in request.items() if k not in ("contract_sha256", "paths")})
+            and check["timeout_s"] == self.quality_timeout,
+            "changed public quality preflight",
+        )
+        if not check["feasible"]:
+            return check, check["status"]
+        require(contract["pending"] == check["pending"], "changed public quality availability")
+        bill = self.billing.assert_released()
+        grant = self.billing.grant
+        if check["estimated_wall_ns"] >= grant["expires_unix_ns"] - time.time_ns():
+            return check, "authorization_window"
+        if check["estimated_card_ns"] > grant["limit_ns"] - bill["settled_card_ns"]:
+            return check, "insufficient_card_time"
+        return check, None
+
     def public_quality(self, result, initial, base, *, write):
         import switch_ascend_public_quality as public
         import switch_cycle_quality as quality
@@ -586,6 +670,26 @@ class Runtime:
                 not (folder / "started").exists() and not seal.exists(),
                 "interrupted public quality run, reconcile first",
             )
+            check, reason = self._quality_admission(contract, request)
+            if reason:
+                return dict(
+                    status="business_pending",
+                    business_pending=True,
+                    passed=False,
+                    veto=False,
+                    scope=plan["scope"],
+                    public_status="pending",
+                    public_quality_pass=False,
+                    pending=deepcopy(contract["pending"]),
+                    datasets={},
+                    comparisons={},
+                    quality_evidence=False,
+                    service_evidence=False,
+                    deployment_permitted=False,
+                    contract_sha256=pin,
+                    reason=reason,
+                    preflight=deepcopy(check),
+                )
             if write:
                 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
                 cycle._record(folder / "contract.json", contract)
@@ -597,6 +701,8 @@ class Runtime:
                     review_sha256=self.inputs["review_sha256"],
                     task_sha256=initial["task_sha256"],
                     progress_sha256=result["progress_sha256"],
+                    preflight_sha256=check["preflight_sha256"],
+                    quality_timeout_s=self.quality_timeout,
                 )
                 require(self.authorize(req) == digest(req), "public evaluation denied")
                 with (folder / "started").open("x", encoding="ascii") as f:
@@ -605,7 +711,9 @@ class Runtime:
                     os.fsync(f.fileno())
                 return digest(op)
 
-            callback = quality.bind(self.open_quality, audit=self.audit, timeout_s=self.timeout)
+            callback = quality.bind(
+                self.open_quality, audit=self.audit, timeout_s=self.quality_timeout
+            )
             outcome = public.collect(
                 plan,
                 obs,
@@ -655,6 +763,7 @@ def run(
     patch=None,
     delivery_binding=None,
     quality_request=None,
+    quality_timeout_s=None,
     sandbox=None,
     event_reader=None,
     **bounds,
@@ -666,6 +775,7 @@ def run(
         and callable(approve)
         and type(timeout_s) is int
         and 1 <= timeout_s <= 600
+        and (quality_timeout_s is None or type(quality_timeout_s) is int and quality_timeout_s > 0)
         and bounds.keys()
         <= {
             "max_trials",
@@ -705,6 +815,7 @@ def run(
         patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
     )
     host.quality_request = deepcopy(quality_request)
+    host.quality_timeout = timeout_s if quality_timeout_s is None else quality_timeout_s
     host.sandbox = sandbox
     allocation = host.prepare()
     try:
@@ -725,6 +836,8 @@ def run(
             ),
         )
         result["settlement"] = meter.assert_released()
+        if host.quality_plans:
+            result["quality_preflight"] = deepcopy(host.quality_plans)
         result["deployment_permitted"] = False
         return result
     except BaseException:
