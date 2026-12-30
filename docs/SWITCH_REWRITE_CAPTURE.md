@@ -6,6 +6,8 @@
 
 ## 接入方式
 
+已有可信本地运行器时，可以复用[引擎适配器](SWITCH_REWRITE_ENGINE.md)处理每轮启动、逐 Rank 身份、流式生成、异常释放与回退复核。该入口沿用整项预算与任务顺序。仅有本地检查点时，使用[双模型 CPU 诊断](SWITCH_PAIR_AUTO.md)的逐 token 路径。
+
 引擎采集使用[核对过分词、权重与容量的计划](SWITCH_REWRITE_PREFLIGHT.md)。普通 `plan.json` 只能用于规划。采集前在独立的可用性检查中确认每个后端都能提供真实的输入 ID 和逐 token 事件。
 
 正式任务按[整项额度](SWITCH_REWRITE_TASK.md)逐次准备经审核的 `inputs`。下例只展示一次已授权回调。输入包含 `plan`、`price`、`limit_ns`、`task_manifest`、`task_sha256`、全部已完成的 `receipts` 和对应的累计账本。使用过筛选时还需 `decision` 和 `screen_ledger`，使用过独立诊断时带上 `diagnostic` 及相应摘要。

@@ -15,6 +15,7 @@ import tempfile
 import time
 
 import switch_pair_risk as risk
+import switch_auto_live as live
 import switch_rewrite_dataset as dataset
 from switch_rewrite_metrics import _distribution
 from switch_trial import digest, require, script_id
@@ -61,10 +62,11 @@ def _capture(generate, batch, limit):
     return group
 
 
-def _check(group, width, limit):
+def _check(group, width, limit, *, keys=None, events=None, requests=None):
     require(
         type(group) is dict
-        and group.keys() == {"wall_ns", "rows"}
+        and group.keys() in ({"wall_ns", "rows"}, {"wall_ns", "rows", "events"})
+        and (events is None or ("events" in group) is events)
         and type(group["wall_ns"]) is int
         and 0 < group["wall_ns"] < 2**63
         and type(group["rows"]) is list
@@ -86,6 +88,8 @@ def _check(group, width, limit):
             and (r["answer_sha256"] != _sha("") or r["empty"]),
             "invalid first token, output count or stop flag",
         )
+    if "events" in group:
+        live.check(group, keys, requests=requests)
 
 
 def _stats(groups):
@@ -130,8 +134,8 @@ def _batch(main, tail, rounds, prompts, seen, limit):
     runs, measured, reasons = [], [], set()
     for i, groups in enumerate(rounds):
         require(type(groups) is list and len(groups) * width == len(keys), "incomplete CPU round")
-        for g in groups:
-            _check(g, width, limit)
+        for j, g in enumerate(groups):
+            _check(g, width, limit, keys=keys[j * width : (j + 1) * width])
         primary = groups[: len(main["groups"])]
         if i:
             measured.extend(primary)
@@ -194,6 +198,8 @@ def _report(arm, workload, limit, measurements):
         for main, tail, rounds in zip(workload["batches"], workload["coverage"], measurements)
     ]
     reasons = [f"batch{b['batch']}.{why}" for b in batches for why in b["reasons"]]
+    modes = {"events" in g for batch in measurements for run in batch for g in run}
+    require(len(modes) == 1, "mixed live and synchronous CPU measurements")
     data = dict(
         arm=arm,
         scope="cpu_diagnostic",
@@ -217,6 +223,8 @@ def _report(arm, workload, limit, measurements):
         old_best=False,
         rank_steps_checked=False,
     )
+    if True in modes:
+        data["timing"] = "live_token_ids"
     return dict(data, record_sha256=digest(data))
 
 
@@ -319,6 +327,9 @@ def resume(
     max_calls=None,
     widths=None,
     expected_sha256=None,
+    event_timeout_s=None,
+    requests=None,
+    observe=None,
 ):
     """Resume one arm in a private local directory. Budget counts attempts, including failures.
 
@@ -327,12 +338,22 @@ def resume(
     With max_calls=0 only inspect an existing journal. No result is service evidence.
     """
     allowed = dataset.WIDTHS if widths is None else widths
+    timed = event_timeout_s is not None
     require(
         arm in ARMS
         and type(max_tokens) is int
         and 0 < max_tokens < 2**31
         and (max_calls is None or (type(max_calls) is int and max_calls >= 0))
         and (max_calls == 0 or callable(generate))
+        and (observe is None or (timed and callable(observe)))
+        and (
+            not timed
+            or (
+                type(event_timeout_s) is int
+                and event_timeout_s > 0
+                and (max_calls == 0 or type(requests) is dict)
+            )
+        )
         and bound_sha(binding_sha256)
         and (expected_sha256 is None or bound_sha(expected_sha256))
         and type(allowed) in (tuple, list)
@@ -355,6 +376,8 @@ def resume(
         repeats=REPEATS,
         warmups=1,
     )
+    if timed:
+        header["event_timeout_s"] = event_timeout_s
     folder = Path(folder)
     require(
         not str(folder).startswith(("//", "\\\\")) and not folder.is_symlink(),
@@ -379,16 +402,19 @@ def resume(
     errors = dict.fromkeys(groups)
     totals = {w: ((dataset.ROWS + w - 1) // w) * (1 + REPEATS) for w in groups}
     cursor = 0
+    halted = False
     for index, path in enumerate(entries[1:], 1):
         body, next_pin = _read(path)
         w = body.get("batch")
         require(type(w) is int and w in groups, "invalid CPU progress batch")
-        position, _ = _position(index, pin, w, len(groups[w]), workload)
+        position, keys = _position(index, pin, w, len(groups[w]), workload)
         error, measurement = body.pop("error_type", False), body.pop("measurement", False)
         require(digest(body) == digest(position), "CPU batch prefix, round or slot mismatch")
         if error is None:
-            _check(measurement, w, max_tokens)
+            _check(measurement, w, max_tokens, keys=keys, events=timed, requests=requests)
             groups[w].append(measurement)
+            if observe and observe(w, len(groups[w]) - 1, measurement):
+                halted = True
         else:
             require(error in _ERRORS and measurement is None, "invalid CPU failure")
         errors[w] = error
@@ -397,7 +423,7 @@ def resume(
     require(expected_sha256 is None or pin == expected_sha256, "CPU progress pin mismatch")
 
     attempts = []
-    while max_calls is None or len(attempts) < max_calls:
+    while not halted and (max_calls is None or len(attempts) < max_calls):
         order = dataset.WIDTHS[cursor:] + dataset.WIDTHS[:cursor]
         w = next((w for w in order if w in allowed and len(groups[w]) < totals[w]), None)
         if w is None:
@@ -405,7 +431,12 @@ def resume(
         index = max(len(entries), 1) + len(attempts)
         position, keys = _position(index, pin, w, len(groups[w]), workload)
         try:
-            measurement = _capture(generate, [prompts[k] for k in keys], max_tokens)
+            texts = [prompts[k] for k in keys]
+            if timed:
+                measurement = generate(texts, keys, workload["prompts"], max_tokens)
+                _check(measurement, w, max_tokens, keys=keys, events=True, requests=requests)
+            else:
+                measurement = _capture(generate, texts, max_tokens)
         except Exception as exc:
             # Never persist arbitrary exception text or an untrusted class name.
             name = type(exc).__name__
@@ -418,6 +449,8 @@ def resume(
         body = dict(position, error_type=errors[w], measurement=measurement)
         pin = _publish(folder, index, body)
         attempts.append(_attempt(position, errors[w], measurement))
+        if measurement and observe and observe(w, len(groups[w]) - 1, measurement):
+            halted = True
         cursor = dataset.WIDTHS.index(w) + 1
 
     batches, measurements = [], []
@@ -489,7 +522,9 @@ def compare(arms):
     for arm in ARMS:
         raw = arms[arm]
         require(
-            type(raw) is dict and raw.get("max_tokens") == arms[ARMS[0]].get("max_tokens"),
+            type(raw) is dict
+            and raw.get("max_tokens") == arms[ARMS[0]].get("max_tokens")
+            and raw.get("timing") == arms[ARMS[0]].get("timing"),
             "inconsistent token cap",
         )
         check = _report(arm, workload, raw.get("max_tokens"), raw.get("measurements"))

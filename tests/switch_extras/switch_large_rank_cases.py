@@ -2,7 +2,9 @@
 
 from contextlib import contextmanager
 import json
+from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -64,6 +66,36 @@ class LargeRank(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "admitted transition"):
                 large.rank(self.case, invalid, self.gate.target.parent / "does-not-exist")
+
+    def test_operator_generation_uses_real_graph_and_never_arms_a_patch(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = Path(work) / "op"
+            job = dict(out=out, catalog=fx.joint.DEMO / "catalog.json")
+
+            def propose(trace, **inputs):
+                return large.rank(self.case, self.entry, trace, operator_review=job, **inputs)
+
+            comm = propose(COMM)
+            self.assertEqual(comm["operator_review"]["action"], "keep_joint_decision")
+            unknown = propose(COMPUTE)
+            self.assertEqual(
+                unknown["operator_review"]["action"], "require_critical_path_and_source_map"
+            )
+            self.assertFalse(out.exists())
+            batch = propose(COMPUTE, events=EVENTS, model=MODEL)
+            proposal = batch["operator_review"]
+            self.assertEqual(proposal["action"], "review_patch_binding")
+            self.assertTrue(proposal["synthetic"])
+            self.assertTrue(proposal["oracle"]["rollback"])
+            self.assertTrue(proposal["oracle"]["intentional_corruption_rejected"])
+            self.assertFalse(
+                proposal["deployment_permitted"] or batch["operator_change_authorized"]
+            )
+            self.assertNotIn("operator_sha256", batch["next_request"]["treatment"])
+            self.assertTrue((out / "operator-0").is_dir())
+            self.assertFalse((out / "delivery").exists())
+            with self.assertRaises(FileExistsError):
+                propose(COMPUTE, events=EVENTS, model=MODEL)
 
     def test_no_service_patch_or_foreign_receipt(self):
         policy = fx.joint.defaults(self.case, fx.joint.trace(COMPUTE, 4, self.case["baseline"]))

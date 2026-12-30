@@ -173,6 +173,55 @@ def _after(case, source, before, result, receipt, path, events, model):
     return dict(comparison, evidence_sha256=current["evidence_sha256"])
 
 
+def _operator_review(job, case, profile, policy, model, decision):
+    """Reuse the graph/codegen path without installing or inserting a treatment."""
+    require(
+        type(job) is dict
+        and "out" in job
+        and job.keys() <= {"out", "catalog", "config", "binding"},
+        "expected private operator review inputs",
+    )
+    if decision["action"] != "screen" or profile["dominant"] != "compute":
+        return dict(action="keep_joint_decision")
+    if profile["source"] in ("arrival_msprof", "rewrite_msprof"):
+        return dict(action="review_instrumented_site")
+    bound = switch_traffic.opportunity(profile, policy)
+    if not bound.get("known"):
+        return dict(action="require_critical_path_and_source_map")
+    if bound["cannot_reach"] or bound["removable_upper"] <= 0 or not bound["exposed"]:
+        return dict(action="insufficient_operator_opportunity")
+    if not model or not job.get("catalog"):
+        return dict(action="map_source_and_catalog")
+    require(
+        hashlib.sha256(model.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        == bound["source"]["sha256"],
+        "different critical path source",
+    )
+    catalog = _input(job["catalog"])
+    config = _input(job["config"]) if job.get("config") else None
+    require(
+        config is not None or profile["hotspots"][0]["label"] != "rms_norm_gated",
+        "need target hybrid configuration",
+    )
+    if config is not None:
+        require(
+            hashlib.sha256(config.read_bytes()).hexdigest() == case["model"]["config_sha256"],
+            "wrong operator model configuration",
+        )
+    out = _local(job["out"])
+    for folder in reversed(out.parents):
+        require(_ordinary(folder), "expected private output parent")
+    out.mkdir(mode=0o700, exist_ok=False)
+    result = joint.operator(out, profile, model, catalog, config, job.get("binding"))
+    return dict(
+        result,
+        deployment_permitted=False,
+        synthetic=profile["synthetic"],
+        profile_sha256=profile["evidence_sha256"],
+        catalog_sha256=hashlib.sha256(catalog.read_bytes()).hexdigest(),
+    )
+
+
 def rank(
     case,
     transition,
@@ -184,6 +233,10 @@ def rank(
     receipts=(),
     after=None,
     after_events=None,
+    rewrite_reserves=None,
+    screen_allocation=None,
+    screen_allocation_sha256=None,
+    operator_review=None,
 ):
     """Rebuild the ranking and verify every earlier offline request and receipt."""
     _admitted(case, transition)
@@ -237,7 +290,19 @@ def rank(
                 )
     require(profile["observed_ranks"] == count, "incomplete profile ranks")
     opts = _bind(case, transition, profile, policy, capture)
-    result = switch_joint_rank.plan(case, space, profile, opts, receipts)
+    diagnostic = linked and screen_allocation is not None
+    result = switch_joint_rank.plan(
+        case,
+        space,
+        profile,
+        opts,
+        receipts,
+        rewrite_reserves=rewrite_reserves,
+        screen_allocation=screen_allocation,
+        screen_allocation_sha256=screen_allocation_sha256,
+        screen_diagnostic=source if diagnostic else None,
+        screen_model=model if diagnostic else None,
+    )
     decision = result["decision"]
     comparison = None
     if after is not None:
@@ -253,6 +318,15 @@ def rank(
         )
     return dict(
         result,
+        **(
+            {
+                "operator_review": _operator_review(
+                    operator_review, case, profile, opts, model, decision
+                )
+            }
+            if operator_review is not None
+            else {}
+        ),
         schema="switch-large-rank/v1",
         action=decision["action"],
         next_request=decision.get("request"),
@@ -271,6 +345,7 @@ def rank(
         transition_sha256=digest(transition),
         receipts_sha256=list(map(digest, receipts)),
         result_sha256=digest(result),
+        **({"joint_keys": sorted(result)} if rewrite_reserves is not None else {}),
         enumerated=space["evaluated"],
         feasible=len(space["candidates"]),
         rejected=space["rejected"],

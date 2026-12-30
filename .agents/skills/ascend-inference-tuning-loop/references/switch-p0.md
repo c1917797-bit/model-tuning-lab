@@ -1,7 +1,15 @@
 # Model switch P0
 
-For two dense Qwen3.5-family text checkpoints, including the Qwen3.6 27B
-to Qwen3.8 27B study, first run the [automatic CPU comparison](../../../../docs/SWITCH_PAIR_AUTO.md).
+Start implementation with the smallest check that can change the next decision.
+Use local fixtures for routing, event timing, veto, release and recovery. Reserve
+full checkpoints for questions such as actual layout, working set or calibration.
+Stop an exploratory run once its question is answered. Keep the four fixed
+widths mandatory for formal performance claims. A long CPU sweep is never a
+prerequisite for implementing the executor. See [the 27B study](../../../../docs/SWITCH_CPU_STUDY.md).
+
+For two dense Qwen3.5-family text checkpoints, including Qwen3.6 27B
+to Qwen3.8 27B, use the [automatic CPU comparison](../../../../docs/SWITCH_PAIR_AUTO.md)
+when the task calls for local generation.
 Use `python -B -X utf8 scripts/switch_pair_auto.py OLD NEW --out PRIVATE_DIR`
 where both weights already reside, on a CPU-only build. Reuse the private
 directory for the same study. No caller-authored case or measured records
@@ -14,6 +22,16 @@ memory is tight. Keep the actual batch width, the original inputs and output
 cap. Record precise work completed per width and whether it is warmup.
 Use `--max-groups` per arm and `--widths` to advance a subset, preserving the
 same output directory. Recover partial journals before repeating measurements.
+For actual per-slot timings set `--event-timeout-s SECONDS`. Keep that
+deadline and timing method fixed. Stop on empty, capped or changed candidate
+answers. Store the veto and check the failing group before retrying.
+Use the [budgeted engine adapter](../../../../docs/SWITCH_REWRITE_ENGINE.md)
+only with an independently authorized, instrumented runtime.
+For a screened configuration use [large-model dispatch](../../../../docs/SWITCH_LARGE_DISPATCH.md)
+to recompute the selection, price and section before any activation. For a
+mapped critical compute gap, request [offline operator review](../../../../docs/SWITCH_READINESS.md)
+from the same ranking code. Check the original source, model and rollback.
+Do not treat generated code as a deployed patch.
 Never block small widths on a larger one, promote incomplete business results,
 or compare low-peak timings as if they were the original eager implementation.
 Use [offline intake](../../../../docs/SWITCH_PAIR_RUN.md) for other supported

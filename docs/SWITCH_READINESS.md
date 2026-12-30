@@ -1,5 +1,7 @@
 # 自进化模型适配 Agent 目前能承担什么
 
+[27B 低峰值与两轮反馈](SWITCH_CPU_STUDY.md)补充了真实权重的负收益案例。[双模型入口](SWITCH_PAIR_AUTO.md)新增逐 token 采集与中断恢复。[固定批引擎适配](SWITCH_REWRITE_ENGINE.md)负责调用已授权运行器、校验逐 Rank 激活和退出。尚无该检查点对的正式服务精度、吞吐和回退结论。以下记录保留各自的测量条件。
+
 [换模经验表](../.agents/skills/ascend-inference-tuning-loop/references/switch-lessons.md)把接入、调优、反例、证据边界和回退接入维护者 Skill。新增[MTP 与视觉分支核验](SWITCH_AUXILIARY.md)及[目标观测校准](SWITCH_TARGET_UPDATE.md)。[四组 CPU 对照](SWITCH_GDN_CONTROLS.md)仍保留原生。下方各次复核均保留当时的数字和结论。
 
 [长期目标](SWITCH_GOAL.md) · [统一入口](SWITCH_JOINT.md) · [验收标准](SWITCH_P0.md) · [换模前核验](SWITCH_CHECKPOINT.md)
@@ -11,6 +13,12 @@
 [GDN 配对筛查](SWITCH_GDN_SCREEN.md)从上述两个热点各选出一项独立改动。在相同的短输入、随机小模型和单线程 CPU 上，Prefill 候选使输出吞吐的配对变化中位数达到 +26.76%，Decode 候选为 −1.70%。前者进入[独立复核](SWITCH_GDN_HOLDOUT.md)。5 个输入 token 的新提示吞吐提升 23.99%，平均解码间隔却增加 7.15%。八个长度中五个命中，三个回退，未找到通过全部门槛的长度。两项均保持关闭。
 
 **建议先把它用作维护者的离线决策助手。** 给定可信制品、已审实现清单、硬件约束、工作负载和可用证据，系统能排除不兼容的复用、选择接入方案、缩小试验范围并回放。要证明能自主接入新架构、精度不退且比老模型更快，还缺真实模型和可比服务证据。服务执行、授权、工单审阅和证据采纳仍需要外部环节。
+
+## 从排序到执行
+
+1. 用[大模型决策入口](../scripts/switch_large_rank.py)复核模型接入、已有画像和原始候选回执。内存、通信、排队优先沿用配置分支。选项 `operator_review` 仅在受信本地 Python 调用中开启，默认关闭。
+2. 计算受限时，在原调用中传 `events`、`model` 和 `operator_review=dict(out=unused_private_path, catalog=reviewed_catalog_path)`。门控归一化另传入字典字段 `config` 指向目标配置。程序在归因可信、理论上有改善空间时复用图覆盖、算子生成与 CPU 数值回退校验。需要打包时使用经审核的 `binding`。输出位置须是尚未创建的私有目录。未知或未映射的热点保留待审，不自动写入推理框架。见[计算与通信分流测试](../tests/switch_extras/switch_large_rank_cases.py)。
+3. 配置方案可以经[大模型派发入口](SWITCH_LARGE_DISPATCH.md)重建验证计划并交给[引擎适配器](SWITCH_REWRITE_ENGINE.md)。保留筛查、授权、预算、激活、释放和回退检查。算子生成物不进入这一配置通道。业务精度另需独立质量集，默认不发布任何候选。
 
 ## 三项核心算法
 

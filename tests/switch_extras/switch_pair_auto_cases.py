@@ -1,5 +1,6 @@
 """End-to-end CPU generation from two local binary hybrid models."""
 
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import tempfile
@@ -208,16 +209,15 @@ class ActivePair(unittest.TestCase):
         runner.model.preflight.assert_not_called()
         runner.generate.assert_not_called()
 
-    def test_partial_business_resumes_per_width_and_reuses_timing_journal(self):
-        from contextlib import contextmanager
+    @contextmanager
+    def _business(self, *, allow=True):
         from types import SimpleNamespace
-        import switch_auto_review as review
 
         app = self.app
         for d, seed in ((self.src, 723), (self.dst, 724)):
             fx.make_bundle(d, seed=seed)
         widths = []
-        allow = False
+        state = SimpleNamespace(allow=allow)
         measures = []
 
         class Fake:
@@ -239,7 +239,7 @@ class ActivePair(unittest.TestCase):
 
             def generate(self, prompts, cap):
                 widths.append(len(prompts))
-                if len(prompts) == 16 and not allow:
+                if len(prompts) == 16 and not state.allow:
                     raise MemoryError("isolated width")
                 return [dict(text="ok", token_count=1, stop=True, first_ns=1) for _ in prompts]
 
@@ -261,6 +261,13 @@ class ActivePair(unittest.TestCase):
             patch.object(app.cpu, "choose", return_value="native"),
             patch.object(app.cpu, "open_model", opened),
         ):
+            yield run, widths, measures, state
+
+    def test_partial_business_resumes_per_width_and_reuses_timing_journal(self):
+        import switch_auto_review as review
+
+        app = self.app
+        with self._business(allow=False) as (run, widths, measures, state):
             one = run(max_groups=4)
             self.assertEqual(one["record"]["action"], "business_blocked")
             self.assertEqual(widths, [1, 5, 8, 16] * 3)
@@ -268,7 +275,7 @@ class ActivePair(unittest.TestCase):
             self.assertEqual(one["record"]["fresh_forwards"], 8)
             self.assertFalse(app.summary(one)["business_measured"])
             self.assertEqual(list(app._priors([one])), [])
-            allow = True
+            state.allow = True
             two = run(max_groups=1, widths=[16])
             self.assertEqual(two["record"]["action"], "business_partial")
             self.assertEqual(two["record"]["fresh_forwards"], 0)
@@ -297,6 +304,122 @@ class ActivePair(unittest.TestCase):
             (folder / "study-00000000" / "new_native" / "00000005.json").unlink()
             with self.assertRaises((ValueError, OSError)):
                 run(max_groups=1)
+
+    def test_review_pinned_receipt_rejects_missing_middle_group_before_next_call(self):
+        import switch_auto_review as review
+
+        with self._business() as (run, widths, _, _):
+            first = run(max_groups=3)
+            folder = next(self.out.iterdir())
+            root = folder / "study-00000000" / "new_native"
+            receipt = folder / "00000000.json"
+            saved = receipt.read_bytes()
+            for change in ("count", "status", "attempt", "binding"):
+                altered = json.loads(saved)
+                snapshot = altered["record"]["progress"]["new_native"]
+                if change == "count":
+                    snapshot["batches"][0]["completed_groups"] += 1
+                elif change == "status":
+                    snapshot["status"] = "complete"
+                elif change == "attempt":
+                    snapshot["attempts"][1]["token_counts"][0] += 1
+                else:
+                    snapshot["binding_sha256"] = "a" * 64
+                altered["sha256"] = self.app.digest(altered["record"])
+                receipt.write_text(json.dumps(altered), encoding="utf-8")
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    review.review(folder)
+            receipt.write_bytes(saved)
+            middle = root / "00000001.json"
+            middle.unlink()
+            with self.assertRaises((ValueError, OSError)):
+                review.review(folder, expect=first["sha256"])
+            with self.assertRaises((ValueError, OSError)):
+                run(max_groups=1)
+            self.assertEqual(len(widths), 9)
+
+    def test_completed_measurements_must_match_journal_even_with_recomputed_business(self):
+        import switch_auto_review as review
+
+        app = self.app
+        # A small synthetic schedule keeps this file-level test separate from the
+        # full 1,988-group corpus test in switch_auto_workload_cases.
+        prompts = {app.digest(i): "sample" for i in range(81)}
+        with self._business() as (run, _, _, _):
+            prepared = app._prepare(dict(source=self.src, target=self.dst))
+            with (
+                patch.object(app, "_prepare", return_value=prepared),
+                patch.object(app.dataset, "corpus", return_value=prompts),
+                patch.object(app.dataset, "SHA256", app.digest(prompts)),
+                patch.object(app.dataset, "ROWS", 81),
+                patch.object(app.dataset, "COMMON", 80),
+            ):
+                receipt = run()
+                folder = next(self.out.iterdir())
+                row = receipt["record"]
+                self.assertTrue(review.review(folder)["records"][0]["business_measured"])
+                data = row["raw_business"]["old_native"]["measurements"]
+                data[1][0][0]["wall_ns"] += 1
+                row["raw_business"]["old_native"] = app.workload._report(
+                    "old_native", app.dataset._workload(prompts), row["context"]["max_tokens"], data
+                )
+                row["business"] = app.workload.compare(row["raw_business"])
+                receipt["sha256"] = app.digest(row)
+                (folder / "00000000.json").write_text(json.dumps(receipt), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "measurements differ"):
+                    review.review(folder)
+
+    def test_retry_after_business_interrupt_preserves_verified_frontier(self):
+        import switch_auto_review as review
+
+        def stop(phase):
+            if phase == "fixed_new_optimized":
+                raise OSError("transient interruption")
+
+        with self._business() as (run, widths, measures, _):
+            with self.assertRaises(OSError):
+                run(max_groups=2, notify=stop)
+            folder = next(self.out.iterdir())
+            first = json.loads((folder / "00000000.json").read_bytes())
+            self.assertEqual(first["record"]["action"], "incomplete")
+            self.assertFalse(list(self.app._priors([first])))
+            row = run(max_groups=1)["record"]
+            self.assertEqual(row["session"], 0)
+            self.assertEqual(widths, [1, 5, 8, 1, 1])
+            self.assertEqual(len(measures), 8)
+            self.assertEqual(row["progress"]["new_native"]["last_index"], 3)
+            self.assertEqual(review.review(folder)["records"][-1]["action"], "business_partial")
+
+    def test_drift_during_interruption_cannot_reuse_old_groups_even_after_restore(self):
+        with self._business() as (run, widths, measures, _):
+            path = self.dst / "config.json"
+            original = path.read_bytes()
+
+            def stop(phase):
+                if phase == "fixed_new_optimized":
+                    path.write_bytes(original + b" ")
+                    raise OSError("interrupted during model change")
+
+            with self.assertRaises(OSError):
+                run(max_groups=2, notify=stop)
+            path.write_bytes(original)
+            row = run(max_groups=1)["record"]
+            self.assertEqual(row["session"], 1)
+            self.assertEqual(widths, [1, 5, 1, 1, 1])
+            self.assertEqual(len(measures), 16)
+            self.assertEqual(row["progress"]["new_native"]["last_index"], 1)
+
+    def test_receipt_write_failure_never_publishes_invalid_json_or_clobbers(self):
+        app = self.app
+        row = dict(sequence=0)
+        with patch.object(app.json, "dump", side_effect=OSError("interruption")):
+            with self.assertRaises(OSError):
+                app._store(self.root, row)
+        self.assertFalse((self.root / "00000000.json").exists())
+        first = app._store(self.root, row)
+        with self.assertRaises(FileExistsError):
+            app._store(self.root, dict(row, changed=True))
+        self.assertEqual(json.loads((self.root / "00000000.json").read_bytes()), first)
 
     def test_budget_and_width_validation_before_intake(self):
         for opts in (

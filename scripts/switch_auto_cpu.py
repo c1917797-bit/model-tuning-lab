@@ -1,6 +1,7 @@
 """Short text generation and configuration measurement on the caller's CPU only."""
 
 from contextlib import contextmanager
+import hashlib
 import importlib.metadata
 from pathlib import Path
 import time
@@ -9,6 +10,7 @@ import switch_checkpoint as checkpoint
 import switch_large_tokens as tokens
 import switch_auto_quality as quality
 from switch_trial import digest, require
+from switch_tuning import bound_sha
 import switch_weight_files as files
 
 
@@ -93,6 +95,10 @@ def _stops(generation, end, encoder):
     return ids
 
 
+def _before(deadline_ns):
+    require(time.perf_counter_ns() < deadline_ns, "expired CPU generation")
+
+
 @contextmanager
 def open_model(root, manifest, audit, backend, identities, *, low_peak=False):
     import torch
@@ -174,12 +180,18 @@ class Runner:
         )
         return seq
 
-    def generate(self, prompts, limit):
+    def _steps(self, prompts, limit, deadline_ns=None):
+        """One synchronous greedy forward per step. Stop slots stay in the same batch."""
         start = time.perf_counter_ns()
+        batch = len(prompts)
+        require(
+            0 < batch <= 16 and type(limit) is int and 0 < limit <= 2048,
+            "invalid CPU batch or generation cap",
+        )
+        if deadline_ns is not None:
+            _before(deadline_ns)
         seqs = [self.ids(p) for p in prompts]
         width = max(map(len, seqs))
-        batch = len(prompts)
-        require(0 < batch <= 16 and 0 < limit <= 2048, "invalid CPU batch or generation cap")
         native = self.backend == "native"
         if native:
             require(width + limit <= self.model.limit, "CPU context exceeded")
@@ -195,6 +207,8 @@ class Runner:
         stopped = [False] * batch
         cache = None
         for step in range(limit):
+            if deadline_ns is not None:
+                _before(deadline_ns)
             if native:
                 logits, cache = self.model.forward(
                     ids, optimized=self.optimized, mask=masks, cached=True, cache=cache
@@ -208,16 +222,20 @@ class Runner:
                 self.prefills += 1
             else:
                 self.decodes += 1
-            for i, token in enumerate(next_ids):
-                if not stopped[i]:
-                    require(
-                        self.encoder.id_to_token(token) is not None,
-                        "out-of-vocabulary generated ID",
-                    )
-                    if token in self.stops:
-                        stopped[i] = True
-                    else:
-                        outputs[i].append(token)
+            require(len(next_ids) == batch, "changed CPU generation batch width")
+            active = [i for i in range(batch) if not stopped[i]]
+            for i in active:
+                token = next_ids[i]
+                require(
+                    self.encoder.id_to_token(token) is not None,
+                    "out-of-vocabulary generated ID",
+                )
+                if token in self.stops:
+                    stopped[i] = True
+                else:
+                    outputs[i].append(token)
+            # Borrowed state: consumers finish observing this step before the next forward.
+            yield active, seqs, outputs, stopped, first_ns
             if all(stopped):
                 break
             if native:
@@ -228,6 +246,10 @@ class Runner:
                 for s, t in zip(ids, next_ids):
                     s.append(t)
         self.generations += batch
+
+    def generate(self, prompts, limit):
+        for _, _, outputs, stopped, first_ns in self._steps(prompts, limit):
+            pass
         return [
             dict(
                 text=self.encoder.decode(row, skip_special_tokens=False),
@@ -237,6 +259,60 @@ class Runner:
             )
             for row, stop in zip(outputs, stopped)
         ]
+
+    def events(self, texts, options, deadline_ns):
+        """Live callback for preflight-bound rewrite capture. No engine timestamps."""
+        required = {"max_tokens", "temperature", "seed", "ignore_eos"}
+        require(
+            type(texts) in (tuple, list)
+            and 0 < len(texts) <= 16
+            and all(type(text) is str and text for text in texts)
+            and type(options) is dict
+            and required <= options.keys() <= required | {"request_sha256"}
+            and type(options["temperature"]) in (int, float)
+            and options["temperature"] == 0
+            and type(options["seed"]) is int
+            and options["seed"] == 0
+            and options["ignore_eos"] is False
+            and type(options["max_tokens"]) is int
+            and 0 < options["max_tokens"] <= 2048
+            and type(deadline_ns) is int,
+            "invalid CPU generation contract",
+        )
+        if "request_sha256" in options:
+            keys = options["request_sha256"]
+            require(
+                type(keys) is tuple and len(keys) == len(texts) and all(map(bound_sha, keys)),
+                "invalid CPU request identities",
+            )
+        _before(deadline_ns)
+        return self._events(tuple(texts), options["max_tokens"], deadline_ns)
+
+    def _events(self, texts, limit, deadline_ns):
+        for active, inputs, outputs, stopped, _ in self._steps(texts, limit, deadline_ns):
+            # Expose all simultaneously available tokens before decoding any terminal text.
+            for i in active:
+                if not stopped[i]:
+                    _before(deadline_ns)
+                    yield dict(index=i, token_id=outputs[i][-1])
+            for i in active:
+                row = outputs[i]
+                if stopped[i] or len(row) == limit:
+                    _before(deadline_ns)
+                    empty = (
+                        not row or not self.encoder.decode(row, skip_special_tokens=False).strip()
+                    )
+                    event = dict(
+                        index=i,
+                        input_ids=tuple(inputs[i]),
+                        input_tokens=len(inputs[i]),
+                        prompt_sha256=hashlib.sha256(texts[i].encode("utf-8")).hexdigest(),
+                        finish="prefill" if not row else "stop" if stopped[i] else "length",
+                        empty=empty,
+                        cached_tokens=0,
+                    )
+                    _before(deadline_ns)
+                    yield event
 
     def acquire(self, name, suite):
         # A fresh batch for every repetition. Never reuse responses across arms

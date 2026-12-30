@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]):
     import switch_auto_workload as auto
+    import switch_auto_review as review
 
 
 class Generator:
@@ -190,6 +191,47 @@ class AutoWorkload(unittest.TestCase):
             self.assertEqual(checked["record"], final["record"])
             self.assertEqual(checked["progress_sha256"], final["progress_sha256"])
             self.assertEqual(checked["calls"], 0)
+
+    def test_review_splits_only_groups_with_a_first_token_for_every_slot(self):
+        f = Generator(mode="empty")
+
+        def staggered(prompts, cap):
+            rows = f(prompts, cap)
+            rows[-1]["first_ns"] += 1
+            return rows
+
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(auto, "time", SimpleNamespace(perf_counter_ns=lambda: f.tick)),
+        ):
+            step = auto.resume(
+                "new_native", staggered, folder, max_calls=5, binding_sha256="b" * 64
+            )
+            report = review.batch_progress(folder, expect=step["progress_sha256"])
+            one, five, eight, _ = [b["sections"]["warmup_primary"] for b in report["batches"]]
+            self.assertEqual((one["groups_with_first"], one["all_first_ns"]), (2, 100000))
+            self.assertEqual(five["post_first_ns"], 49999)
+            self.assertAlmostEqual(five["post_first_share"], 49999 / 99999)
+            self.assertEqual((eight["wall_ns"], eight["observed_wall_ns"]), (99999, 0))
+            self.assertIsNone(eight["post_first_share"])
+
+            # The summary walks the files after validating all measurements.
+            # A concurrent replacement of a middle file can leave the tail intact.
+            read = auto._read
+            visited = []
+
+            def replace_during_summary(path):
+                body, pin = read(path)
+                if path.name == "00000002.json":
+                    visited.append(path)
+                    if len(visited) == 2:
+                        body["measurement"]["wall_ns"] += 1
+                        pin = auto.digest(body)
+                return body, pin
+
+            with patch.object(auto, "_read", side_effect=replace_during_summary):
+                with self.assertRaisesRegex(ValueError, "prefix changed"):
+                    review.batch_progress(folder, expect=step["progress_sha256"])
 
     def test_failure_isolated_and_retried_without_advancing_failed_slots(self):
         f = Generator()

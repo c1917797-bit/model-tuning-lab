@@ -104,6 +104,10 @@ def _decision(row, history):
     require(("progress" in row) == ctx["business"], "different fixed-batch protocol")
     if ctx["business"]:
         settings = app._business_settings(t, ctx["threads"])
+        if "batch_veto" in row:
+            # _records has reconstructed the offending rows and verified the stop point.
+            require(ctx.get("event_timeout_s"), "unexpected live CPU veto")
+            return row["batch_veto"]["action"]
         require(set(row["progress"]) == set(settings), "missing CPU progress arm")
         for arm, setting in settings.items():
             setting = dict(setting, weights_sha256=row["jobs"]["arms"][arm]["model_sha256"])
@@ -187,29 +191,70 @@ def batch_progress(directory, *, expect=None):
         max_tokens=header["max_tokens"],
         max_calls=0,
         expected_sha256=expect,
+        event_timeout_s=header.get("event_timeout_s"),
     )
     # Keep stopped/empty totals and separate warmup from timed groups. Never
     # extrapolate incomplete groups into a full-workload throughput.
     batches = {b["batch"]: dict(b, sections={}) for b in result["batches"]}
+    timings = {}
     pin = digest(header)
     for path in sorted(folder.glob("*.json"))[1:]:
-        item, pin = app.workload._read(path)
+        item, next_pin = app.workload._read(path)
+        require(item["previous_sha256"] == pin, "CPU prefix changed during inspection")
+        pin = next_pin
         if item["error_type"] is not None:
             continue
         batch = batches[item["batch"]]
         key = ("warmup_" if item["round"] == 0 else "measured_") + item["section"]
         part = batch["sections"].setdefault(
-            key, dict(groups=0, slots=0, stopped=0, empty=0, output_tokens=0, wall_ns=0)
+            key,
+            dict(
+                groups=0,
+                slots=0,
+                stopped=0,
+                empty=0,
+                output_tokens=0,
+                wall_ns=0,
+                groups_with_first=0,
+                observed_wall_ns=0,
+                all_first_ns=0,
+                post_first_ns=0,
+                post_first_share=None,
+            ),
         )
         observation = item["measurement"]
         rows = observation["rows"]
+        if "events" in observation:
+            samples = timings.setdefault(
+                (item["batch"], key), dict(ttft_ms=[], tpot_ms=[], e2e_ms=[])
+            )
+            for r, e in zip(rows, observation["events"]):
+                samples["e2e_ms"].append(e["end_ns"] / 1e6)
+                if r["token_count"]:
+                    samples["ttft_ms"].append(r["first_ns"] / 1e6)
+                if r["token_count"] > 1:
+                    samples["tpot_ms"].append(
+                        (e["last_ns"] - r["first_ns"]) / (r["token_count"] - 1) / 1e6
+                    )
         part["groups"] += 1
         part["slots"] += len(rows)
         part["output_tokens"] += sum(r["token_count"] for r in rows)
         part["stopped"] += sum(r["stop"] for r in rows)
         part["empty"] += sum(r["empty"] for r in rows)
         part["wall_ns"] += observation["wall_ns"]
+        # Split each group once, at the last slot's first token. Never turn
+        # a first-step timestamp from an immediate stop into an observed TTFT.
+        if all(r["token_count"] for r in rows):
+            part["groups_with_first"] += 1
+            part["observed_wall_ns"] += observation["wall_ns"]
+            part["all_first_ns"] += max(r["first_ns"] for r in rows)
+            part["post_first_ns"] = part["observed_wall_ns"] - part["all_first_ns"]
+            part["post_first_share"] = part["post_first_ns"] / part["observed_wall_ns"]
     require(pin == result["progress_sha256"], "CPU progress changed during inspection")
+    for (width, key), samples in timings.items():
+        batches[width]["sections"][key]["live"] = {
+            k: app.workload._distribution(v) for k, v in samples.items()
+        }
     result.pop("record")
     result.pop("attempts")
     return dict(

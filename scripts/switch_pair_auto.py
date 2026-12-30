@@ -1,13 +1,14 @@
 """Run an autonomous old/new text comparison. No device or remote execution API."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import importlib.metadata
 import json
 import os
 from pathlib import Path
 import platform
 import sys
+import tempfile
 import time
 
 import switch_auto_cpu as cpu
@@ -29,7 +30,7 @@ SCRIPTS = (
     "pair_auto auto_cpu auto_native auto_stream auto_quality auto_workload auto_tune "
     "auto_onboard pair_intake checkpoint weight_files trial planner large_layout "
     "large_search large_tokens rewrite_tokenizer rewrite_dataset hybrid_layout "
-    "quality_pairs rewrite_quality"
+    "quality_pairs rewrite_quality auto_live rewrite_capture"
 ).split()
 
 
@@ -107,10 +108,179 @@ def _context(jobs, backend, suite, threads, short, business, cap):
     )
 
 
+class _BatchAudit:
+    """Replay each group once, checking every retained prefix, including partial ones."""
+
+    def __init__(self, path, arm, ctx, plan, binding):
+        require(not path.parent.is_symlink() and not path.is_symlink(), "linked CPU progress")
+        self.path, self.arm, self.limit = path, arm, ctx["max_tokens"]
+        self.plan, self.binding = plan, binding
+        header, self.pin = workload._read(path / "00000000.json")
+        expected = dict(
+            schema="switch-cpu-progress/v1",
+            arm=arm,
+            binding_sha256=binding,
+            max_tokens=self.limit,
+            dataset_sha256=dataset.SHA256,
+            workload_sha256=digest(plan),
+            script_sha256=script_id("switch_auto_workload.py"),
+            repeats=workload.REPEATS,
+            warmups=1,
+        )
+        self.timed = ctx.get("event_timeout_s") is not None
+        if self.timed:
+            expected["event_timeout_s"] = ctx["event_timeout_s"]
+        require(digest(header) == digest(expected), "different CPU batch header")
+        self.groups = {w: [] for w in dataset.WIDTHS}
+        self.errors = dict.fromkeys(self.groups)
+        self.sizes = {
+            main["batch"]: len(main["groups"]) + len(tail["groups"])
+            for main, tail in zip(plan["batches"], plan["coverage"])
+        }
+        self.index = 0
+
+    def _next(self):
+        self.index += 1
+        body, pin = workload._read(self.path / f"{self.index:08d}.json")
+        w = body.get("batch")
+        require(type(w) is int and w in self.groups, "invalid CPU batch")
+        position, keys = workload._position(self.index, self.pin, w, len(self.groups[w]), self.plan)
+        error, sample = body.pop("error_type", False), body.pop("measurement", False)
+        require(digest(body) == digest(position), "changed CPU batch order or predecessor")
+        if error is None:
+            workload._check(sample, w, self.limit, keys=keys, events=self.timed)
+            self.groups[w].append(sample)
+        else:
+            require(error in workload._ERRORS and sample is None, "invalid CPU batch failure")
+        self.errors[w] = error
+        self.pin = pin
+        return workload._attempt(position, error, sample)
+
+    def check(self, snapshot, binding):
+        end, calls = snapshot["last_index"], snapshot["calls"]
+        require(
+            binding == self.binding
+            and type(end) is int
+            and type(calls) is int
+            and 0 <= calls <= end - self.index,
+            "changed or overlapping CPU progress prefix",
+        )
+        # A terminated process can publish valid groups before a receipt exists.
+        # They belong to the prefix, but not to the subsequent invocation's attempts.
+        while self.index < end - calls:
+            self._next()
+        attempts = [self._next() for _ in range(calls)]
+        batches = []
+        for width, groups in self.groups.items():
+            total = self.sizes[width] * (1 + workload.REPEATS)
+            batches.append(
+                dict(
+                    batch=width,
+                    completed_groups=len(groups),
+                    total_groups=total,
+                    complete=len(groups) == total,
+                    error_type=self.errors[width],
+                )
+            )
+        complete = all(b["complete"] for b in batches)
+        status = "complete" if complete else ("blocked" if any(self.errors.values()) else "partial")
+        expected = dict(
+            arm=self.arm,
+            scope="cpu_diagnostic",
+            status=status,
+            calls=calls,
+            attempts=attempts,
+            batches=batches,
+            progress_sha256=self.pin,
+            binding_sha256=binding,
+            last_index=end,
+            service_evidence=False,
+            performance_evidence=False,
+            deployment_permitted=False,
+        )
+        require(digest(snapshot) == digest(expected), "changed CPU progress snapshot")
+
+    def record(self):
+        rounds = [
+            [groups[i : i + n] for i in range(0, len(groups), n)]
+            for w, groups in self.groups.items()
+            for n in (self.sizes[w],)
+        ]
+        return workload._report(self.arm, self.plan, self.limit, rounds)
+
+
+def _check_progress(folder, row, plan, audits):
+    ctx = row["context"]
+    progress = row["progress"]
+    require(
+        ctx["business"] and progress and set(progress) <= set(workload.ARMS),
+        "invalid CPU progress arms",
+    )
+    settings = _business_settings(row["tuning"], ctx["threads"])
+    directory = folder / f"study-{row['session']:08d}"
+    for arm, snapshot in progress.items():
+        job = row["jobs"]["arms"][arm]
+        setting = dict(settings[arm], weights_sha256=job["model_sha256"])
+        require(digest(setting) == digest(row["business_settings"][arm]), "different CPU setting")
+        metadata = {
+            k: v
+            for k, v in row["models"][job["side"]].items()
+            if k not in ("generations", "prefill_calls", "decode_calls")
+        }
+        binding = digest([ctx, arm, setting, metadata])
+        if arm not in audits:
+            audits[arm] = _BatchAudit(directory / arm, arm, ctx, plan, binding)
+        audits[arm].check(snapshot, binding)
+    if ctx.get("event_timeout_s") and row["action"] != "incomplete":
+        controls = {}
+        failures = []
+        order = ["new_native", "new_optimized", "old_native"]
+        for arm in order:
+            if arm not in progress:
+                continue
+            for width, groups in audits[arm].groups.items():
+                for i, group in enumerate(groups):
+                    failure = workload.live.veto(arm, width, i, group, ctx["max_tokens"], controls)
+                    if failure:
+                        failures.append(failure)
+        if failures:
+            veto = row.get("batch_veto")
+            require(
+                len(failures) == 1
+                and digest(veto) == digest(failures[0])
+                and row["action"] == veto["action"]
+                and set(progress) == set(order[: order.index(veto["arm"]) + 1])
+                and "business" not in row
+                and "raw_business" not in row,
+                "changed live CPU veto",
+            )
+            return
+        require("batch_veto" not in row, "false live CPU veto")
+    if row["action"] != "incomplete":
+        require(set(progress) == set(workload.ARMS), "missing CPU progress arm")
+        status = _business_action(progress)
+        if status != "complete":
+            require(
+                row["action"] == status and "business" not in row and "raw_business" not in row,
+                "invalid partial CPU decision",
+            )
+            return
+        require("business" in row and "raw_business" in row, "missing CPU batch result")
+    if "raw_business" in row:
+        require(
+            set(progress) == set(workload.ARMS)
+            and all(
+                digest(audits[a].record()) == digest(row["raw_business"][a]) for a in workload.ARMS
+            ),
+            "CPU batch measurements differ from journal",
+        )
+
+
 def _records(folder, context):
     folder.mkdir(parents=True, exist_ok=True)
     require(not folder.is_symlink(), "local history must be a plain directory")
     records = []
+    plan, session, audits = None, None, {}
     for i, path in enumerate(sorted(folder.glob("*.json"))):
         require(not path.is_symlink() and path.name == f"{i:08d}.json", "unexpected record or gap")
         stored = json.loads(path.read_bytes(), object_pairs_hook=checkpoint._unique)
@@ -124,22 +294,16 @@ def _records(folder, context):
             "changed CPU experiment history",
         )
         require(row["session"] == _session(records), "different CPU session")
-        if row.get("progress"):
-            directory = folder / f"study-{row['session']:08d}"
-            for arm, snapshot in row["progress"].items():
-                require(arm in workload.ARMS, "different CPU progress arm")
-                # Check that every retained prefix is present. A process killed
-                # after publishing a group can leave newer valid entries.
-                index = snapshot["last_index"]
-                require(
-                    type(index) is int
-                    and index >= 0
-                    and not directory.is_symlink()
-                    and not (directory / arm).is_symlink(),
-                    "invalid CPU progress directory",
-                )
-                _, pin = workload._read(directory / arm / f"{index:08d}.json")
-                require(pin == snapshot["progress_sha256"], "changed CPU progress prefix")
+        if "progress" in row:
+            if plan is None:
+                plan = dataset._workload(dataset.corpus())
+            if row["session"] != session:
+                session, audits = row["session"], {}
+            _check_progress(folder, row, plan, audits)
+        else:
+            require(
+                "raw_business" not in row and "business" not in row, "missing CPU batch journal"
+            )
         if row.get("quality"):
             require(
                 digest(quality.compare(row["answers"])) == digest(row["quality"]), "quality drift"
@@ -156,9 +320,20 @@ def _records(folder, context):
 def _store(folder, row):
     result = dict(record=row, sha256=digest(row))
     path = folder / f"{row['sequence']:08d}.json"
-    with path.open("x", encoding="utf-8") as f:
-        json.dump(result, f, allow_nan=False, ensure_ascii=False)
-        f.write("\n")
+    tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder, delete=False)
+    pending = Path(tmp.name)
+    try:
+        with tmp:
+            json.dump(result, tmp, allow_nan=False, ensure_ascii=False)
+            tmp.write("\n")
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        if os.name == "nt":
+            os.rename(pending, path)
+        else:
+            os.link(pending, path)
+    finally:
+        pending.unlink(missing_ok=True)
     return result
 
 
@@ -202,11 +377,44 @@ def _business_settings(outcome, threads):
     return dict(old_native=native, new_native=native, new_optimized=candidate)
 
 
+_RECOVERABLE = {
+    "OSError",
+    "RuntimeError",
+    "MemoryError",
+    "KeyboardInterrupt",
+    "TimeoutError",
+    "InterruptedError",
+}
+
+
+def _can_resume(row, roots, pair, identities):
+    """Only carry interrupted diagnostics whose file identities still check out."""
+    if not (row["context"]["business"] and row["error"] in _RECOVERABLE):
+        return False
+    try:
+        for side, root in roots.items():
+            manifest = pair["manifests"][side]
+            if files._inventory(root) != identities[side] or checkpoint._read(root)[1] != dict(
+                manifest["tokenizer_files"], **{"config.json": manifest["config_sha256"]}
+            ):
+                return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _session(history):
     # A full fixed-batch pass may span many CLI invocations. The timing journal
     # belongs to that pass, not to the individual invocation or the next study.
-    if history and history[-1]["record"]["action"] in ("business_partial", "business_blocked"):
-        return history[-1]["record"]["session"]
+    if history:
+        row = history[-1]["record"]
+        if row["action"] in ("business_partial", "business_blocked") or (
+            row["action"] == "incomplete"
+            and row.get("resumable_business") is True
+            and row["context"]["business"]
+            and row.get("error") in _RECOVERABLE
+        ):
+            return row["session"]
     return len(history)
 
 
@@ -266,9 +474,10 @@ def _execute(
                 ):
                     counters[key] = counters.get(key, 0) + n
 
+    controls = {}
+
     def fixed(runner, name, cfg):
-        torch.set_num_threads(cfg["threads"])
-        runner.optimized = cfg["optimized"]
+        deadline = ctx.get("event_timeout_s")
         row.setdefault("business_settings", {})[name] = dict(
             cfg, weights_sha256=jobs["arms"][name]["model_sha256"]
         )
@@ -276,15 +485,36 @@ def _execute(
         # Runner.generate preflights the actual padded width and output cap
         # inside each call. A failed width never stops other widths.
         binding = digest([ctx, name, row["business_settings"][name], runner.model.metadata])
-        report = workload.resume(
-            name,
-            runner.generate,
-            session_dir / name,
-            binding_sha256=binding,
-            max_tokens=ctx["max_tokens"],
-            max_calls=max_groups,
-            widths=widths,
-        )
+        if deadline is not None:
+            encoding = audits[jobs["arms"][name]["side"]]
+            active = workload.live.activate(
+                runner, row["business_settings"][name], encoding, deadline
+            )
+        else:
+            torch.set_num_threads(cfg["threads"])
+            runner.optimized = cfg["optimized"]
+            active = nullcontext(runner.generate)
+
+        def observe(width, index, sample):
+            failure = workload.live.veto(name, width, index, sample, ctx["max_tokens"], controls)
+            if failure:
+                row["batch_veto"] = failure
+                row["action"] = failure["action"]
+            return failure
+
+        with active as generate:
+            report = workload.resume(
+                name,
+                generate,
+                session_dir / name,
+                binding_sha256=binding,
+                max_tokens=ctx["max_tokens"],
+                max_calls=max_groups,
+                widths=widths,
+                event_timeout_s=deadline,
+                requests=encoding["requests"] if deadline is not None else None,
+                observe=observe if deadline is not None else None,
+            )
         result = report.pop("record")
         if result is not None:
             raw[name] = result
@@ -353,12 +583,16 @@ def _execute(
                     settings = _business_settings(outcome, threads)
                     for name in ("new_native", "new_optimized"):
                         fixed(runner, name, settings[name])
+                        if "batch_veto" in row:
+                            return
 
     if ctx["business"]:
         # Never collect the expensive baseline until all quality checks pass.
         torch.set_num_threads(threads)
         with load("source") as runner:
             fixed(runner, "old_native", settings["old_native"])
+        if "batch_veto" in row:
+            return
         status = _business_action(row["progress"])
         if status != "complete":
             row["action"] = status
@@ -379,6 +613,7 @@ def run(
     short=False,
     business=False,
     low_peak=False,
+    event_timeout_s=None,
     max_groups=None,
     widths=None,
     max_tokens=512,
@@ -399,6 +634,10 @@ def run(
         type(threads) is int
         and 1 <= threads <= max(1, os.cpu_count() or 1)
         and type(short) is type(business) is type(low_peak) is bool
+        and (
+            event_timeout_s is None
+            or (business and type(event_timeout_s) is int and event_timeout_s > 0)
+        )
         and (max_groups is None or (business and type(max_groups) is int and max_groups > 0))
         and (
             widths is None
@@ -420,6 +659,8 @@ def run(
     ready = jobs["status"] == "ready_for_local_diagnostic"
     chosen = cpu.choose(pair, backend) if ready else "none"
     context = _context(jobs, chosen, suite, threads, short, business, max_tokens)
+    if event_timeout_s is not None:
+        context["event_timeout_s"] = event_timeout_s
     require(not low_peak or not ready or chosen == "native", "low-peak mode requires native CPU")
     context.update(
         low_peak=low_peak,
@@ -486,8 +727,10 @@ def run(
                 max_groups=max_groups,
                 widths=widths,
             )
-    except Exception as error:
+    except (Exception, KeyboardInterrupt) as error:
         row.update(action="incomplete", error=type(error).__name__)
+        if _can_resume(row, roots, pair, identities):
+            row["resumable_business"] = True
         _store(folder, row)
         raise
     row["elapsed_ns"] = time.monotonic_ns() - start
@@ -513,7 +756,9 @@ def summary(stored):
         measured_forwards=tuning.get("forward_calls", 0),
         fresh_forwards=row.get("fresh_forwards", 0),
         low_peak=row["context"].get("low_peak", False),
+        event_timeout_s=row["context"].get("event_timeout_s"),
         batch_progress={k: v["batches"] for k, v in row.get("progress", {}).items()},
+        batch_veto=row.get("batch_veto"),
         prior_observations=tuning.get("prior_observations", 0),
         business_measured=bool(row.get("business")),
         service_training=False,
@@ -539,6 +784,11 @@ def main(argv=None):
         help="expensive 357-row four-width CPU generation",
     )
     cli.add_argument("--max-tokens", type=int, default=512, help="business generation cap")
+    cli.add_argument(
+        "--event-timeout-s",
+        type=int,
+        help="use live token capture for --business-cpu with a per-batch deadline in seconds",
+    )
     cli.add_argument(
         "--low-peak",
         action="store_true",
