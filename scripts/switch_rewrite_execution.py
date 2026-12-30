@@ -15,12 +15,38 @@ def required(plan):
     return plan["scope"] == "offline_engine"
 
 
+def coordinated(plan):
+    """Roles needing a metered external DP proof in the three-arm benchmark."""
+    profiles = plan["preflight"].get("profiles", {})
+    old, new = profiles.get("old") or {}, profiles.get("new") or {}
+    incumbent = old.get("coordinated_dp", False)
+    target = new.get("target_replicas", False)
+    require(type(incumbent) is type(target) is bool, "ambiguous replica flag")
+    if "control_study" in new:
+        # Standalone source comparisons have a separate proof collector.
+        require(not target, "target replica mode in source study")
+        return set()
+    configs = profiles.get("configs", {})
+    if old.get("model", {}).get("architecture") == "qwen3_5":
+        require(incumbent == (configs["old_best"]["dp"] > 1), "different incumbent replica mode")
+    roles = {"old_best"} if incumbent else set()
+    if new.get("model", {}).get("architecture") == "qwen3_5" or target:
+        require(configs["new_native"]["dp"] == 1, "unexpected native replica mode")
+        if configs["new_optimized"]["dp"] > 1:
+            require(target, "unapproved target replicas")
+            roles.add("new_optimized")
+    return roles
+
+
 def check_group(plan, name, group, sample, activation, index):
     from switch_rewrite_preflight import _layout
 
     require("preflight" in plan, "execution trace needs preflight")
     case, cfg = _layout(plan["preflight"]["profiles"], name)
-    if case.get("coordinated_dp") is True and cfg["dp"] > 1:
+    if cfg["dp"] > 1 and (
+        case.get("coordinated_dp") is True
+        or (name == "new_optimized" and case.get("target_replicas") is True)
+    ):
         verify_routes(group, cfg["dp"])
     return verify(
         group,

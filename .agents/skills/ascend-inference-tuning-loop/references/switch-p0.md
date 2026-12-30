@@ -19,8 +19,12 @@ After a settled pair, [carry the winning configuration into the switch](../../..
 Subtract both short runs and both paid sections. Read the private calibration journal in order.
 Bind the original comparison when the old winner needs replicas. Only the two comparison
 sections and separately leased quality sessions may use that old-model layout. Recheck
-its actual worker activations and owner releases on replay. Keep the target screen on
-a single frontend and require independent profiling, service and quality evidence.
+its actual worker activations and owner releases on replay.
+For [target replicas](../../../../docs/SWITCH_ASCEND_TARGET.md), explicitly set
+`target_replicas=True` at handoff and launch. Preserve native DP1 and use uncached PP1
+with MTP disabled. Bind screening and reprofile to the same priced treatment. Check
+per-replica input order, TP duplication, individual capacity and all four paid sections.
+Keep timing, profiling, service and quality evidence independent.
 Check the scheduler and settlement ledger before retrying an arm with missing evidence.
 Only two separately metered sections may run under a fresh grant. Never substitute
 these results for generation-to-generation performance or quality acceptance.

@@ -9,6 +9,7 @@ import switch_large_metrics as metrics
 import switch_large_quality as quality
 from switch_pair_intake import _local
 import switch_query_rewrite as workload
+from switch_rewrite_execution import coordinated
 import switch_rewrite_preflight as prep
 from switch_trial import digest, require
 
@@ -42,26 +43,19 @@ def read(path, sha256):
     return doc
 
 
-def coordinated(plan):
-    """Only the old comparison arm can carry the external DP incumbent."""
-    profiles = plan["preflight"].get("profiles", {})
-    old = profiles.get("old") or {}
-    flag = old.get("coordinated_dp", False)
-    require(type(flag) is bool, "ambiguous incumbent replica flag")
-    if (
-        "control_study" not in profiles.get("new", {})
-        and old.get("model", {}).get("architecture") == "qwen3_5"
-    ):
-        require(
-            flag == (profiles["configs"]["old_best"]["dp"] > 1),
-            "different incumbent replica mode",
-        )
-    return flag
+def first_replica_section(plan):
+    """Target replicas run from the start. Incumbent-only proofs start at comparison."""
+    roles = coordinated(plan)
+    if "new_optimized" in roles:
+        return 0
+    return 2 if "old_best" in roles else 4
 
 
 def verify_replicas(plan, doc):
-    """Replay the two paid incumbent sections from the private exported evidence."""
-    required = coordinated(plan) and len(doc.get("receipts", [])) > 2
+    """Reconstruct each paid benchmark section, including a front-only export."""
+    first = first_replica_section(plan)
+    count = len(doc.get("receipts", []))
+    required = count > first
     require(("replica_activations" in doc) == required, "missing or unexpected replica activations")
     if not required:
         return
@@ -73,27 +67,39 @@ def verify_replicas(plan, doc):
     ledger = account["ledger"]
     require(
         type(events) is list
-        and len(events) == 2
-        and len(ledger["leases"]) == len(receipts) == 4
+        and count in (2, 4)
+        and len(events) == count - first
+        and len(ledger["leases"]) == count
+        and ledger["receipts_sha256"] == digest(list(map(digest, receipts)))
+        and len(final["leases"]) >= count
         and digest(final) == account["task_sha256"]
         and final["ledger_sha256"] == digest(ledger)
         and final["plan_sha256"] == digest(plan)
-        and all(r["purpose"] == "benchmark" for r in final["leases"][-4:]),
+        and all(r["purpose"] == "benchmark" for r in final["leases"][-count:]),
         "unbound replica cycle ledger",
     )
     seen = set()
     common = None
-    for i, section in enumerate(events, 2):
+    for i, section in enumerate(events, first):
+        baseline = "new_native" if i < 2 else "old_best"
+        require(
+            type(section) is list
+            and {e["name"] for e in section} == {baseline, "new_optimized"}
+            and receipts[i]["section"] == cycle.budget.STEPS[i][1],
+            "wrong replica benchmark section or roles",
+        )
         prefix = dict(
             ledger,
             leases=ledger["leases"][:i],
             receipts_sha256=digest(list(map(digest, receipts[:i]))),
         )
-        manifest = dict(final, leases=final["leases"][: i - 4], ledger_sha256=digest(prefix))
+        manifest = dict(
+            final, leases=final["leases"][: i - count], ledger_sha256=digest(prefix) if i else None
+        )
         task = digest(manifest)
         owner = cycle._activations(plan, receipts[i], section, task, seen, manifest=manifest)
         cycle._replica_release(owner, receipts[i], section, task, ledger["leases"][i])
-        request = next(e["replica_binding"]["request"] for e in section if e["name"] == "old_best")
+        request = next(e["replica_binding"]["request"] for e in section if "replica_binding" in e)
         key = digest(
             [owner["grant_sha256"], request["old_best_sha256"], request["receipts_sha256"]]
         )

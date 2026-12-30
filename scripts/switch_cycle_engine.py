@@ -545,6 +545,8 @@ def run(
                 timeout_s=timeout_s,
                 previous_sha256=log.pin,
             )
+            if callable(getattr(runtime, "bind_trial", None)):
+                runtime.bind_trial(deepcopy(request))
             log.put("started", pin)
             op = None
             if operator and index == 0 and rank["dominant"] == "compute":

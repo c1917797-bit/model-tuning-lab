@@ -150,9 +150,10 @@ def verify_binding(record, start, resources):
     require(digest(expected) == digest(start["ranks"]), "different global replica activation")
 
 
-def verify_fixed(binding, start, manifest, *, expected_request=None):
-    """Match one private incumbent activation to its actual scheduler allocation."""
+def verify_fixed(binding, start, manifest, name, *, expected_request=None):
+    """Match one private activation to its role and actual scheduler allocation."""
     from switch_ascend_lease import _check
+    from switch_rewrite_budget import STEPS
 
     require(
         type(binding) is dict and binding.keys() == {"record", "grant", "owner", "request"},
@@ -185,7 +186,9 @@ def verify_fixed(binding, start, manifest, *, expected_request=None):
         and request["plan_sha256"] == manifest["plan_sha256"]
         and request["decision_sha256"] == manifest["decision_sha256"]
         and request["task_sha256"] == digest(manifest)
-        and request["section"] in (["comparison", "batches"], ["comparison", "coverage"])
+        and name in ("new_optimized", "old_best")
+        and request["section"]
+        in [list(step) for step in (STEPS if name == "new_optimized" else STEPS[2:])]
         and all(bound_sha(request[k]) for k in ("budget_sha256", "old_best_sha256"))
         and type(request["receipts_sha256"]) is list
         and request["receipts_sha256"]
@@ -196,13 +199,14 @@ def verify_fixed(binding, start, manifest, *, expected_request=None):
     verify_binding(binding["record"], start, grant["resources"])
 
 
-def capture_fixed(handle, start, manifest):
-    """Snapshot the live metered session before allowing any old_best prompts."""
+def capture_fixed(handle, start, manifest, name):
+    """Snapshot the live metered session before allowing any replica prompts."""
     session = getattr(handle, "owner", None)
     sample = start["sample_sha256"]
     require(
         start["config"]["dp"] > 1
         and getattr(session, "kind", None) == "benchmark"
+        and session.name == name
         and session.sid == sample
         and session.base.meter is session.meter
         and sample in getattr(session, "replica_evidence", {}),
@@ -219,7 +223,7 @@ def capture_fixed(handle, start, manifest):
         )
     )
     require(binding["owner"]["grant_sha256"] == meter.pin, "different live replica grant")
-    verify_fixed(binding, start, manifest)
+    verify_fixed(binding, start, manifest, name)
     return binding
 
 

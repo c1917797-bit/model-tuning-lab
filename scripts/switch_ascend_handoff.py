@@ -1,6 +1,7 @@
 """Move a settled source comparison into a bounded, independently priced model switch."""
 
 from copy import deepcopy
+from itertools import zip_longest
 from pathlib import Path
 
 import switch_ascend_calibration as calibration
@@ -17,6 +18,51 @@ SCHEMA = "switch-ascend-handoff/v1"
 def _proof(old, original, pin):
     if old.get("coordinated_dp") is True:
         return dict(coordinated_dp=True, old_original=original, old_best_evidence_sha256=pin)
+    return {}
+
+
+def _shortlist(packet, screens, enabled):
+    ordinary = screens["target"]["candidates"]
+    require("target_replicas" not in packet["case"], "need an unmodified onboarding case")
+    if not enabled:
+        return ordinary
+    replicas = screens["target_replicas"]
+    rejected = deepcopy(replicas["deferred"])
+    accepted = []
+    case = dict(packet["case"], target_replicas=True)
+    for row in replicas["candidates"]:
+        cfg = row["config"]
+        try:
+            calibration.review.target_layout(cfg)
+            calibration.host.replica_screen.preflight(
+                case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
+            )
+        except ValueError as exc:
+            rejected.append(dict(config_sha256=digest(cfg), reasons=[str(exc)]))
+        else:
+            accepted.append(row)
+    require(replicas["selected"] and accepted, "no eligible target replica layout")
+    compatible = []
+    for row in ordinary:
+        try:
+            calibration.review.paired_layout(row["config"])
+        except ValueError as exc:
+            rejected.append(dict(config_sha256=digest(row["config"]), reasons=[str(exc)]))
+        else:
+            compatible.append(row)
+    packet["case"] = case
+    packet["replica_choices"] = dict(
+        screen_sha256=digest(replicas), candidates=accepted, deferred=rejected
+    )
+    # Alternate the two frontiers without changing order within either one.
+    return [r for pair in zip_longest(accepted, compatible) for r in pair if r is not None]
+
+
+def _launch_mode(packet, name, cfg, original):
+    if name == "old_best":
+        return _proof(packet["old"], original, packet["old_best_evidence_sha256"])
+    if name == "new_optimized" and packet["case"].get("target_replicas") and cfg["dp"] > 1:
+        return dict(coordinated_dp=True)
     return {}
 
 
@@ -88,9 +134,11 @@ def prepare(
     old_best_evidence_sha256,
     max_candidates=1,
     timeout_s=120,
+    target_replicas=False,
 ):
     """Rebuild the target cohort. Never carry the source study's tokens or timings forward."""
     require(type(max_candidates) is int and 1 <= max_candidates <= 129, "invalid candidate budget")
+    require(type(target_replicas) is bool, "ambiguous target replica switch")
     packet = _source(draft, control_state, old_original, old_best_evidence_sha256)
     if packet["remaining_card_ns"] <= 0:
         return dict(packet, action="stop_budget")
@@ -99,11 +147,14 @@ def prepare(
     manifests = draft["auxiliary_reference"]["manifests"]
     bundle_api.auxiliary._inputs(roots, draft, manifests)
     before = bundle_api.onboard._snapshot(roots)
-    choices = bundle_api._screen(roots, draft, manifests)["target"]
+    screens = bundle_api._screen(roots, draft, manifests, target_replicas=target_replicas)
+    choices = screens["target"]
     require(
-        choices == bundle["choices"]["target"] and choices["selected"] is not None,
+        choices == bundle["choices"]["target"]
+        and (choices["selected"] is not None or target_replicas),
         "different or unavailable target layouts",
     )
+    candidates = _shortlist(packet, screens, target_replicas)[:max_candidates]
     cohort = bundle_api.onboard.screen.build(roots["target"], paths, case=packet["case"])
     require(
         digest(cohort["case"]) == cohort["case_sha256"] == digest(packet["case"]),
@@ -121,7 +172,7 @@ def prepare(
     def contract(name, config=None):
         source_arm = name == "old_best"
         side = "source" if source_arm else "target"
-        extra = _proof(packet["old"], old_original, old_best_evidence_sha256) if source_arm else {}
+        extra = _launch_mode(packet, name, config, old_original)
         return calibration._contract(
             roots[side],
             cohort,
@@ -134,19 +185,15 @@ def prepare(
 
     native = contract("new_native")
     old = contract("old_best")
-    candidates = [
-        contract("new_optimized", entry["config"])
-        for entry in choices["candidates"][:max_candidates]
-    ]
-    contracts = [native, *candidates, old]
+    priced = [contract("new_optimized", entry["config"]) for entry in candidates]
+    contracts = [native, *priced, old]
     require(
         all(
             c["capacity"]["feasible"] is True and c["arm"]["devices"] == len(packet["resources"])
             for c in contracts
         )
         and all(
-            c["slots"] == native["slots"] and c["stop_ids"] == native["stop_ids"]
-            for c in candidates
+            c["slots"] == native["slots"] and c["stop_ids"] == native["stop_ids"] for c in priced
         )
         and before == bundle_api.onboard._snapshot(roots),
         "infeasible, unpaired or changed calibration inputs",
@@ -170,8 +217,9 @@ def prepare(
 def launch_args(packet, contract, old_original):
     """The same arguments must reconstruct each reviewed contract at launch."""
     source = contract["name"] == "old_best"
-    extra = (
-        _proof(packet["old"], old_original, packet["old_best_evidence_sha256"]) if source else {}
+    extra = _launch_mode(packet, contract["name"], contract["config"], old_original)
+    require(
+        contract["coordinated_dp"] is extra.get("coordinated_dp", False), "changed launcher mode"
     )
     return ("source" if source else "target"), dict(
         name=contract["name"],

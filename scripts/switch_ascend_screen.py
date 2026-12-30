@@ -101,13 +101,23 @@ class Screen:
     """Context-managed stream(i, key, sid, deadline_ns, stop) for joint evidence collection."""
 
     def __init__(
-        self, engine, *, case, references, prompts, sample_id, timeout_s=30, input_pins=None
+        self,
+        engine,
+        *,
+        case,
+        references,
+        prompts,
+        sample_id,
+        timeout_s=30,
+        input_pins=None,
+        admitted=None,
     ):
         require(
             bound_sha(sample_id) and type(timeout_s) in (float, int) and 0 < timeout_s <= 3600,
             "invalid screening arm",
         )
         self.engine, self.sid, self.timeout = engine, sample_id, timeout_s
+        self.admitted = admitted
         self.stops = vllm._ids(engine.stop_ids)
         require(len(self.stops) == len(set(self.stops)), "repeated stop ids")
         self.arrival = case.get("traffic") is not None
@@ -121,6 +131,7 @@ class Screen:
             )
         self.widths = [len(group) for group in references]
         self.used = set()
+        self.completed = set()
         self.group = None
         self.requests = Queue()
         self.active = {}
@@ -172,6 +183,7 @@ class Screen:
                 min(deadline, time.perf_counter_ns() + int(self.timeout * 1e9)),
                 stop,
             )
+            req.group = i
             req.check()
             self.requests.put(req)
         done = False
@@ -187,6 +199,9 @@ class Screen:
                     continue
                 req.check()
                 done = "finish" in event
+                if done:
+                    with self.lock:
+                        self.completed.add((i, key))
                 yield event
         finally:
             if not done:
@@ -215,7 +230,9 @@ class Screen:
         vllm._sampling(req.params, req.limit, self.stops)
         # Arm cancellation before add_request in case registration partially succeeds.
         self.active[req.id] = req
-        self.engine.add_request(req.id, {"prompt_token_ids": list(req.ids)}, req.params)
+        actual = self.engine.add_request(req.id, {"prompt_token_ids": list(req.ids)}, req.params)
+        if self.admitted is not None:
+            self.admitted(req, actual)
 
     def _emit(self, item):
         require(

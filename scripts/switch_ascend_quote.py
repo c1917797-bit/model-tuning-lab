@@ -289,10 +289,10 @@ def prepare(
         hardware_sha256=hardware_sha256,
     )
     rates, obs = _replay(plan, doc)
-    if profiles["old"].get("coordinated_dp"):
+    if doc.get("replica_activations"):
         # Replay checked the complete sections and their shared grant.
         # The independent selection must name that same source comparison.
-        first = next(e for e in doc["replica_activations"][0] if e["name"] == "old_best")
+        first = next(e for e in doc["replica_activations"][0] if "replica_binding" in e)
         require(
             first["replica_binding"]["request"]["old_best_sha256"] == incumbent,
             "different historical replica incumbent",

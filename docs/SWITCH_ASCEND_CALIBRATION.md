@@ -1,6 +1,6 @@
 # 首次换模的四档短时校准
 
-默认使用单前端。若合同显式指定[多前端 DP](SWITCH_ASCEND_REPLICAS.md)，在对应臂的 `prepare` 和 `run` 传 `coordinated_dp=True`。原生对照保持关闭。多副本短测必须回放本地设备分区、逐 Rank 激活和四档槽位路由。旧端多副本胜出后由[换模接续器](SWITCH_ASCEND_HANDOFF.md)为 `old_best` 同时提供 `old_original` 和 `old_best_evidence_sha256`。目标端多副本短测暂不进入三臂报价。
+默认使用单前端。若合同显式指定[多前端 DP](SWITCH_ASCEND_REPLICAS.md)，在对应臂的 `prepare` 和 `run` 传 `coordinated_dp=True`。原生对照保持关闭。多副本短测必须回放本地设备分区、逐 Rank 激活和四档槽位路由。旧端多副本胜出后由[换模接续器](SWITCH_ASCEND_HANDOFF.md)为 `old_best` 同时提供 `old_original` 和 `old_best_evidence_sha256`。仅在[目标端多副本](SWITCH_ASCEND_TARGET.md)另行启用并复核后，才可将匹配的短测用于三臂报价。
 
 [校准入口](../scripts/switch_ascend_calibration.py)在首次换模缺少完整四档历史时，用独立的短时授权采集单臂报价。先冻结输入和配置，再逐臂采集、核对结算并生成[未批准的审核草案](SWITCH_ASCEND_REVIEW.md)。已有同条件完整历史时，优先检查[四段原件复算](SWITCH_ASCEND_QUOTE.md)的适用范围。
 

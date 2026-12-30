@@ -39,9 +39,11 @@ def _wait(condition):
 class Worker(fx.Worker):
     def __init__(self, index, info):
         super().__init__(index)
-        self.root, self.part, self.pp = info
+        self.root, self.part, self.pp, speculative, chunked = info
         self.step = 0
         self.cfg = self.vllm_config
+        self.cfg.speculative_config = NS(**speculative) if speculative else None
+        self.cfg.scheduler_config.enable_chunked_prefill = chunked
         self.cfg.scheduler_config.max_num_seqs = 16
         self.cfg.scheduler_config.max_num_batched_tokens = 512
         self.cfg.parallel_config.pipeline_parallel_size = self.pp
@@ -110,7 +112,13 @@ class Frontend(fx.Engine):
         self.batch_queue = deque(maxlen=self.batch_queue_size)
         self.pending, self.first, self.members = {}, True, []
         ctx = multiprocessing.get_context("spawn")
-        info = (Path(args.model), part, args.pipeline_parallel_size)
+        info = (
+            Path(args.model),
+            part,
+            args.pipeline_parallel_size,
+            args.speculative_config,
+            args.enable_chunked_prefill,
+        )
         for i in range(2):
             parent, child = ctx.Pipe()
             p = ctx.Process(target=_rank, args=(child, i, info))

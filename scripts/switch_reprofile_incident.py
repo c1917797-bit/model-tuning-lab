@@ -2,7 +2,6 @@
 
 import builtins
 from copy import deepcopy
-import csv
 import hashlib
 import io
 import json
@@ -110,7 +109,11 @@ def _collected(raw, plan):
     windows, report = raw["windows"], raw["profile"]
     count = plan["expected_ranks"]
     require(type(windows) is list, "missing profile windows")
-    collector_api._check_rows(plan, windows)
+    layout = raw.get("layout")
+    collector_api._check_rows(plan, windows, layout=layout)
+    if "layout" in raw:
+        require(type(layout) is dict, "missing profile layout")
+        collector_api._check_exports(plan, windows, layout, raw["exports"], raw["raw_sha256"])
     profile = collector_api.profile
     require(
         raw["collector_sha256"] == profile._sha(Path(collector_api.__file__))
@@ -152,12 +155,7 @@ def _collected(raw, plan):
         )
     # Bind the collector's normalized steps.csv back to the exact embedded rank clocks.
     stream = io.StringIO(newline="")
-    writer = csv.writer(stream)
-    keys = ("rank", "step", "start_ns", "end_ns", "phase", "tokens")
-    writer.writerow(keys)
-    for batch in windows[plan["warmup"] :]:
-        for row in batch:
-            writer.writerow([row[k] for k in keys])
+    collector_api._write_steps(stream, plan, windows, layout)
     csv_bytes = stream.getvalue().encode()
     names = ["steps.csv", *(f"{report['source']}_{i}.csv" for i in range(count))]
     for file, name in zip(inputs, sorted(names)):
@@ -195,6 +193,7 @@ def _collector(event):
             "stage error_type completed_steps"
             if failed
             else "windows raw_sha256 profile collector_sha256 analyzer_sha256"
+            + (" layout exports" if "layout" in raw else "")
         ),
     )
     require(

@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 
 import switch_rewrite_budget as budget
+from switch_rewrite_execution import coordinated
 from switch_rewrite_preflight import settings
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
@@ -210,10 +211,12 @@ def collect_next(*, factory, audit, plan, **inputs):
             live = handle.start()
             start = deepcopy(live)
             proof = _launch(start, spec, sid, pins[name], seen)
-            if name == "old_best" and plan["preflight"]["profiles"]["old"].get("coordinated_dp"):
+            if name in coordinated(plan):
                 from switch_ascend_replica_probe import capture_fixed
 
-                extra["replica_binding"] = capture_fixed(handle, start, inputs["task_manifest"])
+                extra["replica_binding"] = capture_fixed(
+                    handle, start, inputs["task_manifest"], name
+                )
             stream, proof["read_execution"] = _callbacks(handle, live, start)
             yield proof, stream
             completed = True

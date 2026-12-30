@@ -32,6 +32,7 @@ class _Frontend(joined.Frontend):
         super().__init__(args, part)
         self.index = part["replica"]
         self.root = Path(args.model)
+        self.sent = set()
 
     def decode(self, tokens, **kw):
         return "A" if tokens == [1] else bytes(tokens).decode()
@@ -43,25 +44,30 @@ class _Frontend(joined.Frontend):
         sampled = self.collective_rpc(_consume, args=(schedule,), timeout=8)
         assert sampled == [self.batch_queue_size == 1, True]
         token = 2 if self.index and (self.root / "diverge").exists() else 1
-        rows = [
-            NS(
-                request_id=rid,
-                prompt_token_ids=ids,
-                num_cached_tokens=0,
-                finished=True,
-                outputs=[
-                    NS(
-                        index=0,
-                        token_ids=[token],
-                        text="A",
-                        finish_reason="length",
-                        stop_reason=None,
-                    )
-                ],
+        screen = (self.root / "screen").exists()
+        rows = []
+        for rid, ids in list(self.pending.items()):
+            done = not screen or rid in self.sent
+            if done:
+                del self.pending[rid]
+            self.sent.add(rid)
+            rows.append(
+                NS(
+                    request_id=rid,
+                    prompt_token_ids=ids,
+                    num_cached_tokens=0,
+                    finished=done,
+                    outputs=[
+                        NS(
+                            index=0,
+                            token_ids=[token, 2] if screen and done else [token],
+                            text="A",
+                            finish_reason=("stop" if screen else "length") if done else None,
+                            stop_reason=2 if screen and done else None,
+                        )
+                    ],
+                )
             )
-            for rid, ids in self.pending.items()
-        ]
-        self.pending.clear()
         if self.batch_queue_size > 1:
             self.batch_queue.appendleft((rows, schedule, None))
             return []
@@ -110,12 +116,14 @@ class Quality(unittest.TestCase):
         self.data[pin] = deepcopy(record)
         return pin
 
-    def setup_engine(self, pp=1):
+    def setup_engine(self, pp=1, name="old_best"):
+        self.name = name
         cfg = self.cfg = dict(
             fx.CFG,
             tp=2 // pp,
             pp=pp,
             dp=2,
+            mtp=0 if name == "new_optimized" else fx.CFG["mtp"],
             batch=32,
             max_num_seqs=16,
             max_num_batched_tokens=512,
@@ -148,22 +156,24 @@ class Quality(unittest.TestCase):
             generation=public._generation(False),
             environment_sha256=digest(self.image),
             template_sha256=digest("fixture"),
-            mtp=1,
+            mtp=cfg["mtp"],
         )
         self.pins = dict(worker=fx.rank._file(joined.Worker), runner=fx.rank._file(fx.Runner))
         self.plan = dict(
-            arms=dict(old_best=self.arm),
+            arms={name: self.arm},
             preflight=dict(
-                settings_sha256=dict(old_best=self.binding["settings_sha256"]),
+                settings_sha256={name: self.binding["settings_sha256"]},
                 profiles=dict(
-                    old=dict(chunked_prefill=True, coordinated_dp=True), configs=dict(old_best=cfg)
+                    old=dict(chunked_prefill=True, coordinated_dp=True),
+                    new=dict(chunked_prefill=True, coordinated_dp=True),
+                    configs={name: cfg},
                 ),
             ),
         )
         self.engine = None
 
     def start(self, name, settings, chunk):
-        self.assertEqual(name, "old_best")
+        self.assertEqual(name, self.name)
         engine = self.engine = host._launch(
             self.meter,
             root=self.root,
@@ -179,7 +189,7 @@ class Quality(unittest.TestCase):
         self.assertIsInstance(engine, quality.QualityReplicas)
         return engine
 
-    def activate(self):
+    def activate(self, patch_pin=None):
         controller = NS(
             plan=self.plan,
             billing=self.meter,
@@ -187,13 +197,29 @@ class Quality(unittest.TestCase):
             start=self.start,
             audit=self.audit,
             count=4,
+            patch=None,
+            patch_pin=patch_pin,
             pins=self.pins,
             timeout=20,
         )
         factory = collector.bind(
             lambda *a: host.Runtime._quality(controller, *a), audit=self.audit, timeout_s=30
         )
-        return factory("old_best", self.arm, self.binding)
+        return factory(self.name, self.arm, self.binding)
+
+    def test_candidate_config_only_and_decline_unverified_patch(self):
+        self.setup_engine(name="new_optimized")
+        with self.activate() as (active, generate):
+            generate("mmlu", 1, ("a", "b"), self.binding["generation"])
+        self.check_clean()
+        self.assertTrue(active["released"])
+        self.assertEqual(self.data[active["release_sha256"]]["counts"], [1, 1])
+        with (
+            self.assertRaisesRegex(ValueError, "unreviewed replica quality"),
+            self.activate(digest("patch")),
+        ):
+            self.fail("unexpected patch support")
+        self.check_clean()
 
     def check_clean(self):
         self.assertTrue(self.engine.closed)

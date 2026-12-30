@@ -1,4 +1,4 @@
-"""Private, separately leased quality sessions for a reviewed multi-frontend incumbent."""
+"""Private quality sessions for reviewed, unpatched multi-frontend layouts."""
 
 from contextlib import contextmanager
 import time
@@ -14,7 +14,7 @@ from switch_tuning import bound_sha
 
 def _save(audit, **record):
     pin = digest(record)
-    require(audit(record) == pin == digest(record), "unverified replica quality original")
+    require(audit(record) == pin == digest(record), "unverified replica original")
     return pin
 
 
@@ -75,7 +75,7 @@ def _workers(engine, cfg, sample, worker_pins, timeout):
             index == part["replica"]
             and len(rows) == stride
             and {r["device"] for r in rows} == set(range(stride)),
-            "incomplete replica quality ranks",
+            "incomplete replica ranks",
         )
         for rank, row in enumerate(rows):
             pid, pin = row["pid"], row["activation_sha256"]
@@ -214,6 +214,8 @@ def session(
     audit,
     worker_pins,
     timeout_s,
+    patch=None,
+    patch_sha256=None,
 ):
     """Assume ownership immediately. A partial exit cannot emit a release certificate."""
     try:
@@ -223,7 +225,9 @@ def session(
         require(
             isinstance(engine, QualityReplicas)
             and engine.meter is meter
-            and name == "old_best"
+            and name in ("old_best", "new_optimized")
+            and patch is None
+            and patch_sha256 is None
             and bound_sha(sample_sha256)
             and engine.job["release"] == "0.30.0"
             and cfg["prefix_cache"] == 0
@@ -238,7 +242,7 @@ def session(
             and cfg["dp"] <= engine._limit
             and digest(launch.engine_args(engine.job["options"]["model"], cfg, chunk, count))
             == digest(engine.job["options"]),
-            "unreviewed incumbent quality layout",
+            "unreviewed replica quality layout or patch",
         )
         snap, rows = _workers(engine, settings, sample_sha256, worker_pins, timeout_s)
         require(binding["template_sha256"] == snap["template_sha256"], "quality template drift")
@@ -246,6 +250,7 @@ def session(
         service = _save(
             audit,
             sample=sample_sha256,
+            arm=name,
             process=snap,
             workers=rows,
             binding=binding,

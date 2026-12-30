@@ -15,9 +15,7 @@ def bind(open_session, *, run_id, identity_sha256, expected_ranks, journal=None)
         "expected trusted profiler and optional audit sink",
     )
     run = _Run(open_session, run_id, identity_sha256, expected_ranks, journal)
-    return dict(
-        profile_activation=run.activate, profile_step=run.execute, profile_capture=run.capture
-    )
+    return dict(profile_activation=run.activate, profile_step=run, profile_capture=run.capture)
 
 
 def _finish(handles, action):
@@ -38,6 +36,7 @@ class _Run:
         self.journal = journal
         self.used = self.capturing = self.active = False
         self.workers, self.exports = [], []
+        self.profile_layout = None
         self.index = self.last_end = self.advanced = 0
 
     @contextmanager
@@ -88,6 +87,9 @@ class _Run:
                     "unbound profiling worker",
                 )
                 pins.add(pin)
+            layout = getattr(owner, "capture_layout", None)
+            if layout is not None:
+                self.profile_layout = deepcopy(layout(self.ranks))
             proof.update(
                 identity_sha256=state["identity_sha256"],
                 treatment_sha256=digest(state["settings"]),
@@ -106,6 +108,7 @@ class _Run:
                             activations=getattr(self, "ranks", []),
                             exports=self.exports,
                             releases=exits,
+                            **({"layout": self.profile_layout} if self.profile_layout else {}),
                         )
                     )
                 )
@@ -140,7 +143,7 @@ class _Run:
             "profiling state changed",
         )
 
-    def execute(self, run_id, phase, index):
+    def __call__(self, run_id, phase, index):
         require(
             self.active
             and run_id == self.run

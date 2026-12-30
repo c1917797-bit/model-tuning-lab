@@ -47,7 +47,7 @@ status = journal.resume(source, target, private_calibrations, **args)
 
 - [固定批证据](../scripts/switch_large_evidence.py)将后两段激活、物理分配与租约、逐副本原始身份和全局 Rank、退出与结算关联起来。历史再报价时复核同一份旧端胜出依据。缺失任一副本记录则拒绝复用。
 - [独立质量会话](../scripts/switch_ascend_replica_quality.py)对各副本分别短探测，记录逐进程身份、实际参数、请求与回退。质量采集器最多并发 32，跨批轮转。固定批仍逐档为 1、5、8、16。质量并发无法替代在线性能四档。
-- 目前目标端三臂筛选和复采仍用单前端。目标端多副本短校准只供单独核验。尚需独立验收新模型多副本 Profiling、在线服务、四套公开精度、逐进程卸载重启与真实卡时。业务敏感集缺参考答案时单列待验。
+- 启用[新模型多副本](SWITCH_ASCEND_TARGET.md)时，在上方的 `handoff.prepare` 和正式 `host.run` 均显式传 `target_replicas=True`。目标候选若使用多副本，从第一段起保存设备和退出证明。尚需独立验收新模型多副本 Profiling、在线服务、四套公开精度、逐进程卸载重启与真实卡时。业务敏感集缺参考答案时单列待验。
 
 ## 回归与回退
 

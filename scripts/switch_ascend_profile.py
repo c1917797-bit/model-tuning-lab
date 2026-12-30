@@ -55,6 +55,20 @@ def _rpc(engine, *args, timeout_s):
     return rpc(engine, backend.dispatch, *args, timeout_s=timeout_s)
 
 
+def _command(engine, run, count, rank, action, args, timeout):
+    rows = _rpc(engine, run, rank, action, args, timeout_s=timeout)
+    picked = [r for r in rows if r is not None]
+    expected = set(range(count)) if rank is None else {rank}
+    require(
+        len(rows) == count
+        and len(picked) == len(expected)
+        and {r["rank"] for r in picked} == expected
+        and all(type(r["rank"]) is int and r["run_id"] == run for r in picked),
+        "incomplete or stale worker RPC",
+    )
+    return {r["rank"]: r["value"] for r in picked}
+
+
 def _sampling(**kwargs):
     from vllm import SamplingParams
 
@@ -88,9 +102,12 @@ class _Member:
 
     def stop_capture(self):
         proof = self.call("stop_capture")
+        # A separate frontend numbers its workers from zero. The exporter
+        # signs the original local rows, never the projected global rank.
+        original = [dict(w, rank=self.owner.local_rank(self.rank)) for w in self.windows]
         require(
             self.windows
-            and proof["steps_sha256"] == digest(self.windows)
+            and proof["steps_sha256"] == digest(original)
             and proof["device"] == self.windows[0]["device"]
             and _export(self.folder, proof["device"], self.windows) == proof["csv_sha256"],
             "rank export, step or device changed",
@@ -105,10 +122,21 @@ class Session:
     """switch_cycle_profile owner. launch is a trusted, authorized factory of isolated engines."""
 
     def __init__(
-        self, run_id, settings, *, launch, inspect, close, prompts, worker_pins, timeout_s=120
+        self,
+        run_id,
+        settings,
+        *,
+        launch,
+        inspect,
+        close,
+        prompts,
+        worker_pins,
+        timeout_s=120,
+        bind_layout=False,
     ):
         require(
             all(callable(fn) for fn in (launch, inspect, close))
+            and type(bind_layout) is bool
             and type(timeout_s) in (float, int)
             and 0 < timeout_s <= 600
             and type(worker_pins) is dict
@@ -118,6 +146,7 @@ class Session:
             "invalid engine lifecycle or deadline",
         )
         self.run = run_id
+        self.bind_layout = bind_layout
         self.settings = deepcopy(settings)
         self.worker_pins = deepcopy(worker_pins)
         self.count = settings["tp"] * settings["dp"] * settings["pp"]
@@ -136,28 +165,68 @@ class Session:
         self.engine = self.active = None
         self.started = self.closed = False
 
-    def command(self, action, *args, rank=None):
+    def _timeout(self, action):
         left = self.deadline - time.monotonic()
         if action in ("release", "cleanup", "stop_capture"):
             left = max(left, min(5, self.timeout_s))
         if left <= 0:
             raise TimeoutError("profiling deadline exceeded")
-        rows = _rpc(self.engine, self.run, rank, action, args, timeout_s=left)
-        picked = [r for r in rows if r is not None]
-        expected = set(range(self.count)) if rank is None else {rank}
-        require(
-            len(rows) == self.count
-            and len(picked) == len(expected)
-            and {r["rank"] for r in picked} == expected
-            and all(r["run_id"] == self.run for r in picked),
-            "incomplete or stale worker RPC",
+        return left
+
+    def command(self, action, *args, rank=None):
+        return _command(
+            self.engine, self.run, self.count, rank, action, args, self._timeout(action)
         )
-        return {r["rank"]: r["value"] for r in picked}
+
+    def local_rank(self, rank):
+        return rank
+
+    def _allocation(self):
+        job, meter = self.engine.job, self.engine.meter
+        require(
+            meter.active["purpose"] in ("baseline", "reprofile")
+            and meter.active["grant_sha256"] == digest(meter.grant)
+            and job["resources"] == meter.grant["resources"],
+            "profile lease or physical mapping changed",
+        )
+        return dict(
+            grant_sha256=digest(meter.grant),
+            lease_sha256=digest(meter.active),
+            resources=list(job["resources"]),
+        )
+
+    def capture_layout(self, ranks):
+        if self.allocation is None:
+            return None
+        stride = self.settings["tp"]
+        return dict(
+            **self.allocation,
+            settings=deepcopy(self.settings),
+            clock_sha256=self.clock,
+            prompts=[dict(sha256=digest(seq), tokens=len(seq)) for seq in self.prompts],
+            inputs_sha256=[
+                digest(self.active["prompts"][i :: self.settings["dp"]])
+                for i in range(self.settings["dp"])
+            ],
+            ranks=[
+                dict(
+                    rank=r["rank"],
+                    replica=i // stride,
+                    local_rank=self.local_rank(i),
+                    device=r["device"],
+                    physical=self.allocation["resources"][i // stride * stride + r["device"]],
+                    activation_sha256=r["activation_sha256"],
+                    **({"worker_sha256": r["worker_sha256"]} if self.settings["dp"] > 1 else {}),
+                )
+                for i, r in enumerate(ranks)
+            ],
+        )
 
     def state(self):
         observed = self.inspect(self.engine)
         require(
             not self.closed
+            and (self.allocation is None or self._allocation() == self.allocation)
             and bound_sha(observed["identity_sha256"])
             and digest(observed["settings"]) == digest(self.settings)
             and self.clock == backend._clock(),
@@ -175,11 +244,19 @@ class Session:
         from switch_ascend_probe_worker import code_pin
 
         require(not self.started, "cannot reuse a profiling session")
+        if self.bind_layout:
+            require(
+                self.settings["pp"] == 1
+                and self.settings["mtp"] == 0
+                and self.settings["prefix_cache"] == 0,
+                "expected uncached synchronous profile layout",
+            )
         self.started = True
         self.clock = backend._clock()
         self.deadline = time.monotonic() + self.timeout_s
         self.engine = self.start()
         require(self.engine.has_unfinished_requests() is False, "profile engine already busy")
+        self.allocation = self._allocation() if self.bind_layout else None
         observed = self.state()
         self.active = dict(
             run_id=self.run,
@@ -194,6 +271,8 @@ class Session:
             prompts=[digest(seq) for seq in self.prompts],
             clock_sha256=self.clock,
         )
+        if self.allocation is not None:
+            self.active["allocation_sha256"] = digest(self.allocation)
         self.command("install", self.active)
         self.members = [_Member(self, i) for i in range(self.count)]
 

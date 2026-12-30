@@ -98,6 +98,7 @@ def _bindings(case, catalog, old, hardware, evidence):
 
 def coordinated_old(old, image):
     """Only the independently selected 0.30.0 source can carry the external DP flag."""
+    require("target_replicas" not in old, "target authorization is not an incumbent")
     marked = "coordinated_dp" in old
     dense = old["model"]["architecture"] == "qwen3_5"
     if marked or dense:
@@ -115,6 +116,40 @@ def coordinated_old(old, image):
     return marked
 
 
+def target_mode(case, image, patch_sha256=None):
+    """This approval never applies to the native control or a source study."""
+    if "target_replicas" not in case:
+        return False
+    from switch_ascend_control_pick import check_mode
+
+    require(
+        case["target_replicas"] is True
+        and not {"control_study", "coordinated_dp"}.intersection(case)
+        and image["versions"]["vllm_ascend"] == "0.30.0"
+        and patch_sha256 is None,
+        "unreviewed target replica mode, patch or image",
+    )
+    check_mode(case, True)
+    cfg = case["baseline"]
+    require(
+        cfg["pp"] == 1 and cfg["mtp"] == 0 and not cfg["prefix_cache"],
+        "target replica profiling needs a cold PP1 native baseline without MTP",
+    )
+    return True
+
+
+def target_layout(cfg):
+    require(cfg["dp"] > 1, "expected a replica candidate")
+    paired_layout(cfg)
+
+
+def paired_layout(cfg):
+    require(
+        cfg["pp"] == 1 and cfg["mtp"] == 0 and not cfg["prefix_cache"],
+        "target replica profiling requires PP1, no MTP and cold cache",
+    )
+
+
 def _settings(profile, config, batches, devices, label, index=None):
     # Use the same override and fallback as Runtime.bind_plan, including case-level False.
     role = prep.ROLES[label]
@@ -125,6 +160,10 @@ def _settings(profile, config, batches, devices, label, index=None):
     if profile["model"]["architecture"] == "qwen3_5":
         if label == "old_best" and profile.get("coordinated_dp") is True:
             options = dict(options, data_parallel_size=1)
+        if label == "new_optimized" and profile.get("target_replicas") is True:
+            paired_layout(cfg)
+            if cfg["dp"] > 1:
+                options = dict(options, data_parallel_size=1)
         require(not launch.sync_issues(options), "unsupported synchronous dispatch settings")
     if index is not None:
         label = f"{label}[{index}]"
@@ -197,6 +236,7 @@ def _draft(
         _bindings(case, catalog, old, hardware_sha256, old_best_evidence_sha256)
         require_framework(image, case, old)
         coordinated_old(old, image)
+        target_mode(case, image, patch_sha256)
         require(
             not {"control_study", "coordinated_dp"}.intersection(case),
             "source study cannot become a target dispatch",

@@ -113,6 +113,11 @@ def _bind(plan, case, old, image, archive_sha256, hardware_sha256):
     )
     review.require_framework(image, case, old, previous)
     coordinated = previous.get("coordinated_dp", False)
+    if review.target_mode(previous, image):
+        _, treatment = prep._layout(profiles, TREATMENT)
+        coordinated = treatment["dp"] > 1
+        if coordinated:
+            review.target_layout(treatment)
     if "coordinated_dp" in previous:
         from switch_ascend_control_cost import marked
         from switch_ascend_control_pick import check_mode
@@ -203,7 +208,11 @@ def _select(plan, doc, *, expected_sha256, case, old, image, archive_sha256, har
         _check_old(plan, old, cfg, chunk)
         profile = deepcopy(old)
         profile.pop("coordinated_dp", None)
-        if name == TREATMENT and layout.get("coordinated_dp") is True:
+        if (
+            name == TREATMENT
+            and cfg["dp"] > 1
+            and (layout.get("coordinated_dp") is True or layout.get("target_replicas") is True)
+        ):
             # Recheck locks against the original native control even when
             # verifying an already selected profile with a replaced baseline.
             _check_old(plan, dict(old, baseline=layout["baseline"]), cfg, chunk)

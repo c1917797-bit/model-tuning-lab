@@ -152,11 +152,15 @@ class Replicas:
     def _route(self):
         return len(self.routes) % len(self.engines)
 
+    def _admission_open(self):
+        # Fixed batches (including quality groups) are sealed at the first step.
+        return not self._stepped
+
     def add_request(self, rid, prompt, *args, **kw):
         with self._operation():
             require(
                 self.ready
-                and not self._stepped
+                and self._admission_open()
                 and not self._cancelled
                 and type(rid) is str
                 and rid

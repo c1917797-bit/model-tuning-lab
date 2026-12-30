@@ -13,7 +13,9 @@ import switch_ascend_delivery as delivery
 import switch_ascend_engine as launch
 import switch_ascend_probe as probe
 import switch_ascend_replica_probe as replica_probe
+import switch_ascend_replica_profile as replica_profile
 import switch_ascend_replica_quality as replica_quality
+import switch_ascend_replica_screen as replica_screen
 from switch_ascend_replicas import Replicas
 import switch_ascend_profile as profile
 import switch_ascend_quality_dispatch as public_dispatch
@@ -47,7 +49,9 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "inventory",
                     "probe",
                     "replica_probe",
+                    "replica_profile",
                     "replica_quality",
+                    "replica_screen",
                     "replicas",
                     "pipeline",
                     "profile",
@@ -129,6 +133,8 @@ def _profile_capacity(prompts, cfg, chunk):
         ),
         "profile inputs cannot fit one prefill step and the decode window",
     )
+    if cfg["dp"] > 1:
+        replica_profile.validate(dict(cfg, chunked_prefill=chunk), prompts)
 
 
 def _ranks(rows, settings, count):
@@ -177,8 +183,14 @@ def _launch(
             and not launch.sync_issues(dict(options, data_parallel_size=1)),
             "unsupported coordinated fixed engine",
         )
-        if isinstance(meter.active, dict) and meter.active.get("purpose") == "quality":
-            return replica_quality.QualityReplicas(meter, job, timeout).launch()
+        if isinstance(meter.active, dict):
+            kind = meter.active.get("purpose")
+            if kind == "quality":
+                return replica_quality.QualityReplicas(meter, job, timeout).launch()
+            if kind == "screen":
+                return replica_screen.ScreenReplicas(meter, job, timeout).launch()
+            if kind == "reprofile":
+                return replica_profile.ProfileReplicas(meter, job, timeout).launch()
         return Replicas(meter, job, timeout).launch()
     return launch.Engine(meter, job, timeout).launch()
 
@@ -320,6 +332,7 @@ class Runtime:
         patch_sha256=None,
         event_reader=None,
         coordinated_dp=False,
+        target_replicas=False,
         old_original=None,
     ):
         require(
@@ -361,6 +374,14 @@ class Runtime:
             meter.settle_reprofile,
         )
         self.case = self.inputs["case"]
+        from switch_ascend_review import target_mode
+
+        require(
+            target_mode(self.case, self.image, self.patch_pin) is target_replicas,
+            "target replica approval and runtime switch differ",
+        )
+        self.target_replicas = target_replicas
+        self.trial = None
         self.replica_arm = _replica_arm(
             self.inputs, self.image, package_sha256, coordinated_dp, old_original
         )
@@ -383,6 +404,10 @@ class Runtime:
             for name in ("new_native", "new_optimized"):
                 case, cfg = prep._layout(self.plan["preflight"]["profiles"], name)
                 _profile_capacity(self.profiles, cfg, case.get("chunked_prefill", True))
+                if self.target_replicas and cfg["dp"] > 1:
+                    replica_screen.preflight(
+                        self.case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
+                    )
         self.screen_inputs = screening.preflight(
             self.roots["target"],
             self.case,
@@ -439,6 +464,7 @@ class Runtime:
         profiles = plan["preflight"]["profiles"]
         require(
             (self.replica_arm is not None) is self.coordinated_dp
+            and profiles["new"].get("target_replicas", False) is self.target_replicas
             and profiles["new"].get("coordinated_dp", False)
             is (self.replica_arm == "new_optimized")
             and profiles["old"].get("coordinated_dp", False) is (self.replica_arm == "old_best"),
@@ -476,8 +502,16 @@ class Runtime:
                 "model, tokenizer or runtime identity drift",
             )
             opts = launch.engine_args(self.roots[side], cfg, chunk, self.count)
+            if self.target_replicas and name == "new_optimized":
+                self._reviewed(cfg, chunk)
             require(
-                (cfg["dp"] > 1) is (name == self.replica_arm)
+                (cfg["dp"] > 1)
+                is (
+                    name == self.replica_arm
+                    or self.target_replicas
+                    and name == "new_optimized"
+                    and cfg["dp"] > 1
+                )
                 and not cfg["prefix_cache"]
                 and not launch.sync_issues(dict(opts, data_parallel_size=1)),
                 "incompatible fixed engine or replica role",
@@ -498,30 +532,92 @@ class Runtime:
         self.plan = deepcopy(plan)
         self.plan_pin = digest(self.plan)
 
+    def _reviewed(self, cfg, chunk):
+        review = self.inputs["review"]
+        key = prep.settings(cfg, chunk)
+        default = self.case.get("chunked_prefill", True)
+
+        def matches(item):
+            raw, mode = _controls({"chunked_prefill": default, **item["config"]})
+            return prep.settings(raw, mode) == key and item["runtime_sha256"] == candidate_identity(
+                self.image, self.package_sha256, cfg, chunk
+            )
+
+        from switch_ascend_review import paired_layout
+
+        paired_layout(cfg)
+        require(
+            digest(review) == self.billing.grant["review_sha256"]
+            and review["case_sha256"] == digest(self.case)
+            and self.patch_pin is None
+            and any(matches(item) for item in review["candidates"]),
+            "unpriced or altered target replica candidate",
+        )
+
+    def bind_trial(self, request):
+        """Only the currently approved treatment can move from screening to reprofile."""
+        if not self.target_replicas:
+            return
+        meter = self.billing
+        cfg = request["treatment"]
+        require(
+            meter.action == "screen_and_reprofile"
+            and meter.request["request_sha256"] == digest(request)
+            and request["candidate"] == digest(cfg)
+            and digest(request["control"]) == digest(self.case["baseline"]),
+            "unapproved target screening trial",
+        )
+        self._reviewed(cfg, self.case.get("chunked_prefill", True))
+        self.trial = deepcopy(request)
+
+    def _guard_trial(self, name, cfg, chunk):
+        meter, trial = self.billing, self.trial
+        require(
+            self.target_replicas
+            and name == "new_native"
+            and meter.action == "screen_and_reprofile"
+            and trial is not None
+            and meter.request["request_sha256"] == digest(trial)
+            and digest(cfg) == trial["candidate"]
+            and chunk is self.case.get("chunked_prefill", True),
+            "different replica screening trial or lease",
+        )
+        self._reviewed(cfg, chunk)
+
     def _guard_replicas(self, name, config, chunk):
         meter = self.billing
         active, req = meter.active, meter.request
         purpose = active["purpose"]
         source = name == "old_best"
+        target = self.target_replicas and name == "new_optimized"
         require(
-            self.plan is not None
-            and self.coordinated_dp
-            and name == self.replica_arm
-            and config["dp"] > 1
-            and digest(self.plan) == self.plan_pin
-            and purpose == meter.action
+            config["dp"] > 1
             and active["grant_sha256"] == meter.pin == digest(meter.grant)
             and active["request_sha256"] == digest(req)
-            and req["review_sha256"] == meter.grant["review_sha256"]
+            and req["review_sha256"] == meter.grant["review_sha256"],
+            "unapproved multi-frontend role, plan or lease",
+        )
+        if purpose in ("screen", "reprofile"):
+            return self._guard_trial(name, config, chunk)
+        require(
+            self.plan is not None
+            and (self.coordinated_dp and name == self.replica_arm or target)
+            and digest(self.plan) == self.plan_pin
+            and purpose == meter.action
             and (
                 purpose == "benchmark"
                 and req["plan_sha256"] == self.plan_pin
                 and req["section"]
                 in [
-                    ["comparison" if source else "front", section]
+                    [phase, section]
+                    for phase in (
+                        ("front", "comparison")
+                        if target
+                        else ("comparison" if source else "front",)
+                    )
                     for section in ("batches", "coverage")
                 ]
-                or source
+                or (source or target)
                 and purpose == "quality"
             ),
             "unapproved multi-frontend role, plan or lease",
@@ -531,6 +627,8 @@ class Runtime:
             digest(config) == digest(expected) and chunk is layout.get("chunked_prefill", True),
             "changed reviewed replica settings",
         )
+        if target:
+            self._reviewed(config, chunk)
 
     def start(self, name, config, chunk):
         role = prep.ROLES[name]
@@ -542,8 +640,15 @@ class Runtime:
             "no lease or changed model",
         )
         opts = launch.engine_args(root, config, chunk, self.count)
-        coordinated = name == self.replica_arm
-        if coordinated or config["dp"] > 1:
+        coordinated = config["dp"] > 1
+        if self.target_replicas and name == "new_optimized":
+            require(self.plan and digest(self.plan) == self.plan_pin, "missing target comparison")
+            layout, approved = prep._layout(self.plan["preflight"]["profiles"], name)
+            require(
+                digest(config) == digest(approved) and chunk is layout.get("chunked_prefill", True),
+                "changed target replica plan",
+            )
+        if coordinated or name == self.replica_arm:
             self._guard_replicas(name, config, chunk)
         return _launch(
             self.billing,
@@ -579,11 +684,13 @@ class Runtime:
             engine.verify()
             return dict(settings=deepcopy(settings), identity_sha256=self.native)
 
-        session = profile.Session(
+        session_type = replica_profile.Session if raw["dp"] > 1 else profile.Session
+        session = session_type(
             run_id,
             settings,
             launch=lambda: self.start("new_native", raw, chunk),
             inspect=inspect,
+            bind_layout=self.target_replicas,
             close=lambda engine: engine.close(),
             prompts=self.profiles,
             worker_pins=self.pins,
@@ -596,7 +703,15 @@ class Runtime:
         require(self.screen is None, "overlapping screen")
         require(digest(self.screen_inputs) == self.screen_inputs_sha256, "screen input map drift")
         raw, chunk = _controls(cfg)
+        if self.target_replicas and raw["dp"] > 1:
+            require(self.trial and arm == self.trial["candidate"], "wrong screening arm")
         engine = self.start("new_native", raw, chunk)
+        if isinstance(engine, Replicas):
+            with replica_screen.session(
+                engine, host=self, arm=arm, settings=cfg, sample_sha256=sid
+            ) as proof:
+                yield proof
+            return
         try:
             ranks = probe.inspect_workers(
                 engine, sample_sha256=sid, worker_pins=self.pins, timeout_s=self.timeout
@@ -660,6 +775,8 @@ class Runtime:
         if isinstance(engine, Replicas):
             with replica_quality.session(
                 engine,
+                patch=self.patch if name == "new_optimized" else None,
+                patch_sha256=self.patch_pin if name == "new_optimized" else None,
                 name=name,
                 arm=arm,
                 binding=binding,
@@ -813,6 +930,7 @@ def run(
     sandbox=None,
     event_reader=None,
     coordinated_dp=False,
+    target_replicas=False,
     old_original=None,
     **bounds,
 ):
@@ -861,6 +979,7 @@ def run(
         patch=patch,
         event_reader=event_reader,
         coordinated_dp=coordinated_dp,
+        target_replicas=target_replicas,
         old_original=old_original,
         patch_sha256=delivery_binding[0]["patch_sha256"] if delivery_binding else None,
     )

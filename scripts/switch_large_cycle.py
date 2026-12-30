@@ -109,7 +109,7 @@ def _activations(plan, receipt, events, task, seen, *, manifest=None, request=No
             "different activation or task",
         )
         start = event["start"]
-        replicated = coordinated and name == "old_best"
+        replicated = name in coordinated
         require(("replica_binding" in event) == replicated, "unexpected or missing replica binding")
         if replicated:
             from switch_ascend_replica_probe import verify_fixed
@@ -122,7 +122,7 @@ def _activations(plan, receipt, events, task, seen, *, manifest=None, request=No
                 and start["sample_sha256"] not in seen,
                 "reused replica sample or missing task",
             )
-            verify_fixed(binding, start, manifest, expected_request=request)
+            verify_fixed(binding, start, manifest, name, expected_request=request)
             require(
                 owner is None or digest(owner) == digest(binding["owner"]),
                 "changed replica owner inside benchmark section",
@@ -424,7 +424,7 @@ def run(
                 result.update(status="settlement_pending")
                 break
             log.put("closed", closed)
-        if len(receipts) >= 2 and evidence.coordinated(plan):
+        if len(receipts) >= evidence.first_replica_section(plan):
             _replica_release(owner, receipt, events, task, closed["ledger"]["leases"][-1])
             replica_activations.append(events)
         receipts = prefix

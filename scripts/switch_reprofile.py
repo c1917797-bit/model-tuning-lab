@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
+from copy import deepcopy
 import csv
 import hashlib
 import json
@@ -74,7 +75,75 @@ def _schedule(plan):
     return [phase for phase in ("warmup", "prefill", "decode") for _ in range(plan[phase])]
 
 
-def _check_rows(plan, windows, *, complete=True):
+def _layout(plan, layout):
+    """Verify an ordered request partition before accepting uneven rank token counts."""
+    settings, prompts = layout["settings"], layout["prompts"]
+    tp, dp = settings["tp"], settings["dp"]
+    ranks, resources = layout["ranks"], layout["resources"]
+    _check(
+        set(layout)
+        == {
+            "settings",
+            "prompts",
+            "inputs_sha256",
+            "grant_sha256",
+            "lease_sha256",
+            "clock_sha256",
+            "ranks",
+            "resources",
+        }
+        and _digest(settings) == plan["treatment_sha256"]
+        and all(type(v) is int and v > 0 for v in (tp, dp))
+        and settings["pp"] == 1
+        and settings["mtp"] == 0
+        and settings["prefix_cache"] == 0
+        and type(layout["inputs_sha256"]) is list
+        and len(layout["inputs_sha256"]) == dp
+        and tp * dp == plan["expected_ranks"] == len(resources) == len(set(resources)) == len(ranks)
+        and all(type(v) is int and v >= 0 for v in resources)
+        and len(prompts) >= dp
+        and all(
+            set(p) == {"sha256", "tokens"} and type(p["tokens"]) is int and p["tokens"] > 1
+            for p in prompts
+        )
+        and len({r["activation_sha256"] for r in ranks}) == len(ranks),
+        "invalid profiling allocation or settings",
+    )
+    pins = [layout[k] for k in ("grant_sha256", "lease_sha256", "clock_sha256")]
+    pins.extend(r["activation_sha256"] for r in ranks)
+    if dp > 1:
+        pins.extend(r["worker_sha256"] for r in ranks)
+        _check(len({r["worker_sha256"] for r in ranks}) == len(ranks), "aliased profile worker")
+    pins.extend(p["sha256"] for p in prompts)
+    _check(
+        all(type(p) is str and re.fullmatch("[a-f0-9]{64}", p) and p != "0" * 64 for p in pins),
+        "invalid profiling identity",
+    )
+    counts = []
+    coords = {"rank", "replica", "local_rank", "device", "physical"}
+    fields = coords | {"activation_sha256"} | ({"worker_sha256"} if dp > 1 else set())
+    for replica in range(dp):
+        owns = prompts[replica::dp]
+        _check(
+            layout["inputs_sha256"][replica] == _digest([p["sha256"] for p in owns]),
+            "changed profile prompts",
+        )
+        counts.append((sum(p["tokens"] for p in owns), len(owns)))
+        workers = ranks[replica * tp : (replica + 1) * tp]
+        _check({r["device"] for r in workers} == set(range(tp)), "aliased profile device")
+        for local, r in enumerate(workers):
+            _check(
+                set(r) == fields
+                and all(type(r[k]) is int for k in coords)
+                and (r["rank"], r["replica"], r["local_rank"])
+                == (replica * tp + local, replica, local)
+                and r["physical"] == resources[replica * tp + r["device"]],
+                "changed profiling rank or physical mapping",
+            )
+    return counts
+
+
+def _check_rows(plan, windows, *, complete=True, layout=None):
     schedule = _schedule(plan)
     ranks = plan["expected_ranks"]
     _check(
@@ -83,6 +152,8 @@ def _check_rows(plan, windows, *, complete=True):
     )
     last = {}
     counts = {}
+    loads = _layout(plan, layout) if layout is not None else None
+    last_end = 0
     for index, rows in enumerate(windows):
         phase = schedule[index]
         _check(type(rows) is list and len(rows) == ranks, "missing rank")
@@ -107,13 +178,79 @@ def _check_rows(plan, windows, *, complete=True):
                     "clock or device changed",
                 )
             last[rank] = row
-            key = index if phase == "warmup" else phase
-            _check(counts.setdefault(key, row["tokens"]) == row["tokens"], "unstable token count")
+            if loads is None:
+                key = index if phase == "warmup" else phase
+                _check(
+                    counts.setdefault(key, row["tokens"]) == row["tokens"], "unstable token count"
+                )
+            else:
+                worker = layout["ranks"][rank]
+                fresh = phase == "prefill" or (phase == "warmup" and index % 2 == 0)
+                _check(
+                    worker["device"] == row["device"]
+                    and row["tokens"] == loads[worker["replica"]][0 if fresh else 1],
+                    "profile tokens differ from actual replica workload",
+                )
+        if loads is not None:
+            _check(
+                last_end <= min(r["start_ns"] for r in rows)
+                and max(r["start_ns"] for r in rows) < min(r["end_ns"] for r in rows),
+                "profiling steps do not overlap across replicas",
+            )
+            last_end = max(r["end_ns"] for r in rows)
 
 
-def _analyze(raw, plan, windows):
+def _write_steps(file, plan, windows, layout):
+    table = csv.writer(file)
+    fields = ["rank", "step", "start_ns", "end_ns", "phase", "tokens"]
+    table.writerow(fields)
+    for batch in windows[plan["warmup"] :]:
+        # The shared steps.csv tag denotes the global work for this step.
+        # Count each replica once. The original per-rank scheduler rows,
+        # clock boundaries and worker exports stay intact in the receipt.
+        if layout is not None:
+            total = sum(row["tokens"] for row in batch[:: layout["settings"]["tp"]])
+        for window in batch:
+            if layout is not None:
+                window = dict(window, tokens=total)
+            table.writerow([window[k] for k in fields])
+
+
+def _check_exports(plan, windows, layout, exports, hashes):
+    ranks = plan["expected_ranks"]
+    _check(
+        type(exports) is list and len(exports) == ranks == len(set(hashes)),
+        "missing worker exports",
+    )
+    for i, (worker, proof) in enumerate(zip(layout["ranks"], exports)):
+        original = [
+            dict(
+                rows[i],
+                rank=worker["local_rank"],
+                clock_sha256=layout["clock_sha256"],
+                activation_sha256=worker["activation_sha256"],
+            )
+            for rows in windows[plan["warmup"] :]
+        ]
+        expected = dict(
+            rank=i,
+            device=worker["device"],
+            run_id=plan["run_id"],
+            closed=True,
+            activation_sha256=worker["activation_sha256"],
+            csv_sha256=hashes[i],
+            steps_sha256=_digest(original),
+        )
+        if layout["settings"]["dp"] > 1:
+            expected.update(
+                {k: worker[k] for k in ("physical", "local_rank", "replica", "worker_sha256")}
+            )
+        _check(_digest(expected) == _digest(proof), "local profiling windows or export changed")
+
+
+def _analyze(raw, plan, windows, *, layout=None, exports=None):
     """Rebuild a private normalized view, keeping every rank's local clock independent."""
-    _check_rows(plan, windows)
+    _check_rows(plan, windows, layout=layout)
     ranks = plan["expected_ranks"]
     _check(
         not raw.is_symlink()
@@ -128,12 +265,7 @@ def _analyze(raw, plan, windows):
     with tempfile.TemporaryDirectory() as work:
         view = Path(work)
         with (view / "steps.csv").open("x", newline="", encoding="utf-8") as file:
-            table = csv.writer(file)
-            fields = ["rank", "step", "start_ns", "end_ns", "phase", "tokens"]
-            table.writerow(fields)
-            for batch in windows[plan["warmup"] :]:
-                for window in batch:
-                    table.writerow([window[k] for k in fields])
+            _write_steps(file, plan, windows, layout)
         for rank in range(ranks):
             folder = raw / f"rank-{rank}"
             _check(folder.is_dir() and folder.resolve() == folder.absolute(), "unsafe rank path")
@@ -191,6 +323,9 @@ def _analyze(raw, plan, windows):
         analyzer_sha256=profile._sha(Path(profile.__file__)),
         deployment_permitted=False,
     )
+    if layout is not None:
+        _check_exports(plan, windows, layout, exports, hashes)
+        record.update(layout=layout, exports=exports)
     return dict(record, receipt_sha256=_digest(record))
 
 
@@ -219,6 +354,7 @@ def collect(
     raw = root / "raw"
     raw.mkdir()
     windows = []
+    layout = deepcopy(getattr(step, "profile_layout", None))
     stage = "warmup"
     deadline = time.monotonic() + timeout_s
 
@@ -234,7 +370,7 @@ def collect(
         check_time()
         _check(type(result) is list and len(result) == expected_ranks, "rank count")
         windows.append(sorted([dict(row) for row in result], key=lambda row: row["rank"]))
-        _check_rows(plan, windows, complete=False)
+        _check_rows(plan, windows, complete=False, layout=layout)
 
     try:
         for i in range(warmup):
@@ -250,7 +386,11 @@ def collect(
         _check(stage == "export", "capture suppressed an incomplete step")
         check_time()
         stage = "analyze"
-        record = _analyze(raw, plan, windows)
+        exports = None
+        if layout is not None:
+            _check(session is step and layout == step.profile_layout, "changed profiling owner")
+            exports = deepcopy(session.exports)
+        record = _analyze(raw, plan, windows, layout=layout, exports=exports)
         check_time()
     except Exception as exc:
         record = dict(
@@ -276,7 +416,13 @@ def _read(folder):
     )
     receipt = json.loads(path.read_bytes())
     _check(receipt["status"] == "collected", "failed collection")
-    replay = _analyze(root / "raw", _protocol(**receipt["plan"]), receipt["windows"])
+    replay = _analyze(
+        root / "raw",
+        _protocol(**receipt["plan"]),
+        receipt["windows"],
+        layout=receipt.get("layout"),
+        exports=receipt.get("exports"),
+    )
     _check(_digest(receipt) == _digest(replay), "changed receipt or task data")
     return replay
 
@@ -290,11 +436,25 @@ def pair(before, after, *, target="decode", goal_met=False):
             _check(a["plan"][key] != b["plan"][key], "replayed run or treatment")
         for key in ("identity_sha256", "expected_ranks", "warmup", "prefill", "decode"):
             _check(a["plan"][key] == b["plan"][key], "different capture identity")
-        for x, y in zip(a["windows"], b["windows"]):
+        cross = False
+        if "layout" in a or "layout" in b:
+            x, y = a["layout"], b["layout"]
             _check(
-                [(r["device"], r["tokens"]) for r in x] == [(r["device"], r["tokens"]) for r in y],
-                "rank, device or token count changed",
+                all(x[k] == y[k] for k in ("resources", "grant_sha256", "prompts", "clock_sha256"))
+                and x["lease_sha256"] != y["lease_sha256"]
+                and not {r["activation_sha256"] for r in x["ranks"]}.intersection(
+                    r["activation_sha256"] for r in y["ranks"]
+                ),
+                "different profiling workload, resources or reused activation",
             )
+            cross = x["settings"]["dp"] != y["settings"]["dp"]
+        if not cross:
+            for x, y in zip(a["windows"], b["windows"]):
+                _check(
+                    [(r["device"], r["tokens"]) for r in x]
+                    == [(r["device"], r["tokens"]) for r in y],
+                    "rank, device or token count changed",
+                )
         left, right = a["profile"], b["profile"]
         _check(
             left["source"] == right["source"]

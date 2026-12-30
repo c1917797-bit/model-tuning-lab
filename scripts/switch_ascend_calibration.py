@@ -146,6 +146,9 @@ def _contract(
     review.require_framework(image, case, old)
     require(type(coordinated_dp) is bool, "ambiguous calibration replica switch")
     selected = name == "old_best" and review.coordinated_old(old, image)
+    if review.target_mode(case, image, patch_sha256) and candidate:
+        require(coordinated_dp is (settings["dp"] > 1), "different target calibration mode")
+        review.paired_layout(settings)
     if "control_study" in case:
         require(
             role == "new" and coordinated_dp is (candidate and case.get("coordinated_dp", False)),
@@ -631,14 +634,16 @@ def draft(
     grants = set()
     native = review._image(image, archive_sha256)
     coordinated_old = review.coordinated_old(old, image)
+    target_replicas = review.target_mode(case, image, patch_sha256)
     target = None
     for result, expected in zip(results, selection["captures"]):
         c = result["contract"]
         name = c["name"]
         selected = name == "old_best" and coordinated_old
+        multi = target_replicas and name == "new_optimized" and c["config"]["dp"] > 1
         require(
             expected.keys() == {"contract_sha256", "result_sha256"}
-            and c.get("coordinated_dp", False) is selected
+            and c.get("coordinated_dp", False) is (selected or multi)
             and (
                 c.get("old_best_evidence_sha256") == incumbent
                 if selected

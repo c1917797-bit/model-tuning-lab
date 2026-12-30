@@ -14,7 +14,7 @@ from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
 
-def _screen(roots, draft, manifests, *, coordinated_dp=False):
+def _screen(roots, draft, manifests, *, coordinated_dp=False, target_replicas=False):
     case, old = draft["case"], draft["old"]
     report = dict(
         architectures={k: onboard.switch_arch.inspect_config(p) for k, p in roots.items()},
@@ -24,12 +24,17 @@ def _screen(roots, draft, manifests, *, coordinated_dp=False):
     require(status["status"] == "encoded", "need both current tokenizers")
     screens = onboard._capacity(roots, report, old, case, tokens)
     require(digest(screens) == digest(draft["capacity"]), "changed capacity screen")
-    return {
+    result = {
         label: control.pick.propose(
             profile, screens[key], tokens[key], coordinated_dp=coordinated_dp and label == "source"
         )
         for label, key, profile in (("source", "old", old), ("target", "new", case))
     }
+    if target_replicas:
+        result["target_replicas"] = control.pick.propose(
+            case, screens["new"], tokens["new"], coordinated_dp=True
+        )
+    return result
 
 
 def _contracts(plan, root, cohort, bindings, timeout_s):

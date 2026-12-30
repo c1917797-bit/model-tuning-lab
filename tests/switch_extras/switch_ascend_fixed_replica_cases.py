@@ -1,4 +1,4 @@
-"""Coordinated old_best must preserve physical identity through collection and replay."""
+"""Fixed replicas must preserve physical identity through collection and replay."""
 
 from copy import deepcopy
 from hashlib import sha256
@@ -52,7 +52,11 @@ class FixedReplicas(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "replica"):
             cycle._activations(self.plan, receipt, [event], event["task_sha256"], set())
 
-    def _prepare(self):
+    def _prepare(self, replicas):
+        self.replicas = replicas
+        self.profiles["old"]["coordinated_dp"] = "old_best" in replicas
+        if "new_optimized" in replicas:
+            self.profiles["new"].update(target_replicas=True, model=dict(architecture="qwen3_5"))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -60,7 +64,7 @@ class FixedReplicas(unittest.TestCase):
         for name, arm in self.plan["arms"].items():
             arm.update(devices=4, hardware_sha256=hardware)
             cfg = self.profiles["configs"][name]
-            if name == "old_best":
+            if name in replicas:
                 cfg.update(
                     joined.fx.CFG,
                     dp=2,
@@ -141,7 +145,7 @@ class FixedReplicas(unittest.TestCase):
         )
 
     def _launch(self, name, settings, chunk):
-        self.assertEqual(name, "old_best")
+        self.assertIn(name, self.replicas)
         root = self.root / str(len(self.controller.replica_evidence))
         root.mkdir()
         pin = sha256(Path(joined.engines.__file__).read_bytes()).hexdigest()
@@ -163,7 +167,7 @@ class FixedReplicas(unittest.TestCase):
         )
 
     def _open(self, name, sid):
-        if name == "old_best":
+        if name in self.replicas:
             owner = host.FixedSession(self.controller, name, sid)
         else:
             owner = memory.Session(name, sid, None, 0)
@@ -197,7 +201,7 @@ class FixedReplicas(unittest.TestCase):
         ]
         return dict(section=inputs["section"], batches=[dict(batch=5, rounds=[rows])])
 
-    def test_two_coordinated_sections_require_the_original_lease_on_resume_and_export(self):
+    def _exercise(self, *replicas):
         # Local process doubles only. The workload and funding are reduced.
         # Preserve the real grant guard, section journal, session wrapper,
         # collector, worker RPCs, activation hash chain and lease settlement.
@@ -232,11 +236,15 @@ class FixedReplicas(unittest.TestCase):
                 return_value=dict(passed=False, status="needs_old_best", veto=False),
             ),
         ):
-            kw = self._prepare()
+            kw = self._prepare(replicas)
             folder = self.root / "cycle"
             prefix = cycle.run(folder, **kw, max_sections=3)
             self.assertEqual(prefix["completed_sections"], 3, prefix["status"])
-            self.assertNotIn("replica_activations", prefix["evidence"])
+            if "new_optimized" in replicas:
+                self.assertEqual(len(prefix["evidence"].get("replica_activations", [])), 2)
+                cycle.evidence.verify_replicas(self.plan, prefix["evidence"])
+            else:
+                self.assertNotIn("replica_activations", prefix["evidence"])
             result = cycle.run(
                 folder, **kw, expected_sha256=prefix["progress_sha256"], max_sections=1
             )
@@ -247,8 +255,62 @@ class FixedReplicas(unittest.TestCase):
             self.assertEqual(replay, result)
             self.assertEqual(self.meter.assert_released()["settlements"], 4)
         doc = json.loads(json.dumps(result["evidence"]))
-        self.assertEqual(len(doc["replica_activations"]), 2)
+        self.assertEqual(len(doc["replica_activations"]), 4 if "new_optimized" in replicas else 2)
         cycle.evidence.verify_replicas(self.plan, doc)
+        for section in doc["replica_activations"]:
+            for event in section:
+                self.assertEqual("replica_binding" in event, event["name"] in replicas)
+        return doc
+
+    def test_target_dp_with_single_frontend_incumbent(self):
+        doc = self._exercise("new_optimized")
+        self.profiles["new"].pop("target_replicas")
+        with self.assertRaisesRegex(ValueError, "replica"):
+            cycle.evidence.verify_replicas(self.plan, doc)
+
+    def test_target_dp_permitted_but_single_frontend_selected(self):
+        self.profiles["old"]["coordinated_dp"] = False
+        self.profiles["new"]["target_replicas"] = True
+        self.fx.exercise(names=("new_native", "new_optimized"))
+        self.assertFalse(any("replica_binding" in e for e in self.fx.logs))
+
+    def test_both_replica_arms_charge_one_lease_per_section(self):
+        doc = self._exercise("new_optimized", "old_best")
+        first = doc["replica_activations"][0]
+        initial = self.meter.state["initial"]["task_manifest"]
+        event = first[1]
+        with self.assertRaisesRegex(ValueError, "replica approval"):
+            host.replica_probe.verify_fixed(
+                event["replica_binding"], event["start"], initial, "old_best"
+            )
+        # Check assignment separately, before the receipt digest would reject this edit.
+        bad = deepcopy(doc["receipts"][0])
+        row = bad["batches"][0]["rounds"][0][1]
+        row["groups"][0]["execution"]["ranks"][0]["steps"][0]["slots"][0][0] = 1
+        with self.assertRaisesRegex(ValueError, "external replica assignment"):
+            cycle._activations(self.plan, bad, first, digest(initial), set(), manifest=initial)
+        for field in ("missing", "foreign", "release", "grant", "section", "owner"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                altered = deepcopy(doc)
+                sections = altered["replica_activations"]
+                proof = sections[0][1]["replica_binding"]
+                if field == "missing":
+                    sections[2][1].pop("replica_binding")
+                elif field == "foreign":
+                    sections[2][1]["replica_binding"] = sections[2][0]["replica_binding"]
+                elif field == "owner":
+                    sections[2][1]["replica_binding"]["owner"]["nonce"] = "different owner"
+                elif field == "release":
+                    sections[0][1]["end"]["ranks"][0]["release_sha256"] = digest("different")
+                elif field == "grant":
+                    proof["grant"]["resources"].reverse()
+                else:
+                    proof["request"]["section"][0] = "comparison"
+                    proof["owner"]["request_sha256"] = digest(proof["request"])
+                cycle.evidence.verify_replicas(self.plan, altered)
+
+    def test_two_coordinated_sections_require_the_original_lease_on_resume_and_export(self):
+        doc = self._exercise("old_best")
         for field in (
             "missing",
             "grant",
