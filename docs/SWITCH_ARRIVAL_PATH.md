@@ -13,6 +13,8 @@
 
 ## 从两次独立采集到一份诊断
 
+两份回执的时钟独立，实际调度必须一致。逐臂核对每次激活的物理 rank、DP 副本、PP 阶段、TP 通道和各步请求组成，包含分块、草稿宽度和输出。仅总输入输出相同不足以通过。若存在源码调用证据，[门控变化与替代瓶颈](SWITCH_ARRIVAL_SITES.md)还可以复核总时长持平时的优化方向。该提示与本页的延迟退化判定分别保留。
+
 使用 `case["arrival_steps"] = "switch-arrival-steps/v1"` 和 `policy["scope"] = "offline"` 重新生成计划。两次调用 [collect](../scripts/switch_joint_evidence.py) 共享同一筛选请求和此前已核验的计时历史，但每次采集各自激活、释放并留证。
 
 - 普通调用返回 `screen`。提供标准请求、单调时钟、激活和 [rank 调度记录](SWITCH_ARRIVAL_TAIL.md)。禁止附带 `arrival_path`。

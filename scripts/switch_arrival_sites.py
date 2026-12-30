@@ -27,7 +27,7 @@ def _bounds(nodes, labels, result):
     ]
 
 
-def project(tracker, batch, devices, metadata, nodes, result):
+def project(tracker, batch, devices, metadata, nodes, result, ordinal):
     """Validate the entire activation first, including warmup and non-witness slots."""
     doc = batch["arrival_path"]
     group = dict(execution=batch["arrival_steps"])
@@ -35,7 +35,8 @@ def project(tracker, batch, devices, metadata, nodes, result):
     rows, _ = tracker.verify(group, doc, devices, metadata, calls)
     hosts = {h["id"]: h for h in doc["host"]}
     selected = {n["id"] for n in nodes}
-    included, labels = [], {}
+    included, labels, exclusive = [], {}, {}
+    work = Counter()
     for call, row in zip(calls, rows):
         launch = call["launch_id"]
         ids = set(call["device_ids"])
@@ -46,55 +47,90 @@ def project(tracker, batch, devices, metadata, nodes, result):
             continue
         require(ids <= selected and launch in selected, "partial gate on arrival path")
         labels.update(dict.fromkeys(ids, _key(row)))
+        if len(slots) == 1:
+            exclusive.update(dict.fromkeys(ids, _key(row)))
+        worker = group["execution"]["ranks"][row["rank"]]
+        work[worker["stage"], worker["lane"], tuple(map(tuple, step["slots"])), _key(row)] += 1
         included.append(dict(row, shared=len(slots) > 1))
-    if result is None:
-        return None
-    return dict(
-        sites=included,
+    capture = dict(
         site_coverage=sites.coverage(group, rows),
-        expected_ranks=len(group["execution"]["ranks"]),
-        signatures={_key(row) for row in rows},
+        signatures={_key(row): (tuple(row["shape"]), row["dtype"]) for row in rows},
         split=all(row["execution"] == "split" for row in rows),
-        bounds=_bounds(nodes, labels, result),
+    )
+    if result is None:
+        return capture
+    # Placement comes from the independently verified scheduler. Never
+    # infer the set of expected lanes from the subset of calls we observed.
+    ranks = group["execution"]["ranks"]
+    expected = {
+        (r["rank"], i)
+        for r in ranks
+        for i, step in enumerate(r["steps"])
+        if any(slot == ordinal and count for slot, count, *_ in step["slots"])
+    }
+    lanes = {k for k, _ in expected}
+    owners = {ranks[k]["replica"] for k in lanes}
+    require(len(owners) == 1, "arrival slot needs one DP owner")
+    owner = owners.pop()
+    require(
+        lanes == {r["rank"] for r in ranks if r["replica"] == owner}, "incomplete arrival replica"
+    )
+    bounds = _bounds(nodes, labels, result)
+    return dict(
+        **capture,
+        sites=included,
+        replica=owner,
+        work=work,
+        lanes=lanes,
+        steps_complete=expected == {(s["rank"], s["step"]) for s in included},
+        bounds=bounds,
+        exclusive=bounds if labels == exclusive else _bounds(nodes, exclusive, result),
     )
 
 
-def _panel(samples, arm):
+def _panel(samples, arm, warmup=None):
     captures = [s["calls"] for s in samples]
     coverage = sites.coverage_summary(captures)
+    checked = [warmup, *captures] if warmup is not None else captures
+    signatures = {k: v for c in checked for k, v in c["signatures"].items()}
+    width = len(signatures)
+    complete = width <= 32 and all(c["bounds"] is not None for c in captures)
+    ttft = arm["span_ns"] + sum(arm["client_wait_ns"])
     records = defaultdict(list)
-    repetitions = []
+    by_round = []
     for capture in captures:
-        counts = Counter()
+        ranks = defaultdict(list)
         for row in capture["sites"]:
             key = _key(row)
             records[key].append(row)
-            counts[key] += 1
-        repetitions.append(counts)
-    width = len(set().union(*(c["signatures"] for c in captures)))
-    complete = width <= 32 and all(c["bounds"] is not None for c in captures)
-    ttft = arm["span_ns"] + sum(arm["client_wait_ns"])
+            ranks[key].append(row["rank"])
+        by_round.append(ranks)
+
     summaries = []
     for key, rows in sorted(records.items()):
         site = {k: rows[0][k] for k in IDENTITY}
-        counts = [r[key] for r in repetitions]
         site.update(
             label=sites.LABEL,
             path="@model",
             ranks=len({r["rank"] for r in rows}),
             calls=len(rows),
-            calls_per_round=counts,
+            calls_per_round=[len(r.get(key, ())) for r in by_round],
+            all_lanes=all(set(r.get(key, ())) == c["lanes"] for r, c in zip(by_round, captures)),
             task_segments=sum(r["segments"] for r in rows),
             shared_calls=sum(r["shared"] for r in rows),
             phases=dict(Counter(r["phase"] for r in rows)),
             executions=dict(Counter(r["execution"] for r in rows)),
         )
         if complete:
-            bounds = [c["bounds"].get(key, dict.fromkeys(chain.FIELDS, 0)) for c in captures]
+            empty = dict.fromkeys(chain.FIELDS, 0)
+            bounds = [c["bounds"].get(key, empty) for c in captures]
+            private = [c["exclusive"].get(key, empty) for c in captures]
             total = {field: sum(r[field] for r in bounds) for field in chain.FIELDS}
             site.update(
                 **total,
                 rounds=bounds,
+                exclusive_rounds=private,
+                exclusive_removable_lower_ns=sum(r["removable_lower_ns"] for r in private),
                 critical_fraction=total["lower_ns"] / arm["span_ns"],
                 critical_fraction_max=total["upper_ns"] / arm["span_ns"],
                 ttft_fraction=total["lower_ns"] / ttft,
@@ -102,42 +138,96 @@ def _panel(samples, arm):
             )
         summaries.append(site)
     blocked = []
-    if not coverage["complete"]:
+    if not coverage["complete"] or (warmup and not sites.coverage_summary([warmup])["complete"]):
         blocked.append("incomplete_rank_step_coverage")
-    if not complete or width != 1 or len(records) != 1:
-        blocked.append("need_single_signature")
-    if any(not c["split"] for c in captures):
+    if any(not c["steps_complete"] for c in captures):
+        blocked.append("need_every_rank_on_path")
+    if any(not c["split"] for c in checked):
         blocked.append("already_fused_or_mixed")
     if arm["dominant"] != "compute":
         blocked.append("review_configuration_or_clocks")
     if any(s["shared_calls"] for s in summaries):
         blocked.append("shared_request_step")
-    if any(len({s["rank"] for s in c["sites"]}) != c["expected_ranks"] for c in captures):
-        blocked.append("need_every_rank_on_path")
-    if not complete or any(not s["removable_lower_ns"] for row in summaries for s in row["rounds"]):
-        blocked.append("masked_or_uncertain")
-    elif any(
-        bound["removable_lower_ns"] <= sample["chain"]["unattributed_upper_ns"]
-        for row in summaries
-        for sample, bound in zip(samples, row["rounds"])
-    ):
-        blocked.append("unexplained_time_dominates")
     if any(
-        not switch_codegen.supports_silu_mul_shape(s["shape"])
-        or s["dtype"] not in switch_codegen.TOLERANCES
-        for s in summaries
+        not switch_codegen.supports_silu_mul_shape(list(shape))
+        or dtype not in switch_codegen.TOLERANCES
+        for shape, dtype in signatures.values()
     ):
         blocked.append("unsupported_signature")
+
+    primary = _primary(summaries, samples) if complete else None
+    if primary is None:
+        blocked.append("need_single_signature")
+    else:
+        focus = summaries[primary]
+        if not focus["all_lanes"]:
+            blocked.append("need_every_rank_for_signature")
+        if any(not r["removable_lower_ns"] for r in focus["exclusive_rounds"]):
+            blocked.append("masked_or_uncertain")
+        elif any(
+            r["removable_lower_ns"] <= s["chain"]["unattributed_upper_ns"]
+            for r, s in zip(focus["exclusive_rounds"], samples)
+        ):
+            blocked.append("unexplained_time_dominates")
     return dict(
         coverage=coverage,
+        path_replicas=[c["replica"] for c in captures],
+        participating_ranks=[len(c["lanes"]) for c in captures],
+        other_calls=coverage["calls"] - sum(len(c["sites"]) for c in captures),
         signature_count=width,
         bounds_complete=complete,
         sites=summaries,
+        primary_index=primary,
         blockers=blocked,
     )
 
 
-def _generate(native, source, catalog, out, synthetic):
+def _primary(rows, samples):
+    """For multiple shapes, require the same unambiguous winner on every repeat."""
+    if len(rows) == 1:
+        return 0
+    if not rows:
+        return None
+    winner = None
+    for j, sample in enumerate(samples):
+        chain = sample["chain"]
+        lower = [s["exclusive_rounds"][j]["removable_lower_ns"] for s in rows]
+        first = max(range(len(rows)), key=lower.__getitem__)
+        if winner is not None and first != winner:
+            return None
+        # A rival may win after clock correction. Include all unexplained
+        # time and never credit an off-path signature with any speedup.
+        others = [s["rounds"][j] for i, s in enumerate(rows) if i != first]
+        rival = max(min(r["upper_ns"], r["removable_ns"] + 2 * chain["error_ns"]) for r in others)
+        if lower[first] <= rival + chain["unattributed_upper_ns"]:
+            return None
+        winner = first
+    return winner
+
+
+def _region(graph, native):
+    """Resolve the observed value even when an existing cover beats generation."""
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    matches = []
+    for node in nodes.values():
+        if node["op"] != "mul" or node["line"] != native["line"]:
+            continue
+        silu = nodes.get(node["inputs"][0])
+        if (
+            silu
+            and silu["op"] == "silu"
+            and silu["line"] == native["line"]
+            and silu["shape"] == node["shape"] == native["shape"]
+        ):
+            matches.append(node["id"])
+    require(
+        graph["dtype"] == native["dtype"] and len(matches) == 1,
+        "selected graph region differs from observed arrival site",
+    )
+    return matches[0]
+
+
+def _generate(native, source, catalog, out, synthetic, fallback):
     import switch_graph
     import switch_joint
     import switch_patch
@@ -145,6 +235,7 @@ def _generate(native, source, catalog, out, synthetic):
 
     graph = switch_graph.analyze(source, catalog)
     require(graph["source_sha256"] == native["sha256"], "runtime source changed")
+    region = _region(graph, native)
     result = dict(
         catalog_sha256=digest(catalog),
         selection=graph.get("plan"),
@@ -156,45 +247,136 @@ def _generate(native, source, catalog, out, synthetic):
     if not graph["plan"] or len(graph["gaps"]) != 1 or len(tasks) != 1:
         return dict(result, action="review_graph_or_layout")
     chosen = tasks[0]
-    node = next(n for n in graph["nodes"] if n["id"] == chosen["node"])
     require(
         chosen["kind"] == sites.LABEL
-        and node["line"] == native["line"]
+        and chosen["node"] == region
         and chosen["shape"] == native["shape"]
         and chosen["dtype"] == native["dtype"],
         "selected graph region differs from observed arrival site",
     )
     fixture = synthetic and chosen == switch_patch.TASK and native["sha256"] == switch_patch.SOURCE
+    require(not fallback or fixture, "partial coverage requires the verified CPU fixture")
     out.mkdir(parents=True, exist_ok=False)
     save(out / "graph.json", graph)
     result.update(owner="ascend-operator-optimization", source_map_required=False)
-    return switch_joint.generate_gate(out, graph, chosen, result, None, fixture=fixture)
+    generated = switch_joint.generate_gate(out, graph, chosen, result, None, fixture=fixture)
+    if fallback:
+        import switch_arrival_fallback
+
+        proof = switch_arrival_fallback.check(out / "delivery", fallback)
+        require(
+            proof["archive_sha256"] == generated["patch"]["archive_sha256"],
+            "different CPU delivery",
+        )
+        generated["fallback_check"] = proof
+    return generated
 
 
-def review(samples, report, source, catalog, out):
+def _handoff(report, arms, reduction, matched):
+    """A replacement bottleneck can be visible even at unchanged end-to-end TTFT."""
+    from switch_rewrite_diagnosis import AXES
+
+    trend = report["change"]
+    after = trend["after"]
+    valid = bool(
+        matched
+        and trend["shift"]
+        and trend["before"] == "compute"
+        and after in AXES
+        and min(reduction) > 0
+        and min(trend["family_delta_lower_ns"]) > 0
+        and all(
+            set(panel["blockers"])
+            <= {
+                "already_fused_or_mixed",
+                "review_configuration_or_clocks",
+                "masked_or_uncertain",
+                "unexplained_time_dominates",
+            }
+            for panel in arms.values()
+        )
+    )
+    return dict(
+        repeated_shift=valid,
+        gate_drop_lower_ns=reduction if matched else None,
+        next_family=after if valid else None,
+        inspect_axes=AXES[after] if valid else [],
+        causal=False,
+        speedup_proven=False,
+    )
+
+
+def _fallbacks(native, samples, warmup, synthetic):
+    """A single-shape proposal must account for *every* other observed call."""
+    import switch_patch
+    import switch_arrival_fallback
+
+    captures = [s["calls"] for rows in samples.values() for s in rows] + list(warmup.values())
+    other = {sig for c in captures for k, sig in c["signatures"].items() if k != _key(native)}
+    if not other:
+        return []
+    if not (
+        synthetic
+        and native["sha256"] == switch_patch.SOURCE
+        and native["shape"] == switch_patch.TASK["shape"]
+        and native["dtype"] == switch_patch.TASK["dtype"]
+        and all(dtype == native["dtype"] for _, dtype in other)
+    ):
+        return None
+    shapes = [list(shape) for shape, _ in sorted(other)]
+    try:
+        switch_arrival_fallback._sizes(shapes)
+    except ValueError:
+        return None
+    return shapes
+
+
+def review(samples, report, source, catalog, out, *, warmup):
     """Separate the native replacement opportunity from evidence for a regression."""
     report["scripts"].update(
         {
             name: script_id("switch_" + name + ".py")
-            for name in ("arrival_sites", "rewrite_sites", "graph", "codegen", "joint", "patch")
+            for name in (
+                "arrival_sites",
+                "arrival_fallback",
+                "rewrite_sites",
+                "graph",
+                "codegen",
+                "joint",
+                "patch",
+            )
         }
     )
-    arms = {k: _panel(v, report["arms"][k]) for k, v in samples.items()}
+    arms = {k: _panel(v, report["arms"][k], warmup[k]) for k, v in samples.items()}
     a, b = arms["control"], arms["treatment"]
     reasons = {k: v["blockers"] for k, v in arms.items() if v["blockers"]}
-    growth = None
-    if all(len(x["sites"]) == 1 and x["bounds_complete"] for x in (a, b)):
-        left, right = a["sites"][0], b["sites"][0]
+    growth = drop = fallback = None
+    pairs = list(zip(samples["control"], samples["treatment"]))
+    matched = False
+    if all(x["primary_index"] is not None for x in (a, b)):
+        left, right = [p["sites"][p["primary_index"]] for p in (a, b)]
         if _key(left) != _key(right):
             reasons["pair"] = ["different_signatures"]
         else:
-            growth = [
-                y["lower_ns"] - x["upper_ns"] - row["chain"]["unattributed_upper_ns"]
-                for x, y, row in zip(left["rounds"], right["rounds"], samples["control"])
-            ]
+            matched = all(x["calls"]["work"] == y["calls"]["work"] for x, y in pairs)
+            if not matched:
+                reasons["pair"] = ["different_gate_work"]
+            else:
+                growth = [
+                    y["lower_ns"] - x["upper_ns"] - row["chain"]["unattributed_upper_ns"]
+                    for x, y, row in zip(left["rounds"], right["rounds"], samples["control"])
+                ]
+                drop = [
+                    x["lower_ns"] - y["upper_ns"] - row["chain"]["unattributed_upper_ns"]
+                    for x, y, row in zip(left["rounds"], right["rounds"], samples["treatment"])
+                ]
+                fallback = _fallbacks(left, samples, warmup, report["synthetic"])
+                if fallback is None:
+                    reasons["pair"] = ["unverified_fallback"]
     eligible = not reasons and growth is not None
+    handoff = _handoff(report, arms, drop, matched)
     result = dict(
-        schema="switch-arrival-site-review/v1",
+        schema="switch-arrival-site-review/v2",
         scope="offline_review_only",
         arms=arms,
         blockers=reasons,
@@ -205,9 +387,17 @@ def review(samples, report, source, catalog, out):
         generation_screen_pass=eligible,
         automatic_patch=False,
         speedup_proven=False,
-        action="review_native_cover" if eligible else "review_configuration_or_evidence",
+        fallback_shapes=fallback,
+        handoff=handoff,
+        action="review_native_cover"
+        if eligible
+        else (
+            "inspect_replacement_bottleneck"
+            if handoff["repeated_shift"]
+            else "review_configuration_or_evidence"
+        ),
     )
     if eligible and catalog is not None:
-        result["operator"] = _generate(left, source, catalog, out, report["synthetic"])
+        result["operator"] = _generate(left, source, catalog, out, report["synthetic"], fallback)
         result["action"] = result["operator"]["action"]
     return result

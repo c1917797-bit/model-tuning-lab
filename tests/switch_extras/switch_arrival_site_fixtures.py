@@ -110,7 +110,7 @@ def _convert(test, root, batch, site, mode):
 
 def build(test, root, *, mode="split"):
     """Return a paired offline bundle, pinned model path and matching review catalog."""
-    test.assertIn(mode, ("split", "fused", "mixed", "masked", "growth", "optimized"))
+    test.assertIn(mode, ("split", "fused", "mixed", "masked", "growth", "optimized", "dominant"))
     source = switch_patch.FIXTURE
     catalog = json.loads(source.with_name("catalog.json").read_text(encoding="utf-8"))
     site = sites.freeze(sites.LABEL, source)
@@ -129,6 +129,13 @@ def build(test, root, *, mode="split"):
                     step.update(start_ns=start, end_ns=end)
             batch["arrival_path"] = paths._path(root, batch, "compute", "growth")
         kind = "fused" if mode == "optimized" and treatment else mode
+        if mode == "dominant":
+            # Keep both the post-dispatch window and total gate time fixed.
+            for rank in batch["arrival_steps"]["ranks"]:
+                rank["steps"][7]["end_ns"] += 400000
+                rank["steps"][8]["start_ns"] += 400000
+            batch["arrival_path"] = paths._path(root, batch, "compute", "dominant")
+            kind = "mixed"
         _convert(test, root, batch, site, kind)
 
     bundle = paths.build(

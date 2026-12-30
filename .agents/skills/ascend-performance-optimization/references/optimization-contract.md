@@ -32,6 +32,12 @@ Use [per-signature gate bounds](../../../../docs/SWITCH_ARRIVAL_SITES.md) before
 reviewing a native replacement. A large native share cannot establish a
 regression. Compare each paired round against control uncertainty and gaps.
 Keep alternative chains when calculating the time exposed by replacement.
+Leave shared work intact when bounding exclusive time. A shape-specific
+CPU example requires the same lead on every repeat beyond competing
+shapes, clock errors and gaps. Verify every remaining observed shape on
+the native fallback. Keep shift diagnostics separate from latency gains.
+If the measured gate gets shorter and the competing family grows in every
+matched profile, inspect the suggested axes before another fusion.
 
 For a traced [arrival tail](../../../../docs/SWITCH_ARRIVAL_PATH.md)
 inspect the same offered request in both arms. Distinguish client

@@ -41,6 +41,13 @@ fused candidate, a shared step or masking by communication vetoes generation.
 Keep the mandatory [fixed batches](../../../../benchmarks/query_rewrite/README.md)
 independent. The initial inventory only needs the Python standard library.
 
+Check each timed activation against its own profiler schedule. Require
+identical rank placement, slots, token chunks and emissions even in warmup.
+Only the owning replica executes an arrival. Verify that replica's TP lanes
+and pipeline stages on every repeat, including when ownership changes.
+Keep all other ranks in the coverage audit. If a checked native gate gets
+shorter but the first token does not, review the competing critical path.
+
 Check [paired throughput](../../../../docs/SWITCH_PAIRED_THROUGHPUT.md)
 on every workload. A favorable median can hide a loss over all timed work.
 Keep the first pair and the slowest pair. Check late arrivals before

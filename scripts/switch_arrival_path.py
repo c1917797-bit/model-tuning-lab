@@ -34,6 +34,21 @@ def local(path):
     return p
 
 
+def _schedule(batch):
+    """Keep actual placement and step composition, never compare profiler wall clocks."""
+    return [
+        (
+            r["rank"],
+            r["replica"],
+            r["stage"],
+            r["lane"],
+            r["inputs_sha256"],
+            [s["slots"] for s in r["steps"]],
+        )
+        for r in batch["arrival_steps"]["ranks"]
+    ]
+
+
 class Audit:
     """One private profiler run. Revalidate every arm, including the excluded warmup."""
 
@@ -53,6 +68,7 @@ class Audit:
         self.routes = {}
         self.synthetic = None
         self.results = {k: [] for k in tail.ARMS}
+        self.warmup = {}
 
     def fresh(self):
         return Audit(self.root, site=self.site, model_source=self.source)
@@ -83,6 +99,7 @@ class Audit:
                 and all(all(a[k] == b[k] for k in KEYS) for a, b in zip(original, current)),
                 "different profiled arrival workload or output",
             )
+            require(_schedule(batch) == _schedule(other), "different profiled arrival schedule")
         metadata = {} if self.tracker else None
         aligned = devices.align(
             batch,
@@ -107,8 +124,10 @@ class Audit:
             import switch_arrival_sites
 
             calls = switch_arrival_sites.project(
-                self.tracker, batch, aligned, metadata, projection, result
+                self.tracker, batch, aligned, metadata, projection, result, ordinal
             )
+            if not j:
+                self.warmup[arm] = calls
         if ordinal is not None:
             row = current[ordinal]
             self.results[arm].append(
@@ -168,6 +187,53 @@ def _change(arms, witness, samples):
         speedup_proven=False,
         causal=False,
         automatic_patch=False,
+    )
+
+
+def _next_search(case, decision, axes):
+    """Audit the optimizer's actual shortlist, without unblocking or reordering trials."""
+    base = case["baseline"]
+
+    def changes(cfg):
+        return sorted(k for k in cfg.keys() | base.keys() if cfg.get(k) != base.get(k))
+
+    available = [k for k in axes if any(v != base.get(k) for v in case["space"].get(k, []))]
+    selected = []
+    action = decision["action"]
+    ranking = decision.get("ranking", []) if action == "screen" else []
+    relevant = [r for r in ranking if set(axes).intersection(changes(r["settings"]))]
+    status = "planner_stop"
+    if action == "screen":
+        request = decision["request"]
+        require(
+            ranking
+            and request["candidate"] == ranking[0]["candidate"]
+            and digest(request["treatment"]) == digest(ranking[0]["settings"])
+            and digest(request["control"]) == digest(base),
+            "different planned comparison",
+        )
+        selected = changes(request["treatment"])
+        if set(axes).intersection(selected):
+            status = "joint_change" if set(selected) - set(axes) else "axes_only"
+        elif relevant:
+            status = "ranked_but_not_selected"
+        elif not available:
+            status = "axes_not_open"
+        else:
+            status = "absent_from_shortlist"
+    return dict(
+        status=status,
+        planner_action=action,
+        remaining_trials=decision["remaining"],
+        remaining_card_ns=decision.get("screen_budget", {}).get("remaining_ns"),
+        open_axes=available,
+        selected_changes=selected,
+        matched_axes=[k for k in axes if k in selected],
+        ranked_matches=len(relevant),
+        ranked_count=len(ranking),
+        request_sha256=digest(decision["request"]) if action == "screen" else None,
+        overrode_request=False,
+        device_requested=False,
     )
 
 
@@ -271,7 +337,11 @@ def replay(bundle, root, *, ledger=rank.ROOT, model_source=None, catalog=None, o
             local(model_source),
             catalog,
             local(operator_out) if operator_out is not None else None,
+            warmup=audit.warmup,
         )
+        handoff = result["site_review"]["handoff"]
+        if handoff["repeated_shift"]:
+            result["next_search"] = _next_search(case, planned["decision"], handoff["inspect_axes"])
     return result
 
 
