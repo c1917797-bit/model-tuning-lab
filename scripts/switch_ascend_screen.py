@@ -55,18 +55,23 @@ def _inputs(case, refs, prompts):
     return entries
 
 
-def check_inputs(case, references, prompts, encoder):
-    """Bind the raw screening corpus before admission. No padding or truncation."""
-    pins = {}
-    for (group, key), (slot, text, ref, width, _) in _inputs(case, references, prompts).items():
+def _encoded(case, references, prompts, encoder):
+    for (group, _), (slot, text, ref, width, _) in _inputs(case, references, prompts).items():
         encoded = encoder.encode(text, add_special_tokens=False)
         ids = vllm._ids(getattr(encoded, "ids", encoded))
         require(
             len(ids) == width,
             f"screen group {group} slot {slot} needs {width} input tokens, got {len(ids)}",
         )
+        yield group, text, ref["prompt_sha256"], encoded, ids
+
+
+def check_inputs(case, references, prompts, encoder):
+    """Bind the raw screening corpus before admission. No padding or truncation."""
+    pins = {}
+    for _, _, prompt, _, ids in _encoded(case, references, prompts, encoder):
         pin = digest(ids)
-        require(pins.setdefault(ref["prompt_sha256"], pin) == pin, "inconsistent screening tokens")
+        require(pins.setdefault(prompt, pin) == pin, "inconsistent screening tokens")
     return pins
 
 
@@ -79,6 +84,65 @@ def preflight(root, case, references, prompts, metadata):
     except ValueError as exc:
         raise ValueError("different screening tokenizer or metadata") from exc
     return check_inputs(case, references, prompts, encoder)
+
+
+def check_profile_inputs(case, references, prompts, encoder, metadata):
+    """Return one lossless diagnostic sequence per reviewed slot, in reference order."""
+    import switch_rewrite_dataset as fixed
+
+    require(type(metadata) is dict, "missing profile tokenizer metadata")
+    vocab, requests = metadata.get("vocab_size"), metadata.get("requests")
+    require(
+        type(vocab) is int
+        and vocab > 0
+        and type(requests) is dict
+        and requests
+        and all(
+            type(row) is dict
+            and bound_sha(row.get("input_ids_sha256"))
+            and bound_sha(row.get("prompt_sha256"))
+            for row in requests.values()
+        ),
+        "missing fixed tokenizer or request identities",
+    )
+    reserved = {sha256(s.encode("utf-8")).hexdigest() for s in fixed.corpus().values()}
+    reserved.update(row["prompt_sha256"] for row in requests.values())
+    fixed_ids = {row["input_ids_sha256"] for row in requests.values()}
+    pins, seen = {}, set()
+    groups = [[] for _ in references]
+    for group, text, prompt, encoded, ids in _encoded(case, references, prompts, encoder):
+        require(all(t < vocab for t in ids), "profile ID outside target vocabulary")
+        sequence = list(ids)
+        require(
+            not encoded.overflowing
+            and encoded.attention_mask == [1] * len(sequence)
+            and encoded.special_tokens_mask == [0] * len(sequence)
+            and encoder.decode(sequence, skip_special_tokens=False) == text,
+            "lossy profile encoding, padding, truncation or token insertion",
+        )
+        pin = digest(sequence)
+        require(prompt not in reserved and pin not in fixed_ids, "fixed profile overlap")
+        require(prompt not in pins and pin not in seen, "duplicate profile prompt or sequence")
+        pins[prompt] = pin
+        seen.add(pin)
+        groups[group].append(sequence)
+    return pins, groups
+
+
+def profile_inputs(root, case, references, prompts, metadata):
+    """Encode screening and profile inputs once using the reviewed target sidecars."""
+    from switch_ascend_cohort_source import _encoder, local, tokens
+
+    root = local._local(root)
+    encoder, _, hashes, _ = _encoder(root, case, metadata)
+    require(
+        type(metadata) is dict
+        and metadata.get("tokenizer_json_sha256") == hashes["tokenizer.json"],
+        "different profile tokenizer JSON",
+    )
+    result = check_profile_inputs(case, references, prompts, encoder, metadata)
+    require(tokens.checkpoint._read(root)[1] == hashes, "profile tokenizer changed during encoding")
+    return result
 
 
 class _Request:

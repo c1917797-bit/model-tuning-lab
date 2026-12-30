@@ -57,7 +57,6 @@ class Session(profiles.Session):
         self.members = [Worker(self, i) for i in range(4)]
         self.meter = meter
         self.offset = offset
-        self.prompts = [dict(tokens=n, sha256=digest([i, n])) for i, n in enumerate([8, 3, 7, 2])]
 
     def capture_layout(self, ranks):
         tp, dp = self.cfg["tp"], self.cfg["dp"]
@@ -147,6 +146,8 @@ class Funded(unittest.TestCase):
                 catalog=catalog,
                 old_original=f.path,
             )
+        self.prompts = intake.host.batch.manifest(doc["profile_plan"])
+        self.assertEqual(digest(self.prompts), doc["case"]["profile_prompts_sha256"])
         self.inputs = dict(
             case=doc["case"],
             review=doc["review"],
@@ -186,6 +187,7 @@ class Funded(unittest.TestCase):
 
     def open_profile(self, name, settings):
         sess = Session(self.meter, name, settings, len(self.profiles) * 10000000)
+        sess.prompts = deepcopy(self.prompts)
         self.profiles.append(sess)
         return self.meter.profile(sess, name)
 

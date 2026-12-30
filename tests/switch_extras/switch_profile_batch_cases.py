@@ -1,0 +1,247 @@
+"""Diagnostic selection on local tokenizers and independent scheduler oracles. No devices."""
+
+from copy import deepcopy
+from itertools import permutations
+import inspect
+import json
+from pathlib import Path
+import random
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+
+import switch_ascend_calibration_cases as fx
+import switch_ascend_target_cases as intake
+
+host = fx.calibration.host
+batch = host.batch
+digest = host.digest
+
+
+def config(dp, cap):
+    return dict(
+        dp=dp,
+        tp=4 // dp,
+        pp=1,
+        mtp=0,
+        prefix_cache=0,
+        max_model_len=4096,
+        chunked_prefill=True,
+        prefill_chunk=1024,
+        max_num_batched_tokens=cap,
+        max_num_seqs=4,
+    )
+
+
+def sample(lengths, counts=(1, 1, 1, 1), weights=(1, 1, 1, 1)):
+    loads = [
+        dict(batch=n, input_tokens=size, output_tokens=16, weight=w)
+        for n, size, w in zip(counts, lengths, weights)
+    ]
+    case = dict(
+        workloads=loads, checkpoints=dict(target=dict(tokenizer_bundle_sha256=digest("tok")))
+    )
+    slots = [
+        [
+            dict(
+                id=f"{i}/{j}",
+                prompt_sha256=digest([i, j]),
+                input_ids_sha256=digest([i, j, "ids"]),
+                input_tokens=w["input_tokens"],
+            )
+            for j in range(w["batch"])
+        ]
+        for i, w in enumerate(loads)
+    ]
+    return case, slots
+
+
+class Selection(unittest.TestCase):
+    def test_long_short_grouping_under_multiple_layouts(self):
+        lengths = [900, 100, 900, 100]
+        case, slots = sample(lengths)
+        configs = [config(1, 2048), config(2, 1024), config(4, 1024)]
+        rows = [[i] * n for i, n in enumerate(lengths)]
+        with self.assertRaisesRegex(ValueError, "replica cannot fit"):
+            host._profile_capacity(rows, configs[1], True)
+        plan = batch.plan(case, slots, configs)
+        self.assertEqual(plan["counts"], [1] * 4)
+        self.assertEqual(plan["layouts"][1]["tokens"], [1000, 1000])
+        self.assertEqual(plan, batch.plan(case, slots, list(reversed(configs)) + [configs[0]]))
+        selected = [rows[row["group"]] for row in plan["selected"]]
+        for cfg in configs:
+            host._profile_capacity(selected, cfg, True, vocab_size=4)
+        self.assertEqual(sorted(len(row) for row in selected), sorted(lengths))
+
+    def test_four_lengths_and_exact_mixture_before_larger_but_biased_batch(self):
+        case, slots = sample([2, 3, 7, 9], counts=(1, 5, 8, 16), weights=(1, 2, 2, 3))
+        configs = [dict(config(1, 4096), max_num_seqs=16), dict(config(2, 2048), max_num_seqs=8)]
+        plan = batch.plan(case, slots, configs)
+        self.assertEqual(plan["counts"], [1, 2, 2, 3])
+        self.assertEqual(plan["total_variation"], 0)
+        self.assertEqual(len({s["input_ids_sha256"] for s in plan["selected"]}), 8)
+        self.assertFalse(plan["arrival_replayed"] or plan["cache_hits_replayed"])
+        # A traffic shift is part of the approval even when lengths did not change.
+        case["traffic"] = batch.distribution(case)
+        case["traffic"][0]["cache_hit_rate"] = 0.5
+        case["traffic"][1]["arrivals_ms"][-1] = 250
+        updated = batch.plan(case, slots, configs)
+        self.assertNotEqual(updated["traffic_sha256"], plan["traffic_sha256"])
+        self.assertEqual(updated["selected"], plan["selected"])
+
+    def test_context_limit_and_infeasible_replica_count_are_explicit(self):
+        case, slots = sample([900, 500, 40, 50])
+        cfg = dict(config(2, 1024), max_model_len=629)
+        plan = batch.plan(case, slots, [cfg])
+        self.assertEqual(plan["missing_groups"], [0])
+        self.assertEqual(plan["max_prompt_tokens"], 500)
+        self.assertEqual(plan["total_variation"], 0.25)
+        self.assertIn(500, [x["input_tokens"] for x in plan["selected"]])
+        with self.assertRaisesRegex(ValueError, "no common"):
+            batch.plan(case, slots, [dict(cfg, dp=4)])
+        with self.assertRaisesRegex(ValueError, "no common"):
+            batch.plan(case, slots, [dict(cfg, max_model_len=130)])
+        limited = dict(config(1, 2048), prefill_chunk=100)
+        self.assertEqual(batch.plan(case, slots, [limited])["missing_groups"], [0, 1])
+        self.assertFalse(
+            batch.plan(case, slots, [dict(limited, chunked_prefill=False)])["missing_groups"]
+        )
+
+    def test_backtracking_matches_exhaustive_joint_feasibility(self):
+        rng = random.Random(310)
+        for _ in range(50):
+            sizes = [rng.randrange(2, 14) for _ in range(4)]
+            counts = [1, 1, rng.choice([1, 2]), rng.choice([1, 2])]
+            caps = {1: (6, 60), 2: (3, rng.randrange(12, 33)), 3: (2, rng.randrange(8, 28))}
+            values = tuple(n for n, v in zip(sizes, counts) for _ in range(v))
+
+            def feasible(order):
+                return all(
+                    sum(order[i::dp]) <= limit for dp, (_, limit) in caps.items() for i in range(dp)
+                )
+
+            expected = any(feasible(order) for order in permutations(values))
+            got = batch._order(sizes, counts, caps)
+            self.assertEqual(got is not None, expected)
+            if got:
+                self.assertTrue(feasible([sizes[i] for i in got]))
+
+    def test_reject_duplicate_and_unverified_lengths(self):
+        case, slots = sample([8, 3, 7, 2])
+        for key in ("input_tokens", "prompt_sha256", "input_ids_sha256"):
+            changed = deepcopy(slots)
+            changed[0][0][key] = slots[1][0][key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                batch.plan(case, changed, [config(1, 2048)])
+
+
+class Native(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import switch_large_tokens as tokens
+
+        class Pair(fx.Calibration):
+            _class_cleanups = []
+
+        cls.addClassCleanup(Pair.doClassCleanups)
+        Pair.setUpClass()
+        cls.src = Pair.root / "new"
+        cls.meta = tokens.inspect(cls.src, fx.calibration.refs.dataset.corpus())
+        p = Pair()
+        cls.cohort = Pair.bundle
+        raw = [p.prepare(), p.prepare("new_optimized", config=Pair.config)]
+        cls.configs = [dict(c["config"], chunked_prefill=c["chunked_prefill"]) for c in raw]
+        cls.plan = batch.from_contracts(cls.cohort["case"], raw)
+
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        case = dict(self.cohort["case"], profile_batch_sha256=digest(self.plan))
+        case[batch.PROMPTS] = digest(batch.manifest(self.plan))
+        refs = [
+            [
+                dict(id=s["id"], prompt_sha256=s["prompt_sha256"], answer_sha256=digest(i))
+                for i, s in enumerate(row)
+            ]
+            for row in self.cohort["slots"]
+        ]
+        self.h = SimpleNamespace(
+            profiles=None,
+            case=case,
+            target_replicas=False,
+            roots={"target": self.src},
+            references=refs,
+            prompts=deepcopy(self.cohort["prompts"]),
+            profile_plan=None,
+            audit_root=Path(temp.name),
+        )
+
+    def resolve(self):
+        host.Runtime._prepare_profiles(self.h, self.configs, self.meta)
+
+    def test_host_reencodes_originals_and_pins_exact_calibration_order(self):
+        self.assertIsNone(inspect.signature(host.run).parameters["profiles"].default)
+        self.resolve()
+        h = self.h
+        self.assertEqual(h.profile_plan, self.plan)
+        self.assertEqual(
+            [digest(p) for p in h.profiles], [x["input_ids_sha256"] for x in self.plan["selected"]]
+        )
+        self.assertEqual(len(h.screen_inputs), 30)
+        self.assertEqual(digest(h.profiles), h.profile_inputs_sha256)
+        record = h.audit_root / (digest(self.plan) + ".json")
+        self.assertEqual(json.loads(record.read_bytes()), self.plan)
+        self.resolve()
+        record.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "changed private"):
+            self.resolve()
+
+    def test_unselected_slots_and_selected_order_are_both_bound(self):
+        self.resolve()
+        self.h.profiles.reverse()
+        with self.assertRaisesRegex(ValueError, "manual profile"):
+            self.resolve()
+        self.h.profiles = None
+        self.h.references[-1][-1]["id"] = "new-id"
+        with self.assertRaisesRegex(ValueError, "differs from approved"):
+            self.resolve()
+
+    def test_wrong_vocab_and_candidate_change_rejected_even_when_lengths_fit(self):
+        self.h.case.pop(batch.PIN)
+        self.h.case.pop(batch.PROMPTS)
+        self.h.profiles = [[999999999, 99]]
+        with self.assertRaisesRegex(ValueError, "profile inputs"):
+            self.resolve()
+        self.h.case[batch.PIN] = digest(self.plan)
+        self.h.case[batch.PROMPTS] = digest(batch.manifest(self.plan))
+        self.h.profiles = None
+        self.configs = [*self.configs, dict(self.configs[-1], graph=1 - self.configs[-1]["graph"])]
+        with self.assertRaisesRegex(ValueError, "differs from approved"):
+            self.resolve()
+
+
+class Handoff(unittest.TestCase):
+    def test_equal_length_rank_substitution_stops_before_screen_admission(self):
+        import switch_profile_cycle_cases as cycle
+
+        f = cycle.Funded()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        f.prompts[0]["sha256"] = digest("different sequence of the same length")
+        with self.assertRaisesRegex(ValueError, "native rank inputs differ"):
+            f.invoke(max_trials=1, max_sections=0)
+        self.assertEqual(f.calls, ["baseline"])
+        self.assertFalse(f.meter.report()["pending"])
+
+    def test_plan_protected_before_target_calibration(self):
+        class Intake(intake.Target):
+            _class_cleanups = []
+
+        self.addCleanup(Intake.doClassCleanups)
+        Intake.setUpClass()
+        p = deepcopy(Intake.packet)
+        self.assertEqual([d["dp"] for d in p["profile_plan"]["layouts"]], [1, 2])
+        self.assertFalse(p["profile_plan"]["device_requested"])
+        p["profile_plan"]["selected"].reverse()
+        with self.assertRaisesRegex(ValueError, "changed handoff"):
+            intake.handoff.assess(p, expected_sha256=digest(p), results=[], result_pins=[])

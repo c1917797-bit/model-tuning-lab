@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import switch_ascend_calibration_capture as capture
 import switch_ascend_host as host
+import switch_ascend_profile_batch as batch
 import switch_ascend_quote as quote
 import switch_ascend_references as refs
 import switch_ascend_review as review
@@ -26,6 +27,7 @@ SCRIPTS = (
     "rewrite_capacity",
     "ascend_calibration",
     "ascend_calibration_capture",
+    "ascend_profile_batch",
     "ascend_screen_check",
     "ascend_quote",
     "ascend_incumbent",
@@ -598,6 +600,7 @@ def draft(
     archive_sha256,
     hardware_sha256,
     patch_sha256=None,
+    profile_plan=None,
 ):
     """Rebuild the unapproved dispatch body from the independently pinned calibrations."""
     require(
@@ -713,6 +716,11 @@ def draft(
         "need both calibration controls and treatments",
     )
     new = deepcopy(case)
+    if profile_plan is not None:
+        expected = batch.from_contracts(case, [r["contract"] for r in results])
+        require(digest(profile_plan) == digest(expected), "changed profile calibration plan")
+        new[batch.PIN] = digest(expected)
+        new[batch.PROMPTS] = digest(batch.manifest(expected))
     new["price"] = _screen_price(
         [quotes["new_native"], *[r["batches"] for r in quotes["candidates"]]],
         selection["remaining_card_ns"],
@@ -731,6 +739,7 @@ def draft(
     )
     return dict(
         status="draft",
+        **({"profile_plan": expected} if profile_plan is not None else {}),
         case=new,
         review=review_body,
         draft_sha256=digest(review_body),

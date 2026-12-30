@@ -1,6 +1,7 @@
 """Measure synchronized steps on a verified clock. Never infer a causal path from a late Rank."""
 
 from collections import Counter
+from itertools import zip_longest
 import json
 
 import switch_profile as profile
@@ -27,6 +28,28 @@ def _integer(x, minimum=0):
     return type(x) is int and minimum <= x < 2**63
 
 
+def _groups(lengths, dp):
+    _check(_integer(dp, 1) and dp <= 64)
+    _check(isinstance(lengths, (tuple, list)) and lengths and all(_integer(n, 2) for n in lengths))
+    # Assign in scheduler order first. Sorting within replicas compares shapes
+    # independently of the order in which the requests entered that replica.
+    return [sorted(lengths[i::dp], reverse=True) for i in range(dp)]
+
+
+def length_skew(lengths, dp, phase):
+    """Compare round-robin shape envelopes, not durations or expected gains."""
+    _check(phase in ("prefill", "decode"))
+    groups = _groups(lengths, dp)
+    lower = upper = 0
+    for row in zip_longest(*groups, fillvalue=0):
+        lo, hi = min(row), max(row)
+        lower += lo * lo if phase == "prefill" else lo
+        upper += hi * hi if phase == "prefill" else hi
+    # Equal multisets give zero, an idle replica gives one. Eligibility for
+    # an actual capture still requires a nonempty workload on every replica.
+    return (upper - lower) / (upper + lower)
+
+
 def _topology(tp, dp, lengths, layout):
     _check(_integer(tp, 1) and _integer(dp, 1) and tp * dp <= 64)
     if layout is not None:
@@ -39,14 +62,15 @@ def _topology(tp, dp, lengths, layout):
             and not cfg["prefix_cache"]
             and lengths == [p["tokens"] for p in layout["prompts"]]
         )
-    _check(type(lengths) is list and len(lengths) >= dp and all(_integer(n, 2) for n in lengths))
-    groups = [lengths[i::dp] for i in range(dp)]
+    _check(type(lengths) is list and len(lengths) >= dp)
+    groups = _groups(lengths, dp)
     # Sum of squared input lengths is a shape proxy for prefill attention.
     # It is never a measured kernel duration or an assumed per-token cost.
     return (
         [sum(group) for group in groups],
         [len(group) for group in groups],
         [sum(n * n for n in group) for group in groups],
+        any(group != groups[0] for group in groups[1:]),
     )
 
 
@@ -57,7 +81,7 @@ def _phases(phases):
 
 
 def _geometry(tp, dp, starts, ends, work, phase, decodes):
-    prefill, requests, squares = work
+    prefill, requests, squares, distinct_shapes = work
     loads = prefill if phase == "prefill" else requests
     contexts = [n + q * decodes for n, q in zip(prefill, requests)]
     _check(len(starts) == len(ends) == tp * dp and len(loads) == len(contexts) == dp)
@@ -91,7 +115,7 @@ def _geometry(tp, dp, starts, ends, work, phase, decodes):
         replica_prompt_work=list(squares),
         replica_context_tokens=contexts,
         token_spread=max(loads) - min(loads),
-        load_confounded=spread > 0 and any(len(set(values)) > 1 for values in work),
+        load_confounded=spread > 0 and distinct_shapes,
     )
 
 

@@ -150,6 +150,38 @@ class SynchronizedSteps(unittest.TestCase):
         self.assertEqual(first["replica_prompt_work"], [20, 18])
         self.assertTrue(first["load_confounded"])
 
+    def test_equal_counts_and_moments_can_hide_a_different_length_mix(self):
+        # [2, 5, 5] and [3, 3, 6] have equal first and second moments.
+        self.layout = layout(lengths=(2, 3, 5, 3, 5, 6))
+        for rows in self.bounds.values():
+            rows[2] = (*rows[2][:3], 24)
+            for step in (3, 4):
+                rows[step] = (*rows[step][:3], 6)
+        report = self.analyze()
+        for step in report["steps"]:
+            self.assertEqual(step["replica_requests"], [3, 3])
+            self.assertEqual(step["replica_context_tokens"][0], step["replica_context_tokens"][1])
+            self.assertEqual(step["replica_prompt_work"], [54, 54])
+            self.assertTrue(step["load_confounded"])
+        self.assertEqual(report["load_confounded_ns"], report["dp_tail_ns"])
+        self.layout = layout(lengths=(2, 5, 5, 2, 5, 5))
+        self.assertEqual(self.analyze()["load_confounded_ns"], 0)
+
+    def test_ordered_assignment_controls_shape_risk_without_timing(self):
+        lengths = [8192, 128, 8192, 128]
+        for phase in ("prefill", "decode"):
+            self.assertEqual(sync.length_skew(lengths, 1, phase), 0.0)
+            self.assertEqual(sync.length_skew([8192, 128, 128, 8192], 2, phase), 0.0)
+            self.assertEqual(sync.length_skew([512, 512], 4, phase), 1.0)
+            self.assertGreater(sync.length_skew([2, 3, 5, 3, 5, 6], 2, phase), 0.0)
+            self.assertGreater(sync.length_skew([32, 32, 32], 2, phase), 0.0)
+        self.assertEqual(sync.length_skew(lengths, 2, "prefill"), (64**2 - 1) / (64**2 + 1))
+        self.assertEqual(sync.length_skew(lengths, 2, "decode"), 63 / 65)
+        self.assertEqual(lengths, [8192, 128, 8192, 128])
+        for args in (([], 1, "decode"), ([True], 2, "decode"), ([2], 0, "prefill"), ([2], 1, "x")):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                sync.length_skew(*args)
+
     def test_interval_sweep_matches_discrete_clock_oracle(self):
         rng = random.Random(101)
         for _ in range(32):

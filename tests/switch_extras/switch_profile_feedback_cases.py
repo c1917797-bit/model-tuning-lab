@@ -45,12 +45,15 @@ class Replay(unittest.TestCase):
         f.profile = self.capture(f.case["baseline"], "comm", "base")
         f.policy.update(case_sha256=digest(f.case), profile_sha256=f.profile["evidence_sha256"])
 
+    lengths = (8, 3, 7, 2)
+
     def capture(self, cfg, family, token):
         # The histogram fixtures use exactly the same four requests in every round.
+        lengths = self.lengths
         profile = deepcopy(self.f.profile)
         profile.update(evidence_sha256=digest(["csv", token, family]), synthetic=True)
         layout = dict(
-            prompts=[dict(tokens=n, sha256=digest(i)) for i, n in enumerate([8, 3, 7, 2])],
+            prompts=[dict(tokens=n, sha256=digest(i)) for i, n in enumerate(lengths)],
             settings=cfg,
             resources=[0, 1, 2, 3],
             grant_sha256=digest("grant"),
@@ -65,7 +68,7 @@ class Replay(unittest.TestCase):
             for step, p in enumerate(("prefill", "decode", "decode"), 1):
                 begin = step * 200
                 end = begin + 100 - 5 * i
-                bounds[i][step] = (begin, end, p, 20 if step == 1 else 4)
+                bounds[i][step] = (begin, end, p, sum(lengths) if step == 1 else len(lengths))
                 timelines[i].append((begin, end, family, "fixture"))
         dominant = fx.switch_profile.KINDS[family]
         profile["dominant"] = dominant
@@ -83,6 +86,72 @@ class Replay(unittest.TestCase):
             synchronization=after["synchronization"],
         )
         return raw
+
+    def test_baseline_and_reprofile_project_original_order_to_each_candidate(self):
+        f = self.f
+        arms = {}
+        for label, lengths in (("skew", [1024, 16, 1024, 16]), ("split", [1024, 16, 16, 1024])):
+            self.lengths = lengths
+            f.profile = self.capture(f.case["baseline"], "comm", "base")
+            f.policy.update(profile_sha256=f.profile["evidence_sha256"])
+            draw = f.plan()["decision"]
+            self.assertNotIn("profile_update", draw)
+            self.assertNotIn("profile_update_sha256", draw["request"])
+            candidate = next(r for r in draw["ranking"] if r["settings"]["dp"] == 2)
+            update = rank.feedback.context(
+                f.profile["synchronization"], "decode", f.profile["evidence_sha256"]
+            )
+            cfg = dict(f.case["baseline"], tp=2, dp=2)
+            arms[label] = (
+                draw["request"]["treatment"]["dp"],
+                candidate["hints"]["less_collective_work"],
+                rank.feedback.direction(update, cfg),
+                rank.feedback.interactions(update, cfg),
+            )
+        skew, split = arms["skew"], arms["split"]
+        self.assertEqual((skew[0], split[0]), (1, 2))
+        self.assertLess(skew[1], split[1])
+        self.assertLess(skew[2], split[2])
+        self.assertNotEqual(skew[3], split[3])
+
+    def test_matched_prefix_same_lengths_different_order_changes_two_step_draw(self):
+        f = self.f
+        trials = []
+        for lengths in ((8, 3, 7, 2), (8, 3, 2, 7)):
+            self.lengths = lengths
+            f.profile = self.capture(f.case["baseline"], "comm", "base")
+            f.policy.update(profile_sha256=f.profile["evidence_sha256"])
+            first = self.paired(f.plan()["decision"]["request"], "comm")
+            second = self.paired(f.plan([first])["decision"]["request"], "compute")
+            result = f.plan([first, second])
+            self.assertEqual(result["decision"]["method"], "two")
+            self.assertEqual(result["decision"]["profile_update"]["prompt_lengths"], list(lengths))
+            self.assertEqual(result, f.plan([first, second]))
+            trials.append(result)
+        a, b = trials
+        for key in ("candidate", "margins"):
+            self.assertEqual(
+                [r[key] for r in a["observations"]], [r[key] for r in b["observations"]]
+            )
+        self.assertNotEqual(
+            a["decision"]["ranking"][0]["predicted_margins"],
+            b["decision"]["ranking"][0]["predicted_margins"],
+        )
+        self.assertNotEqual(
+            a["decision"]["request"]["candidate"], b["decision"]["request"]["candidate"]
+        )
+
+    def test_unverified_baseline_cannot_steer_first_draw(self):
+        f = self.f
+        data = f.profile["synchronization"]
+        data["phases"]["prefill"]["prompt_lengths"].reverse()
+        with self.assertRaises(ValueError):
+            f.plan()
+        data["phases"]["prefill"]["prompt_lengths"].reverse()
+        data["treatment_sha256"] = digest("another control")
+        f.policy["profile_sha256"] = f.profile["evidence_sha256"] = digest(data)
+        with self.assertRaises(ValueError):
+            f.plan()
 
     def test_paired_update_bound_to_prefix_and_gp_not_training_labels(self):
         from unittest.mock import patch

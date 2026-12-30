@@ -18,6 +18,7 @@ import switch_ascend_replica_quality as replica_quality
 import switch_ascend_replica_screen as replica_screen
 from switch_ascend_replicas import Replicas
 import switch_ascend_profile as profile
+import switch_ascend_profile_batch as batch
 import switch_ascend_quality_dispatch as public_dispatch
 import switch_ascend_screen as screening
 from switch_ascend_settlement import Settlement
@@ -55,6 +56,7 @@ def identity(image, archive_sha256, patch_sha256=None):
                     "replicas",
                     "pipeline",
                     "profile",
+                    "profile_batch",
                     "screen",
                     "cohort_source",
                     "context",
@@ -118,7 +120,7 @@ def _controls(cfg):
     return raw, chunk
 
 
-def _profile_capacity(prompts, cfg, chunk):
+def _profile_capacity(prompts, cfg, chunk, *, vocab_size=None):
     """Necessary one-step conditions. Actual rank scheduling is checked during capture."""
     require(
         prompts
@@ -128,7 +130,9 @@ def _profile_capacity(prompts, cfg, chunk):
             1 < len(ids) <= cfg["max_num_batched_tokens"]
             and len(ids) + 129 <= cfg["max_model_len"]
             and (not chunk or len(ids) <= cfg["prefill_chunk"])
-            and all(type(i) is int and i >= 0 for i in ids)
+            and all(
+                type(i) is int and i >= 0 and (vocab_size is None or i < vocab_size) for i in ids
+            )
             for ids in prompts
         ),
         "profile inputs cannot fit one prefill step and the decode window",
@@ -324,7 +328,7 @@ class Runtime:
         meter,
         image,
         package_sha256,
-        profiles,
+        profiles=None,
         references,
         prompts,
         timeout_s,
@@ -360,7 +364,7 @@ class Runtime:
         self.pins = image["worker_pins"]
         self.patch, self.patch_pin = patch, patch_sha256
         self.references, self.prompts, self.profiles = deepcopy((references, prompts, profiles))
-        self.profile_inputs_sha256 = digest(self.profiles)
+        self.profile_inputs_sha256 = self.profile_plan = None
         self.event_reader = event_reader
         self.native = identity(image, package_sha256)
         self.package_sha256 = package_sha256
@@ -390,6 +394,25 @@ class Runtime:
         self.arms = {}
         self.stops = {}
 
+    def _prepare_profiles(self, configs, metadata):
+        args = (self.roots["target"], self.case, self.references, self.prompts, metadata)
+        if self.profiles is None or batch.PIN in self.case or self.target_replicas:
+            self.screen_inputs, encoded = screening.profile_inputs(*args)
+            self.profile_plan, self.profiles = batch.resolve(
+                self.case, self.references, encoded, configs, self.profiles
+            )
+        else:
+            # Independent, single-frontend diagnostics predating the calibrated batch.
+            self.screen_inputs = screening.preflight(*args)
+        for config in configs:
+            cfg, chunk = _controls(config)
+            _profile_capacity(self.profiles, cfg, chunk, vocab_size=metadata["vocab_size"])
+        self.profile_inputs_sha256 = digest(self.profiles)
+        self.screen_inputs_sha256 = digest(self.screen_inputs)
+        if self.profile_plan is not None:
+            pin = digest(self.profile_plan)
+            cycle._record(self.audit_root / (pin + ".json"), self.profile_plan)
+
     def prepare(self):
         # Admissions recompute shard, tokenizer, layout and case identities before any launch.
         if self.quality_request:
@@ -399,23 +422,21 @@ class Runtime:
         data = dispatch.prepare(
             **{k: v for k, v in self.inputs.items() if k != "screen_integration"}
         )
+        configs, metadata = [], None
         for entry in data["reserves"]["entries"]:
             self.bind_plan(entry["plan"], self.patch_pin)
+            current = self.plan["preflight"]["tokens"]["new"]
+            require(metadata is None or current == metadata, "different target token metadata")
+            metadata = current
             for name in ("new_native", "new_optimized"):
                 case, cfg = prep._layout(self.plan["preflight"]["profiles"], name)
-                _profile_capacity(self.profiles, cfg, case.get("chunked_prefill", True))
+                configs.append(dict(cfg, chunked_prefill=case.get("chunked_prefill", True)))
                 if self.target_replicas and cfg["dp"] > 1:
                     replica_screen.preflight(
                         self.case, dict(cfg, chunked_prefill=case.get("chunked_prefill", True))
                     )
-        self.screen_inputs = screening.preflight(
-            self.roots["target"],
-            self.case,
-            self.references,
-            self.prompts,
-            self.plan["preflight"]["tokens"]["new"],
-        )
-        self.screen_inputs_sha256 = digest(self.screen_inputs)
+        require(configs and metadata is not None, "missing profile configurations")
+        self._prepare_profiles(configs, metadata)
         self.quality_plans = {}
         if self.quality_request:
             import switch_ascend_context as context
@@ -917,7 +938,7 @@ def run(
     archive,
     archive_sha256,
     release,
-    profiles,
+    profiles=None,
     references,
     prompts,
     study,
@@ -1005,6 +1026,8 @@ def run(
             ),
         )
         result["settlement"] = meter.assert_released()
+        if host.profile_plan is not None:
+            result["profile_plan"] = deepcopy(host.profile_plan)
         if host.quality_plans:
             result["quality_preflight"] = deepcopy(host.quality_plans)
         result["deployment_permitted"] = False

@@ -8,6 +8,7 @@ import switch_ascend_calibration as calibration
 import switch_ascend_control_bundle as bundle_api
 import switch_ascend_control_resume as resume
 import switch_ascend_incumbent as incumbent
+import switch_ascend_profile_batch as batch
 from switch_ascend_lease import _check, _clock
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
@@ -201,6 +202,7 @@ def prepare(
     return dict(
         packet,
         action="review_calibrations",
+        profile_plan=batch.from_contracts(packet["case"], contracts),
         cohort=cohort,
         cohort_sha256=digest(cohort),
         contracts=contracts,
@@ -246,6 +248,8 @@ def assess(packet, *, expected_sha256, results, result_pins):
         - packet["source_calibration_card_ns"]
         - packet["source_comparison_card_ns"]
         and list(map(digest, packet["contracts"])) == packet["contract_sha256"]
+        and digest(packet["profile_plan"])
+        == digest(batch.from_contracts(packet["case"], packet["contracts"]))
         and len(results) == len(result_pins) <= len(packet["contracts"]),
         "changed handoff, amount or result count",
     )
@@ -378,6 +382,7 @@ def draft(
     )
     return calibration.draft(
         results,
+        profile_plan=packet["profile_plan"],
         selection=selection,
         selection_sha256=selection_sha256,
         case=packet["case"],

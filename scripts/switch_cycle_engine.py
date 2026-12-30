@@ -5,6 +5,7 @@ import hashlib
 import json
 import uuid
 
+import switch_cycle_veto as veto
 import switch_joint as joint
 import switch_large_cycle as fixed
 import switch_large_dispatch as dispatch
@@ -89,7 +90,9 @@ def _history(base, inputs, bundle=None):
     return result if bundle is None else result["record"]["decision"]
 
 
-def _state(folder, inputs, references, policy, study, phase, allocation, expected):
+def _state(
+    folder, inputs, references, policy, study, phase, allocation, expected, *, runtime, case, quotes
+):
     require(
         type(study) is str
         and study.isascii()
@@ -108,8 +111,12 @@ def _state(folder, inputs, references, policy, study, phase, allocation, expecte
     if expected is not None:
         require(bound_sha(expected) and base.is_dir(), "missing pinned study")
     base.mkdir(exist_ok=True, parents=True)
+    review = inputs["review_sha256"]
+    live = veto.current(_history(root, inputs), runtime, case, review, quotes)
+    frozen, blocked = veto.freeze(base, live, case, review)
     header = dict(
         schema="switch-engine-cycle/v1",
+        cycle_vetoes=frozen,
         inputs_sha256=digest(fixed._json(inputs)),
         references_sha256=digest(references),
         policy=policy,
@@ -120,6 +127,7 @@ def _state(folder, inputs, references, policy, study, phase, allocation, expecte
             k: script_id("switch_" + k + ".py")
             for k in (
                 "cycle_engine",
+                "cycle_veto",
                 "large_cycle",
                 "large_dispatch",
                 "large_rank",
@@ -138,7 +146,7 @@ def _state(folder, inputs, references, policy, study, phase, allocation, expecte
         },
     )
     journal = fixed._Log(base / "screen", header, expected, True)
-    return root, base, header, journal
+    return root, base, header, journal, blocked
 
 
 def _refuse_if_changed(stored, current):
@@ -284,7 +292,15 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
         path = base / ("assessment-" + digest(doc) + ".json")
         _record(path, doc)
         decision = _history(root, inputs, path)
-        report.update(feedback=decision["feedback"], withheld_configs=decision["withheld_configs"])
+        held = set(report.get("withheld_configs", ())) | set(decision["withheld_configs"])
+        feedback = decision["feedback"]
+        if report.get("public_quality", {}).get("veto") is True:
+            _, cfg = pair.prep._layout(payload["plan"]["preflight"]["profiles"], "new_optimized")
+            held.add(digest(cfg))
+            # Keep the independent fixed-batch ledger untouched, but never
+            # return a positive combined verdict alongside a public regression.
+            feedback = dict(feedback, public_quality_veto=True, veto=True, review_candidate=False)
+        report.update(feedback=feedback, withheld_configs=sorted(held))
         if decision["action"] == "review_previous_failure":
             report["action"] = "review_previous_failure"
         if report["action"] == "review_engine_candidate":
@@ -393,7 +409,8 @@ def run(
         joint.evidence._references(
             case, dict(references=refs), i, references if i is None else references[i]
         )
-    root, base, header, log = _state(
+    quotes = prepared["reserves"]["quotes"]
+    root, base, header, log, blocked = _state(
         folder,
         inputs,
         references,
@@ -412,11 +429,10 @@ def run(
         phase,
         allocation,
         expected_sha256,
+        runtime=runtime,
+        case=case,
+        quotes=quotes,
     )
-    history = _history(root, inputs)
-    blocked = set(history["withheld_configs"])
-    if callable(getattr(runtime, "public_vetoes", None)):
-        blocked.update(runtime.public_vetoes())
     report = dict(
         action="need_baseline",
         steps=[],
@@ -428,6 +444,8 @@ def run(
     )
     base_path = base / "baseline"
     if log.next() is None:
+        if set(quotes) <= blocked:
+            return dict(report, action="review_previous_failure")
         if not max_trials:
             return report
         _permit(
@@ -465,6 +483,7 @@ def run(
         profile = joint._attributed_after(profile, ranking._events(events), model)
     opts = dict(joint.defaults(case, profile), runtime_sha256=runtime_pin, references=refs)
     opts.update(policy)
+    opts.update(veto.policy_fields(header[veto.KEY]))
     tuning = dict(profile_dir=base_path, events=events, model=model, policy=opts, receipts=[])
     replay = dict(rewrite_reserves=prepared["reserves"])
     if allocation is not None:

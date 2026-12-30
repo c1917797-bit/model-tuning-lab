@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+import switch_cycle_veto as veto
 import switch_large_evidence as evidence
 import switch_large_pair as pair
 import switch_large_rank as ranking
@@ -235,6 +236,7 @@ def replay(
         screen[budget.funding.PIN] = digest(screen_allocation["header"])
     roots = dict(source=pair.inventory._local(source), target=pair.inventory._local(target))
     _, entry = _admit(roots, screen, catalog, screen_integration)
+    veto.verify_dispatch(tuning, screen, review_sha256, job["reserves"]["quotes"])
     rank = ranking.rank(
         screen,
         entry,

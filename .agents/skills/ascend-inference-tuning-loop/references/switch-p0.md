@@ -25,6 +25,12 @@ For [target replicas](../../../../docs/SWITCH_ASCEND_TARGET.md), explicitly set
 with MTP disabled. Bind screening and reprofile to the same priced treatment. Check
 per-replica input order, TP duplication, individual capacity and all four paid sections.
 Keep timing, profiling, service and quality evidence independent.
+Use the [calibrated diagnostic batch](../../../../docs/SWITCH_PROFILE_BATCH.md)
+from independent screening texts. Check missing lengths and token totals on
+every replica before pricing. Let the host re-encode the selected requests.
+Preserve the order and compare the actual rank input digests before learning.
+Exclude failed configurations before the next study spends its baseline fee.
+Replay paid choices with their original failure set and veto new work on later failures.
 For [synchronized profile feedback](../../../../docs/SWITCH_PROFILE_SYNC.md), compare
 the original per-rank clocks and actual scheduler order. Attribute load imbalance
 separately from communication. Verify that every next request commits to the

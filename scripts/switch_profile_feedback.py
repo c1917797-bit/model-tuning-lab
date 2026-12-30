@@ -10,7 +10,7 @@ from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
 PHASES = ("prefill", "decode")
-SCHEMA = "switch-profile-feedback/v1"
+SCHEMA = "switch-profile-feedback/v2"
 KEY = "synchronization"
 
 
@@ -18,6 +18,7 @@ def _identity(layout):
     common = ("resources", "grant_sha256", "prompts", "clock_sha256")
     return dict(
         layout_sha256=digest(layout),
+        prompts_sha256=digest(layout["prompts"]),
         workload_sha256=digest([layout[k] for k in common]),
         treatment_sha256=digest(layout["settings"]),
         lease_sha256=layout["lease_sha256"],
@@ -63,6 +64,7 @@ def validate(data, pin, *, layout=None):
                 "consensus",
                 "dominant",
                 "layout_sha256",
+                "prompts_sha256",
                 "workload_sha256",
                 "treatment_sha256",
                 "lease_sha256",
@@ -149,10 +151,42 @@ def context(data, phase, evidence):
         evidence_sha256=evidence,
         phase=phase,
         synthetic=data["synthetic"],
+        prompt_lengths=list(data["phases"]["prefill"]["prompt_lengths"]),
         phases={p: phase_summary(data, p) for p in PHASES},
         inconclusive="unknown" in (data["dominant"], data["consensus"][phase]),
         causal_gain_proven=False,
     )
+
+
+def baseline_lengths(case, policy, profile):
+    """Only a synchronized, control-bound baseline can steer the first DP draw."""
+    if case.get("target_replicas") is not True:
+        return None
+    if "profile_batch_sha256" in case or "profile_prompts_sha256" in case:
+        require(
+            bound_sha(case.get("profile_batch_sha256"))
+            and bound_sha(case.get("profile_prompts_sha256"))
+            and type(profile.get(KEY)) is dict
+            and profile[KEY].get("prompts_sha256") == case["profile_prompts_sha256"],
+            "native rank inputs differ from calibrated profile batch",
+        )
+    if KEY not in profile:
+        return None
+    data = profile[KEY]
+    validate(data, policy["profile_sha256"])
+    cfg = case["baseline"]
+    group = data["phases"]["prefill"]
+    require(
+        profile["evidence_sha256"] == policy["profile_sha256"]
+        and data["treatment_sha256"] == digest(activation_settings(case, cfg))
+        and data["synthetic"] is profile["synthetic"]
+        and (policy["scope"] == "offline" or not data["synthetic"])
+        and data["dominant"] == profile.get("device_dominant", profile["dominant"])
+        and all(data["consensus"][p] == profile["phases"][p]["dominant"] for p in PHASES)
+        and (cfg["tp"], cfg["dp"]) == (group["tp"], group["dp"]),
+        "different synchronized baseline",
+    )
+    return group["prompt_lengths"]
 
 
 def verify_update(case, policy, profile, request, receipt, row, *, funded):
@@ -173,6 +207,7 @@ def verify_update(case, policy, profile, request, receipt, row, *, funded):
         and profile["evidence_sha256"] == policy["profile_sha256"]
         and before["treatment_sha256"] == digest(activation_settings(case, request["control"]))
         and before["workload_sha256"] == data["workload_sha256"]
+        and before["prompts_sha256"] == data["prompts_sha256"]
         and before["lease_sha256"] != data["lease_sha256"]
         and before["manifest_sha256"] != data["manifest_sha256"]
         and data["treatment_sha256"] == row.get("profile_treatment_sha256", row["candidate"])
@@ -205,8 +240,10 @@ def interactions(update, cfg, *, chunked=True):
     for p in PHASES:
         r = update["phases"][p]
         f = r["features"]
+        projected = sync.length_skew(update["prompt_lengths"], cfg["dp"], p)
         features.extend(
             [
+                projected,
                 tp * r["tp_tail"],
                 dp * (r["dp_tail"] - r["load_confounded"]),
                 dp * r["load_confounded"],
@@ -232,6 +269,7 @@ def direction(update, cfg):
     if r["dominant"] != r["consensus"] or r["dominant"] != "communication":
         return 0.0
     exposed = r["features"]["communication"]
-    return exposed * math.log2(r["tp"] / cfg["tp"]) - r["load_confounded"] * max(
-        0, math.log2(cfg["dp"] / r["dp"])
-    )
+    gain_hint = exposed * math.log2(r["tp"] / cfg["tp"])
+    if gain_hint > 0 and cfg["dp"] > r["dp"]:
+        gain_hint *= 1 - sync.length_skew(update["prompt_lengths"], cfg["dp"], phase)
+    return gain_hint - r["load_confounded"] * max(0, math.log2(cfg["dp"] / r["dp"]))

@@ -13,6 +13,7 @@ import switch_hypic_mix as mix
 import switch_joint_evidence as evidence
 import switch_memory
 import switch_profile_feedback as feedback
+import switch_profile_sync as sync
 import switch_rebase
 import switch_screen_budget
 import switch_screen_prefix as prefix
@@ -191,7 +192,7 @@ def encode(case, cfg, profile):
     return vectors
 
 
-def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
+def priority(case, cfg, profile, estimate, *, baseline_estimate=None, ordered_lengths=None):
     """Explainable cold-start hypotheses, not predicted gains."""
     ref = case["baseline"]
     inactive = set() if case.get("chunked_prefill", True) else {"prefill_chunk"}
@@ -257,6 +258,15 @@ def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
             - context.get("capacity", 0) * (shift("kv_cache_gib") + shift("max_num_seqs"))
         ),
     }
+    if ordered_lengths is not None:
+        skew = {p: sync.length_skew(ordered_lengths, cfg["dp"], p) for p in feedback.PHASES}
+        details["replica_length_skew"] = skew
+        if cfg["dp"] > ref["dp"] and hints["less_collective_work"] > 0:
+            # Discount only the positive communication hypothesis. Keep the
+            # independent traffic, affordability and admission checks unchanged.
+            hints["less_collective_work"] *= 1 - (
+                (1 - decode) * skew["prefill"] + decode * skew["decode"]
+            )
     if profile.get("source") == "rewrite_msprof":
         # A DMA interval cannot establish a capacity stall. Unchanged memory
         # settings do not earn credit merely because the model fits in HBM.
@@ -296,6 +306,7 @@ def priority(case, cfg, profile, estimate, *, baseline_estimate=None):
 
 def prepare(case, space, profile, policy, *, root=ROOT, before=None):
     evidence.validate_policy(case, profile, policy)
+    ordered_lengths = feedback.baseline_lengths(case, policy, profile)
     if "hypic_replay" in case:
         import switch_space
 
@@ -305,6 +316,10 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
         )
     spec.validate(case, before=before, policy=policy)
     held = switch_rebase.held(case, policy)
+    if "cycle_vetoes" in policy:
+        import switch_cycle_veto
+
+        held.update(switch_cycle_veto.held(case, policy))
     pool, estimates = list(space["candidates"]), list(space["estimates"])
     if "operator_sha256" in policy:
         require(
@@ -358,7 +373,14 @@ def prepare(case, space, profile, policy, *, root=ROOT, before=None):
             transfer=links.get(key) if not m["evidence"] else None,
             **({"transfer_review": reviews[key]} if key in reviews else {}),
             **traffic.quote(case, cfg, policy["repeats"]),
-            **priority(case, cfg, profile, est, baseline_estimate=space["baseline_estimate"]),
+            **priority(
+                case,
+                cfg,
+                profile,
+                est,
+                baseline_estimate=space["baseline_estimate"],
+                ordered_lengths=ordered_lengths,
+            ),
         )
     require(
         len({digest(c) for c in pool}) == len(pool) == len(estimates),

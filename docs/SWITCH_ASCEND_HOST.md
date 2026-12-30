@@ -77,7 +77,7 @@ quality_request = quality.prepare(
 - 审核表中当前适配器使用相同镜像和观察包执行旧最优及新原生，二者的运行时标识填 `native_pin`。每个新候选独立按其配置、有效 Chunked Prefill 开关与可选补丁摘要计算 `candidate_pin`。纯配置候选的 `patch_sha256` 为 `None`。旧最优需要其他镜像或插件时先适配并重审，不得改写历史身份。
 - `inputs` 按派发协议提供 case、catalog、review、review_sha256 和必要的集成信息。仅收录通过原始业务集校验和容量检查的候选。两模型分别保留模板，两个新模型运行臂共用同一模板。启动前复查绑定，并在实际工作进程中比对生效模板。公开集和业务精度使用不同合同。
 - [筛选输入预检](../scripts/switch_ascend_screen.py)从已核对的目标分词器逐条编码，逐组检查实际长度并冻结输入 ID 摘要。运行时再次核对输入 ID，相同长度无法掩盖分词变化。模板负载中的 4096 或 8192 不能直接作为原始请求的长度。若不匹配，按真实筛选负载重新冻结工单和参考，不截短或填充请求。正式固定批 357 条原文、主测和尾批协议保持独立。
-- `profiles` 为每个请求的原始 token ID 序列。先检查同一步 Prefill 和 129 个输出 token 的必要容量条件。固定输入摘要以防跨重启混用等长不同请求。实际调度仍需逐 Rank 验证。`references` 和 `prompts` 是筛选负载逐组的参考记录和原文，各组大小与并发一致。筛选参考与正式业务标注分离。
+- 省略 `profiles` 后，宿主从已审核的 `references` 和 `prompts` [自动构造诊断批](SWITCH_PROFILE_BATCH.md)。先重算每组的目标分词和所有配置的单步容量，再核对先前固定的有序输入。新工单或目标多副本模式下显式传入的 ID 必须与选批结果完全一致。保留旧单前端独立诊断入口，仍需检查词表与容量。实际调度逐 Rank 核实，筛选参考与正式业务标注分离。
 - `shared` 必须是外部调度方统一指定的私有持久目录。Linux 主机时钟、分配 ID、总卡时、硬截止、物理资源编号、审核摘要及逐操作审批均由调度方提供。令 `ASCEND_VISIBLE_DEVICES` 为物理编号序列，`ASCEND_RT_VISIBLE_DEVICES` 为该序列中的逻辑下标。映射必须与本次独占授权逐一相同。远端准备完成后仍需核实被监控任务已交接和独占，不能自签授权。
 
 ## 授权后的调用
@@ -92,7 +92,7 @@ if __name__ == "__main__":
         old, new, private_study_root, inputs=inputs, shared=shared,
         grant=grant, grant_sha256=grant_sha256, approve=authorize_operation,
         archive=archive, archive_sha256=archive_sha256, release=release,
-        profiles=profiles, references=references, prompts=prompts,
+        references=references, prompts=prompts,
         study=study, policy=policy, phase="decode", timeout_s=300,
         max_trials=1, max_sections=4, quality_request=quality_request,
         sandbox=judge, event_reader=read_events, patch=patch,
