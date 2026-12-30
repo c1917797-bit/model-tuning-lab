@@ -30,6 +30,14 @@ python -B -X utf8 -m unittest discover -s tests/switch_extras -p 'switch_rewrite
 - [指标](../scripts/switch_concurrent_metrics.py)按请求区间复算峰值并发。TTFT 取首 token 抵达减提交时间，TPOT 取首末 token 时间差除以输出 token 数减一，单 token 的 TPOT 留空。吞吐用整轮耗时，从最早提交到最后响应结束。逐轮报告请求数、长度、P50、P95、吞吐和最大最小比。按已冻结的固定批筛查规则检查每个可比指标的最大最小比不超过 1.10、逐轮中位数与合并吞吐和合并 P95 均无退化。分词器不同仅比较请求吞吐、TTFT 和端到端时延。等速只能说明没有观察到退化，还需按业务约定单独判断是否提速。
 - [对照矩阵](../scripts/switch_rewrite_concurrent.py)分开保存每档结果。任何一档失败不得用另一档补偿。逐 Rank 峰值显存和从占用到释放的卡时单列。正式计时禁止 Profiling。诊断与复采另开独立轮次。测试夹具永不标记为线上通过。
 
+## 先给完整验收留足预算
+
+在候选定价前，把 `concurrent_validation` 写入目标模型的 case，预检后的路径为 `preflight.profiles.new.concurrent_validation`。必填字段为三臂模型卡摘要映射 `aliases`、单场上限 `session_s`、清理时间 `cleanup_s` 和单请求超时 `timeout_s`。生产计划还需绑定下文的 `source` 清单。启用补丁时传入审核过的 `patch_sha256`。独立审核与嵌入计划的字段必须一致。旧的固定批计划仍可单独使用。
+
+运行 `python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent reserve "$PLAN"`，核对输出的 `concurrent_review_sha256` 和 `concurrent_reserve_ns`。预留按各场卡数乘单场上限求和，启动、预热与清理包含在上限内。例如测试夹具 48 场、每场 4 卡、每场上限 30 秒，合计预留 5,760 卡秒，实付以逐场结算为准。四段固定批的 `total_ns` 保持原口径。两步选点、赢家交接、复采和历史回放均保护独立预留，不能靠后段省下的费用掩盖早先的超支。
+
+启用此配置后，固定批通过会进入 `need_concurrent`。当前版本可以独立回放服务账本，尚未把完整服务回放接入主周期自动放行。此时保留固定批回执，暂停该候选的质量派发和正向反馈。不能用旧的质量结果或手工通过标志跳过检查。独立服务预算仍需调度方授权。
+
 ## 受管执行和重放
 
 1. 用原来的 `joint rewrite preflight` 核对三臂完整权重、分词器、配置和容量。生产输入要求 `--verify-weights` 及所有布局检查通过。先从获准的服务清单独立取得三臂模型卡摘要。每项为稳定字段 `id, root, parent, max_model_len` 的规范 JSON 摘要。模型卡只校验服务别名，权重及实际设置必须另由工作进程提供。
@@ -51,14 +59,20 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 
 ## 核实被测服务和工作进程
 
-版本 `switch-concurrent/v2` 为生产审核增加服务端源码、逐请求收发记录和计时前后的 Rank 快照。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
+版本 `switch-concurrent/v3` 在 v2 的逐请求收发记录和计时前后 Rank 快照之外，增加引擎客户端源码及四种请求顺序。旧版回执保留在原提交中回放，不能改标签后沿用。旧的固定批、快筛及质量验收分别保留。
 
-在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。2026-12-30 两套镜像的源码核对如下。摘要是输出按规范 JSON 编码后的 SHA-256。不能用这些公开摘要代替本轮现场检查。
+在只读解包的官方镜像上运行[库存工具](../scripts/switch_concurrent_source.py)。工具只读文件，不导入框架。下表为原清单加上[镜像登记表](../configs/switch_ascend_images.json)中 `v1/engine/core_client.py` 后，在本地计算的预期清单摘要。不能用这些公开摘要代替本轮现场检查。
 
 | vLLM Ascend | 核对文件数 | 源码清单摘要 |
 | --- | ---: | --- |
-| 0.30.0 | 13 | `e667e86cb8f22ce08a3a685fdb6984dc911f7e493e8917bf14a4bc7c2a44cd61` |
-| 0.23.0 | 12 | `8c0ea02c235ad8bf489d914e1769ddd59b15e0c38774f2a349f8354025574788` |
+| 0.30.0 | 14 | `cb25723aadcb0cf682423bbfa3d8e214b975658a4708f3fddb0453486bc5fcc1` |
+| 0.23.0 | 13 | `ad0927cda2a9062575dd0f545aa210f76ffa62fb45fe7c9c3818bb3d3e41d94d` |
+
+### 请求顺序与归因
+
+按物理行关联应用接收、调用 `add_request_async`、该调用返回、最后一个响应块发送完成这四种顺序。每段必须各自构成完整排列，提交的输入 token 摘要须匹配实际响应和冻结分词结果。只在本场引擎实例临时安装观察器，正常结束和异常清理均需恢复。不得写出请求 ID 和提示词原文。
+
+按对照臂、并发度和同一重复轮次比较正式段，预热另验。报告 `request_order` 中各阶段的位置差异数、首个差异及两侧顺序摘要。行号和位置从 0 开始。即便顺序相同，也不能据此断言设备实际排批相同。发生截断或答案漂移时保留失败，先复查无补丁原生端的顺序敏感性，再结合调度记录和逐层对照归因。中断时未封存的片段缺少完整顺序证据。
 
 两版 completions 路由都支持首块返回 `prompt_token_ids`，后续返回增量 `token_ids` 和汇总 usage。两版的调度间隔默认是 1，实际启动后仍要回读。MTP、流式合并或传输缓冲若使一个观测包含多个生成 token，标为 `unsupported_stream`，不能插值。0.23.0 即使开启详情也会省略值为零的缓存命中数。0.30.0 可以显式返回零。保留缺报次数，另查实际缓存配置。
 
@@ -70,6 +84,8 @@ python -B -X utf8 scripts/switch_loop.py joint rewrite concurrent replay "$PLAN"
 - 首错诊断在停止单请求时钟后、补发下一条前执行。核对输入 ID、输出长度和同一模型的答案稳定性。回执保留阶段、出错请求摘要、已领取和已完成数。多条共同超时且无法唯一定位时不猜行号。在途请求只做取消和清理，不能追加样本或复用半轮成绩。
 
 ### 失败样例和回退
+
+基线 `e02c512b6` 可把内嵌 30 秒的计划按 31 秒另行审核，且独立服务缺测时仍可能产生一条正向经验。修复后拒绝时限漂移，相同反例回放为零条正向经验，负向记录仍会阻止复用。离线用例见 `Reserved`、`ConcurrentSelection` 和 `ConcurrentBudget`。顺序反例只交换两条记录的提交位置，其余阶段顺序相同。回放应报告提交阶段两处不同，不能由此判定优化是否有害。
 
 基线 `6c119cc21` 在并发 1、第 3 条正式输入 token 被替换时，仍会发完 357 条正式请求。修正后，含 1 条预热在内共调用 4 次，2 条正式完成，下一条停止，结算和回放均保留 `input_drift`。见 `test_bad_third_measured_input_stops_at_four_calls_including_warmup`。这只验证停止行为，不表示实测节省了相同比例的卡时。
 

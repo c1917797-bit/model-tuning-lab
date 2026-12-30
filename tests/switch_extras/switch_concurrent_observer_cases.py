@@ -1,6 +1,7 @@
 """Pure ASGI messages. No HTTP listener, application framework or model."""
 
 import asyncio
+from contextvars import Context
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ from unittest.mock import patch
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts"), *sys.path]):
     import switch_concurrent_observer as observed
+    from switch_trial import digest
 
 
 PIN = "a" * 64
@@ -38,6 +40,41 @@ async def echo(scope, receive, send):
     return "served"
 
 
+class Core:
+    async def add_request_async(self, request):
+        if hasattr(request, "submitted"):
+            request.submitted.set()
+            await request.allow_ack.wait()
+        if getattr(request, "error", False):
+            raise RuntimeError
+        return getattr(request, "result", None)
+
+
+async def completion(scope, receive, send):
+    await receive()
+    await receive()
+    core = scope["app"].state.engine_client.engine_core
+    req = scope["request"]
+    if "entered" in scope:
+        scope["entered"].set()
+        await scope["admit"].wait()
+    for _ in range(scope.get("calls", 1)):
+        future = core.add_request_async(req)
+        if scope.get("lost"):
+            await Context().run(asyncio.create_task, future)
+        else:
+            await asyncio.create_task(future)
+    if "acked" in scope:
+        scope["acked"].set()
+        await scope["finish"].wait()
+    for event in scope["events"]:
+        await send(event)
+    if "sent" in scope:
+        scope["sent"].set()
+        await scope["leave"].wait()
+    return "served"
+
+
 class Observation(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.engine = object()
@@ -49,6 +86,176 @@ class Observation(unittest.IsolatedAsyncioTestCase):
 
     def wrap(self, app=echo):
         return observed.Observer(app, enabled=True, sample_sha256=PIN, engine=self.engine)
+
+    def ordered(self):
+        core = Core()
+        self.engine = NS(engine_core=core)
+        self.state.engine_client = self.state.openai_serving_completion.engine_client = self.engine
+        return core, observed.Observer(
+            completion, enabled=True, sample_sha256=PIN, engine=self.engine, observe_order=True
+        )
+
+    async def test_independent_ingress_submit_ack_and_final_send_orders(self):
+        core, ob = self.ordered()
+        original = core.add_request_async
+        self.assertNotIn("add_request_async", vars(core))
+        ob.begin(0)
+        self.assertNotEqual(core.add_request_async, original)
+        self.assertIs(Core().add_request_async.__func__, original.__func__)
+        specs, tasks = [], []
+        for i in range(3):
+            req = NS(
+                request_id=f"private-{i}",
+                prompt_token_ids=[10, i],
+                submitted=asyncio.Event(),
+                allow_ack=asyncio.Event(),
+            )
+            spec = dict(
+                request=req,
+                **{
+                    k: asyncio.Event()
+                    for k in ("entered", "admit", "acked", "finish", "sent", "leave")
+                },
+            )
+            specs.append(spec)
+            tasks.append(asyncio.create_task(self.call(str(i).encode(), owner=ob, **spec)))
+            await asyncio.wait_for(spec["entered"].wait(), 1)
+        submissions, replies, bodies = [2, 0, 1], [1, 2, 0], [2, 1, 0]
+        for i in submissions:
+            specs[i]["admit"].set()
+            await asyncio.wait_for(specs[i]["request"].submitted.wait(), 1)
+        for i in replies:
+            specs[i]["request"].allow_ack.set()
+            await asyncio.wait_for(specs[i]["acked"].wait(), 1)
+        for i in bodies:
+            specs[i]["finish"].set()
+            await asyncio.wait_for(specs[i]["sent"].wait(), 1)
+        # Application return order is deliberately different from final body order.
+        for spec, task in zip(specs, tasks):
+            spec["leave"].set()
+            await task
+        self.assertCountEqual(
+            ob.drain(0),
+            [
+                dict(
+                    expected(str(i).encode()),
+                    ingress=i,
+                    submit=submissions.index(i),
+                    ack=replies.index(i),
+                    complete=bodies.index(i),
+                    core_input_sha256=digest([10, i]),
+                    core_request_sha256=digest(f"private-{i}"),
+                )
+                for i in range(3)
+            ],
+        )
+        self.assertNotIn("private-", repr(vars(ob._order)))
+        ob.begin(1)
+        await self.call(owner=ob, request=NS(request_id="fresh", prompt_token_ids=[123]))
+        (row,) = ob.drain(1)
+        self.assertEqual([row[k] for k in ("ingress", "submit", "ack", "complete")], [0] * 4)
+        self.assertIs(ob.close(require_clean=True), completion)
+        self.assertNotIn("add_request_async", vars(core))
+        self.assertEqual(core.add_request_async, original)
+
+    async def test_final_seal_rejects_late_traffic_and_always_restores_owned_hook(self):
+        for fault in ("unsealed", "handler", "late"):
+            core, ob = self.ordered()
+            ob.begin(0)
+            request = NS(request_id="private", prompt_token_ids=[10])
+            await self.call(owner=ob, request=request)
+            if fault != "unsealed":
+                ob.drain(0)
+            if fault == "late":
+                # The application may catch this error outside the supervisor.
+                with self.assertRaises(ValueError):
+                    await core.add_request_async(request)
+            elif fault == "handler":
+                self.state.openai_serving_completion = NS(engine_client=self.engine)
+            with self.assertRaises(ValueError):
+                ob.close(require_clean=True)
+            self.assertNotIn("add_request_async", vars(core))
+            self.assertIs(ob.close(), completion)
+
+    async def test_cancelled_submission_retains_no_order_proof(self):
+        core, ob = self.ordered()
+        ob.begin(0)
+        request = NS(
+            request_id="private",
+            prompt_token_ids=[10],
+            submitted=asyncio.Event(),
+            allow_ack=asyncio.Event(),
+        )
+        pending = asyncio.create_task(self.call(owner=ob, request=request))
+        await asyncio.wait_for(request.submitted.wait(), 1)
+        pending.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await pending
+        with self.assertRaises(ValueError):
+            ob.drain(0)
+        self.assertIs(ob.close(), completion)
+        self.assertNotIn("add_request_async", vars(core))
+
+    async def test_invisible_duplicate_failed_or_unsupported_submission(self):
+        for data, opts in (
+            ({}, dict(calls=0)),
+            ({}, dict(calls=2)),
+            ({}, dict(lost=True)),
+            (dict(request_id=" "), {}),
+            (dict(prompt_token_ids=[]), {}),
+            (dict(prompt_token_ids=[True]), {}),
+            (dict(prompt_token_ids=None), {}),
+            (dict(error=True), {}),
+            (dict(result=False), {}),
+        ):
+            core, ob = self.ordered()
+            ob.begin(0)
+            req = NS(**{**dict(request_id="private", prompt_token_ids=[2]), **data})
+            with self.assertRaises((ValueError, RuntimeError)):
+                await self.call(owner=ob, request=req, **opts)
+            with self.assertRaises(ValueError):
+                ob.drain(0)
+            self.assertIs(ob.close(), completion)
+            self.assertNotIn("add_request_async", vars(core))
+
+    async def test_foreign_submission_and_reused_core_id_fail_closed(self):
+        request = NS(request_id="same", prompt_token_ids=[1])
+        for outside in (False, True):
+            core, ob = self.ordered()
+            ob.begin(0)
+            await self.call(owner=ob, request=request)
+            ob.drain(0)
+            ob.begin(1)
+            with self.assertRaises(ValueError):
+                if outside:
+                    await core.add_request_async(NS(request_id="foreign", prompt_token_ids=[2]))
+                else:
+                    await self.call(b"different", owner=ob, request=request)
+            with self.assertRaises(ValueError):
+                ob.drain(1)
+            ob.close()
+            self.assertNotIn("add_request_async", vars(core))
+
+    async def test_refuse_hook_collisions_and_never_undo_a_foreign_method(self):
+        core, ob = self.ordered()
+        ob.begin(0)
+        with self.assertRaises(ValueError):
+            observed.Observer(
+                completion, enabled=True, sample_sha256=PIN, engine=self.engine, observe_order=True
+            )
+        replacement = Core().add_request_async
+        core.add_request_async = replacement
+        with self.assertRaises(ValueError):
+            await self.call(owner=ob)
+        with self.assertRaises(ValueError):
+            ob.close()
+        self.assertIs(core.add_request_async, replacement)
+        core, ob = self.ordered()
+        ob.begin(0)
+        self.engine.engine_core = Core()
+        with self.assertRaises(ValueError):
+            ob.close()
+        self.assertNotIn("add_request_async", vars(core))
 
     async def call(
         self, tag=b"first", *, owner=None, method="POST", path="/v1/completions", mutate=None, **kw

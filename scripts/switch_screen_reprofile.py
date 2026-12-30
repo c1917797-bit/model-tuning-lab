@@ -76,6 +76,8 @@ def verify(lease, row, seen, receipt=None):
 
 def admission(case, request, updated, settle_reprofile):
     """Protect the winning validation or the next screen plus its own validation."""
+    from switch_screen_budget import terminal_ns
+
     decision = updated["decision"]
     action = decision["action"]
     budget = decision["screen_budget"]
@@ -95,7 +97,7 @@ def admission(case, request, updated, settle_reprofile):
     extra = max(0, state["actual_ns"][-1] + quote - state["charged_ns"][-1])
     validation = decision["rewrite_validation"]
     # For action=screen, available_ns has already deducted the next screen.
-    free = validation["available_ns"] - validation["total_ns"]
+    free = validation["available_ns"] - terminal_ns(validation)
     data = dict(quote_ns=quote, extra_ns=extra, free_ns=free)
     if extra > free:
         return dict(data, reason="insufficient_reprofile_budget")

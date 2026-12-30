@@ -1,6 +1,8 @@
 """Protocol, binding, replay and release tests. No inference and no service required."""
 
 import hashlib
+import io
+from contextlib import redirect_stdout
 import json
 from pathlib import Path
 import sys
@@ -16,6 +18,9 @@ with patch.object(sys, "path", [str(ROOT / "scripts"), str(Path(__file__).parent
     import switch_rewrite_concurrent as online
     from switch_rewrite_cost_cases import synthetic_plan
     import switch_query_rewrite as qr
+    import switch_large_evidence as evidence
+    import switch_large_feedback as feedback
+    import switch_large_pair as pair
     import switch_rewrite_preflight as prep
     from switch_trial import digest
 
@@ -320,6 +325,99 @@ class Protocol(unittest.TestCase):
             approved(dict(self.plan, scope="offline_engine"))
         with self.assertRaises(ValueError):
             approved(dict(self.plan, prefix_cache=True))
+
+
+class Reserved(unittest.TestCase):
+    def setUp(self):
+        self.plan = fixture()
+        p = self.plan.pop("preflight")
+        self.options = dict(
+            aliases={n: alias(n) for n in self.plan["arms"]}, session_s=30, cleanup_s=5, timeout_s=2
+        )
+        p["profiles"]["new"]["concurrent_validation"] = self.options
+        self.plan["preflight"] = prep._build(self.plan, p["profiles"], p["tokens"], None)
+
+    def test_command_matches_independent_review_and_refuses_drift(self):
+        expected = dict(
+            concurrent_review_sha256=digest(approved(self.plan)),
+            concurrent_reserve_ns=48 * 4 * 30 * online.S,
+        )
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "plan.json"
+            path.write_text(json.dumps(self.plan), encoding="utf-8")
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(online.main(["reserve", str(path)]), 0)
+            self.assertEqual(json.loads(out.getvalue()), expected)
+        aliases = dict(self.options["aliases"], new_native=digest("other"))
+        for edit in (
+            dict(session_s=31),
+            dict(timeout_s=3),
+            dict(cleanup_s=4),
+            dict(aliases=aliases),
+        ):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, "changed reserved"):
+                online.review(self.plan, **dict(self.options, **edit))
+        self.assertEqual(online.commitment(fixture()), {})
+        profile = self.plan["preflight"]["profiles"]["new"]
+        for bad in (None, {}, dict(self.options, online_passed=True)):
+            profile["concurrent_validation"] = bad
+            with self.assertRaises(ValueError):
+                online.commitment(self.plan)
+
+    def test_independent_assessment_cannot_add_a_saved_quality_verdict(self):
+        entry = dict(action="profile_and_tune", identity_scope="pinned_files", checkpoints={})
+        with (
+            patch.object(evidence, "_plan", return_value=self.plan),
+            patch.object(evidence.quality, "freeze", side_effect=AssertionError),
+        ):
+            for name in ("quality", "freeze_quality"):
+                doc = {"arms": self.plan["arms"], name: dict(paths={}, passed=True)}
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "need_concurrent"):
+                    evidence.evaluate(doc, {}, {}, entry, {}, self.plan["preflight"]["tokens"])
+
+    def test_pending_never_enters_positive_history_and_negative_survives(self):
+        data = dict(
+            plan=self.plan,
+            performance=dict(
+                observation=dict(task_sha256=digest("fixed")),
+                passed=True,
+                veto=False,
+                status="passed",
+                checks=[],
+                reasons=[],
+            ),
+            quality=dict(passed=True, veto=False, status="passed"),
+        )
+        action = pair._action(
+            dict(manifests={"target": {}}),
+            {},
+            dict(status="encoded"),
+            dict(identity_scope="pinned_files", action="profile_and_tune"),
+            data,
+        )
+        self.assertEqual(action, "need_concurrent")
+        facts = dict(
+            data,
+            action="review_engine_candidate",
+            context=dict(pair="fixture"),
+            ranking=None,
+            search=dict(candidates=[]),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            first = feedback.ledger(Path(folder), facts, None)
+            decision = first["record"]["decision"]
+            self.assertEqual(decision["action"], "need_concurrent")
+            self.assertFalse(decision["feedback"]["review_candidate"])
+            self.assertEqual(first, feedback.ledger(Path(folder), facts, first["sha256"]))
+            facts.update(
+                action="performance_veto",
+                performance=dict(data["performance"], veto=True, passed=False, status="regression"),
+            )
+            next_decision = feedback.ledger(Path(folder), facts, None)["record"]["decision"]
+            self.assertEqual(next_decision["previous_positive_configs"], [])
+            self.assertEqual(
+                next_decision["withheld_configs"], [decision["feedback"]["config_sha256"]]
+            )
 
 
 class Leases(unittest.TestCase):

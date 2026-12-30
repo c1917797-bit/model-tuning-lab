@@ -7,6 +7,7 @@ from pathlib import Path
 import switch_large_dispatch as dispatch
 import switch_large_evidence as evidence
 import switch_rewrite_budget as budget
+import switch_rewrite_concurrent as concurrent
 from switch_auto_workload import _publish
 from switch_trial import digest, require, script_id
 
@@ -21,6 +22,16 @@ def _json(obj):
 
 def _invalid():
     raise TypeError("expected local paths or JSON data")
+
+
+def _commitment(plan, record):
+    pending = concurrent.commitment(plan)
+    if pending:
+        require(
+            digest({key: record.get(key) for key in pending}) == digest(pending),
+            "changed concurrent reservation",
+        )
+    return pending
 
 
 class _Log:
@@ -453,16 +464,21 @@ def run(
                 result.update(status="performance_veto" if perf["veto"] else "review_performance")
                 break
     if len(receipts) == 4 and result["performance"]["passed"]:
-        result.update(status="need_quality")
-        _quality(
-            log,
-            result,
-            quality,
-            freeze_quality,
-            quality_request,
-            quality_activate,
-            max_sections > 0,
-        )
+        pending = _commitment(plan, bill)
+        if pending:
+            # A fixed-batch receipt cannot stand in for an independently settled service run.
+            result.update(status="need_concurrent", **pending)
+        else:
+            result.update(status="need_quality")
+            _quality(
+                log,
+                result,
+                quality,
+                freeze_quality,
+                quality_request,
+                quality_activate,
+                max_sections > 0,
+            )
     require(log.next() is None, "unused cycle evidence")
     return dict(
         result,

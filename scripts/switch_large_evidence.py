@@ -5,6 +5,7 @@ import hashlib
 import json
 
 import switch_checkpoint
+import switch_large_feedback as feedback
 import switch_large_metrics as metrics
 import switch_large_quality as quality
 from switch_pair_intake import _local
@@ -282,6 +283,7 @@ def evaluate(doc, case, catalog, entry, roots, tokens):
     for name in ("freeze_quality", "quality"):
         if name not in doc:
             continue
+        require(not feedback.needs_concurrent(plan), "need_concurrent")
         row = doc[name]
         for path in row["paths"].values():
             _local(path)

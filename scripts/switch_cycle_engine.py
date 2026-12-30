@@ -252,6 +252,20 @@ def _finish(root, base, inputs, job, runtime, report, options, delivery=None):
     request = options.get("quality_request")
     # Validate any supplied pin even on replay. The first call cannot open a quality engine.
     result = execute(**dict(options, quality_activate=None))
+    if result["completed_sections"] == 4 and result["performance"]["passed"]:
+        pending = fixed._commitment(payload["plan"], result)
+        if pending:
+            # No quality authorization, saved assessment or positive feedback until service replay.
+            return dict(
+                report,
+                action="need_concurrent",
+                completed_sections=4,
+                fixed_sha256=result["progress_sha256"],
+                quality="missing",
+                performance=result["performance"]["status"],
+                reasons=result["budget_reasons"],
+                **pending,
+            )
     contract = result.get("quality_contract")
     if contract:
         report["quality_contract_sha256"] = digest(contract)

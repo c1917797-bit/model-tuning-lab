@@ -118,6 +118,31 @@ class Dispatch(unittest.TestCase):
     def dispatch(self, write=True):
         return self.host.public_quality(self.job, self.initial, self.root, write=write)
 
+    def test_concurrent_hold_precedes_previous_result_or_new_admission(self):
+        import switch_rewrite_concurrent as concurrent
+
+        self.job["plan"] = deepcopy(self.plan)
+        self.job["plan"]["preflight"]["profiles"]["new"]["concurrent_validation"] = dict(
+            aliases={}, session_s=3, cleanup_s=1, timeout_s=2
+        )
+        self.job["service_evidence"] = True
+        with patch.object(concurrent, "review", return_value=dict(session_s=3)):
+            pending = concurrent.commitment(self.job["plan"])
+            for write in (False, True):
+                with self.assertRaisesRegex(ValueError, "need_concurrent"):
+                    self.dispatch(write)
+        self.assertFalse(self.auth or self.logs or self.folder.exists())
+
+        # A caller replaying a previous fixed-only job cannot discard the register's hold.
+        self.job["plan"] = self.plan
+        self.price(blocked=False)
+        self.dispatch()
+        self.assertTrue((self.folder / "result.json").is_file())
+        self.host.billing.state = dict(concurrent_commitment=pending)
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            self.dispatch(False)
+        self.assertEqual(len(self.auth), 1)
+
     def test_capacity_block_runs_exactly_one_complete_suite_and_replays(self):
         preview = self.dispatch(False)
         self.assertEqual(preview["queue"]["next_dataset"], "gsm8k")

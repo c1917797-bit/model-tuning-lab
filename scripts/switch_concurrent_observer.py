@@ -4,7 +4,11 @@ The application still owns all reads and writes. The client checks SSE semantics
 No framework import, listener, global registration or retention of message bodies.
 """
 
+from contextvars import ContextVar
+from functools import wraps
 from hashlib import sha256
+import inspect
+import json
 import os
 import re
 import threading
@@ -12,6 +16,103 @@ import threading
 
 LIMIT = 2 * 1024 * 1024
 ROWS = 357
+_SUBMIT = "add_request_async"
+# A context copied to a long-lived engine task must never retain inputs or the app.
+_TICKET = ContextVar("switch_concurrent_asgi_ticket", default=None)
+
+
+def _digest(obj):
+    return sha256(
+        json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+
+
+class _Order:
+    """Observe the frontend's calls into its engine client, never scheduler order."""
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.core = getattr(owner._engine, "engine_core", None)
+        self.original = getattr(self.core, _SUBMIT, None)
+        owner._check(
+            inspect.ismethod(self.original)
+            and inspect.iscoroutinefunction(self.original)
+            and self.original.__self__ is self.core
+            and hasattr(self.core, "__dict__")
+            and _SUBMIT not in vars(self.core)
+        )
+        self.calls, self.used = {}, set()
+        self.hook = None
+
+    def intact(self):
+        return (
+            getattr(self.owner._engine, "engine_core", None) is self.core
+            and getattr(type(self.core), _SUBMIT, None) is self.original.__func__
+            and (
+                _SUBMIT not in vars(self.core)
+                if self.hook is None
+                else vars(self.core).get(_SUBMIT) is self.hook
+                and getattr(self.core, _SUBMIT, None) is self.hook
+            )
+        )
+
+    def begin(self):
+        self.counts = dict.fromkeys(("ingress", "submit", "ack", "complete"), 0)
+        if self.hook is not None:
+            return
+        owner = self.owner
+
+        @wraps(self.original)
+        async def submit(request):
+            with owner._lock:
+                owner._guard()
+                ticket = _TICKET.get()
+                exchange = self.calls.get(ticket)
+                owner._check(exchange is not None and exchange.consumed and not exchange.finished)
+                rid = getattr(request, "request_id", None)
+                ids = getattr(request, "prompt_token_ids", None)
+                owner._check(
+                    type(rid) is str
+                    and rid.strip()
+                    and len(rid) <= 4096
+                    and type(ids) in (list, tuple)
+                    and 0 < len(ids) <= LIMIT
+                    and all(type(i) is int and 0 <= i < 2**31 for i in ids)
+                )
+                pin = _digest(rid)
+                owner._check(pin not in self.used)
+                self.used.add(pin)
+                exchange.order.update(core_input_sha256=_digest(list(ids)), core_request_sha256=pin)
+                self.mark(exchange, "submit")
+            try:
+                result = await self.original(request)
+            except BaseException:
+                with owner._lock:
+                    owner._failed = True
+                raise
+            with owner._lock:
+                owner._guard()
+                owner._check(
+                    result is None and self.calls.get(ticket) is exchange and not exchange.finished
+                )
+                self.mark(exchange, "ack")
+            return result
+
+        # Shadow a normal bound method on exactly this core, never on its class.
+        owner._check(vars(self.core).setdefault(_SUBMIT, submit) is submit)
+        self.hook = submit
+        owner._check(self.intact())
+
+    def mark(self, exchange, name):
+        self.owner._check(name not in exchange.order)
+        exchange.order[name] = self.counts[name]
+        self.counts[name] += 1
+
+    def close(self):
+        clean = self.intact() and not self.calls
+        if self.hook is not None and vars(self.core).get(_SUBMIT) is self.hook:
+            del vars(self.core)[_SUBMIT]
+        return clean and getattr(self.core, _SUBMIT, None) == self.original
 
 
 class _Exchange:
@@ -20,6 +121,7 @@ class _Exchange:
         self.request, self.response = sha256(), sha256()
         self.received = self.sent = 0
         self.consumed = self.started = self.finished = self.sending = False
+        self.order = {}
 
     def _body(self, event, dest, size):
         part = event.get("body", b"")
@@ -63,17 +165,20 @@ class _Exchange:
     def result(self):
         self.check(self.finished and self.sent and not self.sending)
         return dict(
-            request_body_sha256=self.request.hexdigest(), stream_sha256=self.response.hexdigest()
+            request_body_sha256=self.request.hexdigest(),
+            stream_sha256=self.response.hexdigest(),
+            **self.order,
         )
 
 
 class Observer:
     """Wrap one live app in memory. Drain every segment only after its calls return."""
 
-    def __init__(self, app, *, enabled=False, sample_sha256=None, engine=None):
+    def __init__(self, app, *, enabled=False, sample_sha256=None, engine=None, observe_order=False):
         if (
             not callable(app)
             or type(enabled) is not bool
+            or type(observe_order) is not bool
             or enabled
             and not (
                 engine is not None
@@ -92,6 +197,7 @@ class Observer:
         self._active = self._next = 0
         self._failed = self._draining = False
         self._rows, self._seen = [], set()
+        self._order = _Order(self) if enabled and observe_order else None
 
     @property
     def sample_sha256(self):
@@ -104,6 +210,8 @@ class Observer:
 
     def _guard(self, scope=None):
         self._check(self._enabled and not self._failed and os.getpid() == self._pid)
+        if self._order is not None:
+            self._check(self._order.intact())
         if scope is not None:
             root = scope.get("app")
             self._check(root is not None and (self._root is None or self._root is root))
@@ -127,6 +235,8 @@ class Observer:
                 and type(index) is int
                 and index == self._next <= 10
             )
+            if self._order is not None:
+                self._order.begin()
             self._segment = index
 
     def drain(self, index, *, timeout_s=0):
@@ -145,6 +255,11 @@ class Observer:
                 self._check(self._lock.wait_for(lambda: not self._active, timeout_s))
                 self._guard()
                 self._check(self._rows)
+                if self._order is not None:
+                    self._check(
+                        not self._order.calls
+                        and set(self._order.counts.values()) == {len(self._rows)}
+                    )
             finally:
                 self._draining = False
             self._next += 1
@@ -152,14 +267,23 @@ class Observer:
             rows, self._rows = self._rows, []
             return rows
 
-    def close(self):
-        """Return the unmodified app. A failed session can still be cleaned up once idle."""
+    def close(self, *, require_clean=False):
+        """Restore first. A successful owner must also reject late traffic or an unsealed segment."""
         with self._lock:
             self._check(os.getpid() == self._pid and not self._active and not self._draining)
+            clean = self._next > 0 and self._segment is None and not self._rows
+            if require_clean:
+                try:
+                    self._guard()
+                except ValueError:
+                    clean = False
+            restored = self._order is None or self._order.close()
+            self._order = None
             self._enabled = False
             self._sample = self._engine = self._root = self._handler = self._segment = None
             self._rows.clear()
             self._seen.clear()
+            self._check(restored and type(require_clean) is bool and (not require_clean or clean))
             return self._app
 
     async def __call__(self, scope, receive, send):
@@ -180,10 +304,14 @@ class Observer:
                     )
                 )
                 self._active += 1
+                exchange = _Exchange(self._check)
+                order = self._order if not listing else None
+                if order is not None:
+                    ticket = object()
+                    order.mark(exchange, "ingress")
+                    order.calls[ticket] = exchange
         if skip:
             return await app(scope, receive, send)
-
-        exchange = _Exchange(self._check)
 
         async def read():
             event = await receive()
@@ -201,11 +329,15 @@ class Observer:
                 with self._lock:
                     self._guard(scope)
                     exchange.sending = False
+                    if order is not None and exchange.finished:
+                        self._check("ack" in exchange.order)
+                        order.mark(exchange, "complete")
             except BaseException:
                 with self._lock:
                     self._failed = True
                 raise
 
+        token = _TICKET.set(ticket if order is not None else None)
         try:
             result = await app(scope, receive, send) if listing else await app(scope, read, write)
             with self._lock:
@@ -222,6 +354,9 @@ class Observer:
                 self._failed = True
             raise
         finally:
+            _TICKET.reset(token)
             with self._lock:
+                if order is not None:
+                    del order.calls[ticket]
                 self._active -= 1
                 self._lock.notify_all()

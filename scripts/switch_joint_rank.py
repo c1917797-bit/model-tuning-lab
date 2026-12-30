@@ -580,15 +580,16 @@ def select(
     if reserved and rows and rows[-1].get("screening_pass") is True:
         winner = items[rows[-1]["candidate"]]
         reserve = winner["rewrite_reserve"]
+        deficit = max(0, budget.terminal(winner) - budget.left)
         common["rewrite_validation"] = dict(
             reserve,
             candidate=winner["candidate"],
             available_ns=budget.left,
-            deficit_ns=max(0, reserve["total_ns"] - budget.left),
+            deficit_ns=deficit,
         )
         return dict(
             common,
-            action="screening_pass" if budget.terminal(winner) <= budget.left else "budget_review",
+            action="budget_review" if deficit else "screening_pass",
             remaining=policy["budget"] - len(rows) - (settlement or {}).get("interrupted_count", 0),
         )
     # The verifier combines relative and (when supplied) absolute goals across

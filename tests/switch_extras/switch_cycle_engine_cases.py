@@ -36,6 +36,27 @@ class FinalDispatch(unittest.TestCase):
     def register(self, payload):
         return self.lab.kw["initial"]
 
+    def test_concurrent_hold_precedes_quality_and_feedback_even_on_replay(self):
+        import switch_rank_runtime
+
+        self.lab.require_concurrent()
+        self.public_quality = self.fail
+        with (
+            patch.object(switch_rank_runtime, "make_factory", return_value=self.lab.fx.factory),
+            patch.object(cycle, "_history", side_effect=self.fail),
+        ):
+            for options in (
+                dict(max_sections=4),
+                dict(max_sections=0, quality_request={"passed": True}, quality_activate=self.fail),
+            ):
+                out = cycle._finish(self.root, self.root, self.job, self.job, self, {}, options)
+                self.assertEqual(out["action"], "need_concurrent")
+                self.assertEqual(out["completed_sections"], 4)
+                self.assertNotIn("feedback", out)
+                self.assertEqual({k: out[k] for k in self.lab.service}, self.lab.service)
+            self.assertEqual(self.grants, ["open_register", *(["fixed"] * 4)])
+            self.assertFalse(list(self.root.glob("assessment-*.json")))
+
     def test_patch_binding_does_not_allow_a_runtime_alias(self):
         plan = self.lab.fx.plan
         arms = plan["arms"]

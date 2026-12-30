@@ -28,11 +28,14 @@ class Source(unittest.TestCase):
     def test_inventory_pins_and_fixed_image_agree(self):
         images = json.loads(adapter.REGISTRY.read_bytes())
         for version, fingerprint in (
-            ("0.30.0", "e667e86cb8f22ce08a3a685fdb6984dc911f7e493e8917bf14a4bc7c2a44cd61"),
-            ("0.23.0", "8c0ea02c235ad8bf489d914e1769ddd59b15e0c38774f2a349f8354025574788"),
+            ("0.30.0", "cb25723aadcb0cf682423bbfa3d8e214b975658a4708f3fddb0453486bc5fcc1"),
+            ("0.23.0", "ad0927cda2a9062575dd0f545aa210f76ffa62fb45fe7c9c3818bb3d3e41d94d"),
         ):
             table = sources.SOURCES[version]
             self.assertEqual(images[version]["sources"]["engine"], table[sources.ENGINE])
+            self.assertEqual(
+                images[version]["sources"]["client"], table["v1/engine/core_client.py"]
+            )
             self.assertEqual(images[version]["sources"]["scheduler"], table["config/scheduler.py"])
             record = dict(schema="switch-completion-source/v1", version=version, sources=table)
             self.assertEqual(digest(sources.checked(record)), fingerprint)
@@ -43,6 +46,11 @@ class Source(unittest.TestCase):
                     sources.checked(bad)
 
 
+class Core:
+    async def add_request_async(self, request):
+        pass
+
+
 class Engine:
     def __init__(self, options):
         self.vllm_config = adapters._config(options)
@@ -50,6 +58,7 @@ class Engine:
         self.log_stats = False
         self.calls = 0
         self.model_runner = NS()
+        self.engine_core = Core()
 
     async def collective_rpc(self, fn, *, args, timeout):
         assert fn is worker.inspect_rank and timeout > 0
@@ -80,6 +89,8 @@ class Serving(unittest.TestCase):
         self.source = sources.inventory(self.root)
 
         def file(cls):
+            if cls is Core:
+                return self.core / "v1/engine/core_client.py"
             return self.core / (
                 "v1/engine/async_llm.py"
                 if cls is Engine
@@ -146,6 +157,9 @@ class Serving(unittest.TestCase):
 
     async def asgi(self, scope, receive, send):
         await receive()
+        await scope["app"].state.engine_client.engine_core.add_request_async(
+            NS(request_id=scope["fixture_id"], prompt_token_ids=[10, 11])
+        )
         await send(
             dict(
                 type="http.response.start",
@@ -157,14 +171,16 @@ class Serving(unittest.TestCase):
             await send(dict(type="http.response.body", body=data, more_body=True))
         await send(dict(type="http.response.body", body=b"", more_body=False))
 
-    def exchange(self, tap):
+    def exchange(self, tap, reverse=True):
         tap.begin()
         batch = {"a": "first", "b": "second"}
         rows = []
-        for key, text in reversed(batch.items()):
+        index = len(tap.record["segments"])
+        for key, text in reversed(batch.items()) if reverse else batch.items():
+            rid = f"request-{index}-{key}"
             events = wire.events()
             for event in events:
-                event["id"] = key
+                event["id"] = rid
             raw = wire.frames(events)
 
             async def receive():
@@ -176,17 +192,27 @@ class Serving(unittest.TestCase):
                 pass
 
             app = self.h.app
-            scope = dict(type="http", method="POST", path="/v1/completions", app=app, fixture=raw)
+            scope = dict(
+                type="http",
+                method="POST",
+                path="/v1/completions",
+                app=app,
+                fixture=raw,
+                fixture_id=rid,
+            )
             asyncio.run_coroutine_threadsafe(
                 app.middleware_stack(scope, receive, send), self.h.engine_loop
             ).result(2)
             result = front.client._stream(enumerate(raw, 1), wire.MODEL, 8)
-            rows.insert(0, dict(result, prompt_sha256=sha256(text.encode()).hexdigest()))
+            rows.insert(
+                0 if reverse else len(rows),
+                dict(result, prompt_sha256=sha256(text.encode()).hexdigest()),
+            )
         tap.seal(batch, rows, self.until)
         return rows
 
     def check(self, record, rows):
-        front.verify(record, self.source, self.start, [rows], set(), patch_sha256=None)
+        return front.verify(record, self.source, self.start, [rows], set(), patch_sha256=None)
 
     def test_same_client_and_worker_async_snapshot_reversed_responses(self):
         with self.bind() as tap:
@@ -194,7 +220,9 @@ class Serving(unittest.TestCase):
             self.assertIsNot(self.h.app.middleware_stack, self.original)
         self.assertIs(self.h.app.middleware_stack, self.original)
         self.assertEqual(self.h.engine_client.calls, 2)
-        self.check(tap.record, rows)
+        self.assertEqual(self.check(tap.record, rows), {k: [1, 0] for k in front.ORDER})
+        self.assertNotIn("add_request_async", vars(self.h.engine_client.engine_core))
+        self.assertNotIn("request-0", json.dumps(tap.record))
         self.assertNotIn(wire.MODEL, json.dumps(tap.record))
         for mode in ("missing", "changed", "pair", "release", "sample", "reused", "engine"):
             record = deepcopy(tap.record)
@@ -215,6 +243,52 @@ class Serving(unittest.TestCase):
                 record["after"]["ranks"][0]["pid"] += 1
             with self.subTest(mode=mode), self.assertRaises(ValueError):
                 self.check(record, rows)
+
+    def test_replay_rejects_repeated_order_and_engine_input_drift(self):
+        with self.bind() as tap:
+            rows = self.exchange(tap)
+        for key, value in [
+            *((k, v) for k in front.ORDER for v in (False, 1, -1, 2)),
+            ("core_input_sha256", digest([10])),
+            ("core_request_sha256", digest("request-0-a")),
+        ]:
+            record = deepcopy(tap.record)
+            record["segments"][0]["observed"][0][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                self.check(record, rows)
+
+    def test_warmups_separate_and_reordering_is_not_proof_of_scheduling(self):
+        with self.bind() as tap:
+            warm = self.exchange(tap, reverse=False)
+            rows = self.exchange(tap)
+
+        def replay():
+            return front.verify(
+                tap.record, self.source, self.start, [warm, rows], set(), patch_sha256=None
+            )
+
+        base = replay()
+        self.assertEqual(base, {k: [1, 0] for k in front.ORDER})
+        for i, event in enumerate(tap.record["segments"][1]["observed"]):
+            event["submit"] = 1 - i
+        comparison = front.compare_orders(base, replay())
+        self.assertFalse(comparison["scheduler_order_observed"])
+        self.assertFalse(comparison["causal_attribution_permitted"])
+        phases = comparison["phases"]
+        self.assertEqual(phases["submit"]["changed_positions"], 2)
+        self.assertEqual(
+            phases["submit"]["first_difference"], dict(position=0, control_row=1, candidate_row=0)
+        )
+        self.assertIsNone(phases["ingress"]["first_difference"])
+        tap.record["segments"][0]["observed"][0]["submit"] = 1
+        with self.assertRaises(ValueError):
+            replay()
+
+    def test_changed_core_client_is_refused_before_any_rpc(self):
+        (self.core / "v1/engine/core_client.py").write_bytes(b"changed")
+        with self.assertRaises(ValueError), self.bind():
+            self.fail()
+        self.assertEqual(self.h.engine_client.calls, 0)
 
     def test_source_drift_before_sending(self):
         (self.core / "entrypoints/openai/completion/protocol.py").write_bytes(b"changed")

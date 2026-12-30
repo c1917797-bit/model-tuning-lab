@@ -19,6 +19,7 @@ with patch.object(sys, "path", [SCRIPTS, *sys.path]):
     import switch_arch
     import switch_ascend_review as review
     import switch_checkpoint as checkpoint
+    import switch_concurrent_source as sources
     from switch_trial import digest
 
 
@@ -103,15 +104,15 @@ class Review(unittest.TestCase):
             ),
         )
 
-    def test_cli_preprices_both_candidates_over_original_workload(self):
+    def cli(self, data, name):
         args = []
-        for key, value in self.base.items():
+        for key, value in data.items():
             if isinstance(value, dict):
                 path = self.root / (key + ".json")
                 path.write_bytes(json.dumps(value).encode())
                 value = str(path)
             args.extend(["--" + key.replace("_", "-"), value])
-        out = self.root / "draft.json"
+        out = self.root / name
         args.extend(["--out", str(out)])
         pair = ["--source", str(self.root / "old"), "--target", str(self.root / "new")]
         stream = StringIO()
@@ -120,7 +121,7 @@ class Review(unittest.TestCase):
             blocked.assert_not_called()
         report = json.loads(stream.getvalue())
         actual = json.loads(out.read_bytes())
-        self.assertEqual(actual, review.draft(**self.base))
+        self.assertEqual(actual, review.draft(**data))
         self.assertEqual(report["draft_sha256"], digest(actual))
         self.assertTrue(report["prepriced"])
         self.assertFalse(report["device_requested"] or report["deployment_permitted"])
@@ -132,6 +133,31 @@ class Review(unittest.TestCase):
         self.assertTrue(all(x > 0 for x in report["estimated_card_ns"].values()))
         with self.assertRaises(FileExistsError):
             review.main(args)
+        return report
+
+    def test_cli_preprices_both_candidates_over_original_workload(self):
+        fixed = self.cli(self.base, "draft.json")
+        self.assertNotIn("concurrent_reserve_ns", fixed)
+        data = deepcopy(self.base)
+
+        def source(v):
+            return dict(schema="switch-completion-source/v1", version=v, sources=sources.SOURCES[v])
+
+        service = data["case"]["concurrent_validation"] = dict(
+            aliases={name: digest(name) for name in ("new_optimized", "new_native", "old_best")},
+            session_s=30,
+            cleanup_s=5,
+            timeout_s=2,
+            source=source("0.30.0"),
+        )
+        both = self.cli(data, "combined.json")
+        for k, ns in fixed["estimated_card_ns"].items():
+            self.assertEqual(both["concurrent_reserve_ns"][k], 48 * 4 * 30 * 10**9)
+            self.assertEqual(both["estimated_card_ns"][k], ns + both["concurrent_reserve_ns"][k])
+        for edit in (dict(source=source("0.23.0")), dict(patch_sha256=digest("unreviewed"))):
+            data["case"]["concurrent_validation"] = dict(service, **edit)
+            with self.assertRaisesRegex(ValueError, "different concurrent"):
+                review.draft(**data)
 
     def test_chunk_override_and_patch_are_bound_only_to_optimized_arm(self):
         data = deepcopy(self.base)

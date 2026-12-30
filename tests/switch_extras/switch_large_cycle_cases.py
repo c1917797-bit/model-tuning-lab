@@ -62,6 +62,7 @@ class Sections(Private):
         )
         self.settlements = []
         self.veto = False
+        self.service = {}
         for obj, name, func in [
             (cycle.dispatch, "replay", lambda *a, **k: deepcopy(payload)),
             (cycle.budget, "account", self.account),
@@ -92,6 +93,7 @@ class Sections(Private):
             next_section=list(cycle.budget.STEPS[n]) if n < 4 else None,
             plan_sha256=digest(plan),
             decision_sha256=digest(kw["decision"]),
+            **(self.service if n == 4 else {}),
         )
 
     def groups(self, plan, activate, **inputs):
@@ -132,6 +134,37 @@ class Sections(Private):
 
     def execute(self, **changes):
         return cycle.run(self.root, **dict(self.kw, **changes))
+
+    def require_concurrent(self):
+        import switch_rewrite_concurrent as concurrent
+
+        plan = self.fx.plan
+        plan["repeats"] = 1
+        plan["preflight"]["profiles"]["new"]["concurrent_validation"] = dict(
+            aliases={}, session_s=3, cleanup_s=1, timeout_s=2
+        )
+        # Only the small in-memory corpus is substituted. Recompute the real commitment.
+        approval = patch.object(concurrent, "review", return_value=dict(session_s=3))
+        approval.start()
+        self.addCleanup(approval.stop)
+        self.service = concurrent.commitment(plan)
+
+    def test_service_hold_after_four_sections_blocks_all_quality_inputs_and_replay(self):
+        self.require_concurrent()
+        with patch.object(cycle, "_quality", side_effect=self.fail):
+            self.assertEqual(self.execute(max_sections=3)["status"], "paused")
+            done = self.execute(quality_request={"passed": True}, quality_activate=self.fail)
+            self.assertEqual((done["status"], done["completed_sections"]), ("need_concurrent", 4))
+            self.assertEqual(len(done["evidence"]["receipts"]), 4)
+            for name in ("quality", "freeze_quality"):
+                replay = self.execute(
+                    max_sections=0, expected_sha256=done["progress_sha256"], **{name: {}}
+                )
+                self.assertEqual(replay, done)
+            self.assertEqual(len(self.settlements), 4)
+            self.service["concurrent_reserve_ns"] -= 1
+            with self.assertRaisesRegex(ValueError, "concurrent"):
+                self.execute(max_sections=0)
 
     def test_four_sections_are_replayed_without_side_effects(self):
         first = self.execute(max_sections=1)

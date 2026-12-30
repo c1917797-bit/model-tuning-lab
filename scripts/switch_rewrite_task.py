@@ -182,9 +182,14 @@ def _history(previous, result, manifest):
     result["incremental_charged_ns"] = result["charged_ns"] - old["charged_ns"]
 
 
-def _prefix(bill, amounts, capacity):
+def _prefix(bill, amounts, capacity, *, validation=None):
     # A cheap completed run must not erase a shortfall at its admission time.
-    paid = deficit = 0
+    capacity -= bill.get("concurrent_reserve_ns", 0)
+    # A legacy screen may settle above its provisional debit. Retain the
+    # original fixed-width history peak in addition to the service commitment.
+    peak = validation["total_ns"] if validation and "history_reserve" in validation else 0
+    deficit = max(0, peak - capacity) if peak else 0
+    paid = 0
     attempts = (bill["failures"] or {}).get("attempts", ())
     for i, row in enumerate((bill["usage"] or {}).get("receipts", ())):
         paid += sum(r["card_ns"] for r in attempts if r["step"] == i)
@@ -324,12 +329,8 @@ def reconcile(
     require(extra >= 0, "screen charge below prior debit")
     usable = min(h["limit_ns"] - overhead, bill["limit_ns"] - extra)
     future = bill["outstanding_ns"]
-    prior = _prefix(bill, amounts, usable)
-    # A legacy screen may settle above its provisional debit. Preserve the
-    # initial reservation test even after a later, cheaper formal run.
     validation = decision["decision"]["rewrite_validation"] if decision is not None else {}
-    if "history_reserve" in validation:
-        prior = max(prior, validation["total_ns"] - usable)
+    prior = _prefix(bill, amounts, usable, validation=validation)
     gap = max(0, bill["paid_ns"] + future - usable)
     diagnostic_gap = max(diag["prefix_deficit_ns"], diag["charged_ns"] - diag["limit_ns"])
     flags = [
@@ -358,7 +359,9 @@ def reconcile(
         previously_debited_screen_ns=debited,
         additional_screen_ns=extra,
         outstanding_ns=future,
-        available_for_benchmark_ns=max(0, usable - bill["paid_ns"]),
+        available_for_benchmark_ns=max(
+            0, usable - bill["paid_ns"] - bill.get("concurrent_reserve_ns", 0)
+        ),
         shortfall_ns=gap,
         prior_shortfall_ns=prior,
         diagnostic_shortfall_ns=diagnostic_gap,

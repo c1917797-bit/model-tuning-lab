@@ -18,6 +18,7 @@ import switch_rewrite_variance as variance
 import switch_rewrite_separation as separation
 import switch_rewrite_task as task
 import switch_screen_prefix as funding
+from switch_screen_budget import terminal_ns
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
@@ -45,6 +46,19 @@ def _amounts(report):
     return [report["stage_ns"][stage][part] for stage, part in STEPS]
 
 
+def _concurrent(plan):
+    profile = plan["preflight"]["profiles"]["new"]
+    if "concurrent_validation" not in profile or "control_study" in profile:
+        return {}
+    from switch_rewrite_concurrent import commitment
+
+    return commitment(plan)
+
+
+def _service_fields(row):
+    return {k: row[k] for k in ("concurrent_reserve_ns", "concurrent_review_sha256") if k in row}
+
+
 def _quote(plan, price, report):
     p = plan["preflight"]
     case, cfg = prep._layout(p["profiles"], "new_optimized")
@@ -62,6 +76,7 @@ def _quote(plan, price, report):
         engine_inputs_checked=p["engine_inputs_checked"],
         settings_sha256=p["settings_sha256"]["new_optimized"],
         chunked_prefill=case.get("chunked_prefill", True),
+        **_concurrent(plan),
     )
 
 
@@ -213,6 +228,15 @@ def attach(case, policy, items, data, *, before=None):
         plan = entry["plan"]
         p = plan["preflight"]
         profiles = p["profiles"]
+        if "concurrent_validation" in case or "concurrent_validation" in profiles["new"]:
+            require(
+                "concurrent_validation" in case
+                and "concurrent_validation" in profiles["new"]
+                and "control_study" not in profiles["new"]
+                and digest(case["concurrent_validation"])
+                == digest(profiles["new"]["concurrent_validation"]),
+                "missing or different concurrent validation contract",
+            )
         if "traffic" in profiles["new"] or (
             "traffic" in case and "checkpoints" in case and p["engine_inputs_checked"]
         ):
@@ -270,12 +294,14 @@ def _handoff(result, plan, price, report, limit_ns, prior=None):
         "HYPIC diagnostics cannot be handed off as query_rewrite screens",
     )
     key, quote = _quote(plan, price, report)
+    service = _service_fields(quote)
     if prior is not None:
         frozen = prior.quotes.get(key)
         require(
             frozen is not None
             and frozen["plan_sha256"] == quote["plan_sha256"]
-            and frozen["price_sha256"] == quote["price_sha256"],
+            and frozen["price_sha256"] == quote["price_sha256"]
+            and digest(_service_fields(frozen)) == digest(service),
             "different historical plan or price at handoff",
         )
         quote = frozen
@@ -296,17 +322,22 @@ def _handoff(result, plan, price, report, limit_ns, prior=None):
         and budget["screen_charges_ns"] == [r["screen_usage"]["charged_ns"] for r in rows]
         and budget["spent_ns"] == sum(budget["screen_charges_ns"])
         and budget["remaining_ns"] == funding.handoff(result, budget) == limit_ns
-        and quote["total_ns"] <= limit_ns
+        and terminal_ns(quote) <= limit_ns
         and digest(step["rewrite_validation"])
         == digest(dict(quote, candidate=key, available_ns=limit_ns, deficit_ns=0)),
         "screen handoff differs from candidate, price or remaining budget",
     )
+    return service
 
 
 def _continue_account(old, current):
     """Cross-check a separately retained private account, including unchanged ledgers."""
     for k in ("schema", "plan_sha256", "price_sha256", "decision_sha256", "limit_ns", "scope"):
         require(digest(old[k]) == digest(current[k]), "different budget, decision or plan")
+    require(
+        digest(_service_fields(old)) == digest(_service_fields(current)),
+        "different prior concurrent validation reserve or review",
+    )
     require(
         old["separation"]["diagnostic_sha256"] == current["separation"]["diagnostic_sha256"],
         "different previous diagnostic",
@@ -422,8 +453,11 @@ def account(
     else:
         quote = cost.estimate(plan, price)
     prior = _prior_executions(decision, history_reserves)
-    if decision is not None:
+    service = (
         _handoff(decision, plan, price, quote, limit_ns, prior)
+        if decision is not None
+        else _concurrent(plan)
+    )
     prefix = list(receipts)
     used = usage.verify(plan, prefix, ledger, previous=previous) if prefix else None
     require(failures is not None or previous_failures is None, "missing cumulative failure ledger")
@@ -470,7 +504,9 @@ def account(
         reasons.append("front_failed")
     amounts = _amounts(quote)
     n = len(prefix)
-    future = sum(amounts[n:])
+    # These sessions are separately approved and settled. No fixed-width receipt
+    # can discharge them, even after the final coverage section has been paid.
+    future = sum(amounts[n:]) + service.get("concurrent_reserve_ns", 0)
     gap = max(0, paid + future - limit_ns)
     if gap:
         reasons.append("budget")
@@ -495,6 +531,7 @@ def account(
         delta_ns=paid - sum(amounts[:n]),
         cost_variance=variance.audit(quote, used, failed),
         outstanding_ns=future,
+        **service,
         shortfall_ns=gap,
         overrun_ns=max(0, paid - limit_ns),
         fits_full_protocol=gap == 0,

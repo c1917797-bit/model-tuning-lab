@@ -152,6 +152,8 @@ def _action(pair, layouts, tokenizer, entry, result):
             needs_old_best="need_old_best",
             regression="performance_veto",
         ).get(perf["status"], "review_performance")
+    if feedback.needs_concurrent(result["plan"]):
+        return "need_concurrent"
     if not quality["passed"]:
         return "need_quality" if quality["status"] == "missing" else "review_quality"
     return "review_engine_candidate"

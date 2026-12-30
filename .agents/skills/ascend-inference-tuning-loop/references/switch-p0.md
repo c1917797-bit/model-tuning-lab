@@ -16,10 +16,18 @@ For [independent online concurrency](../../../../docs/SWITCH_CONCURRENT.md), run
 `joint rewrite concurrent inspect` before requesting any service session. Keep all
 357 physical rows in each round at 1, 5, 8 and 16. Verify token IDs, observed
 overlap, fresh activation, rollback and the full charge chain before comparison.
-For serving v2, run `python -B -I -S scripts/switch_concurrent_source.py ROOTFS`.
+For serving v3, run `python -B -I -S scripts/switch_concurrent_source.py ROOTFS`.
 Bind the reviewed frontend to the same AsyncLLM, pair the actual request and
 response digests, and inspect live ranks outside timed requests. Keep the
 first failing row and charge on interruption. A missing cache count stays unknown.
+Compare ingress, core client submission, return and response completion within
+each paired repeat. A changed order calls for a native repeat before attributing
+quality loss to a treatment. Device scheduling needs separate evidence.
+Before pricing the combined study, freeze `concurrent_validation` on the target
+case and check `joint rewrite concurrent reserve PLAN`. Protect the service
+reserve in addition to the four fixed sections. At `need_concurrent`, keep
+service verification pending and do not promote the configuration. Preserve
+the independent service grant and settlement for replay.
 If only external DP fits, retain the unapproved preview for independent review.
 Apply fixed capacity and device constraints before truncating candidate lists.
 Use the [independent vision and MTP tables](../../../../docs/SWITCH_ASCEND_AUX_REVIEW.md)

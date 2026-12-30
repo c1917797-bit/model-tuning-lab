@@ -3,6 +3,7 @@
 from fractions import Fraction
 import math
 
+from switch_screen_budget import terminal_ns
 from switch_screen_usage import quote_ns
 from switch_trial import digest, require
 
@@ -138,7 +139,7 @@ def compare(step, estimate, paid, *, failure_ns=0):
             regime_reserve_ns=alternate["reserve_ns"],
             regime_basis=alternate["regime_basis"],
         )
-    available = step["screen_budget"]["remaining_ns"] - step["rewrite_validation"]["total_ns"]
+    available = step["screen_budget"]["remaining_ns"] - terminal_ns(step["rewrite_validation"])
     require(available >= active["quoted_ns"], "insufficient original screen balance")
     require(
         type(paid) is int

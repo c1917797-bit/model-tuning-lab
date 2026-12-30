@@ -9,6 +9,7 @@ import switch_ascend_public_quality as public
 import switch_ascend_quality_queue as queue
 import switch_cycle_engine as cycle
 import switch_cycle_quality as quality
+import switch_rewrite_concurrent as concurrent
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -200,8 +201,13 @@ def _advance(host, job, initial, folder, contract, request, check, panel, write)
 
 
 def dispatch(host, job, initial, base, *, write):
-    request = deepcopy(host.quality_request)
     plan, obs = job["plan"], job["performance"]["observation"]
+    require(
+        "concurrent_commitment" not in getattr(host.billing, "state", {})
+        and not concurrent.commitment(plan),
+        "need_concurrent",
+    )
+    request = deepcopy(host.quality_request)
     require(
         request["spec"]["environment_sha256"] == digest(host.image),
         "different public evaluation environment",

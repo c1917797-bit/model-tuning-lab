@@ -13,6 +13,9 @@ from switch_concurrent_source import checked, collect
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
+ORDER = ("ingress", "submit", "ack", "complete")
+PINS = ("request_body_sha256", "stream_sha256", "core_input_sha256", "core_request_sha256")
+
 
 def _live(handle, source, start):
     """No framework import. Use classes belonging to the caller's initialized app."""
@@ -28,6 +31,8 @@ def _live(handle, source, start):
     root = engine_py.parents[2]
     require(
         engine_py == root / "v1/engine/async_llm.py"
+        and Path(inspect.getfile(type(engine.engine_core))).resolve(strict=True)
+        == root / "v1/engine/core_client.py"
         and Path(inspect.getfile(type(handler))).resolve(strict=True)
         == root / "entrypoints/openai/completion/serving.py"
         and collect(root) == checked(source),
@@ -83,10 +88,17 @@ def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns):
     require(
         callable(previous) and not isinstance(previous, Observer), "need an idle initialized app"
     )
-    observer = Observer(previous, enabled=True, sample_sha256=start["sample_sha256"], engine=engine)
+    observer = Observer(
+        previous,
+        enabled=True,
+        sample_sha256=start["sample_sha256"],
+        engine=engine,
+        observe_order=True,
+    )
     record = dict(_header(source, start), segments=[], restored=False)
     record["before"] = ranks.read(handle, start, source, patch_sha256, deadline_ns)
     tap = Tap(observer, record, handle.model, max_tokens)
+    finished = False
     app.middleware_stack = observer
     try:
         yield tap
@@ -97,11 +109,12 @@ def observe(handle, source, start, *, max_tokens, patch_sha256, deadline_ns):
             "different active service",
         )
         record["after"] = ranks.read(handle, start, source, patch_sha256, deadline_ns)
+        finished = True
     finally:
         owned = app.middleware_stack is observer
         if owned:
             app.middleware_stack = previous
-        original = observer.close()
+        original = observer.close(require_clean=finished)
         require(
             owned and original is previous and app.middleware_stack is previous,
             "serving middleware ownership lost",
@@ -123,24 +136,36 @@ def _match(rows, segment, seen, by_prompt, by_request):
     for event in segment["observed"]:
         require(
             type(event) is dict
-            and event.keys() == {"request_body_sha256", "stream_sha256"}
-            and all(map(bound_sha, event.values()))
+            and event.keys() == set(PINS + ORDER)
+            and all(bound_sha(event[k]) for k in PINS)
+            and all(type(event[k]) is int and 0 <= event[k] < len(rows) for k in ORDER)
             and event["stream_sha256"] not in observations,
             "invalid or repeated service response",
         )
-        observations[event["stream_sha256"]] = event["request_body_sha256"]
-    for row, pin in zip(rows, segment["requests"]):
+        observations[event["stream_sha256"]] = event
+    order = {k: [None] * len(rows) for k in ORDER}
+    for physical, (row, pin) in enumerate(zip(rows, segment["requests"])):
         response = row["stream_sha256"]
         prompt = row["prompt_sha256"]
+        event = observations.get(response)
         require(
             bound_sha(pin)
             and response not in seen
-            and observations.get(response) == pin
+            and event is not None
+            and event["request_body_sha256"] == pin
+            and event["core_input_sha256"] == row["input_ids_sha256"]
+            and event["core_request_sha256"] not in seen
+            and event["core_request_sha256"] != response
             and by_prompt.setdefault(prompt, pin) == pin
             and by_request.setdefault(pin, prompt) == prompt,
             "wrong serving process, request or response",
         )
-        seen.add(response)
+        seen.update((response, event["core_request_sha256"]))
+        for name, permutation in order.items():
+            index = event[name]
+            require(permutation[index] is None, "duplicate service order position")
+            permutation[index] = physical
+    return order
 
 
 def verify(record, source, start, groups, seen, *, patch_sha256):
@@ -150,10 +175,31 @@ def verify(record, source, start, groups, seen, *, patch_sha256):
         and {"before", "after"} <= record.keys()
         and digest({k: v for k, v in record.items() if k not in ("segments", "before", "after")})
         == digest(dict(_header(source, start), restored=True))
-        and len(record["segments"]) == len(groups),
+        and len(record["segments"]) == len(groups) > 0,
         "unconfirmed service observation or release",
     )
     ranks.verify(record["before"], record["after"], start, source, patch_sha256, seen)
     by_prompt, by_request = {}, {}
     for rows, segment in zip(groups, record["segments"]):
-        _match(rows, segment, seen, by_prompt, by_request)
+        order = _match(rows, segment, seen, by_prompt, by_request)
+    # The last segment alone is measured. All preceding segments are warmups.
+    return order
+
+
+def compare_orders(control, candidate):
+    """Compare zero-based physical row positions within the same width and repeat."""
+    pairs = {}
+    for phase in ORDER:
+        left, right = control[phase], candidate[phase]
+        require(len(left) == len(right) > 0, "unpaired service orders")
+        different = [i for i, (a, b) in enumerate(zip(left, right)) if a != b]
+        first = different[0] if different else None
+        pairs[phase] = dict(
+            changed_positions=len(different),
+            first_difference=None
+            if first is None
+            else dict(position=first, control_row=left[first], candidate_row=right[first]),
+            control_sha256=digest(left),
+            candidate_sha256=digest(right),
+        )
+    return dict(phases=pairs, scheduler_order_observed=False, causal_attribution_permitted=False)

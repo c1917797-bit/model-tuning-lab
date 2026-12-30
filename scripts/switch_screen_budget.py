@@ -5,11 +5,25 @@ import math
 
 from switch_screen_usage import quote_ns
 import switch_screen_prefix as prefix
-import switch_screen_risk as risk
 from switch_trial import require
-from switch_tuning import positive
+from switch_tuning import bound_sha, positive
 
 NS = 10**9
+
+
+def terminal_ns(quote):
+    """Reserve both independent studies only on the successful screen branch."""
+    require(type(quote) is dict, "invalid rewrite reservation")
+    fixed = quote.get("total_ns")
+    require(type(fixed) is int and fixed > 0, "invalid rewrite reservation")
+    if "concurrent_reserve_ns" not in quote and "concurrent_review_sha256" not in quote:
+        return fixed
+    service = quote.get("concurrent_reserve_ns")
+    require(
+        type(service) is int and service > 0 and bound_sha(quote.get("concurrent_review_sha256")),
+        "need the independent serving reserve and its review",
+    )
+    return fixed + service
 
 
 def limit_ns(price):
@@ -58,7 +72,9 @@ class Budget:
         # prior conservative reserve instead of the replayed charges.
         self.forecasts = {}
         if quantile_bp is not None:
-            model = risk.Forecasts(quantile_bp, items, rows, settlement)
+            from switch_screen_risk import Forecasts
+
+            model = Forecasts(quantile_bp, items, rows, settlement)
             self.forecasts = {k: model.estimate(v, regime=regime) for k, v in items.items()}
 
     def screen(self, item):
@@ -69,9 +85,7 @@ class Budget:
     def terminal(self, item):
         if not self.reserved:
             return 0
-        charge = item["rewrite_reserve"]["total_ns"]
-        require(type(charge) is int and charge > 0, "invalid rewrite reservation")
-        return charge
+        return terminal_ns(item["rewrite_reserve"])
 
     def completion(self, item):
         return self.screen(item) + self.terminal(item)

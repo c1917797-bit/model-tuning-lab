@@ -8,6 +8,11 @@ from switch_trial import digest, require
 SCHEMA = "switch-large-pair/v1"
 
 
+def needs_concurrent(plan):
+    # A saved success flag or a fixed-batch receipt cannot settle a service grant.
+    return "concurrent_validation" in plan["preflight"]["profiles"].get("new", {})
+
+
 def _feedback(facts):
     performance, quality = facts["performance"], facts["quality"]
     evaluated = performance["observation"] is not None
@@ -25,7 +30,7 @@ def _feedback(facts):
         rates=performance["checks"],
         reasons=performance["reasons"],
         veto=performance["veto"] or quality["veto"],
-        review_candidate=performance["passed"] and quality["passed"],
+        review_candidate=performance["passed"] and quality["passed"] and not needs_concurrent(plan),
     )
 
 
@@ -45,6 +50,12 @@ def _decision(facts, history):
         blocked.add(feedback["config_sha256"])
     plan = facts.get("plan")
     if plan:
+        if action in (
+            "need_quality",
+            "review_quality",
+            "review_engine_candidate",
+        ) and needs_concurrent(plan):
+            action = "need_concurrent"
         cfg = plan["preflight"]["profiles"]["configs"]["new_optimized"]
         if digest({k: v for k, v in cfg.items() if k != "chunked_prefill"}) in blocked and not (
             feedback and feedback["veto"]

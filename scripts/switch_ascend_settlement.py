@@ -16,6 +16,7 @@ import switch_ascend_resume as resume
 from switch_ascend_recovery import verify_failure as verify_failure
 import switch_reprofile_recovery as recovery
 import switch_rewrite_budget as budget
+import switch_rewrite_concurrent as concurrent
 import switch_rewrite_separation as separation
 import switch_rewrite_task as task
 import switch_rewrite_usage as usage
@@ -166,6 +167,7 @@ class Settlement(Meter):
             )
             action = "benchmark"
         elif action == "quality":
+            require("concurrent_commitment" not in self.state, "need_concurrent")
             require(
                 len(self.state["sections"]) == 4
                 and self.state["initial"]["task_sha256"] == item["task_sha256"]
@@ -449,14 +451,25 @@ class Settlement(Meter):
         initial = dict(task_manifest=manifest, task_sha256=digest(manifest), screen_ledger=ledger)
         bill = budget.account(**payload, **initial)
         require(bill["eligible_for_review"], "unfunded task")
+        pending = concurrent.commitment(plan)
+        require(
+            digest({key: bill.get(key) for key in pending}) == digest(pending),
+            "changed concurrent reservation",
+        )
         if "initial" in self.state:
             require(self.state["initial"] == initial, "different task already registered")
+            require(
+                self.state.get("concurrent_commitment", {}) == pending,
+                "changed concurrent commitment",
+            )
         else:
             require(
                 bill["outstanding_ns"] + self.report()["settled_card_ns"] <= self.grant["limit_ns"],
                 "insufficient remaining total grant for the protocol",
             )
             self.state["initial"] = deepcopy(initial)
+            if pending:
+                self.state["concurrent_commitment"] = pending
             self._save()
         self.action = None
         return initial

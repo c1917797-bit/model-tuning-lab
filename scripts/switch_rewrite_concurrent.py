@@ -17,7 +17,7 @@ from switch_rewrite_metrics import CONTROL, CANDIDATE, INCUMBENT, sample_id
 from switch_trial import digest, require, script_id
 from switch_tuning import bound_sha
 
-SCHEMA = "switch-concurrent/v2"
+SCHEMA = "switch-concurrent/v3"
 PURPOSE = "rewrite_concurrent"
 S = 1_000_000_000
 
@@ -59,11 +59,49 @@ def inspect(*, repeats=3, warmups=1):
     )
 
 
+def _settings(plan):
+    profile = plan.get("preflight", {}).get("profiles", {}).get("new", {})
+    if "concurrent_validation" not in profile:
+        return None
+    settings = profile["concurrent_validation"]
+    required = {"aliases", "session_s", "cleanup_s", "timeout_s"}
+    require(
+        type(settings) is dict
+        and required <= settings.keys() <= required | {"source", "patch_sha256"},
+        "invalid concurrent validation settings",
+    )
+    return dict({"source": None, "patch_sha256": None}, **settings)
+
+
+def commitment(plan):
+    """Reserve each independently leased service session once, including cleanup."""
+    settings = _settings(plan)
+    if settings is None:
+        return {}
+    approval = review(plan, **settings)
+    cards = sum(plan["arms"][job["arm"]]["devices"] for job in schedule(plan["repeats"]))
+    return dict(
+        concurrent_review_sha256=digest(approval),
+        concurrent_reserve_ns=cards * approval["session_s"] * S,
+    )
+
+
 def review(plan, aliases, *, session_s, cleanup_s, timeout_s, source=None, patch_sha256=None):
     """Freeze a separate approval boundary. An alias pin is an observed /v1/models card."""
     fixed.check(plan)
     require(plan["scope"] in ("offline_engine", "fixture"), "not a service input")
     prep.check(plan, execution=True)
+    embedded = _settings(plan)
+    if embedded is not None:
+        supplied = dict(
+            aliases=aliases,
+            source=source,
+            patch_sha256=patch_sha256,
+            session_s=session_s,
+            cleanup_s=cleanup_s,
+            timeout_s=timeout_s,
+        )
+        require(digest(embedded) == digest(supplied), "changed reserved service protocol")
     if plan["scope"] == "offline_engine":
         sources.checked(source)
         require(patch_sha256 is None or bound_sha(patch_sha256), "unbound treatment")
@@ -142,6 +180,7 @@ class Matrix:
         self.seen = {digest(approval), digest(plan)}
         self.answers = {}
         self.groups = defaultdict(list)
+        self.orders = defaultdict(dict)
         self.panels = []
         self.charges = []
         self.failure = None
@@ -263,7 +302,7 @@ class Matrix:
             prior = stats["end_ns"]
         stats = self._rows(body["rows"], self.keys, job)
         if self.approval["scope"] == "ascend":
-            frontend.verify(
+            self.orders[job["repeat"]][name] = frontend.verify(
                 body["frontend"],
                 self.approval["source"],
                 opened,
@@ -281,7 +320,19 @@ class Matrix:
             result = metrics.compare(
                 self.groups[control], self.groups[CANDIDATE], same_tokenizer=same
             )
-            self.panels.append(dict(control=control, concurrency=width, comparison=result))
+            panel = dict(control=control, concurrency=width, comparison=result)
+            if self.approval["scope"] == "ascend":
+                panel["request_order"] = [
+                    dict(
+                        repeat=i,
+                        **frontend.compare_orders(
+                            self.orders[i][control], self.orders[i][CANDIDATE]
+                        ),
+                    )
+                    for i in range(self.plan["repeats"])
+                ]
+                self.orders.clear()
+            self.panels.append(panel)
             self.groups.clear()
             if width == WIDTHS[-1] and any(not p["comparison"]["passed"] for p in self.panels):
                 self.failure = "comparison_failed"
@@ -315,6 +366,8 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("inspect")
+    reserve = sub.add_parser("reserve")
+    reserve.add_argument("plan", type=Path)
     freeze = sub.add_parser("review")
     freeze.add_argument("plan", type=Path)
     freeze.add_argument("aliases", type=Path)
@@ -330,6 +383,9 @@ def main(argv=None):
     args = cli.parse_args(argv)
     if args.action == "inspect":
         result = inspect()
+    elif args.action == "reserve":
+        result = commitment(fixed._load(args.plan))
+        require(result, "no concurrent validation in plan")
     elif args.action == "review":
         result = review(
             fixed._load(args.plan),

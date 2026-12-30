@@ -10,10 +10,12 @@ import switch_ascend_delivery as delivery
 import switch_ascend_engine as launch
 import switch_ascend_host as host
 import switch_large_dispatch as dispatch
+from switch_concurrent_source import checked as checked_frontend
 from switch_memory import require_service_data
 import switch_rewrite_cost as cost
 import switch_rewrite_dataset as dataset
 import switch_rewrite_preflight as prep
+from switch_screen_budget import terminal_ns
 from switch_trial import digest, require
 from switch_tuning import bound_sha
 
@@ -259,6 +261,15 @@ def _draft(
             "source study cannot become a target dispatch",
         )
         native = _image(image, archive_sha256)
+        if "concurrent_validation" in case:
+            service = case["concurrent_validation"]
+            require(
+                type(service) is dict
+                and checked_frontend(service.get("source"))["version"]
+                == image["versions"]["vllm_ascend"]
+                and service.get("patch_sha256") == patch_sha256,
+                "different concurrent image or treatment",
+            )
         require(
             quotes.keys() == {"old_best", "new_native", "candidates"}
             and type(quotes["candidates"]) is list
@@ -360,8 +371,12 @@ def main(argv=None):
         report.update(
             prepriced=True,
             reserves_sha256=digest(reserves),
-            estimated_card_ns={k: v["total_ns"] for k, v in reserves["quotes"].items()},
+            estimated_card_ns={k: terminal_ns(v) for k, v in reserves["quotes"].items()},
         )
+        if "concurrent_validation" in case:
+            report["concurrent_reserve_ns"] = {
+                k: v["concurrent_reserve_ns"] for k, v in reserves["quotes"].items()
+            }
     dest = dispatch.ranking._local(a.out)
     for ancestor in reversed(dest.parents):
         require(dispatch.ranking._ordinary(ancestor), "need a plain local output directory")

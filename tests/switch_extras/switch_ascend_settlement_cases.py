@@ -630,7 +630,7 @@ os._exit(16)
         with self.assertRaisesRegex(ValueError, "exhausted"):
             self.open(grant).begin("cpu_test", {})
 
-    def test_subprocess_activation_actual_clock_native_usage_and_idempotent_close(self):
+    def _register(self, *, serving=False):
         meter = self.open()
         allocation, _ = meter.allocation_for({})
         review = self.grant["review_sha256"]
@@ -651,14 +651,42 @@ os._exit(16)
         meter.settle_screen(req, stream)
         spec = dict(hardware_sha256=self.grant["hardware_sha256"], devices=1)
         plan = dict(scope="fixture", arms=dict(new_native=spec), warmups=0)
+        bill = dict(eligible_for_review=True, outstanding_ns=1)
+        if serving:
+            import switch_rewrite_concurrent as concurrent
+
+            plan.update(
+                repeats=1, arms=dict.fromkeys(("old_best", "new_native", "new_optimized"), spec)
+            )
+            settings = dict(aliases={}, session_s=3, cleanup_s=1, timeout_s=2)
+            plan["preflight"] = dict(profiles=dict(new=dict(concurrent_validation=settings)))
+            bill.update(concurrent.commitment(plan))
+            bill["outstanding_ns"] += bill["concurrent_reserve_ns"]
         payload = dict(plan=plan, decision={}, price={}, limit_ns=10**11)
         common = dict(plan_sha256=digest(plan), decision_sha256=digest({}), review_sha256=review)
         meter.authorize(dict(common, action="open_register", limit_ns=payload["limit_ns"]))
         # A one-slot CPU test cannot pass the full workload gate. Only shorten admission.
-        with patch.object(
-            billing.budget, "account", return_value=dict(eligible_for_review=True, outstanding_ns=1)
-        ):
+        with patch.object(billing.budget, "account", return_value=bill):
             initial = meter.register(payload)
+        return meter, initial, common, plan
+
+    def test_concurrent_hold_survives_restart_and_cannot_be_overridden_by_quality_request(self):
+        with patch("switch_rewrite_concurrent.review", return_value=dict(session_s=3)):
+            meter, initial, common, _ = self._register(serving=True)
+        meter.state["sections"] = [{}] * 4
+        meter._save()
+        request = dict(
+            common,
+            action="quality",
+            contract_sha256=digest("business"),
+            task_sha256=initial["task_sha256"],
+            service_evidence=True,
+        )
+        with self.assertRaisesRegex(ValueError, "need_concurrent"):
+            self.open(approve=self.fail).authorize(request)
+
+    def test_subprocess_activation_actual_clock_native_usage_and_idempotent_close(self):
+        meter, initial, common, plan = self._register()
         task = initial["task_sha256"]
         meter.authorize(dict(common, section=["front", "batches"], task_sha256=task))
         sid = digest("sample")
